@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_catalogs::registry::Named;
+use fs_catalogs::registry::Keyed;
 use fs_catalogs::software::Arch;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
@@ -22,7 +22,7 @@ pub struct CompileJob<'a> {
 
 /// Compiles Rust code for one system. It knows the compiler target, the machine it has to run on and how the
 /// catalog's standard names the platform; it knows nothing about package formats.
-pub trait Toolchain: Named + Send + Sync {
+pub trait Toolchain: Keyed + Send + Sync {
     /// The Rust target triple for an architecture (`x86_64-unknown-linux-gnu`); `None` when the toolchain does not
     /// serve the architecture.
     fn rust_target(&self, arch: &Arch) -> Option<String>;

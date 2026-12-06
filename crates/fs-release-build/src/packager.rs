@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_catalogs::registry::Named;
+use fs_catalogs::registry::Keyed;
 use fs_catalogs::software::{Cell, ToolchainId};
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
@@ -13,7 +13,7 @@ use crate::work::Payload;
 
 /// Packs a payload into ONE file of one format, and proves the file works. The packager declares what it accepts and
 /// what it needs; nobody else decides that for it.
-pub trait Packager: Named + Send + Sync {
+pub trait Packager: Keyed + Send + Sync {
     /// Does this format make sense for files of that toolchain? (`deb`: `linux-gnu`; `dmg`: `macos`.)
     fn accepts(&self, toolchain: &ToolchainId) -> bool;
 

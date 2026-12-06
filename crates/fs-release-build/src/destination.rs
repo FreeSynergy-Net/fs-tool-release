@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use fs_catalogs::registry::Named;
+use fs_catalogs::registry::Keyed;
 use fs_catalogs::software::{Cell, Mirror, MirrorState, TargetId};
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
@@ -11,7 +11,7 @@ use fs_signing::Digest;
 /// Publishes a file and says where it is. An artifact may go to several destinations (mirrors); a destination with a
 /// review answers "pending" first. Attestations a destination offers (e.g. a build provenance of the hoster) are made
 /// by this object too; they belong to the destination, not to the target.
-pub trait Destination: Named + Send + Sync {
+pub trait Destination: Keyed + Send + Sync {
     /// Does this destination take artifacts of that target? Every destination that says yes gets a copy.
     fn accepts(&self, target: &TargetId) -> bool;
 

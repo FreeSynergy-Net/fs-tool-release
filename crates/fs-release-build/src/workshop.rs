@@ -12,8 +12,8 @@ use crate::target::{KeyBook, Target, TargetError};
 use crate::toolchain::Toolchain;
 use crate::work::Work;
 
-/// Everything the build workflow can use. "A new target format" = one `packagers.add(..)`; "a new destination" = one
-/// `destinations.add(..)`. The binary fills a workshop once at start; later objects can be loaded as plugins into the
+/// Everything the build workflow can use. "A new target format" = one `packagers.register(..)`; "a new destination" = one
+/// `destinations.register(..)`. The binary fills a workshop once at start; later objects can be loaded as plugins into the
 /// same registries.
 pub struct Workshop {
     /// Toolchains by id.

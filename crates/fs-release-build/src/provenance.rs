@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_catalogs::registry::Named;
+use fs_catalogs::registry::Keyed;
 use fs_catalogs::software::Cell;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
@@ -10,7 +10,7 @@ use fs_release_chain::sys::Runner;
 use crate::bench::Bench;
 
 /// Makes one kind of proof for the package file of a cell and puts it into [`Bench::proofs`].
-pub trait Provenance: Named + Send + Sync {
+pub trait Provenance: Keyed + Send + Sync {
     /// Makes the proof files.
     ///
     /// # Errors

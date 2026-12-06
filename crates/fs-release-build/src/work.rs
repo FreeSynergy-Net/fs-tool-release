@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_catalogs::registry::Named;
+use fs_catalogs::registry::Keyed;
 use fs_catalogs::software::{Cell, Declaration, PackageName};
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
@@ -36,7 +36,7 @@ pub struct Payload {
 
 /// Turns a checkout into a payload. `compile` asks the target's toolchain; `package-only` copies descriptions and
 /// never starts a compiler.
-pub trait Work: Named + Send + Sync {
+pub trait Work: Keyed + Send + Sync {
     /// Stages the files of the cell.
     ///
     /// # Errors
