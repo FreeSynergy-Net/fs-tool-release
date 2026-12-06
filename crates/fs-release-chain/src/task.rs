@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use fs_release_chain::outcome::Stop;
+use crate::outcome::Stop;
 use serde::Serialize;
 
 /// A step returns `Ok(format!("{SKIPPED}<why>"))` when it could not do its check (a missing tool): recorded as `skipped`

@@ -28,6 +28,7 @@ pub mod runner;
 pub mod slug;
 pub mod steps;
 pub mod sys;
+pub mod task;
 
 pub use ctx::{Ctx, Target, Timing};
 pub use outcome::Outcome;

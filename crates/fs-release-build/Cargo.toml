@@ -1,0 +1,15 @@
+[package]
+name = "fs-release-build"
+version = "0.0.1"
+description = "The build workflow of fs-release as a contract: toolchain, work, packager, link mode, destination and provenance as objects in registries; the plan reconciles what the catalog declares with what exists"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+fs-release-chain = { path = "../fs-release-chain" }
+# LOCAL STATE (CLAUDE.md 4b): path to the sibling worktree of fs-interfaces, branch unreviewed/catalogs-signing-contract.
+# At landing these become pins on the registry `freesynergy` (work package R-2).
+fs-catalogs = { path = "../../../wt-interfaces/crates/fs-catalogs" }
+fs-signing = { path = "../../../wt-interfaces/crates/fs-signing" }

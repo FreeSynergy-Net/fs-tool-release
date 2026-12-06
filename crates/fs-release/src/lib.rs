@@ -16,5 +16,5 @@ mod pin_chain_text;
 pub mod program_code;
 mod release_path;
 pub mod sources;
-pub mod task;
+pub use fs_release_chain::task;
 pub mod texts_pack;
