@@ -1,0 +1,8 @@
+[package]
+name = "fs-settings"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+fs-interfaces = { path = "../fs-interfaces" }

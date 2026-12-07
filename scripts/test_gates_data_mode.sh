@@ -23,7 +23,7 @@ export STUBLOG="$tmp/cargo.log"
 # mkrepo <dir> <gates.sh to copy or empty>: a repo with its own copy of the scripts (no fs-release tag is pinned), identity base = HEAD
 mkrepo() {
   rm -rf "$1"; mkdir -p "$1/configs"; cp -r "$here" "$1/scripts"; cp "$here/../configs/nextest.toml" "$1/configs/"; rm -rf "$1/scripts/__pycache__" "$1/scripts/typing-test"; : # the helper crate of fs-release is not part of a data repo
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
   [ -z "${2:-}" ] || cp "$2" "$1/scripts/gates.sh"
   git init -q -b main "$1"; echo "__pycache__/" >"$1/.gitignore"
 }
@@ -36,15 +36,15 @@ d="$tmp/data"; datarepo "$d"; run "$d"; rc=$?
 chk "data repo: gates rc 0" [ "$rc" -eq 0 ]
 chk "data repo: says 'Cargo-Gates entfallen (kind data'" grep -q 'Cargo-Gates entfallen (kind data' "$tmp/o.txt"
 chk "data repo: identity, daten-modus, rust-rules, lock, files ran with rc=0" bash -c "for g in identity daten-modus rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
-chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence): ' '$tmp/o.txt'"
-chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence; do grep -q \"gates-beleg: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
+chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence|doors): ' '$tmp/o.txt'"
+chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-beleg: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 chk "data repo: the tree is unchanged" bash -c "[ -z \"\$(git -C '$d' status --porcelain)\" ]"
 
 # 2. regression: a repo WITH Cargo.toml runs every Cargo gate as before, no data mode
 c="$tmp/cargo"; mkrepo "$c"; printf '[package]\nname = "x"\nversion = "0.1.0"\n' >"$c/Cargo.toml"; printf 'schema = 2\n' >"$c/scaffold.toml"; commit "$c"; run "$c"; rc=$?; cp "$tmp/o.txt" "$tmp/cargo.out"
 chk "cargo repo (even with a scaffold.toml): gates rc 0" [ "$rc" -eq 0 ]
-chk "cargo repo: fmt, clippy, test, doctest, licence ran" bash -c "for g in fmt clippy test doctest licence; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
+chk "cargo repo: fmt, clippy, test, doctest, licence ran" bash -c "for g in fmt clippy test doctest licence doors; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
 chk "cargo repo: no daten-modus step, no 'entfallen' line" bash -c "! grep -qE 'daten-modus|Cargo-Gates entfallen' '$tmp/o.txt'"
 chk "cargo repo: cargo fmt, clippy were called" bash -c "grep -q 'cargo fmt' '$STUBLOG' && grep -q 'cargo clippy' '$STUBLOG'"
 

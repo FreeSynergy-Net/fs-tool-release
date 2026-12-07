@@ -1077,6 +1077,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-door-check"
+version = "0.0.18"
+dependencies = [
+ "cargo_metadata",
+ "serde",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
 name = "fs-neutral-check"
 version = "0.0.18"
 dependencies = [

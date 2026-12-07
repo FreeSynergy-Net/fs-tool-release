@@ -1,0 +1,157 @@
+# The ONLY exceptions of gate `doors` (central list: clippy.toml beside this file). A caller repo cannot add one: its #[allow]/#[expect] has no effect.
+#   [[holder]]  repo, package, paths, reason            a crate that holds a connection (OM-16): any number of uses of these paths
+#   [[allow]]   repo, file, path, count, reason         a lasting exception, counted: one use more is RED
+#   [[open]]    the same plus removed-by                a known open site: printed as OPEN on every run, removed by the named work
+#   [[not-yet]] path, below, until                      older versions of the crate (< below) lack the path; from `below` on "does not resolve" is RED
+# repo = name of the repository. Fewer uses than listed prints STALE (not red): lower the entry then.
+
+[[not-yet]]
+path = "fs_settings::Surface::own"
+below = "0.2.4"
+until = "PR-3 (profile store, still versioned 0.2.3)"
+[[not-yet]]
+path = "fs_settings::ProfileRecords::put"
+below = "0.2.4"
+until = "PR-3 (profile store, still versioned 0.2.3)"
+[[not-yet]]
+path = "fs_settings::ProfileRecords::remove"
+below = "0.2.4"
+until = "PR-3 (profile store, still versioned 0.2.3)"
+[[not-yet]]
+path = "fs_settings::ProfileRecords::set_lock"
+below = "0.2.4"
+until = "PR-3 (profile store, still versioned 0.2.3)"
+[[not-yet]]
+path = "fs_interfaces::object::Command::stamped_by_connection"
+below = "0.5.3"
+until = "older pins of fs-interfaces"
+[[not-yet]]
+path = "fs_interfaces::object::Command::stamped_by_run"
+below = "0.5.4"
+until = "older pins of fs-interfaces"
+[[not-yet]]
+path = "fs_interfaces::module::Context::in_run"
+below = "0.5.4"
+until = "older pins of fs-interfaces"
+[[not-yet]]
+path = "fs_interfaces::module::Context::run"
+below = "0.5.4"
+until = "older pins of fs-interfaces"
+
+# OM-16: the crates that hold a connection. fs-rpc is the receiving end of a link (a2: Guarded builds the Context in `bootstrap`; PR-2/PR-5 make the run seat there).
+[[holder]]
+repo = "fs-kernel-rpc"
+package = "fs-rpc"
+paths = [
+    "fs_interfaces::module::Context::in_run",
+    "fs_interfaces::object::Command::stamped_by_connection",
+    "fs_interfaces::object::Command::stamped_by_run",
+    "fs_interfaces::module::Context::run",
+]
+reason = "holds the connection: makes the context and the run seat"
+
+# Lasting exceptions (a2 D2: A5, A9 are the person's own program; A4 needs nothing once the service asks).
+[[allow]]
+repo = "fs-kernel-components"
+file = "crates/fs-notification/src/remember.rs"
+path = "fs_settings::Surface::own"
+count = 1
+reason = "A9: the person's click in their own program (PR-3, review M18)"
+[[allow]]
+repo = "fs-kernel-components"
+file = "crates/fs-settings/src/access.rs"
+path = "fs_interfaces::module::Context::run"
+count = 1
+reason = "Surface::of reads whether the seat belongs to a run (the door itself)"
+[[allow]]
+repo = "fs-settings"
+file = "crates/fs-settings-server/src/instance_cmd.rs"
+path = "fs_settings::InstanceStore::write_instance"
+count = 2
+reason = "A4: the person's command line, it only forwards to the instance service, which asks (PR-5b)"
+[[allow]]
+repo = "fs-settings"
+file = "crates/fs-settings-server/src/instance_cmd.rs"
+path = "fs_settings::InstanceStore::write_lock"
+count = 2
+reason = "A4: the person's command line, it only forwards to the instance service, which asks (PR-5b)"
+[[allow]]
+repo = "fs-settings"
+file = "crates/fs-settings-server/src/legacy.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "A5: one-time import of the person's old files at service start, no caller input"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::clear"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::update_index"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::InstanceStore::write_instance"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::InstanceStore::write_lock"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+
+# KNOWN OPEN HOLES on today's main of fs-kernel-rpc: the settings service writes below every door. PR-5b closes them; then delete this block.
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "A2a: port write, no run check"
+removed-by = "PR-5b (settings service doors)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::update_index"
+count = 1
+reason = "A2b: replace_index, NO actor check at all"
+removed-by = "PR-5b (settings service doors)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/guard.rs"
+path = "fs_settings::SettingsStore::clear"
+count = 1
+reason = "A2c: port clear, no run check"
+removed-by = "PR-5b (settings service doors)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/guard.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "A2c: port write(None), no run check"
+removed-by = "PR-5b (settings service doors)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::InstanceStore::write_instance"
+count = 2
+reason = "A3: instance default, no LockRights, no run check"
+removed-by = "PR-5b (settings service doors)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::InstanceStore::write_lock"
+count = 2
+reason = "A3: instance lock, no LockRights, no run check"
+removed-by = "PR-5b (settings service doors)"

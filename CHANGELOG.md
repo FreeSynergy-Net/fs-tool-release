@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New gate `doors` (workflow workflow-pflege; decision a2 D4 and OM-16): the settings write doors, the raw settings storage ports and the run seat only where `configs/doors/allow.toml` says so; one central `configs/doors/clippy.toml`, forced lints, tool `crates/fs-door-check`, self test with stub crates. Known open holes of the settings service are listed as `[[open]]` until PR-5b. See docs/usage.md "Doors gate". Written with AI help (Claude Sonnet 5.5).
 - program-code: the legacy entries `fs-identity`, `fs-document`, `fs-jscalendar`, `fs-access` are removed; the repos are libraries/a module by the naming rule (`fs-lib-*`, `fs-module-access`) and were still held to program limits by their repository id (run 47738542951). A repo renamed back to a bare name is red on its first code file. (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
 - A tag is no longer the end of a landing (workflow-pflege; the red release of fs-tasks v0.0.15 went unnoticed): `fs-release-chain` has the read-only command `release-read` (release run of exactly this tag green, release published with its files), it is the last line of `chains/ff-und-tag.chain.yaml` and a chain with `tag` but without it is refused; named in `ff-und-tag` step `release-beobachten` and in `release-flow`. Written with AI help (Claude Sonnet 5.5).
 

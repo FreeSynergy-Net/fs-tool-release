@@ -1,0 +1,10 @@
+[package]
+name = "doors-red"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+fs-settings = { path = "../fs-settings" }
+fs-notification = { path = "../fs-notification" }
+fs-interfaces = { path = "../fs-interfaces" }

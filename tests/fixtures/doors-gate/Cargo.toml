@@ -1,0 +1,4 @@
+# Stubs with the SAME paths as the real crates, a caller with one forbidden use per entry (red) and one that goes through the doors (green). Self test: crates/fs-door-check/tests/self_test.rs
+[workspace]
+resolver = "2"
+members = ["fs-settings", "fs-notification", "fs-interfaces", "red", "green"]
