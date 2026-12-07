@@ -1,7 +1,9 @@
 //! Pattern: none (the one reader of a `uses: <owner>/fs-release/...@<ref>` line, shared by `aufrufer` and the pin-chain gate).
 
+use fs_release_chain::owner::RELEASE_REPO;
+
 /// The names of the release repo, the current one first. The old one stays readable: it was renamed on 07.12.2026 and states pinned before still say it.
-pub(crate) const REPO_NAMES: [&str; 2] = ["fs-tool-release", "fs-release"];
+pub(crate) const REPO_NAMES: [&str; 2] = [RELEASE_REPO, "fs-release"];
 
 /// Byte position and length of the first `<release repo>/` of a text, case-insensitive.
 pub(crate) fn repo_at(text: &str) -> Option<(usize, usize)> {

@@ -1,9 +1,9 @@
 # Repos the owner pre-approved for the release chain (versions Opus has checked green). Fixed list: a change is a commit.
-# The chain reads this file from origin/<base> of the fs-release checkout (never from HEAD or a working tree), and only when
-# that checkout's origin is fs-release of the new or the old owner (crates/fs-release-chain/src/owner.rs). Anything else halts with `not-preapproved`.
+# The chain reads this file from origin/main of the release repo checkout (never from HEAD or a working tree), and only when
+# that checkout's origin is the release repo (`RELEASE_REPO`) of the new or the old owner (crates/fs-release-chain/src/owner.rs). Anything else halts with `not-preapproved`.
 repos = [
-  "FreeSynergy-Net/fs-interfaces",
-  "FreeSynergy-Net/fs-components",
+  "FreeSynergy-Net/fs-kernel-interfaces",
+  "FreeSynergy-Net/fs-kernel-components",
   "FreeSynergy-Net/fs-packages",
   "FreeSynergy-Net/fs-files",
   "FreeSynergy-Net/fs-people",
@@ -13,7 +13,7 @@ repos = [
   "FreeSynergy-Net/fs-calendars",
   "FreeSynergy-Net/fs-maps",
   "FreeSynergy-Net/fs-messages",
-  "FreeSynergy-Net/fs-release",
+  "FreeSynergy-Net/fs-tool-release",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]

@@ -50,7 +50,7 @@ pub struct Target {
     pub base: String,
     /// Version without `v`, e.g. `0.0.9`.
     pub version: String,
-    /// The fs-release checkout (scripts, signing key); the chain file lives in its `chains/`.
+    /// The release repo checkout (scripts, signing key); the chain file lives in its `chains/`.
     pub release_dir: PathBuf,
     /// Checkout of the catalog repo used for the bump, and its slug.
     pub catalog_dir: Option<PathBuf>,

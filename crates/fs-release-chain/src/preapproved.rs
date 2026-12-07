@@ -12,7 +12,7 @@ use crate::owner::{is_release_repo, same_repo, OWNERS, RELEASE_REPO};
 /// The one ref the list is read from, whatever `--base` the run targets (not settable from the command line).
 pub const LIST_BRANCH: &str = "main";
 
-/// `.fs/preapproved.toml` of fs-release, read from `origin/main` of the checkout, not from `HEAD`.
+/// `.fs/preapproved.toml` of the release repo, read from `origin/main` of the checkout, not from `HEAD`.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Preapproved {
@@ -27,13 +27,13 @@ pub struct Preapproved {
 }
 
 impl Preapproved {
-    /// Reads the list from `origin/main` ([`LIST_BRANCH`]) of the fs-release checkout (`--release-dir`): the checkout's origin
-    /// must be fs-release of one of the two known owners ([`OWNERS`]), the ref is fetched first (when that fails, an existing ref is used below
+    /// Reads the list from `origin/main` ([`LIST_BRANCH`]) of the release repo checkout (`--release-dir`): the checkout's origin
+    /// must be [`RELEASE_REPO`] of one of the two known owners ([`OWNERS`]), the ref is fetched first (when that fails, an existing ref is used below
     /// public reach, public reach is red), and the working tree, `HEAD`, any local branch and the run's `--base` count for
-    /// nothing. A release of fs-release itself, or any other branch pushed to its origin, cannot bring its own list.
+    /// nothing. A release of the release repo itself, or any other branch pushed to its origin, cannot bring its own list.
     ///
     /// # Errors
-    /// [`Stop::Red`] when the checkout is not fs-release, the file is damaged or (public reach) the fetch failed; [`Stop::Halt`] `not-preapproved` when
+    /// [`Stop::Red`] when the checkout is not the release repo, the file is damaged or (public reach) the fetch failed; [`Stop::Halt`] `not-preapproved` when
     /// `origin/<base>` has no such file.
     pub fn load(ctx: &Ctx) -> Result<Preapproved, Stop> {
         let dir = &ctx.target.release_dir;
@@ -64,7 +64,9 @@ impl Preapproved {
         if !o.ok() {
             return Err(Stop::halt(
                 "not-preapproved",
-                format!(".fs/preapproved.toml on origin/{LIST_BRANCH} of the fs-release checkout"),
+                format!(
+                    ".fs/preapproved.toml on origin/{LIST_BRANCH} of the {RELEASE_REPO} checkout"
+                ),
             ));
         }
         toml::from_str(&o.stdout).map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))
@@ -82,7 +84,7 @@ impl Preapproved {
         if !self.repos.iter().any(|r| same_repo(r, slug)) {
             return Err(Stop::halt(
                 "not-preapproved",
-                format!("{slug} on the list in .fs/preapproved.toml (on origin of fs-release)"),
+                format!("{slug} on the list in .fs/preapproved.toml (on origin of {RELEASE_REPO})"),
             ));
         }
         if reach == Reach::Public && self.public_ok.trim().is_empty() {

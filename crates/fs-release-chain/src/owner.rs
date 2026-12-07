@@ -9,7 +9,7 @@ use crate::slug;
 pub const OWNERS: [&str; 2] = ["FreeSynergy-Net", "FreeSynergy"];
 
 /// The name of the release repo (the only repo whose `.fs/preapproved.toml` counts).
-pub const RELEASE_REPO: &str = "fs-release";
+pub const RELEASE_REPO: &str = "fs-tool-release";
 
 /// The owner part of a slug (`FreeSynergy-Net` of `FreeSynergy-Net/fs-x`), when the slug is valid.
 fn owner_of(s: &str) -> Option<&str> {
@@ -34,7 +34,7 @@ pub fn is_current_org(s: &str) -> bool {
     owner_of(s) == Some(CURRENT_ORG)
 }
 
-/// True for the release repo under either owner (`FreeSynergy/fs-release`, `FreeSynergy-Net/fs-release`), nothing else.
+/// True for the release repo ([`RELEASE_REPO`]) under either owner of [`OWNERS`], nothing else.
 #[must_use]
 pub fn is_release_repo(s: &str) -> bool {
     is_ours(s) && slug::name(s) == RELEASE_REPO
