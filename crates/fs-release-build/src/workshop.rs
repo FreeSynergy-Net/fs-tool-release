@@ -1,4 +1,4 @@
-//! Pattern: Registry (facade over the registries of all axes) – the one place that knows which objects exist.
+//! Pattern: Regi        self.signers.get(kind.as_str())try (facade over the registries of all axes) – the one place that knows which objects exist.
 
 use fs_kernel_catalogs::registry::Registry;
 use fs_kernel_catalogs::software::TargetId;
@@ -29,7 +29,7 @@ pub struct Workshop {
     /// Proofs by id.
     pub provenance: Registry<dyn Provenance>,
     /// Signers, one per signature kind.
-    pub signers: Vec<Box<dyn Signer>>,
+    pub signers: Registry<dyn Signer>,
     /// Which key signs what.
     pub keys: Box<dyn KeyBook>,
 }
@@ -78,9 +78,6 @@ impl Workshop {
     /// The signer for a signature kind.
     #[must_use]
     pub fn signer(&self, kind: &SignatureKind) -> Option<&dyn Signer> {
-        self.signers
-            .iter()
-            .map(Box::as_ref)
-            .find(|s| &s.kind() == kind)
+        self.signers.get(kind.as_str())
     }
 }

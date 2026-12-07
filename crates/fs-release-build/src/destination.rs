@@ -4,9 +4,9 @@ use std::path::Path;
 
 use fs_kernel_catalogs::registry::Keyed;
 use fs_kernel_catalogs::software::{Cell, Mirror, MirrorState, TargetId};
+use fs_kernel_signing::Digest;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
-use fs_kernel_signing::Digest;
 
 /// Publishes a file and says where it is. An artifact may go to several destinations (mirrors); a destination with a
 /// review answers "pending" first. Attestations a destination offers (e.g. a build provenance of the hoster) are made
