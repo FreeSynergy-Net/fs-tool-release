@@ -23,6 +23,8 @@ allow = [
     "CC0-1.0",
     "0BSD",
     "BSL-1.0",
+    # MIT-0: MIT without attribution, OSI-approved; first user encase 0.12.1 via Bevy
+    "MIT-0",
 ]
 confidence-threshold = 0.93
 unused-allowed-license = "allow"
