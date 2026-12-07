@@ -29,7 +29,7 @@ chmod +x "$tmp/bin/cargo" "$tmp/bin/rustc" "$tmp/bin/fs-release-stub"
 export STUBLOG="$tmp/cargo.log"
 mkrepo() { # <dir> <gates.sh to copy or empty> <lib_gates_list.sh to copy or empty> <lock-mode.sh to copy or empty>
   rm -rf "$1"; mkdir -p "$1/configs"; cp -r "$here" "$1/scripts"; cp "$here/../configs/nextest.toml" "$1/configs/"; rm -rf "$1/scripts/__pycache__" "$1/scripts/typing-test"
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
   [ -z "${2:-}" ] || cp "$2" "$1/scripts/gates.sh"
   [ -z "${3:-}" ] || cp "$3" "$1/scripts/lib_gates_list.sh"
   [ -z "${4:-}" ] || cp "$4" "$1/scripts/lock-mode.sh"

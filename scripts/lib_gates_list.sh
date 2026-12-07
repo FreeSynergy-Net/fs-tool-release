@@ -183,7 +183,7 @@ gates_data_mode_check() {
   found="$(gates_rust_files "$root")" || { echo "gates FAILED: the file list of $root could not be read (git ls-files), so the repo kind is unknown" >&2; return 1; }
   if [ -z "$found" ]; then
     echo "gates: Cargo-Gates entfallen (kind data: scaffold.toml, kein Cargo.toml, kein Cargo.lock, keine .rs-Datei)"
-    for what in fmt clippy test doctest licence msrv clippy-windows; do echo "gates-skipped: $what (Cargo-Gate, kind data: kein Cargo.toml)"; done
+    for what in fmt clippy test doctest licence doors msrv clippy-windows; do echo "gates-skipped: $what (Cargo-Gate, kind data: kein Cargo.toml)"; done
     echo "gates: im Daten-Modus laufen: identity, rust-rules, lock, files (und mit --like-ci: shellcheck, actionlint, selftests)"
     return 0
   fi

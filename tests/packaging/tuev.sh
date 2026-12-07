@@ -4,7 +4,7 @@
 # Two mutants (stop at the first red, a missing profile counted as green) must each turn a case red.
 TU="$T/tuev"; mkdir -p "$TU/scripts" "$TU/root/.config" "$TU/bin" "$TU/sysroot/lib/rustlib/x86_64-pc-windows-msvc" "$TU/configs"
 cp "$ROOT/scripts/gates.sh" "$ROOT/scripts/lock-mode.sh" "$ROOT/scripts/lib_gates_guard.sh" "$ROOT/scripts/lib_gates_list.sh" "$ROOT/scripts/identity-check" "$ROOT/scripts/test-gate.sh" "$ROOT/scripts/nextest.pin" "$TU/scripts/"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$TU/scripts/gates-lock.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/gates-files.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/licence-gate.sh"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TU/scripts/gates-lock.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/gates-files.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/licence-gate.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/doors-gate.sh"
 mkdir -p "$TU/root/src"; printf "#[cfg(windows)]\nfn w() {}\n" > "$TU/root/src/lib.rs"
 : > "$TU/scripts/check_rust_rules.py"; echo 1.0.0 > "$TU/RUST_VERSION"; cp "$ROOT/configs/nextest.toml" "$TU/configs/"
 printf '#!/usr/bin/env bash\n[ "$1" = nextest ] && [ "$2" = --version ] && { echo "cargo-nextest 0.9.151 (stub)"; exit 0; }\necho "cargo $*" >> "%s/cargo.log"\n[ -n "${RED_PROFILE:-}" ] && [[ "$*" == *"--profile ${RED_PROFILE} "* ]] && { echo " --> crates/fs-demo/tests/t.rs:7:1"; exit 100; }\n[ -n "${RED_FMT:-}" ] && [ "$1" = fmt ] && { echo "Diff in src/lib.rs:1:"; exit 1; }\n[ -n "${RED_CLIPPY:-}" ] && [ "$1" = clippy ] && { echo "error: a lint"; echo " --> crates/fs-demo/src/lib.rs:3:1"; exit 101; }\nexit 0\n' "$TU" > "$TU/bin/cargo"
