@@ -166,3 +166,23 @@ path = "fs_interfaces::module::Context::from_connection"
 count = 1
 reason = "the service builds a context for ITSELF at the first start (birth of the anchor, no caller); no work removes it yet"
 removed-by = "OM-3: fs-rpc gives a service its own context"
+
+[[not-yet]]
+path = "fs_settings::Surface::own"
+below = "0.2.0"
+until = "goes when fs-blueprint takes fs-settings >= 0.3"
+
+[[not-yet]]
+path = "fs_settings::ProfileRecords::put"
+below = "0.2.0"
+until = "goes when fs-blueprint takes fs-settings >= 0.3"
+
+[[not-yet]]
+path = "fs_settings::ProfileRecords::remove"
+below = "0.2.0"
+until = "goes when fs-blueprint takes fs-settings >= 0.3"
+
+[[not-yet]]
+path = "fs_settings::ProfileRecords::set_lock"
+below = "0.2.0"
+until = "goes when fs-blueprint takes fs-settings >= 0.3"
