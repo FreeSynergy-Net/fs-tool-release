@@ -21,10 +21,10 @@ gates_windows_target() {
 }
 # [PINNED-TOOLCHAIN] gates_pin_toolchain <version of RUST_VERSION> <required>: makes cargo/rustc/clippy/rustfmt of PATH the toolchain CI pins. Already so (CI, rustup): nothing to do. Else the folder
 # $RUSTUP_HOME/toolchains/<version>-*/bin goes in front of PATH (no rustup proxy needed; ALL tools of the gates must be in it, else a tool of the caller's toolchain would run unseen). Nothing is ever installed.
-# Not there: rc 1 with the install command when <required> (--like-ci/--tuev); standard mode goes on and the Beleg says "NICHT CI-gleich". RUSTC/RUSTDOC of the caller would pick another compiler: unset.
+# Not there: rc 1 with the install command when <required> (--like-ci/--tuev); standard mode goes on and the Beleg says "NICHT CI-gleich". CARGO/RUSTC/RUSTDOC of the caller would pick another toolchain (fs-door-check reads CARGO): unset.
 gates_pin_toolchain() {
   local pin="$1" required="$2" d t have
-  unset RUSTC RUSTDOC
+  unset CARGO RUSTC RUSTDOC
   have="$(RUSTUP_AUTO_INSTALL=0 rustc --version 2>/dev/null || true)"
   case "$have" in "rustc $pin "*) return 0 ;; esac
   for d in "${RUSTUP_HOME:-${HOME:-/nonexistent}/.rustup}/toolchains/$pin"-*/bin; do
