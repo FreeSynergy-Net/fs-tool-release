@@ -3,7 +3,7 @@
 # Every list says where it comes from. A block that is NOT listed does not exist for the check: a blueprint that names it is refused (`module-unknown`, `bundle-unknown`).
 # Checked 2026-11-25 (module planning). Capabilities: the keys of fs-interfaces tag v0.4.0 (commit a212e355eacca1354987dfbf971712a6aac87815, `crates/fs-interfaces/data/capabilities.txt`, 85 keys, status stable or planned, copied in that order) plus `forms` (not in that file). There is no registry of modules and tags in fs-catalog yet (its catalog.xml lists installable packages only); until there is one, this file is that registry and is kept by hand (card: generate it from fs-interfaces instead). To be replaced by the real registry of the catalog repo once it carries modules and tags.
 
-# Capability keys: the 85 keys of fs-interfaces tag v0.4.0 (list below, same order), plus `forms`. `forms` is kept because blueprints of programs name it (E1, adce80a, tests/catalog_file.rs) and fs-interfaces has no such key yet (card: `forms` into fs-interfaces or move to `layouts`).
+# Capability keys: the 85 keys of fs-interfaces tag v0.4.0 (list below, same order), plus `forms` and, at the end, `capture` (see there). `forms` is kept because blueprints of programs name it (E1, adce80a, tests/catalog_file.rs) and fs-interfaces has no such key yet (card: `forms` into fs-interfaces or move to `layouts`).
 capabilities = [
     "forms",
     "messenger",
@@ -91,6 +91,8 @@ capabilities = [
     "vault.read",
     "render",
     "render.html",
+    # appended after the v0.4.0 list: key of fs-interfaces 0.5.4 (commit 1c6e5d828db10a24584a5bcf63715bfbdd5d597b), needed by the blueprint of fs-capture. The other keys added after v0.4.0 are not copied here.
+    "capture",
 ]
 
 # Data kits and basic types of fs-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
@@ -146,6 +148,13 @@ tags = ["0.0.1"]
 name = "vault"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-vault"
+tags = []
+
+# Art 1 (standard): the screenshots of the repo fs-module-capture (the module is called `capture`, the RPM `fs-module-capture`). No version is listed: the tags are asked from the repo (git ls-remote). Needed so that a program package (fs-capture) gets `Requires: fs-module-capture >= 0.0.1`.
+[[module]]
+name = "capture"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-capture"
 tags = []
 
 # Art 3 (components): crates of fs-components (tag v0.0.29): `task_card` in fs-components-widgets, the board in fs-components-kanban.
