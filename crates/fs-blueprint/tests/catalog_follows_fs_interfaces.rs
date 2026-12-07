@@ -1,4 +1,4 @@
-//! The shipped catalog lists EXACTLY the capability keys of fs-interfaces tag v0.4.0 plus `forms` (the reference copy `data/capabilities-v0.4.0.txt` carries the source commit): a missing key, an extra key and a wrong order are red.
+//! The shipped catalog lists EXACTLY the capability keys of fs-interfaces tag v0.4.0 plus `forms` and the later key `capture` (the reference copy `data/capabilities-v0.4.0.txt` carries the source commit): a missing key, an extra key and a wrong order are red.
 use fs_blueprint::{FileCatalog, KitCatalog};
 
 const REFERENCE: &str = include_str!("data/capabilities-v0.4.0.txt");
@@ -35,8 +35,10 @@ fn every_key_of_fs_interfaces_is_known_to_the_check() {
 }
 
 #[test]
-fn the_catalog_lists_exactly_forms_and_the_keys_of_fs_interfaces_in_that_order() {
+fn the_catalog_lists_exactly_forms_the_keys_of_fs_interfaces_in_that_order_and_capture() {
     let mut want = vec!["forms".to_string()];
     want.extend(reference().into_iter().map(str::to_string));
+    // appended later: key of fs-interfaces 0.5.4 (fs-module-capture)
+    want.push("capture".to_string());
     assert_eq!(listed(), want);
 }
