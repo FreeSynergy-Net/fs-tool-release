@@ -19,9 +19,26 @@ gates_windows_target() {
   local t root; root="$(rustc --print sysroot 2>/dev/null)"
   for t in x86_64-pc-windows-msvc x86_64-pc-windows-gnu; do if [ -d "$root/lib/rustlib/$t" ]; then echo "$t"; return 0; fi; done
 }
+# [PINNED-TOOLCHAIN] gates_pin_toolchain <version of RUST_VERSION> <required>: makes cargo/rustc/clippy/rustfmt of PATH the toolchain CI pins. Already so (CI, rustup): nothing to do. Else the folder
+# $RUSTUP_HOME/toolchains/<version>-*/bin goes in front of PATH (no rustup proxy needed; ALL tools of the gates must be in it, else a tool of the caller's toolchain would run unseen). Nothing is ever installed.
+# Not there: rc 1 with the install command when <required> (--like-ci/--tuev); standard mode goes on and the Beleg says "NICHT CI-gleich". RUSTC/RUSTDOC of the caller would pick another compiler: unset.
+gates_pin_toolchain() {
+  local pin="$1" required="$2" d t have
+  unset RUSTC RUSTDOC
+  have="$(RUSTUP_AUTO_INSTALL=0 rustc --version 2>/dev/null || true)"
+  case "$have" in "rustc $pin "*) return 0 ;; esac
+  for d in "${RUSTUP_HOME:-${HOME:-/nonexistent}/.rustup}/toolchains/$pin"-*/bin; do
+    for t in cargo rustc rustdoc cargo-clippy clippy-driver cargo-fmt rustfmt; do [ -x "$d/$t" ] || continue 2; done
+    case "$("$d/rustc" --version 2>/dev/null || true)" in "rustc $pin "*) PATH="$d:$PATH"; export PATH; echo "gates: toolchain $pin of RUST_VERSION taken from $d"; return 0 ;; esac
+  done
+  [ -n "$required" ] || return 0
+  echo "gates FAILED: the toolchain $pin that CI pins (RUST_VERSION) is not installed here (rustc of PATH: ${have:-none}); --like-ci/--tuev never runs with another one. Install it once (rustup-init: dnf package rustup; own CARGO_HOME, so no rustup proxy replaces the system cargo):" >&2
+  echo "  CARGO_HOME=\"\$HOME/.rustup/installer\" rustup-init -y --no-modify-path --profile minimal --default-toolchain $pin -c clippy -c rustfmt" >&2
+  return 1
+}
 # gates_ci_diff <want> <have> <root> <like>: one line per thing that did NOT run here / differs from CI (never empty: the Windows job never runs locally).
 gates_ci_diff() {
-  case "$2" in "rustc $1 "*) ;; *) echo "toolchain: Toolchain $1 nicht verfuegbar -> NICHT CI-gleich (local '$2'; rustup missing: RUSTUP_TOOLCHAIN has no effect); lints of the other toolchain are not CI lints (clippy ran with the local one PLUS the counter-probe)" ;; esac
+  case "$2" in "rustc $1 "*) ;; *) echo "toolchain: Toolchain $1 nicht verfuegbar -> NICHT CI-gleich (local '$2'; $1 is not installed here); lints of the other toolchain are not CI lints (clippy ran with the local one PLUS the counter-probe)" ;; esac
   [ -n "$4" ] || echo "mode standard: the lint job (shellcheck, actionlint, self tests) and the MSRV check (use --like-ci)"
   [ -z "${FS_GATES_SKIP_TEST:-}" ] || echo "test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST)"
   [ -z "${FS_GATES_DIFF_BASE:-}" ] || echo "test scope narrowed (FS_GATES_DIFF_BASE=$FS_GATES_DIFF_BASE): not the whole workspace"
@@ -44,14 +61,14 @@ gates_lint_shell() {
 gates_lint_actions() { cd "$1" && actionlint; }
 # gates_lint_selftests <root>: every self test / compile command of lint.yml: single-line `run:` AND `run: |` blocks whose lines are all of the allowed forms (`bash scripts/test_*.sh`, `scripts/test-packaging.sh`,
 # `python3 -I scripts/...`, `python3 -I -m py_compile ...`), run one by one with their rc; any other block/line (curl, apt-get, grep, collecting step ...) is listed as `selftest-skipped: <step name> (mehrzeilig)` and
-# ends in the Beleg as "lokal NICHT gelaufen", never silently skipped. The step is red when one failed. Byte code goes to the scratch folder, never into the tree.
+# ends in the Beleg as "lokal NICHT gelaufen", never silently skipped. The step is red when one failed. A self test never inherits RUSTUP_TOOLCHAIN (the lint job of CI has none; gates.sh exports it for its own steps). Byte code goes to the scratch folder, never into the tree.
 # shellcheck disable=SC2154 # finding_work is set by gates.sh (sourced)
 gates_lint_selftests() {
   local c kind bad=0 n=0 rc; cd "$1" || return 1
   while IFS=$'\t' read -r kind c; do
     if [ "$kind" = SKIP ]; then echo "selftest-skipped: $c"; continue; fi
     n=$((n + 1)); rc=0
-    PYTHONPYCACHEPREFIX="$finding_work/pyc" bash -c "$c" >"$finding_work/st.out" 2>&1 || rc=$?
+    env -u RUSTUP_TOOLCHAIN PYTHONPYCACHEPREFIX="$finding_work/pyc" bash -c "$c" >"$finding_work/st.out" 2>&1 || rc=$?
     if [ "$rc" != 0 ]; then bad=1; cat "$finding_work/st.out"; fi
     echo "selftest rc=$rc: $c" | cut -c1-150
   done < <(awk '

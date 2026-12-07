@@ -62,7 +62,7 @@
 #   3. fs-components: `contract/layers.toml` is kept up to date when a crate is added, moved or its dependencies change (a new crate without a layer entry is red; modul-neu step `anlegen` writes it), and
 #      `-p fs-components-catalog` is part of the test run of every component change (the catalog reads the layers and the components).
 #   4. When the change touches a GENERATOR (fs-capnpc, the code generators and their golden files): the crate `cligen-fixtures` is tested with it (`-p cligen-fixtures`), otherwise the generator change is not proven.
-#   Toolchain: the local rustc can differ from CI `RUST_VERSION` (local 1.100.0 against CI 1.99.1): a clippy or fmt finding only seen locally is named, the CI at the exact head decides (see `pin-kaskade` [TOOLCHAIN-ABWEICHUNG]).
+#   Toolchain: `gates.sh --like-ci` runs with the toolchain of `RUST_VERSION` or fails and prints the install command (docs/usage.md [PINNED-TOOLCHAIN]); a finding of a plain local `cargo` call under another toolchain is checked with `--like-ci` before it counts (see `pin-kaskade` [TOOLCHAIN-ABWEICHUNG]).
 # Order: `Workflow testlauf, step <id>, parameters repo, branch, head, delta, scope`. FS profile: see README.md.
 document:
   dsl: 1.0.3
