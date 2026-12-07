@@ -200,7 +200,8 @@ A pure library has nothing to build, package or sign. Set `kind: library` and le
   Any other state is red before a job starts.
 - The platform jobs, `finalize` (SBOM, signatures, checksums, provenance) and `publish` are skipped; there are no artefacts, so **no binary packages and no
   signature are needed**, and no secret is passed. Only the job `library` runs, with `contents: write` and its own `GITHUB_TOKEN`.
-- `library` creates a draft whose notes are exactly that CHANGELOG section (not generated notes) and publishes it as **Pre-release** (0.0.N is always a pre-release,
+- `library` creates a draft whose notes are exactly that CHANGELOG section (not generated notes; a section over 120000 characters is cut at a line boundary and ends
+  with a sentence that says so and links `CHANGELOG.md` at the tag, because GitHub refuses over 125000) and publishes it as **Pre-release** (0.0.N is always a pre-release,
   ADR 0064); `dry-run: true` creates nothing; a release that already exists is never touched. The job checks out the full history and refuses a tag whose commit is
   not an ancestor of `origin/main` (as the release job of fs-components does; also in `dry-run`).
 - **Repeat after a failure:** the draft is created first and published second. If publishing fails after the draft exists, an unpublished DRAFT of the tag stays. A new run
