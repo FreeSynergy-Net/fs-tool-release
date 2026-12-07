@@ -41,7 +41,7 @@ gates_ci_diff() {
   case "$2" in "rustc $1 "*) ;; *) echo "toolchain: Toolchain $1 nicht verfuegbar -> NICHT CI-gleich (local '$2'; $1 is not installed here); lints of the other toolchain are not CI lints (clippy ran with the local one PLUS the counter-probe)" ;; esac
   [ -n "$4" ] || echo "mode standard: the lint job (shellcheck, actionlint, self tests) and the MSRV check (use --like-ci)"
   [ -z "${FS_GATES_SKIP_TEST:-}" ] || echo "test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST)"
-  [ -z "${FS_GATES_DIFF_BASE:-}" ] || echo "test scope narrowed (FS_GATES_DIFF_BASE=$FS_GATES_DIFF_BASE): not the whole workspace"
+  [ -z "${FS_GATES_DIFF_BASE:-}" ] || [ -n "${no_test:-}" ] || echo "test scope narrowed (FS_GATES_DIFF_BASE=$FS_GATES_DIFF_BASE): not the whole workspace"
   git -C "$3" merge-base HEAD origin/main >/dev/null 2>&1 || echo "origin/main fehlt (NICHT GEPRUEFT: changed files unknown, clippy findings cannot be assigned to the branch)"
   if [ -n "$(gates_windows_target)" ]; then echo "Windows job (native fmt/clippy/TEST on Windows: locally at most clippy --target $(gates_windows_target); cargo test, cfg!(windows), unix-only cfg and target dependencies are not run)"
   else echo "Windows job (native fmt/clippy/TEST on Windows; no windows target installed: cfg(windows) code, cfg!(windows), unix-only cfg, target dependencies unchecked): Zweig-CI Pflicht (windows)"; fi
