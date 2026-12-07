@@ -1,0 +1,7 @@
+# Features that only tests may switch on (gate `doors`, crates/fs-door-check/src/features.rs). A new one is a new entry here, no code.
+# Allowed only in `[dev-dependencies]`; a feature that forwards it must not be reachable from `default`, and enabling that feature falls under the same rule.
+
+[[feature]]
+package = "fs-settings"
+feature = "conformance"
+reason = "the conformance suite (bench, rules, mutants) of the settings store never ships"
