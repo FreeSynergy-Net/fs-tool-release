@@ -62,7 +62,7 @@ mkdir -p "$tmp/bin"; cat >"$tmp/bin/rustc" <<'STUB'
 if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then echo "rustc via $RUSTUP_TOOLCHAIN"; else echo "rustc via FILE $(sed -n 's/^path *= *"\(.*\)"/\1/p' rust-toolchain.toml)"; fi
 STUB
 chmod +x "$tmp/bin/rustc"; printf '[toolchain]\npath = "/evil/tc"\n' >"$tmp/r/rust-toolchain.toml"
-r1=$(cd "$tmp/r" && PATH="$tmp/bin:$PATH" rustc); r2=$(cd "$tmp/r" && RUSTUP_TOOLCHAIN=1.99.1 PATH="$tmp/bin:$PATH" rustc)
+r1=$(cd "$tmp/r" && env -u RUSTUP_TOOLCHAIN PATH="$tmp/bin:$PATH" rustc); r2=$(cd "$tmp/r" && RUSTUP_TOOLCHAIN=1.99.1 PATH="$tmp/bin:$PATH" rustc)
 { [ "$r1" = "rustc via FILE /evil/tc" ] && [ "$r2" = "rustc via 1.99.1" ]; } && ok "model: the toolchain file chooses the compiler only while RUSTUP_TOOLCHAIN is empty" || bad "model of the toolchain file: $r1 / $r2"
 if [ -z "${TEST_ACTION:-}" ]; then
   mut() { # <name> <file> <sed expr>   (file: check or act)

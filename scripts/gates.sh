@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The one measure, as one command with a real exit code (ADR 0043, coding rules). This file is the ONLY definition
 # of the checks and their flags: .github/workflows/check.yml runs it through actions/gates, so CI and local cannot
-# drift (tests/packaging/gates.sh enforces that). The toolchain is the one in RUST_VERSION (pinned; see DESIGN.md).
+# drift (tests/packaging/gates.sh enforces that). The toolchain is the one in RUST_VERSION (pinned; see DESIGN.md);
+# --like-ci and --tuev fail when it is not installed ([PINNED-TOOLCHAIN], scripts/lib_gates_list.sh).
 #   scripts/gates.sh <repo root> && git push ... && git tag ...
 # Run it on a fresh clone. Do not rely on `set -e` in a tool call: the shell wrapper runs commands inside an
 # `&&` list, where bash ignores it. Inside this script it works.
@@ -51,6 +52,8 @@ fi
 . "$here/lib_gates_guard.sh"
 # shellcheck source=scripts/lib_gates_list.sh
 . "$here/lib_gates_list.sh"
+caller_path="$PATH" # for the MSRV step only: it needs the rustup proxies of the caller, not the pinned folder
+gates_pin_toolchain "$RUSTUP_TOOLCHAIN" "$like_ci" || exit 1 # before the first cargo call (lock mode below)
 gates_guard_lock "$root" || exit 1
 guard_snap=""
 finding_work="$(mktemp -d "${TMPDIR:-/tmp}/gates-list.XXXXXX")"
@@ -263,7 +266,7 @@ else
     if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- -D warnings -W clippy::pedantic; fi
     if [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
     msrv="$(grep -m1 -E '^rust-version[[:space:]]*=' Cargo.toml 2>/dev/null | sed 's/[^"]*"\([0-9.]*\)".*/\1/' || true)"
-    if [ -n "$msrv" ] && command -v rustup >/dev/null 2>&1; then step msrv error env RUSTUP_TOOLCHAIN="$msrv" bash -c 'if [ "$FS_GATES_LOCK_MODE" = library ]; then exec cargo check --all-targets; else exec cargo check --all-targets --locked; fi'; fi
+    if [ -n "$msrv" ] && command -v rustup >/dev/null 2>&1; then step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv" bash -c 'if [ "$FS_GATES_LOCK_MODE" = library ]; then exec cargo check --all-targets; else exec cargo check --all-targets --locked; fi'; fi
   fi
   # [TUEV-DURCHGAENGIG] --tuev: the profiles quick security picture platform time, each its own step on the WHOLE workspace; one that is not defined = `nicht-gelaufen` (lib_gates_list.sh)
   if [ -n "$tuev" ]; then gates_tuev_steps "$root" "$data_mode"; fi

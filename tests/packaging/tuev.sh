@@ -8,7 +8,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$TU/scripts/gates-lock.sh"; cp "$TU/sc
 mkdir -p "$TU/root/src"; printf "#[cfg(windows)]\nfn w() {}\n" > "$TU/root/src/lib.rs"
 : > "$TU/scripts/check_rust_rules.py"; echo 1.0.0 > "$TU/RUST_VERSION"; cp "$ROOT/configs/nextest.toml" "$TU/configs/"
 printf '#!/usr/bin/env bash\n[ "$1" = nextest ] && [ "$2" = --version ] && { echo "cargo-nextest 0.9.151 (stub)"; exit 0; }\necho "cargo $*" >> "%s/cargo.log"\n[ -n "${RED_PROFILE:-}" ] && [[ "$*" == *"--profile ${RED_PROFILE} "* ]] && { echo " --> crates/fs-demo/tests/t.rs:7:1"; exit 100; }\n[ -n "${RED_FMT:-}" ] && [ "$1" = fmt ] && { echo "Diff in src/lib.rs:1:"; exit 1; }\n[ -n "${RED_CLIPPY:-}" ] && [ "$1" = clippy ] && { echo "error: a lint"; echo " --> crates/fs-demo/src/lib.rs:3:1"; exit 101; }\nexit 0\n' "$TU" > "$TU/bin/cargo"
-printf '#!/usr/bin/env bash\n[ "$1" = --print ] && { echo "%s"; exit 0; }\necho rustc-stub\n' "${TU_SYSROOT:-$TU/sysroot}" > "$TU/bin/rustc"
+printf '#!/usr/bin/env bash\n[ "$1" = --print ] && { echo "%s"; exit 0; }\necho "rustc 1.0.0 (stub)"\n' "${TU_SYSROOT:-$TU/sysroot}" > "$TU/bin/rustc"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TU/bin/shellcheck"; chmod +x "$TU/bin/"*
 printf '[profile.quick]\n[profile.security]\n[profile.picture]\n[profile.platform]\n[profile.time]\n' > "$TU/root/.config/nextest.toml"
 git init -q "$TU/root"; git -C "$TU/root" add -A; git -C "$TU/root" -c user.name=t -c user.email=t@t commit -q -m x; git -C "$TU/root" config --local freesynergy.identity-test-base HEAD

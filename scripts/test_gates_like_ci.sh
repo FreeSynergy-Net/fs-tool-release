@@ -15,6 +15,7 @@ chk() { local name="$1"; shift; if "$@"; then ok "$name"; else bad "$name"; fi; 
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t PYTHONDONTWRITEBYTECODE=1
 unset CI FS_GATES_SKIP_TEST FS_GATES_DIFF_BASE
 export TMPDIR_GATES="$tmp"
+export RUSTUP_HOME="$tmp/rustup-none" # never the toolchains of this machine
 mkdir -p "$tmp/bin" "$tmp/alt"
 # stub cargo: `clippy` is red with the foreign lib lint map_unwrap_or unless allowed; BADTEST: also format_collect in tests/t.rs (a real CI lint in a changed file) unless allowed;
 # BADASSERT: assert-is-empty in tests/forms.rs, only reported when `--all-targets` is on the command line (as clippy only lints test targets then); a call with --target (windows) fails with "unused self" when BADWIN
@@ -51,17 +52,33 @@ gen_big() { { echo "//! Pattern: none (test)."; for i in $(seq 1 300); do echo "
 # 0. "ja" does not exist: not in the code, never in the output
 chk "no 'CI-gleich: ja' in the output code" bash -c "! grep -q 'CI-gleich: ja' '$here/gates.sh' '$here/lib_gates_list.sh'"
 chk "the Beleg wording never prints the gates.sh narrowed line (test_affected_crates mutant)" bash -c "! grep -q 'test NARROWED' '$here/lib_gates_list.sh'"
-# 1. foreign toolchain: NEIN + what did not run + counter-probe + head and time
-run "$G" "$tmp/bin" --like-ci "$app"
+# 1a. [PINNED-TOOLCHAIN] --like-ci with a foreign toolchain and no pinned one installed: fails by name, runs NOTHING
+for flag in --like-ci --tuev; do
+  run "$G" "$tmp/bin" $flag "$app"; rc=$?
+  chk "$flag without the pinned toolchain: rc 1, version + install command named, no step ran, no 'gates ok'" bash -c "[ $rc -eq 1 ] && grep -q 'toolchain 1.0.0 that CI pins (RUST_VERSION) is not installed' '$tmp/o.txt' && grep -q 'rustup-init .*--default-toolchain 1.0.0 -c clippy -c rustfmt' '$tmp/o.txt' && ! grep -q '^gate \\|^gates ok' '$tmp/o.txt'"
+done
+# 1b. the pinned toolchain under RUSTUP_HOME, the caller's PATH has a newer one: the gates run with the pinned one
+mkdir -p "$tmp/newer" "$tmp/rh/toolchains/1.0.0-stub/bin"; cp "$tmp"/alt/rustup "$tmp"/alt/shellcheck "$tmp"/alt/actionlint "$tmp/bin/cargo" "$tmp/bin/rustc" "$tmp/newer/"
+pinned="$tmp/rh/toolchains/1.0.0-stub/bin"; cp "$tmp/alt/cargo" "$tmp/alt/rustc" "$pinned/"
+for t in rustdoc cargo-clippy clippy-driver cargo-fmt rustfmt; do printf '#!/usr/bin/env bash\nexit 0\n' >"$pinned/$t"; chmod +x "$pinned/$t"; done
+RUSTUP_HOME="$tmp/rh" RUSTUP_TOOLCHAIN=9.9.9 RUSTC="$tmp/bin/rustc" run "$G" "$tmp/newer" --like-ci "$app"; rc=$?
+chk "newer caller toolchain: pinned folder used, clippy green, Beleg names the pinned rustc, no foreign-toolchain line" bash -c "[ $rc -eq 0 ] && grep -q '^gates: toolchain 1.0.0 of RUST_VERSION taken from $pinned' '$tmp/o.txt' && grep -q '^gate clippy: rc=0' '$tmp/o.txt' && grep -q 'gates-beleg: rustc=rustc 1.0.0 (stub); ci-toolchain=1.0.0' '$tmp/o.txt' && ! grep -q 'nicht verfuegbar\\|clippy-gegenprobe' '$tmp/o.txt'"
+rm "$pinned/cargo-clippy"
+RUSTUP_HOME="$tmp/rh" run "$G" "$tmp/newer" --like-ci "$app"; rc=$?
+chk "pinned folder without clippy: rc 1, nothing runs (the clippy of another toolchain never runs unseen)" bash -c "[ $rc -eq 1 ] && grep -q 'is not installed here' '$tmp/o.txt' && ! grep -q '^gate ' '$tmp/o.txt'"
+printf '#!/usr/bin/env bash\nexit 0\n' >"$pinned/cargo-clippy"; chmod +x "$pinned/cargo-clippy"
+chk "MSRV step gets the PATH of the caller back (rustup proxies), not the pinned folder" grep -q 'step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv"' "$here/gates.sh"
+# 1. foreign toolchain in standard mode: NEIN + what did not run + counter-probe + head and time
+run "$G" "$tmp/bin" "$app"
 chk "foreign toolchain: NEIN, the proof is the branch CI incl. windows, toolchain named as not CI-equal" bash -c "grep -q 'CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg' '$tmp/o.txt' && grep -q 'lokal NICHT gelaufen: toolchain: Toolchain 1.0.0 nicht verfuegbar -> NICHT CI-gleich' '$tmp/o.txt' && grep -q 'lokal gelaufen: identity=[0-9]* fmt=0' '$tmp/o.txt' && ! grep -q 'CI-gleich: ja' '$tmp/o.txt'"
 chk "foreign toolchain: clippy counter-probe with -A of the lib lint" bash -c "grep -q 'clippy-gegenprobe rc=0 with -A clippy::map_unwrap_or' '$tmp/o.txt'"
 chk "Beleg carries the full head and a time stamp, every line the gates-beleg prefix" bash -c "grep -q \"head=$(git -C "$app" rev-parse HEAD); time=20\" '$tmp/o.txt' && ! grep -q '^lokal NICHT' '$tmp/o.txt'"
 # 2. AW18: a REAL lint (format_collect) in a CHANGED test file next to the foreign lib lint must not be allowed away
 mkdir -p "$app/tests"; printf '//! Pattern: none (test).\n' >"$app/tests/t.rs"; commit t
-BADTEST=1 run "$G" "$tmp/bin" "$app" --like-ci
+BADTEST=1 run "$G" "$tmp/bin" "$app"
 chk "AW18 rebuild: only map_unwrap_or allowed, format_collect reported in tests/t.rs as CHANGED" bash -c "grep -q 'with -A clippy::map_unwrap_or ' '$tmp/o.txt' && ! grep -q -- '-A clippy::format_collect' '$tmp/o.txt' && grep -q 'ROT/gefunden' '$tmp/o.txt' && grep -q 'CHANGED file: tests/t.rs' '$tmp/o.txt' && grep -q 'not allowed: clippy::format_collect' '$tmp/o.txt'"
 git -C "$app" update-ref -d refs/remotes/origin/main
-BADTEST=1 run "$G" "$tmp/bin" "$app" --like-ci
+BADTEST=1 run "$G" "$tmp/bin" "$app"
 chk "no origin/main: loud in the not-run list and in the clippy line, no file list" bash -c "grep -c 'origin/main fehlt' '$tmp/o.txt' | grep -q '^2$' && ! grep -q 'CHANGED file\|clippy-gegenprobe' '$tmp/o.txt'"
 git -C "$app" update-ref refs/remotes/origin/main "$(git -C "$app" rev-list --max-parents=0 HEAD)"
 # 3. assert-is-empty in a test target (SQ-2, SQ-1b): only --all-targets sees it
@@ -91,6 +108,11 @@ chk "multi-line block: its lines run (a red one is red) and the other block is l
 printf '#!/usr/bin/env bash\nexit 0\n' >"$app/scripts/test_fail.sh"; commit lintyml-ok
 run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
 chk "all CI self tests green: rc 0, counted" bash -c "[ $rc -eq 0 ] && grep -q 'selftests run: 2' '$tmp/o.txt'"
+# 5b. a self test never inherits the toolchain of the caller or of gates.sh (test_check_job_identity was red locally only for that)
+envtest='#!/usr/bin/env bash\n[ -z "${RUSTUP_TOOLCHAIN:-}${RUSTC:-}" ] || { echo "inherited: ${RUSTUP_TOOLCHAIN:-} ${RUSTC:-}"; exit 1; }\n'
+printf "$envtest" >"$app/scripts/test_ok.sh"; commit envtest
+RUSTUP_TOOLCHAIN=9.9.9 RUSTC=/nonexistent/rustc run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
+chk "self tests see neither RUSTUP_TOOLCHAIN nor RUSTC" bash -c "[ $rc -eq 0 ] && grep -q '^selftest rc=0: bash scripts/test_ok.sh' '$tmp/o.txt'"
 git -C "$app" rm -q -f .github/workflows/lint.yml; commit nolint
 # 6. Windows (PKG-2): no target = listed as NOT run; target installed = clippy for it runs and is red when red; never ja
 printf '//! Pattern: none (test).\n#[cfg(windows)]\nfn w() {}\n' >"$app/crates/x/src/win.rs"; commit win
@@ -131,12 +153,15 @@ mut "head left out of the Beleg" lib_gates_list.sh 'head=$(git -C "$root" rev-pa
 mut "narrowed line collides again" lib_gates_list.sh 'test scope narrowed' 'test NARROWED' '! grep -q "test NARROWED" "$tmp/m/scripts/lib_gates_list.sh"'
 mut "windows not-run line removed" lib_gates_list.sh 'Windows job (native fmt/clippy/TEST on Windows; no windows target' 'W (native fmt/clippy/TEST on Windows; no windows target' 'grep -q "lokal NICHT gelaufen: Windows job" "$tmp/om.txt"'
 MFIX='printf "//! Pattern: none (test).\n#[cfg(windows)]\nfn w() {}\n" >crates/x/src/w.rs' MPATH="$tmp/alt-win" MENV=BADWIN=1 mut "windows clippy step removed" gates.sh 'step clippy-windows lint' ': clippy-windows lint' 'grep -q "^gate clippy-windows: rc=101" "$tmp/om.txt"'
-MPATH="$tmp/bin" MENV=BADTEST=1 mut "probe allows every lint" lib_gates_list.sh 'if [ -z "${bad[$l]:-}" ]; then lints' 'if true; then lints' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
-MPATH="$tmp/bin" MENV=BADTEST=1 mut "unmarked changed files" lib_gates_list.sh 'then echo "gates-beleg:   CHANGED file: $f"' 'then echo "gates-beleg:   $f"' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
+MARGS=" " MPATH="$tmp/bin" MENV=BADTEST=1 mut "probe allows every lint" lib_gates_list.sh 'if [ -z "${bad[$l]:-}" ]; then lints' 'if true; then lints' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
+MARGS=" " MPATH="$tmp/bin" MENV=BADTEST=1 mut "unmarked changed files" lib_gates_list.sh 'then echo "gates-beleg:   CHANGED file: $f"' 'then echo "gates-beleg:   $f"' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
 MENV=BADASSERT=1 mut "clippy without --all-targets (assert-is-empty)" gates.sh 'cargo clippy "${testsel[@]}" --all-targets' 'cargo clippy "${testsel[@]}"' 'grep -q "^gate clippy: rc=101" "$tmp/om.txt"'
 MFIX='gen_big() { echo; }; { echo "//! Pattern: none (test)."; for i in $(seq 1 300); do echo "// line $i"; done; } >crates/x/tests/big.rs' mut "rust-rules step removed (301-line test file)" gates.sh 'step rust-rules rule' ': rust-rules rule' 'grep -q "^gate rust-rules: rc=1" "$tmp/om.txt"'
 MFIX='mkdir -p tests/packaging; printf "#!/usr/bin/env bash\ncd \"\$1\"\n" >tests/packaging/rules.sh' MPATH="$tmp/alt-sc" mut "shellcheck step removed (SC2164)" gates.sh 'step shellcheck lint' ': shellcheck lint' 'grep -q "^gate shellcheck: rc=1" "$tmp/om.txt"'
 MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: |\n          bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\nexit 1\n" >scripts/test_x.sh' mut "multi-line block handling removed" lib_gates_list.sh '/^ *run: *[|>]/ { blk = 1;' '/^ *run: *[|>]/ { blk = 0;' 'grep -q "^selftest rc=1: bash scripts/test_x.sh" "$tmp/om.txt"'
 MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\nexit 1\n" >scripts/test_x.sh' mut "selftests step removed" gates.sh 'step selftests error gates_lint_selftests' ': selftests' 'grep -q "^selftest rc=1" "$tmp/om.txt"'
+MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\n[ -z \"\${RUSTUP_TOOLCHAIN:-}\" ]\n" >scripts/test_x.sh' mut "self tests inherit the toolchain again" lib_gates_list.sh 'env -u RUSTUP_TOOLCHAIN PYTHONPYCACHEPREFIX' 'env PYTHONPYCACHEPREFIX' 'grep -q "^selftest rc=0: bash scripts/test_x.sh" "$tmp/om.txt"'
+MENV="RUSTUP_HOME=$tmp/rh" MPATH="$tmp/newer" mut "pinned folder not put in front of PATH" lib_gates_list.sh 'PATH="$d:$PATH"; export PATH;' ':;' 'grep -q "^gate clippy: rc=0" "$tmp/om.txt"'
+MPATH="$tmp/bin" mut "--like-ci goes on without the pinned toolchain" gates.sh '"$RUSTUP_TOOLCHAIN" "$like_ci" || exit 1' '"$RUSTUP_TOOLCHAIN" "" || exit 1' '! grep -q "^gate " "$tmp/om.txt"'
 if [ "$fails" -ne 0 ]; then echo; echo "test_gates_like_ci: $fails failures"; exit 1; fi
 echo; echo "test_gates_like_ci: all ok"
