@@ -2,6 +2,7 @@
 # (same sha256 check and --version check as scripts/licence-gate.sh) over every repo of the org FreeSynergy-Net that has a Cargo.toml. Nothing here changes the gate.
 # Repo list: the repos of the org FreeSynergy-Net whose root holds a Cargo.toml (`gh repo list FreeSynergy-Net` + contents/Cargo.toml, state 2026-11-24): 41 repos = 33 fs-* + group-nesting (our own Rust code, in the matrix: 34 jobs)
 # + 7 forks / third-party code (Blinc, blinc-app-fix, blinc-layout-fix, cargo-generate-rpm, kanidm, tuwunel, zentinel): deliberately NOT checked.
+# Added 2026-12-07: fs-module-capture (new repo of the lib-umzug out of fs-capture): 35 jobs.
 # DEVIATION FROM THE GATE (open): the gate (scripts/licence-gate.sh) runs with --locked, except in library mode (a library without a tracked Cargo.lock, scripts/lock-mode.sh). Here, when the run with --locked fails with an rc other than 0/4 (e.g. lock file out of date), it is repeated ONCE without --locked, so the
 # inventory still sees the licences. Such a job gets its own rc 65 and stays RED (the gate would be red there too); the table shows it as such. This repeat exists only in this inventory, never in the gate.
 # Every repo is its own job (fail-fast false): a red repo never hides the others. The table is in the step summary of the job `table`. No secrets, read access only.
@@ -40,6 +41,7 @@ jobs:
           - fs-jscalendar
           - fs-maps
           - fs-messages
+          - fs-module-capture
           - fs-modules-planning
           - fs-objects
           - fs-packages
