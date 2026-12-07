@@ -154,7 +154,7 @@ repo = "FreeSynergy-Net/fs-capture"
 repository_id = 1468218513
 max_files = 25
 max_lines = 4225
-replaced_by = []
+replaced_by = ["fs-module-capture"]
 card = ""
 
 # fs-identity: measured on main of origin (C2 bare clone) dbf693a
