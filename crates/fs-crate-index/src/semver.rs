@@ -173,17 +173,7 @@ fn manifest_lints_ok(manifest: &Path) -> Result<()> {
 
 /// The version in the manifest of the checked package.
 fn manifest_version(source: &Path, pkg: &str) -> Result<Version> {
-    let out = Command::new("cargo")
-        .args(["metadata", "--no-deps", "--format-version", "1"])
-        .current_dir(source)
-        .output()
-        .context("cannot start cargo metadata")?;
-    ensure!(
-        out.status.success(),
-        "cargo metadata failed: {}",
-        String::from_utf8_lossy(&out.stderr).trim()
-    );
-    let doc: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+    let doc = crate::manifest::metadata(source)?;
     let version = doc["packages"]
         .as_array()
         .and_then(|all| all.iter().find(|p| p["name"] == pkg))

@@ -20,6 +20,7 @@ pub mod ci;
 pub mod cli;
 pub mod finding;
 pub mod guard;
+mod manifest;
 pub mod plan;
 pub mod publish;
 pub mod scan;

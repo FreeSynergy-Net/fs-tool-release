@@ -1,0 +1,134 @@
+//! Pattern: Value Object - one checked checkout (repo + tag) of this run and the own-registry dependencies of its pending packages; `order_units` puts the run in dependency order.
+
+use std::path::{Path, PathBuf};
+
+use anyhow::{Context, Result};
+use semver::{Version, VersionReq};
+
+use super::order::dependencies_first;
+use crate::allow::TagInfo;
+
+/// A dependency of a pending package on a crate of an own (alternative) registry.
+#[derive(Debug, Clone)]
+pub(super) struct Dep {
+    pub package: String,
+    pub name: String,
+    pub req: VersionReq,
+    /// Index URL of the registry, as cargo reads it from the source repo.
+    pub registry: String,
+}
+
+/// One tag that passed all checks before packaging.
+#[derive(Debug)]
+pub(super) struct Unit {
+    pub repo: String,
+    pub tag: TagInfo,
+    pub commit: String,
+    pub dir: PathBuf,
+    /// Packages of the tag (packaged in ONE call).
+    pub wanted: Vec<String>,
+    /// Those of `wanted` that are not in the index yet, dependencies first after `order_units`.
+    pub pending: Vec<String>,
+    pub deps: Vec<Dep>,
+    /// Registries in which this unit needs a crate of an EARLIER unit of the same run.
+    pub from_run: Vec<String>,
+}
+
+/// The own-registry dependencies (all kinds: the index checks all of them) of `packages` in the checkout.
+pub(super) fn deps_of(dir: &Path, packages: &[String]) -> Result<Vec<Dep>> {
+    let doc = crate::manifest::metadata(dir)?;
+    let mut out = Vec::new();
+    for pkg in doc["packages"].as_array().into_iter().flatten() {
+        let Some(package) = packages.iter().find(|p| pkg["name"] == p.as_str()) else {
+            continue;
+        };
+        for d in pkg["dependencies"].as_array().into_iter().flatten() {
+            let (Some(name), Some(registry)) = (d["name"].as_str(), d["registry"].as_str()) else {
+                continue;
+            };
+            let req = d["req"]
+                .as_str()
+                .context("dependency without a requirement")?;
+            out.push(Dep {
+                package: package.clone(),
+                name: name.to_string(),
+                req: VersionReq::parse(req)?,
+                registry: registry.to_string(),
+            });
+        }
+    }
+    Ok(out)
+}
+
+impl Unit {
+    fn offers(&self, d: &Dep) -> bool {
+        self.pending.contains(&d.name) && d.req.matches(&self.tag.version)
+    }
+
+    fn label(&self) -> String {
+        format!("{} {}", self.repo, self.tag.name)
+    }
+
+    /// Orders the pending packages so that a package follows its siblings of the same tag.
+    fn order_packages(&mut self) -> Result<()> {
+        let needs: Vec<Vec<usize>> = self
+            .pending
+            .iter()
+            .map(|p| {
+                self.deps
+                    .iter()
+                    .filter(|d| &d.package == p && &d.name != p && self.offers(d))
+                    .filter_map(|d| self.pending.iter().position(|n| n == &d.name))
+                    .collect()
+            })
+            .collect();
+        let order = dependencies_first(&self.pending, &needs)?;
+        self.pending = order.into_iter().map(|i| self.pending[i].clone()).collect();
+        Ok(())
+    }
+}
+
+/// The unit that brings `d` into this run: the lowest matching version; none if the unit `at` brings it itself.
+fn provider(units: &[Unit], at: usize, d: &Dep) -> Option<usize> {
+    if units[at].offers(d) {
+        return None;
+    }
+    let version = |i: &usize| -> &Version { &units[*i].tag.version };
+    (0..units.len())
+        .filter(|&i| units[i].offers(d))
+        .min_by(|a, b| version(a).cmp(version(b)))
+}
+
+/// Puts the units (given in allow-list order, tags oldest first) into dependency order; the tags of one repo stay in their order.
+///
+/// # Errors
+/// The dependencies of the run form a cycle.
+pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Vec<Unit>> {
+    let mut needs = Vec::with_capacity(units.len());
+    for at in 0..units.len() {
+        let mut n: Vec<usize> = (0..at)
+            .rev()
+            .find(|&i| units[i].repo == units[at].repo)
+            .into_iter()
+            .collect();
+        let mut from_run = Vec::new();
+        for d in &units[at].deps {
+            if let Some(i) = provider(&units, at, d) {
+                n.push(i);
+                from_run.push(d.registry.clone());
+            }
+        }
+        from_run.sort();
+        from_run.dedup();
+        units[at].from_run = from_run;
+        needs.push(n);
+    }
+    let names: Vec<String> = units.iter().map(Unit::label).collect();
+    let order = dependencies_first(&names, &needs)?;
+    let mut slots: Vec<Option<Unit>> = units.into_iter().map(Some).collect();
+    let mut sorted: Vec<Unit> = order.into_iter().filter_map(|i| slots[i].take()).collect();
+    for u in &mut sorted {
+        u.order_packages()?;
+    }
+    Ok(sorted)
+}
