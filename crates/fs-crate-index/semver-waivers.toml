@@ -41,3 +41,47 @@ baseline = "0.1.5"
 lint = "enum_marked_non_exhaustive"
 types = ["Error"]
 reason = "Deliberate break (C3-ENTSCHEID-step-konflikt point 5: a step key with a different call = StepReused, never silently lose data): fs_tasks_core::Error becomes #[non_exhaustive] and gets the variant StepReused, so later variants are additive. Only consumer in our repos: planning (grep 02.12.)."
+
+# fs-interfaces 0.5.4 (run 47811629673 of fs-kernel-interfaces): false positive of cargo-semver-checks v0.51.0 on cross-crate re-exports.
+# `types` holds the item of each finding line; a supertrait finding names the removed supertrait AND the trait. Delete once 0.5.4 is no longer the newest version.
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "enum_missing"
+types = ["fs_interfaces::object::Refused"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "struct_missing"
+types = ["fs_interfaces::object::Registry"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "trait_missing"
+types = ["fs_interfaces::object::Keyed"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "trait_removed_supertrait"
+types = [
+    "fs_interfaces::object::Keyed of trait OsBackend",
+    "fs_interfaces::object::Keyed of trait Renderer",
+    "fs_interfaces::object::Keyed of trait Handler",
+    "fs_interfaces::object::Keyed of trait ConditionMaker",
+    "fs_interfaces::object::Keyed of trait Link",
+]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"

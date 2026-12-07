@@ -1,11 +1,14 @@
 //! Pattern: Specification (a pass is a data record; the gate asks "does it cover this finding?"; no special-case logic per crate).
 //!
-//! The one-time passes of the semver gate. `semver-waivers.toml` lists (crate, version, baseline, lint, types, reason). When `cargo-semver-checks` is red, EVERY finding
-//! (lint + type) must be covered by a pass for exactly this crate, exactly this new version and exactly this baseline. One uncovered finding, text that cannot be
-//! parsed, or a version that does not match = RED as before. The reason is returned and printed by the gate: never silent.
+//! The one-time passes of the semver gate. `semver-waivers.toml` lists (crate, version, baseline, lint, types, reason, `confirmed_by`). When `cargo-semver-checks` is red,
+//! EVERY finding (lint + item, [`crate::finding`]) must be covered by a pass for exactly this crate, exactly this new version and exactly this baseline. One uncovered
+//! finding, text that cannot be parsed, or a version that does not match = RED as before. A listed item of a pass for the checked step that matches no finding is RED too.
+//! The reason is returned and printed by the gate: never silent.
 
 use anyhow::{bail, ensure, Context, Result};
 use semver::Version;
+
+use crate::finding::{self, Finding};
 
 /// The passes shipped with this tool (read at build time, so the tool of the checked branch is the tool of the action).
 pub const SHIPPED: &str = include_str!("../semver-waivers.toml");
@@ -17,8 +20,11 @@ pub struct Waiver {
     pub version: Version,
     pub baseline: Version,
     pub lint: String,
+    /// The items of the findings, as [`crate::finding`] reads them (a type name, a full path, `<path> of trait <name>`).
     pub types: Vec<String>,
     pub reason: String,
+    /// Who confirmed the pass.
+    pub confirmed_by: Option<String>,
 }
 
 /// Parses a pass file.
@@ -62,70 +68,17 @@ fn one(t: &toml::Value) -> Result<Waiver> {
         lint: text(t, "lint")?,
         types,
         reason: text(t, "reason")?,
+        confirmed_by: t
+            .get("confirmed_by")
+            .map(|_| text(t, "confirmed_by"))
+            .transpose()?,
     })
 }
 
-/// Removes ANSI colour sequences (`ESC [ ... letter`): the CI runner forces colour (`CARGO_TERM_COLOR=always`), so the real output has them around `Failed in:`.
-fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut it = s.chars();
-    while let Some(c) = it.next() {
-        if c == '\u{1b}' {
-            for d in it.by_ref() {
-                if d.is_ascii_alphabetic() {
-                    break;
-                }
-            }
-        } else {
-            out.push(c);
-        }
-    }
-    out
-}
-
-/// All `(lint, type)` findings of a `cargo-semver-checks` output.
-fn findings(out: &str) -> Result<Vec<(String, String)>> {
-    let mut found = Vec::new();
-    let mut lint: Option<String> = None;
-    let mut in_list = false;
-    let mut headers = 0;
-    let mut with_items = 0;
-    let mut had_item = false;
-    let clean = strip_ansi(out);
-    for line in clean.lines() {
-        if let Some(rest) = line.strip_prefix("--- failure ") {
-            with_items += usize::from(had_item);
-            headers += 1;
-            had_item = false;
-            in_list = false;
-            lint = rest.split(':').next().map(|l| l.trim().to_string());
-        } else if line.trim() == "Failed in:" {
-            in_list = true;
-        } else if line.trim().is_empty() {
-            in_list = false;
-        } else if in_list {
-            let w: Vec<&str> = line.split_whitespace().collect();
-            // the list has no blank line at its end: the progress lines of the tool follow directly (`    Building fs-types ...`), they end it
-            if w.len() < 3 || w[2] != "in" {
-                in_list = false;
-                continue;
-            }
-            found.push((lint.clone().unwrap_or_default(), w[1].to_string()));
-            had_item = true;
-        }
-    }
-    with_items += usize::from(had_item);
-    ensure!(
-        headers > 0 && headers == with_items,
-        "no complete findings in the output ({headers} failure headers, {with_items} with a type list)"
-    );
-    Ok(found)
-}
-
-/// Decides a RED run. Returns the visible sentence if every finding is covered by a pass.
+/// Decides a RED run. Returns the visible sentences if every finding is covered by a pass.
 ///
 /// # Errors
-/// A finding is not covered, or the output cannot be read.
+/// A finding is not covered, a pass for this step matched nothing, or the output cannot be read.
 pub fn decide(
     pkg: &str,
     new: Option<&Version>,
@@ -136,24 +89,50 @@ pub fn decide(
     let Some(new) = new else {
         bail!("no pass: the new version is not known");
     };
+    settle(pkg, new, base, &finding::read(out)?, passes)
+}
+
+/// Sets the findings of one run against the passes of exactly this step, in both directions (a green run has no findings).
+///
+/// # Errors
+/// A finding has no pass, or an item of a pass for this step has no finding.
+pub fn settle(
+    pkg: &str,
+    new: &Version,
+    base: &Version,
+    found: &[Finding],
+    passes: &[Waiver],
+) -> Result<String> {
+    let step: Vec<&Waiver> = passes
+        .iter()
+        .filter(|w| w.krate == pkg && &w.version == new && &w.baseline == base)
+        .collect();
     let mut why: Vec<String> = Vec::new();
-    for (lint, ty) in findings(out)? {
-        let hit = passes.iter().find(|w| {
-            w.krate == pkg
-                && &w.version == new
-                && &w.baseline == base
-                && w.lint == lint
-                && w.types.contains(&ty)
-        });
+    for Finding { lint, item } in found {
+        let hit = step
+            .iter()
+            .find(|w| &w.lint == lint && w.types.contains(item));
         let Some(w) = hit else {
-            bail!("finding `{lint}` on `{ty}` has no pass for {pkg} {new} against {base}");
+            bail!("finding `{lint}` on `{item}` has no pass for {pkg} {new} against {base}");
         };
-        let line = format!(
-            "passed on purpose ({pkg} {new} vs {base}, {lint}, {ty}), because: {}",
+        let mut line = format!(
+            "passed on purpose ({pkg} {new} vs {base}, {lint}, {item}), because: {}",
             w.reason
         );
+        if let Some(who) = &w.confirmed_by {
+            line = format!("{line} (confirmed by {who})");
+        }
         if !why.contains(&line) {
             why.push(line);
+        }
+    }
+    for w in step {
+        for item in &w.types {
+            ensure!(
+                found.iter().any(|f| f.lint == w.lint && &f.item == item),
+                "the pass `{}` on `{item}` for {pkg} {new} against {base} matched nothing: remove or correct it",
+                w.lint
+            );
         }
     }
     Ok(why.join("\n"))

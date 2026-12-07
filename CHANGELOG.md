@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- semver gate: the one-time pass reads the lines `<path>, previously in file` and `supertrait <path> of trait <name> in file`; every unread finding line is red (before, it silently ended the list), and an item of a pass for the checked step that matches no finding is red. Passes for fs-interfaces 0.5.3 -> 0.5.4 (8 findings, items moved to fs-kernel-registry and re-exported; run 47811629673). (workflow bugfix; AI-assisted by Claude Sonnet 5.5)
 - program-code: the legacy entries `fs-identity`, `fs-document`, `fs-jscalendar`, `fs-access` are removed; the repos are libraries/a module by the naming rule (`fs-lib-*`, `fs-module-access`) and were still held to program limits by their repository id (run 47738542951). A repo renamed back to a bare name is red on its first code file. (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
 - A tag is no longer the end of a landing (workflow-pflege; the red release of fs-tasks v0.0.15 went unnoticed): `fs-release-chain` has the read-only command `release-read` (release run of exactly this tag green, release published with its files), it is the last line of `chains/ff-und-tag.chain.yaml` and a chain with `tag` but without it is refused; named in `ff-und-tag` step `release-beobachten` and in `release-flow`. Written with AI help (Claude Sonnet 5.5).
 

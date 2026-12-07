@@ -258,6 +258,11 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
         if breaking {
             return Ok(Outcome::BreakingStep(base, new));
         }
+        if let Some(v) = &a.version {
+            // a green run has no finding: a pass for exactly this step matched nothing, which is an error
+            waiver::settle(pkg, v, &base, &[], passes)
+                .with_context(|| format!("semver gate RED for {pkg}"))?;
+        }
         return Ok(Outcome::Compared(base));
     }
     let text = format!(

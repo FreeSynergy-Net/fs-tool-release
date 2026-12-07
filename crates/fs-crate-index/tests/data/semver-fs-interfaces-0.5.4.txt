@@ -1,0 +1,57 @@
+--- failure enum_missing: pub enum removed or renamed ---
+
+[1mDescription:[0m
+A publicly-visible enum cannot be imported by its prior path. A `pub use` may have been removed, or the enum itself may have been renamed or removed entirely.
+        ref: https://doc.rust-lang.org/cargo/reference/semver.html#item-remove
+       impl: https://github.com/obi1kenobi/cargo-semver-checks/tree/v0.51.0/src/lints/enum_missing.ron
+
+[1mFailed in:[0m
+  enum fs_interfaces::object::Refused, previously in file /home/runner/work/_temp/semver-work/baseline-fs-interfaces-0.5.3/fs-interfaces-0.5.3/src/object/registry.rs:20
+
+--- failure struct_missing: pub struct removed or renamed ---
+
+[1mDescription:[0m
+A publicly-visible struct cannot be imported by its prior path. A `pub use` may have been removed, or the struct itself may have been renamed or removed entirely.
+        ref: https://doc.rust-lang.org/cargo/reference/semver.html#item-remove
+       impl: https://github.com/obi1kenobi/cargo-semver-checks/tree/v0.51.0/src/lints/struct_missing.ron
+
+[1mFailed in:[0m
+  struct fs_interfaces::object::Registry, previously in file /home/runner/work/_temp/semver-work/baseline-fs-interfaces-0.5.3/fs-interfaces-0.5.3/src/object/registry.rs:50
+
+--- failure trait_missing: pub trait removed or renamed ---
+
+[1mDescription:[0m
+A publicly-visible trait cannot be imported by its prior path. A `pub use` may have been removed, or the trait itself may have been renamed or removed entirely.
+        ref: https://doc.rust-lang.org/cargo/reference/semver.html#item-remove
+       impl: https://github.com/obi1kenobi/cargo-semver-checks/tree/v0.51.0/src/lints/trait_missing.ron
+
+[1mFailed in:[0m
+  trait fs_interfaces::object::Keyed, previously in file /home/runner/work/_temp/semver-work/baseline-fs-interfaces-0.5.3/fs-interfaces-0.5.3/src/object/registry.rs:12
+
+--- failure trait_removed_supertrait: supertrait removed or renamed ---
+
+[1mDescription:[0m
+A supertrait was removed from a trait. Users of the trait can no longer assume it can also be used like its supertrait.
+        ref: https://doc.rust-lang.org/reference/items/traits.html#supertraits
+       impl: https://github.com/obi1kenobi/cargo-semver-checks/tree/v0.51.0/src/lints/trait_removed_supertrait.ron
+
+[1mFailed in:[0m
+  supertrait fs_interfaces::object::Keyed of trait OsBackend in file /home/runner/work/fs-kernel-interfaces/fs-kernel-interfaces/crates/fs-interfaces/src/object/os.rs:96
+  supertrait fs_interfaces::object::Keyed of trait Renderer in file /home/runner/work/fs-kernel-interfaces/fs-kernel-interfaces/crates/fs-interfaces/src/object/tree.rs:77
+  supertrait fs_interfaces::object::Keyed of trait Handler in file /home/runner/work/fs-kernel-interfaces/fs-kernel-interfaces/crates/fs-interfaces/src/object/handler.rs:14
+  supertrait fs_interfaces::object::Keyed of trait ConditionMaker in file /home/runner/work/fs-kernel-interfaces/fs-kernel-interfaces/crates/fs-interfaces/src/object/condition_spec.rs:84
+  supertrait fs_interfaces::object::Keyed of trait Link in file /home/runner/work/fs-kernel-interfaces/fs-kernel-interfaces/crates/fs-interfaces/src/object/dispatch.rs:38
+[1m[32m    Building[0m fs-interfaces v0.5.4 (current)
+[1m[32m       Built[0m [  14.337s] (current)
+[1m[32m     Parsing[0m fs-interfaces v0.5.4 (current)
+[1m[32m      Parsed[0m [   0.851s] (current)
+[1m[32m    Building[0m fs-interfaces v0.5.3 (baseline)
+[1m[32m       Built[0m [  14.194s] (baseline)
+[1m[32m     Parsing[0m fs-interfaces v0.5.3 (baseline)
+[1m[32m      Parsed[0m [   0.843s] (baseline)
+[1m[32m    Checking[0m fs-interfaces v0.5.3 -> v0.5.4 (assume minor change)
+[1m[31m     Checked[0m [  20.490s] 202 checks: 198 pass, 4 fail, 0 warn, 58 skip
+
+[1m[31m     Summary[0m semver requires new major version: 4 major and 0 minor checks failed
+[1m[32m    Finished[0m [  54.409s] fs-interfaces
+

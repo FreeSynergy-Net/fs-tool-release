@@ -18,6 +18,7 @@ pub mod allow;
 pub mod apply;
 pub mod ci;
 pub mod cli;
+pub mod finding;
 pub mod guard;
 pub mod plan;
 pub mod publish;
