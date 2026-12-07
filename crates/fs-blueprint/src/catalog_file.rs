@@ -25,6 +25,9 @@ struct ModuleRow {
     words: Vec<String>,
     #[serde(default)]
     presets: Vec<String>,
+    /// The git repo of the module: its tags `v<version>` count even when `tags` does not list them (`RepoTags`).
+    #[serde(default)]
+    repo: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -94,6 +97,17 @@ impl FileCatalog {
     #[must_use]
     pub fn builtin() -> Self {
         Self::parse(BUILTIN).expect("the shipped catalog is valid")
+    }
+
+    /// The git repo the file names for a module.
+    #[must_use]
+    pub fn module_repo(&self, name: &str) -> Option<&str> {
+        self.file
+            .module
+            .iter()
+            .find(|m| m.name == name)?
+            .repo
+            .as_deref()
     }
 }
 
