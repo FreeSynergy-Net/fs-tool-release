@@ -42,6 +42,7 @@ enum Sub {
         dir: PathBuf,
     },
     CheckNeutral(crate::neutral::NeutralArgs),
+    PlatformCheck(crate::platform_check::PlatformArgs),
     /// Chain gate: the code reached through the self-pins (release.yml -> _release-publish.yml -> publish-release ...) equals the code at the start head, except the pins (rc 1 = red, 2 = bad input).
     CheckPinChain(crate::pin_chain::PinChainArgs),
     /// `JA am <SHA>` only with the proof of the runner (cost-log row, run record, byte-equal report); rc 1 = refused (hand-written verdict).
@@ -137,6 +138,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Flow { lift, flow } => full(&lift, &flow),
         Sub::CheckCiTools { dir } => crate::ci_tools::run(&dir),
         Sub::CheckNeutral(a) => crate::neutral::run(&a),
+        Sub::PlatformCheck(a) => crate::platform_check::run(&a),
         Sub::CheckPinChain(a) => crate::pin_chain::run(&a),
         Sub::CheckApproval(a) => crate::approval::cmd::run(&a),
         Sub::CheckSources(a) => crate::sources::run(&a),
