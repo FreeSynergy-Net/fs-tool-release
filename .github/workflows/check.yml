@@ -110,7 +110,7 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       # M1 (review): the command is installed BEFORE the checkout, from the runner temp folder, with the pinned toolchain (RUST_VERSION of fs-release, fixed by the environment through setup-rust, which beats any toolchain file): no file of the caller can steer rustup or cargo.
-      - uses: FreeSynergy-Net/fs-release/actions/setup-rust@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
         with:
           toolchain: pinned
           cache: "false"
@@ -119,9 +119,9 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::program-code runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-release
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -198,7 +198,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends -o "Dir::Cache::archives=$ARCHIVES" $PACKAGES
           # the cache step (a post step as the runner user) must be able to read what apt wrote
           sudo chmod -R a+rX "$ARCHIVES"
-      - uses: FreeSynergy-Net/fs-release/actions/setup-rust@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -253,7 +253,7 @@ jobs:
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
         id: gates-fmt-clippy
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-release/actions/gates@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
         with:
           working-directory: ${{ inputs.working-directory }}
           diff-base: ${{ (!inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/')) && 'origin/main' || '' }}
@@ -275,9 +275,9 @@ jobs:
           JOB: ${{ toJSON(job) }}
         run: |
           case "$MODE" in warn|block) ;; *) echo "::error::input neutral must be off, warn or block, not $MODE"; exit 2 ;; esac
-          REV="${INPUT_REV:-$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-release") | .workflow_sha // empty')}"
+          REV="${INPUT_REV:-$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')}"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::input blueprint-rev must be a full commit SHA, or empty when this workflow runs from fs-release"; exit 2; }
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsnc" fs-neutral-check
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsnc" fs-neutral-check
           "$RUNNER_TEMP/fsnc/bin/fs-neutral-check" . --mode "$MODE"
       # Blueprint check (S5): only when asked (`blueprint` warn or block) and only when the repo has a scaffold.toml. The talk records of the exceptions are read from a
       # flat checkout of fs-documentation main (ADR 0099 addendum). `--drift` also finds a hand change in a generated file.
@@ -303,11 +303,11 @@ jobs:
           # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
           REV="$INPUT_REV"
           if [ -z "$REV" ]; then
-            REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-release") else "")') || REV=""
+            REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
           fi
           # a full commit SHA, never a branch or a tag name: the install must be the same bytes tomorrow
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::input blueprint-rev must be a full commit SHA (40 lowercase hex digits), or empty when this workflow runs from fs-release"; exit 2; fi
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
           rc=0
           "$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$DOCS" --drift || rc=$?
           if [ "$rc" != 0 ]; then
@@ -335,7 +335,7 @@ jobs:
                   f.write(f"{k}={v}\n")
           doc = yaml.safe_load(open(os.path.join(root, ".github/workflows/release.yml"), encoding="utf-8"))
           # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
-          RELEASE_USES = ("FreeSynergy/fs-release/.github/workflows/release.yml@", "FreeSynergy-Net/fs-release/.github/workflows/release.yml@")
+          RELEASE_USES = ("FreeSynergy/fs-release/.github/workflows/release.yml@", "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@")
           calls = [j for j in (doc.get("jobs") or {}).values() if isinstance(j, dict) and str(j.get("uses", "")).startswith(RELEASE_USES)]
           if not calls:
               print("::notice::release.yml does not call the fs-release release workflow: no plan probe")
@@ -379,7 +379,7 @@ jobs:
         id: release-plan-probe
         continue-on-error: true
         if: steps.release-inputs.outputs.probe == 'true'
-        uses: FreeSynergy-Net/fs-release/actions/plan@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
+        uses: FreeSynergy-Net/fs-tool-release/actions/plan@7ddecdfe7cba56e4709c6d4307cf91f70d7adbe1
         with:
           tag: ${{ steps.release-inputs.outputs.tag }}
           name: ${{ steps.release-inputs.outputs.name }}
