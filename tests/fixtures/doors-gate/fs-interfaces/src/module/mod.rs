@@ -3,4 +3,4 @@
 //! Pattern: none (test fixture).
 
 mod context;
-pub use context::Context;
+pub use context::{Connection, Context};
