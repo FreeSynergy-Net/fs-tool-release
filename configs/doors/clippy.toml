@@ -1,6 +1,8 @@
 # THE one list of the guarded doors (gate `doors` of scripts/gates.sh, tool crates/fs-door-check). Decision a2 D4 (07.12.2026, review PR-3) and OM-16.
 # Read ONLY by the gate (CLIPPY_CONF_DIR); a clippy.toml of a caller repo is not read in that run and cannot add or remove anything here.
 # Every entry must have a forbidden use in tests/fixtures/doors-gate/red (the self test compares the two sets). A path that does not resolve in a real run is RED.
+# NOT guarded (accepted, review a2 07.12.): uses inside fs-settings / fs-interfaces for their own paths (those two ARE the doors, reviewed by hand); tests, examples,
+# build.rs; and every line that is not compiled on Linux: `cfg(windows)` / `cfg(target_os = "macos")` code is UNGUARDED, the gate runs only in the Linux job (card G3).
 # Exceptions are NOT written here: they are listed per repo in allow.toml (an #[allow]/#[expect] in a caller has no effect).
 disallowed-methods = [
     # the liveness proof of the gate: it never resolves, so every checked crate must report it; keep it
@@ -27,7 +29,11 @@ disallowed-methods = [
     # the person's own program: only a host of the person builds it
     { path = "fs_notification::SettingsRemember::new" },
     { path = "fs_notification::SettingsRemember::acting_as" },
-    # OM-16: only the crates that hold a connection say who sends and under which run
+    # OM-16: only the crates that hold a connection say who sends and under which run (building the context included).
+    # `Connection::default()` cannot be listed (derived trait method); it is harmless alone, tying a context to it needs `Context::over`.
+    { path = "fs_interfaces::module::Context::from_connection" },
+    { path = "fs_interfaces::module::Context::over" },
+    { path = "fs_interfaces::module::Connection::new" },
     { path = "fs_interfaces::module::Context::in_run" },
     { path = "fs_interfaces::object::Command::stamped_by_connection" },
     { path = "fs_interfaces::object::Command::stamped_by_run" },

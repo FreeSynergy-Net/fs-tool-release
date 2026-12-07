@@ -7,20 +7,20 @@
 
 [[not-yet]]
 path = "fs_settings::Surface::own"
-below = "0.2.4"
-until = "PR-3 (profile store, still versioned 0.2.3)"
+below = "0.3.0"
+until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
 [[not-yet]]
 path = "fs_settings::ProfileRecords::put"
-below = "0.2.4"
-until = "PR-3 (profile store, still versioned 0.2.3)"
+below = "0.3.0"
+until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
 [[not-yet]]
 path = "fs_settings::ProfileRecords::remove"
-below = "0.2.4"
-until = "PR-3 (profile store, still versioned 0.2.3)"
+below = "0.3.0"
+until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
 [[not-yet]]
 path = "fs_settings::ProfileRecords::set_lock"
-below = "0.2.4"
-until = "PR-3 (profile store, still versioned 0.2.3)"
+below = "0.3.0"
+until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
 [[not-yet]]
 path = "fs_interfaces::object::Command::stamped_by_connection"
 below = "0.5.3"
@@ -38,11 +38,28 @@ path = "fs_interfaces::module::Context::run"
 below = "0.5.4"
 until = "older pins of fs-interfaces"
 
+[[not-yet]]
+path = "fs_interfaces::module::Context::from_connection"
+below = "0.3.0"
+until = "older pins of fs-interfaces"
+# below 0.5.5, not 0.5.4: rev 41262763 (pinned by fs-module-board, fs-os-targz) is numbered 0.5.4 and has neither; v0.5.4 has both
+[[not-yet]]
+path = "fs_interfaces::module::Context::over"
+below = "0.5.5"
+until = "pins of fs-interfaces without connection-link (90f14a5)"
+[[not-yet]]
+path = "fs_interfaces::module::Connection::new"
+below = "0.5.5"
+until = "pins of fs-interfaces without connection-link (90f14a5)"
+
 # OM-16: the crates that hold a connection. fs-rpc is the receiving end of a link (a2: Guarded builds the Context in `bootstrap`; PR-2/PR-5 make the run seat there).
 [[holder]]
 repo = "fs-kernel-rpc"
 package = "fs-rpc"
 paths = [
+    "fs_interfaces::module::Context::from_connection",
+    "fs_interfaces::module::Context::over",
+    "fs_interfaces::module::Connection::new",
     "fs_interfaces::module::Context::in_run",
     "fs_interfaces::object::Command::stamped_by_connection",
     "fs_interfaces::object::Command::stamped_by_run",
@@ -155,3 +172,19 @@ path = "fs_settings::InstanceStore::write_lock"
 count = 2
 reason = "A3: instance lock, no LockRights, no run check"
 removed-by = "PR-5b (settings service doors)"
+
+# G1 (review a2): who builds a context today without holding the connection through fs-rpc. Found by running the gate over every repo with fs-interfaces (07.12.).
+[[open]]
+repo = "fs-module-board"
+file = "crates/fs-module-board-service/src/root.rs"
+path = "fs_interfaces::module::Context::from_connection"
+count = 1
+reason = "the contract door of the board builds its own context"
+removed-by = "board-door 23bd9b7f (card B6-S2)"
+[[open]]
+repo = "fs-module-person"
+file = "crates/fs-person-service/src/bootstrap.rs"
+path = "fs_interfaces::module::Context::from_connection"
+count = 1
+reason = "the service builds a context for ITSELF at the first start (birth of the anchor, no caller); no work removes it yet"
+removed-by = "decision of a2: lasting [[allow]] or a function of fs-rpc for the own context of a service"

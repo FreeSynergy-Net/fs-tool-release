@@ -2,11 +2,23 @@
 //!
 //! Pattern: none (test fixture).
 
+pub struct Connection;
+impl Connection {
+    pub fn new() -> Self {
+        Self
+    }
+}
 #[derive(Default)]
 pub struct Context {
     pub run: Option<u8>,
 }
 impl Context {
+    pub fn from_connection() -> Self {
+        Self::default()
+    }
+    pub fn over(self, _of: &Connection) -> Self {
+        self
+    }
     pub fn in_run(self) -> Self {
         self
     }
