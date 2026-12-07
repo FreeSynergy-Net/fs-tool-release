@@ -39,7 +39,7 @@ pub fn ci_rows(
 }
 
 impl World {
-    /// Publishes `.fs/preapproved.toml` of fs-release: committed in the checkout `rel` AND pushed to its origin (a bare
+    /// Publishes `.fs/preapproved.toml` of the release repo: committed in the checkout `rel` AND pushed to its origin (a bare
     /// repo that stands in for GitHub; the configured origin URL is the real GitHub one, mapped with `insteadOf`).
     pub fn set_preapproved(&self, repos: &[&str], public_ok: &str) {
         self.write_preapproved(repos, &["Org/fs-catalog"], public_ok, true);
@@ -68,7 +68,7 @@ impl World {
                 ],
             );
             super::git(&rel, &["init", "--quiet", "-b", "main"]);
-            let url = "https://github.com/FreeSynergy-Net/fs-release.git";
+            let url = "https://github.com/FreeSynergy-Net/fs-tool-release.git";
             super::git(&rel, &["remote", "add", "origin", url]);
             super::git(
                 &rel,

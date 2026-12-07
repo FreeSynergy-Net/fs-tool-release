@@ -41,7 +41,7 @@ impl World {
             ],
         );
         git(&w, &["push", "--quiet", "origin", "main"]);
-        // The release checkout: a repo whose origin is exactly FreeSynergy/fs-release, with the list on origin/main.
+        // The release checkout: a repo whose origin is FreeSynergy-Net/fs-tool-release, with the list on origin/main.
         let bare = r.join("rel-origin.git");
         git(
             &r,
@@ -64,7 +64,7 @@ impl World {
         .unwrap();
         git(&rel, &["add", ".fs"]);
         git(&rel, &["commit", "--quiet", "-m", "list"]);
-        let rurl = "https://github.com/FreeSynergy-Net/fs-release.git";
+        let rurl = "https://github.com/FreeSynergy-Net/fs-tool-release.git";
         git(&rel, &["remote", "add", "origin", rurl]);
         git(
             &rel,

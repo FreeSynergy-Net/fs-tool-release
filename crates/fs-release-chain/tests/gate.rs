@@ -85,7 +85,7 @@ fn the_list_comes_from_origin_not_from_a_local_commit_or_file() {
 }
 
 #[test]
-fn a_release_dir_that_is_not_fs_release_is_red() {
+fn a_release_dir_that_is_not_the_release_repo_is_red() {
     let (w, _) = approved_world();
     let rel = w.root().join("rel");
     git(
@@ -93,12 +93,12 @@ fn a_release_dir_that_is_not_fs_release_is_red() {
         &[
             "config",
             "remote.origin.url",
-            "https://github.com/Evil/fs-release.git",
+            "https://github.com/Evil/fs-tool-release.git",
         ],
     );
     let o = w.run_names(Reach::Shared, &names(&["approval"]));
     assert!(
-        matches!(&o, Outcome::Red { line, .. } if line.contains("not fs-release of FreeSynergy-Net or FreeSynergy")),
+        matches!(&o, Outcome::Red { line, .. } if line.contains("not fs-tool-release of FreeSynergy-Net or FreeSynergy")),
         "{}",
         o.line()
     );
@@ -107,7 +107,7 @@ fn a_release_dir_that_is_not_fs_release_is_red() {
         &[
             "config",
             "remote.origin.url",
-            "https://github.com/FreeSynergy-Net/fs-release.git",
+            "https://github.com/FreeSynergy-Net/fs-tool-release.git",
         ],
     );
     git(
@@ -115,7 +115,7 @@ fn a_release_dir_that_is_not_fs_release_is_red() {
         &[
             "config",
             "remote.origin.pushurl",
-            "https://github.com/Evil/fs-release.git",
+            "https://github.com/Evil/fs-tool-release.git",
         ],
     );
     let o = w.run_names(Reach::Shared, &names(&["approval"]));
