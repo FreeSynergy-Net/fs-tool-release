@@ -235,3 +235,19 @@ fn the_whole_gate_carries_the_finding() {
     .expect("runs");
     red("whole gate", &report, "package a: [dependencies]");
 }
+
+#[test]
+fn a_workspace_entry_without_default_features_counts_as_on() {
+    let forwards =
+        format!("[features]\ndefault = [\"fs-settings/conformance\"]\n[dependencies]\n{OFF}");
+    let user = [("a", "[dev-dependencies]\noutside = { workspace = true }")];
+    let on = "[workspace.dependencies]\noutside = { path = \"../outside\" }";
+    red(
+        "absent",
+        &judged(&user, on, &forwards),
+        "[workspace.dependencies] outside",
+    );
+    let off =
+        "[workspace.dependencies]\noutside = { path = \"../outside\", default-features = false }";
+    green("off", &judged(&user, off, &forwards));
+}
