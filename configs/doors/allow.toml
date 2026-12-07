@@ -6,22 +6,6 @@
 # repo = name of the repository. Fewer uses than listed prints STALE (not red): lower the entry then.
 
 [[not-yet]]
-path = "fs_settings::Surface::own"
-below = "0.3.0"
-until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
-[[not-yet]]
-path = "fs_settings::ProfileRecords::put"
-below = "0.3.0"
-until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
-[[not-yet]]
-path = "fs_settings::ProfileRecords::remove"
-below = "0.3.0"
-until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
-[[not-yet]]
-path = "fs_settings::ProfileRecords::set_lock"
-below = "0.3.0"
-until = "PR-3 (profile store) has landed - then REMOVE these four: 0.2.4 was released without it, so a version bound cannot tell"
-[[not-yet]]
 path = "fs_interfaces::object::Command::stamped_by_connection"
 below = "0.5.3"
 until = "older pins of fs-interfaces"
@@ -129,49 +113,43 @@ path = "fs_settings::InstanceStore::write_lock"
 count = 1
 reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
 
-# KNOWN OPEN HOLES on today's main of fs-kernel-rpc: the settings service writes below every door. PR-5b closes them; then delete this block.
-[[open]]
+# The doors of the settings service (PR-5b, security YES a2).
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::set_default"
+count = 2
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::lock"
+count = 1
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::unlock"
+count = 1
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
 repo = "fs-kernel-rpc"
 file = "crates/fs-settings-rpc/src/service/store.rs"
 path = "fs_settings::SettingsStore::write"
 count = 1
-reason = "A2a: port write, no run check"
-removed-by = "PR-5b (settings service doors)"
-[[open]]
+reason = "after `Door::owner_writes` (PR-5b)"
+[[allow]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::clear"
+count = 1
+reason = "after `Door::owner_writes` (PR-5b)"
+[[allow]]
 repo = "fs-kernel-rpc"
 file = "crates/fs-settings-rpc/src/service/store.rs"
 path = "fs_settings::SettingsStore::update_index"
 count = 1
-reason = "A2b: replace_index, NO actor check at all"
-removed-by = "PR-5b (settings service doors)"
-[[open]]
-repo = "fs-kernel-rpc"
-file = "crates/fs-settings-rpc/src/service/guard.rs"
-path = "fs_settings::SettingsStore::clear"
-count = 1
-reason = "A2c: port clear, no run check"
-removed-by = "PR-5b (settings service doors)"
-[[open]]
-repo = "fs-kernel-rpc"
-file = "crates/fs-settings-rpc/src/service/guard.rs"
-path = "fs_settings::SettingsStore::write"
-count = 1
-reason = "A2c: port write(None), no run check"
-removed-by = "PR-5b (settings service doors)"
-[[open]]
-repo = "fs-kernel-rpc"
-file = "crates/fs-settings-rpc/src/service/admin.rs"
-path = "fs_settings::InstanceStore::write_instance"
-count = 2
-reason = "A3: instance default, no LockRights, no run check"
-removed-by = "PR-5b (settings service doors)"
-[[open]]
-repo = "fs-kernel-rpc"
-file = "crates/fs-settings-rpc/src/service/admin.rs"
-path = "fs_settings::InstanceStore::write_lock"
-count = 2
-reason = "A3: instance lock, no LockRights, no run check"
-removed-by = "PR-5b (settings service doors)"
+reason = "after `Door::owner_writes` (PR-5b)"
 
 # G1 (review a2): who builds a context today without holding the connection through fs-rpc. Found by running the gate over every repo with fs-interfaces (07.12.).
 [[open]]
