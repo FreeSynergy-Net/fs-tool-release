@@ -144,6 +144,15 @@ fn source_gate(a: &ScanArgs, dir: &Path) -> Result<()> {
     Ok(())
 }
 
+/// A version of `pkg` already in the plan of this run for which `new` is NOT a breaking step.
+fn planned_compatible(plan: &str, pkg: &str, new: &Version) -> Option<Version> {
+    plan.lines()
+        .map(|l| l.split('\t').collect::<Vec<_>>())
+        .filter(|c| c.get(4) == Some(&pkg))
+        .filter_map(|c| c.get(5)?.parse::<Version>().ok())
+        .find(|v| !crate::step::may_break(std::slice::from_ref(v), new))
+}
+
 fn scan_tag(
     a: &ScanArgs,
     s: &RepoPlan,
@@ -239,6 +248,16 @@ fn scan_tag(
             !matches!(o, Outcome::NotRun(_)),
             "semver gate NOT RUN for {p} (baseline exists, no --semver-checks): not planned, NOT RUN is never green"
         );
+        if matches!(o, Outcome::BreakingStep(..)) {
+            if let Some(first) = planned_compatible(plan, p, &t.version) {
+                // its real predecessor is not in the index yet: next run compares with it
+                rep.notes.push(format!(
+                    "DEFERRED: {p} {}: {first} is planned in this run and compatible with it; checked in the next run against {first}",
+                    t.version
+                ));
+                continue;
+            }
+        }
         rep.notes.push(o.line(p));
         let fname = f.file_name().unwrap().to_string_lossy().into_owned();
         std::fs::copy(f, a.out.join(&fname))?;

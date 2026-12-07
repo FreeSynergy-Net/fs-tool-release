@@ -23,6 +23,7 @@ pub mod plan;
 pub mod publish;
 pub mod scan;
 pub mod semver;
+pub mod step;
 pub mod wait;
 pub mod waiver;
 pub mod yank;

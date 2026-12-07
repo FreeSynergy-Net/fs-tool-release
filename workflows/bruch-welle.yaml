@@ -40,7 +40,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: the call `semver-break-list` has no script; `cargo-semver-checks` runs only in the pull job and prints no list per item to a file). Evidence of the break: the `cargo-semver-checks` report of the trigger version against the last version of the same line (the list of broken items; a waiver of `semver-waivers.toml` counts as a break that is allowed once and is named), and the new number is N+1 (`0.N+1.0`). No semver red and no waiver = no break = no wave: the flow ends and names `bibliothek-fassung`. The list is the checklist of the Glieder: each one must say how it follows."
+        freesynergy.net:summary: "SPEC (missing: the call `semver-break-list` has no script; `cargo-semver-checks` runs only in the pull job and prints no list per item to a file). Evidence of the break: the `cargo-semver-checks` report of the trigger version against the last version of the same line (the list of broken items; a waiver of `semver-waivers.toml` counts as a break that is allowed once and is named), and the new number is N+1 (`0.N+1.0`). The pull-job gate is GREEN for a break with a fitting version step (line `breaking step`), so the report is made by hand with `--release-type minor`. No finding there and no waiver = no break = no wave: the flow ends and names `bibliothek-fassung`. The list is the checklist of the Glieder: each one must say how it follows."
   - lage:
       call: kaskade-lage:0.0.18@fs
       with:

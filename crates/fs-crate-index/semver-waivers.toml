@@ -2,6 +2,8 @@
 # A pass is valid for exactly ONE version of ONE crate against ONE baseline, for exactly the listed lints and exactly the listed types.
 # Anything else stays red. A pass never renews itself: when the version moves on it simply does not match any more (delete the entry then).
 # The gate prints the reason in its output ("passed on purpose, because ..."), so the pass is never silent.
+# OBSOLETE since the gate reads the version step (src/step.rs): all four entries below (fs-types 0.0.8 and 0.1.0, fs-conformance 0.1.0, fs-tasks-core 0.2.0) are
+# breaking steps and pass without a pass. They are kept (not deleted). A new pass is only for a break WITHOUT a fitting version step.
 
 [[waiver]]
 crate = "fs-types"

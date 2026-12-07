@@ -198,7 +198,7 @@ fn the_semver_gate_runs_before_the_entry_with_baseline_root_and_red_means_no_ent
     assert_eq!(args.lines().count(), 3, "once per crate: {args}");
     assert!(
         args.contains("--baseline-root")
-            && args.contains("--release-type minor")
+            && args.contains("--release-type major")
             && args.contains("-p demo-app"),
         "{args}"
     );

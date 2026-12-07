@@ -2,7 +2,9 @@
 //!
 //! Baseline = ALWAYS the newest (not yanked) version of the crate in the registry, taken as its unpacked `.crate`; never a git tag. Three cases:
 //! 1. the registry is reachable and the crate has NO version: green, said visibly (`no baseline: first registry version`);
-//! 2. the registry is reachable and the crate has a version: `cargo-semver-checks check-release --release-type minor --baseline-root <unpacked .crate>`;
+//! 2. the registry is reachable and the crate has a version: `cargo-semver-checks check-release --release-type <type> --baseline-root <unpacked .crate>`. The type is `major`
+//!    (a break is allowed; the tool still builds both sides, so a tool error is RED) only if the version step allows it ([`crate::step`]), judged on the version in the
+//!    manifest of the checked package (a `--version` that differs from it allows nothing); else `minor`;
 //! 3. the registry is not reachable (clone fails, no `config.json`): RED with its own text, never confused with case 1.
 
 use std::path::{Path, PathBuf};
@@ -11,7 +13,7 @@ use std::process::Command;
 use anyhow::{bail, ensure, Context, Result};
 use semver::Version;
 
-use crate::waiver;
+use crate::{step, waiver};
 
 /// The arguments of the gate (also of the subcommand `semver`).
 #[derive(clap::Args, Clone)]
@@ -42,6 +44,8 @@ pub enum Outcome {
     NoBaseline,
     /// Case 2: compared with this version, green.
     Compared(Version),
+    /// Case 2 with a version step that may break (baseline, new): the tool ran with `--release-type major`, green.
+    BreakingStep(Version, Version),
     /// Case 2, but `cargo-semver-checks` was red and EVERY finding is covered by a one-time pass of `semver-waivers.toml`: green, with the reason (never silent).
     Waived(Version, String),
     /// A baseline exists but no `cargo-semver-checks` binary was given: NOT checked (never green: `scan` and the subcommand `semver` are RED then).
@@ -57,6 +61,9 @@ impl Outcome {
                 format!("semver {pkg}: no baseline: first registry version (green)")
             }
             Self::Compared(b) => format!("semver {pkg}: compared with registry version {b}: green"),
+            Self::BreakingStep(b, new) => format!(
+                "semver {pkg}: compared with registry version {b}: green, breaking step to {new} (breaking changes are allowed, no lint was applied)"
+            ),
             Self::Waived(b, why) => format!(
                 "semver {pkg}: compared with registry version {b}: green ONLY BY A ONE-TIME PASS (semver-waivers.toml):\n{why}"
             ),
@@ -164,6 +171,27 @@ fn manifest_lints_ok(manifest: &Path) -> Result<()> {
     Ok(())
 }
 
+/// The version in the manifest of the checked package.
+fn manifest_version(source: &Path, pkg: &str) -> Result<Version> {
+    let out = Command::new("cargo")
+        .args(["metadata", "--no-deps", "--format-version", "1"])
+        .current_dir(source)
+        .output()
+        .context("cannot start cargo metadata")?;
+    ensure!(
+        out.status.success(),
+        "cargo metadata failed: {}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    let doc: serde_json::Value = serde_json::from_slice(&out.stdout)?;
+    let version = doc["packages"]
+        .as_array()
+        .and_then(|all| all.iter().find(|p| p["name"] == pkg))
+        .and_then(|p| p["version"].as_str())
+        .with_context(|| format!("package {pkg} is not in the source workspace"))?;
+    Ok(version.parse()?)
+}
+
 /// Runs the gate.
 ///
 /// # Errors
@@ -180,7 +208,9 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
     check_manifest_lints(&a.source)?;
     let (reg, _clone) = registry_checkout(a)?;
     let pkg = &a.package;
-    let base = reg_index::list(&reg, pkg, None)?
+    let all = reg_index::list(&reg, pkg, None)?;
+    let published: Vec<Version> = all.iter().map(|p| p.vers.clone()).collect();
+    let base = all
         .into_iter()
         .filter(|p| !p.yanked && a.version.as_ref().is_none_or(|v| &p.vers < v))
         .map(|p| p.vers)
@@ -212,20 +242,22 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
         "cannot unpack the baseline {}",
         krate.display()
     );
+    let new = manifest_version(&a.source, pkg)?;
+    let breaking =
+        a.version.as_ref().is_none_or(|v| v == &new) && step::may_break(&published, &new);
     let out = Command::new(bin)
-        .args([
-            "semver-checks",
-            "check-release",
-            "--release-type",
-            "minor",
-            "--baseline-root",
-        ])
+        .args(["semver-checks", "check-release", "--release-type"])
+        .arg(if breaking { "major" } else { "minor" })
+        .arg("--baseline-root")
         .arg(into.join(format!("{pkg}-{base}")))
         .args(["-p", pkg])
         .current_dir(&a.source)
         .output()
         .context("cannot start cargo-semver-checks")?;
     if out.status.success() {
+        if breaking {
+            return Ok(Outcome::BreakingStep(base, new));
+        }
         return Ok(Outcome::Compared(base));
     }
     let text = format!(
