@@ -109,10 +109,10 @@ printf '#!/usr/bin/env bash\nexit 0\n' >"$app/scripts/test_fail.sh"; commit lint
 run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
 chk "all CI self tests green: rc 0, counted" bash -c "[ $rc -eq 0 ] && grep -q 'selftests run: 2' '$tmp/o.txt'"
 # 5b. a self test never inherits the toolchain of the caller or of gates.sh (test_check_job_identity was red locally only for that)
-envtest='#!/usr/bin/env bash\n[ -z "${RUSTUP_TOOLCHAIN:-}${RUSTC:-}" ] || { echo "inherited: ${RUSTUP_TOOLCHAIN:-} ${RUSTC:-}"; exit 1; }\n'
+envtest='#!/usr/bin/env bash\n[ -z "${RUSTUP_TOOLCHAIN:-}${RUSTC:-}${CARGO_TARGET_DIR:-}" ] || { echo "inherited: ${RUSTUP_TOOLCHAIN:-} ${RUSTC:-} ${CARGO_TARGET_DIR:-}"; exit 1; }\n'
 printf "$envtest" >"$app/scripts/test_ok.sh"; commit envtest
-RUSTUP_TOOLCHAIN=9.9.9 RUSTC=/nonexistent/rustc run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
-chk "self tests see neither RUSTUP_TOOLCHAIN nor RUSTC" bash -c "[ $rc -eq 0 ] && grep -q '^selftest rc=0: bash scripts/test_ok.sh' '$tmp/o.txt'"
+RUSTUP_TOOLCHAIN=9.9.9 RUSTC=/nonexistent/rustc CARGO_TARGET_DIR="$tmp/elsewhere" run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
+chk "self tests see none of RUSTUP_TOOLCHAIN, RUSTC, CARGO_TARGET_DIR" bash -c "[ $rc -eq 0 ] && grep -q '^selftest rc=0: bash scripts/test_ok.sh' '$tmp/o.txt'"
 git -C "$app" rm -q -f .github/workflows/lint.yml; commit nolint
 # 6. Windows (PKG-2): no target = listed as NOT run; target installed = clippy for it runs and is red when red; never ja
 printf '//! Pattern: none (test).\n#[cfg(windows)]\nfn w() {}\n' >"$app/crates/x/src/win.rs"; commit win
@@ -160,8 +160,9 @@ MFIX='gen_big() { echo; }; { echo "//! Pattern: none (test)."; for i in $(seq 1 
 MFIX='mkdir -p tests/packaging; printf "#!/usr/bin/env bash\ncd \"\$1\"\n" >tests/packaging/rules.sh' MPATH="$tmp/alt-sc" mut "shellcheck step removed (SC2164)" gates.sh 'step shellcheck lint' ': shellcheck lint' 'grep -q "^gate shellcheck: rc=1" "$tmp/om.txt"'
 MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: |\n          bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\nexit 1\n" >scripts/test_x.sh' mut "multi-line block handling removed" lib_gates_list.sh '/^ *run: *[|>]/ { blk = 1;' '/^ *run: *[|>]/ { blk = 0;' 'grep -q "^selftest rc=1: bash scripts/test_x.sh" "$tmp/om.txt"'
 MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\nexit 1\n" >scripts/test_x.sh' mut "selftests step removed" gates.sh 'step selftests error gates_lint_selftests' ': selftests' 'grep -q "^selftest rc=1" "$tmp/om.txt"'
-MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\n[ -z \"\${RUSTUP_TOOLCHAIN:-}\" ]\n" >scripts/test_x.sh' mut "self tests inherit the toolchain again" lib_gates_list.sh 'env -u RUSTUP_TOOLCHAIN PYTHONPYCACHEPREFIX' 'env PYTHONPYCACHEPREFIX' 'grep -q "^selftest rc=0: bash scripts/test_x.sh" "$tmp/om.txt"'
+MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\n[ -z \"\${RUSTUP_TOOLCHAIN:-}\" ]\n" >scripts/test_x.sh' mut "self tests inherit the toolchain again" lib_gates_list.sh 'env -u RUSTUP_TOOLCHAIN -u' 'env -u' 'grep -q "^selftest rc=0: bash scripts/test_x.sh" "$tmp/om.txt"'
 MENV="RUSTUP_HOME=$tmp/rh" MPATH="$tmp/newer" mut "pinned folder not put in front of PATH" lib_gates_list.sh 'PATH="$d:$PATH"; export PATH;' ':;' 'grep -q "^gate clippy: rc=0" "$tmp/om.txt"'
 MPATH="$tmp/bin" mut "--like-ci goes on without the pinned toolchain" gates.sh '"$RUSTUP_TOOLCHAIN" "$like_ci" || exit 1' '"$RUSTUP_TOOLCHAIN" "" || exit 1' '! grep -q "^gate " "$tmp/om.txt"'
+MENV="CARGO_TARGET_DIR=$tmp/elsewhere" MFIX='printf "jobs:\n  a:\n    steps:\n      - name: b\n        run: bash scripts/test_x.sh\n" >.github/workflows/lint.yml; printf "#!/usr/bin/env bash\n[ -z \"\${CARGO_TARGET_DIR:-}\" ]\n" >scripts/test_x.sh' mut "self tests inherit CARGO_TARGET_DIR again" lib_gates_list.sh ' -u CARGO_TARGET_DIR PYTHONPYCACHEPREFIX' ' PYTHONPYCACHEPREFIX' 'grep -q "^selftest rc=0: bash scripts/test_x.sh" "$tmp/om.txt"'
 if [ "$fails" -ne 0 ]; then echo; echo "test_gates_like_ci: $fails failures"; exit 1; fi
 echo; echo "test_gates_like_ci: all ok"

@@ -61,14 +61,14 @@ gates_lint_shell() {
 gates_lint_actions() { cd "$1" && actionlint; }
 # gates_lint_selftests <root>: every self test / compile command of lint.yml: single-line `run:` AND `run: |` blocks whose lines are all of the allowed forms (`bash scripts/test_*.sh`, `scripts/test-packaging.sh`,
 # `python3 -I scripts/...`, `python3 -I -m py_compile ...`), run one by one with their rc; any other block/line (curl, apt-get, grep, collecting step ...) is listed as `selftest-skipped: <step name> (mehrzeilig)` and
-# ends in the Beleg as "lokal NICHT gelaufen", never silently skipped. The step is red when one failed. A self test never inherits RUSTUP_TOOLCHAIN (the lint job of CI has none; gates.sh exports it for its own steps). Byte code goes to the scratch folder, never into the tree.
+# ends in the Beleg as "lokal NICHT gelaufen", never silently skipped. The step is red when one failed. A self test never inherits RUSTUP_TOOLCHAIN or CARGO_TARGET_DIR (the lint job of CI has neither; gates.sh exports the first for its own steps, a build wrapper sets the second). Byte code goes to the scratch folder, never into the tree.
 # shellcheck disable=SC2154 # finding_work is set by gates.sh (sourced)
 gates_lint_selftests() {
   local c kind bad=0 n=0 rc; cd "$1" || return 1
   while IFS=$'\t' read -r kind c; do
     if [ "$kind" = SKIP ]; then echo "selftest-skipped: $c"; continue; fi
     n=$((n + 1)); rc=0
-    env -u RUSTUP_TOOLCHAIN PYTHONPYCACHEPREFIX="$finding_work/pyc" bash -c "$c" >"$finding_work/st.out" 2>&1 || rc=$?
+    env -u RUSTUP_TOOLCHAIN -u CARGO_TARGET_DIR PYTHONPYCACHEPREFIX="$finding_work/pyc" bash -c "$c" >"$finding_work/st.out" 2>&1 || rc=$?
     if [ "$rc" != 0 ]; then bad=1; cat "$finding_work/st.out"; fi
     echo "selftest rc=$rc: $c" | cut -c1-150
   done < <(awk '
