@@ -390,4 +390,47 @@ expect 0 "green" "G5 dry run: the repo has the new name of its own crate" -- dry
 mkdir -p "$n/other/fs-tool-release" "$n/other/fs-app"; printf 'fs-release\n' >"$n/other/fs-app/x"
 expect 1 "already exists" "G5 a checkout of the new name WITHOUT the old crate is still a clash" -- dry-run --old fs-release --new fs-tool-release --repos "$n/other/fs-app" "$n/other/fs-tool-release"
 
+# --- self-check: exact names, idempotent, nothing outside the table, dry run covers every write, dirty tree, the lock
+n="$tmp/self"; m="$n/fs-app"; mkdir -p "$m/src"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-types = "1"\nfs-types-records = "1"\nxfs-types = "1"\nfs-typesx = "1"\nalias = { package = "fs-types", version = "1" }\n' >"$m/Cargo.toml"
+printf 'use fs_types::A;\nuse fs_types_records::B;\nuse my_fs_types::C;\nuse fs_typesx::D;\nuse xfs_types::E;\nfn f() { let _ = "fs-types fs_types"; fs_types::g() }\n' >"$m/src/lib.rs"
+printf '[package]\r\nname = "fs-types"\r\n# CRLF stays\r\n' >"$m/crlf.toml"; mkdir "$m/crlf"; mv "$m/crlf.toml" "$m/crlf/Cargo.toml"
+printf 'use fs_types::A;\r\nfn untouched() {}\r\n' >"$m/src/crlf.rs"
+printf 'fs-types\n' >"$m/README.md"; printf '[[package]]\nname = "fs-types"\n' >"$m/Cargo.lock"
+repo "$m"; cp -r "$m" "$n/before"
+printf 'fs-types fs-kernel-types\n' >"$n/t.tsv"
+"${tool[@]}" dry-run --table "$n/t.tsv" --repos "$m" --json "$n/dry.json" >/dev/null 2>&1
+"${tool[@]}" rename --table "$n/t.tsv" --repos "$m" >"$n/out" 2>&1
+taken_back() { # every file, with the new name replaced by the old one, equals the file before
+  local f
+  for f in Cargo.toml src/lib.rs src/crlf.rs crlf/Cargo.toml README.md Cargo.lock; do
+    sed "s/fs-kernel-types/fs-types/g; s/fs_kernel_types/fs_types/g" "$m/$f" | cmp -s - "$n/before/$f" || return 1
+  done
+}
+check "self 1+3: taking the new name back out gives the old tree byte for byte (only exact table names were written)" taken_back
+check "self 1: longer and embedded names are not written" eval \
+  'has "$m/Cargo.toml" "fs-types-records = \"1\"" && has "$m/Cargo.toml" "xfs-types = \"1\"" && has "$m/Cargo.toml" "fs-typesx = \"1\"" && has "$m/src/lib.rs" "use fs_types_records::B;" && has "$m/src/lib.rs" "use my_fs_types::C;" && has "$m/src/lib.rs" "use xfs_types::E;"'
+check "self 4: every line the write run changed is in the dry run" python3 -I -c '
+import json,sys,subprocess,re
+plan=json.load(open(sys.argv[1]))["plan"]; repo=sys.argv[2]
+listed={(h["file"],h["line"]) for k,v in plan.items() if k not in ("kept","allowed","untracked") for h in v}
+diff=subprocess.run(["git","-C",repo,"diff","-U0"],capture_output=True,text=True,check=True).stdout
+written=set()
+for line in diff.split("\n"):
+    if line.startswith("+++ b/"): f=line[6:]
+    m=re.match(r"@@ -(\d+)(?:,(\d+))? ",line)
+    if m: written|={(f,int(m[1])+i) for i in range(int(m[2] or 1))}
+sys.exit(0 if written and written<=listed else 1)' "$n/dry.json" "$m"
+git -C "$m" add -A; gitc "$m" commit -q -m r
+expect 0 "nothing to do" "self 2: the second run has nothing to do" -- rename --table "$n/t.tsv" --repos "$m"
+check "self 2: and the tree stays clean" eval '[ -z "$(git -C "$m" status --porcelain)" ]'
+cp "$n/before/Cargo.toml" "$m/Cargo.toml"
+expect 1 "uncommitted changes" "self 5: a modified file is refused" -- rename --table "$n/t.tsv" --repos "$m"
+git -C "$m" add -A
+expect 1 "uncommitted changes" "self 5: a staged change is refused" -- rename --table "$n/t.tsv" --repos "$m"
+gitc "$m" commit -q -m back; : >"$m/new-file"
+expect 1 "uncommitted changes" "self 5: an untracked file is refused" -- rename --table "$n/t.tsv" --repos "$m"
+check "self 5: nothing was written by the refused runs" cmp -s "$m/Cargo.toml" "$n/before/Cargo.toml"
+check "self 6: Cargo.lock is not written, only listed" eval 'cmp -s "$m/Cargo.lock" "$n/before/Cargo.lock" && has "$n/out" "Cargo.lock: 1 lines (cargo rewrites the lock)"'
+
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

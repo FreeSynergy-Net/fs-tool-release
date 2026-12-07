@@ -172,9 +172,10 @@ def _rewrite(a, repo, keep, tracked, libraries, out):
         takers = [r for r in rewriters if r.takes(rel)]
         if not takers or any(fnmatch.fnmatch(rel, g) for g in (a.allow or [])):
             continue
-        text = text_of(os.path.join(repo, rel))
-        if text is None:
+        if text_of(os.path.join(repo, rel)) is None:
             continue
+        with open(os.path.join(repo, rel), encoding="utf-8", newline="") as f:
+            text = f.read()  # line ends as they are: a CRLF file stays CRLF
         new = text
         for r in takers:
             new = r.rewrite(a, rel, new, aliases, paths)
