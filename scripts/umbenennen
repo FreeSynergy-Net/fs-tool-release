@@ -5,13 +5,18 @@
                                          [--retired FILE] [--keep JSON|FILE] [--allow GLOB]... [--json FILE]
   python3 -I scripts/umbenennen after   --old fs-wiki --new fs-text --repos DIR... [--catalog DIR] [--docs DIR] [--world DIR]
                                          [--retired FILE] [--keep JSON|FILE] [--allow GLOB]... [--state FILE] [--json FILE]
-  python3 -I scripts/umbenennen rename  --old fs-wiki --new fs-text --repos DIR... [--keep JSON|FILE] [--allow GLOB]... [--pins]   (write mode L1, scaffold; refuses on a dirty tree; --pins = only the pin URLs, after the GitHub rename)
+  python3 -I scripts/umbenennen rename  --old fs-wiki --new fs-text --repos DIR... [--table FILE] [--keep JSON|FILE] [--allow GLOB]... [--pins]   (write mode; refuses on a dirty tree; --pins = only the pin URLs, after the GitHub rename)
   python3 -I scripts/umbenennen retire  --old fs-wiki --new fs-text --retired FILE
 
+The CRATE TABLE is the only source of renames: `--table FILE` (one `old new` per line, `#` comments); without it the pair `--old/--new`
+is a table of one row. Names are exact: there is no prefix rule (`fs-module` never touches `fs-module-person` or `fs_module_x`), so every
+crate of a program is a row of its own; longer names that are not in the table are shown as a warning. `dry-run` and `rename` also run
+from `--table` alone (crate renames without a program). What `rename` writes: see scripts/umbenennen_lib/rename.py.
+
 `--repos` are checkouts (worktrees) of the repos that may name the old program: the program itself, repos that pin it, CI files.
-`dry-run` only reads and writes the plan. Only files tracked in git count (`git ls-files`); untracked files that name the old name are
-a warning (`untracked`), never a hit. Categories: crates `<old>-*` with their new names (Cargo.toml `name =`), `ci` (.github/), `pins`
-(git URL `<owner>/<old>` of the old or the new owner or dependency `<old>-*`), `catalog` (entry `id = "<old>"` in `packages.toml`, needs `replaces`),
+`dry-run` only reads and writes the plan (the table rows and the pair `--old` are searched). Only files tracked in git count (`git ls-files`); untracked files that name the old name are
+a warning (`untracked`), never a hit. Categories: `crates` of the table with their new names (`[package] name`), `ci` (.github/), `pins`
+(git URL `<owner>/<old>` of the old or the new owner or dependency `<old>`), `catalog` (entry `id = "<old>"` in `packages.toml`, needs `replaces`),
 `catalogfiles` (other lines of the catalog), `docs` (`--docs`), `source` (any other tracked text file: constants, FS_<OLD>_ROOT,
 paths, messages, README), `lock` (Cargo.lock), `desktop` (*.desktop, Exec=), `outside` (every fs-* checkout in `--world`, default the
 parent of the first repo, that is not among the given repos: `git grep` on origin/main, read only). A hit is a line with the name
@@ -20,7 +25,7 @@ parent of the first repo, that is not among the given repos: `git grep` on origi
 JSON), every other hit stays open; a pattern that matches no hit is RED (stale). `--allow` (globs on the file) moves hits to `allowed`,
 in dry-run and after. The dry run lists the open hits and is RED only for name problems and stale `keep` patterns. It is RED (rc 1) when the new name is on the
 retired list (a name that was given up is never given out again, ADR 0080), when the old name is already retired, when a
-directory or a catalog entry of the new name exists, or when the old and new name are equal or not of the form `fs-<x>`.
+directory (other than the repository that holds the old crate itself) or a catalog entry of a new name exists, or when the old and new name are equal or not of the form `fs-<x>`.
 `after` is RED when any open hit is left (all categories above, outside `--keep` and `--allow`), or when the catalog entry of the new name lacks `replaces = ["<old>"]`. `retire` appends `<old> -> <new>` to the retired list; it
 refuses a name that is already there. A file with the list: one `old -> new  # reason` per line, `#` starts a comment.
 The GitHub rename itself is NOT done here; it is a human step after the approval gate of the flow.
@@ -38,7 +43,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
 from umbenennen_lib.checks import after_problems, clashes, keep_problems, name_problems, retire  # noqa: E402
-from umbenennen_lib.common import BadInput, load_keep  # noqa: E402
+from umbenennen_lib.common import BadInput, file_lists, load_keep, load_table, longer_names, olds, text_of  # noqa: E402
 from umbenennen_lib.outside import outside_hits, world_dir  # noqa: E402
 from umbenennen_lib.rename import rename  # noqa: E402
 from umbenennen_lib.scan import CATS, scan, split  # noqa: E402
@@ -78,6 +83,13 @@ def show(a, plan, warns):
                 print("  " + ", ".join(f"{k}={v}" for k, v in it.items()))
     for w in warns:
         print(w)
+    if a.mode == "dry-run":
+        left = set()
+        for repo in a.repos:
+            for rel in file_lists(repo)[0]:
+                left |= longer_names(olds(a), text_of(os.path.join(repo, rel)) or "")
+        if left:
+            print("warn: not in the table, left alone: " + ", ".join(sorted(left)))
     if plan["untracked"]:
         print(f"warn: {len(plan['untracked'])} untracked lines name the old name (not in git, not counted as hits)")
 
@@ -85,8 +97,9 @@ def show(a, plan, warns):
 def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=["dry-run", "after", "retire", "rename"])
-    p.add_argument("--old", required=True)
-    p.add_argument("--new", required=True)
+    p.add_argument("--old")
+    p.add_argument("--new")
+    p.add_argument("--table")
     p.add_argument("--repos", nargs="*", default=[])
     p.add_argument("--catalog")
     p.add_argument("--docs")
@@ -104,9 +117,16 @@ def main(argv):
     for d in [*a.repos, a.catalog, a.docs, a.world]:
         if d and not os.path.isdir(d):
             return bad(a, f"{d} is not a folder")
-    if a.mode == "retire":
-        return retire(a)
+    if bool(a.old) != bool(a.new):
+        return bad(a, "--old and --new come together")
+    if not a.old and (a.mode in ("after", "retire") or a.pins or not a.table):
+        return bad(a, "--old and --new are required (only dry-run and rename work from --table alone)")
+    if a.pins and a.table:
+        return bad(a, "--pins moves the URL of one renamed repository (--old/--new), never the rows of a crate table")
     try:
+        a.renames = load_table(a.table) if a.table else {a.old: a.new}
+        if a.mode == "retire":
+            return retire(a)
         keep = load_keep(a.keep)
     except BadInput as e:
         return bad(a, str(e))
@@ -121,7 +141,7 @@ def main(argv):
     if a.mode == "dry-run":
         problems += clashes(a) + keep_problems(stale)
         if not total:
-            problems.append(f"red: nothing in the given places names {a.old!r} (wrong folders?)")
+            problems.append(f"red: nothing in the given places names {a.old or a.table!r} (wrong folders?)")
     else:
         problems += after_problems(a, plan, stale)
     show(a, plan, warns)
