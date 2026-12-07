@@ -2,38 +2,55 @@
 import os
 import re
 
-from .common import NAME, read_retired, text_of, toml_ids
+from .common import NAME, file_lists, read_retired, text_of, toml_ids
 from .outside import world_dir
 
 
 def name_problems(a, check_retired=True):
     problems = []
-    for label, n in (("old", a.old), ("new", a.new)):
-        if not NAME.fullmatch(n):
-            problems.append(f"red: the {label} name {n!r} is not of the form fs-<x>")
-    if a.old == a.new:
-        problems.append("red: old and new name are equal")
+    if a.old:
+        for label, n in (("old", a.old), ("new", a.new)):
+            if not NAME.fullmatch(n):
+                problems.append(f"red: the {label} name {n!r} is not of the form fs-<x>")
+        if a.old == a.new:
+            problems.append("red: old and new name are equal")
     retired = read_retired(a.retired) if check_retired else []
     for r_old, r_new in retired:
-        if a.new == r_old:
-            problems.append(f"red: the name {a.new!r} was given up ({r_old} -> {r_new}) and is never given out again (ADR 0080)")
+        for new in sorted(set(a.renames.values()) | ({a.new} if a.new else set())):
+            if new == r_old:
+                problems.append(f"red: the name {new!r} was given up ({r_old} -> {r_new}) and is never given out again (ADR 0080)")
         if a.old == r_old:
             problems.append(f"red: {a.old!r} is already retired ({r_old} -> {r_new})")
     return problems
 
 
+def _has_package(repo, name):
+    """Whether a tracked Cargo.toml of the checkout has `[package] name = "<name>"`."""
+    for rel in file_lists(repo)[0]:
+        if os.path.basename(rel) == "Cargo.toml":
+            for block in re.split(r"^(?=\s*\[)", text_of(os.path.join(repo, rel)) or "", flags=re.M):
+                if block.lstrip().startswith("[package]") and re.search(rf'^\s*name\s*=\s*"{re.escape(name)}"', block, re.M):
+                    return True
+    return False
+
+
 def clashes(a):
+    """A checkout with a new name is a clash, unless it is the repository that holds the crate which gets that name."""
     problems = []
-    dirs = [os.path.normpath(r) for r in a.repos]
+    pairs = dict(a.renames)
+    if a.old:
+        pairs.setdefault(a.old, a.new)
     world = world_dir(a)
-    if world and os.path.isdir(os.path.join(world, a.new)):
-        dirs.append(os.path.join(world, a.new))
-    for d in dirs:
-        if os.path.basename(d) == a.new:
-            problems.append(f"red: a checkout named {a.new!r} already exists ({d})")
-            break
-    if a.catalog and a.new in toml_ids(text_of(os.path.join(a.catalog, "packages.toml"))):
-        problems.append(f"red: the catalog already has an entry {a.new!r}")
+    for old, new in sorted(pairs.items()):
+        dirs = [os.path.normpath(r) for r in a.repos]
+        if world and os.path.isdir(os.path.join(world, new)):
+            dirs.append(os.path.join(world, new))
+        for d in dirs:
+            if os.path.basename(d) == new and not _has_package(d, old):
+                problems.append(f"red: a checkout named {new!r} already exists ({d})")
+                break
+        if a.catalog and new in toml_ids(text_of(os.path.join(a.catalog, "packages.toml"))):
+            problems.append(f"red: the catalog already has an entry {new!r}")
     return problems
 
 

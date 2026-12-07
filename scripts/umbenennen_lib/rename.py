@@ -1,19 +1,26 @@
-"""L1 write mode (scaffold): `git mv` of the crate folders, word-boundary replacement in *.toml, *.rs, *.md, Cargo.lock and the CI files.
+"""Write mode. Pattern: Strategy - one rewriter per kind of file (manifest, Rust source) behind `takes`/`rewrite`; every other file
+is only read and listed.
 
-Only in a worktree branch (never main/master), idempotent (names already renamed are a no-op), `keep` lines are skipped, no network.
-Refuses on a dirty tree (it must be committed or clean first, so the rename is one reviewable diff). `--allow` (globs on the file) skips
-those files. Pin URLs (`github.com/<owner>/<old>`) are NOT touched by the normal run: they stay until the GitHub rename has happened;
-the separate switch `--pins` (the flow calls it in the step after `github-umbenennen`) replaces only these URLs.
-The environment variable form (FS_X_ROOT) is NOT replaced (a decision of its own, see `keep`). The lock is renamed with the crates;
-the check `cargo metadata --locked` is the next step of the flow (`lock`), not done here.
+The crate table (`a.renames`) is the only source. Written are: `[package] name`, dependency keys, `package =`, and Rust crate paths
+(`old_name::`, `use old_name`, `extern crate old_name`). NEVER written: a `[[bin]]` name, a folder, a command word in a script, CI file
+or document, a CHANGELOG, Cargo.lock (cargo rewrites it). Every line that still names an old name is printed as the hand list of its
+repository. Only in a worktree branch (never main/master), refuses on a dirty tree, idempotent, `keep` lines and `--allow` files are
+skipped, no network. `--pins` (after the GitHub rename) changes only the `git =` URLs of dependencies in Cargo.toml.
+A `[lib] name` seen in ANY given repository keeps the Rust paths of that crate everywhere: give the crate's own repository too.
+Red and nothing written in a repository: a package of the table whose binary gets its name from the package name (add `[[bin]]` first).
 """
 import fnmatch
 import os
 import re
 
-from .common import crate_re, file_lists, git, keep_for, lines_of, snake, text_of, words
+from .common import SECTION, file_lists, git, keep_for, kinds, lines_of, longer_names, olds, snake, text_of
 
-EXT = (".toml", ".rs", ".md")
+DEPS = r"(?:target\..+\.)?(?:workspace\.)?(?:dev-|build-)?dependencies|patch\.(?:\"[^\"]*\"|'[^']*'|[\w-]+)"
+DEP_SECTION = re.compile(rf"\[(?:{DEPS})\]")
+DEP_TABLE = re.compile(rf"(\s*\[(?:{DEPS})\.\"?)([\w-]+)(\"?\].*)")
+DEP_KEY = re.compile(r"(\s*\"?)([\w-]+)(\"?\s*(?:\.\s*[\w-]+\s*)?=.*)")
+PACKAGE = re.compile(r"(?<![\w-])(package\s*=\s*\")([\w-]+)(\")")
+NAME_LINE = re.compile(r"(\s*name\s*=\s*\")([\w-]+)(\".*)")
 
 
 def _branch(repo):
@@ -21,83 +28,197 @@ def _branch(repo):
     return r.stdout.decode().strip() if r is not None and r.returncode == 0 else ""
 
 
-def _move_crates(a, repo, out):
-    crates = os.path.join(repo, "crates")
-    if not os.path.isdir(crates):
-        return 0
-    bad = 0
-    for entry in sorted(os.listdir(crates)):
-        if not (os.path.isdir(os.path.join(crates, entry)) and crate_re(a.old).fullmatch(entry)):
-            continue
-        target = a.new + entry[len(a.old):]
-        if os.path.exists(os.path.join(crates, target)):
-            out.append(f"red: crates/{target} already exists, crates/{entry} stays")
-            bad += 1
-            continue
-        r = git(repo, "mv", f"crates/{entry}", f"crates/{target}")
-        if r is None or r.returncode != 0:
-            out.append(f"red: git mv crates/{entry} failed")
-            bad += 1
-        else:
-            out.append(f"moved: crates/{entry} -> crates/{target}")
-    return bad
-
-
-def _pin(a):
-    # the two known owners, exactly; the old one stays until part 2 of the address wave is done
-    return re.compile(r"github\.com/(?:FreeSynergy-Net|FreeSynergy)/" + re.escape(a.old) + r"(?![\w-])")
-
-
 def _dirty(repo):
     r = git(repo, "status", "--porcelain")
     return r is None or r.returncode != 0 or bool(r.stdout.strip())
 
 
-def _transform(a, pin, name, sn, new_snk, line):
-    """The normal run: names renamed, pin URLs kept (they follow the GitHub rename)."""
-    urls = pin.findall(line)
-    work = pin.sub("\0", line)
-    work = sn.sub(new_snk, name.sub(a.new, work))
-    for u in urls:
-        work = work.replace("\0", u, 1)
-    return work
+def _manifest(rel):
+    return os.path.basename(rel) == "Cargo.toml" and not rel.startswith(".github/")
 
 
-def _rewrite(a, repo, keep, out):
-    name, snk = words(a.old), snake(a.old)
-    new_snk = snake(a.new)
-    pin = _pin(a)
-    pins_only = getattr(a, "pins", False)
-    sn = re.compile(r"(?<![A-Za-z0-9_])" + re.escape(snk) + r"(?![a-z0-9])")
-    tracked, _ = file_lists(repo)
-    for rel in tracked:
-        base = os.path.basename(rel)
-        if not (rel.endswith(EXT) or base == "Cargo.lock" or (rel.startswith(".github/") and rel.endswith((".yml", ".yaml")))):
+def _rows(text):
+    """(number, line, section, dependency): `dependency` is the key a line of a dependency section or table belongs to."""
+    section, table = "", None
+    for n, line in enumerate(text.split("\n"), 1):
+        m = SECTION.match(line)
+        if m:
+            section = m.group(1)
+            t = DEP_TABLE.fullmatch(line)
+            table = t.group(2) if t else None
+        key = table
+        if not m and not key and DEP_SECTION.fullmatch(section):
+            k = DEP_KEY.fullmatch(line)
+            key = k.group(2) if k else None
+        yield n, line, section, key
+
+
+def _libraries(a):
+    """Over ALL given repositories: (old crates whose `[lib] name` fixes the crate path for every user, crates seen as a package)."""
+    paths, seen = {}, set()
+    table = {snake(o): o for o in a.renames}
+    for repo in a.repos:
+        for rel in filter(_manifest, file_lists(repo)[0]):
+            for _, line, section, _ in _rows(text_of(os.path.join(repo, rel)) or ""):
+                m = NAME_LINE.fullmatch(line)
+                if section == "[package]" and m:
+                    seen.add(m.group(2))
+                if section == "[lib]" and m and m.group(2) in table:
+                    paths[table[m.group(2)]] = f"{repo}/{rel}: [lib] name = {m.group(2)!r} fixes the crate path (change it by hand, commit, run again)"
+    return paths, seen
+
+
+def _aliases(a, repo, tracked):
+    """(dependency keys of this repository that are never renamed, old crates whose Rust paths are never renamed here)."""
+    aliases, paths = set(), {}
+    table = {snake(o): o for o in a.renames}
+    for rel in filter(_manifest, tracked):
+        for _, line, _, key in _rows(text_of(os.path.join(repo, rel)) or ""):
+            p = PACKAGE.search(line)
+            if key and p and p.group(2) != key and snake(key) in table:
+                aliases.add(key)
+                paths[table[snake(key)]] = f"{rel}: {key!r} is an alias of package {p.group(2)!r}"
+    return aliases, paths
+
+
+def _binary_problems(a, repo, tracked):
+    """Binary names stay: a `src/main.rs` without its own `[[bin]]` is named after the package and would change with it."""
+    problems = []
+    for rel in filter(_manifest, tracked):
+        text = text_of(os.path.join(repo, rel)) or ""
+        main = os.path.normpath(os.path.join(os.path.dirname(rel), "src/main.rs"))
+        if main not in tracked or re.search(r"^\s*autobins\s*=\s*false", text, re.M):
             continue
-        if any(fnmatch.fnmatch(rel, g) for g in (a.allow or [])):
+        package, bins = "", []
+        for _, line, section, _ in _rows(text):
+            m = NAME_LINE.fullmatch(line)
+            if section == "[package]" and m:
+                package = m.group(2)
+            if section == "[[bin]]":
+                if SECTION.match(line):
+                    bins.append("")
+                else:
+                    bins[-1] += line + "\n"
+        covered = any(re.search(r'path\s*=\s*"(?:\./)?src/main\.rs"', b) or re.search(rf'name\s*=\s*"{re.escape(package)}"', b) for b in bins)
+        if package in a.renames and not covered:
+            problems.append(f"red: {repo}/{rel}: the binary {package!r} gets its name from the package; binary names stay, "
+                            f"add [[bin]] name = {package!r}, path = \"src/main.rs\" first")
+    return problems
+
+
+class Manifest:
+    """Pattern: Strategy - Cargo.toml: `[package] name`, dependency keys and `package =`."""
+
+    def takes(self, rel):
+        return _manifest(rel)
+
+    def rewrite(self, a, rel, text, aliases, paths):
+        def new_of(name):
+            return a.renames.get(name, name)
+
+        out = []
+        for _, line, section, key in _rows(text):
+            if section == "[package]":
+                line = NAME_LINE.sub(lambda m: m.group(1) + new_of(m.group(2)) + m.group(3), line)
+            t = DEP_TABLE.fullmatch(line)
+            k = t or (DEP_KEY.fullmatch(line) if DEP_SECTION.fullmatch(section) else None)
+            if k and k.group(2) not in aliases:
+                line = k.group(1) + new_of(k.group(2)) + k.group(3)
+            if key:
+                line = PACKAGE.sub(lambda m: m.group(1) + new_of(m.group(2)) + m.group(3), line)
+            out.append(line)
+        return "\n".join(out)
+
+
+class RustSource:
+    """Pattern: Strategy - *.rs: crate paths only, never a string with the hyphen name and never a module of the same name."""
+
+    def takes(self, rel):
+        return rel.endswith(".rs")
+
+    def rewrite(self, a, rel, text, aliases, paths):
+        for old, new in a.renames.items():
+            s = re.escape(snake(old))
+            if old in paths or re.search(rf"\bmod\s+{s}\b|\w::\s*{s}\s*[;,}}]|\bas\s+{s}\b", text):
+                continue
+
+            def path(m):
+                before = m.string[max(0, m.start() - 80):m.start()].rstrip()
+                inner = re.search(r"[\w>]::$", before)  # `a::old::`, never the leading `-> ::old::`
+                return m.group(0) if inner else snake(new)
+
+            text = re.sub(rf"(?<![A-Za-z0-9_]){s}(?=\s*::)", path, text)
+            text = re.sub(rf"\b((?:use|extern\s+crate)\s+(?:::)?){s}(?![A-Za-z0-9_])", lambda m: m.group(1) + snake(new), text)
+        return text
+
+
+class PinUrls:
+    """Pattern: Strategy - `--pins`: only the `git =` URL of a dependency, for the one renamed repository."""
+
+    def takes(self, rel):
+        return _manifest(rel)
+
+    def rewrite(self, a, rel, text, aliases, paths):
+        # the two known owners, exactly; the old one stays until part 2 of the address wave is done
+        url = re.compile(r'(\bgit\s*=\s*"https://github\.com/(?:FreeSynergy-Net|FreeSynergy)/)' + re.escape(a.old) + r'(?=(?:\.git)?["/])')
+        return "\n".join(url.sub(lambda m: m.group(1) + a.new, line) if key else line for _, line, _, key in _rows(text))
+
+
+def _rewrite(a, repo, keep, tracked, libraries, out):
+    aliases, paths = _aliases(a, repo, tracked)
+    paths = {**libraries, **paths}
+    rewriters = (PinUrls(),) if a.pins else (Manifest(), RustSource())
+    for rel in tracked:
+        takers = [r for r in rewriters if r.takes(rel)]
+        if not takers or any(fnmatch.fnmatch(rel, g) for g in (a.allow or [])):
             continue
         text = text_of(os.path.join(repo, rel))
         if text is None:
             continue
+        new = text
+        for r in takers:
+            new = r.rewrite(a, rel, new, aliases, paths)
         lines, changed = text.split("\n"), 0
-        for n, line, hay in lines_of(rel, text):
-            if keep_for(keep, hay) is not None:
-                continue
-            if pins_only:
-                new_line = pin.sub(lambda m: m.group(0).rsplit("/", 1)[0] + "/" + a.new, line)
-            else:
-                new_line = _transform(a, pin, name, sn, new_snk, line)
-            if new_line != line:
-                lines[n - 1] = new_line
+        for (n, line, hay), after in zip(lines_of(rel, text), new.split("\n")):
+            if after != line and keep_for(keep, hay) is None:
+                lines[n - 1] = after
                 changed += 1
         if changed:
-            with open(os.path.join(repo, rel), "w", encoding="utf-8") as f:
+            with open(os.path.join(repo, rel), "w", encoding="utf-8", newline="") as f:
                 f.write("\n".join(lines))
-            out.append(f"changed: {rel} ({changed} lines)")
+            out.append(f"changed: {repo}/{rel} ({changed} lines)")
+    return [f"not renamed (Rust paths of {old!r}): {why}" for old, why in sorted(paths.items())]
+
+
+def _hand_list(a, repo, tracked, notes):
+    """Everything that still names an old name, after the writing. A person decides each line."""
+    names, rows, longer = olds(a), list(notes), set()
+    folders = sorted({part for rel in tracked for part in os.path.dirname(rel).split("/") if part in a.renames})
+    rows += [f"folder {f!r} keeps its name (not moved)" for f in folders]
+    for rel in tracked:
+        text = text_of(os.path.join(repo, rel))
+        if text is None:
+            continue
+        longer |= longer_names(names, text)
+        hits = [(n, line) for n, line in enumerate(text.split("\n"), 1) if kinds(names, line)]
+        if not hits:
+            continue
+        base = os.path.basename(rel)
+        if base == "Cargo.lock":
+            rows.append(f"{rel}: {len(hits)} lines (cargo rewrites the lock)")
+        elif base.upper().startswith("CHANGELOG"):
+            rows.append(f"{rel}: {len(hits)} lines (history, stays)")
+        else:
+            rows += [f"{rel}:{n}: {line.strip()[:200]}" for n, line in hits]
+    if longer:
+        rows.append("not in the table, left alone: " + ", ".join(sorted(longer)))
+    return [f"hand list {repo}: {len(rows)}", *(f"  {r}" for r in rows)]
 
 
 def rename(a, keep):
-    out, bad = [], 0
+    out, bad, hand = [], 0, []
+    libraries, seen = _libraries(a)
+    unseen = [] if a.pins else sorted(o for o, n in a.renames.items() if o not in seen and n not in seen)
     for repo in a.repos:
         branch = _branch(repo)
         if branch in ("", "HEAD", "main", "master"):
@@ -108,9 +229,18 @@ def rename(a, keep):
             out.append(f"red: {repo} has uncommitted changes; commit or clean the tree first")
             bad += 1
             continue
-        if not getattr(a, "pins", False):
-            bad += _move_crates(a, repo, out)
-        _rewrite(a, repo, keep, out)
+        tracked = file_lists(repo)[0]
+        problems = [] if a.pins else _binary_problems(a, repo, tracked)
+        if problems:
+            out += problems
+            bad += 1
+            continue
+        notes = _rewrite(a, repo, keep, tracked, libraries, out)
+        hand += _hand_list(a, repo, tracked, notes)
     print("\n".join(out) or "nothing to do")
+    if unseen:
+        print("warn: no given repository holds the crate, so a fixed [lib] name cannot be seen: " + ", ".join(unseen))
+    if hand:
+        print("\n".join(hand))
     print("red" if bad else "green")
     return 1 if bad else 0

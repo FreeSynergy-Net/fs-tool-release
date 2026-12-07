@@ -1,4 +1,5 @@
 """Shared helpers of scripts/umbenennen: names, the file lists (git ls-files), text reading, the `keep` list (L2)."""
+import functools
 import json
 import os
 import re
@@ -14,31 +15,63 @@ class BadInput(Exception):
     pass
 
 
-def words(old):
-    """The old name, also as the start of a longer name (`fs-wiki-core`), but not inside another word (`fs-wikipedia`)."""
-    return re.compile(r"(?<![\w-])" + re.escape(old) + r"(?![a-z0-9])")
-
-
-def crate_re(old):
-    return re.compile(r"(?<![\w-])" + re.escape(old) + r"(?:-[a-z0-9]+)*(?![\w-])")
+CRATE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+SECTION = re.compile(r"\s*(\[\[?[^\]]+\]\]?)\s*(#.*)?$")
 
 
 def snake(name):
     return name.replace("-", "_")
 
 
-def kinds(old, line):
-    """Which forms of the old name a line carries: `name` (fs-x), `snake` (fs_x, Rust paths) and `env` (FS_X_ROOT)."""
-    found = []
-    if words(old).search(line):
-        found.append("name")
-    s = snake(old)
-    if s in line and re.search(r"(?<![A-Za-z0-9_])" + re.escape(s) + r"(?![a-z0-9])", line):
-        found.append("snake")
-    u = s.upper()
-    if u in line and re.search(r"(?<![A-Za-z0-9_])" + re.escape(u) + r"(?![A-Z0-9])", line):
-        found.append("env")
-    return found
+@functools.lru_cache(maxsize=8)
+def _forms(names):
+    """One pattern per form for the whole set of names (a table has about a hundred rows)."""
+    def one(words, before, after):
+        return re.compile(before + "(?:" + "|".join(map(re.escape, sorted(words, key=len, reverse=True))) + ")" + after)
+
+    snakes = [snake(n) for n in names]
+    return (("env", one([x.upper() for x in snakes], r"(?<![A-Za-z0-9_])", r"(?![A-Z0-9])")),
+            ("name", one(names, r"(?<![A-Za-z0-9-])", r"(?![A-Za-z0-9-])")),
+            ("snake", one(snakes, r"(?<![A-Za-z0-9_])", r"(?![A-Za-z0-9_])"))), one(names, r"(?<![\w-])", r"-[a-z0-9*][a-z0-9*-]*")
+
+
+def kinds(olds, line):
+    """Which forms of an old name a line carries: `name` (fs-x), `snake` (fs_x, Rust paths) and `env` (FS_X_ROOT). Names are
+    exact: `fs-module` is not in `fs-module-person` and `fs_module` is not in `fs_module_x` (no prefix rule)."""
+    return [kind for kind, rx in _forms(tuple(olds))[0] if rx.search(line)]
+
+
+def longer_names(olds, text):
+    """Names that only BEGIN with an old name. They are never renamed; they are shown so a missing table row is seen."""
+    return set(_forms(tuple(olds))[1].findall(text)) - set(olds)
+
+
+def load_table(path):
+    """`--table`: one `old new` per line (blanks or a tab, `->` allowed), `#` starts a comment. Exact crate names, no chains."""
+    try:
+        lines = open(path, encoding="utf-8").read().split("\n")
+    except (OSError, UnicodeDecodeError) as e:
+        raise BadInput(f"--table is not readable ({e})")
+    table = {}
+    for n, line in enumerate(lines, 1):
+        parts = line.split("#", 1)[0].replace("->", " ").split()
+        if not parts:
+            continue
+        if len(parts) != 2 or not all(CRATE.fullmatch(x) for x in parts) or not NAME.fullmatch(parts[1]):
+            raise BadInput(f"--table line {n}: need `<old crate> <new crate fs-...>`")
+        if parts[0] in table or parts[1] in table.values():
+            raise BadInput(f"--table line {n}: a name stands twice")
+        table[parts[0]] = parts[1]
+    if not table:
+        raise BadInput("--table has no row")
+    if set(table) & set(table.values()):
+        raise BadInput("--table: a new name is also an old name (a chain or a swap is not one run)")
+    return table
+
+
+def olds(a):
+    """Every name the read-only plan looks for: the table rows and the pair `--old`."""
+    return sorted(set(a.renames) | ({a.old} if a.old else set()))
 
 
 def git(root, *args):
@@ -95,7 +128,7 @@ def lines_of(rel, text):
     toml = rel.endswith(".toml")
     for n, line in enumerate(text.split("\n"), 1):
         if toml:
-            m = re.match(r"\s*(\[\[?[^\]]+\]\]?)\s*(#.*)?$", line)
+            m = SECTION.match(line)
             if m:
                 section = m.group(1)
             yield n, line, f"{rel} {section} {line.strip()}"

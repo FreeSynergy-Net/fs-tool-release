@@ -24,6 +24,7 @@ expect() { # expect <rc> <needle or -> <name> -- args...
   fi
 }
 
+has() { grep -qF -- "$2" "$1"; }
 mk() { # mk <dir>: the world before the rename
   mkdir -p "$1/fs-wiki/crates/fs-wiki-core" "$1/fs-wiki/.github/workflows" "$1/fs-app" "$1/fs-catalog" "$1/fs-documentation/docs/de"
   printf '[package]\nname = "fs-wiki-core"\nversion = "0.0.10"\n' >"$1/fs-wiki/crates/fs-wiki-core/Cargo.toml"
@@ -34,7 +35,9 @@ mk() { # mk <dir>: the world before the rename
   printf 'Das Wiki fs-wiki ist ein Programm. Nicht fs-wikipedia.\n' >"$1/fs-documentation/docs/de/wiki.md"
   : >"$1/retired.txt"
 }
-args() { echo --old fs-wiki --new fs-text --repos "$1/fs-wiki" "$1/fs-app" --catalog "$1/fs-catalog" --docs "$1/fs-documentation" --retired "$1/retired.txt" --state "$1/state.$RANDOM"; }
+# the crate table of the program: every crate is a row of its own (no prefix rule)
+printf 'fs-wiki fs-text\nfs-wiki-core fs-text-core  # a crate of the program\n' >"$tmp/wiki.tsv"
+args() { echo --table "$tmp/wiki.tsv" --old fs-wiki --new fs-text --repos "$1/fs-wiki" "$1/fs-app" --catalog "$1/fs-catalog" --docs "$1/fs-documentation" --retired "$1/retired.txt" --state "$1/state.$RANDOM"; }
 
 w="$tmp/w1"; mk "$w"
 # shellcheck disable=SC2046
@@ -133,7 +136,7 @@ cp "$v/retired.keep" "$v/retired.txt"
 
 # --- round counter of `after` (the script counts, rc 3 from the third red round, green resets)
 printf 'Siehe fs-wiki.\n' >"$v/fs-documentation/docs/de/wiki.md"
-st=(--old fs-wiki --new fs-text --repos "$v/fs-wiki" "$v/fs-app" --catalog "$v/fs-catalog" --docs "$v/fs-documentation" --retired "$v/retired.txt" --state "$v/rounds")
+st=(--table "$tmp/wiki.tsv" --old fs-wiki --new fs-text --repos "$v/fs-wiki" "$v/fs-app" --catalog "$v/fs-catalog" --docs "$v/fs-documentation" --retired "$v/retired.txt" --state "$v/rounds")
 expect 1 "runde=1" "after: red round 1" -- after "${st[@]}"
 expect 1 "runde=2" "after: red round 2" -- after "${st[@]}"
 expect 3 "runde=3" "after: red round 3 escalates (rc 3)" -- after "${st[@]}"
@@ -221,7 +224,7 @@ printf '[[package]]\nid = "fs-text"\nreplaces = ["fs-wiki"]\n' >"$e/fs-catalog/p
 printf 'x\n' >"$e/fs-documentation/docs/de/wiki.md"; printf 'fs-wiki -> fs-text\n' >"$e/retired.txt"
 printf 'jobs: {}\n' >"$e/fs-wiki/.github/workflows/release.yml"; printf 'fs-text = 1\n' >"$e/fs-app/Cargo.toml"
 # shellcheck disable=SC2046
-expect 1 "crate 'fs-wiki' still named" "after: the bin name is open without keep" -- after $(args "$e")
+expect 1 "old name still in the source" "after: the bin name is open without keep" -- after $(args "$e")
 # shellcheck disable=SC2046
 expect 0 "kept: 1" "after: green when the only hit is kept" -- after $(args "$e") --keep "$kb"
 # shellcheck disable=SC2046
@@ -262,37 +265,129 @@ printf 'wieder fs-wiki\n' >"$g/fs-other/README.md"
 # shellcheck disable=SC2046
 expect 0 "outside: 1" "outside: only origin/main counts, not the working tree" -- dry-run $(args "$g")
 
-# --- rename (L1 scaffold): git mv of the crate folders, word boundary, keep lines skipped, idempotent, never on main
+# --- rename: only the table, only manifests and Rust paths, keep lines skipped, idempotent, never on main
 r="$tmp/w7"; mk "$r"; mkdir -p "$r/fs-wiki/crates/fs-wiki" "$r/fs-wiki/src"
 printf '[package]\nname = "fs-wiki"\n[[bin]]\nname = "fs-wiki"\n' >"$r/fs-wiki/crates/fs-wiki/Cargo.toml"
-printf 'use fs_wiki_core::x; // fs-wikipedia stays\nconst P: &str = "fs-wiki-core";\n' >"$r/fs-wiki/src/lib.rs"
-printf '[[package]]\nname = "fs-wiki-core"\n' >"$r/fs-wiki/Cargo.lock"
+printf 'use fs_wiki_core::x; // fs-wikipedia stays\nconst P: &str = "fs-wiki-core";\nextern crate fs_wiki as w;\n' >"$r/fs-wiki/src/lib.rs"
+printf '[dependencies.fs-wiki-core]\npath = "x"\n[dependencies]\nw = { package = "fs-wiki", path = "y" }\n[features]\nf = ["fs-wiki-core/a"]\n' >"$r/fs-wiki/crates/fs-wiki-core/extra.txt"
+cat "$r/fs-wiki/crates/fs-wiki-core/extra.txt" >>"$r/fs-wiki/crates/fs-wiki-core/Cargo.toml"; rm "$r/fs-wiki/crates/fs-wiki-core/extra.txt"
+printf '[dependencies]\nfs-wiki-core = { git = "https://github.com/FreeSynergy-Net/fs-wiki", tag = "v0.0.10" }\n' >>"$r/fs-wiki/Cargo.toml"
 printf 'siehe https://github.com/FreeSynergy-Net/fs-wiki/releases und fs-wiki-core\n' >"$r/fs-wiki/README.md"
 mkrepo "$r/fs-wiki"
+wt=(--table "$tmp/wiki.tsv" --old fs-wiki --new fs-text --repos "$r/fs-wiki")
 printf 'dirty\n' >"$r/fs-wiki/untracked-but-tracked.txt"; git -C "$r/fs-wiki" add untracked-but-tracked.txt
-expect 1 "uncommitted changes" "rename refuses a dirty tree" -- rename --old fs-wiki --new fs-text --repos "$r/fs-wiki"
+expect 1 "uncommitted changes" "rename refuses a dirty tree" -- rename "${wt[@]}"
 git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m dirty
-rk='[{"pattern":"\\[\\[bin\\]\\] name = \"fs-wiki\"","grund":"Binary als Link","bereich":"PROGRAM"}]'
-"${tool[@]}" rename --old fs-wiki --new fs-text --repos "$r/fs-wiki" --keep "$rk" >"$tmp/rename.out" 2>&1; rc=$?
-if [ "$rc" -eq 0 ] && [ -d "$r/fs-wiki/crates/fs-text" ] && [ -d "$r/fs-wiki/crates/fs-text-core" ] && [ ! -d "$r/fs-wiki/crates/fs-wiki-core" ] \
-  && grep -q 'use fs_text_core::x; // fs-wikipedia stays' "$r/fs-wiki/src/lib.rs" && grep -q '"fs-text-core"' "$r/fs-wiki/src/lib.rs" \
-  && grep -q 'name = "fs-text-core"' "$r/fs-wiki/Cargo.lock" \
-  && [ "$(grep -c 'name = "fs-text"' "$r/fs-wiki/crates/fs-text/Cargo.toml")" -eq 1 ] && grep -q '^name = "fs-wiki"' "$r/fs-wiki/crates/fs-text/Cargo.toml"; then
-  echo "ok   rename: crates moved, words replaced, fs-wikipedia and the kept [[bin]] line untouched"; else echo "FAIL rename: rc=$rc"; cat "$tmp/rename.out"; fails=$((fails + 1)); fi
-if grep -q 'github.com/FreeSynergy-Net/fs-wiki/releases und fs-text-core' "$r/fs-wiki/README.md"; then echo "ok   rename: the pin URL stays until the GitHub rename"; else echo "FAIL rename touched the pin URL"; cat "$r/fs-wiki/README.md"; fails=$((fails + 1)); fi
+rk='[{"pattern":"extern crate","grund":"bleibt","bereich":"sonstiges"}]'
+"${tool[@]}" rename "${wt[@]}" --keep "$rk" >"$tmp/rename.out" 2>&1; rc=$?
+core="$r/fs-wiki/crates/fs-wiki-core/Cargo.toml"
+if [ "$rc" -eq 0 ] && grep -qx 'name = "fs-text-core"' "$core" && grep -qx '\[dependencies.fs-text-core\]' "$core" \
+  && grep -qF 'w = { package = "fs-text", path = "y" }' "$core" && grep -qF '"fs-wiki-core/a"' "$core" \
+  && grep -q '^use fs_text_core::x; // fs-wikipedia stays' "$r/fs-wiki/src/lib.rs" && grep -qF '"fs-wiki-core"' "$r/fs-wiki/src/lib.rs" \
+  && grep -qF 'extern crate fs_wiki as w;' "$r/fs-wiki/src/lib.rs" && grep -qF 'fs-wiki/releases und fs-wiki-core' "$r/fs-wiki/README.md" \
+  && [ -d "$r/fs-wiki/crates/fs-wiki" ] && grep -qF 'f = ["fs-wiki-core/a"]' "$tmp/rename.out"; then
+  echo "ok   rename: names, keys, package = and Rust paths; strings, docs, folders, features and the kept line stay (and are listed)"
+else echo "FAIL rename: rc=$rc"; cat "$tmp/rename.out" "$core"; fails=$((fails + 1)); fi
 git -C "$r/fs-wiki" add -A; git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m rename
-before="$(git -C "$r/fs-wiki" status --porcelain | sort | md5sum)"
-expect 0 "nothing to do" "rename twice is a no-op" -- rename --old fs-wiki --new fs-text --repos "$r/fs-wiki" --keep "$rk"
-if [ "$before" = "$(git -C "$r/fs-wiki" status --porcelain | sort | md5sum)" ]; then echo "ok   rename twice changes nothing"; else echo "FAIL rename twice changed files"; fails=$((fails + 1)); fi
-# --pins: only the pin URLs, after the GitHub rename; --allow keeps a history page as it is
-printf 'alt fs-wiki, github.com/FreeSynergy-Net/fs-wiki\n' >"$r/fs-wiki/HIST.md"; git -C "$r/fs-wiki" add -A; git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m hist
-expect 0 "green" "rename --allow skips the history page" -- rename --old fs-wiki --new fs-text --repos "$r/fs-wiki" --keep "$rk" --allow HIST.md
-if grep -q '^alt fs-wiki, github.com/FreeSynergy-Net/fs-wiki$' "$r/fs-wiki/HIST.md"; then echo "ok   rename --allow: file untouched"; else echo "FAIL --allow ignored"; fails=$((fails + 1)); fi
-git -C "$r/fs-wiki" add -A; git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m x >/dev/null 2>&1
+expect 0 "nothing to do" "rename twice is a no-op" -- rename "${wt[@]}" --keep "$rk"
+if [ -z "$(git -C "$r/fs-wiki" status --porcelain)" ]; then echo "ok   rename twice changes nothing"; else echo "FAIL rename twice changed files"; fails=$((fails + 1)); fi
+expect 2 "--pins" "--pins never takes a crate table" -- rename "${wt[@]}" --pins
+expect 2 "come together" "--old without --new is bad input" -- rename --old fs-wiki --repos "$r/fs-wiki"
+printf 'fs-a fs-b\nfs-b fs-c\n' >"$tmp/chain.tsv"
+expect 2 "also an old name" "a chain in the table is bad input" -- rename --table "$tmp/chain.tsv" --repos "$r/fs-wiki"
+expect 0 "green" "dry run from the table alone" -- dry-run --table "$tmp/wiki.tsv" --repos "$r/fs-wiki"
+# --pins: only the git URL of a dependency, after the GitHub rename; documents are never touched
 expect 0 "green" "rename --pins" -- rename --old fs-wiki --new fs-text --repos "$r/fs-wiki" --pins
-if grep -q 'github.com/FreeSynergy-Net/fs-text/releases' "$r/fs-wiki/README.md" && grep -q 'github.com/FreeSynergy-Net/fs-text$' "$r/fs-wiki/HIST.md" && grep -q 'alt fs-wiki, ' "$r/fs-wiki/HIST.md" && [ -d "$r/fs-wiki/crates/fs-text" ]; then echo "ok   rename --pins: only the URLs"; else echo "FAIL --pins"; cat "$r/fs-wiki/HIST.md"; fails=$((fails + 1)); fi
+if grep -qF 'github.com/FreeSynergy-Net/fs-text", tag' "$r/fs-wiki/Cargo.toml" && grep -qF 'FreeSynergy-Net/fs-wiki/releases' "$r/fs-wiki/README.md"; then echo "ok   rename --pins: only the dependency URL"; else echo "FAIL --pins"; fails=$((fails + 1)); fi
 git -C "$r/fs-wiki" add -A; git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m pins
 git -C "$r/fs-wiki" checkout -q -b main 2>/dev/null
 expect 1 "only in a worktree branch" "rename refuses on main" -- rename --old fs-wiki --new fs-other --repos "$r/fs-wiki"
+
+# --- N-3, G1-G5 (stage 2, crate names). Only throwaway fixtures. Worst cases: fs-module, fs-settings, fs-release.
+check() { # check <name> <command...>: the command must succeed
+  local name="$1"; shift
+  if "$@" >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fails=$((fails + 1)); fi
+}
+repo() { mkrepo "$1" >/dev/null 2>&1; }
+
+# G1: no prefix rule - fs-module must not eat fs-module-person, fs-module-board or fs_module_x
+n="$tmp/g1"; m="$n/fs-kernel-interfaces"; mkdir -p "$m/crates/fs-module/src" "$m/crates/fs-module-board"
+printf '[package]\nname = "fs-module"\n[dependencies]\nfs-module-person = "1"\n' >"$m/crates/fs-module/Cargo.toml"
+printf '[package]\nname = "fs-module-board"\n[dependencies]\nfs-module = { path = "../fs-module" }\n' >"$m/crates/fs-module-board/Cargo.toml"
+printf 'use fs_module::A;\nuse fs_module_x::B;\nuse fs_module_person::C;\nuse crate::fs_module::D;\nfn f() -> ::fs_module::E {}\n' >"$m/crates/fs-module/src/lib.rs"
+repo "$m"
+"${tool[@]}" rename --old fs-module --new fs-kernel-module --repos "$m" >"$n/out" 2>&1
+check "G1 the table crate is renamed (package name, dependency key, use path)" eval \
+  'cat "$m"/crates/*/Cargo.toml | grep -q "^name = \"fs-kernel-module\"" && cat "$m"/crates/*/Cargo.toml | grep -q "^fs-kernel-module = " && grep -rqF "use fs_kernel_module::A;" "$m/crates"'
+check "G1 fs-module-board and fs-module-person keep their names and folders" eval \
+  '[ -d "$m/crates/fs-module-board" ] && grep -rqF "name = \"fs-module-board\"" "$m/crates" && grep -rqF "fs-module-person = \"1\"" "$m/crates"'
+check "G1 fs_module_x, fs_module_person and crate::fs_module stay" eval \
+  'grep -rqF "use fs_module_x::B;" "$m/crates" && grep -rqF "use fs_module_person::C;" "$m/crates" && grep -rqF "use crate::fs_module::D;" "$m/crates"'
+q="$n/q/fs-app"; mkdir -p "$q"; printf 'run: cargo build -p fs-settings-rpc -p fs-settings-bin\n' >"$q/ci.sh"
+expect 1 "nothing in the given places" "G1 dry run: fs-settings-rpc and -bin are not fs-settings" -- dry-run --old fs-settings --new fs-kernel-components-settings --repos "$q"
+
+check "G1 a leading ::fs_module path is the crate" eval 'grep -rqF -- "-> ::fs_kernel_module::E" "$m/crates"'
+# a fixed [lib] name is the crate path in EVERY repository, not only in the one that declares it
+n="$tmp/lib"; mkdir -p "$n/fs-module-person/src" "$n/fs-app/src"
+printf '[package]\nname = "fs-person"\n[lib]\nname = "fs_person"\n' >"$n/fs-module-person/Cargo.toml"; : >"$n/fs-module-person/src/lib.rs"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-person = "1"\n' >"$n/fs-app/Cargo.toml"; printf 'use fs_person::A;\n' >"$n/fs-app/src/lib.rs"
+repo "$n/fs-module-person"; repo "$n/fs-app"
+expect 0 "[lib] name" "a fixed [lib] name is reported" -- rename --old fs-person --new fs-module-person --repos "$n/fs-app" "$n/fs-module-person"
+check "the consumer gets the new dependency key and keeps the crate path" eval 'has "$n/fs-app/Cargo.toml" "fs-module-person = \"1\"" && has "$n/fs-app/src/lib.rs" "use fs_person::A;"'
+git -C "$n/fs-app" add -A; gitc "$n/fs-app" commit -q -m r
+expect 0 "no given repository holds" "without the crate's own repository the tool says it cannot see its [lib] name" -- rename --old fs-person --new fs-module-person --repos "$n/fs-app"
+
+# G2: binary names and command words stay, they are printed as a hand list
+n="$tmp/g2"; m="$n/fs-tool-release"; mkdir -p "$m/crates/fs-release/src" "$m/.github/workflows" "$m/scripts"
+printf '[package]\nname = "fs-release"\n[[bin]]\nname = "fs-release"\npath = "src/main.rs"\n' >"$m/crates/fs-release/Cargo.toml"
+printf 'fn main() { eprintln!("fs-release: failed"); }\n' >"$m/crates/fs-release/src/main.rs"
+printf 'run: cargo run --bin fs-release\n' >"$m/.github/workflows/ci.yml"
+printf 'fs-release plan\n' >"$m/scripts/x.sh"
+repo "$m"
+"${tool[@]}" rename --old fs-release --new fs-tool-release-cli --repos "$m" >"$n/out" 2>&1
+check "G2 the package is renamed" eval 'grep -rqF "name = \"fs-tool-release-cli\"" "$m/crates"'
+check "G2 the [[bin]] name stays" eval 'cat "$m"/crates/*/Cargo.toml | grep -A1 "^\[\[bin\]\]" | grep -qF "name = \"fs-release\""'
+check "G2 CI, script and message keep the command word" eval \
+  'has "$m/.github/workflows/ci.yml" "--bin fs-release" && has "$m/scripts/x.sh" "fs-release plan" && grep -rqF "\"fs-release: failed\"" "$m/crates"'
+check "G2 they are in the hand list" eval 'has "$n/out" "hand list" && has "$n/out" "scripts/x.sh:1:" && has "$n/out" ".github/workflows/ci.yml:1:"'
+i="$n/implicit/fs-tool-door"; mkdir -p "$i/src"; printf '[package]\nname = "fs-door-check"\n' >"$i/Cargo.toml"; printf 'fn main() {}\n' >"$i/src/main.rs"; repo "$i"
+expect 1 "binary" "G2 a binary named only by the package is red (it would change)" -- rename --old fs-door-check --new fs-tool-door-check --repos "$i"
+check "G2 and that repo stays untouched" eval '[ -z "$(git -C "$i" status --porcelain)" ]'
+
+# G3: the same word as folder, program or repository name stays
+n="$tmp/g3"; m="$n/fs-app"; mkdir -p "$m/src"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-settings = { git = "https://github.com/FreeSynergy-Net/fs-settings", tag = "v1" }\n' >"$m/Cargo.toml"
+printf 'const DIR: &str = ".fs-release";\nconst APP: &str = "fs-settings";\n' >"$m/src/lib.rs"
+repo "$m"
+"${tool[@]}" rename --old fs-settings --new fs-kernel-components-settings --repos "$m" >"$n/out" 2>&1
+check "G3 the dependency key is renamed, the git URL stays" has "$m/Cargo.toml" 'fs-kernel-components-settings = { git = "https://github.com/FreeSynergy-Net/fs-settings", tag = "v1" }'
+check "G3 the program word in a string stays" has "$m/src/lib.rs" '"fs-settings"'
+git -C "$m" add -A; gitc "$m" commit -q -m r
+"${tool[@]}" rename --old fs-release --new fs-tool-release --repos "$m" >"$n/out" 2>&1
+check "G3 the folder name .fs-release stays" has "$m/src/lib.rs" '".fs-release"'
+a="$n/alias/fs-x"; mkdir -p "$a/src"
+printf '[package]\nname = "fs-x"\n[dependencies]\nfs-settings = { package = "fs-program-settings", version = "1" }\n' >"$a/Cargo.toml"
+printf 'use fs_settings::A;\n' >"$a/src/lib.rs"; repo "$a"
+"${tool[@]}" rename --old fs-settings --new fs-kernel-components-settings --repos "$a" >"$n/out" 2>&1
+check "G3 an alias of that name (package = another crate) and its paths stay" eval \
+  'has "$a/Cargo.toml" "fs-settings = { package = \"fs-program-settings\"" && has "$a/src/lib.rs" "use fs_settings::A;"'
+
+# G4: history and docs are never rewritten
+n="$tmp/g4"; m="$n/fs-app"; mkdir -p "$m"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-release = "1"\n' >"$m/Cargo.toml"
+printf -- '- fs-release 0.1: first\n' >"$m/CHANGELOG.md"; printf 'cargo install fs-release\n' >"$m/README.md"
+printf '[[package]]\nname = "fs-release"\n' >"$m/Cargo.lock"; repo "$m"
+"${tool[@]}" rename --old fs-release --new fs-tool-release --repos "$m" >"$n/out" 2>&1
+check "G4 CHANGELOG, README and the lock stay" eval \
+  'has "$m/CHANGELOG.md" "- fs-release 0.1: first" && has "$m/README.md" "cargo install fs-release" && has "$m/Cargo.lock" "name = \"fs-release\""'
+check "G4 they are listed for the person" eval 'has "$n/out" "CHANGELOG.md" && has "$n/out" "README.md:1:" && has "$n/out" "Cargo.lock"'
+check "G4 the dependency is renamed" has "$m/Cargo.toml" 'fs-tool-release = "1"'
+
+# G5: a repository may carry its main crate's new name
+n="$tmp/g5"; m="$n/fs-tool-release"; mkdir -p "$m/crates/fs-release"
+printf '[package]\nname = "fs-release"\n' >"$m/crates/fs-release/Cargo.toml"; repo "$m"
+expect 0 "green" "G5 dry run: the repo has the new name of its own crate" -- dry-run --old fs-release --new fs-tool-release --repos "$m"
+mkdir -p "$n/other/fs-tool-release" "$n/other/fs-app"; printf 'fs-release\n' >"$n/other/fs-app/x"
+expect 1 "already exists" "G5 a checkout of the new name WITHOUT the old crate is still a clash" -- dry-run --old fs-release --new fs-tool-release --repos "$n/other/fs-app" "$n/other/fs-tool-release"
 
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

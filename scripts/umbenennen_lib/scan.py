@@ -3,7 +3,7 @@ import fnmatch
 import os
 import re
 
-from .common import crate_re, file_lists, keep_for, kinds, lines_of, text_of, toml_ids
+from .common import file_lists, keep_for, kinds, lines_of, olds, text_of
 
 CATS = ("crates", "ci", "pins", "catalog", "catalogfiles", "docs", "source", "lock", "desktop", "outside")
 DOC_EXT = (".md", ".yml", ".yaml")
@@ -13,23 +13,25 @@ def _hit(cat, repo, rel, n, line, hay, **more):
     return {"cat": cat, "repo": repo, "file": rel, "line": n, "text": line.strip()[:200], "hay": hay, **more}
 
 
-def _pin(old, line):
+def _pin(names, line):
     # the two known owners, exactly; the old one stays until part 2 of the address wave is done
-    return any(f"{o}/{old}" in line for o in ("FreeSynergy-Net", "FreeSynergy")) or re.match(rf"\s*{re.escape(old)}(-[a-z0-9]+)*\s*=", line)
+    return any(re.search(rf"(?:FreeSynergy-Net|FreeSynergy)/{re.escape(o)}(?![\w-])", line) or re.match(rf"\s*{re.escape(o)}\s*[=.]", line)
+               for o in names)
 
 
 def _repo_file(a, repo, rel, text, hits):
     base = os.path.basename(rel)
     ci = rel.startswith(".github/")
+    names = olds(a)
     for n, line, hay in lines_of(rel, text):
-        if not kinds(a.old, line):
+        if not kinds(names, line):
             continue
         if base == "Cargo.toml" and not ci:
             m = re.match(r'\s*name\s*=\s*"([^"]+)"', line)
-            if m and crate_re(a.old).fullmatch(m.group(1)):
-                hits.append(_hit("crates", repo, rel, n, line, hay, old=m.group(1), new=a.new + m.group(1)[len(a.old):]))
+            if m and m.group(1) in a.renames and hay.startswith(f"{rel} [package] "):
+                hits.append(_hit("crates", repo, rel, n, line, hay, old=m.group(1), new=a.renames[m.group(1)]))
                 continue
-            if _pin(a.old, line):
+            if _pin(names, line):
                 hits.append(_hit("pins", repo, rel, n, line, hay))
                 continue
         cat = "ci" if ci else "lock" if base == "Cargo.lock" else "desktop" if rel.endswith(".desktop") else "source"
@@ -39,9 +41,9 @@ def _repo_file(a, repo, rel, text, hits):
 def _untracked(a, root, rels, warn):
     for rel in rels:
         text = text_of(os.path.join(root, rel))
-        if not text or not any(kinds(a.old, ln) for ln in text.split("\n")):
+        if not text or not any(kinds(olds(a), ln) for ln in text.split("\n")):
             continue
-        shown = [(n, ln) for n, ln, _ in lines_of(rel, text) if kinds(a.old, ln)]
+        shown = [(n, ln) for n, ln, _ in lines_of(rel, text) if kinds(olds(a), ln)]
         for n, ln in shown[:3]:
             warn.append({"file": rel, "repo": root, "line": n, "text": ln.strip()[:200]})
 
@@ -53,7 +55,7 @@ def scan(a):
         tracked, other = file_lists(repo)
         for rel in tracked:
             text = text_of(os.path.join(repo, rel))
-            if text is None or os.path.basename(rel) == "retired-names.txt" or not any(k in text for k in (a.old, a.old.replace("-", "_"), a.old.replace("-", "_").upper())):
+            if text is None or os.path.basename(rel) == "retired-names.txt" or not kinds(olds(a), text):
                 continue
             _repo_file(a, repo, rel, text, hits)
         _untracked(a, repo, other, untracked)
@@ -64,10 +66,10 @@ def scan(a):
             if text is None:
                 continue
             for n, line, hay in lines_of(rel, text):
-                if rel == "packages.toml" and re.match(rf'\s*id\s*=\s*"{re.escape(a.old)}"', line):
+                if a.old and rel == "packages.toml" and re.match(rf'\s*id\s*=\s*"{re.escape(a.old)}"', line):
                     hits.append(_hit("catalog", a.catalog, rel, n, line, hay, entry=a.old,
                                      action=f'add replaces = ["{a.old}"] to the entry {a.new}'))
-                elif kinds(a.old, line) and not re.match(r"\s*replaces\s*=", line):
+                elif kinds(olds(a), line) and not re.match(r"\s*replaces\s*=", line):
                     hits.append(_hit("catalogfiles", a.catalog, rel, n, line, hay))
         _untracked(a, a.catalog, other, untracked)
     if a.docs:
@@ -75,7 +77,7 @@ def scan(a):
         for rel in tracked:
             text = text_of(os.path.join(a.docs, rel)) if rel.endswith(DOC_EXT) else None
             for n, line, hay in lines_of(rel, text or ""):
-                if kinds(a.old, line):
+                if kinds(olds(a), line):
                     hits.append(_hit("docs", a.docs, rel, n, line, hay))
         _untracked(a, a.docs, [r for r in other if r.endswith(DOC_EXT)], untracked)
     return hits, untracked

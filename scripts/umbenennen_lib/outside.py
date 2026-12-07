@@ -2,7 +2,7 @@
 import glob
 import os
 
-from .common import git, is_git, kinds
+from .common import git, is_git, kinds, olds, snake
 
 
 def _common_dir(path):
@@ -23,7 +23,8 @@ def outside_hits(a):
     if not world:
         return hits, warns
     given = {_common_dir(d) for d in [*a.repos, a.catalog, a.docs] if d and is_git(d)}
-    s = a.old.replace("-", "_")
+    names = olds(a)
+    wanted = [x for o in names for k in (o, snake(o), snake(o).upper()) for x in ("-e", k)]
     for d in sorted(glob.glob(os.path.join(world, "fs-*"))):
         if not os.path.isdir(d) or not is_git(d) or _common_dir(d) in given:
             continue
@@ -32,13 +33,13 @@ def outside_hits(a):
         if ref is None or ref.returncode != 0:
             warns.append(f"warn: {name} has no origin/main, not searched")
             continue
-        r = git(d, "grep", "-n", "-I", "-F", "--no-color", "-e", a.old, "-e", s, "-e", s.upper(), "origin/main", "--")
+        r = git(d, "grep", "-n", "-I", "-F", "--no-color", *wanted, "origin/main", "--")
         if r is None or r.returncode not in (0, 1):
             warns.append(f"warn: git grep failed in {name}")
             continue
         for row in r.stdout.decode("utf-8", "replace").split("\n"):
             parts = row.split(":", 3)
-            if len(parts) < 4 or not kinds(a.old, parts[3]):
+            if len(parts) < 4 or not kinds(names, parts[3]):
                 continue
             rel, n, line = parts[1], int(parts[2]) if parts[2].isdigit() else 0, parts[3]
             hits.append({"cat": "outside", "repo": d, "file": rel, "line": n, "text": line.strip()[:200],
