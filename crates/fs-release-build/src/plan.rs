@@ -1,7 +1,7 @@
 //! Pattern: Reconciliation (desired state against actual state) – the plan is what the catalog declares minus what exists.
 
-use fs_catalogs::software::{Cell, SoftwareCatalog, Version};
-use fs_signing::Digest;
+use fs_kernel_catalogs::software::{Cell, SoftwareCatalog, Version};
+use fs_kernel_signing::Digest;
 
 use crate::workshop::Workshop;
 

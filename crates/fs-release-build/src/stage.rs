@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use fs_catalogs::software::{Cell, Declaration};
+use fs_kernel_catalogs::software::{Cell, Declaration};
 use fs_release_chain::sys::Runner;
 
 use crate::bench::Bench;

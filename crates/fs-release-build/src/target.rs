@@ -1,7 +1,7 @@
 //! Pattern: Value object (composite of strategies) – a target id resolved into its three objects and its key name.
 
-use fs_catalogs::software::TargetId;
-use fs_signing::{KeyRef, SignatureKind};
+use fs_kernel_catalogs::software::TargetId;
+use fs_kernel_signing::{KeyRef, SignatureKind};
 
 use crate::link::LinkMode;
 use crate::packager::Packager;

@@ -41,7 +41,7 @@ impl Bench {
         self.root.join("proofs")
     }
 
-    /// The receipt of the cell (stage `receipt`): the [`Artifact`](fs_catalogs::software::Artifact) as a file, which
+    /// The receipt of the cell (stage `receipt`): the [`Artifact`](fs_kernel_catalogs::software::Artifact) as a file, which
     /// the command `record` puts into the catalog.
     #[must_use]
     pub fn receipt(&self) -> PathBuf {

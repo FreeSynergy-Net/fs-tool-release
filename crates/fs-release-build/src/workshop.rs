@@ -1,8 +1,8 @@
 //! Pattern: Registry (facade over the registries of all axes) – the one place that knows which objects exist.
 
-use fs_catalogs::registry::Registry;
-use fs_catalogs::software::TargetId;
-use fs_signing::{SignatureKind, Signer};
+use fs_kernel_catalogs::registry::Registry;
+use fs_kernel_catalogs::software::TargetId;
+use fs_kernel_signing::{SignatureKind, Signer};
 
 use crate::destination::Destination;
 use crate::link::LinkMode;

@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_catalogs::registry::Keyed;
-use fs_catalogs::software::Cell;
+use fs_kernel_catalogs::registry::Keyed;
+use fs_kernel_catalogs::software::Cell;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::sys::Runner;
 
