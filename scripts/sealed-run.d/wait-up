@@ -1,0 +1,10 @@
+# "Up" = the program with pid $1 has a window on the a11y bus (at most 40 s), then 3 s to settle.
+. /opt/sealed/wall || exit 97
+prog=$1
+. /opt/sealed/a11y-lib
+for _ in $(seq 1 40); do
+  sleep 1
+  kill -0 "$prog" 2>/dev/null || { echo "program ended early"; exit 1; }
+  listing >/dev/null && { sleep 3; exit 0; }
+done
+exit 1

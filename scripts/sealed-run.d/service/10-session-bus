@@ -1,0 +1,4 @@
+# Own D-Bus session bus on the sandbox's tmpfs.
+. /opt/sealed/wall || exit 97
+/usr/bin/dbus-daemon --session --nofork --nopidfile --address="$DBUS_SESSION_BUS_ADDRESS" >/out/session-bus.log 2>&1 &
+wait_for 10 test -S "$XDG_RUNTIME_DIR/bus"

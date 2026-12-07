@@ -1,0 +1,21 @@
+# Compositor strategy: interface <width> <height>, provides socket wayland-0, forces windows to the full output.
+. /opt/sealed/wall || exit 97
+mkdir -p "$XDG_CONFIG_HOME"
+cat > "$XDG_CONFIG_HOME/kwinrulesrc" <<RULES
+[1]
+Description=sealed-run: every window fills the output
+maximizehoriz=true
+maximizehorizrule=2
+maximizevert=true
+maximizevertrule=2
+noborder=true
+noborderrule=2
+types=1
+wmclassmatch=0
+
+[General]
+count=1
+rules=1
+RULES
+export KWIN_COMPOSE=Q
+exec /usr/bin/kwin_wayland --virtual --width "$1" --height "$2" --socket wayland-0 --no-lockscreen --no-global-shortcuts

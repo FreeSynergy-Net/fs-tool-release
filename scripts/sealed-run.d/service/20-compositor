@@ -1,0 +1,4 @@
+# Headless compositor; which one is a Strategy object in ../compositor/.
+. /opt/sealed/wall || exit 97
+/usr/bin/bash "/opt/sealed/compositor/$SEALED_COMPOSITOR" "${SEALED_SIZE%x*}" "${SEALED_SIZE#*x}" >/out/compositor.log 2>&1 &
+wait_for 20 test -S "$XDG_RUNTIME_DIR/wayland-0"

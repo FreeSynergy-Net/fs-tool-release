@@ -1,0 +1,34 @@
+# Supervisor inside the sandbox. Pattern: Template Method - profile, services in file order, program.
+. /opt/sealed/wall || exit 97
+[ -z "$(ls -A "$XDG_RUNTIME_DIR")" ] || { echo "runtime dir not empty" >&2; exit 97; }
+cp -r /run/sealed-profile/. "$HOME"/ && chmod -R u+w "$HOME"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME"
+[ "$SEALED_BARE" = 1 ] && exec "$@"
+
+for s in /opt/sealed/service/*; do
+  echo "== service ${s##*/}"
+  /usr/bin/bash "$s" || { echo "service ${s##*/} failed" >&2; exit 96; }
+done
+
+export WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=KDE
+export QT_QPA_PLATFORM=wayland GDK_BACKEND=wayland GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1
+export QT_QUICK_BACKEND=software QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 QT_ACCESSIBILITY=1 GTK_A11Y=atspi
+
+echo "== program $*"
+"$@" >/out/program.log 2>&1 &
+pid=$!
+if [ -n "$SEALED_READER" ]; then
+  # The tool, not the program, starts the reader. M3 (mark on an inherited fd) will hang here.
+  if /usr/bin/bash /opt/sealed/wait-up "$pid"; then
+    echo "== reader $SEALED_READER $pid"
+    ( cd /out && exec "$SEALED_READER" "$pid" ) > "/out/$SEALED_READER_OUT" 2>&1
+    rc=$?
+  else
+    echo "program did not come up"; rc=95
+  fi
+  kill "$pid" 2>/dev/null
+else
+  wait "$pid"; rc=$?
+fi
+echo "== end rc=$rc"
+exit "$rc"

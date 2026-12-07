@@ -1,0 +1,6 @@
+# Sourced first by every script of this directory: refuse to do anything outside the sandbox.
+[ "$(cat /proc/1/comm)" = bwrap ] || { echo "not sealed: pid 1 is not bwrap" >&2; exit 97; }
+[ "$(awk -F: 'NR>2 {gsub(/ /,"",$1); print $1}' /proc/net/dev)" = lo ] || { echo "not sealed: network" >&2; exit 97; }
+[ "$(stat -f -c %T /run)" = tmpfs ] || { echo "not sealed: /run" >&2; exit 97; }
+# wait_for <seconds> <command...>
+wait_for() { local n=$(( $1 * 10 )); shift; until "$@" >/dev/null 2>&1; do (( n-- > 0 )) || return 1; sleep 0.1; done; }

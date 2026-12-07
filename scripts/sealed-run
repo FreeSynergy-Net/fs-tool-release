@@ -1,0 +1,193 @@
+#!/usr/bin/bash
+# sealed-run - run ONE program in a sealed, headless session that is thrown away afterwards.
+# Pattern: Template Method - fixed frame (guard before, bwrap, guard after); the steps inside are
+# Strategy objects: one file per service (sealed-run.d/service/) and per compositor (.../compositor/).
+#
+#   sealed-run [--size WxH] [--lang ll_CC] [--timeout 1..3600] [--compositor NAME] [--bare] [--probe | --reader FILE]
+#              <profile-dir> <out-dir> -- <program> [args]
+#
+# --bare  : start no service at all (dry run of the walls)
+# --probe : the built-in reader (sealed-run.d/probe): lists the sandbox's a11y bus into /out/a11y.txt
+# --reader: one executable from under .scratch/c1/, bound read only to /opt/reader/reader.
+#   Both: the tool waits until the program has a window on the a11y bus, runs "<reader> <program pid>"
+#   inside (cwd /out, output /out/reader.txt), ends the program; the reader's rc is the tool's rc.
+# <profile-dir> = .scratch/abnahme/<program>/profil: seed of the throwaway HOME (read only; this is
+#   not a "capture profile"). <out-dir> = .scratch/sandbox/<new name>: /out inside, the only writable
+#   thing that survives. Evidence of the real session: <out-dir>.guard/
+# Session mark: inside only, /run/sealed-run/mark (read-only mount, random id, also in the guard dir).
+#   It is NOT yet a capability (review M3, to be solved with the walker in A-4).
+# rc: program's rc | 90 the real session changed (STOP) | 91 refused before start
+#     92 out dir holds more than files/dirs or is too big - do not use it | 93 interrupted
+#     95 program never came up, reader not started | 96 service failed | 97 not sealed | 124 timeout
+set -u -o pipefail
+export PATH=/usr/bin LC_ALL=C
+ROOT=/srv/FreeSynergy/.scratch
+TOOL=$(dirname "$(readlink -f "$0")")/sealed-run.d
+TMPFS_BYTES=1073741824      # each writable tmpfs inside
+FILE_KIB=1048576            # largest single file a sealed process may write
+MEMORY_KIB=16777216         # address space of one sealed process
+OUT_BYTES=1073741824        # whole out dir
+die() { echo "sealed-run: $*" >&2; exit 91; }
+NAME='[a-z0-9_-][a-z0-9._-]*'
+
+SIZE=1280x800 LANG_=en_US LIMIT=90 COMPOSITOR=kwin BARE=0 PROBE=0 READER=
+while [[ ${1:-} == --* ]]; do
+  case $1 in
+    --size) SIZE=${2:-}; shift 2 ;;
+    --lang) LANG_=${2:-}; shift 2 ;;
+    --timeout) LIMIT=${2:-}; shift 2 ;;
+    --compositor) COMPOSITOR=${2:-}; shift 2 ;;
+    --bare) BARE=1; shift ;;
+    --probe) PROBE=1; shift ;;
+    --reader) READER=${2:-}; [[ -n $READER ]] || die "--reader needs a file"; shift 2 ;;
+    *) die "unknown option $1" ;;
+  esac
+done
+[[ $# -ge 4 && $3 == -- ]] || die "usage: sealed-run [options] <profile-dir> <out-dir> -- <program> [args]"
+[[ $SIZE =~ ^[0-9]+x[0-9]+$ ]] || die "bad --size"
+[[ $LIMIT =~ ^[1-9][0-9]{0,3}$ ]] && (( LIMIT <= 3600 )) || die "--timeout must be 1..3600"
+[[ $LANG_ =~ ^[a-z]{2,3}_[A-Z]{2}$ ]] || die "bad --lang"
+[[ $COMPOSITOR =~ ^[a-z0-9-]+$ && -f $TOOL/compositor/$COMPOSITOR ]] || die "unknown compositor; have: $(ls "$TOOL/compositor")"
+
+READER_IN= READER_OUT= READER_BIND=()
+(( PROBE )) && { READER_IN=/opt/sealed/probe; READER_OUT=a11y.txt; }
+if [[ -n $READER ]]; then
+  (( ! PROBE )) || die "--probe and --reader exclude each other"
+  READER=$(realpath -e -- "$READER") || die "no such reader"
+  [[ $READER == "$ROOT"/c1/* && -f $READER && -x $READER ]] || die "reader must be an executable file under $ROOT/c1/"
+  READER_IN=/opt/reader/reader; READER_OUT=reader.txt; READER_BIND=(--ro-bind-fd 6 /opt/reader/reader)
+fi
+[[ -z $READER_IN ]] || (( ! BARE )) || die "--bare has no a11y bus, so no reader"
+
+PROFILE=$(realpath -e -- "$1") || die "no profile dir $1"
+[[ $PROFILE =~ ^$ROOT/abnahme/$NAME/profil$ && -d $PROFILE ]] || die "profile must be $ROOT/abnahme/<program>/profil"
+odd=$(find "$PROFILE" \( ! -type d ! -type f \) -o \( -type f -links +1 \)) || die "cannot read profile"
+[[ -z $odd ]] || die "profile may hold only directories and unlinked files (no sockets, symlinks, hard links)"
+
+[[ $(realpath -e -- "$ROOT/sandbox") == "$ROOT/sandbox" ]] || die "$ROOT/sandbox must be a real directory"
+parent=$(realpath -e -- "$(dirname -- "$2")") || die "no such parent: $2"
+name=$(basename -- "$2")
+[[ $parent == "$ROOT/sandbox" && $name =~ ^$NAME$ && $name != *.guard ]] || die "out dir must be $ROOT/sandbox/<name of a-z 0-9 . _ ->"
+OUT=$parent/$name; GUARD=$OUT.guard; shift 3
+
+ETC=()
+# Extra read-only /etc entries a run has proven to need, one per line (data, not code).
+while read -r e || [[ -n $e ]]; do
+  [[ -z $e || $e == \#* ]] && continue
+  real=$(realpath -e -- "$e") || die "etc-extra: missing $e"
+  [[ $e == /etc/* && $e != */../* && $e != */.. && $real == /etc/* ]] || die "etc-extra: $e leads outside /etc"
+  odd=$(find "$real" ! -type d ! -type f ! -type l) || die "etc-extra: cannot read $e"
+  [[ -z $odd ]] || die "etc-extra: $e holds a socket or device"
+  ETC+=(--ro-bind "$real" "$e")
+done < "$TOOL/etc-extra"
+
+UID_=$(id -u)
+REAL=/run/user/$UID_
+# Read only look at the real session. busctl never auto-starts anything.
+snapshot() {
+  local f
+  for f in "$REAL"/bus "$REAL"/at-spi "$REAL"/at-spi/* "$REAL"/wayland-[0-9] /tmp/.X11-unix/X*; do
+    [[ -e $f ]] && stat -c '%n inode=%i mtime=%y' "$f"
+  done
+  echo "--- ss -xl (bus, at-spi, wayland, X11)"
+  ss -xl | awk '$5 ~ /\/run\/user\/[0-9]+\/(bus$|at-spi|wayland-[0-9])|X11-unix/ {print $5, $6}' | sort
+  echo "--- IsEnabled"
+  XDG_RUNTIME_DIR=$REAL DBUS_SESSION_BUS_ADDRESS=unix:path=$REAL/bus \
+    busctl --user --auto-start=no get-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled 2>&1
+  echo "rc=$?"
+}
+# The guard must be able to see, otherwise "no difference" means nothing.
+before=$(snapshot) || die "cannot look at the real session"
+[[ $before == *$'--- IsEnabled\nb false\nrc=0' ]] || die "guard is blind or IsEnabled is not false: ${before##*--- IsEnabled}"
+[[ $before == *"$REAL/bus inode="* && $before == *$'\n'"$REAL/bus "[0-9]* ]] || die "guard cannot see $REAL/bus"
+
+mkdir -m 0700 -- "$OUT" || die "out dir exists already: $OUT"
+mkdir -m 0700 -- "$GUARD" || die "$GUARD exists already"
+MARK=$(cat /proc/sys/kernel/random/uuid)
+echo "$MARK" > "$GUARD/mark.txt"
+printf '%s\n' "$before" > "$GUARD/before.txt"
+ls -A "$REAL" > "$GUARD/runtime-names-before.txt"
+
+WALL=(
+  --unshare-all --unshare-user --disable-userns --assert-userns-disabled
+  --die-with-parent --new-session --clearenv
+  --ro-bind /usr /usr
+  --symlink usr/bin /bin --symlink usr/sbin /sbin --symlink usr/lib /lib --symlink usr/lib64 /lib64
+  --ro-bind /etc/passwd /etc/passwd --ro-bind /etc/group /etc/group
+  --ro-bind /etc/fonts /etc/fonts --ro-bind /etc/machine-id /etc/machine-id
+  "${ETC[@]}"
+  --proc /proc
+  --dev /dev --size $TMPFS_BYTES --tmpfs /dev/shm --remount-ro /dev
+  --size $TMPFS_BYTES --tmpfs /tmp
+  --size $TMPFS_BYTES --tmpfs /run
+  --perms 0444 --ro-bind-data 9 /run/sealed-run/mark
+  --perms 0700 --dir "$REAL"
+  --perms 0700 --size $TMPFS_BYTES --tmpfs /home/sealed
+  --ro-bind "$TOOL" /opt/sealed
+  --ro-bind-fd 8 /run/sealed-profile
+  "${READER_BIND[@]}"
+  --bind-fd 7 /out
+  --remount-ro /
+  --chdir /home/sealed
+  --setenv HOME /home/sealed
+  --setenv XDG_CONFIG_HOME /home/sealed/.config
+  --setenv XDG_DATA_HOME /home/sealed/.local/share
+  --setenv XDG_CACHE_HOME /home/sealed/.cache
+  --setenv XDG_STATE_HOME /home/sealed/.local/state
+  --setenv XDG_RUNTIME_DIR "$REAL"
+  --setenv DBUS_SESSION_BUS_ADDRESS "unix:path=$REAL/bus"
+  --setenv PATH /usr/bin
+  --setenv LANG "$LANG_.UTF-8" --setenv LC_ALL "$LANG_.UTF-8" --setenv LANGUAGE "${LANG_%_*}"
+  --setenv SEALED_SIZE "$SIZE" --setenv SEALED_COMPOSITOR "$COMPOSITOR"
+  --setenv SEALED_BARE "$BARE" --setenv SEALED_READER "$READER_IN" --setenv SEALED_READER_OUT "$READER_OUT"
+)
+RUN=(timeout -k 10 "$LIMIT" bwrap "${WALL[@]}" -- /usr/bin/bash /opt/sealed/init "$@")
+printf '%q ' "${RUN[@]}" > "$GUARD/command.txt"
+
+STOPPED=0
+stop() { STOPPED=1; [[ -s $GUARD/pid ]] && kill -TERM "$(<"$GUARD/pid")" 2>/dev/null; }
+trap stop TERM INT HUP
+
+# No inherited descriptor, no inherited variable (bwrap's own /proc/1/environ is visible inside).
+{
+  (
+    for fd in /proc/$BASHPID/fd/*; do
+      n=${fd##*/}
+      (( n > 2 && n != 255 )) && eval "exec $n>&-" 2>/dev/null
+    done
+    ulimit -c 0 -f $FILE_KIB -v $MEMORY_KIB || exit 91   # core 0: nothing reaches the host's crash handler
+    # Open once, check what was opened, bind the descriptor: a swapped path cannot get in.
+    exec 7<"$OUT" 8<"$PROFILE" 9<<<"$MARK" || exit 91
+    [[ $(readlink /proc/self/fd/7) == "$OUT" && $(readlink /proc/self/fd/8) == "$PROFILE" ]] ||
+      { echo "sealed-run: out or profile dir was swapped"; exit 91; }
+    if [[ -n $READER ]]; then
+      exec 6<"$READER" && [[ $(readlink /proc/self/fd/6) == "$READER" ]] || { echo "sealed-run: reader was swapped"; exit 91; }
+    fi
+    echo "$BASHPID" > "$GUARD/pid"     # becomes the pid of timeout
+    exec env -i PATH=/usr/bin "${RUN[@]}"
+  )
+  echo $? > "$GUARD/rc.raw"
+} </dev/null 2>&1 | ( ulimit -f $FILE_KIB; exec cat > "$GUARD/run.log" ) &
+wait
+while (( STOPPED )) && [[ ! -s $GUARD/rc.raw ]]; do stop; sleep 0.2; done
+trap '' TERM INT HUP
+wait
+RC=$(cat "$GUARD/rc.raw" 2>/dev/null || echo 93)
+
+snapshot > "$GUARD/after.txt"
+ls -A "$REAL" > "$GUARD/runtime-names-after.txt"
+echo "rc=$RC" > "$GUARD/rc.txt"
+diff "$GUARD/runtime-names-before.txt" "$GUARD/runtime-names-after.txt" > "$GUARD/runtime-names-diff.txt" ||
+  echo "sealed-run: WARNING names in $REAL changed (may be the session itself): $GUARD/runtime-names-diff.txt" >&2
+if ! diff -u "$GUARD/before.txt" "$GUARD/after.txt" > "$GUARD/diff.txt"; then
+  echo "sealed-run: THE REAL SESSION CHANGED - stop and report: $GUARD/diff.txt" >&2
+  exit 90
+fi
+if ! find "$OUT" ! -type f ! -type d > "$GUARD/out-odd.txt" || [[ -s $GUARD/out-odd.txt ]]; then
+  echo "sealed-run: out dir holds links, sockets, pipes or is unreadable - do not use it: $GUARD/out-odd.txt" >&2
+  exit 92
+fi
+bytes=$(du -sb -- "$OUT" | cut -f1)
+(( bytes <= OUT_BYTES )) || { echo "sealed-run: out dir is $bytes bytes, limit $OUT_BYTES" >&2; exit 92; }
+(( STOPPED )) && exit 93
+exit "$RC"

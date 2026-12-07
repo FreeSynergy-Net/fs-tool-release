@@ -1,0 +1,11 @@
+#!/usr/bin/bash
+# Built-in reader. Interface of every reader: <reader> <program pid>.
+# Read-only listing of the sandbox's a11y bus: applications (pid), their windows (role, size). Nothing is triggered.
+. /opt/sealed/wall || exit 97
+prog=$1
+. /opt/sealed/a11y-lib
+echo "program pid=$prog"
+listing
+ok=$?
+echo "sockets inside:"; ss -xl | awk '$5 ~ /^[\/@]/ {print "  " $5}' | sort
+exit $ok
