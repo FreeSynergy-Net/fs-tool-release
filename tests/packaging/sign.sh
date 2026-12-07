@@ -23,7 +23,7 @@ fi
 TC="$T/signcheck"; mkdir -p "$TC/rt" "$TC/dist"
 N() { env -u GPG_PRIVATE_KEY -u GPG_PASSPHRASE -u GITHUB_REF_TYPE RUNNER_TEMP="$TC/rt" "$@" >"$TC/out" 2>&1; }
 SC="$ROOT/actions/sign-files/sign.sh"
-N "$SC" check && fail "signing-check: no secrets must be red" || { grep -q 'Secrets fehlen fuer dieses Repo/diese Organisation: GPG_PRIVATE_KEY, GPG_PASSPHRASE (siehe docs/signing.md)' "$TC/out" && pass "signing-check: no secrets is red with the clear message" || fail "signing-check: red but wrong message: $(cat "$TC/out")"; }
+N "$SC" check && fail "signing-check: no secrets must be red" || { grep -q 'release refused: no signing key in the environment release-signing' "$TC/out" && pass "signing-check: no secrets is red with the clear message" || fail "signing-check: red but wrong message: $(cat "$TC/out")"; }
 N env GITHUB_REF_TYPE=tag "$SC" detached "$TC/dist" && fail "sign: tag run without key must be red" || pass "sign: tag run without key is red (was only a warning)"
 N env GITHUB_REF_TYPE=tag "$SC" packages "$TC/dist" && fail "sign: tag run without key (packages) must be red" || pass "sign: tag run without key (packages) is red"
 N env GITHUB_REF_TYPE=branch "$SC" detached "$TC/dist" && grep -q '::warning::' "$TC/out" && pass "sign: non-tag run without key only warns (rc 0)" || fail "sign: non-tag run must warn and pass: $(cat "$TC/out")"

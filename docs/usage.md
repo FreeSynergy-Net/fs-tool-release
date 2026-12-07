@@ -300,12 +300,14 @@ reusable workflow (a job with `uses:` cannot carry an `environment`, so the envi
 without secrets.
 
 **Early check (job `signing-check`, `_release-signing-check.yml`):** in a tag run (not in library mode) `release.yml` first runs a job in the same environment
-`release-signing` that fails within seconds with `Secrets fehlen fuer dieses Repo/diese Organisation: GPG_PRIVATE_KEY, GPG_PASSPHRASE (siehe docs/signing.md)` when
+`release-signing` that fails within seconds with `release refused: no signing key in the environment release-signing` when
 `GPG_PRIVATE_KEY` is empty. The build, `finalize` and `publish` jobs depend on it, so nothing is built when the signature is impossible anyway. It sits at the same
 nesting level as `finalize` (called from `release.yml`, own `environment:`, secrets handed on in the same way), so it sees what `finalize` will see. It checks
 only that the key is NOT EMPTY (the passphrase may be empty, `docs/signing.md`); a wrong key still fails in `finalize`. Because the job has the environment, the
 required reviewer is asked once more (once for the check, once for `finalize`). `sign.sh` itself fails too in a tag run without a key (before, it only warned and
-the draft was created unsigned); only a run that is not a tag run still warns and goes on unsigned.
+the draft was created unsigned); only a run that is not a tag run still warns and goes on unsigned (nothing is published from it: `finalize` refuses a non-tag run).
+`kind: library` has no `signing-check` and is released without a key. A container image is pushed only when `signing-check` ended `success`;
+otherwise the run only exports the OCI archive.
 
 **When `publish` is red (signature missing, nothing published):** the safe way is "Re-run all jobs" of the same run after the secrets are set. `draft.sh` then finds
 the existing DRAFT and replaces the assets of the same name (`gh release upload --clobber`); an already PUBLISHED release is never touched (it refuses). No new tag

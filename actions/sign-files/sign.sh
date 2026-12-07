@@ -12,7 +12,7 @@ mode=${1:-} dir=${2:-}
 
 if [[ -z "${GPG_PRIVATE_KEY:-}" ]]; then
   if [[ "$mode" == check || "${GITHUB_REF_TYPE:-}" == tag ]]; then
-    echo "::error::Secrets fehlen fuer dieses Repo/diese Organisation: GPG_PRIVATE_KEY, GPG_PASSPHRASE (siehe docs/signing.md)"
+    echo "::error::release refused: no signing key in the environment release-signing (GPG_PRIVATE_KEY is empty; set it and GPG_PASSPHRASE there, docs/signing.md). Only kind library is released unsigned."
     exit 1
   fi
   echo "::warning::GPG_PRIVATE_KEY is not set - artefacts are NOT signed (see docs/signing.md; a tag run would fail here)"

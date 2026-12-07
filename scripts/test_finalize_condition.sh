@@ -114,6 +114,27 @@ chk "" "dist-arch dist-linux-* "
 chk "windows=failure macos=skipped flatpak=skipped container=skipped mobile=skipped" "dist-arch dist-linux-* "
 chk "windows=success macos=skipped flatpak=skipped container=skipped mobile=skipped" "dist-arch dist-linux-* dist-windows-* "
 chk "windows=cancelled macos=success flatpak=failure container=success mobile=failure" "dist-arch dist-container dist-linux-* dist-macos-* "
+# --- no key, no publish: only a library may go unsigned. The REAL `if:` / `push:` lines of release.yml, evaluated.
+holds() { # expression, ref type, library, signing-check result -> true|false
+  local e=$1
+  e=${e//github.ref_type == \'tag\'/[ $2 = tag ]}
+  e=${e//fromJSON(needs.plan.outputs.plan).library/[ $3 = true ]}
+  e=${e//needs.signing-check.result == \'success\'/[ $4 = success ]}
+  e=${e//inputs.container-push/true}
+  e=${e//![/! [}
+  if eval "$e"; then echo true; else echo false; fi
+}
+inner() { sed -E 's/^[^$]*\$\{\{ //; s/ \}\}$//'; }
+sc=$(ifline "$rel" signing-check | inner); lb=$(ifline "$rel" library | sed -E 's/^    if: //')
+[ "$(holds "$sc" tag false -)" = true ] && ok "app tag run: signing-check runs (no key = refused)" || bad "app tag run: no signing-check"
+[ "$(holds "$sc" tag true -)" = false ] && [ "$(holds "$lb" tag true -)" = true ] && ok "library: no signing-check, the library job releases without a key" || bad "library mode must not need a key"
+block "$rel" library | grep -qE 'signing-check|GPG_' && bad "library job depends on the key" || ok "library job neither needs signing-check nor sees a secret"
+push=$(block "$rel" container | grep -m1 '^      push:' | inner)
+block "$rel" container | grep -q '^    needs: \[plan, signing-check, linux\]$' && ok "container sees the signing-check result" || bad "container does not need signing-check"
+[ "$(holds "$push" tag false success)" = true ] && ok "container push with a proven key" || bad "container push with key"
+for r in failure cancelled skipped; do
+  [ "$(holds "$push" tag false $r)" = false ] && ok "no container push when signing-check is $r" || bad "container pushes although signing-check is $r"
+done
 # --- notes
 out=$(EXTRA_TARGETS="windows=failure macos=success flatpak=skipped container=cancelled mobile=success" GITHUB_SERVER_URL=https://x GITHUB_REPOSITORY=o/r GITHUB_RUN_ID=7 bash "$root/actions/draft-release/extra-targets.sh")
 grep -qx -- "- Windows: NOT built - the job failed: https://x/o/r/actions/runs/7" <<<"$out" && ok "windows red is named with the run URL" || bad "windows failure line"

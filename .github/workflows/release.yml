@@ -39,7 +39,7 @@ on:
       attest: { type: boolean, default: true, description: "SLSA provenance (private repos need GitHub Enterprise)" }
       dry-run: { type: boolean, default: false, description: "Check what publish would do (guards) but change nothing" }
     secrets:
-      GPG_PRIVATE_KEY: { required: false, description: "ASCII-armoured OpenPGP secret key; unsigned without it" }
+      GPG_PRIVATE_KEY: { required: false, description: "ASCII-armoured OpenPGP secret key (environment release-signing). Without it every kind but library is refused: nothing is published" }
       GPG_PASSPHRASE: { required: false, description: "Passphrase of that key" }
 
 permissions:
@@ -119,8 +119,9 @@ jobs:
       plan: ${{ needs.plan.outputs.plan }}
       manifest: ${{ inputs.flatpak-manifest }}
 
+  # An image push publishes: only after signing-check proved the key (a run without that proof still exports the OCI archive).
   container:
-    needs: [plan, linux]
+    needs: [plan, signing-check, linux]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.linux.result == 'success' && inputs.container && !fromJSON(needs.plan.outputs.plan).library }}
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-container.yml@1dc096a0cdb462ce2dd1a21c80ab951fd383e78c
     permissions:
@@ -130,7 +131,7 @@ jobs:
       plan: ${{ needs.plan.outputs.plan }}
       containerfile: ${{ inputs.containerfile }}
       image: ${{ inputs.container-image }}
-      push: ${{ inputs.container-push }}
+      push: ${{ inputs.container-push && needs.signing-check.result == 'success' }}
 
   mobile:
     needs: [plan, signing-check]

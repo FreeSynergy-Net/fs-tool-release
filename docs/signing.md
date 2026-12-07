@@ -1,8 +1,9 @@
 # Signing with OpenPGP
 
 Every artefact gets a detached, ASCII-armoured signature (`file.asc`), and so does `SHA256SUMS.txt`.
-`.deb` (dpkg-sig) and `.rpm` (rpmsign) additionally carry their native package signature. Signing steps run
-**only if the secret `GPG_PRIVATE_KEY` is set**; without it the workflow prints a warning and ships unsigned files.
+`.deb` (dpkg-sig) and `.rpm` (rpmsign) additionally carry their native package signature. Without the secret
+`GPG_PRIVATE_KEY` a release of every kind but `library` is **refused**: the tag run is red and nothing is published. Only `kind: library`
+(no artefacts) is released unsigned.
 
 The key is created and kept by the owner. Nothing in this repo generates one.
 
@@ -47,7 +48,7 @@ Organisation secrets and repository secrets are NOT protected: an environment pr
 without any approval (an organisation secret is as unprotected as a repository secret, only spread over many repositories). Keep the key as environment secrets (`--env`). `scripts/set-signing-secrets.sh --env-only`
 only creates the environment, the reviewer and the tag rule `v*` (for example in advance); the secrets follow with `--env`. According to the GitHub documentation (not tried here) a job with `environment:` gets the environment,
 repository and organisation secrets, and with the same name the environment secret wins over the repository secret over the organisation secret.
-A tag run without a key fails early (job `signing-check`) with "Secrets fehlen fuer dieses Repo/diese Organisation: GPG_PRIVATE_KEY, GPG_PASSPHRASE".
+A tag run without a key fails early (job `signing-check`) with "release refused: no signing key in the environment release-signing".
 The caller workflows pass the secrets explicitly; fs-release only uses
 them in the `signing-check` and `finalize` jobs, never in jobs that run build scripts of the app.
 (A dedicated signing subkey that is exported without the primary key is an option for later: `gpg --export-secret-subkeys`.)
