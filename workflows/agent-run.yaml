@@ -70,7 +70,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Creates the agent's own git worktree on the branch; the agent works only there. At creation the worktree gets `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` (FS_ALLOWED_IDENTITY) in its OWN config (`git config --worktree` or the fresh clone), so author AND committer of every commit are the allowed identity from the first commit on (rule [IDENTITAET], cause fix); the later check is the gate `identity` (`scripts/identity-check`)."
+        freesynergy.net:summary: "Creates the agent's own git worktree on the branch; the agent works only there. At creation the worktree gets `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` (FS_ALLOWED_IDENTITY) in its OWN config (`git config --worktree` or the fresh clone), so author AND committer of every commit are the allowed identity from the first commit on (rule [IDENTITAET], cause fix); the later check is the gate `identity` (`scripts/identity-check`). [PUSH-NUR-BENANNT] The same step runs `scripts/order-clone.sh` (`<repo> <dir>` for a fresh clone, `--guard <dir>` for a worktree): `push.default=nothing`, so a bare `git push` fails. Every push names its target, `git push origin HEAD:refs/heads/unreviewed/<name>`; only the floater controller writes a `main` (lesson 07.12.: a script in the wrong clone pushed to a main)."
   - build:
       call: build-ai:0.0.18@fs
       with:
