@@ -186,3 +186,38 @@ until = "goes when fs-blueprint takes fs-settings >= 0.3"
 path = "fs_settings::ProfileRecords::set_lock"
 below = "0.2.0"
 until = "goes when fs-blueprint takes fs-settings >= 0.3"
+
+# The two defining crates ARE the doors (header of clippy.toml); clippy 1.99.1 reports their uses of their own paths. Exactly the paths hit, nothing in advance.
+[[holder]]
+repo = "fs-kernel-interfaces"
+package = "fs-interfaces"
+paths = [
+    "fs_interfaces::module::Context::in_run",
+    "fs_interfaces::object::Command::stamped_by_connection",
+    "fs_interfaces::module::Context::run",
+]
+reason = "the defining crate is the door (review a2)"
+
+# Covers src/suite (feature `conformance`) too: a consumer may switch it on only under [dev-dependencies] (review a2; no gate checks that yet, card due before the next fs-settings release).
+[[holder]]
+repo = "fs-kernel-components"
+package = "fs-settings"
+paths = [
+    "fs_settings::Settings::save",
+    "fs_settings::Settings::create_profile",
+    "fs_settings::Settings::switch_profile",
+    "fs_settings::Settings::rename_profile",
+    "fs_settings::Settings::delete_profile",
+    "fs_settings::Admin::set_default",
+    "fs_settings::Admin::lock",
+    "fs_settings::Admin::unlock",
+    "fs_settings::SettingsStore::write",
+    "fs_settings::SettingsStore::clear",
+    "fs_settings::SettingsStore::update_index",
+    "fs_settings::InstanceStore::write_instance",
+    "fs_settings::InstanceStore::write_lock",
+    "fs_settings::ProfileRecords::put",
+    "fs_settings::ProfileRecords::remove",
+    "fs_settings::ProfileRecords::set_lock",
+]
+reason = "the defining crate is the door (review a2)"
