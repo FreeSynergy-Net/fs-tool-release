@@ -68,12 +68,12 @@ setup() {
   mkrepo a "$1"; mkrepo b ok
   local rsd='[{"id":1,"target":"tag"}]'
   case "${2-$rsd}" in
-    404) fxe "${R}_fs-release_rulesets" 'gh: Not Found (HTTP 404)'
-         printf '%s' '{"message":"Not Found","documentation_url":"https://docs.github.com","status":"404"}' >"$M/fx/${R}_fs-release_rulesets.errout" ;;
-    404arr) fxe "${R}_fs-release_rulesets" 'gh: Not Found (HTTP 404)'; printf '%s' "$rsd" >"$M/fx/${R}_fs-release_rulesets.errout" ;;
-    *) fx "${R}_fs-release_rulesets" "${2-$rsd}" ;;
+    404) fxe "${R}_fs-tool-release_rulesets" 'gh: Not Found (HTTP 404)'
+         printf '%s' '{"message":"Not Found","documentation_url":"https://docs.github.com","status":"404"}' >"$M/fx/${R}_fs-tool-release_rulesets.errout" ;;
+    404arr) fxe "${R}_fs-tool-release_rulesets" 'gh: Not Found (HTTP 404)'; printf '%s' "$rsd" >"$M/fx/${R}_fs-tool-release_rulesets.errout" ;;
+    *) fx "${R}_fs-tool-release_rulesets" "${2-$rsd}" ;;
   esac
-  fx "${R}_fs-release_git_ref_tags_v0.0.10" "{\"object\":{\"sha\":\"${3:-a084f8b96ecac9c1eccbeca9244ae7fa2bd9a38a}\",\"type\":\"commit\"}}"
+  fx "${R}_fs-tool-release_git_ref_tags_v0.0.10" "{\"object\":{\"sha\":\"${3:-a084f8b96ecac9c1eccbeca9244ae7fa2bd9a38a}\",\"type\":\"commit\"}}"
 }
 n=0; fails=0
 # shellcheck disable=SC2034  # rc, w and o are read inside the eval-ed conditions

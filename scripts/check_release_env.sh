@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Report ONLY (changes nothing): is the GitHub environment `release-signing` set up as docs/usage.md ("Approval for the signing job") requires,
-# in every repo that calls `release.yml` of fs-release? Read-only calls of `gh api` (GET); a write flag (-X, --method, -f, -F, --field, --raw-field,
+# in every repo that calls `release.yml` of fs-tool-release? Read-only calls of `gh api` (GET); a write flag (-X, --method, -f, -F, --field, --raw-field,
 # --input) is refused inside this script. No secret VALUES are read or printed, only the NAMES of secrets.
 #
 #   scripts/check_release_env.sh [--repos texts,packages,...] [--org FreeSynergy-Net] [--env release-signing]
@@ -12,16 +12,16 @@
 #   tag_rule   deployment branch policy with a TAG policy `v*` (deployment-branch-policies)
 #   env_sec    GPG_PRIVATE_KEY and GPG_PASSPHRASE among the secrets of the environment (count of 2)
 #   repo_sec   the same names among the repository secrets (both present next to complete env secrets = double holding, a hint, not an error)
-#   release    the repo calls fs-release/.github/workflows/release.yml (info only; looks at .github/workflows/release*.yml; "unbekannt" without access)
+#   release    the repo calls fs-tool-release/.github/workflows/release.yml (info only; looks at .github/workflows/release*.yml; "unbekannt" without access)
 #   result     OK = environment + reviewer + tag rule + both env secrets; WARN = environment without protection or secrets only in the repo; FEHLT = 404;
 #              nicht nötig = 404 and the repo does not call release.yml (not counted; release = unbekannt stays FEHLT)
-# Section fs-release: rulesets (only evaluated at status ok; 404/empty/no array = "Tag-Schutz unbekannt"; [] = "Tag-Schutz fehlt") and, with --tag, whether git/ref/tags/<tag> points at --sha (prefix compare).
+# Section fs-tool-release: rulesets (only evaluated at status ok; 404/empty/no array = "Tag-Schutz unbekannt"; [] = "Tag-Schutz fehlt") and, with --tag, whether git/ref/tags/<tag> points at --sha (prefix compare).
 # Exit code: 0 = report made (also with WARN/FEHLT: that is the finding); 1 = with --strict at least one repo is not OK (nicht nötig excluded) or the tag is a MISMATCH;
 #            2 = call or gh error (401, 403, 5xx, network, no jq/gh): NEVER reported as "fehlt", only a 404 means "fehlt".
 set -euo pipefail
 
 org="FreeSynergy-Net"; env_name="release-signing"; tag=""; sha=""; strict=0; out=""
-repos="texts,packages,people,calendars,tasks,groups,maps,capnpc,interfaces,types,rpc,objects,jscalendar,identity,registry,forms,files,activities,broadcast,draw,messages,resources"
+repos="texts,packages,people,calendars,tasks,groups,maps,tool-capnpc,kernel-interfaces,kernel-types,kernel-rpc,kernel-objects,lib-jscalendar,lib-identity,registry,kernel-forms,files,activities,broadcast,draw,messages,resources"
 required=(GPG_PRIVATE_KEY GPG_PASSPHRASE)
 gh_bin="${GH:-gh}"
 
@@ -94,7 +94,7 @@ for r in ${repos//,/ }; do
   rnames=""; [ "$API_ST" != ok ] || rnames="$(names_of "$API_OUT" '.secrets[]?.name')"
   count_required "$rnames"; rcount="$cnt"; rsec="$rcount/${#required[@]}"
 
-  # (5) does the repo call release.yml of fs-release (info; no access = unbekannt)
+  # (5) does the repo call release.yml of fs-tool-release (info; no access = unbekannt)
   api "$base/contents/.github/workflows"
   if [ "$API_ST" = 404 ]; then call="nein"
   elif [ "$API_ST" = ok ]; then
@@ -136,8 +136,8 @@ for r in ${repos//,/ }; do
   printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$repo" "$env_s" "$rev" "$trule" "$esec" "$rsec" "$call" "$res" "${note# }" >>"$rows"
 done
 
-# fs-release itself: rulesets and the tag
-api_strict "repos/$org/fs-release/rulesets"
+# fs-tool-release itself: rulesets and the tag
+api_strict "repos/$org/fs-tool-release/rulesets"
 rs="Tag-Schutz unbekannt (rulesets: no usable answer)"
 if [ "$API_ST" = ok ] && jq -e 'type=="array"' <<<"$API_OUT" >/dev/null 2>&1; then
   if [ "$(jq -r 'length' <<<"$API_OUT")" -eq 0 ]; then rs="Tag-Schutz fehlt (no rulesets)"
@@ -146,11 +146,11 @@ fi
 mismatch=0
 tagline="tag: not asked (--tag)"
 if [ -n "$tag" ]; then
-  api_strict "repos/$org/fs-release/git/ref/tags/$tag"
+  api_strict "repos/$org/fs-tool-release/git/ref/tags/$tag"
   if [ "$API_ST" = 404 ]; then tagline="tag $tag: missing (404)"
   else
     got="$(jq -r '.object.sha // ""' <<<"$API_OUT")"; typ="$(jq -r '.object.type // ""' <<<"$API_OUT")"
-    if [ "$typ" = tag ]; then api_strict "repos/$org/fs-release/git/tags/$got"; got="$(jq -r '.object.sha // ""' <<<"$API_OUT")"; fi
+    if [ "$typ" = tag ]; then api_strict "repos/$org/fs-tool-release/git/tags/$got"; got="$(jq -r '.object.sha // ""' <<<"$API_OUT")"; fi
     if [ -z "$sha" ]; then tagline="tag $tag points at ${got:0:12} (no --sha given)"
     elif [ -n "$got" ] && [ "${got#"$sha"}" != "$got" ]; then tagline="tag $tag points at the expected commit ${got:0:12}: OK"
     else tagline="tag $tag points at ${got:0:12}, expected $sha: MISMATCH"; mismatch=1; fi
@@ -163,8 +163,8 @@ report() {
   echo
   if command -v column >/dev/null 2>&1; then { echo "$hdr"; cat "$rows"; } | column -t -s $'\t'; else { echo "$hdr"; cat "$rows"; }; fi
   echo
-  echo "fs-release: $rs"
-  echo "fs-release: $tagline"
+  echo "fs-tool-release: $rs"
+  echo "fs-tool-release: $tagline"
   echo "summary: $(grep -c . "$rows") repos, not OK: $not_ok (nicht nötig does not count)"
   echo
   echo "# TSV"
