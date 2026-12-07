@@ -187,4 +187,4 @@ file = "crates/fs-person-service/src/bootstrap.rs"
 path = "fs_interfaces::module::Context::from_connection"
 count = 1
 reason = "the service builds a context for ITSELF at the first start (birth of the anchor, no caller); no work removes it yet"
-removed-by = "decision of a2: lasting [[allow]] or a function of fs-rpc for the own context of a service"
+removed-by = "OM-3: fs-rpc gives a service its own context"
