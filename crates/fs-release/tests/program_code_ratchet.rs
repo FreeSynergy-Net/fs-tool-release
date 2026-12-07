@@ -57,7 +57,7 @@ fn mutant_ratchet_is_red_for_higher_later_new_and_loosened() {
 fn the_shipped_list_parses_has_no_end_field_and_ratchets_against_itself() {
     let text = include_str!("../../../data/program-code-legacy.toml");
     let l = List::parse(text).unwrap();
-    assert_eq!(l.legacy.len(), 20);
+    assert_eq!(l.legacy.len(), 16);
     assert_eq!(ratchet(&l, &l), Vec::<String>::new());
     assert!(
         !text.contains("end =") && !text.contains("VORLÄUFIG"),
@@ -257,4 +257,21 @@ fn the_ratchet_reads_origin_main_with_git_show_and_a_git_error_is_never_green() 
         .0,
         2
     );
+}
+
+#[test]
+fn renamed_libraries_are_no_programs_and_a_bare_name_would_be_red_again() {
+    let l = List::parse(include_str!("../../../data/program-code-legacy.toml")).unwrap();
+    let d = tree(&[("src/lib.rs", "pub fn x() {}\n")]);
+    for (id, new, old) in [
+        (1_448_382_458, "fs-lib-identity", "fs-identity"),
+        (1_468_218_977, "fs-lib-document", "fs-document"),
+        (1_448_337_853, "fs-lib-jscalendar", "fs-jscalendar"),
+        (1_462_640_485, "fs-module-access", "fs-access"),
+    ] {
+        let (_, signals, _) = check(d.path(), id, &format!("FreeSynergy-Net/{new}"), &l);
+        assert!(signals.is_empty(), "{new}: {signals:?}");
+        let (f, _, _) = check(d.path(), id, &format!("FreeSynergy-Net/{old}"), &l);
+        assert!(f.iter().any(|f| f.level == Level::Red), "{old}: {f:?}");
+    }
 }

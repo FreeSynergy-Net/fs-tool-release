@@ -7,6 +7,7 @@
 # Naming: repos listed here are held to their numbers; every other program repo is red on its first forbidden file.
 # SCHARF je repo erst mit der Pin-Runde nach W1 (the gate runs in a caller only when that caller pins check.yml of a revision with this job).
 # UNVOLLSTAENDIG: programs without an fs- name and repos created later are not known.
+# Naming wave 07.12.: fs-identity, fs-document, fs-jscalendar (now fs-lib-*) and fs-access (now fs-module-access) are libraries/modules, their entries are gone (a bare name would be red at once again).
 # fs-tasks is NOT listed: origin/main is data-only (C2, 6975d7f), the gate checks origin/main, a list entry would hide that.
 # Local clones with old names (fs-history, fs-hub, fs-messenger, fs-store, fs-streaming, fs-surveys, fs-whiteboard, fs-wiki) are the same repos as fs-activities, fs-registry, fs-messages, fs-packages, fs-broadcast, fs-forms (a library), fs-draw, fs-texts (their git remote says so): they have no entry of their own.
 
@@ -84,15 +85,6 @@ max_lines = 32695
 replaced_by = []
 card = ""
 
-# fs-document: measured on main of origin (C2 bare clone) 46c0a2a
-[[legacy]]
-repo = "FreeSynergy-Net/fs-document"
-repository_id = 1468218977
-max_files = 237
-max_lines = 23628
-replaced_by = []
-card = ""
-
 # fs-broadcast: measured on main of origin (C2 bare clone) edec2f2
 [[legacy]]
 repo = "FreeSynergy-Net/fs-broadcast"
@@ -157,24 +149,6 @@ max_lines = 4225
 replaced_by = ["fs-module-capture"]
 card = ""
 
-# fs-identity: measured on main of origin (C2 bare clone) dbf693a
-[[legacy]]
-repo = "FreeSynergy-Net/fs-identity"
-repository_id = 1448382458
-max_files = 28
-max_lines = 5394
-replaced_by = []
-card = ""
-
-# fs-access: measured on main of origin (C2 bare clone) 8068829
-[[legacy]]
-repo = "FreeSynergy-Net/fs-access"
-repository_id = 1462640485
-max_files = 5
-max_lines = 41
-replaced_by = []
-card = ""
-
 # fs-icons: measured on origin main ccea0f8 (git clone --depth 1, 2026-12-01)
 # fs-icons: 661 of the 670 files are resource files (SVG) with the execute bit set (mode 755): no code, mode 644 would be right (card); the gate counts them as executable files until the modes are fixed.
 [[legacy]]
@@ -182,15 +156,6 @@ repo = "FreeSynergy-Net/fs-icons"
 repository_id = 1185381328
 max_files = 670
 max_lines = 2150
-replaced_by = []
-card = ""
-
-# fs-jscalendar: measured on origin main a0a5f5d (git clone --depth 1, 2026-12-01)
-[[legacy]]
-repo = "FreeSynergy-Net/fs-jscalendar"
-repository_id = 1448337853
-max_files = 46
-max_lines = 3547
 replaced_by = []
 card = ""
 
