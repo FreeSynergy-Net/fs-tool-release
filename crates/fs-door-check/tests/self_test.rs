@@ -103,6 +103,11 @@ fn a_mistyped_entry_is_red() {
     )
     .expect("write");
     std::fs::write(conf.path().join("allow.toml"), "").expect("write");
+    std::fs::copy(
+        central().join("features.toml"),
+        conf.path().join("features.toml"),
+    )
+    .expect("copy");
     let report = run(dir.path(), "doors-green", conf.path()).expect("runs");
     assert!(
         report

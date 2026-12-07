@@ -18,6 +18,13 @@ pub struct Report {
 }
 
 impl Report {
+    /// Puts the lines of an earlier check in front of this one.
+    pub(crate) fn after(mut self, mut first: Self) -> Self {
+        first.red += self.red;
+        first.lines.append(&mut self.lines);
+        first
+    }
+
     pub(crate) fn nothing_to_check(list: &CentralList) -> Self {
         let names: Vec<_> = list.crates().into_iter().collect();
         Self {
@@ -29,7 +36,7 @@ impl Report {
         }
     }
 
-    fn fail(&mut self, line: &str) {
+    pub(crate) fn fail(&mut self, line: &str) {
         self.red += 1;
         self.lines.push(format!("doors RED: {line}"));
     }
