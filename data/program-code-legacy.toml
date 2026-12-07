@@ -12,7 +12,7 @@
 # Local clones with old names (fs-history, fs-hub, fs-messenger, fs-store, fs-streaming, fs-surveys, fs-whiteboard, fs-wiki) are the same repos as fs-activities, fs-registry, fs-messages, fs-packages, fs-broadcast, fs-forms (a library), fs-draw, fs-texts (their git remote says so): they have no entry of their own.
 
 # Naming scheme of 30.11.: only programs are bare `fs-<x>`; these prefixes and names are not programs (data of the name signal).
-prefixes = ["lib-", "module-", "modules-", "tool-", "kernel-", "theme-", "icons-", "font-", "models-", "frontend-", "workflow-", "scene-transport-"]
+prefixes = ["lib-", "module-", "modules-", "tool-", "kernel-", "theme-", "icons-", "font-", "models-", "frontend-", "workflow-", "scene-transport-", "signing-", "connection-", "os-", "catalog-"]
 names = ["forms", "components", "kernel", "tool", "starter", "release", "documentation", "crates", "types", "objects", "interfaces", "rpc", "settings"]
 
 # Old names of libraries (no scaffold.toml, no prefix yet): exempt from the NAME signal only, not from the rule for programs.
