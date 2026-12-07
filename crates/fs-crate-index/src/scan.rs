@@ -160,66 +160,13 @@ fn scan_tag(
     plan: &mut String,
     rep: &mut ScanReport,
 ) -> Result<()> {
-    let Some(commit) = &t.commit else {
-        bail!("the tag is not annotated (lightweight): releases are annotated tags");
-    };
-    if let Some(old) = recorded_commit(&a.registry_dir, &s.repo, &t.name)? {
-        ensure!(
-            &old == commit,
-            "the tag was MOVED: entered at commit {old}, now at {commit}; nothing is entered again"
-        );
-    }
+    let commit = unmoved_commit(&a.registry_dir, &s.repo, t)?;
     let wanted = s.packages_at(&t.version);
-    let mut pending = Vec::new();
-    for p in &wanted {
-        if !in_index(&a.registry_dir, p, &t.version)? {
-            pending.push(p.clone());
-        }
-    }
-    if pending.is_empty() {
+    let pending = pending_packages(&a.registry_dir, &wanted, &t.version)?;
+    if pending.is_empty() || !ci_green(a, &s.repo, t, commit, rep)? {
         return Ok(());
     }
-    // a tag whose CI gate is not green at the tag commit is LEFT OUT (named with run numbers), the scan goes on; nothing is cloned for it
-    let Some(wf) = &a.ci_gate else {
-        bail!("no --ci-gate given: the CI gate at the tag commit must be checked, not checked is never green");
-    };
-    match crate::ci::check(&a.ci_cmd, &s.repo, commit, wf, &t.name)? {
-        Ok(ids) => rep.notes.push(format!(
-            "CI green: {} {} commit {commit}: {wf} runs {}",
-            s.repo,
-            t.name,
-            ids.iter().map(u64::to_string).collect::<Vec<_>>().join(" ")
-        )),
-        Err(why) => {
-            rep.notes.push(format!(
-                "SKIPPED (CI not green): {} {} commit {commit}: {why}",
-                s.repo, t.name
-            ));
-            return Ok(());
-        }
-    }
-    let dir = a
-        .work_dir
-        .join(format!("{}-{}", s.repo.replace('/', "_"), t.name));
-    git_out(
-        Path::new("."),
-        &[
-            "clone",
-            "-q",
-            &url_of(&a.source_base, &s.repo),
-            &dir.to_string_lossy(),
-        ],
-    )?;
-    ensure!(
-        git_out(&dir, &["rev-parse", &format!("refs/tags/{}", t.name)])?.trim() == t.tag_object,
-        "the tag changed while it was being read"
-    );
-    git_out(
-        &dir,
-        &["merge-base", "--is-ancestor", commit, "origin/main"],
-    )
-    .context("the tag commit is not on main of the source repo")?;
-    git_out(&dir, &["checkout", "-q", "--detach", commit])?;
+    let dir = checkout_tag(a, &s.repo, t, commit)?;
     if !lock_tracked(&dir) {
         source_gate(a, &dir)?;
     }
@@ -236,37 +183,144 @@ fn scan_tag(
         if !pending.contains(p) {
             continue;
         }
-        let o = gate(&SemverArgs {
-            registry: a.registry_dir.to_string_lossy().into_owned(),
-            package: p.clone(),
-            source: dir.clone(),
-            version: Some(t.version.clone()),
-            semver_checks: a.semver_checks.clone(),
-            work_dir: work_for(&a.work_dir, &format!("{p}-{}", t.version)),
-        })?;
-        ensure!(
-            !matches!(o, Outcome::NotRun(_)),
-            "semver gate NOT RUN for {p} (baseline exists, no --semver-checks): not planned, NOT RUN is never green"
-        );
-        if matches!(o, Outcome::BreakingStep(..)) {
-            if let Some(first) = planned_compatible(plan, p, &t.version) {
-                // its real predecessor is not in the index yet: next run compares with it
-                rep.notes.push(format!(
-                    "DEFERRED: {p} {}: {first} is planned in this run and compatible with it; checked in the next run against {first}",
-                    t.version
-                ));
-                continue;
-            }
+        let o = semver_outcome(a, &dir, p, &t.version)?;
+        if let Some(note) = deferred_note(&o, plan, p, &t.version) {
+            rep.notes.push(note);
+            continue;
         }
         rep.notes.push(o.line(p));
-        let fname = f.file_name().unwrap().to_string_lossy().into_owned();
-        std::fs::copy(f, a.out.join(&fname))?;
-        let _ = writeln!(
-            plan,
-            "{}\t{}\t{}\t{commit}\t{p}\t{}\t{fname}",
-            s.repo, t.name, t.tag_object, t.version
-        );
+        enter_plan(a, s, t, commit, p, f, plan)?;
         rep.entries += 1;
     }
+    Ok(())
+}
+
+/// The commit of an annotated tag that was not moved since it was entered.
+fn unmoved_commit<'t>(reg: &Path, repo: &str, t: &'t TagInfo) -> Result<&'t String> {
+    let Some(commit) = &t.commit else {
+        bail!("the tag is not annotated (lightweight): releases are annotated tags");
+    };
+    if let Some(old) = recorded_commit(reg, repo, &t.name)? {
+        ensure!(
+            &old == commit,
+            "the tag was MOVED: entered at commit {old}, now at {commit}; nothing is entered again"
+        );
+    }
+    Ok(commit)
+}
+
+/// The packages of `wanted` whose `version` is not in the index yet.
+fn pending_packages(reg: &Path, wanted: &[String], version: &Version) -> Result<Vec<String>> {
+    let mut pending = Vec::new();
+    for p in wanted {
+        if !in_index(reg, p, version)? {
+            pending.push(p.clone());
+        }
+    }
+    Ok(pending)
+}
+
+/// The CI gate at the tag commit, noted in the report. A tag that is not green is LEFT OUT (named with run numbers), the scan goes on; nothing is cloned for it.
+fn ci_green(
+    a: &ScanArgs,
+    repo: &str,
+    t: &TagInfo,
+    commit: &str,
+    rep: &mut ScanReport,
+) -> Result<bool> {
+    let Some(wf) = &a.ci_gate else {
+        bail!("no --ci-gate given: the CI gate at the tag commit must be checked, not checked is never green");
+    };
+    match crate::ci::check(&a.ci_cmd, repo, commit, wf, &t.name)? {
+        Ok(ids) => {
+            rep.notes.push(format!(
+                "CI green: {repo} {} commit {commit}: {wf} runs {}",
+                t.name,
+                ids.iter().map(u64::to_string).collect::<Vec<_>>().join(" ")
+            ));
+            Ok(true)
+        }
+        Err(why) => {
+            rep.notes.push(format!(
+                "SKIPPED (CI not green): {repo} {} commit {commit}: {why}",
+                t.name
+            ));
+            Ok(false)
+        }
+    }
+}
+
+/// Clones the source repo into the work directory and checks out the tag commit, which must be on main.
+fn checkout_tag(a: &ScanArgs, repo: &str, t: &TagInfo, commit: &str) -> Result<PathBuf> {
+    let dir = a
+        .work_dir
+        .join(format!("{}-{}", repo.replace('/', "_"), t.name));
+    git_out(
+        Path::new("."),
+        &[
+            "clone",
+            "-q",
+            &url_of(&a.source_base, repo),
+            &dir.to_string_lossy(),
+        ],
+    )?;
+    ensure!(
+        git_out(&dir, &["rev-parse", &format!("refs/tags/{}", t.name)])?.trim() == t.tag_object,
+        "the tag changed while it was being read"
+    );
+    git_out(
+        &dir,
+        &["merge-base", "--is-ancestor", commit, "origin/main"],
+    )
+    .context("the tag commit is not on main of the source repo")?;
+    git_out(&dir, &["checkout", "-q", "--detach", commit])?;
+    Ok(dir)
+}
+
+/// The semver gate for one package of the checkout; a gate that did not run is an error.
+fn semver_outcome(a: &ScanArgs, dir: &Path, p: &str, version: &Version) -> Result<Outcome> {
+    let o = gate(&SemverArgs {
+        registry: a.registry_dir.to_string_lossy().into_owned(),
+        package: p.to_string(),
+        source: dir.to_path_buf(),
+        version: Some(version.clone()),
+        semver_checks: a.semver_checks.clone(),
+        work_dir: work_for(&a.work_dir, &format!("{p}-{version}")),
+    })?;
+    ensure!(
+        !matches!(o, Outcome::NotRun(_)),
+        "semver gate NOT RUN for {p} (baseline exists, no --semver-checks): not planned, NOT RUN is never green"
+    );
+    Ok(o)
+}
+
+/// The note for a breaking step whose real predecessor is not in the index yet (the next run compares with it).
+fn deferred_note(o: &Outcome, plan: &str, p: &str, version: &Version) -> Option<String> {
+    if !matches!(o, Outcome::BreakingStep(..)) {
+        return None;
+    }
+    let first = planned_compatible(plan, p, version)?;
+    Some(format!(
+        "DEFERRED: {p} {version}: {first} is planned in this run and compatible with it; checked in the next run against {first}"
+    ))
+}
+
+/// Hands one `.crate` file over to `apply`: copies it to the output and writes its plan line.
+fn enter_plan(
+    a: &ScanArgs,
+    s: &RepoPlan,
+    t: &TagInfo,
+    commit: &str,
+    pkg: &str,
+    file: &Path,
+    plan: &mut String,
+) -> Result<()> {
+    let fname = file.file_name().unwrap().to_string_lossy().into_owned();
+    std::fs::copy(file, a.out.join(&fname))?;
+    let _ = writeln!(
+        plan,
+        "{}\t{}\t{}\t{commit}\t{pkg}\t{}\t{fname}",
+        s.repo, t.name, t.tag_object, t.version
+    );
     Ok(())
 }
