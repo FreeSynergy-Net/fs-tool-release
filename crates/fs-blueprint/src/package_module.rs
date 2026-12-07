@@ -151,6 +151,8 @@ pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
             return Err(format!("catalog/{need} is missing in {}", folder.display()));
         }
     }
+    // with a `commands.toml` the packaged `commands.json` is the generated one (OM-4c-4)
+    crate::module_commands::check(folder, Some(i.version))?;
     // `catalog/settings.toml` is Pflicht (an empty list is valid), `catalog/settings.json` is refused; the file then goes with the rest of the folder
     crate::package_settings::checked(folder, crate::package_settings::Art::Module, i.name)?;
     tree(
