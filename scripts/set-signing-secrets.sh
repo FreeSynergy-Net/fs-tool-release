@@ -5,7 +5,7 @@
 #   REVIEWER=<login> TAG_PUSHER=<bot login> bash scripts/set-signing-secrets.sh --env --repos texts,packages --dry-run     # first: only prints the gh calls
 #   REVIEWER=<login> bash scripts/set-signing-secrets.sh --env --repos texts,packages               # asks before deleting, per repository
 #   REVIEWER=<login> bash scripts/set-signing-secrets.sh --env --yes                                # all callers of release.yml, no questions
-#   bash scripts/set-signing-secrets.sh --ruleset-tags fs-release                                   # only the tag ruleset (no secrets)
+#   bash scripts/set-signing-secrets.sh --ruleset-tags fs-tool-release                                 # only the tag ruleset (no secrets)
 #
 # Modes:
 #   --env             (default) per repository, in this order: (1) PUT environment release-signing (required reviewer, prevent_self_review,
@@ -49,7 +49,7 @@ PW=""   # the typed passphrase (ask mode): only ever in this shell variable, nev
 OUT_DIR=${OUT_DIR:-/srv/FreeSynergy/.scratch/keys}
 OUT_OWNER=${OUT_OWNER:-kal:kal}
 ORG=${FS_ORG:-FreeSynergy-Net}  # the GitHub organisation of our repositories; NOT the unrelated organisation `FreeSynergy`
-DEFAULT_REPOS=(fs-texts fs-people fs-calendars fs-tasks fs-groups fs-maps fs-capnpc fs-packages fs-files fs-messages fs-broadcast fs-draw fs-modules-planning fs-modules-person fs-starter)  # callers of release.yml: 9 old ones, fs-messages, fs-broadcast, fs-draw, fs-modules-planning, fs-starter (checked 25.11.), plus fs-modules-person (no caller yet, planned for tag releases)
+DEFAULT_REPOS=(fs-texts fs-people fs-calendars fs-tasks fs-groups fs-maps fs-tool-capnpc fs-packages fs-files fs-messages fs-broadcast fs-draw fs-module-planning fs-module-person fs-kernel-starter)  # callers of release.yml: 9 old ones, fs-messages, fs-broadcast, fs-draw, fs-module-planning, fs-kernel-starter (checked 25.11.), plus fs-module-person (no caller yet, planned for tag releases)
 
 die() { echo "error: $*" >&2; exit 1; }
 usage() { echo "error: $*" >&2; echo "usage: REVIEWER=<login> TAG_PUSHER=<login> $0 [--env|--env-only|--repo-secrets] [--repos a,b] [--tag-pusher <login>] [--allow-self-review] [--yes] [--ruleset-tags <repo>] [--dry-run]" >&2; exit 2; }

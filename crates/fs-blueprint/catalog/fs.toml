@@ -1,9 +1,9 @@
 # The catalog of the building blocks that exist, as `fs-blueprint check` knows them (a file, no code: it is read by `FileCatalog`; `--catalog FILE` takes another one).
 # A module with `repo` also has every tag `v<version>` of that repo (asked with `git ls-remote` when `tags` does not list the version): a new module tag needs no change here; `tags` is what is known without a network.
 # Every list says where it comes from. A block that is NOT listed does not exist for the check: a blueprint that names it is refused (`module-unknown`, `bundle-unknown`).
-# Checked 2026-11-25 (module planning). Capabilities: the keys of fs-interfaces tag v0.4.0 (commit a212e355eacca1354987dfbf971712a6aac87815, `crates/fs-interfaces/data/capabilities.txt`, 85 keys, status stable or planned, copied in that order) plus `forms` (not in that file). There is no registry of modules and tags in fs-catalog yet (its catalog.xml lists installable packages only); until there is one, this file is that registry and is kept by hand (card: generate it from fs-interfaces instead). To be replaced by the real registry of the catalog repo once it carries modules and tags.
+# Checked 2026-11-25 (module planning). Capabilities: the keys of fs-kernel-interfaces tag v0.4.0 (commit a212e355eacca1354987dfbf971712a6aac87815, `crates/fs-interfaces/data/capabilities.txt`, 85 keys, status stable or planned, copied in that order) plus `forms` (not in that file). There is no registry of modules and tags in the repo Catalog yet (its catalog.xml lists installable packages only); until there is one, this file is that registry and is kept by hand (card: generate it from fs-kernel-interfaces instead). To be replaced by the real registry of the catalog repo once it carries modules and tags.
 
-# Capability keys: the 85 keys of fs-interfaces tag v0.4.0 (list below, same order), plus `forms` and, at the end, `capture` (see there). `forms` is kept because blueprints of programs name it (E1, adce80a, tests/catalog_file.rs) and fs-interfaces has no such key yet (card: `forms` into fs-interfaces or move to `layouts`).
+# Capability keys: the 85 keys of fs-kernel-interfaces tag v0.4.0 (list below, same order), plus `forms` and, at the end, `capture` (see there). `forms` is kept because blueprints of programs name it (E1, adce80a, tests/catalog_file.rs) and fs-kernel-interfaces has no such key yet (card: `forms` into fs-kernel-interfaces or move to `layouts`).
 capabilities = [
     "forms",
     "messenger",
@@ -95,14 +95,14 @@ capabilities = [
     "capture",
 ]
 
-# Data kits and basic types of fs-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
+# Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
 kits = []
 basics = [
     "text", "multilineText", "email", "phone", "name", "address", "place", "date", "dateTime", "language", "link", "image",
     "key", "choice", "keywords", "reference", "integer", "duration", "flag", "whole",
 ]
 
-# The contracts of fs-interfaces a program may provide (the keys are those of `schema/capabilities.txt` of fs-interfaces v0.0.28; the level `major.minor` is set by hand,
+# The contracts of fs-kernel-interfaces a program may provide (the keys are those of `schema/capabilities.txt` of fs-kernel-interfaces v0.0.28; the level `major.minor` is set by hand,
 # `capabilities.txt` records none; the contract text lives only there). A program names `key` + `version` in `[contract] provides`; the catalog only records that the contract exists at that level.
 [[contract]]
 key = "dependency.evaluate"
@@ -121,7 +121,7 @@ levels = ["0.1"]
 version = "0.1.0"
 pending = ["session", "update", "mcp-switch"]
 
-# Art 1 (standard): the planning standard of the repo fs-modules-planning. `name` is the HOST module name (`planning`, the name of `[[module]]` in a blueprint and of the RPM `fs-module-planning`), never the repo name.
+# Art 1 (standard): the planning standard of the repo fs-module-planning. `name` is the HOST module name (`planning`, the name of `[[module]]` in a blueprint and of the RPM `fs-module-planning`), never the repo name.
 # Tags of the repo (git ls-remote 2026-11-26): v0.0.1 to v0.0.6 and v0.0.8 (no v0.0.7); v0.0.6 and v0.0.8 are published as signed RPMs (fs-module-planning). No presets, no kit facade (Opus verdict of the tag round).
 [[module]]
 name = "planning"
@@ -129,7 +129,7 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-planning"
 tags = ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8"]
 
-# Art 1 (standard): the person standard of the repo fs-modules-person (the module is called `person`, the RPM `fs-module-person`). Tags of the repo (git ls-remote 2026-11-27): v0.0.1 and v0.0.3; both are published as signed RPMs (Repository channel). Needed so that a program package (fs-people) gets `Requires: fs-module-person >= 0.0.3`.
+# Art 1 (standard): the person standard of the repo fs-module-person (the module is called `person`, the RPM `fs-module-person`). Tags of the repo (git ls-remote 2026-11-27): v0.0.1 and v0.0.3; both are published as signed RPMs (Repository channel). Needed so that a program package (fs-people) gets `Requires: fs-module-person >= 0.0.3`.
 [[module]]
 name = "person"
 kind = "standard"
@@ -157,7 +157,7 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-capture"
 tags = []
 
-# Art 3 (components): crates of fs-components (tag v0.0.29): `task_card` in fs-components-widgets, the board in fs-components-kanban.
+# Art 3 (components): crates of fs-kernel-components (tag v0.0.29): `task_card` in fs-components-widgets, the board in fs-components-kanban.
 [[module]]
 name = "task-card"
 kind = "component"

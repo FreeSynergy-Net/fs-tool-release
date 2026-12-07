@@ -111,7 +111,7 @@ suite() {
   ck "secret value in NO argument and NOT in the output" '! grep -q "$SECRETVAL" "$tmp/args" && ! grep -q "$SECRETVAL" "$tmp/out"'
   ck "check at the end green" 'grep -q -- "--- check" "$tmp/out" && ! grep -q DEVIATION "$tmp/out"'
   run x "" "" --env --yes
-  ck "default list = the 9 release.yml callers + messages, broadcast, draw, planning, person, starter (15), all hardened" '[ "$rc" = 0 ] && [ "$(grep -c -- "-X PUT repos/FreeSynergy-Net/fs-[a-z-]*/environments" "$tmp/args")" = 15 ] && for n in texts people calendars tasks groups maps capnpc packages files messages broadcast draw modules-planning modules-person starter; do grep -q "PUT repos/FreeSynergy-Net/fs-$n/environments" "$tmp/args" || exit 1; done'
+  ck "default list = the 9 release.yml callers + messages, broadcast, draw, planning, person, starter (15), all hardened" '[ "$rc" = 0 ] && [ "$(grep -c -- "-X PUT repos/FreeSynergy-Net/fs-[a-z-]*/environments" "$tmp/args")" = 15 ] && for n in texts people calendars tasks groups maps tool-capnpc packages files messages broadcast draw module-planning module-person kernel-starter; do grep -q "PUT repos/FreeSynergy-Net/fs-$n/environments" "$tmp/args" || exit 1; done'
   EXTRA="REVIEWER=alice MOCK_ENV_EXISTS=1"
   run x "" "" --env --repos packages --yes
   ck "fixture existing environment without reviewer/rule/env secrets: updated and hardened, rc 0" '[ "$rc" = 0 ] && grep -q "PUT repos/FreeSynergy-Net/fs-packages/environments/release-signing" "$tmp/args" && grep -q "POST repos/FreeSynergy-Net/fs-packages/environments/release-signing/deployment-branch-policies" "$tmp/args" && grep -q "secret set GPG_PASSPHRASE --env" "$tmp/args"'

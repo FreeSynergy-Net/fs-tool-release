@@ -24,12 +24,12 @@ Tests and spikes that drive a desktop (typing test, KWin scripts, fake input) ru
 
 ## Make a new program (`fs-blueprint new`)
 
-Install the command, copy the example blueprint, make the program. Start in a checkout of this repo (`git clone https://github.com/FreeSynergy-Net/fs-release && cd fs-release`; the example is in the checkout, the installed command does not carry it). CI runs the commands below word for word (`scripts/readme-run.sh`; it also checks that the install tag is the version of `crates/fs-blueprint`):
+Install the command, copy the example blueprint, make the program. Start in a checkout of this repo (`git clone https://github.com/FreeSynergy-Net/fs-tool-release && cd fs-tool-release`; the example is in the checkout, the installed command does not carry it). CI runs the commands below word for word (`scripts/readme-run.sh`; it also checks that the install tag is the version of `crates/fs-blueprint`):
 
 <!-- readme-run -->
 ```sh
 export CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates
-cargo install --git https://github.com/FreeSynergy-Net/fs-release --tag v0.0.18 --locked fs-blueprint
+cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --tag v0.0.18 --locked fs-blueprint
 cp -r examples/leer mein-plan
 cd mein-plan
 fs-blueprint new scaffold.toml --out fs-leer
