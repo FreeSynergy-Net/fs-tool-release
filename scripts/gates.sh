@@ -4,18 +4,20 @@
 # drift (tests/packaging/gates.sh enforces that). The toolchain is the one in RUST_VERSION (pinned; see DESIGN.md);
 # --like-ci and --tuev fail when it is not installed ([PINNED-TOOLCHAIN], scripts/lib_gates_list.sh).
 #   scripts/gates.sh <repo root> && git push ... && git tag ...
+# --no-test ([VOR-JEDEM-PUSH]): --like-ci without the test steps (test, doctest, landing runs, self tests); clippy stays on the WHOLE workspace. Listed in the Beleg as not run.
 # Run it on a fresh clone. Do not rely on `set -e` in a tool call: the shell wrapper runs commands inside an
 # `&&` list, where bash ignores it. Inside this script it works.
 set -euo pipefail
 # Every gate prints its rc; a failing one prints its line and rc on stderr (the ERR trap). Never cut a gate output with `tail`/`head`
 # (a pipe into them hides the exit code of the gate): rule [GATE-PIPEFAIL], pinned by crates/fs-release/tests/workflows_pflege12.rs.
 trap 'echo "gates FAILED: line $LINENO: rc=$?" >&2' ERR
-like_ci=""; tuev=""; repo_arg=""; gates_run_tmp=""; want_library="${FS_GATES_LIBRARY:-}"
+like_ci=""; tuev=""; no_test=""; repo_arg=""; gates_run_tmp=""; want_library="${FS_GATES_LIBRARY:-}"
 for a in "$@"; do # [GATE-BELEG] --like-ci (anywhere) also runs the lint job of CI, its self tests and MSRV; the Beleg (a "ja" verdict does not exist) is printed in every mode
-  case "$a" in --like-ci) like_ci=1 ;; --tuev) tuev=1; like_ci=1 ;; --library) want_library=1 ;; -*) echo "gates FAILED: unknown option $a" >&2; exit 2 ;; *) [ -z "$repo_arg" ] || { echo "gates FAILED: second path $a" >&2; exit 2; }; repo_arg="$a" ;; esac
+  case "$a" in --like-ci) like_ci=1 ;; --tuev) tuev=1; like_ci=1 ;; --no-test) no_test=1; like_ci=1 ;; --library) want_library=1 ;; -*) echo "gates FAILED: unknown option $a" >&2; exit 2 ;; *) [ -z "$repo_arg" ] || { echo "gates FAILED: second path $a" >&2; exit 2; }; repo_arg="$a" ;; esac
 done
+if [ -n "$no_test" ] && [ -n "$tuev" ]; then echo "gates FAILED: --no-test and --tuev exclude each other" >&2; exit 2; fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${repo_arg:?usage: gates.sh [--like-ci|--tuev] <repo root>}" && pwd)"
+root="$(cd "${repo_arg:?usage: gates.sh [--like-ci|--tuev|--no-test] <repo root>}" && pwd)"
 rules="$here/check_rust_rules.py"
 RUSTUP_TOOLCHAIN="$(tr -d '[:space:]' < "$here/../RUST_VERSION")"
 export RUSTUP_TOOLCHAIN
@@ -219,10 +221,10 @@ else
   fi
   if [ -z "$data_mode" ]; then
   step fmt style cargo fmt --check
-  # FS_GATES_DIFF_BASE: set ONLY by CI on `unreviewed/*` branches (actions/gates input diff-base, never locally, never on main or a tag): the TEST and CLIPPY gates then run the crates that own a changed
+  # FS_GATES_DIFF_BASE: set ONLY by CI on `unreviewed/*` branches (actions/gates input diff-base, never on main or a tag; locally only for the one test run at the end of an order, base named in the report; ignored with --no-test): the TEST and CLIPPY gates then run the crates that own a changed
   # file plus their dependants (scripts/affected_crates.py); fmt, rust-rules, lock and files stay on the whole workspace. Anything unclear (error, global file, every crate) = whole workspace, said below.
   testsel=(--workspace)
-  if [ -n "${FS_GATES_DIFF_BASE:-}" ]; then
+  if [ -n "${FS_GATES_DIFF_BASE:-}" ] && [ -z "$no_test" ]; then
     sel_rc=0
     sel_out="$(python3 -I "$here/affected_crates.py" "$root" "$FS_GATES_DIFF_BASE")" || sel_rc=$?
     if [ "$sel_rc" = 0 ] && [[ "$sel_out" == "PACKAGES "* ]]; then
@@ -236,6 +238,9 @@ else
   fi
   # clippy: the SAME selection as the test gate ([CI-TEMPO]: measured 49 s of the whole run; on `unreviewed/*` only the changed crates and their dependants, `main`/tags/unclear = --workspace).
   step clippy lint cargo clippy "${testsel[@]}" --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic
+  if [ -n "$no_test" ]; then
+    for what in test doctest selftests; do echo "gates-skipped: $what (--no-test)"; done | tee "$finding_work/no-test.out"
+  else
   # test: cargo nextest (scripts/test-gate.sh: all test binaries in parallel, configs/nextest.toml, pin scripts/nextest.pin); nextest does not run doc tests, they are the step `doctest`. Both keep --no-fail-fast, --locked, the same selection.
   # FS_GATES_PROFILE: the nextest profile of the caller (input `profile` of check.yml); the name is checked and a missing profile falls back to default INSIDE test-gate.sh (visible in the log). Doc tests ignore it.
   profsel=()
@@ -246,6 +251,7 @@ else
   step doctest error bash "$here/test-gate.sh" --doc "${testsel[@]}" --all-features --locked --no-fail-fast
   # landing head (push on main; FS_GATES_LAND_PROFILES / FS_GATES_LAND_BASE from check.yml): picture and platform once more, for the changed crates and their dependants (own steps `test-<profile>`)
   gates_land_steps
+  fi
   fi
   step rust-rules rule python3 -I "$rules" "$root"
   # lock check: one source per shared library in every Cargo.lock (warning first, error later: switch `strict`); own file, so it has a test.
@@ -267,7 +273,7 @@ else
     # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NICHT GEPRUEFT" in the Beleg (gates_ci_diff), never silently skipped
     wintarget="$(gates_windows_target)"
     if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- -D warnings -W clippy::pedantic; fi
-    if [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
+    if [ -z "$no_test" ] && [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
     msrv="$(grep -m1 -E '^rust-version[[:space:]]*=' Cargo.toml 2>/dev/null | sed 's/[^"]*"\([0-9.]*\)".*/\1/' || true)"
     if [ -n "$msrv" ] && command -v rustup >/dev/null 2>&1; then step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv" bash -c 'if [ "$FS_GATES_LOCK_MODE" = library ]; then exec cargo check --all-targets; else exec cargo check --all-targets --locked; fi'; fi
   fi

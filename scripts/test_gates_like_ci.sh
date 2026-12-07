@@ -108,6 +108,17 @@ chk "multi-line block: its lines run (a red one is red) and the other block is l
 printf '#!/usr/bin/env bash\nexit 0\n' >"$app/scripts/test_fail.sh"; commit lintyml-ok
 run "$G" "$tmp/alt" --like-ci "$app"; rc=$?
 chk "all CI self tests green: rc 0, counted" bash -c "[ $rc -eq 0 ] && grep -q 'selftests run: 2' '$tmp/o.txt'"
+# 5a. --no-test ([VOR-JEDEM-PUSH]): lint steps and clippy on the WHOLE workspace run, no test step, the red self test does not run, each is listed; not with --tuev
+printf '#!/usr/bin/env bash\nexit 1\n' >"$app/scripts/test_fail.sh"; commit notest-red
+FS_GATES_DIFF_BASE=HEAD run "$G" "$tmp/alt" --no-test "$app"; rc=$?
+chk "--no-test: rc 0, fmt/clippy/rust-rules ran, no test step, listed as not run, clippy not narrowed" bash -c "[ $rc -eq 0 ] && grep -q '^gate fmt: rc=0' '$tmp/o.txt' && grep -q '^gate clippy: rc=0' '$tmp/o.txt' && grep -q '^gate rust-rules: rc=0' '$tmp/o.txt' && ! grep -q '^gate \\(test\\|doctest\\|selftests\\)' '$tmp/o.txt' && ! grep -q 'NARROWED\\|scope narrowed' '$tmp/o.txt' && [ \$(grep -c 'lokal NICHT gelaufen: .*(--no-test)' '$tmp/o.txt') -eq 3 ]"
+BADASSERT=1 run "$G" "$tmp/alt" --no-test "$app"; rc=$?
+chk "--no-test: a clippy finding is still red" bash -c "[ $rc -eq 1 ] && grep -q '^gate clippy: rc=101' '$tmp/o.txt'"
+run "$G" "$tmp/bin" --no-test "$app"; rc=$?
+chk "--no-test without the pinned toolchain: rc 1, nothing runs" bash -c "[ $rc -eq 1 ] && ! grep -q '^gate ' '$tmp/o.txt'"
+run "$G" "$tmp/alt" --no-test --tuev "$app"; rc=$?
+chk "--no-test with --tuev: rc 2" test "$rc" -eq 2
+printf '#!/usr/bin/env bash\nexit 0\n' >"$app/scripts/test_fail.sh"; commit notest-green
 # 5b. a self test never inherits the toolchain of the caller or of gates.sh (test_check_job_identity was red locally only for that)
 envtest='#!/usr/bin/env bash\n[ -z "${RUSTUP_TOOLCHAIN:-}${RUSTC:-}${CARGO:-}${CARGO_TARGET_DIR:-}" ] || { echo "inherited: ${RUSTUP_TOOLCHAIN:-} ${RUSTC:-} ${CARGO_TARGET_DIR:-}"; exit 1; }\n'
 printf "$envtest" >"$app/scripts/test_ok.sh"; commit envtest
