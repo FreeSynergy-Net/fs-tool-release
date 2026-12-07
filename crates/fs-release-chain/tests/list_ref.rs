@@ -1,4 +1,4 @@
-//! Test of the ref the pre-approved list comes from: always `origin/main` of fs-release, never the run's `--base`.
+//! Test of the ref the pre-approved list comes from: always `origin/main` of the release repo, never the run's `--base`.
 
 mod support;
 
@@ -26,7 +26,7 @@ fn another_base_branch_cannot_bring_its_own_list() {
     w.approve(&sha, "JA");
     all_green(&w, &sha);
     w.set_preapproved(&["Org/fs-demo"], "");
-    // The same list with `public_ok` filled, published on another branch of the fs-release origin only.
+    // The same list with `public_ok` filled, published on another branch of the release repo origin only.
     w.write_preapproved(&["Org/fs-demo"], &["Org/fs-catalog"], "forged", false);
     git(
         &w.root().join("rel"),
