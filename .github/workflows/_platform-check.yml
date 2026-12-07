@@ -78,7 +78,8 @@ jobs:
           row() { printf '%s\t%s\n' "$1" "$2" >> "$res"; }
           not_run() { row "(all crates)" "NOT RUN: $1"; exit 0; } # the table step turns this red
           first_error() { { grep -m1 -E '(^|: )error(\[[A-Z0-9]+\])?: ' "$log" || tail -n 1 "$log"; } | tr '\t\r' '  ' | cut -c1-300; }
-          libdir="$(rustc --print target-libdir --target "$TARGET")" && ls "$libdir"/libcore-*.rlib >/dev/null || not_run "the Rust target $TARGET is not installed"
+          libdir="$(rustc --print target-libdir --target "$TARGET")" || libdir=""
+          ls "$libdir"/libcore-*.rlib >/dev/null || not_run "the Rust target $TARGET is not installed"
           case "$TARGET" in
             *-linux-android)
               bin="${ANDROID_NDK_LATEST_HOME:-}/toolchains/llvm/prebuilt/linux-x86_64/bin"
@@ -89,14 +90,18 @@ jobs:
             *-apple-ios) xcrun --sdk iphoneos --show-sdk-path || not_run "no iOS SDK on this runner" ;;
             *) not_run "no C toolchain rule for $TARGET" ;;
           esac
+          # shellcheck disable=SC2086 # split on purpose: the lock flag, and the crate names (checked: plain words)
           members="$(cargo metadata --no-deps --format-version 1 $LOCK_FLAG | jq -r '.packages[].name' | sort)" || not_run "cargo metadata failed"
+          # shellcheck disable=SC2086 # split on purpose: the lock flag, and the crate names (checked: plain words)
           cargo fetch --target "$TARGET" $LOCK_FLAG > "$log" 2>&1 || { cat "$log"; not_run "cargo fetch failed: $(first_error)"; }
+          # shellcheck disable=SC2086 # split on purpose: the lock flag, and the crate names (checked: plain words)
           list="$(printf '%s\n' ${PACKAGES:-$members})"
           [ -n "$list" ] || not_run "no crate to check"
           printf '%s\n' "$list" > "$plan"
           while read -r crate; do
             grep -qxF -- "$crate" <<< "$members" || { row "$crate" "NOT RUN: not a member of this workspace"; continue; }
             rc=0
+            # shellcheck disable=SC2086 # split on purpose: the lock flag, and the crate names (checked: plain words)
             cargo check -p "$crate" --target "$TARGET" $LOCK_FLAG --message-format=short > "$log" 2>&1 < /dev/null || rc=$?
             echo "::group::$crate (cargo exit $rc)"; cat "$log"; echo "::endgroup::"
             case "$rc" in
@@ -122,7 +127,7 @@ jobs:
               result="$(awk -F '\t' -v c="$crate" '$1 == c { print $2; exit }' "$res")"
               result="${result:-NOT RUN: not reached (setup, time limit or crash; see the log)}"
               case "$result" in "NOT RUN"*) missing=1 ;; esac
-              printf '| %s | %s |\n' "$crate" "$(sed 's/|/\\|/g' <<< "$result")"
+              printf '| %s | %s |\n' "$crate" "${result//|/\\|}"
             done < "$plan"
           } > "$table"
           cat "$table"
