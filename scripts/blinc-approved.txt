@@ -9,3 +9,4 @@ extra blinc_canvas_kit fs-blinc_canvas_kit-0.5.1-1 d45fec2cd1991e4ce1a956826006e
 extra blinc_portal_ui fs-blinc_portal_ui-0.1.0-1 8f6808831f7fe49d18c997c6ffc37b6666d134f4  # base 41c40a9e3da33148eb789e096debbd8ac9eb56a8
 extra blinc_node_editor fs-blinc_node_editor-0.1.0-1 587f4e001926f29ed0278769a46afa2dac5329cc  # base 248be85d54d2c0b1b02e872a02a1e43a962373e0
 fs-blinc-3.3 d47854e69a55a0ebba7663dae29012a3511d28be
+fs-blinc-3.4 b734e54dd3f2e3bdbeb6372f49dc5cf7b98e1928
