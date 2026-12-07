@@ -105,12 +105,13 @@ replaced_by = []
 card = ""
 
 # fs-maps: measured on main of origin (C2 bare clone) bb7ca11
+# 07.12.: max_lines 18632 -> 19354 because the COUNTING METHOD of the gate changed, not the code (no .rs change since bb7ca11; run 47896946912). replaced_by from the cut SCHNITT-maps (the program fs-maps stays, description only).
 [[legacy]]
 repo = "FreeSynergy-Net/fs-maps"
 repository_id = 1448076098
 max_files = 131
-max_lines = 18632
-replaced_by = []
+max_lines = 19354
+replaced_by = ["fs-module-place", "fs-module-tile", "fs-lib-pmtiles", "fs-lib-geouri"]
 card = ""
 
 # fs-registry: measured on origin main d726581 (git clone --depth 1, 2026-12-01)
