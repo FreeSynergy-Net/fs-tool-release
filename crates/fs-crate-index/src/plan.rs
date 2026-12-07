@@ -11,7 +11,7 @@ use crate::allow::Source;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoPlan {
     pub repo: String,
-    /// Package and its lower bound, in dependency order (by lower bound, then the order inside the line).
+    /// Package and its lower bound (by lower bound, then the order inside the line).
     pub packages: Vec<(String, Version)>,
     /// The `from` of every line (to report a line without a tag).
     pub froms: Vec<Version>,
@@ -35,7 +35,7 @@ impl RepoPlan {
     }
 }
 
-/// Folds the lines into one plan per repo (repos in the order of their FIRST line in the file: the packages of an earlier repo may be dependencies of a later one, and the scan stops at the first red tag).
+/// Folds the lines into one plan per repo (repos in the order of their FIRST line in the file; `scan` moves a repo+tag only behind what it depends on).
 #[must_use]
 pub fn fold(sources: &[Source]) -> Vec<RepoPlan> {
     let mut repos: Vec<&str> = Vec::new();

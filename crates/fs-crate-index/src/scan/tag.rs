@@ -1,4 +1,4 @@
-//! Pattern: Pipeline - the steps of `scan` for ONE tag (check, CI gate, checkout, package, semver gate, plan line).
+//! Pattern: Pipeline - the steps of `scan` for ONE tag: `prepare` (check, CI gate, checkout, source gate, dependencies) and `build` (package, semver gate, plan line).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{bail, ensure, Context, Result};
 use semver::Version;
 
+use super::unit::{deps_of, Unit};
 use super::{ScanArgs, ScanReport};
 use crate::allow::{url_of, TagInfo};
 use crate::plan::RepoPlan;
@@ -55,43 +56,59 @@ fn planned_compatible(plan: &str, pkg: &str, new: &Version) -> Option<Version> {
         .find(|v| !crate::step::may_break(std::slice::from_ref(v), new))
 }
 
-pub(super) fn scan_tag(
+/// Everything before packaging; `None` = nothing to do for this tag.
+pub(super) fn prepare(
     a: &ScanArgs,
     s: &RepoPlan,
     t: &TagInfo,
-    plan: &mut String,
     rep: &mut ScanReport,
-) -> Result<()> {
+) -> Result<Option<Unit>> {
     let commit = unmoved_commit(&a.registry_dir, &s.repo, t)?;
     let wanted = s.packages_at(&t.version);
     let pending = pending_packages(&a.registry_dir, &wanted, &t.version)?;
     if pending.is_empty() || !ci_green(a, &s.repo, t, commit, rep)? {
-        return Ok(());
+        return Ok(None);
     }
     let dir = checkout_tag(a, &s.repo, t, commit)?;
     if !lock_tracked(&dir) {
         source_gate(a, &dir)?;
     }
+    Ok(Some(Unit {
+        repo: s.repo.clone(),
+        tag: t.clone(),
+        commit: commit.clone(),
+        deps: deps_of(&dir, &pending)?,
+        dir,
+        wanted,
+        pending,
+        from_run: Vec::new(),
+    }))
+}
+
+/// Packages the unit and writes the plan lines of its pending packages, dependencies first.
+pub(super) fn build(a: &ScanArgs, u: &Unit, plan: &mut String, rep: &mut ScanReport) -> Result<()> {
+    let name = u.dir.file_name().context("checkout without a name")?;
     let files = package(
-        &dir,
-        &wanted,
-        &t.version.to_string(),
-        &a.work_dir.join(format!(
-            "target-{}",
-            dir.file_name().unwrap().to_string_lossy()
-        )),
+        &u.dir,
+        &u.wanted,
+        &u.tag.version.to_string(),
+        &a.work_dir
+            .join(format!("target-{}", name.to_string_lossy())),
     )?;
-    for (p, f) in wanted.iter().zip(&files) {
-        if !pending.contains(p) {
-            continue;
-        }
-        let o = semver_outcome(a, &dir, p, &t.version)?;
-        if let Some(note) = deferred_note(&o, plan, p, &t.version) {
+    for p in &u.pending {
+        let (_, f) = u
+            .wanted
+            .iter()
+            .zip(&files)
+            .find(|(w, _)| *w == p)
+            .with_context(|| format!("{p} was not packaged"))?;
+        let o = semver_outcome(a, &u.dir, p, &u.tag.version)?;
+        if let Some(note) = deferred_note(&o, plan, p, &u.tag.version) {
             rep.notes.push(note);
             continue;
         }
         rep.notes.push(o.line(p));
-        enter_plan(a, s, t, commit, p, f, plan)?;
+        enter_plan(a, u, p, f, plan)?;
         rep.entries += 1;
     }
     Ok(())
@@ -208,21 +225,13 @@ fn deferred_note(o: &Outcome, plan: &str, p: &str, version: &Version) -> Option<
 }
 
 /// Hands one `.crate` file over to `apply`: copies it to the output and writes its plan line.
-fn enter_plan(
-    a: &ScanArgs,
-    s: &RepoPlan,
-    t: &TagInfo,
-    commit: &str,
-    pkg: &str,
-    file: &Path,
-    plan: &mut String,
-) -> Result<()> {
+fn enter_plan(a: &ScanArgs, u: &Unit, pkg: &str, file: &Path, plan: &mut String) -> Result<()> {
     let fname = file.file_name().unwrap().to_string_lossy().into_owned();
     std::fs::copy(file, a.out.join(&fname))?;
     let _ = writeln!(
         plan,
-        "{}\t{}\t{}\t{commit}\t{pkg}\t{}\t{fname}",
-        s.repo, t.name, t.tag_object, t.version
+        "{}\t{}\t{}\t{}\t{pkg}\t{}\t{fname}",
+        u.repo, u.tag.name, u.tag.tag_object, u.commit, u.tag.version
     );
     Ok(())
 }

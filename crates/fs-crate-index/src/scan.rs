@@ -1,17 +1,22 @@
 //! Pattern: Pipeline (pull path, ADR 0093): `scan` = job 1 (reads, packages, checks, writes a plan), `apply` = job 2 (only enters; the tool comes from its own job and is checked by sha256).
 //!
-//! The allow list lives in the registry repo itself (`allowed-sources.txt`): one line per source repo, `owner/repo <first-version> <package>...`, the
-//! packages in dependency order (a package may depend on the ones before it). A change of that file needs a review (CODEOWNERS, docs/crate-index.md).
+//! The allow list lives in the registry repo itself (`allowed-sources.txt`): one line per source repo, `owner/repo <first-version> <package>...`;
+//! the order of lines and packages does not matter for dependencies (`scan` orders them). A change of that file needs a review (CODEOWNERS, docs/crate-index.md).
 
+mod order;
+mod staging;
 mod tag;
+mod unit;
 
 use std::path::PathBuf;
 
 use anyhow::{ensure, Context, Result};
 
-use crate::allow::{list_tags, parse_allow, url_of};
+use crate::allow::{list_tags, parse_allow, url_of, Source};
 use crate::plan::fold;
-use tag::scan_tag;
+use staging::Staging;
+use tag::{build, prepare};
+use unit::{order_units, Unit};
 
 /// The arguments of `scan`.
 #[derive(clap::Args, Clone)]
@@ -72,14 +77,32 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
         notes: Vec::new(),
         error: None,
     };
+    let (units, stopped) = collect(a, &sources, &mut report);
     let mut plan = String::new();
-    'all: for s in &fold(&sources) {
+    report.error = stopped;
+    if let Err(e) = build_all(a, units, &mut plan, &mut report) {
+        report.error = Some(match report.error.take() {
+            Some(first) => format!("{first}\n{e:#}"),
+            None => format!("{e:#}"),
+        });
+    }
+    std::fs::write(a.out.join("plan.txt"), plan)?;
+    // `reg-index` leaves a lock file when it reads: the registry checkout stays as it was
+    let _ = std::fs::remove_file(a.registry_dir.join(".cargo-index-lock"));
+    Ok(report)
+}
+
+/// The checked checkouts of the run (allow-list order, tags oldest first) and the first problem, at which the collecting stops.
+fn collect(
+    a: &ScanArgs,
+    sources: &[Source],
+    report: &mut ScanReport,
+) -> (Vec<Unit>, Option<String>) {
+    let mut units = Vec::new();
+    for s in &fold(sources) {
         let tags = match list_tags(&url_of(&a.source_base, &s.repo)) {
             Ok(t) => t,
-            Err(e) => {
-                report.error = Some(format!("{e:#}"));
-                break;
-            }
+            Err(e) => return (units, Some(format!("{e:#}"))),
         };
         // a line without any tag from its start version on was not checked: said, not "0 planned" in green
         for from in &s.froms {
@@ -94,17 +117,35 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
             .iter()
             .filter(|t| first.is_some_and(|f| &t.version >= f))
         {
-            match scan_tag(a, s, t, &mut plan, &mut report) {
-                Ok(()) => {}
-                Err(e) => {
-                    report.error = Some(format!("{} {}: {e:#}", s.repo, t.name));
-                    break 'all;
-                }
+            match prepare(a, s, t, report) {
+                Ok(u) => units.extend(u),
+                Err(e) => return (units, Some(format!("{} {}: {e:#}", s.repo, t.name))),
             }
         }
     }
-    std::fs::write(a.out.join("plan.txt"), plan)?;
-    // `reg-index` leaves a lock file when it reads: the registry checkout stays as it was
-    let _ = std::fs::remove_file(a.registry_dir.join(".cargo-index-lock"));
-    Ok(report)
+    (units, None)
+}
+
+/// Packages the units in dependency order; stops at the first red one (the plan keeps what is before it).
+fn build_all(
+    a: &ScanArgs,
+    units: Vec<Unit>,
+    plan: &mut String,
+    report: &mut ScanReport,
+) -> Result<()> {
+    let mut staging = Staging::default();
+    for u in order_units(units)? {
+        let what = format!("{} {}", u.repo, u.tag.name);
+        let _staged = if u.from_run.is_empty() {
+            None
+        } else {
+            Some(
+                staging
+                    .offer(a, plan, &u.from_run)
+                    .with_context(|| what.clone())?,
+            )
+        };
+        build(a, &u, plan, report).with_context(|| what)?;
+    }
+    Ok(())
 }
