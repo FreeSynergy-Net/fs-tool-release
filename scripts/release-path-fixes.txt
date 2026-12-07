@@ -3,3 +3,4 @@
 13b680abd03278010a1272637e7e777255b312b8  # fs-blueprint: module package takes requires of commands.json as Requires/Recommends
 669072abd94c1e3711e89fcee7d40e06ec4380b5  # fs-blueprint: versions in Requires (at_least, form_source_level); requires-from-pin.sh proves them
 9235d5a382242beda22627e7d3d7e85dc2fdf0ea  # Windows MSI per kind (W3): package_kinds.sh, package.sh and fs-blueprint package_msi are used by _release-windows.yml
+90fdd3e313ef9e738c47fb60185f51ec8afecee2  # fs-blueprint: the tags of a module come from its repo (git ls-remote), not only from the hand-kept list
