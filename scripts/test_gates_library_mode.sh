@@ -140,7 +140,7 @@ printf 'version = 4\n' >"$w/Cargo.lock"; commit "$w"; run "$w"
 chk "(d) the same workspace WITH a tracked lock: --locked on every call" bash -c "$(declare -f cargo_lines all_locked); STUBLOG='$STUBLOG'; all_locked && ! grep -q 'LIBRARY MODE' '$tmp/o.txt'"
 # the lock rule is ONE source: the copies in the reusable workflows are the same lines
 body() { sed -n '/# lock-mode-begin/,/# lock-mode-end/p' "$1" | sed 's/^[[:space:]]*//'; }
-for wf in _windows-check.yml ci.yml; do
+for wf in _windows-check.yml _platform-check.yml ci.yml; do
   chk "$wf carries the same fs_lock_mode lines as scripts/lock-mode.sh" bash -c "$(declare -f body); [ -n \"\$(body '$here/lock-mode.sh')\" ] && [ \"\$(body '$here/lock-mode.sh')\" = \"\$(body '$here/../.github/workflows/$wf')\" ]"
 done
 # git failing is rc 2, never library (S11)
@@ -167,7 +167,7 @@ wf_ok() { # <workflow file>: 0 = the copy is the same lines, behaves right and e
   ! grep -E "^[[:space:]]*(- run: )?($pat)( |\$)" "$f" | grep -qv '\$LOCK_FLAG' || return 7
   return 0
 }
-for wf in _windows-check.yml ci.yml; do chk "$wf: the flag block behaves (library, program, committed lock) and every cargo call carries \$LOCK_FLAG" wf_ok "$here/../.github/workflows/$wf"; done
+for wf in _windows-check.yml _platform-check.yml ci.yml; do chk "$wf: the flag block behaves (library, program, committed lock) and every cargo call carries \$LOCK_FLAG" wf_ok "$here/../.github/workflows/$wf"; done
 wf_mutant() { # <name> <file> <sed -E>: the mutated copy must NOT pass wf_ok
   local src="$here/../.github/workflows/$2"; sed -E "$3" "$src" >"$tmp/wfm-$2"
   if cmp -s "$tmp/wfm-$2" "$src"; then bad "workflow mutant '$1' changed nothing (NOT APPLIED)"; return; fi
