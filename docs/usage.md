@@ -7,9 +7,10 @@ fs-release offers two reusable workflows. A repo adds two tiny caller files; eve
 | `.github/workflows/ci.yml` | fmt, clippy, tests, our coding rules (ADR 0043), licence check |
 | `.github/workflows/check.yml` | the push gate: fmt, clippy pedantic, tests, coding rules (below) |
 | `.github/workflows/_windows-check.yml` | the Windows gate: fmt, clippy pedantic, tests on an explicit Windows runner (below); called through `examples/callers/windows.yml` |
+| `.github/workflows/_platform-check.yml` | information only: `cargo check` per crate for `aarch64-linux-android` and `aarch64-apple-ios`, a table in the job summary; red only for NOT RUN; called through `examples/callers/platform.yml` |
 | `.github/workflows/release.yml` | plan, build per platform, SBOM, signatures, provenance, **draft** release |
 
-Internal building blocks (`_release-*.yml`, `actions/*`) are not meant to be called directly; the one exception is `_windows-check.yml` (a caller of its own, see "Windows gate").
+Internal building blocks (`_release-*.yml`, `actions/*`) are not meant to be called directly; the exceptions are `_windows-check.yml` (a caller of its own, see "Windows gate") and `_platform-check.yml`.
 All third-party actions are pinned to commit SHAs (the version is in a comment); Dependabot
 or a manual bump keeps them current (ADR 0026).
 

@@ -1,0 +1,15 @@
+# Copy to <repo>/.github/workflows/platform.yml - `cargo check` for Android and iOS, one row per crate in the job summary. Information only, so started by hand.
+# Pin to a fs-release commit or TAG that contains _platform-check.yml (never @main). No secrets, so no `secrets: inherit`.
+name: platform
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_platform-check.yml@<sha-or-tag>
+    #   (optional)
+    #   with:
+    #     packages: "fs-foo fs-bar"   # default: every workspace member

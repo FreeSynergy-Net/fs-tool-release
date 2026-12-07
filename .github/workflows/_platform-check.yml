@@ -1,0 +1,130 @@
+# Reusable platform check (platform-check): does each crate of the caller pass `cargo check` for Android and iOS? INFORMATION ONLY: a crate that does not compile is a
+# row in the table of the job summary, never a red job. Red means only that the check itself could not run (toolchain, target, SDK, fetch, time limit): the table then
+# says NOT RUN, never green. No link, no tests, no signing, no Apple account, no APK. A caller is a few lines: examples/callers/platform.yml. No secrets.
+# Pattern: Strategy - each target is one matrix entry (data); only the C toolchain of its system is chosen in one `case`.
+name: _platform-check
+on:
+  workflow_call:
+    inputs:
+      packages: { type: string, default: "", description: "Space separated crate names; empty = every member of the workspace. Each is checked on its own (-p)" }
+      timeout-minutes: { type: number, default: 60, description: "Time limit of the check step in minutes; crates not reached are NOT RUN" }
+      cache: { type: boolean, default: true, description: "Rust cache on (default); false = cold run" }
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never # the first error line is read from the output
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  platform:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: aarch64-linux-android, runner: ubuntu-24.04 } # NDK of the runner image
+          - { target: aarch64-apple-ios, runner: macos-15 } # iOS SDK of the runner image
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      PACKAGES: ${{ inputs.packages }}
+      ANDROID_API: "24" # lowest Android API level the C parts are compiled for
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@03a5ac78b00f5044abba56ad8c109975d52b487c
+        with:
+          toolchain: pinned
+          targets: ${{ matrix.target }}
+          cache-key: platform-${{ matrix.target }}
+          cache: ${{ inputs.cache }}
+      - name: Inputs are plain words (they end up on a command line)
+        run: |
+          set -euo pipefail
+          [[ $PACKAGES =~ ^[A-Za-z0-9_\ -]*$ ]] || { echo "::error::packages holds a character that is not allowed: $PACKAGES"; exit 1; }
+      - name: Lock rule (a library without a tracked Cargo.lock and without a binary target runs without --locked; same function as scripts/lock-mode.sh, compared by a self test)
+        run: |
+          set -uo pipefail
+          # lock-mode-begin
+          fs_lock_mode() {
+            local root="${1:-.}" tracked meta
+            [ -f "$root/Cargo.toml" ] || { echo "locked no-manifest"; return 0; }
+            tracked="$(git -C "$root" ls-files -- Cargo.lock)" || return 2
+            [ -z "$tracked" ] || { echo "locked committed-lock"; return 0; }
+            meta="$(cd "$root" && command cargo metadata --no-deps --format-version 1 2>/dev/null)" || { echo "locked metadata-failed"; return 0; }
+            case "$meta" in *'"kind":["bin"]'*) echo "locked program-without-lock"; return 0 ;; esac
+            echo library
+          }
+          fs_lock_flag() {
+            local mode
+            mode="$(fs_lock_mode "${1:-.}")" || mode="locked git-failed"
+            echo "lock rule: $mode" >&2
+            if [ "$mode" = library ]; then echo "LOCK_FLAG="; else echo "LOCK_FLAG=--locked"; fi
+          }
+          # lock-mode-end
+          fs_lock_flag . >> "$GITHUB_ENV"
+      - name: cargo check, one crate at a time (a failing crate is a row, not a red step)
+        timeout-minutes: ${{ inputs.timeout-minutes }}
+        run: |
+          set -uo pipefail
+          plan="$RUNNER_TEMP/platform.plan" res="$RUNNER_TEMP/platform.tsv" log="$RUNNER_TEMP/platform.log"
+          row() { printf '%s\t%s\n' "$1" "$2" >> "$res"; }
+          not_run() { row "(all crates)" "NOT RUN: $1"; exit 0; } # the table step turns this red
+          first_error() { { grep -m1 -E '(^|: )error(\[[A-Z0-9]+\])?: ' "$log" || tail -n 1 "$log"; } | tr '\t\r' '  ' | cut -c1-300; }
+          libdir="$(rustc --print target-libdir --target "$TARGET")" && ls "$libdir"/libcore-*.rlib >/dev/null || not_run "the Rust target $TARGET is not installed"
+          case "$TARGET" in
+            *-linux-android)
+              bin="${ANDROID_NDK_LATEST_HOME:-}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+              cc="$bin/$TARGET$ANDROID_API-clang"
+              [ -x "$cc" ] || not_run "no Android NDK compiler at $cc"
+              export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" ANDROID_NDK_ROOT="$ANDROID_NDK_LATEST_HOME"
+              export "CC_${TARGET//-/_}=$cc" "CXX_${TARGET//-/_}=$cc++" "AR_${TARGET//-/_}=$bin/llvm-ar" ;;
+            *-apple-ios) xcrun --sdk iphoneos --show-sdk-path || not_run "no iOS SDK on this runner" ;;
+            *) not_run "no C toolchain rule for $TARGET" ;;
+          esac
+          members="$(cargo metadata --no-deps --format-version 1 $LOCK_FLAG | jq -r '.packages[].name' | sort)" || not_run "cargo metadata failed"
+          cargo fetch --target "$TARGET" $LOCK_FLAG > "$log" 2>&1 || { cat "$log"; not_run "cargo fetch failed: $(first_error)"; }
+          list="$(printf '%s\n' ${PACKAGES:-$members})"
+          [ -n "$list" ] || not_run "no crate to check"
+          printf '%s\n' "$list" > "$plan"
+          while read -r crate; do
+            grep -qxF -- "$crate" <<< "$members" || { row "$crate" "NOT RUN: not a member of this workspace"; continue; }
+            rc=0
+            cargo check -p "$crate" --target "$TARGET" $LOCK_FLAG --message-format=short > "$log" 2>&1 < /dev/null || rc=$?
+            echo "::group::$crate (cargo exit $rc)"; cat "$log"; echo "::endgroup::"
+            case "$rc" in
+              0) row "$crate" "green" ;;
+              101) row "$crate" "$(first_error)" ;;
+              *) row "$crate" "NOT RUN: cargo ended with $rc" ;;
+            esac
+          done < "$plan"
+      - name: Table in the job summary (red only for NOT RUN)
+        if: always()
+        run: |
+          set -uo pipefail
+          plan="$RUNNER_TEMP/platform.plan" res="$RUNNER_TEMP/platform.tsv" table="$RUNNER_TEMP/platform.md"
+          [ -s "$plan" ] || echo "(all crates)" > "$plan"
+          touch "$res"
+          missing=0
+          {
+            echo "### platform-check $TARGET (cargo check only, information)"
+            echo
+            echo "| crate | green / first error line |"
+            echo "|---|---|"
+            while read -r crate; do
+              result="$(awk -F '\t' -v c="$crate" '$1 == c { print $2; exit }' "$res")"
+              result="${result:-NOT RUN: not reached (setup, time limit or crash; see the log)}"
+              case "$result" in "NOT RUN"*) missing=1 ;; esac
+              printf '| %s | %s |\n' "$crate" "$(sed 's/|/\\|/g' <<< "$result")"
+            done < "$plan"
+          } > "$table"
+          cat "$table"
+          cat "$table" >> "$GITHUB_STEP_SUMMARY"
+          exit "$missing"
