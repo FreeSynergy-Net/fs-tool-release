@@ -194,14 +194,14 @@ fn contract(s: &mut Sink, bp: &Blueprint) {
     }
 }
 
-fn version_ok(s: &mut Sink, name: &str, version: &str, tags: &[String]) {
+fn version_ok(s: &mut Sink, name: &str, version: &str, tagged: impl FnOnce(&Sink) -> bool) {
     if !is_semver(version) {
         s.err(
             Coded::new("semver-invalid")
                 .with("key", format!("{name}.version"))
                 .with("found", version),
         );
-    } else if !tags.iter().any(|t| t == version) {
+    } else if !tagged(s) {
         s.rule(
             Rule::ExistingOnly,
             Coded::new("version-unknown")
@@ -251,7 +251,9 @@ fn module(s: &mut Sink, bp: &Blueprint, m: &Module) {
             );
         }
     }
-    version_ok(s, &m.name, &m.version, &info.tags);
+    version_ok(s, &m.name, &m.version, |s| {
+        s.catalog.module_tagged(&m.name, &m.version)
+    });
 }
 
 fn bundles(s: &mut Sink, bp: &Blueprint) {
@@ -287,5 +289,5 @@ fn bundle(s: &mut Sink, bp: &Blueprint, b: &Bundle) {
                 .with("part", part.as_str()),
         );
     }
-    version_ok(s, &b.name, &b.version, &info.tags);
+    version_ok(s, &b.name, &b.version, |_| info.tags.contains(&b.version));
 }

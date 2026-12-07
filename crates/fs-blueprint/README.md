@@ -62,7 +62,7 @@ Catalog (modules, bundles, contracts):
 - `contract-unknown`: a provided contract at that level is not in the catalog (the contract lives in fs-interfaces).
 - `module-unknown`: the module is not in the catalog.
 - `bundle-unknown`: the bundle is not in the catalog.
-- `version-unknown`: the module has no such tag.
+- `version-unknown`: the module has no such tag: the catalog does not list it and, for a module with `repo`, `git ls-remote` shows no tag `v<version>` there (a repo that cannot be asked is refused too, with a line saying why).
 - `kind-unknown`: the kind of the module is unknown.
 - `kind-mismatch`: the module is declared as one kind, the catalog says another.
 - `kind-wrong-role`: the module has the wrong kind for this use.

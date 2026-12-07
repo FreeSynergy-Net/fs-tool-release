@@ -9,6 +9,7 @@ use crate::kit::RepoView;
 use crate::messages::render;
 use crate::model::Blueprint;
 use crate::repo_fs::FsRepo;
+use crate::repo_tags::{GitRemote, RepoTags};
 use crate::rules::{Mode, Rule, Rules};
 use crate::verified::verify;
 use std::io::Write;
@@ -104,8 +105,8 @@ pub(crate) fn print(report: &Report, lang: &str, out: &mut dyn Write) {
     ));
 }
 
-pub(crate) fn read_catalog(path: Option<&PathBuf>) -> Result<FileCatalog, String> {
-    match path {
+pub(crate) fn read_catalog(path: Option<&PathBuf>) -> Result<RepoTags, String> {
+    let file = match path {
         None => Ok(FileCatalog::builtin()),
         Some(p) => {
             let text = std::fs::read_to_string(p)
@@ -113,7 +114,8 @@ pub(crate) fn read_catalog(path: Option<&PathBuf>) -> Result<FileCatalog, String
             FileCatalog::parse(&text)
                 .map_err(|e| format!("the catalog {} is invalid: {e}", p.display()))
         }
-    }
+    };
+    Ok(RepoTags::new(file?, GitRemote))
 }
 
 fn reject_positional(o: Options) -> Result<Options, String> {

@@ -59,6 +59,11 @@ pub trait KitCatalog {
     /// True when the catalog records the contract `key` of fs-interfaces at the level `version` (`major.minor`).
     fn contract_known(&self, key: &str, version: &str) -> bool;
     fn module(&self, name: &str) -> Option<ModuleInfo>;
+    /// True when the module has the tag `version`. Standard: the list of [`KitCatalog::module`].
+    fn module_tagged(&self, name: &str, version: &str) -> bool {
+        self.module(name)
+            .is_some_and(|m| m.tags.iter().any(|t| t == version))
+    }
     fn bundle(&self, name: &str) -> Option<BundleInfo>;
     fn kit_known(&self, name: &str) -> bool;
     fn basic_known(&self, name: &str) -> bool;
