@@ -7,6 +7,7 @@
 # Naming: repos listed here are held to their numbers; every other program repo is red on its first forbidden file.
 # SCHARF je repo erst mit der Pin-Runde nach W1 (the gate runs in a caller only when that caller pins check.yml of a revision with this job).
 # UNVOLLSTAENDIG: programs without an fs- name and repos created later are not known.
+# Blinc: fs-files, fs-activities, fs-messages, fs-resources, fs-broadcast, fs-draw, fs-texts still pin fs-blinc-3.1 (10 own commits on the mirror, §10); the tags stay until these programs are replaced, no new build on them.
 # Naming wave 07.12.: fs-identity, fs-document, fs-jscalendar (now fs-lib-*) and fs-access (now fs-module-access) are libraries/modules, their entries are gone (a bare name would be red at once again).
 # fs-tasks is NOT listed: origin/main is data-only (C2, 6975d7f), the gate checks origin/main, a list entry would hide that.
 # Local clones with old names (fs-history, fs-hub, fs-messenger, fs-store, fs-streaming, fs-surveys, fs-whiteboard, fs-wiki) are the same repos as fs-activities, fs-registry, fs-messages, fs-packages, fs-broadcast, fs-forms (a library), fs-draw, fs-texts (their git remote says so): they have no entry of their own.
