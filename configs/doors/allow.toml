@@ -198,7 +198,7 @@ paths = [
 ]
 reason = "the defining crate is the door (review a2)"
 
-# Covers src/suite (feature `conformance`) too: a consumer may switch it on only under [dev-dependencies] (review a2; no gate checks that yet, card due before the next fs-settings release).
+# Covers src/suite (feature `conformance`) too: a consumer may switch it on only under [dev-dependencies] (review a2; checked by the manifest check of gate `doors`, features.toml).
 [[holder]]
 repo = "fs-kernel-components"
 package = "fs-settings"
