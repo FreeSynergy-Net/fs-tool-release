@@ -61,7 +61,7 @@ fn target_kinds(package: &Package) -> (bool, bool) {
     )
 }
 
-fn metadata(options: &Options) -> Result<Metadata, String> {
+pub(crate) fn metadata(options: &Options) -> Result<Metadata, String> {
     let mut command = MetadataCommand::new();
     command.current_dir(&options.root);
     let mut extra = vec!["--all-features".to_owned()];
