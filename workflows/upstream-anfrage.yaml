@@ -32,6 +32,8 @@
 # only the human sends, a bot corrects only its OWN text in a repo of ours. Occasions: fs-crates PR #1 (AI sentence, `reviewed by humans`, CODEOWNERS text) and the draft for the capnproto-rust issue (AI note, numbers, old org URLs).
 
 # Rule [KOPIERBLOCK-OFFENE-SHELL] (user, 24.11.2026): a copy block for the open shell of the user (not a text for GitHub: a block with commands) has NO `set -e`, NO `set -u`, NO `set -o pipefail` (`set -e` closes the user's shell on the first error; `set -u` and `pipefail` do not close it, but they stay switched ON in the user's shell and change every later command and prompt script); error handling stands inside the block (`cmd || { echo "..."; }`) or the block is a file called as `bash <path>`. Applies to the steps `kopierblock`, `korrektur-kopierblock`, `pr-kopierblock` where the block holds commands.
+# Rule [PR-PREPARE] (CLAUDE.md section 10; user 07.12.2026): a pull request is prepared by step `PR-vorbereiten`: fresh clone of the UPSTREAM, the personal fork of the user as its own remote `fork` by EXPLICIT URL (input `fork_url`; Blinc: https://github.com/LordKalEl/Blinc-1.git, never assume the fork name: `LordKalEl/Blinc` redirects to our mirror FreeSynergy-Net/Blinc and a push landed there), never a push to FreeSynergy-Net; the user gets a checked patch and ONE copy block for their own shell.
+# Rule [AI-SENTENCE] (user 07.12.2026), SUPERSEDES the longer wordings below: where a text for a foreign repo carries an AI note, it is only the one sentence `Prepared with the help of an AI assistant (Claude).` - nothing added; a text the user sends speaks in the voice of the user (`I`, not `we`). Whether a note stands at all is unchanged (Blinc: none).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -241,7 +243,7 @@ do:
         freesynergy.net:bot-seat: upstream-anfrage.draft
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The agent drafts the issue - short, friendly, English, backed by evidence (reproducer, version, measured numbers); title on the first line, a blank line, then the body; it names the git-bug id of the ticket; NO address or personal data, NO AI words except the one honest AI note below, no pull request, no comment in a foreign issue. TEXTS TO THE OUTSIDE (b) - INFORM, do not advertise, do not nag - when `ki_hinweis` is true (first contact, or a condition of `ki-hinweis`) the text states the AI help ONCE, clearly, as ONE honest sentence or short paragraph inside the text (what the AI did and that a human stands behind or answers) - never a signature, never a trailer, never a robot footer, no session link, never scattered; when `ki_hinweis` is false there is NO AI word (nothing is denied when somebody asks). Voice by `absender` - `mensch` is the voice of the user (we or I as the user would say it), `bot` is OPENLY the bot (Claude), never in the voice of the user, no pretence of a person; the format follows `ziel.format`.
+        freesynergy.net:summary: The agent drafts the issue - short, friendly, English, backed by evidence (reproducer, version, measured numbers); title on the first line, a blank line, then the body; it names the git-bug id of the ticket; NO address or personal data, NO AI words except the one honest AI note below, no pull request, no comment in a foreign issue. TEXTS TO THE OUTSIDE (b) - INFORM, do not advertise, do not nag - when `ki_hinweis` is true (first contact, or a condition of `ki-hinweis`) the text states the AI help ONCE, clearly, as ONE honest sentence or short paragraph inside the text (exactly `Prepared with the help of an AI assistant (Claude).`, rule [AI-SENTENCE]) - never a signature, never a trailer, never a robot footer, no session link, never scattered; when `ki_hinweis` is false there is NO AI word (nothing is denied when somebody asks). Voice by `absender` - `mensch` is the voice of the user (`I`, not `we`), `bot` is OPENLY the bot (Claude), never in the voice of the user, no pretence of a person; the format follows `ziel.format`.
   - rules:
       call: upstream-rules:0.0.18@fs
       with:
@@ -776,10 +778,40 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow (TEXTS TO THE OUTSIDE (c), mandatory gate), the same rule as `vorschau-weiche` - without a copy block whose preview in the target format was checked NOTHING goes to the user: `abgelehnt`."
+  - PR-vorbereiten:
+      call: copy-block:0.0.18@fs
+      with:
+        modus: pr-vorbereiten
+        upstream: ${ .input.upstream }
+        fork_url: ${ .input.fork_url }
+        draft: ${ .input.pr_text }
+      export:
+        as: '${ $context + { vorbereitet: . } }'
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: upstream-anfrage.PR-vorbereiten
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Existing call `copy-block` with `modus: pr-vorbereiten` (rule [PR-PREPARE]; the agent writes nothing in any remote). (1) Clone the UPSTREAM repo fresh (not our mirror, not a fork). (2) Add the personal fork of the user as its own remote `fork` by the EXPLICIT URL `fork_url` (Blinc: https://github.com/LordKalEl/Blinc-1.git) and check read only that the repository behind it is really `LordKalEl/<name>` (`gh api repos/LordKalEl/<name> --jq .full_name`; a redirect such as `LordKalEl/Blinc` -> FreeSynergy-Net is red). (3) Write the change as a patch file under /srv/FreeSynergy/.scratch/upstream/<project>/patches/ and the PR text beside it; the patch passes `git apply --check` on the fresh upstream default branch. (4) ONE copy block for the own shell of the user (there `gh` is LordKalEl), rule [KOPIERBLOCK-OFFENE-SHELL]: NO `set -e`, only absolute paths, steps chained with `&&`: clone upstream, add `fork`, branch, `git apply --index`, commit, then the push ONLY inside a check that `git remote get-url --push fork` contains `/LordKalEl/` (otherwise it prints STOP and pushes nothing), `git push fork <branch>`, `gh pr create --repo <owner>/<name> --head LordKalEl:<branch> --body-file <file>`. Never a push to FreeSynergy-Net. PR text and commit message: voice of the user (`I`, not `we`), at most the one sentence of rule [AI-SENTENCE] and only where `vermerk.ki` is true (Blinc: none). Result `vorbereitet` with `patch`, `befehle` (the copy block), `patch_ok` (`git apply --check` green) and `block_ok` (all points of (2) and (4) hold)."
+  - PR-vorbereiten-weiche:
+      switch:
+        - ungeprueft:
+            when: '${ $context.vorbereitet == null or $context.vorbereitet.patch_ok != true or $context.vorbereitet.block_ok != true }'
+            then: pr-rot
+        - geprueft:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - without a patch that passed `git apply --check` and a copy block that keeps rule [PR-PREPARE] (a missing result counts as not checked) the pull request stays RED: `pr-rot`, nothing goes to the user."
   - pr-freigabe:
       call: approve:0.0.18@fs
       with:
         block: ${ $context.block }
+        vorbereitet: ${ $context.vorbereitet }
       export:
         as: '${ $context + { freigabe: . } }'
       metadata:
@@ -794,12 +826,13 @@ do:
       if: '${ $context.freigabe.ja == true }'
       with:
         block: ${ $context.block }
+        vorbereitet: ${ $context.vorbereitet }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The person opens the pull request themselves, from their own account, with the approved text as the template (agents and bot never call gh for a pull request). If the YES is missing this step is skipped and the flow ends in `pr-rot`."
+        freesynergy.net:summary: "The person opens the pull request themselves, from their own account, in their own shell with the copy block `vorbereitet.befehle`, with the approved text as the template (agents and bot never call gh for a pull request). If the YES is missing this step is skipped and the flow ends in `pr-rot`."
   - pr-rot:
       set:
         todo: pr-wartet

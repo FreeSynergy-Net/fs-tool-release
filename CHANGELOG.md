@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `upstream-anfrage` has the step `PR-vorbereiten` (+ `PR-vorbereiten-weiche`; workflow workflow-pflege, specification, AI-assisted by Claude Sonnet 5.5): upstream clone, the user's personal fork as remote `fork` by explicit URL, push-URL check, patch checked with `git apply --check`, one copy block without `set -e`; the AI note in foreign texts is one fixed sentence. Occasion 07.12.2026: `LordKalEl/Blinc` redirected to our mirror and a branch was pushed there. `document.version` stays the crate version.
 - `ff-und-tag` has the step `main-naechste-version` (workflow workflow-pflege, specification; AI-assisted by Claude Sonnet 5.5): after a release tag, `main` of a repo with a semver check is raised to the next version by a pure version commit (no tag, no review). Occasion 07.12.2026: fs-kernel-interfaces after v0.5.4, the semver gate of new branches still compared against 0.5.3.
 - `gates.sh --like-ci` / `--tuev` run with the toolchain of `RUST_VERSION` or fail with the install command (workflow bugfix; local rustc 1.100 made untouched code red while CI was green): the folder of the installed toolchain goes in front of PATH; the self tests of lint.yml no longer inherit `RUSTUP_TOOLCHAIN` (test_check_job_identity was red locally only for that) nor `CARGO_TARGET_DIR` (test_gates_library_mode and the msi packaging test were red under the build slot). Written with AI help (Claude Sonnet 5.5).
 

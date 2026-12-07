@@ -34,3 +34,27 @@ fn counter_pull_request_is_red_until_answer_or_time_limit_and_only_the_human_sen
         &["actor: human"]
     ));
 }
+
+#[test]
+fn counter_pull_request_is_prepared_for_the_personal_fork_and_checked_before_the_yes() {
+    let t = read("upstream-anfrage");
+    let words = [
+        "git apply --check",
+        "LordKalEl/Blinc-1",
+        "git remote get-url --push fork",
+        "NO `set -e`",
+        "Never a push to FreeSynergy-Net",
+    ];
+    assert!(has(&t, "PR-vorbereiten", &words));
+    assert!(has(
+        &t,
+        "PR-vorbereiten-weiche",
+        &["patch_ok != true", "block_ok != true", "then: pr-rot"]
+    ));
+    assert!(t.find("  - PR-vorbereiten-weiche:") < t.find("  - pr-freigabe:"));
+    assert!(!has(
+        &without(&t, "PR-vorbereiten"),
+        "PR-vorbereiten",
+        &words
+    ));
+}
