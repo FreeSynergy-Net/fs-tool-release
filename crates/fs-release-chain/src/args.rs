@@ -23,7 +23,7 @@ pub struct Common {
     pub branch: Option<String>,
     #[arg(long, default_value = "main")]
     pub base: String,
-    /// The fs-release checkout (scripts, signing key, chains).
+    /// The release repo checkout (scripts, signing key, chains).
     #[arg(long, default_value = ".")]
     pub release_dir: PathBuf,
     #[arg(long)]
