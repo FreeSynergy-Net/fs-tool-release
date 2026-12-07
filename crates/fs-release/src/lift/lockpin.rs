@@ -1,11 +1,15 @@
 //! Pattern: none (pure checks of the lift step `lock-sources`: fs-release pin and `strict` switch of a repo lifted to V1+).
 
+use crate::address::uses_line::REPO_NAMES;
+
 /// First fs-release tag that carries the lock check (`scripts/check_lock_sources.py`).
 const FIRST_TAG: (u64, u64, u64) = (0, 0, 10);
 
 fn tag_of(check_yml: &str) -> Option<(u64, u64, u64)> {
-    let at = check_yml.find("fs-release/.github/workflows/check.yml@")?
-        + "fs-release/.github/workflows/check.yml@".len();
+    let at = REPO_NAMES.iter().find_map(|repo| {
+        let call = format!("{repo}/.github/workflows/check.yml@");
+        check_yml.find(&call).map(|at| at + call.len())
+    })?;
     let word: String = check_yml[at..]
         .chars()
         .take_while(|c| !c.is_whitespace())

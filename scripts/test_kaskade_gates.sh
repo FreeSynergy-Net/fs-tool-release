@@ -144,7 +144,7 @@ chk "real list: the AUSNAHMEN list is empty and nothing is skipped" [ "$(q "$tmp
 chk "real list: the flat run of fs-release has the tags (own fetch step), no skip, rc 0" [ "$rc" -eq 0 ] && chk "real list: the flat run of fs-release has the tags (own fetch step), no skip, rc 0 [part 2]" [ "$(tail -n 1 "$FAKE_OUT" | grep -c 'tags=1.*skip=$')" = 1 ]
 : >"$FAKE_OUT"; rexrun "$tmp/wt-fs-tasks" >/dev/null
 chk "real list: the flat run of another repo stays WITHOUT tags" [ "$(tail -n 1 "$FAKE_OUT" | grep -c 'tags=0.*skip=$')" = 1 ]
-mutate "$here/gates-komplett" 'if repo == "fs-release":  #' 'if False:  #' "$tmp/mut/gates-komplett" || bad "mutant no-fetch not applied"
+mutate "$here/gates-komplett" 'if repo in ("fs-release", "fs-tool-release"):  #' 'if False:  #' "$tmp/mut/gates-komplett" || bad "mutant no-fetch not applied"
 : >"$FAKE_OUT"; python3 -I "$tmp/mut/gates-komplett" --repo-dir "$tmp/wt-fs-release" --log-dir "$tmp/logs" >/dev/null 2>&1
 chk "mutant real list (no tag fetch in the flat run of fs-release) is caught by the tags case" [ "$(tail -n 1 "$FAKE_OUT" | grep -c 'tags=1')" = 0 ]
 # mutants: widen the exception to every repo / every run, make it silent, count it green

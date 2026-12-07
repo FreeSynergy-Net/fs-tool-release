@@ -10,6 +10,6 @@ permissions:
 
 jobs:
   ci:
-    uses: FreeSynergy-Net/fs-release/.github/workflows/ci.yml@main
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/ci.yml@main
     with:
       msrv: "1.85"

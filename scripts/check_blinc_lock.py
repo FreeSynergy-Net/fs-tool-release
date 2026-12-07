@@ -23,8 +23,8 @@ approves anything, so a transition cannot stay forever. Whole-line comments are 
 today's date (tests only).
 
 Source of the approval (data, not pin chain): WITHOUT an option the approved file is read from fs-release MAIN, not from the pinned
-checkout of the gate. Once per run `git ls-remote https://github.com/FreeSynergy-Net/fs-release.git refs/heads/main` gives the full
-head sha, then `https://raw.githubusercontent.com/FreeSynergy-Net/fs-release/<head>/scripts/blinc-approved.txt` is read (the sha, never the
+checkout of the gate. Once per run `git ls-remote https://github.com/FreeSynergy-Net/fs-tool-release.git refs/heads/main` gives the full
+head sha, then `https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/<head>/scripts/blinc-approved.txt` is read (the sha, never the
 name `main`: one run = one state). The head sha is printed (`blinc-approved: ... @ <sha>`) and named in every error. Every failure is RED,
 never empty and never "go on": ls-remote fails, fetch fails / times out / not HTTP 200, file empty (no entry) or not parsable, head not
 40-hex. One short retry, no cache of an earlier run. Security: approvals enter only through main of fs-release (ff-only, reviewed); an
@@ -38,8 +38,8 @@ APPROVED = Path(__file__).resolve().parent / "blinc-approved.txt"
 URL = "https://github.com/FreeSynergy-Net/Blinc"          # unchanged mirror (fork) of project-blinc/Blinc
 OLD_URL = "https://github.com/FreeSynergy/Blinc"          # dead org (redirect only): transitional, see OLD_URL_EXPIRES
 OLD_URL_EXPIRES = datetime.date(2026, 12, 31)             # from the day AFTER this date the old URL is red
-RELEASE_GIT = "https://github.com/FreeSynergy-Net/fs-release.git"
-RAW_BASE = "https://raw.githubusercontent.com/FreeSynergy-Net/fs-release"
+RELEASE_GIT = "https://github.com/FreeSynergy-Net/fs-tool-release.git"
+RAW_BASE = "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release"
 APPROVED_REL = "scripts/blinc-approved.txt"
 TIMEOUT = 30
 RETRY_WAIT = float(os.environ.get("FS_BLINC_RETRY_WAIT", "2"))

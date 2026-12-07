@@ -46,7 +46,7 @@ fixture() { rm -rf "$1"; mk "$1/crates/fs-forms" fs-forms 0.3.1; mk "$1/crates/f
 # release_yml DIR USES WITH-LINES...
 release_yml() { local d=$1 u=$2; shift 2; { printf 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  release:\n    uses: %s\n    with:\n' "$u"; printf '      %s\n' "$@"; } >"$d/.github/workflows/release.yml"; }
 REL=FreeSynergy/fs-release/.github/workflows/release.yml@v0.0.18
-RELNEW=FreeSynergy-Net/fs-release/.github/workflows/release.yml@v0.0.18   # the new owner: the probe must really run (it was skipped silently before)
+RELNEW=FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@v0.0.18   # the new owner: the probe must really run (it was skipped silently before)
 
 # run_case SCRIPT DIR -> prints "probe=<true|false|none> plan_rc=<rc>" and leaves the output in $tmp/case.out
 run_case() {
@@ -148,7 +148,7 @@ steps = yaml.safe_load(open(sys.argv[1], encoding="utf-8"))["jobs"]["check"]["st
 ids = [s.get("id") for s in steps]
 assert ids.index("release-inputs") < ids.index("release-plan-probe"), "order"
 p = steps[ids.index("release-plan-probe")]
-assert p["continue-on-error"] is True and re.fullmatch(r"FreeSynergy(-Net)?/fs-release/actions/plan@[0-9a-f]{40}", p["uses"]), p["uses"]
+assert p["continue-on-error"] is True and re.fullmatch(r"FreeSynergy(-Net)?/fs-(tool-)?release/actions/plan@[0-9a-f]{40}", p["uses"]), p["uses"]
 assert "release-inputs" in p["if"] and "probe" in p["if"]
 want = set(yaml.safe_load(open(sys.argv[2], encoding="utf-8"))["inputs"])
 assert set(p["with"]) == want, sorted(want ^ set(p["with"]))
@@ -177,7 +177,7 @@ mutant "kind default empty" 's/"kind": "cli"/"kind": ""/'
 mutant "tag always 0.0.0" 's/put\("tag", .*$/put("tag", "v0.0.0")/'
 mutant "probe never true" 's/put\("probe", "true"\)/put("probe", "false")/'
 mutant "no check of the called workflow" 's/startswith\(RELEASE_USES\)/startswith("")/'
-mutant "the new owner is not probed (silent skip)" 's/, "FreeSynergy-Net\/fs-release\/.github\/workflows\/release.yml@"\)$/)/'
+mutant "the new owner is not probed (silent skip)" 's/, "FreeSynergy-Net\/fs-tool-release\/.github\/workflows\/release.yml@"\)$/)/'
 mutant "expressions are passed on" 's/"\$" \+ "\{\{" in v or //'
 mutant "booleans are passed as Python words" 's/\("true" if v else "false"\) if isinstance\(v, bool\) else str\(v\)/str(v)/'
 mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mine/'

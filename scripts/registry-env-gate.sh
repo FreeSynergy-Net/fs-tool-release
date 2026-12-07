@@ -10,6 +10,6 @@ for f in "$root"/.github/workflows/*.yml; do
   [ -f "$f" ] || continue
   while IFS=: read -r n line; do
     case "$line" in *"$want"*) ;; *) echo "registry-env-gate: $f:$n: cargo install of fs-release without ${want% }" >&2; bad=1 ;; esac
-  done < <(grep -nE 'cargo install .*FreeSynergy-Net/fs-release' "$f" | grep -vE '^[0-9]+:[[:space:]]*#' || true)
+  done < <(grep -nE 'cargo install .*FreeSynergy-Net/fs-(tool-)?release' "$f" | grep -vE '^[0-9]+:[[:space:]]*#' || true)
 done
 exit "$bad"

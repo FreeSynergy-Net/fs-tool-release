@@ -60,7 +60,7 @@ fn the_release_of_the_manifest_is_the_pin_in_every_generated_line() {
         );
         for line in t.lines().filter(|l| l.contains("/fs-release")) {
             assert!(
-                line.contains("FreeSynergy-Net/fs-release"),
+                line.contains("FreeSynergy-Net/fs-tool-release"),
                 "{p}: wrong org: {line}"
             );
             assert!(

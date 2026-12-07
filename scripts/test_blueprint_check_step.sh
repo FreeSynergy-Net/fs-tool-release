@@ -72,7 +72,7 @@ case_run() {
 all_cases() { # <script>: runs every case against it; counts failures in cases_fail
   local s=$1 r=0123456789abcdef0123456789abcdef01234567
   cases_fail=0
-  case_run "$s" "warn, clean" warn "$r" 0 0 "cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev $r --locked --root .*/fsbp fs-blueprint" "" ""
+  case_run "$s" "warn, clean" warn "$r" 0 0 "cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev $r --locked --root .*/fsbp fs-blueprint" "" ""
   case_run "$s" "the check words" warn "$r" 0 0 "fs-blueprint check --repo .+ --talks .+/docs --drift" "" ""
   case_run "$s" "warn, errors" warn "$r" 1 0 "" "" "::warning::"
   case_run "$s" "warn, usage error" warn "$r" 2 0 "" "" "::warning::"
@@ -91,7 +91,7 @@ all_cases() { # <script>: runs every case against it; counts failures in cases_f
   case_run "$s" "empty input, block, the workflow commit" block "" 0 0 "--rev $wf --locked" "" ""
   case_run "$s" "empty input, a workflow of another repo" warn "" 0 2 "" "cargo|fs-blueprint" "::error::" '{"workflow_sha": "'"$wf"'", "workflow_repository": "someone/else"}'
   # the two known owners are accepted (the old one stays until part 2 of the address wave is done); a third owner or a look-alike is not
-  case_run "$s" "empty input, the new owner's workflow commit" warn "" 0 0 "--rev $wf --locked" "" "" '{"workflow_sha": "'"$wf"'", "workflow_repository": "FreeSynergy-Net/fs-release"}'
+  case_run "$s" "empty input, the new owner's workflow commit" warn "" 0 0 "--rev $wf --locked" "" "" '{"workflow_sha": "'"$wf"'", "workflow_repository": "FreeSynergy-Net/fs-tool-release"}'
   for other in someone/fs-release FreeSynergy/fs-release-evil evil-FreeSynergy/fs-release freesynergy/fs-release "FreeSynergy/fs-release " FreeSynergy-Net/fs-release-evil FreeSynergy-Netx/fs-release evil/FreeSynergy-Net/fs-release; do
     case_run "$s" "empty input, a repo that only looks like fs-release ($other)" warn "" 0 2 "" "cargo|fs-blueprint" "::error::" '{"workflow_sha": "'"$wf"'", "workflow_repository": "'"$other"'"}'
   done
@@ -122,8 +122,8 @@ mutant "rev check without the end anchor" 's/\{40\}\$ \]\]/{40} ]]/'
 mutant "workflow commit not read" 's/j\.get\("workflow_sha", ""\)/""/'
 mutant "repo of the workflow not checked" 's/ if j\.get\("workflow_repository"\) in \([^)]*\) else ""//'
 mutant "repo of the workflow only contains fs-release" 's/j\.get\("workflow_repository"\) in \([^)]*\)/"fs-release" in j.get("workflow_repository", "")/'
-mutant "the new owner is not accepted (probe would be skipped)" 's/, "FreeSynergy-Net\/fs-release"//'
-mutant "any owner is accepted" 's/j\.get\("workflow_repository"\) in \([^)]*\)/j.get("workflow_repository", "").endswith("\/fs-release")/'
+mutant "the new owner is not accepted (probe would be skipped)" 's/, "FreeSynergy-Net\/fs-tool-release"//'
+mutant "any owner is accepted" 's/j\.get\("workflow_repository"\) in \([^)]*\)/j.get("workflow_repository", "").endswith("-release")/'
 mutant "input ignored (always the workflow commit)" 's/^( *)REV="\$INPUT_REV"$/\1REV=""/'
 mutant "workflow commit wins over the input" 's/^( *)if \[ -z "\$REV" \]; then$/\1if true; then/'
 mutant "failure of the reading is not caught" 's/ \|\| REV=""//'

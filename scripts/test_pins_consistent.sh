@@ -17,7 +17,7 @@ bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 refs() {
   local f
   for f in "$1"/*.yml; do
-    grep -vE '^[[:space:]]*#' "$f" | grep -oE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-release/[^[:space:]@]+@[^[:space:]]+' | sed -E 's/.*@/'"$(basename "$f")"':/'
+    grep -vE '^[[:space:]]*#' "$f" | grep -oE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-(tool-)?release/[^[:space:]@]+@[^[:space:]]+' | sed -E 's/.*@/'"$(basename "$f")"':/'
   done
 }
 # check <workflows dir>: 0 = consistent (at least one internal use, all refs are one and the same 40-char SHA)
@@ -33,6 +33,11 @@ check() {
 }
 
 if msg="$(check "$repo/.github/workflows")"; then ok "real workflows: all internal uses on ONE SHA, no @main"; else bad "real workflows: $msg"; fi
+# The old repo name resolves no reusable workflow since the rename of 07.12.2026: none of our own `uses:` may say it.
+old_name() { [ -n "$(grep -hvE '^[[:space:]]*#' "$1"/*.yml | grep -E 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-release/')" ]; }
+if old_name "$repo/.github/workflows"; then bad "real workflows: a uses: still names fs-release"; else ok "real workflows: no uses: names the old repo name"; fi
+mkdir -p "$tmp/oldname"; cp "$repo"/.github/workflows/*.yml "$tmp/oldname/"; sed -i "0,/fs-tool-release\/actions/s//fs-release\/actions/" "$tmp/oldname/check.yml"
+if old_name "$tmp/oldname"; then ok "mutant 'old-name' is red"; else bad "mutant 'old-name' stays green"; fi
 
 # mutant <name> <sed expression> <file>: the mutated copy must be red
 mutant() {

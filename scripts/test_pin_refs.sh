@@ -21,7 +21,7 @@ mk() {
   cp -r "$repo/.github" "$repo/actions" "$1/"
   cp "$2" "$1/scripts/pin-refs.sh"
   # the pins of the copy point to commits that do not exist in the throw-away repo: `@main` (always raised), the real pins are tested in self_checks
-  grep -rlE 'fs-release/.+@' "$1/.github" "$1/actions" | while read -r f; do sed -i -E '/^[[:space:]]*(-[[:space:]]+)?uses:/ s|(fs-release/[A-Za-z0-9_./-]+)@[A-Za-z0-9_.-]+|\1@main|' "$f"; done
+  grep -rlE 'fs-(tool-)?release/.+@' "$1/.github" "$1/actions" | while read -r f; do sed -i -E '/^[[:space:]]*(-[[:space:]]+)?uses:/ s#(fs-(tool-)?release/[A-Za-z0-9_./-]+)@[A-Za-z0-9_.-]+#\1@main#' "$f"; done
   git -C "$1" init -q && git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@t commit -qm base
   git -C "$1" tag v9.8.7
 }
@@ -36,7 +36,7 @@ bad_refs() {
 
 mk "$tmp/real" "$here/pin-refs.sh"
 sha=$(git -C "$tmp/real" rev-parse HEAD)
-uses_before="$(git -C "$tmp/real" grep -hE '^[[:space:]]*(-[[:space:]]+)?uses:.*FreeSynergy-Net/fs-release/' | wc -l)"
+uses_before="$(git -C "$tmp/real" grep -hE '^[[:space:]]*(-[[:space:]]+)?uses:.*FreeSynergy-Net/fs-(tool-)?release/' | wc -l)"
 bash "$tmp/real/scripts/pin-refs.sh" "$sha" >/dev/null; rc=$?
 [ "$rc" -eq 0 ] && ok "valid SHA rc 0" || bad "valid SHA rc=$rc"
 changed="$(git -C "$tmp/real" diff -U0 | grep -c '^+[^+]')"
@@ -113,7 +113,7 @@ dir_checks() {
   mkforeign "$d"
   out="$(cd "$tmp" && bash "$s" --dir "$d" v0.0.10 2>&1)"; rc=$?
   [ "$rc" -eq 0 ] && ok "$l --dir rc 0" || bad "$l --dir rc=$rc"
-  n="$(git -C "$d" grep -hE '^[[:space:]]*(-[[:space:]]+)?uses: (FreeSynergy-Net|FreeSynergy)/fs-release/[^@]*@v0.0.10( |$)' | wc -l)"
+  n="$(git -C "$d" grep -hE '^[[:space:]]*(-[[:space:]]+)?uses: (FreeSynergy-Net|FreeSynergy)/fs-(tool-)?release/[^@]*@v0.0.10( |$)' | wc -l)"
   [ "$n" -eq 4 ] && ok "$l 4 fs-release uses: lines (both owners) now @v0.0.10" || bad "$l uses: lines @v0.0.10: $n (want 4)"
   git -C "$d" grep -q 'uses: Evil/fs-release/actions/x@main # a third owner never' && ok "$l a third owner's uses: line untouched" || bad "$l a third owner's line was changed"
   git -C "$d" grep -q "uses: $checkout" && ok "$l foreign action untouched" || bad "$l foreign action changed"
@@ -143,11 +143,11 @@ nolower_checks() {
   nl_case() { # <name> <old pin line ref or full owner/ref> <target> <want: ok|noop|red>
     local want=$4
     rm -rf "$d"; mkdir -p "$d/.github/workflows"
-    printf 'jobs:\n  a:\n    uses: %s/fs-release/.github/workflows/check.yml@%s\n  b:\n    uses: %s/fs-release/actions/x@%s\n' "${2%%@*}" "${2##*@}" "${2%%@*}" "${2##*@}" >"$d/.github/workflows/c.yml"
+    printf 'jobs:\n  a:\n    uses: %s/fs-tool-release/.github/workflows/check.yml@%s\n  b:\n    uses: %s/fs-tool-release/actions/x@%s\n' "${2%%@*}" "${2##*@}" "${2%%@*}" "${2##*@}" >"$d/.github/workflows/c.yml"
     git -C "$d" init -q && git -C "$d" add -A && git -C "$d" -c user.name=t -c user.email=t@t commit -qm base
     bash "$s" --dir "$d" "$3" >/dev/null 2>&1; rc=$?
     case $want in
-      ok) { [ "$rc" -eq 0 ] && git -C "$d" grep -q "FreeSynergy-Net/fs-release/.github/workflows/check.yml@$3\$" && ok "$l $1"; } || bad "$l $1 (rc=$rc)" ;;
+      ok) { [ "$rc" -eq 0 ] && git -C "$d" grep -q "FreeSynergy-Net/fs-tool-release/.github/workflows/check.yml@$3\$" && ok "$l $1"; } || bad "$l $1 (rc=$rc)" ;;
       noop) { [ "$rc" -eq 0 ] && [ -z "$(git -C "$d" status --porcelain)" ] && ok "$l $1"; } || bad "$l $1 (rc=$rc)" ;;
       red) { [ "$rc" -eq 3 ] && [ -z "$(git -C "$d" status --porcelain)" ] && ok "$l $1"; } || bad "$l $1 (rc=$rc, want 3 and untouched)" ;;
     esac
@@ -218,7 +218,7 @@ self_checks() {
   c1=$(git -C "$d" rev-parse HEAD)
   git -C "$d" -c user.name=t -c user.email=t@t commit -qm two --allow-empty
   c2=$(git -C "$d" rev-parse HEAD)
-  grep -rlE 'fs-release/.+@' "$d/.github" "$d/actions" | while read -r f; do sed -i -E "/^[[:space:]]*(-[[:space:]]+)?uses:/ s|(fs-release/[A-Za-z0-9_./-]+)@[A-Za-z0-9_.-]+|\1@$c2|" "$f"; done
+  grep -rlE 'fs-(tool-)?release/.+@' "$d/.github" "$d/actions" | while read -r f; do sed -i -E "/^[[:space:]]*(-[[:space:]]+)?uses:/ s#(fs-(tool-)?release/[A-Za-z0-9_./-]+)@[A-Za-z0-9_.-]+#\1@$c2#" "$f"; done
   git -C "$d" add -A && git -C "$d" -c user.name=t -c user.email=t@t commit -qm pinned
   out=$(FS_RELEASE_REPO="$d" bash "$d/scripts/pin-refs.sh" "$c1" 2>&1); rc=$?
   if [ "$rc" -eq 3 ] && [ -z "$(git -C "$d" status --porcelain)" ] && echo "$out" | grep -q 'never lowered'; then ok "$l self mode: lowering is rc 3 with a message, nothing written"; else bad "$l self mode: lowering rc=$rc or files changed: $out"; git -C "$d" checkout -q .; fi
@@ -237,7 +237,7 @@ red_by() { # <label> <sed expression on the script>
   if echo "$res" | grep -q '^FAIL'; then ok "mutation $1 turns the --dir checks red"; else bad "mutation $1 stayed green"; fi
 }
 red_by noanchor 's@\$0 ~ "\^\[\[:space:\]\]\*\(-\[\[:space:\]\]\+\)\?uses:"@$0 ~ "uses:"@'
-red_by widened 's@re = "\(" owners "\)/fs-release/@re = "[A-Za-z0-9_-]+/fs-release/@'
+red_by widened 's@re = "\(" owners "\)/@re = "[A-Za-z0-9_-]+/@'
 red_by only-old-owner "s@^owners=.*@owners='FreeSynergy'@"
 red_by nocheck 's@^  check_no_lower .*@  true@'
 red_by noancestor 's@ \|\| git -C "\$repo" merge-base --is-ancestor "\$o" "\$n"@@'
@@ -246,7 +246,7 @@ red_by first-pin-only 's@\| sort -u\)@| sort -u | head -1)@'
 red_by last-pin-only 's@\| sort -u\)@| sort -u | tail -1)@'
 red_by target-unknown-ok 's@(not found in \$repo" >&2; )return 3;@\1true;@'
 red_by noboundary-awk 's@if \(RSTART > 1\) \{ c =@if (0) { c =@'
-red_by noboundary-grep 's@\(\^\|[^)]*\)\(\$owners\)/fs-release@(\$owners)/fs-release@'
+red_by noboundary-grep 's@\(\^\|[^)]*\)\(\$owners\)/@(\$owners)/@'
 red_by selfnocheck 's#^\[ "\$\{\#selfs\[@\]\}" -eq 0 \] \|\| check_no_lower .*#true#'
 red_by dirignored 's@^if \[ -n "\$dir" \]; then@if false; then@'
 red_by nochain 's@^  chain_gate .*@  true@'

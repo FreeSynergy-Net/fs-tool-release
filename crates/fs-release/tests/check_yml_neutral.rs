@@ -106,7 +106,7 @@ fn modes_and_revisions() {
             && log.contains("fs-neutral-check . --mode warn"),
         "{log}"
     );
-    let (rc, log) = run("block", "", &job("FreeSynergy-Net/fs-release", SHA));
+    let (rc, log) = run("block", "", &job("FreeSynergy-Net/fs-tool-release", SHA));
     assert!(
         rc == 0 && log.contains(SHA) && log.contains("--mode block"),
         "{log}"
@@ -124,7 +124,7 @@ fn bad_input_is_exit_2_before_anything_is_installed() {
         ("warn", "", job("someone/else", SHA)),
         ("warn", "", job("evil/fs-release", SHA)),
         ("warn", "", "{}".to_string()),
-        ("warn", "", job("FreeSynergy-Net/fs-release", "abc")),
+        ("warn", "", job("FreeSynergy-Net/fs-tool-release", "abc")),
     ] {
         let (rc, log) = run(mode, rev, &j);
         assert_eq!(rc, 2, "{mode} {rev} {j}");

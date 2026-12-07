@@ -4,6 +4,7 @@
 use fs_release_chain::owner::OWNERS;
 
 use crate::address::aufrufer::parse_uses_path;
+use crate::address::uses_line::{repo_at, REPO_NAMES};
 
 /// One reached `uses:` of the own repo: the path inside the repo and the 40-hex ref (or whatever stands after the `@`).
 #[derive(Debug, PartialEq, Eq)]
@@ -18,10 +19,10 @@ pub(crate) fn is_sha(s: &str) -> bool {
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
 
-/// The `uses:` of a line if it is a TRACKED one: owner exactly one of `OWNERS`, repo name exactly `fs-release`, with an `@<ref>`.
+/// The `uses:` of a line if it is a TRACKED one: owner exactly one of `OWNERS`, repo name exactly one of `REPO_NAMES`, with an `@<ref>`.
 fn tracked(line: &str) -> Option<Use> {
     let (owner, name, path, pin) = parse_uses_path(line)?;
-    (OWNERS.contains(&owner.as_str()) && name == "fs-release" && line.contains('@'))
+    (OWNERS.contains(&owner.as_str()) && REPO_NAMES.contains(&name.as_str()) && line.contains('@'))
         .then_some(Use { path, pin })
 }
 
@@ -37,7 +38,7 @@ fn unread_form(line: &str) -> bool {
     let code = code.strip_prefix("- ").map_or(code, str::trim_start);
     let low = code.to_ascii_lowercase();
     !low.starts_with('#')
-        && low.contains("fs-release/")
+        && repo_at(&low).is_some()
         && (flow_uses(&low)
             || low.starts_with('{')
             || low.starts_with('[')
@@ -85,7 +86,7 @@ pub(crate) fn normalize(text: &str) -> String {
 /// Byte range of the 40-hex ref of a tracked internal `uses:` line.
 fn tracked_line_pin(line: &str) -> Option<(usize, usize)> {
     tracked(line)?;
-    let from = line.to_ascii_lowercase().find("fs-release/")?;
+    let (from, _) = repo_at(line)?;
     let at = from + line[from..].find('@')? + 1;
     let r = &line[at..];
     (r.len() >= 40 && is_sha(&r[..40])).then_some((at, at + 40))

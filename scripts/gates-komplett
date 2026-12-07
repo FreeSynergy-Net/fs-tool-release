@@ -39,8 +39,8 @@ import kio  # noqa: E402
 import teil  # noqa: E402
 
 # the two known owners of fs-release, exactly (never "any owner"); the old one stays until part 2 of the address wave is done
-PIN = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-release/\S+@(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})(?![0-9A-Za-z])")
-LOOSE = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-release/\S+@([^\s\"'#]+)")  # any ref after the owner form: one that is no tag and no full SHA is RED, never skipped
+PIN = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-(?:tool-)?release/\S+@(v[0-9]+\.[0-9]+\.[0-9]+|[0-9a-f]{40})(?![0-9A-Za-z])")
+LOOSE = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-(?:tool-)?release/\S+@([^\s\"'#]+)")  # any ref after the owner form: one that is no tag and no full SHA is RED, never skipped
 SHA = re.compile(r"^[0-9a-f]{40}$")
 # The ONE list of named exceptions (never scattered in the code): repo + run + test. EMPTY since v0.0.12 (the flat run of fs-release fetches its tags, see the flat clone step below); the mechanism stays.
 # An entry needs `bis` (the fs-release release that replaces it): once fs-release `bis` is tagged (ls-remote of fs-release, `FS_KASKADE_BASE`; not readable = red, never a guess) and the list is not empty, gates-komplett is RED.
@@ -57,7 +57,7 @@ def pinned_tag(d):
             text = "".join(x for x in fh.read().splitlines(True) if not x.lstrip().startswith("#"))
         refs.update(PIN.findall(text))
         loose.update(LOOSE.findall(text))
-    if repo_name(d) == "fs-release":  # fs-release itself: its internal `uses:` SHAs pin its actions, they are not the source of the gate scripts (tags as before, else its own scripts)
+    if repo_name(d) in ("fs-release", "fs-tool-release"):  # fs-release itself: its internal `uses:` SHAs pin its actions, they are not the source of the gate scripts (tags as before, else its own scripts)
         refs, loose = {x for x in refs if not SHA.match(x)}, set()
     bad = sorted(x for x in loose if x not in refs)
     if bad:
@@ -252,7 +252,7 @@ def main(argv):
                 rc, out = kgit.run(["clone", "-q", "--depth", "1", "--no-tags", "file://" + d, flach])
                 if rc != 0:
                     return kio.skipped(f"flat clone failed: {out.strip()}")
-                if repo == "fs-release":  # the test `released_changelog_sections_equal_their_tags` needs the tags and a full history: an own step, only for this repo
+                if repo in ("fs-release", "fs-tool-release"):  # the test `released_changelog_sections_equal_their_tags` needs the tags and a full history: an own step, only for this repo
                     shallow = kgit.run(["rev-parse", "--is-shallow-repository"], cwd=flach)[1].strip() == "true"
                     rc, out = kgit.run(["fetch", "-q", *(["--unshallow"] if shallow else []), "--tags", "origin"], cwd=flach)
                     if rc != 0:

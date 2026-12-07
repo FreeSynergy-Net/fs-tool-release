@@ -105,7 +105,7 @@ jobs:
           # actions/ must not say `uses: FreeSynergy-Net/fs-tool-release/...@<ref>` (a pinned action would pull later main states of the
           # other one): call the shared script by path from $GITHUB_ACTION_PATH instead. Reusable workflows cannot use `./`
           # (it means the caller's repo) and are pinned by scripts/pin-refs.sh at release time.
-          if grep -rnE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-release/' actions; then echo "::error::composite action refers to fs-release by @ref"; exit 1; fi
+          if grep -rnE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-(tool-)?release/' actions; then echo "::error::composite action refers to fs-release by @ref"; exit 1; fi
       - name: job status lint (a job below `!cancelled()`/`always()` needs a status function) and its self test
         id: job-status-lint
         continue-on-error: true

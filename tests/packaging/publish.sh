@@ -43,16 +43,16 @@ GH
   attested() { grep -q '^attestation verify' "$TP/log"; }
   tree; assets
   P "$S" && edited && attested && pass "publish: all good publishes (edit called, attestation checked)" || fail "publish: all good must publish: $(cat "$TP/out")"
-  check_in "publish: the attestation call names the signing workflow" "$(cat "$TP/log")" "--signer-workflow FreeSynergy-Net/fs-release/.github/workflows/_release-finalize.yml"
+  check_in "publish: the attestation call names the signing workflow" "$(cat "$TP/log")" "--signer-workflow FreeSynergy-Net/fs-tool-release/.github/workflows/_release-finalize.yml"
   check_in "publish: the attestation call names the tag of the run" "$(cat "$TP/log")" "--source-ref refs/tags/v0.0.1"
   # exactly one signer identity: the owner of the calling repo, and the tag of the run. Negative probes: wrong org, wrong tag, old name
-  P "$S" MOCK_ATTEST_ONLY=FreeSynergy-Net/fs-release/ && edited && pass "publish: a signature by the owner of the calling repo publishes" || fail "publish: own owner must publish"
-  P "$S" REPO=evil/r MOCK_ATTEST_ONLY=FreeSynergy-Net/fs-release/ && fail "publish: a wrong org (caller evil, signed by FreeSynergy-Net) must be red" || { edited && fail "publish: wrong org but edit called" || pass "publish: a wrong org is red, no edit"; }
+  P "$S" MOCK_ATTEST_ONLY=FreeSynergy-Net/fs-tool-release/ && edited && pass "publish: a signature by the owner of the calling repo publishes" || fail "publish: own owner must publish"
+  P "$S" REPO=evil/r MOCK_ATTEST_ONLY=FreeSynergy-Net/fs-tool-release/ && fail "publish: a wrong org (caller evil, signed by FreeSynergy-Net) must be red" || { edited && fail "publish: wrong org but edit called" || pass "publish: a wrong org is red, no edit"; }
   P "$S" MOCK_ATTEST_ONLY=refs/tags/v0.0.9 && fail "publish: a wrong tag must be red" || { edited && fail "publish: wrong tag but edit called" || pass "publish: a wrong tag is red, no edit"; }
-  P "$S" MOCK_ATTEST_ONLY=" FreeSynergy/fs-release/" && fail "publish: the old name FreeSynergy/ must be red" || { edited && fail "publish: old name but edit called" || pass "publish: the old name FreeSynergy/ is red, no edit"; }
+  P "$S" MOCK_ATTEST_ONLY=" FreeSynergy/fs-tool-release/" && fail "publish: the old name FreeSynergy/ must be red" || { edited && fail "publish: old name but edit called" || pass "publish: the old name FreeSynergy/ is red, no edit"; }
   P "$S" MOCK_ATTEST_BAD=FreeSynergy-Net/ && fail "publish: an attestation refused for the own owner must be red (no second name)" || { edited && fail "publish: second name used, edit called" || pass "publish: no second name is tried, red, no edit"; }
-  P "$S" MOCK_ATTEST_ONLY=evil/fs-release/ && fail "publish: an attestation by a third owner must be red" || { edited && fail "publish: third owner but edit called" || pass "publish: an attestation by a third owner is red, no edit"; }
-  P "$S" MOCK_ATTEST_ONLY=FreeSynergy-Netx/fs-release && fail "publish: a look-alike owner must be red" || pass "publish: a look-alike owner is red"
+  P "$S" MOCK_ATTEST_ONLY=evil/fs-tool-release/ && fail "publish: an attestation by a third owner must be red" || { edited && fail "publish: third owner but edit called" || pass "publish: an attestation by a third owner is red, no edit"; }
+  P "$S" MOCK_ATTEST_ONLY=FreeSynergy-Netx/fs-tool-release && fail "publish: a look-alike owner must be red" || pass "publish: a look-alike owner is red"
   P "$S" DRY_RUN=true && ! edited && pass "publish: dry-run is green and calls no edit" || fail "publish: dry-run must not edit"
   P "$S" MOCK_ATTEST_RC=1 && fail "publish: a missing attestation must be red" || { edited && fail "publish: missing attestation but edit called" || pass "publish: a missing attestation is red, no edit"; }
   P "$S" ATTEST=false && edited && ! attested && pass "publish: ATTEST=false publishes without the attestation call" || fail "publish: ATTEST=false"

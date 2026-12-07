@@ -45,7 +45,7 @@ fn a_package_without_cargo_toml_gets_the_blueprint_check_and_no_cargo_gate_in_th
     assert!(package.contains("needs.kind.outputs.code != 'true'"));
     assert!(package.contains("fs-blueprint\" check") && package.contains("--drift"));
     // the reusable workflow of fs-release runs cargo fmt/clippy/test: not in the package job
-    assert!(!package.contains("uses: FreeSynergy-Net/fs-release"));
+    assert!(!package.contains("uses: FreeSynergy-Net/fs-tool-release"));
     let code = job(&text, "windows");
     assert!(code.contains("needs.kind.outputs.code == 'true'"));
 }
@@ -58,7 +58,7 @@ fn the_check_caller_is_one_call_of_the_reusable_workflow_for_code_and_data_alike
     let pin = pin.as_str();
     assert!(
         text.contains(&format!(
-            "uses: FreeSynergy-Net/fs-release/.github/workflows/check.yml@{pin}\n"
+            "uses: FreeSynergy-Net/fs-tool-release/.github/workflows/check.yml@{pin}\n"
         )),
         "{text}"
     );
@@ -80,7 +80,7 @@ fn the_windows_package_job_installs_the_command_from_the_pinned_commit() {
     let pin = pin.as_str();
     assert!(
         package.contains(&format!(
-            "cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev {pin} --locked"
+            "cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev {pin} --locked"
         )),
         "{package}"
     );
@@ -104,7 +104,7 @@ fn every_fs_release_pin_in_the_package_ci_is_the_full_sha_on_the_live_org() {
                 "{path}: dead org or tag: {line}"
             );
             assert!(
-                line.contains("FreeSynergy-Net/fs-release"),
+                line.contains("FreeSynergy-Net/fs-tool-release"),
                 "{path}: {line}"
             );
             let pinned = if let Some((_, rest)) = line.split_once("--rev ") {

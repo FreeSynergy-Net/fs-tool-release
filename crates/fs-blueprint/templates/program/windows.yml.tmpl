@@ -36,11 +36,11 @@ jobs:
           repository: FreeSynergy-Net/fs-documentation
           path: .fs-documentation
           persist-credentials: false
-      - run: cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev {{release_pin}} --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
+      - run: cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev {{release_pin}} --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
       - run: '"$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$PWD/.fs-documentation" --drift'
   windows:
     needs: kind
     if: needs.kind.outputs.code == 'true'
-    uses: FreeSynergy-Net/fs-release/.github/workflows/_windows-check.yml@{{release_pin}}
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@{{release_pin}}
     with:
       cache: ${{open}} github.event_name != 'workflow_dispatch' || inputs.cache {{close}}

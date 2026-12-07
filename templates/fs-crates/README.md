@@ -1,7 +1,7 @@
 # fs-crates: registry index `freesynergy`
 
 Git index registry of FreeSynergy (cargo registry format). Written ONLY by the workflow `.github/workflows/index.yml` of this repo, never by hand.
-Details, threat model and the click list: `docs/crate-index.md` in `FreeSynergy-Net/fs-release`.
+Details, threat model and the click list: `docs/crate-index.md` in `FreeSynergy-Net/fs-tool-release`.
 
 ## How these files get here (once)
 1. Create the repo `FreeSynergy-Net/fs-crates` (public, default branch `main`) and do the click list in `docs/crate-index.md` (section "Click list for fs-crates").

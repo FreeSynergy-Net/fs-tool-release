@@ -11,7 +11,7 @@ import kgit
 
 CALLER = ".github/workflows/windows.yml"
 # the two known owners of fs-release, exactly (never "any owner"); the old one stays until part 2 of the address wave is done
-USES = re.compile(r"^\s*uses:\s*(?:FreeSynergy-Net|FreeSynergy)/fs-release/\.github/workflows/_windows-check\.yml@(\S+)", re.M)
+USES = re.compile(r"^\s*uses:\s*(?:FreeSynergy-Net|FreeSynergy)/fs-(?:tool-)?release/\.github/workflows/_windows-check\.yml@(\S+)", re.M)
 
 
 def caller(text, minimum):

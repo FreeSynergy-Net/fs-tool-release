@@ -104,7 +104,7 @@ pub fn caller_named(name: &str, uses: &[String]) -> tempfile::TempDir {
 }
 
 pub fn u(owner: &str, r: &str) -> String {
-    format!("{owner}/fs-release/.github/workflows/check.yml@{r}")
+    format!("{owner}/fs-tool-release/.github/workflows/check.yml@{r}")
 }
 
 pub fn cli(f: &Fix, uses: &[String], neutral: &str) -> i32 {

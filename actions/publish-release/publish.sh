@@ -60,7 +60,7 @@ if [[ "${ATTEST:-true}" == "true" ]]; then
   # Security boundary: exactly ONE signer identity, the owner of the calling repo (owner of $REPO) with its fs-release, and exactly the tag
   # of this run (never "any owner", never a second name, never a fixed name). Protects against MISTAKES, not against someone who can change
   # the workflow, the toolchain or the scripts.
-  signer="${REPO%%/*}/fs-release/.github/workflows/_release-finalize.yml"
+  signer="${REPO%%/*}/fs-tool-release/.github/workflows/_release-finalize.yml"
   for f in "$assets"/*; do
     gh attestation verify "$f" --repo "$REPO" --signer-workflow "$signer" --source-ref "refs/tags/$TAG" >/dev/null \
       || fail "$(basename "$f"): no valid build attestation of $REPO from $signer at refs/tags/$TAG"

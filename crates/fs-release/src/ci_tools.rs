@@ -10,6 +10,8 @@ use std::path::Path;
 
 use fs_release_chain::owner::OWNERS;
 
+use crate::address::uses_line::REPO_NAMES;
+
 /// `name@MAJOR.MINOR.PATCH` with a crate name of `[a-z0-9_-]`.
 fn is_pinned(tool: &str) -> bool {
     let Some((name, ver)) = tool.split_once('@') else {
@@ -112,9 +114,11 @@ fn uses_line(line: &str) -> Option<String> {
         ));
     }
     // Our own repo under either known owner (the old one stays until part 2 of the address wave is done), never any other owner.
-    let own = OWNERS
-        .iter()
-        .any(|o| name.starts_with(&format!("{o}/fs-release/")));
+    let own = OWNERS.iter().any(|o| {
+        REPO_NAMES
+            .iter()
+            .any(|r| name.starts_with(&format!("{o}/{r}/")))
+    });
     (!own && comment.trim().is_empty())
         .then(|| format!("`uses: {name}@<sha>` names no tag in a comment (# vX.Y.Z)"))
 }

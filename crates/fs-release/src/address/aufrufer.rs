@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use super::scan::{git, repo_name};
+use super::uses_line::REPO_NAMES;
 pub use super::uses_line::{parse_uses, parse_uses_path};
 
 /// The only valid owner of the callers.
@@ -202,11 +203,8 @@ impl Ctx {
                 if !same {
                     red.push((1, format!("Owner `{owner}` statt {OWNER}")));
                 }
-                if name != "fs-release" {
-                    red.push((
-                        1,
-                        format!("Repo-Name `{name}` statt fs-release (Look-alike)"),
-                    ));
+                if name != REPO_NAMES[0] {
+                    red.push((1, format!("Repo-Name `{name}` statt {}", REPO_NAMES[0])));
                 }
                 let (more, commit) = self.judge_ref(&r);
                 red.extend(more);

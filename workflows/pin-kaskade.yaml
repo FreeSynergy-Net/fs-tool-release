@@ -357,7 +357,7 @@ do:
       call: windows-aufrufer:0.0.18@fs
       with:
         repo: ${ $context.glied.repo }
-        aufrufer: FreeSynergy/fs-release/.github/workflows/_windows-check.yml@v0.0.11
+        aufrufer: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11
         vorlage: examples/callers/windows.yml
       export:
         as: '${ $context + { windows: . } }'
@@ -366,7 +366,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "B4, NO exceptions: every Glied gets the caller `FreeSynergy/fs-release/.github/workflows/_windows-check.yml@v0.0.11` BEFORE its tag. Checks and, where it is missing or pinned lower, creates the file `.github/workflows/windows.yml` in the own worktree of the Glied repo (local commit with the identity FreeSynergy <support@freesynergy.net>, no push here; `scripts/pin-refs.sh --dir <repo> v0.0.11` raises an existing pin and never lowers one). Template: `examples/callers/windows.yml` of fs-release (branch `unreviewed/windows-check`, may not be on main yet: referenced, NOT a precondition of the cascade; the cascade itself starts only after fs-release v0.0.11). [PIN-REFS-DIR]: the call `scripts/pin-refs.sh --dir <repo> <sha>` is HARD (`FS_RELEASE_BIN` or `fs-release` on PATH; its rc != 0 makes `windows.red` true, `pinrefs_rc` is part of the result; occasion: at `d4fe48cc` `check-pin-chain` was red unnoticed); [PIN-INNEN-BIS-RELEASE]: the inner `@` references of the release workflows (`_release-linux.yml@...`) must stand at or above the fix commit, the dry run builds from the pinned sha (gate `requires-from-pin`, fs-release baae80b4). Result `windows` = { red, datei, pin, pinrefs_rc }; red when the file cannot be created, the pin is lower or `pinrefs_rc` is not 0. Specification, no script yet (`windows-aufrufer`); `kaskade-lage` already reports the caller and the Windows run per head."
+        freesynergy.net:summary: "B4, NO exceptions: every Glied gets the caller `FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11` BEFORE its tag. Checks and, where it is missing or pinned lower, creates the file `.github/workflows/windows.yml` in the own worktree of the Glied repo (local commit with the identity FreeSynergy <support@freesynergy.net>, no push here; `scripts/pin-refs.sh --dir <repo> v0.0.11` raises an existing pin and never lowers one). Template: `examples/callers/windows.yml` of fs-release (branch `unreviewed/windows-check`, may not be on main yet: referenced, NOT a precondition of the cascade; the cascade itself starts only after fs-release v0.0.11). [PIN-REFS-DIR]: the call `scripts/pin-refs.sh --dir <repo> <sha>` is HARD (`FS_RELEASE_BIN` or `fs-release` on PATH; its rc != 0 makes `windows.red` true, `pinrefs_rc` is part of the result; occasion: at `d4fe48cc` `check-pin-chain` was red unnoticed); [PIN-INNEN-BIS-RELEASE]: the inner `@` references of the release workflows (`_release-linux.yml@...`) must stand at or above the fix commit, the dry run builds from the pinned sha (gate `requires-from-pin`, fs-release baae80b4). Result `windows` = { red, datei, pin, pinrefs_rc }; red when the file cannot be created, the pin is lower or `pinrefs_rc` is not 0. Specification, no script yet (`windows-aufrufer`); `kaskade-lage` already reports the caller and the Windows run per head."
   - windows-weiter:
       switch:
         - rot:
