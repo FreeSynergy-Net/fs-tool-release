@@ -98,7 +98,10 @@ fn every_fs_release_pin_in_the_package_ci_is_the_full_sha_on_the_live_org() {
     ] {
         let text = workflow(path);
         let mut seen = 0;
-        for line in text.lines().filter(|l| l.contains("/fs-release")) {
+        for line in text
+            .lines()
+            .filter(|l| l.contains("/fs-release") || l.contains("/fs-tool-release"))
+        {
             assert!(
                 !line.contains("FreeSynergy/") && !line.contains("--tag"),
                 "{path}: dead org or tag: {line}"

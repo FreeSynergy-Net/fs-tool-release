@@ -27,13 +27,13 @@ fn the_job_installs_before_the_checkout_from_a_neutral_folder_with_an_explicit_t
     assert!(tc["uses"]
         .as_str()
         .unwrap()
-        .starts_with("FreeSynergy-Net/fs-release/actions/setup-rust@"));
+        .starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"));
     assert_eq!(tc["with"]["toolchain"].as_str(), Some("pinned"));
     assert_eq!(tc["with"]["cache"].as_str(), Some("false"));
     let install = &steps[1];
     let run = install["run"].as_str().unwrap();
     assert!(run.contains(
-        "cargo install --git https://github.com/FreeSynergy-Net/fs-release --rev \"$REV\" --locked"
+        "cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev \"$REV\" --locked"
     ));
     assert_eq!(
         install["working-directory"].as_str(),
