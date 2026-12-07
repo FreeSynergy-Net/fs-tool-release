@@ -1,6 +1,6 @@
 //! Pattern: Reconciliation (desired state against actual state) – the plan is what the catalog declares minus what exists.
 
-use fs_kernel_catalogs::software::{Cell, SoftwareCatalog, Version};
+use fs_kernel_catalogs::software::{Cell, Release, SoftwareCatalog};
 use fs_kernel_signing::Digest;
 
 use crate::workshop::Workshop;
@@ -11,7 +11,7 @@ use crate::workshop::Workshop;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BuilderPin {
     /// The released version of `fs-release`.
-    pub version: Version,
+    pub version: Release,
     /// SHA-256 of its binary for the machine that reads the plan.
     pub digest: Digest,
 }
