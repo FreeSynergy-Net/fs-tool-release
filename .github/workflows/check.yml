@@ -110,7 +110,7 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       # M1 (review): the command is installed BEFORE the checkout, from the runner temp folder, with the pinned toolchain (RUST_VERSION of fs-release, fixed by the environment through setup-rust, which beats any toolchain file): no file of the caller can steer rustup or cargo.
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@bcdc44cc7b53c0744bb8a651f130b27f23a52389
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@861752404b42445a6107981bcaed69bd666cf794
         with:
           toolchain: pinned
           cache: "false"
@@ -198,7 +198,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends -o "Dir::Cache::archives=$ARCHIVES" $PACKAGES
           # the cache step (a post step as the runner user) must be able to read what apt wrote
           sudo chmod -R a+rX "$ARCHIVES"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@bcdc44cc7b53c0744bb8a651f130b27f23a52389
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@861752404b42445a6107981bcaed69bd666cf794
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -253,7 +253,7 @@ jobs:
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
         id: gates-fmt-clippy
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-tool-release/actions/gates@bcdc44cc7b53c0744bb8a651f130b27f23a52389
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@861752404b42445a6107981bcaed69bd666cf794
         with:
           working-directory: ${{ inputs.working-directory }}
           diff-base: ${{ (!inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/')) && 'origin/main' || '' }}
@@ -379,7 +379,7 @@ jobs:
         id: release-plan-probe
         continue-on-error: true
         if: steps.release-inputs.outputs.probe == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/plan@bcdc44cc7b53c0744bb8a651f130b27f23a52389
+        uses: FreeSynergy-Net/fs-tool-release/actions/plan@861752404b42445a6107981bcaed69bd666cf794
         with:
           tag: ${{ steps.release-inputs.outputs.tag }}
           name: ${{ steps.release-inputs.outputs.name }}
