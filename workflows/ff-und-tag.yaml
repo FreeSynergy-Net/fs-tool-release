@@ -7,7 +7,7 @@
 # Order of the end (r1: erst-release stands directly before the tag, main-vor-push directly before the push): branch CI of ALL workflows (a hang of more than 30 minutes: cancel, ONE restart, then escalation), signing entries, the expected runs per repo (each one there and green for the head), fresh
 # clone, checklist, approval for exactly this head, push without force, annotated tag, ls-remote proof, watch the release, tidy up.
 # Agents never push or tag. FS profile: see README.md.
-# KNOWN GAP (ENTSCHEID-ref, 23.11.): the case repo = fs-release does not fit this flow yet: fs-release has no release run for a tag (`release.yml` and `_release-*.yml` are `workflow_call` only; a tag push starts only `lint.yml`), so `erwartete-laeufe`/`release-beobachten` would be red or unknown and nothing is signed. A step for the case fs-release (no release run expected, check `lint.yml` and the tag proof only) is to be added later by `workflow-pflege`, before the tag v0.0.18.
+# KNOWN GAP (ENTSCHEID-ref, 23.11.): the case repo = fs-release does not fit this flow yet: fs-release has no release run for a tag (`release.yml` and `_release-*.yml` are `workflow_call` only; a tag push starts only `lint.yml`), so `erwartete-laeufe`/`release-beobachten` (command `release-read` halts `ci-missing`) would be red or unknown and nothing is signed. A step for the case fs-release (no release run expected, check `lint.yml` and the tag proof only) is to be added later by `workflow-pflege`, before the tag v0.0.18.
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
 # [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `alle-workflows-gruen`).
 #   A deliberately red gate is allowed only with the explicit release of the strategy, named in the report with run id and reason (input `rot_freigabe`, with the run ids and the workflow NAMES of exactly the red branch runs; r2: on main the release holds by workflow NAME, because the runs on main get new ids at the push). Occasion: fs-types main 6f1ebcf0 landed with semver RED
@@ -534,6 +534,8 @@ do:
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
+        head: ${ .input.head }
+        chain: "ff-und-tag:release-read"
       export:
         as: '${ $context + { release: . } }'
       metadata:
@@ -541,7 +543,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The release run of the tag is watched until its end (`scripts/check_job_status.py`): ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `laeufe.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-zeile` (the release run alone does not show it)."
+        freesynergy.net:summary: "MANDATORY after EVERY tag (workflow-pflege 07.12.; occasion: the release of fs-tasks v0.0.15, run 47026583270, was red and nobody read it: this step named `scripts/check_job_status.py`, which lints workflow files and reads no run, and the chain ended at the tag proof). The run: command `release-read` of `fs-release-chain` (last line of `chains/ff-und-tag.chain.yaml`; alone: `fs-release-chain step release-read` with the same arguments), read only: the `release` run for EXACTLY this tag and commit is a success and the release is published with SHA256SUMS.txt(.asc) and at least one package (a `kind: library` release has no files); otherwise red, the run number and its first error line are reported. Also required, by hand: ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `laeufe.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-zeile` (the release run alone does not show it)."
   - release-weiter:
       switch:
         - rot:

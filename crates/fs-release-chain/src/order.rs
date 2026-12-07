@@ -25,17 +25,27 @@ const NEEDS: &[(&str, &[&str])] = &[
         ],
     ),
     ("ls-remote-proof", &["tag"]),
+    ("release-read", &["ls-remote-proof"]),
 ];
 
 /// Commands that have to stand between another pair: `(command, after, needs one of these between)`.
 /// The tag only goes on a `main` whose CI was looked at for the same commit again.
 const BETWEEN: &[(&str, &str, &str)] = &[("tag", "merge-ff", "all-green-main")];
 
+/// `(command, command that has to follow it)`: a tag is never the end, its release is read.
+const THEN: &[(&str, &str)] = &[("tag", "release-read")];
+
 /// Checks the commands (in plan order) against the rules.
 ///
 /// # Errors
 /// A sentence naming the first command whose precondition is missing or stands too late.
 pub fn check(commands: &[&str]) -> Result<(), String> {
+    for (cmd, then) in THEN {
+        let at = commands.iter().position(|c| c == cmd);
+        if at.is_some_and(|i| !commands[i..].contains(then)) {
+            return Err(format!("{cmd} stands without {then} after it"));
+        }
+    }
     for (i, c) in commands.iter().enumerate() {
         let before = &commands[..i];
         for (cmd, needs) in NEEDS {

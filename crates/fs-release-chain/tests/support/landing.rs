@@ -62,8 +62,29 @@ pub fn ready_with(profile: bool, main_runs: bool) -> (World, String) {
             (14, "lint", "main", "completed", "success"),
         ]);
     }
+    rows.push((20, "release", "v0.0.9", "completed", "success"));
     w.runs(OURS, &run_json(&sha, &rows));
+    release_answer(
+        &w,
+        &[
+            "demo.rpm",
+            "demo.rpm.asc",
+            "SHA256SUMS.txt",
+            "SHA256SUMS.txt.asc",
+        ],
+    );
     (w, sha)
+}
+
+/// What the fake `gh release view` says about v0.0.9: published, with these files.
+pub fn release_answer(w: &World, files: &[&str]) {
+    let assets: Vec<String> = files
+        .iter()
+        .map(|f| format!("{{\"name\":\"{f}\"}}"))
+        .collect();
+    let text = format!("{{\"isDraft\":false,\"assets\":[{}]}}", assets.join(","));
+    let name = format!("release-{}-v0.0.9.json", OURS.replace('/', "_"));
+    fs::write(w.fake().join(name), text).unwrap();
 }
 
 pub fn target(w: &World, sha: &str, first: bool) -> Target {

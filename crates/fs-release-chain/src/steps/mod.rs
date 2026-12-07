@@ -15,6 +15,7 @@ mod local;
 mod owner_guard;
 mod proof;
 mod publish;
+mod release_read;
 mod version;
 
 pub use all_green::{AllGreen, AllGreenMain};
@@ -27,6 +28,7 @@ pub use local::{Approval, Gates, Report};
 pub use owner_guard::require_current_org;
 pub use proof::LsRemoteProof;
 pub use publish::{MergeFf, Push, Tag};
+pub use release_read::ReleaseRead;
 pub use version::Version;
 
 /// What a command sees: the run context, the log, and the commit the branch head is at right now.

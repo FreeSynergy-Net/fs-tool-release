@@ -38,7 +38,7 @@ enum Sub {
     Run(Common),
     /// Fast-forward `main` to the reviewed head, no tag: head-ff, identity, approval, all-green, merge-ff, all-green on main.
     Ff(Common),
-    /// Fast-forward and tag: the `ff` steps, then version, first-tag, tag and ls-remote-proof.
+    /// Fast-forward and tag: the `ff` steps, then version, first-tag, tag, ls-remote-proof and release-read.
     FfUndTag(Common),
     /// Run one command of the chain (gates, push, wait-ci, ...).
     Step {
