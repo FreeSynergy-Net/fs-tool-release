@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Self test of the library mode of release.yml with counter-checks on fixtures (no network, fake `gh`):
-#   notes.py      ok case; wrong tag name, version != tag, missing / empty / blank-only section = rc 1 and no notes file
+#   notes.py      ok case; wrong tag name, version != tag, missing / empty / blank-only section = rc 1 and no notes file; notes over GitHub's limit of
+#                 125000 characters are cut at a line boundary and end with the sentence and link, shorter ones stay byte-identical
 #   plan.py       kind library + empty binaries gives a library plan (no platform job); empty binaries WITHOUT kind library, kind library with
 #                 binaries and a binary release with a bad tag still fail
 #   release.sh    draft first, then Pre-release; an existing release and a leftover draft are refused (named); dry-run creates nothing; a tag commit
@@ -25,7 +26,7 @@ fixture() {
   printf '[workspace]\nmembers = []\n[workspace.package]\nversion = "%s"\n' "$2" >"$1/Cargo.toml"
   printf '%s' "$3" >"$1/CHANGELOG.md"
 }
-notes() { python3 -I "$1/actions/library-release/notes.py" "$2" "$3" "$2/notes.out" 2>&1; }
+notes() { GITHUB_REPOSITORY=O/fs-lib python3 -I "$1/actions/library-release/notes.py" "$2" "$3" "$2/notes.out" 2>&1; }
 # expect_notes <root of the actions> <name> <rc> <dir> <tag> [needle]
 expect_notes() {
   local out rc
@@ -54,6 +55,54 @@ run_notes_cases() { # <actions root> <label>
   expect_notes "$r" "$l: blank-only section" 1 "$tmp/$l-blank" v0.1.2 "no non-empty section"
   fixture "$tmp/$l-missing" 0.1.2 $'## 0.1.1\n\n- old\n'
   expect_notes "$r" "$l: missing section" 1 "$tmp/$l-missing" v0.1.2 "no non-empty section"
+  long_notes_cases "$r" "$l"
+}
+# GitHub refuses a release text over 125000 characters (HTTP 422). long_fixture <dir> <number of 100-character lines> [first line of the section]
+long_fixture() {
+  fixture "$1" 0.1.2 ''
+  python3 - "$1/CHANGELOG.md" "$2" "${3:-}" <<'PY'
+import sys
+lines = [sys.argv[3]] if sys.argv[3] else []
+lines += [f"- {i:05d} " + "\u00e4" * 92 for i in range(int(sys.argv[2]))]
+open(sys.argv[1], "w", encoding="utf-8").write("## 0.1.2\n\n" + "\n".join(lines) + "\n\n## 0.1.1\n\n- old\n")
+PY
+}
+# check_cut <dir> <name>: the notes are short enough, whole lines of the section from its start, then the one sentence with the link at the tag
+check_cut() {
+  if python3 - "$1" <<'PY'
+import sys
+out = open(sys.argv[1] + "/notes.out", encoding="utf-8").read()
+full = open(sys.argv[1] + "/CHANGELOG.md", encoding="utf-8").read().split("## 0.1.2\n\n")[1].split("\n\n## 0.1.1")[0].split("\n")
+end = "\n\nThis text is shortened because GitHub limits the length of release notes; the full text is in [CHANGELOG.md](https://github.com/O/fs-lib/blob/v0.1.2/CHANGELOG.md).\n"
+assert len(out) <= 125000, len(out)
+assert out.endswith(end), out[-300:]
+kept = out[: -len(end)].split("\n")
+assert kept == full[: len(kept)] and 0 < len(kept) < len(full), "not whole lines from the start"
+assert sum(1 for l in kept if l.startswith("```")) % 2 == 0, "open code block swallows the link"
+PY
+  then ok "$2"; else bad "$2"; fi
+}
+long_notes_cases() { # <actions root> <label>
+  local r="$1" l="$2"
+  long_fixture "$tmp/$l-long" 2600
+  expect_notes "$r" "$l: notes over the limit" 0 "$tmp/$l-long" v0.1.2 "shortened"
+  check_cut "$tmp/$l-long" "$l: long notes are cut at a line and end with sentence and link"
+  long_fixture "$tmp/$l-fence" 2600 '```'
+  sed -i 's/^- 00005 .*/```/' "$tmp/$l-fence/CHANGELOG.md" # closed early: an even number, the cut must keep it as it is
+  expect_notes "$r" "$l: long notes with a closed code block" 0 "$tmp/$l-fence" v0.1.2
+  check_cut "$tmp/$l-fence" "$l: a closed code block stays"
+  long_fixture "$tmp/$l-open" 2600
+  sed -i 's/^- 00900 .*/```/; s/^- 02500 .*/```/' "$tmp/$l-open/CHANGELOG.md" # the cut falls inside this code block
+  expect_notes "$r" "$l: long notes cut inside a code block" 0 "$tmp/$l-open" v0.1.2
+  check_cut "$tmp/$l-open" "$l: the cut moves before the open code block"
+  long_fixture "$tmp/$l-near" 1100 # 110000 characters: below the bound, byte-identical
+  expect_notes "$r" "$l: long notes below the limit" 0 "$tmp/$l-near" v0.1.2
+  if python3 - "$tmp/$l-near" <<'PY'
+import sys
+full = open(sys.argv[1] + "/CHANGELOG.md", "rb").read().split(b"## 0.1.2\n\n")[1].split(b"\n\n## 0.1.1")[0]
+assert open(sys.argv[1] + "/notes.out", "rb").read() == full + b"\n"
+PY
+  then ok "$l: notes below the limit stay byte-identical"; else bad "$l: notes below the limit were changed"; fi
 }
 run_notes_cases "$repo" real
 
@@ -179,6 +228,7 @@ mutate draft actions/library-release/release.sh 's/  if \[\[ "\$state" == "true"
 mutate version actions/library-release/notes.py 's/    if have != version:/    if False:/' notes
 mutate section actions/library-release/notes.py 's/    if notes is None or not notes.strip():/    if notes is None:/' notes
 mutate semver actions/library-release/notes.py 's/    if not tag.startswith("v") or not SEMVER.match(tag\[1:\]):/    if False:/' notes
+mutate limit actions/library-release/notes.py 's/    if len(text) <= NOTES_LIMIT:/    if True:/' notes
 mutate finalize .github/workflows/release.yml "s/ \&\& !fromJSON(needs.plan.outputs.plan).library \&\& !contains/ \&\& !contains/" structure
 mutate secret .github/workflows/release.yml 's/          token: \${{ github.token }}\n*$/&/; /name: \${{ inputs.name }}/a\          private-key: ${{ secrets.GPG_PRIVATE_KEY }}' structure
 mutate permissions .github/workflows/release.yml '/^  library:/,/^  publish:/ s/      contents: write/      contents: write\n      id-token: write/' structure
