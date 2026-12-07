@@ -11,7 +11,7 @@ use fs_release_chain::chain::Chain;
 use fs_release_chain::evidence;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::Outcome;
-use landing::{chain_file, ready, run, target};
+use landing::{chain_file, ready, release_answer, run, target};
 use support::flow::stopped_at;
 use support::git;
 
@@ -60,6 +60,37 @@ fn ff_und_tag_runs_to_the_tag_and_leaves_one_evidence_block() {
         block.contains("refs/heads/main") && block.contains("refs/tags/v0.0.9^{}"),
         "{block}"
     );
+}
+
+#[test]
+fn a_red_release_run_of_the_tag_is_red_and_named() {
+    let (w, sha) = ready();
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+    // The run of the tag starts after the tag: it is red when it is read.
+    let rows = [(20, "release", "v0.0.9", "completed", "failure")];
+    w.runs(landing::OURS, &support::run_json(&sha, &rows));
+    let step = ["release-read".to_string()];
+    let o = w.run_target(target(&w, &sha, true), Reach::Shared, &step);
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains("release-read"), "{}", o.line());
+    assert!(o.line().contains("#20"), "{}", o.line());
+}
+
+#[test]
+fn a_green_release_run_without_the_files_is_red() {
+    let (w, sha) = ready();
+    release_answer(&w, &["SHA256SUMS.txt", "SHA256SUMS.txt.asc"]);
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains("lacks any package"), "{}", o.line());
+}
+
+#[test]
+fn mutant_release_read_removed_is_refused() {
+    let l = line("ff-und-tag", "release-read");
+    let e = mutant("ff-und-tag", &format!("{l}\n"), "").unwrap_err();
+    assert!(e.contains("release-read"), "{e}");
 }
 
 #[test]

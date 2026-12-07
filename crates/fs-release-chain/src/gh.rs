@@ -155,6 +155,45 @@ pub fn release_state(ctx: &Ctx, slug: &str, tag: &str) -> Result<Option<ReleaseS
         .map_err(|e| Stop::red(format!("gh release view: bad answer ({e})")))
 }
 
+/// One file of a release.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct Asset {
+    pub name: String,
+}
+
+/// Draft flag and files of a release.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct ReleaseFiles {
+    #[serde(rename = "isDraft")]
+    pub draft: bool,
+    pub assets: Vec<Asset>,
+}
+
+/// The release of a tag with its files, or `None` when the tag has no release.
+///
+/// # Errors
+/// [`Stop::Red`] when the answer is not JSON.
+pub fn release_files(ctx: &Ctx, slug: &str, tag: &str) -> Result<Option<ReleaseFiles>, Stop> {
+    let o = gh(
+        ctx,
+        &[
+            "release",
+            "view",
+            tag,
+            "--repo",
+            slug,
+            "--json",
+            "isDraft,assets",
+        ],
+    )?;
+    if !o.ok() {
+        return Ok(None);
+    }
+    serde_json::from_str(&o.stdout)
+        .map(Some)
+        .map_err(|e| Stop::red(format!("gh release view: bad answer ({e})")))
+}
+
 /// Publishes a draft release (as pre-release when asked).
 ///
 /// # Errors

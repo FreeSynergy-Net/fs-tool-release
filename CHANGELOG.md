@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A tag is no longer the end of a landing (workflow-pflege; the red release of fs-tasks v0.0.15 went unnoticed): `fs-release-chain` has the read-only command `release-read` (release run of exactly this tag green, release published with its files), it is the last line of `chains/ff-und-tag.chain.yaml` and a chain with `tag` but without it is refused; named in `ff-und-tag` step `release-beobachten` and in `release-flow`. Written with AI help (Claude Sonnet 5.5).
+
 - `fs-blueprint` takes the tags of a module from its repo (workflow bugfix; release of fs-tasks v0.0.15, run 47026583270: `version-unknown{module=planning, version=0.1.4}` although the tag existed, because the hand-kept list in `catalog/fs.toml` ended at 0.0.8). A module row has `repo`; a version the file does not list is asked with `git ls-remote`. A new module tag needs no catalog change and no pin round any more. The release path needs this fix: pin rounds and re-pin of the callers. Written with AI help (Claude Sonnet 5.5).
 
 - New small tool `scripts/sealed-run` (with `scripts/sealed-run.d/`): runs one reference program in a sealed, headless session that is thrown away afterwards; byte-identical to the reviewed state (order A-2, Opus review R2); named in `picture-acceptance` step `menue-bilder`. Also: `fs-capture` is replaced by `fs-module-capture` (program-code list, licence inventory). Written with AI help, Claude Sonnet 5.5.
