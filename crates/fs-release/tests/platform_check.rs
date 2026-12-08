@@ -57,6 +57,7 @@ fn run(packages: &[&str], target_installed: bool, limit: Duration) -> (Vec<Row>,
         root: dir.path().to_path_buf(),
         target: "aarch64-apple-ios".into(),
         packages: packages.iter().map(ToString::to_string).collect(),
+        platforms: PLATFORMS,
         ndk: None,
         time_limit: limit,
     };

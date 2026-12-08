@@ -1,0 +1,428 @@
+# Crates that MUST compile for aarch64-apple-ios (`cargo check`, on Linux, pure Rust): `fs-release platform-check --hold`, job `hold` of _platform-check.yml.
+# Ratchet (`fs-release platform-check --list-ratchet`, against origin/main): add freely; a crate leaves `crates` only with a line
+#   [[left]]
+#   repo = "FreeSynergy-Net/fs-x"
+#   crate = "fs-x-core"
+#   reason = "why it no longer has to compile for iOS"
+# and that line stays until the crate is listed again. Key of an entry: GitHub repository_id (stays when a repo is renamed), else the name.
+# Start: measurement of 2026-12-08 on origin/main of every repo (rustc 1.99.1, `cargo check`); a green check does not prove that a crate runs on iOS.
+target = "aarch64-apple-ios"
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-activities"
+repository_id = 1448485011
+crates = [
+  "fs-activities-bin",
+  "fs-activities-client",
+  "fs-activities-core",
+  "fs-activities-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-broadcast"
+repository_id = 1448639936
+crates = [
+  "fs-broadcast-bin",
+  "fs-broadcast-client",
+  "fs-broadcast-core",
+  "fs-broadcast-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-catalog-appstream"
+repository_id = 1486418579
+crates = [
+  "fs-catalog-appstream",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-draw"
+repository_id = 1448572347
+crates = [
+  "fs-draw-bin",
+  "fs-draw-client",
+  "fs-draw-core",
+  "fs-draw-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-files"
+repository_id = 1448372434
+crates = [
+  "fs-files-types",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-groups"
+repository_id = 1448370268
+crates = [
+  "fs-groups-core",
+  "fs-groups-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-components"
+repository_id = 1448410428
+crates = [
+  "fs-components",
+  "fs-components-calendar-grid",
+  "fs-components-catalog",
+  "fs-components-charts",
+  "fs-components-commands",
+  "fs-components-core",
+  "fs-components-editor",
+  "fs-components-fields",
+  "fs-components-filepicker",
+  "fs-components-form",
+  "fs-components-kanban",
+  "fs-components-lists",
+  "fs-components-measures",
+  "fs-components-mf2",
+  "fs-components-overlays",
+  "fs-components-pictures",
+  "fs-components-primitives",
+  "fs-components-replay",
+  "fs-components-rich",
+  "fs-components-sound",
+  "fs-components-styles",
+  "fs-components-timeline",
+  "fs-components-widgets",
+  "fs-components-words",
+  "fs-kernel-components-scene",
+  "fs-notification",
+  "fs-settings",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+repository_id = 1448472198
+crates = [
+  "fs-forms-bind",
+  "fs-forms-core",
+  "fs-forms-exchange",
+  "fs-forms-layout",
+  "fs-forms-store",
+  "fs-forms-testdata",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+repository_id = 1448145083
+crates = [
+  "fs-agreement-directory",
+  "fs-events",
+  "fs-group-directory",
+  "fs-interfaces",
+  "fs-kernel-catalogs",
+  "fs-kernel-formats",
+  "fs-kernel-registry",
+  "fs-kernel-scene-frame",
+  "fs-kernel-scene-stage",
+  "fs-kernel-signing",
+  "fs-mcp",
+  "fs-module",
+  "fs-person-directory",
+  "fs-proposal-directory",
+  "fs-storage",
+  "regenerate",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-objects"
+repository_id = 1447939264
+crates = [
+  "fs-object-model",
+  "fs-objects",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+repository_id = 1460425160
+crates = [
+  "fs-kernel-providers",
+  "fs-trusted-path",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-kernel-types"
+repository_id = 1460547980
+crates = [
+  "fs-conformance",
+  "fs-records",
+  "fs-types",
+  "regenerate",
+  "repo-gates",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-appstream"
+repository_id = 1479526440
+crates = [
+  "fs-lib-appstream",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-ballot"
+repository_id = 1460891308
+crates = [
+  "fs-ballot",
+  "fs-ballot-testdata",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-document"
+repository_id = 1468218977
+crates = [
+  "fs-document",
+  "fs-document-html",
+  "fs-site",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-group-nesting"
+repository_id = 1460114318
+crates = [
+  "group-nesting",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-jscalendar"
+repository_id = 1448337853
+crates = [
+  "fs-jscalendar",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-jscontact"
+repository_id = 1472473134
+crates = [
+  "fs-lib-jscontact",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-package-command"
+repository_id = 1486900610
+crates = [
+  "fs-lib-package-command",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-rank"
+repository_id = 1487193603
+crates = [
+  "fs-lib-rank",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-signature"
+repository_id = 1479476036
+crates = [
+  "fs-lib-signature",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-system-program"
+repository_id = 1486900953
+crates = [
+  "fs-lib-system-program",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-lib-tally"
+repository_id = 1460891236
+crates = [
+  "fs-tally",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-messages"
+repository_id = 1448467076
+crates = [
+  "fs-messages-bin",
+  "fs-messages-client",
+  "fs-messages-core",
+  "fs-messages-guard",
+  "fs-messages-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-access"
+repository_id = 1462640485
+crates = [
+  "fs-access",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-board"
+repository_id = 1486449892
+crates = [
+  "fs-module-board",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-decision"
+repository_id = 1487306182
+crates = [
+  "fs-module-decision",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-event"
+repository_id = 1477445494
+crates = [
+  "fs-event",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-group"
+repository_id = 1479748935
+crates = [
+  "fs-group",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-packages"
+repository_id = 1486416534
+crates = [
+  "fs-package",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-person"
+repository_id = 1470086638
+crates = [
+  "fs-person",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-planning"
+repository_id = 1462640380
+crates = [
+  "fs-tasks-core",
+  "fs-tasks-sample",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-setting"
+repository_id = 1486974443
+crates = [
+  "fs-setting",
+  "fs-setting-service",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-survey"
+repository_id = 1487306109
+crates = [
+  "fs-module-survey",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-module-vault"
+repository_id = 1478064644
+crates = [
+  "fs-vault",
+  "fs-vault-keyring",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-os-deb"
+repository_id = 1486416705
+crates = [
+  "fs-os-deb",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-os-rpm"
+repository_id = 1486416654
+crates = [
+  "fs-os-rpm",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-os-targz"
+repository_id = 1486416598
+crates = [
+  "fs-os-targz",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-packages"
+repository_id = 1449844384
+crates = [
+  "fs-packages-catalog",
+  "fs-packages-client",
+  "fs-packages-core",
+  "fs-packages-sources",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-people"
+repository_id = 1448075859
+crates = [
+  "fs-people-core",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-registry"
+repository_id = 1448076232
+crates = [
+  "fs-registry",
+  "fs-registry-client",
+  "fs-registry-e2e",
+  "fs-registry-proto",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-resources"
+repository_id = 1448495475
+crates = [
+  "fs-resources-bin",
+  "fs-resources-client",
+  "fs-resources-core",
+  "fs-resources-server",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-scene-transport-shm"
+repository_id = 1486442439
+crates = [
+  "fs-scene-transport-shm",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-signing-openpgp"
+repository_id = 1486454134
+crates = [
+  "fs-signing-openpgp",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-texts"
+repository_id = 1448075722
+crates = [
+  "fs-texts",
+  "fs-texts-client",
+  "fs-texts-core",
+  "fs-texts-server",
+  "fs-texts-testserver",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-tool-capnpc"
+repository_id = 1448075616
+crates = [
+  "capnp-compiler",
+  "capnp-compiler-cligen-fixtures",
+]
+
+[[repo]]
+repo = "FreeSynergy-Net/fs-tool-release"
+repository_id = 1448169506
+crates = [
+  "fs-door-check",
+  "fs-neutral-check",
+  "fs-program-rule",
+  "fs-release-chain",
+  "fs-texts-pack",
+]

@@ -187,7 +187,7 @@ fn go(a: &ProgramCodeArgs) -> Result<i32, String> {
 fn ratchet_run(a: &ProgramCodeArgs, new: &List) -> Result<i32, String> {
     let base_text = if let Some(p) = &a.baseline {
         fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?
-    } else if let Some(t) = git_show(&a.dir)? {
+    } else if let Some(t) = git_show(&a.dir, LIST_PATH)? {
         t
     } else {
         println!("program-code: ratchet: no {LIST_PATH} on origin/main yet, first list");
@@ -202,8 +202,8 @@ fn ratchet_run(a: &ProgramCodeArgs, new: &List) -> Result<i32, String> {
     Ok(i32::from(!rows.is_empty()))
 }
 
-/// The list on `origin/main`; `None` when the file is not there (a first list), an error when git cannot answer at all.
-fn git_show(dir: &Path) -> Result<Option<String>, String> {
+/// The list file `path` on `origin/main`; `None` when the file is not there (a first list), an error when git cannot answer at all.
+pub(crate) fn git_show(dir: &Path, path: &str) -> Result<Option<String>, String> {
     let have_main = Command::new("git")
         .args(["rev-parse", "--verify", "-q", "origin/main^{commit}"])
         .current_dir(dir)
@@ -216,7 +216,7 @@ fn git_show(dir: &Path) -> Result<Option<String>, String> {
     }
     // "is the file on origin/main?" is asked with ls-tree (locale independent); only "not there" is a first list, every other failure is rc 2, never green
     let ls = Command::new("git")
-        .args(["ls-tree", "--name-only", "origin/main", "--", LIST_PATH])
+        .args(["ls-tree", "--name-only", "origin/main", "--", path])
         .current_dir(dir)
         .output()
         .map_err(|e| format!("git: {e}"))?;
@@ -230,7 +230,7 @@ fn git_show(dir: &Path) -> Result<Option<String>, String> {
         return Ok(None);
     }
     let o = Command::new("git")
-        .args(["show", &format!("origin/main:{LIST_PATH}")])
+        .args(["show", &format!("origin/main:{path}")])
         .current_dir(dir)
         .output()
         .map_err(|e| format!("git: {e}"))?;
@@ -238,7 +238,7 @@ fn git_show(dir: &Path) -> Result<Option<String>, String> {
         Ok(Some(String::from_utf8_lossy(&o.stdout).into_owned()))
     } else {
         Err(format!(
-            "git show origin/main:{LIST_PATH} failed: {}",
+            "git show origin/main:{path} failed: {}",
             String::from_utf8_lossy(&o.stderr).trim()
         ))
     }

@@ -7,7 +7,7 @@ fs-release offers two reusable workflows. A repo adds two tiny caller files; eve
 | `.github/workflows/ci.yml` | fmt, clippy, tests, our coding rules (ADR 0043), licence check |
 | `.github/workflows/check.yml` | the push gate: fmt, clippy pedantic, tests, coding rules (below) |
 | `.github/workflows/_windows-check.yml` | the Windows gate: fmt, clippy pedantic, tests on an explicit Windows runner (below); called through `examples/callers/windows.yml` |
-| `.github/workflows/_platform-check.yml` | information only: `cargo check` per crate for `aarch64-linux-android` and `aarch64-apple-ios`, a table in the job summary; red only for NOT RUN; called through `examples/callers/platform.yml` |
+| `.github/workflows/_platform-check.yml` | information only: `cargo check` per crate for `aarch64-linux-android` and `aarch64-apple-ios`, a table in the job summary; red only for NOT RUN; called through `examples/callers/platform.yml`. With `hold: true` a gate: see "iOS hold" |
 | `.github/workflows/release.yml` | plan, build per platform, SBOM, signatures, provenance, **draft** release |
 
 Internal building blocks (`_release-*.yml`, `actions/*`) are not meant to be called directly; the exceptions are `_windows-check.yml` (a caller of its own, see "Windows gate") and `_platform-check.yml`.
@@ -606,3 +606,27 @@ Self test: `scripts/test_gates_like_ci.sh` (a fixture and a mutant for each case
 ## Neutral check (no toolkit in contracts and data)
 
 `fs-release check-neutral [dir] [--mode off|warn|block]` (the same code as the small binary `fs-neutral-check`, which `check.yml` installs) scans `schema/**/*.capnp`, `schema/*.txt`, `forms/**/*.toml`, `frontends/**/*.toml`, `contract/blocks/*.toml` and `contract/contract.toml` (not `contract/mapping/`; comments are free) for T1 toolkit names (blinc, egui, bevy, winit, wgpu, gtk, qt, iced, slint, taffy), T2 toolkit types and APIs (`Div`, `ElementBuilder`, `AppWidget`, `Stateful`, `flex_row`, `flex_col`, `div(`, the prefix `cn-`) and T3 toolkit units (`12px`, `sp`, `dp`, `pt`, `rem`, `vh`, `vw`; `lpx` and `em` are the contract's own and allowed). Rule C: when `.fs-rules.toml` has `[neutral] blinc-crates = [...]`, a workspace crate that is not listed must not reach a `blinc*` package through normal dependencies (`cargo metadata` with all features, so a toolkit behind an optional feature counts; dev and build dependencies do not count). Exceptions: `[[neutral.allow]] path = "...", key = "..." (optional), reason = "..."`; without `reason` it is an error (rc 2), an unused one is a warning. One line per finding `file:line: rule: word - fix`; rc 1 on a finding (`block`), `warn` shows it and stays rc 0. `check.yml` runs it as the step `neutral-check` after the gates with the input `neutral` (`warn` by default; `off` skips it). The revision is the one of `blueprint-rev` (empty = the commit of the workflow file, so a caller pinned to a tag builds the tag commit; no SHA in the file, no chicken and egg). Self test: `crates/fs-release/tests/check_yml_neutral.rs`.
+
+## iOS hold (keep it green)
+
+What compiles for `aarch64-apple-ios` stays compiling. `data/ios-green.toml` lists the crates per repo; a program or library repo adds one workflow file
+(`examples/callers/ios-hold.yml`), no list of its own:
+
+```yaml
+# .github/workflows/ios-hold.yml
+name: ios-hold
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ios:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_platform-check.yml@<sha-or-tag>
+    with: { hold: true }
+```
+
+Locally: `fs-release platform-check <checkout> --hold --repo FreeSynergy-Net/<name>` (Rust target `aarch64-apple-ios` installed).
+Every listed crate must be green; a repo without entries is green and says so. The list is that of the pinned revision.
+A crate leaves the list only here, with a `[[left]]` line (`platform-check --list-ratchet`). Not proven by green: linking, Swift, running on iOS, C parts.
+
