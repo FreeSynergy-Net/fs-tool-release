@@ -46,6 +46,7 @@ blueprint_package() {
   case "$kind" in
     data)
       if [[ -f packaging/sets.list ]]; then   # a set repository (themes, icons, sounds): no blueprint, one RPM per listed set
+        { [[ ! -L packaging ]] && plain_file packaging/sets.list; } || die "packaging/sets.list is reached through a link: refused (it must stay inside the checkout)"
         [[ ! -f "$(plan_get blueprint)" ]] || die "packaging/sets.list and $(plan_get blueprint): a repo is a set repository or a program, not both"
         group "package set (data, noarch)"
         set_packages "$dist" "$v"
