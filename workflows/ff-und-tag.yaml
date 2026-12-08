@@ -403,7 +403,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The person or the coordinator (the strategy's push helper) pushes the head to main as a pure fast-forward, WITHOUT force and without a merge commit; agents never push. A rejected push is never forced: it goes back to `main-vor-push` (r2 K4: step `push-weiter` below; result `push` with `rejected`, the step `push-zaehlen` counts in `push_versuche.n` (r3); the new main is read again, `vor-push-weiter` decides). Only after `alle-workflows-gruen` ([LANDUNG-ALLE-GRUEN])."
+        freesynergy.net:summary: "The person or the coordinator (the strategy's push helper) pushes the head to main as a pure fast-forward, WITHOUT force and without a merge commit; agents never push. A rejected push is never forced: it goes back to `main-vor-push` (r2 K4: step `push-weiter` below; result `push` with `rejected`, the step `push-zaehlen` counts in `push_versuche.n` (r3); the new main is read again, `vor-push-weiter` decides). Only after `alle-workflows-gruen` ([LANDUNG-ALLE-GRUEN]). [LAND-COVERED] Before the push: every commit in main..head is covered by a review line; a 'do not land' mark anywhere in the range stops the landing (tool: land-covered)."
   - push-zaehlen:
       set:
         n: '${ (($context.push_versuche.n // 0) + 1) }'

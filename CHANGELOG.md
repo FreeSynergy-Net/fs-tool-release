@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ff-und-tag`, step `push-ff`: every commit in main..head is covered by a review line; a "do not land" mark stops the landing (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - `fs-blueprint check` reads a template fill (`kind = "fill"`) as a frontend layout, judging its own head as the forms host does (workflow bugfix; AI-assisted by Claude Sonnet 5.5). Fills exist only in the unreleased forms line; whether the named template and its parameters fit stays the host's to judge.
 - `fs-blueprint` knows `[[module]] recommended = true` (cut several-sources-per-view, SS-3; workflow bugfix, step fix, as the closest one: there is no feature workflow; AI-assisted by Claude Sonnet 5.5): TOML bool, kind `standard` only; the program RPM carries `Recommends: fs-module-<n> >= <version>` instead of `Requires` (a required row beats it; the bundle RPM links the module and the MSI has no package dependency at all, so neither changes); the check refuses a place or grouping binding that reads such a module (`module-recommended-feeds-place`; only `also` sources may). A `fill` is not judged (its places are in the host's template).
 - New workflow `kernel-sweep` (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): daily and by hand, the architecture gate over the mains of the repos in `data/gate-stock.toml`; new places in the job summary, report only.
