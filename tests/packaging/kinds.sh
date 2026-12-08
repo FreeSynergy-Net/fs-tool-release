@@ -80,6 +80,14 @@ check_has "kinds: set with two licence files and no requires" "$out" "fs-bluepri
 check_has "kinds: set with requires (last line without newline)" "$out" "fs-blueprint package set icons sets/b --pkg-version 0.1.1 --license MIT --out @R@/dist --license-file L1 --requires fs-icons-a"
 check_lacks "kinds: set repo calls no package rpm" "$out" "package rpm"
 : > "$T/set/scaffold.toml"; run_kind "$T/set" "$dplan" >/dev/null; [[ $(cat "$T/krc") -ne 0 ]] && pass "kinds: sets.list beside scaffold.toml is refused" || fail "kinds: sets.list with scaffold.toml must fail"
+# the list itself must not lead outside the checkout: a linked sets.list or a linked packaging folder is refused before it is read
+mkdir -p "$T/outlist" "$T/lfile/packaging" "$T/ldir"; printf 'icons|sets/a|MIT|L1|\n' > "$T/outlist/sets.list"
+ln -s "$T/outlist/sets.list" "$T/lfile/packaging/sets.list"; ln -s "$T/outlist" "$T/ldir/packaging"
+for d in lfile ldir; do
+  out=$(run_kind "$T/$d" "$dplan"); KRC=$(cat "$T/krc")
+  [[ $KRC -ne 0 ]] && pass "kinds: $d: a linked set list is refused" || fail "kinds: $d: a linked set list must fail"
+  check_lacks "kinds: $d: nothing of a linked list is packaged" "$out" "package set"
+done
 
 # N1b: more than one package per repo. scaffold.toml with [[frontend]] -> `package frontend` runs AFTER `package rpm`, both RPMs stay in dist, ALL of the tag version
 mkdir -p "$T/fe"; printf '[[frontend]]\nstandard = "board"\n' > "$T/fe/scaffold.toml"
