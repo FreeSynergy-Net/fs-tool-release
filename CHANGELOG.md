@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `review`, step `read`: one fixed check item, does it already exist in a sibling module or in the module kit; if yes, NO (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone`, `package bundle` and the fs-bundle CI (SB-2, SB-5, SB-7) do not exist yet.
 - `ff-und-tag` has the step `index-probe` before `tag` (workflow workflow-pflege; user list 08.12. point 4; AI-assisted by Claude Sonnet 5.5): new `scripts/index-dryrun.sh` runs the real `fs-crate-index scan` and `apply` of the index run for the tag that does not exist yet, on throw-away copies. A plain `cargo package` would not have caught the red index run of fs-kernel-interfaces v0.5.5.
 - `tag-check` waits up to 150 min for the tag's check run instead of 60 (a real tag check has taken 53 min with queueing); job timeout 165. Numbers only. Takes effect with the next self-pin round. AI-assisted (Claude Sonnet 5.5).
