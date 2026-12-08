@@ -27,9 +27,9 @@ kit = { crate = "fs-kit", entry = "conformance::read" }
 pub const PROFILES: &str = r#"
 [[profile]]
 name = "report"
-warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place"]
+warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place", "decision-shape"]
 [profile.allow]
-bare-primitive = ["len", "is_*"]
+bare-primitive = ["len", "index"]
 one-decision-place = ["Skipped*"]
 [[profile]]
 name = "strict"

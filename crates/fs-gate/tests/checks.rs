@@ -116,7 +116,8 @@ fn a_linked_manifest_is_not_read_and_its_text_not_shown() {
 #[test]
 fn a_kit_call_through_an_own_reexport_counts() {
     let run = |reexport: &str, call: &str| {
-        let lib = format!("{reexport}\nuse iface::ModuleRead;\nstruct X;\nimpl ModuleRead for X {{}}\n");
+        let lib =
+            format!("{reexport}\nuse iface::ModuleRead;\nstruct X;\nimpl ModuleRead for X {{}}\n");
         let test = format!("use x::contract::conformance;\n#[test]\nfn t() {{ {call}; }}\n");
         let dir = checkout(&[
             (
@@ -129,12 +130,22 @@ fn a_kit_call_through_an_own_reexport_counts() {
         items("kit-run", &read(&dir, 1))
     };
     assert!(run("pub use kit as contract;", "conformance::read()").is_empty());
-    assert!(run("pub use fs_kit as contract;", "x::contract::conformance::read()").is_empty());
+    assert!(run(
+        "pub use fs_kit as contract;",
+        "x::contract::conformance::read()"
+    )
+    .is_empty());
     // another crate behind the alias, a private alias, another function
     let open = ["X: ModuleRead"];
-    assert_eq!(run("pub use other as contract;", "conformance::read()"), open);
+    assert_eq!(
+        run("pub use other as contract;", "conformance::read()"),
+        open
+    );
     assert_eq!(run("use kit as contract;", "conformance::read()"), open);
-    assert_eq!(run("pub use kit as contract;", "conformance::write()"), open);
+    assert_eq!(
+        run("pub use kit as contract;", "conformance::write()"),
+        open
+    );
 }
 
 #[test]
@@ -150,7 +161,12 @@ fn same_named_enums_stay_apart_and_a_foreign_one_is_not_ours() {
     ]);
     assert_eq!(
         items("one-decision-place", &read(&dir, 1)),
-        ["a::Kind@a::f", "a::Kind@c::g", "b::Kind@b::f", "b::Kind@c::h"]
+        [
+            "a::Kind@a::f",
+            "a::Kind@c::g",
+            "b::Kind@b::f",
+            "b::Kind@c::h"
+        ]
     );
 }
 

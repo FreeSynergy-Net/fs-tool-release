@@ -1,4 +1,10 @@
 //! Pattern: Strategy (a bare String, str, bool or number in a public signature of an interface or kit crate).
+//!
+//! The rule ("not every operator is bad"), in full in `judgement.rs`:
+//! NEVER flagged: a fact an object states about itself (`is_empty`, `contains`, `==`, `<`), comparisons, arithmetic, and
+//! values without a meaning of their own (length, index: the allow list of the profile).
+//! FLAGGED: bare values with a meaning; a policy or permission answer (`may_*`, `can_*`, `allows`) is never excused.
+//! UNSURE: report only, an allow entry with one line of reason, an Opus reviewer decides.
 
 use syn::spanned::Spanned;
 use syn::{
@@ -6,6 +12,7 @@ use syn::{
 };
 
 use super::implementations::type_name;
+use super::judgement::{answers_bool, is_fact, is_policy};
 use super::reachable::Reachable;
 use crate::check::{Check, Inspection};
 use crate::contracts::Contracts;
@@ -103,7 +110,8 @@ impl Signatures<'_> {
 
     fn signature(&mut self, owner: &str, sig: &syn::Signature) {
         let name = sig.ident.to_string();
-        if self.excused(&name) {
+        let policy = is_policy(&name) && answers_bool(sig);
+        if is_fact(sig) || (!policy && self.excused(&name)) {
             return;
         }
         let at = line(sig.ident.span());

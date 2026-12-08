@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Architecture gate, cards K1-K3, check `decision-shape` (package DC-12) and the rule "not every operator is bad" (workflow bugfix; AI-assisted by Claude Sonnet 5.5): a linked manifest is not read; `kit-run` follows a `pub use` alias of the crate under test; `one-decision-place` tells same-named enums apart, skips foreign ones, counts places instead of files and reads the allow list; facts an object states about itself are never flagged, permission answers always; `#[non_exhaustive]` enums count as growing. Report only, nothing blocks.
 - New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone`, `package bundle` and the fs-bundle CI (SB-2, SB-5, SB-7) do not exist yet.
 - `fs-blueprint` knows `[program] "fs:link"`, the link plan the host reads (bundle road, package SB-3; AI-assisted by Claude Sonnet 5.5): before, a program with a link line was `unknown-key` for every command.
 - `fs-blueprint package bundle <scaffold.toml> --binary <file>` (bundle road, package SB-5; AI-assisted by Claude Sonnet 5.5): the RPM `fs-<name>-bundle`, the files of `package rpm` plus `/usr/bin/fs-<name>`; requires only `freesynergy-filesystem`, conflicts with `fs-<name>`.

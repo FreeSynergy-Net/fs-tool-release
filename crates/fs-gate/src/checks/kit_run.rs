@@ -46,7 +46,9 @@ impl Calls<'_> {
         self.seen |= name == self.kit.called() && roots.contains(&wanted);
         if let Some(full) = self.own.behind(self.member, &self.uses.expand(path)) {
             self.seen |= full.last().is_some_and(|n| n == self.kit.called())
-                && full.first().is_some_and(|r| self.member.package(r) == wanted);
+                && full
+                    .first()
+                    .is_some_and(|r| self.member.package(r) == wanted);
         }
     }
 }
