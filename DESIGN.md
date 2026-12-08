@@ -190,7 +190,7 @@ other. `lock`/`deps`/`lock-gate` stop the run; the four checks all run so one re
 on red and reads only that report (it also names the rustc versions used).
 `flow` = lift --commit, `review-request` (file for Opus: head, diff head, report path, where the approval goes), `tag`
 (local, needs the approval of exactly this head), `push` (branch at `--reach shared`, plus the tag at `--reach public`).
-Tag and push use the chain's `approval::verify` (one named kind of verdict; `fs-release` has no `--verdict-kind`, so always `runner`), the audit log (start line before, result line
+Tag and push use the chain's `approval::verify` (one named kind of verdict, `--verdict-kind`, default `runner`; `fs-release` takes `--verdict <file>` but no `--run-id`, so the `runner` kind halts `review` here and only `session-unproven` can use the file), the audit log (start line before, result line
 after), and for shared/public the pre-approved list; public stays locked until the strategy fills `public_ok`.
 Result of a flow run: `DONE`, `HALT` (10, e.g. waiting for the approval: run again) or `RED` (1).
 `yaml-check` (lift step after `tests`, also in `scripts/gates.sh`): every `.github/workflows/*.yml|yaml`, `actions/*/action.yml` and `workflows/*.yaml` must parse as YAML

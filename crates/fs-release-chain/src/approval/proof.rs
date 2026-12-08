@@ -3,7 +3,7 @@
 
 use fs_kernel_registry::{Keyed, Registry};
 
-use crate::approval::RunnerProof;
+use crate::approval::{RunnerProof, SessionVerdict};
 use crate::ctx::Ctx;
 use crate::meta::Reach;
 use crate::outcome::Stop;
@@ -11,8 +11,8 @@ use crate::outcome::Stop;
 /// The kind a run uses when the caller names none (`--verdict-kind`).
 pub const DEFAULT_KIND: &str = "runner";
 
-/// What a proven approval says: the commit the review named, the runner run that reviewed it, and whether that commit
-/// is only tree-equal to the head (a rebuilt commit with identical content).
+/// What an accepted approval says: the commit the review named, the runner run that reviewed it (a kind without a run puts
+/// its own word there), and whether that commit is only tree-equal to the head (a rebuilt commit with identical content).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Proof {
     /// The commit named in the first line of the verdict (`JA am <sha>`).
@@ -42,6 +42,15 @@ pub trait ApprovalVerifier {
 pub trait VerdictKind: ApprovalVerifier + Keyed {
     /// The furthest reach this kind is EVER accepted for, whatever the data says (the floor in code).
     fn reach_floor(&self) -> Reach;
+
+    /// [`ApprovalVerifier::check`] together with the content-address of the statement that was read, for a kind that has
+    /// one (a git blob id). Both come from ONE reading.
+    ///
+    /// # Errors
+    /// As [`ApprovalVerifier::check`].
+    fn shown(&self, ctx: &Ctx, head: &str) -> Result<(Proof, Option<String>), Stop> {
+        Ok((self.check(ctx, head)?, None))
+    }
 }
 
 impl Keyed for RunnerProof {
@@ -63,12 +72,14 @@ pub struct Approved {
     pub kind: String,
     pub floor: Reach,
     pub proof: Proof,
+    /// The blob id of the statement, see [`VerdictKind::shown`].
+    pub statement: Option<String>,
 }
 
 /// The kinds of verdict there are, by key. A new kind is another object here, nothing else changes.
 #[must_use]
 pub fn verifiers() -> Registry<dyn VerdictKind> {
-    let all: [Box<dyn VerdictKind>; 1] = [Box::new(RunnerProof)];
+    let all: [Box<dyn VerdictKind>; 2] = [Box::new(RunnerProof), Box::new(SessionVerdict)];
     let mut kinds: Registry<dyn VerdictKind> = Registry::new();
     for kind in all {
         // A refused key (empty or taken) leaves that object out; nothing is ever replaced.
@@ -105,9 +116,11 @@ pub fn verify(ctx: &Ctx, head: &str) -> Result<Approved, Stop> {
     let Some(kind) = kinds.get(&ctx.verdict_kind) else {
         return Err(unknown(&kinds, &ctx.verdict_kind));
     };
+    let (proof, statement) = kind.shown(ctx, head)?;
     Ok(Approved {
         kind: kind.key().to_string(),
         floor: kind.reach_floor(),
-        proof: kind.check(ctx, head)?,
+        proof,
+        statement,
     })
 }

@@ -144,7 +144,7 @@ fn another_verifier_can_be_plugged_in_without_touching_the_rest() {
         &w.clock,
     );
     assert!(fs_release_chain::approval::verifiers()
-        .iter()
-        .all(|v| v.check(&ctx, &sha).is_ok()));
+        .get("runner")
+        .is_some_and(|v| v.check(&ctx, &sha).is_ok()));
     assert!(Never.check(&ctx, &sha).is_err());
 }

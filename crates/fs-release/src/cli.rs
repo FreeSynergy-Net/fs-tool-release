@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand};
+use fs_release_chain::approval::{self, DEFAULT_KIND};
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
 use fs_release_chain::outcome::Outcome;
@@ -115,6 +116,14 @@ struct FlowArgs {
     /// Highest reach: local, shared or public.
     #[arg(long, default_value = "local")]
     reach: String,
+    /// The review verdict file (first line `JA am <sha>`). There is no `--run-id` here: the runner kind halts in this
+    /// command, only a kind without a run (`session-unproven`) can use the file.
+    #[arg(long)]
+    verdict: Option<PathBuf>,
+    /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED. `session-unproven` proves nothing
+    /// about its writer and reaches `shared` at most (a branch, never the tag, never the catalog).
+    #[arg(long, default_value = DEFAULT_KIND)]
+    verdict_kind: String,
 }
 
 /// Parses the command line, runs it and returns the exit code.
@@ -209,8 +218,9 @@ fn with_ctx(
 ) -> i32 {
     let runner = SystemRunner::default();
     let clock = SystemClock::new();
+    let kind = format!("verdict-kind={}", f.verdict_kind);
     let line = |o: Outcome| {
-        println!("{}", o.line());
+        println!("{}", o.line_with(&kind));
         o.code()
     };
     let red = |why: String| {
@@ -222,11 +232,17 @@ fn with_ctx(
     let Some(reach) = Reach::parse(&f.reach) else {
         return red(format!("--reach {}: use local, shared or public", f.reach));
     };
-    let target = match flow::build_target(&runner, dir, release_dir, &f.version, &f.base, None) {
+    if let Err(stop) = approval::known(&f.verdict_kind) {
+        return line(Outcome::from_stop("setup", stop));
+    }
+    let mut target = match flow::build_target(&runner, dir, release_dir, &f.version, &f.base, None)
+    {
         Ok(t) => t,
         Err(e) => return red(e),
     };
-    let ctx = Ctx::new(target, reach, Timing::standard(), &runner, &clock);
+    target.verdict.clone_from(&f.verdict);
+    let mut ctx = Ctx::new(target, reach, Timing::standard(), &runner, &clock);
+    ctx.verdict_kind.clone_from(&f.verdict_kind);
     line(body(&ctx))
 }
 

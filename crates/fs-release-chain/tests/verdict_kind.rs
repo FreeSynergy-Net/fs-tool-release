@@ -5,7 +5,7 @@ mod support;
 use std::fs;
 use std::process::Command;
 
-use fs_release_chain::approval::{verifiers, DEFAULT_KIND};
+use fs_release_chain::approval::{verifiers, DEFAULT_KIND, SESSION_KIND};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::{runner, Ctx, Outcome, Timing};
@@ -25,17 +25,24 @@ fn checker_asked(w: &World) -> bool {
 }
 
 #[test]
-fn the_registry_holds_the_runner_kind_with_the_public_floor() {
+fn the_registry_holds_both_kinds_with_their_floors() {
     let kinds = verifiers();
-    assert_eq!(kinds.keys().collect::<Vec<_>>(), [DEFAULT_KIND]);
+    assert_eq!(
+        kinds.keys().collect::<Vec<_>>(),
+        [DEFAULT_KIND, SESSION_KIND]
+    );
     assert_eq!(kinds.get("runner").unwrap().reach_floor(), Reach::Public);
+    assert_eq!(
+        kinds.get("session-unproven").unwrap().reach_floor(),
+        Reach::Shared
+    );
 }
 
 #[test]
 fn an_unknown_kind_is_red_before_anything_runs_although_a_runner_proof_exists() {
     let w = World::new();
     w.approve(&w.head(), "JA");
-    for kind in ["session-unproven", "Runner", ""] {
+    for kind in ["session", "Runner", ""] {
         for step in ["approval", "gates"] {
             let o = run_kind(&w, kind, step);
             assert_eq!(stopped_at(&o), "red preflight", "{kind:?}: {}", o.line());

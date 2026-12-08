@@ -82,7 +82,7 @@ impl Step for Gates {
     }
 }
 
-/// The approval point: the chain goes on only with a JA for exactly this commit AND the proof of the runner for it.
+/// The approval point: the chain goes on only with a JA for exactly this commit, shown by the kind of verdict the run names.
 pub struct Approval;
 
 impl Step for Approval {
@@ -91,7 +91,7 @@ impl Step for Approval {
             name: "approval",
             risk: Risk::View,
             reach: Reach::Local,
-            preview: "The approval of {{sha}} is checked against the proof of the runner.",
+            preview: "The approval of {{sha}} is checked by the named kind of verdict.",
             undo: "none",
         }
     }
@@ -99,7 +99,11 @@ impl Step for Approval {
     fn run(&self, f: &Frame) -> StepResult {
         let a = approval::verify(f.ctx, f.head)?;
         let p = &a.proof;
-        let mut text = format!("approved {} by {} run {}", short(f.head), a.kind, p.run_id);
+        let basis = a
+            .statement
+            .as_ref()
+            .map_or_else(|| format!("run {}", p.run_id), |s| format!("statement {s}"));
+        let mut text = format!("approved {} by {} {basis}", short(f.head), a.kind);
         if let Some(line) = p.tree_equal_line(f.head) {
             text.push(' ');
             text.push_str(&line);
