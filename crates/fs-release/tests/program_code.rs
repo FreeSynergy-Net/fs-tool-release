@@ -236,6 +236,24 @@ fn mutant_rust_text_named_like_a_cargo_file_is_counted() {
 }
 
 #[test]
+fn mutant_a_toml_file_whose_name_only_ends_in_a_cargo_name_is_counted() {
+    // the `#!` line (a TOML comment) makes the `.lock` name code at all; a `.toml` is code by its `[package]` table
+    for (p, first) in [
+        ("old-Cargo.toml", "[package]\n"),
+        ("sub/xCargo.lock", "#!/bin/sh\n[package]\n"),
+    ] {
+        let mut files = old(1, 1);
+        let pad = "# pad\n".repeat(20 - first.lines().count());
+        files.push((p.into(), format!("{first}{pad}")));
+        let (r, line) = listed(&files);
+        assert!(
+            r.iter().any(|m| m.contains("21 lines")),
+            "{p}: {r:?} {line}"
+        );
+    }
+}
+
+#[test]
 fn a_listed_program_with_only_cargo_files_left_keeps_its_entry() {
     let d = tree(&[("Cargo.toml", MANIFEST), ("Cargo.lock", LOCK)]);
     let (f, _, line) = check(d.path(), 777, "FreeSynergy-Net/fs-old", &list());
