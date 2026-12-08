@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `review`, step `read`: one fixed check item, does it already exist in a sibling module or in the module kit; if yes, NO (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone`, `package bundle` and the fs-bundle CI (SB-2, SB-5, SB-7) do not exist yet.
 - `fs-blueprint` knows `[program] "fs:link"`, the link plan the host reads (bundle road, package SB-3; AI-assisted by Claude Sonnet 5.5): before, a program with a link line was `unknown-key` for every command.
 - `fs-blueprint package bundle <scaffold.toml> --binary <file>` (bundle road, package SB-5; AI-assisted by Claude Sonnet 5.5): the RPM `fs-<name>-bundle`, the files of `package rpm` plus `/usr/bin/fs-<name>`; requires only `freesynergy-filesystem`, conflicts with `fs-<name>`.
