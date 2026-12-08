@@ -1,7 +1,9 @@
 //! Pattern: Registry (the one list of check objects; a new check is a new file and one line here).
 
 use crate::check::Check;
-use crate::checks::{ExtendsSomething, KitRun, NoBarePrimitive, OneDecisionPlace, PatternLine};
+use crate::checks::{
+    DecisionShape, ExtendsSomething, KitRun, NoBarePrimitive, OneDecisionPlace, PatternLine,
+};
 use crate::contracts::Contracts;
 use crate::names::CheckId;
 
@@ -14,6 +16,7 @@ pub fn all(contracts: &Contracts) -> Vec<Box<dyn Check>> {
         Box::new(NoBarePrimitive::new(contracts.clone())),
         Box::new(PatternLine),
         Box::new(OneDecisionPlace),
+        Box::new(DecisionShape),
     ]
 }
 
