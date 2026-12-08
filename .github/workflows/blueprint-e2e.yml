@@ -32,7 +32,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # full history: tests/default_release_in_history.rs asks git whether DEFAULT_RELEASE is an ancestor of HEAD (red NICHT-GELAUFEN on a shallow clone, never green)
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: blueprint-e2e-${{ matrix.os }}
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: module-probe-${{ matrix.os }}
@@ -161,7 +161,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: requires-from-pin
@@ -176,7 +176,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: data-frontend-probe
@@ -208,7 +208,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: blueprint-readme-${{ matrix.os }}
@@ -227,7 +227,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: blueprint-install

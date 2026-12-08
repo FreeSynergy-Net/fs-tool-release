@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::signing-check runs only for a tag (ref_type=$GITHUB_REF_TYPE)"; exit 1; }
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           mode: check
           private-key: ${{ secrets.GPG_PRIVATE_KEY }}

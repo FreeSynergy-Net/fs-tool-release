@@ -293,7 +293,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the pins name commits of the history
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6d7d76725d87b8b46552be4d74484a1a926f7b5a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9d32e9ead04250e04a2ded23de332e549c382e2f
         with:
           toolchain: pinned
           cache-key: lint-pin-chain
