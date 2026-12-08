@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gate `doors`: `not-yet` of `Surface::own` and `ProfileRecords::{put,remove,set_lock}` is `below = "0.3.0"` (was 0.2.0; workflow bugfix; AI-assisted by Claude Sonnet 5.5): fs-settings 0.2.0 to 0.2.5 do not have these paths, so every repo on such a pin was red. For those pins "does not resolve" is no longer red; from 0.3.0 on it still is.
 - `.fs/preapproved.toml`: the remaining families (fs-os-*, fs-service-*, fs-signing-openpgp, fs-catalog-appstream, fs-scene-transport-shm, fs-settings; list read from GitHub on 08.12.) are pre-approved for SHARED reach (owner decision, question 97; AI-assisted by Claude Sonnet 5.5). Public reach stays locked.
 - `testlauf` rule [GATES-ORIGIN] (workflow workflow-pflege; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): local gate runs take the scripts from origin/main of this repo; an older checkout is no proof.
 - `pin-kaskade` rule [PIN-NUR-USES] (workflow workflow-pflege; strategy 07.12.; AI-assisted by Claude Sonnet 5.5): a pure `uses:` pin commit is released by the floater when the run at exactly that head is green.

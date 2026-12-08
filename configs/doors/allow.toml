@@ -167,24 +167,25 @@ count = 1
 reason = "the service builds a context for ITSELF at the first start (birth of the anchor, no caller); no work removes it yet"
 removed-by = "OM-3: fs-rpc gives a service its own context"
 
+# below 0.3.0: v0.2.0 to v0.2.5 of fs-components have none of the four (they came with 1672ba98 / 45b4fbf2, version 0.3.0 with d8757b50); a use that does resolve is counted at every version
 [[not-yet]]
 path = "fs_settings::Surface::own"
-below = "0.2.0"
+below = "0.3.0"
 until = "goes when fs-blueprint takes fs-settings >= 0.3"
 
 [[not-yet]]
 path = "fs_settings::ProfileRecords::put"
-below = "0.2.0"
+below = "0.3.0"
 until = "goes when fs-blueprint takes fs-settings >= 0.3"
 
 [[not-yet]]
 path = "fs_settings::ProfileRecords::remove"
-below = "0.2.0"
+below = "0.3.0"
 until = "goes when fs-blueprint takes fs-settings >= 0.3"
 
 [[not-yet]]
 path = "fs_settings::ProfileRecords::set_lock"
-below = "0.2.0"
+below = "0.3.0"
 until = "goes when fs-blueprint takes fs-settings >= 0.3"
 
 # The two defining crates ARE the doors (header of clippy.toml); clippy 1.99.1 reports their uses of their own paths. Exactly the paths hit, nothing in advance.
