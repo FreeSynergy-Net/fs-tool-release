@@ -27,8 +27,7 @@ impl Entry {
     /// Everything found, old and new.
     fn found(&self) -> Vec<&Finding> {
         match &self.outcome {
-            Outcome::Looked(Taken::Sorted(s)) => s.new.0.iter().chain(&s.old.0).collect(),
-            Outcome::Looked(Taken::NotTaken(f)) => f.0.iter().collect(),
+            Outcome::Looked(taken) => taken.found(),
             Outcome::Skipped(_) => Vec::new(),
         }
     }
@@ -72,10 +71,7 @@ impl fmt::Display for Report {
         for entry in &self.0 {
             let state = match &entry.outcome {
                 Outcome::Skipped(why) => format!("skipped: {}", why.0),
-                Outcome::Looked(Taken::NotTaken(_)) => "stock not taken".to_owned(),
-                Outcome::Looked(Taken::Sorted(s)) => {
-                    format!("{} new, {} gone", s.new.0.len(), s.gone.len())
-                }
+                Outcome::Looked(taken) => taken.state(),
             };
             writeln!(
                 f,
