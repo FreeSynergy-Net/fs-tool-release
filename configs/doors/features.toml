@@ -5,3 +5,15 @@
 package = "fs-settings"
 feature = "conformance"
 reason = "the conformance suite (bench, rules, mutants) of the settings store never ships"
+
+# IB-9 (W-26), from fs-module 0.6.0 on. An older fs-module has neither feature, so no caller can be red before it takes that version.
+[[feature]]
+package = "fs-module"
+feature = "fake"
+reason = "the fakes, among them FakeRules (allows nearly everything), never ship"
+
+# Listed on its own: it brings the fixture trait and the suite (tokio, capnp-rpc) even without `fake` (review IB9-R1).
+[[feature]]
+package = "fs-module"
+feature = "conformance"
+reason = "the conformance suite of the module contract never ships"
