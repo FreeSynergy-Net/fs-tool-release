@@ -18,8 +18,8 @@ path = "fs_interfaces::module::Context::in_run"
 below = "0.5.4"
 until = "older pins of fs-interfaces"
 [[not-yet]]
-path = "fs_interfaces::module::Context::run"
-below = "0.5.4"
+path = "fs_interfaces::module::Origin::new"
+below = "0.3.0"
 until = "older pins of fs-interfaces"
 
 [[not-yet]]
@@ -47,9 +47,41 @@ paths = [
     "fs_interfaces::module::Context::in_run",
     "fs_interfaces::object::Command::stamped_by_connection",
     "fs_interfaces::object::Command::stamped_by_run",
-    "fs_interfaces::module::Context::run",
 ]
 reason = "holds the connection: makes the context and the run seat"
+
+# IB-1 (W-2): `Origin` of a change is built by the service kit, from the stamp.
+[[holder]]
+repo = "fs-kernel-rpc"
+package = "fs-kernel-service-kit"
+paths = ["fs_interfaces::module::Origin::new"]
+reason = "the ONE place of the change values of a service: person from the stamp"
+[[allow]]
+repo = "fs-kernel-interfaces"
+file = "crates/fs-module/src/fake_core_ids.rs"
+path = "fs_interfaces::module::Origin::new"
+count = 1
+reason = "the fake module of the kit: sample data, a fixed person"
+[[allow]]
+repo = "fs-kernel-forms"
+file = "crates/fs-forms-testdata/src/module/sample.rs"
+path = "fs_interfaces::module::Origin::new"
+count = 1
+reason = "the sample module (test data), person from its context"
+[[open]]
+repo = "fs-module-board"
+file = "crates/fs-module-board-service/src/core_conv.rs"
+path = "fs_interfaces::module::Origin::new"
+count = 1
+reason = "own copy of the change values of the service kit"
+removed-by = "board takes the change values of fs-kernel-service-kit"
+[[open]]
+repo = "fs-module-planning"
+file = "crates/fs-modules-planning/src/core_conv.rs"
+path = "fs_interfaces::module::Origin::new"
+count = 1
+reason = "own copy of the change values of the service kit"
+removed-by = "planning takes the change values of fs-kernel-service-kit"
 
 # Lasting exceptions (a2 D2: A5, A9 are the person's own program; A4 needs nothing once the service asks).
 [[allow]]
@@ -58,12 +90,6 @@ file = "crates/fs-notification/src/remember.rs"
 path = "fs_settings::Surface::own"
 count = 1
 reason = "A9: the person's click in their own program (PR-3, review M18)"
-[[allow]]
-repo = "fs-kernel-components"
-file = "crates/fs-settings/src/access.rs"
-path = "fs_interfaces::module::Context::run"
-count = 1
-reason = "Surface::of reads whether the seat belongs to a run (the door itself)"
 [[allow]]
 repo = "fs-settings"
 file = "crates/fs-settings-server/src/instance_cmd.rs"
@@ -195,7 +221,6 @@ package = "fs-interfaces"
 paths = [
     "fs_interfaces::module::Context::in_run",
     "fs_interfaces::object::Command::stamped_by_connection",
-    "fs_interfaces::module::Context::run",
 ]
 reason = "the defining crate is the door (review a2)"
 

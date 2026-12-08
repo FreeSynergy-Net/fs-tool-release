@@ -2,6 +2,12 @@
 //!
 //! Pattern: none (test fixture).
 
+pub struct Origin;
+impl Origin {
+    pub fn new() -> Self {
+        Self
+    }
+}
 pub struct Connection;
 impl Connection {
     pub fn new() -> Self {
@@ -10,7 +16,7 @@ impl Connection {
 }
 #[derive(Default)]
 pub struct Context {
-    pub run: Option<u8>,
+    run: Option<u8>,
 }
 impl Context {
     pub fn from_connection() -> Self {
