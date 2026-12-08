@@ -1,0 +1,8 @@
+# Interface crates and the conformance kit of each of their traits (checks `extends`, `kit-run`, `bare-primitive`).
+# A contract without `kit` is debt. To be filled from the kernel repos before the first run; no names are guessed here.
+#
+# [[contract]]
+# crate = "<interface crate>"
+# trait = "<module::Trait>"
+# kit = { crate = "<kit crate>", entry = "<module::function>" }
+interfaces = []

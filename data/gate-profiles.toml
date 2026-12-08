@@ -1,0 +1,13 @@
+# Profiles of the architecture gate (fs-release, module `gate`). One profile per stage; the code reads only what the active one lists.
+# Shape: name, block = [check ids that turn the run red on a NEW finding], warn = [ids that are only reported]; an id in neither list is off.
+# [profile.allow]: per check id the names it excuses. An unknown check id is an error.
+# Shipped read-only in the pinned binary; the repo under inspection never picks or changes its profile.
+
+# First run over the kernel repos: report only, nothing is red.
+[[profile]]
+name = "report"
+block = []
+warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place"]
+
+[profile.allow]
+bare-primitive = ["len", "index"]

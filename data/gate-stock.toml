@@ -1,0 +1,9 @@
+# Old stock of the architecture gate: breaks that existed before a check, by place (crate + item path, no line numbers).
+# May only get shorter. `closed` = checks whose stock was taken: for them nothing may be added. Empty until the first report-only run.
+#
+# [[entry]]
+# repo = "FreeSynergy-Net/<repo>"
+# repository_id = 0
+# check = "bare-primitive"
+# places = [{ crate = "<crate>", item = "<module::Trait::method>" }]
+closed = []
