@@ -247,3 +247,10 @@ paths = [
     "fs_settings::ProfileRecords::set_lock",
 ]
 reason = "the defining crate is the door (review a2)"
+[[open]]
+repo = "fs-kernel-rpc"
+file = "crates/fs-rpc/src/guarded/scrub.rs"
+path = "fs_interfaces::module::Origin::new"
+count = 1
+reason = "erases the origin of the in-between change in an outgoing conflict: names no person, writes nothing to a feed"
+removed-by = "fs-interfaces Origin::untold() (additive, minor)"

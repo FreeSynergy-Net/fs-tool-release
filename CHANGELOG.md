@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gate `doors`: one known open site of `fs-kernel-rpc` (`guarded/scrub.rs`, an empty `Origin`), removed by `Origin::untold()` (workflow bugfix; review line 08.12.; AI-assisted by Claude Sonnet 5.5).
+
 - `picture-acceptance`, new step `shared-part-in-use`: a new shared part counts as accepted only when one real program uses it and a picture shows it (workflow workflow-pflege; user 08.12.2026; AI-assisted by Claude Sonnet 5.5).
 
 - `check.yml`: every push on `unreviewed/**` runs `security` (crates changed since the merge base with main); the rotation of the extra profile is now picture -> platform -> time. Before, `security` ran on one push in four and a head could be green on its branch and red on main (fs-kernel-rpc 48b58bbb). (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
