@@ -228,3 +228,25 @@ fn with_two_frontends_the_brought_description_stays_and_only_the_missing_one_is_
     assert!(seeded.contains("id = \"simple\""), "{seeded}");
     assert!(seeded.contains("kind = \"frontend\""), "{seeded}");
 }
+
+/// The head of a fill as the forms host reads it: its own keys, the newest format only, a template range.
+#[test]
+fn a_fill_is_judged_by_its_own_head() {
+    let ok = "schema = 4\nkind = \"fill\"\nuses = \"manager@>=1.0, <2.0\"\nid = \"people-manager\"\nextends = \"net.freesynergy.People\"\n\
+              [param]\ntitle = \"t\"\n[sample]\nanchor = { month = \"2026-11\" }\n[[message]]\nkey = \"t\"\nlang = \"en\"\ntext = \"People\"\n";
+    assert_eq!(unreadable(ok), None);
+    for (from, to, cause) in [
+        ("schema = 4", "schema = 3", "schema-unsupported"),
+        ("kind = \"fill\"", "kind = \"template\"", "kind"),
+        ("uses = \"manager@>=1.0, <2.0\"\n", "", "key-missing uses"),
+        ("manager@>=1.0, <2.0", "manager", "range-invalid manager"),
+        ("id = \"people-manager\"\n", "", "key-missing id"),
+        ("[param]\n", "exec = \"x\"\n[param]\n", "key-unknown exec"),
+        ("title = \"t\"", "title = 1", "type param"),
+        ("[[message]]", "[message]", "type message"),
+    ] {
+        let text = ok.replacen(from, to, 1);
+        assert_ne!(text, ok, "{from}");
+        assert_eq!(unreadable(&text).as_deref(), Some(cause), "{text}");
+    }
+}

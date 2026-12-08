@@ -1,4 +1,5 @@
-//! Pattern: Template method (the content of the forms description: the part of the rules of the forms host that the blueprint can judge without it).
+//! Pattern: Strategy with a Template method (the content of the forms description: the part of the rules of the forms host that the blueprint can judge without it,
+//! one object per kind of file; `fill` is in `check_fill.rs`).
 //!
 //! The host reads the file in the exchange form (TOML, format 3 or 4, `fs-forms-layout` `FORMAT_MIN` and `FORMAT_KNOWN`): the keys of the head are required, an
 //! unknown key is an error, and every table of a list carries its element id (`elem`, format 3: the host reports `elem-missing`). Format 1 and 2 are refused by
@@ -14,19 +15,99 @@ pub const FORMAT_MIN: i64 = 3;
 /// The newest format the host reads (`fs_forms_layout::FORMAT_KNOWN`; 4 adds lanes: the key `source` of a binding and module scopes).
 pub const FORMAT_KNOWN: i64 = 4;
 
-/// The keys of the top level the exchange form knows (`fs-forms-exchange` `read.rs`, `layout_doc`; `sample` is handed to `fs-forms-testdata`).
-const KNOWN: &[&str] = &[
-    "schema", "kind", "id", "extends", "exec", "title", "style", "requires", "source", "menu",
-    "page", "action", "view", "message", "sample",
-];
+/// What the blueprint can judge about one kind of description file, without the parser of the forms host.
+///
+/// Pattern: Strategy (one object per kind; each judges its own head). A new kind is a new object and one line in `KINDS`.
+pub(crate) trait Description: Sync {
+    /// The word of `kind`.
+    fn kind(&self) -> &'static str;
+
+    /// The keys the head must carry (all texts).
+    fn required(&self) -> &'static [&'static str];
+
+    /// The keys of the top level the host knows for this kind.
+    fn known(&self) -> &'static [&'static str];
+
+    /// What only this kind asks for, after the head.
+    fn body(&self, doc: &toml::Table) -> Option<String>;
+
+    /// The cause why the host cannot read `doc`, or `None` when its head is in order.
+    fn unreadable(&self, doc: &toml::Table) -> Option<String> {
+        if let Some(k) = self.required().iter().find(|k| {
+            doc.get(**k)
+                .and_then(toml::Value::as_str)
+                .is_none_or(str::is_empty)
+        }) {
+            return Some(format!("key-missing {k}"));
+        }
+        if let Some(k) = doc.keys().find(|k| !self.known().contains(&k.as_str())) {
+            return Some(format!("key-unknown {k}"));
+        }
+        self.body(doc)
+    }
+}
+
+/// `kind = "frontend"`: a whole description.
+struct Frontend;
 
 /// The lists of the top level whose tables each carry an `elem`.
 const LISTS: &[&str] = &[
     "requires", "source", "menu", "page", "action", "view", "message",
 ];
 
-/// The keys the head must carry (all texts).
-const REQUIRED: &[&str] = &["id", "extends", "exec", "title"];
+impl Description for Frontend {
+    fn kind(&self) -> &'static str {
+        "frontend"
+    }
+
+    fn required(&self) -> &'static [&'static str] {
+        &["id", "extends", "exec", "title"]
+    }
+
+    /// `fs-forms-exchange` `read.rs`, `layout_doc`; `sample` is handed to `fs-forms-testdata`.
+    fn known(&self) -> &'static [&'static str] {
+        &[
+            "schema", "kind", "id", "extends", "exec", "title", "style", "requires", "source",
+            "menu", "page", "action", "view", "message", "sample",
+        ]
+    }
+
+    fn body(&self, doc: &toml::Table) -> Option<String> {
+        let tables = || {
+            LISTS
+                .iter()
+                .filter_map(|l| doc.get(*l).and_then(toml::Value::as_array))
+                .flatten()
+        };
+        if tables().any(|t| {
+            t.get("elem")
+                .and_then(toml::Value::as_str)
+                .is_none_or(str::is_empty)
+        }) {
+            return Some("key-missing elem".to_string());
+        }
+        for l in ["requires", "source"] {
+            let list = doc
+                .get(l)
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten();
+            for t in list {
+                let text = t
+                    .get("contract")
+                    .and_then(toml::Value::as_str)
+                    .unwrap_or_default();
+                if !range_spelling_ok(text) {
+                    return Some(format!("range-invalid {text}"));
+                }
+            }
+        }
+        None
+    }
+}
+
+/// Every kind of description a program may name as the layout of a frontend (a `template` is no frontend of a program).
+const KINDS: &[&dyn Description] = &[&Frontend, &crate::check_fill::Fill];
 
 /// The cause why the host cannot read `text`, or `None` when its head is in order.
 #[must_use]
@@ -40,53 +121,15 @@ pub fn unreadable(text: &str) -> Option<String> {
         Some(_) => return Some("schema-unsupported".to_string()),
         None => return Some("key-missing schema".to_string()),
     }
-    if doc.get("kind").and_then(toml::Value::as_str) != Some("frontend") {
-        return Some("kind".to_string());
+    let word = doc.get("kind").and_then(toml::Value::as_str);
+    match KINDS.iter().find(|k| Some(k.kind()) == word) {
+        Some(kind) => kind.unreadable(&doc),
+        None => Some("kind".to_string()),
     }
-    if let Some(k) = REQUIRED.iter().find(|k| {
-        doc.get(**k)
-            .and_then(toml::Value::as_str)
-            .is_none_or(str::is_empty)
-    }) {
-        return Some(format!("key-missing {k}"));
-    }
-    if let Some(k) = doc.keys().find(|k| !KNOWN.contains(&k.as_str())) {
-        return Some(format!("key-unknown {k}"));
-    }
-    let tables = || {
-        LISTS
-            .iter()
-            .filter_map(|l| doc.get(*l).and_then(toml::Value::as_array))
-            .flatten()
-    };
-    if tables().any(|t| {
-        t.get("elem")
-            .and_then(toml::Value::as_str)
-            .is_none_or(str::is_empty)
-    }) {
-        return Some("key-missing elem".to_string());
-    }
-    for l in ["requires", "source"] {
-        let list = doc
-            .get(l)
-            .and_then(toml::Value::as_array)
-            .into_iter()
-            .flatten();
-        for t in list {
-            let text = t
-                .get("contract")
-                .and_then(toml::Value::as_str)
-                .unwrap_or_default();
-            if !range_spelling_ok(text) {
-                return Some(format!("range-invalid {text}"));
-            }
-        }
-    }
-    None
 }
 
 /// The spelling of a contract range: `name@>=a.b, <c.d` (one name, `@`, a lower bound `>=`, comma and one space, an upper bound `<`).
-fn range_spelling_ok(text: &str) -> bool {
+pub(crate) fn range_spelling_ok(text: &str) -> bool {
     let Some((name, req)) = text.split_once('@') else {
         return false;
     };
