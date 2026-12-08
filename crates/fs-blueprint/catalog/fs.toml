@@ -128,29 +128,29 @@ repo = "https://github.com/FreeSynergy-Net/fs-kernel-starter"
 crate = "fs-starter-host"
 
 # Art 1 (standard): the planning standard of the repo fs-module-planning. `name` is the HOST module name (`planning`, the name of `[[module]]` in a blueprint and of the RPM `fs-module-planning`), never the repo name.
-# Tags of the repo (git ls-remote 2026-11-26): v0.0.1 to v0.0.6 and v0.0.8 (no v0.0.7); v0.0.6 and v0.0.8 are published as signed RPMs (fs-module-planning). No presets, no kit facade (Opus verdict of the tag round).
+# Tags of the repo (git ls-remote 2026-11-26): v0.0.1 to v0.0.6 and v0.0.8 (no v0.0.7); v0.0.6 and v0.0.8 are published as signed RPMs (fs-module-planning). No presets, no kit facade (Opus verdict of the tag round). v0.4.0 (git ls-remote --tags 2026-12-08: annotated, ^{} = 93d5a6ca5e2a0cbba75ce1cb37fd579104b5ed7d; GitHub pre-release).
 [[module]]
 name = "planning"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-planning"
 crate = "fs-modules-planning"
-tags = ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8"]
+tags = ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8", "0.4.0"]
 
-# Art 1 (standard): the person standard of the repo fs-module-person (the module is called `person`, the RPM `fs-module-person`). Tags of the repo (git ls-remote 2026-11-27): v0.0.1 and v0.0.3; both are published as signed RPMs (Repository channel). Needed so that a program package (fs-people) gets `Requires: fs-module-person >= 0.0.3`.
+# Art 1 (standard): the person standard of the repo fs-module-person (the module is called `person`, the RPM `fs-module-person`). Tags of the repo (git ls-remote 2026-11-27): v0.0.1 and v0.0.3; both are published as signed RPMs (Repository channel). Needed so that a program package (fs-people) gets `Requires: fs-module-person >= 0.0.3`. v0.4.0 (git ls-remote --tags 2026-12-08: annotated, ^{} = 33a3450bab9532fae9b231476c82ab6170777bf3; GitHub pre-release) is the floor of fs-calendars 0.0.6.
 [[module]]
 name = "person"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-person"
 crate = "fs-person-service"
-tags = ["0.0.1", "0.0.3"]
+tags = ["0.0.1", "0.0.3", "0.4.0"]
 
-# Art 1 (standard): the event standard of the repo fs-module-event (the module is called `event`, the RPM `fs-module-event`; JSCalendar Event, RFC 8984). Tags of the repo (git ls-remote --tags 2026-11-30): v0.0.1 (annotated, ^{} = 5370845bc7f2607f99a630e7961cf063125bd551). Needed so that a program package (fs-calendars) gets `Requires: fs-module-event >= 0.0.1`.
+# Art 1 (standard): the event standard of the repo fs-module-event (the module is called `event`, the RPM `fs-module-event`; JSCalendar Event, RFC 8984). Tags of the repo (git ls-remote --tags 2026-11-30): v0.0.1 (annotated, ^{} = 5370845bc7f2607f99a630e7961cf063125bd551). Needed so that a program package (fs-calendars) gets `Requires: fs-module-event >= 0.0.1`. v0.3.0 (git ls-remote --tags 2026-12-08: annotated, ^{} = 40b237a24f34c5abe87d4322878df4e72c1631a0; GitHub pre-release) is the floor of fs-calendars 0.0.6.
 [[module]]
 name = "event"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-event"
 crate = "fs-event-service"
-tags = ["0.0.1"]
+tags = ["0.0.1", "0.3.0"]
 
 # Art 1 (standard): the secrets standard of the repo fs-module-vault (the module is called `vault`, the RPM `fs-module-vault`). The repo has NO tag yet (gh api repos/FreeSynergy-Net/fs-module-vault/tags, 2026-12-01: empty), so no version is listed: a blueprint that names a version is refused with `version-unknown` until the repo is tagged and the tag is added here.
 [[module]]

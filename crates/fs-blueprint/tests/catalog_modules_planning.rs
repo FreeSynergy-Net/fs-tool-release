@@ -1,4 +1,4 @@
-//! The shipped catalog knows the standard `planning` (repo fs-modules-planning, tags 0.0.1 to 0.0.6 and 0.0.8, no 0.0.7; the host name, not the repo name) and the check takes it as a known module and version.
+//! The shipped catalog knows the standard `planning` (repo fs-modules-planning, tags 0.0.1 to 0.0.6, 0.0.8 and 0.4.0, no 0.0.7; the host name, not the repo name) and the check takes it as a known module and version.
 mod support;
 use fs_blueprint::{check_source, FileCatalog, Kind, KitCatalog, Report, Rules};
 use support::{FakeView, TASKS};
@@ -30,7 +30,7 @@ fn the_shipped_catalog_lists_the_planning_tags_as_a_standard_without_presets() {
     assert_eq!(m.kind, Kind::Standard);
     assert_eq!(
         m.tags,
-        ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8"]
+        ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8", "0.4.0"]
     );
     assert!(m.presets.is_empty() && m.words.is_empty());
     assert!(c.bundle("planning").is_none());
