@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `check.yml`: every push on `unreviewed/**` runs `security` (crates changed since the merge base with main); the rotation of the extra profile is now picture -> platform -> time. Before, `security` ran on one push in four and a head could be green on its branch and red on main (fs-kernel-rpc 48b58bbb). (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
 - `fs-blueprint package rpm`: a program package carries its command `/usr/bin/fs-<name>`, a link to `fs-starter` (workflow bugfix; AI-assisted by Claude Sonnet 5.5). Before, no command `fs-tasks` existed after installing. The `.desktop` entry says `Exec=fs-<name>` (template: the generated file in `packaging/` of every program repo changes with the next pin of this tool); `Requires: fs-starter` is at least 0.0.14, the first host that reads the name it was called by, and `starter_min` below it is `starter-min-too-low`; a program named `starter` is refused. `package bundle` is unchanged: its linked binary sits at the same path and it conflicts with `fs-<name>`. The Windows MSI gets no such command yet; no deb is made by this tool.
 - Catalog: module `event` lists tag 0.3.0, `person` 0.4.0, `planning` 0.4.0 (workflow pin-kaskade; AI-assisted by Claude Sonnet 5.5); the tests that pin these lists follow.
 - semver gate: one-time pass for fs-interfaces 0.6.1 -> 0.6.2, `enum_missing` of `fs_interfaces::object::Answer` (moved to fs-kernel-decision and re-exported); the expired 0.5.4 passes are gone. (workflow bugfix; AI-assisted by Claude Sonnet 5.5)

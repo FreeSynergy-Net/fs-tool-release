@@ -17,7 +17,7 @@ on:
       neutral: { type: string, default: "warn", description: "Neutral check (G2): off = not run; warn = `fs-neutral-check` runs (toolkit names, types, units in schema, forms and block files; Blinc in the Cargo graph when the repo has `[neutral] blinc-crates` in .fs-rules.toml) and shows its findings (the job stays green); block = a finding fails the job. Built from `blueprint-rev`" }
       full: { type: boolean, default: false, description: "On branches unreviewed/* the test gate runs only the crates changed against main and their dependants; true forces the whole workspace (main and tags always test everything)" }
       profile: { type: string, default: "", description: "nextest profile of the TEST gate, a name from .config/nextest.toml of the caller. Empty = by ref: tag -> release, every other ref (unreviewed/*, main, workflow_dispatch) -> quick. A profile the caller does not define is said in the log and the default profile (everything) runs, so repos without profiles stay green" }
-      profile_extra: { type: string, default: "", description: "Extra nextest profile run after the first (also-profile). Empty = rotation: main = security; unreviewed/** = security -> picture -> platform -> time by the number n of the commits origin/main..HEAD, profile = list[(n - 1) mod 4], n = 0 = security; tags nothing. A name forces that profile, off = none (both ONLY on unreviewed/**: main always runs security, tags none). A profile the caller does not define is skipped with a log line and counts as NOT run (the job summary says so)" }
+      profile_extra: { type: string, default: "", description: "Extra nextest profile run after the first (also-profile). Empty = rotation: main = security; unreviewed/** = picture -> platform -> time by the number n of the commits origin/main..HEAD, profile = list[(n - 1) mod 3], n = 0 = picture (and `security` runs on EVERY unreviewed push, whatever this input says); tags nothing. A name forces that profile, off = none (both ONLY on unreviewed/**: main always runs security, tags none). A profile the caller does not define is skipped with a log line and counts as NOT run (the job summary says so)" }
       test-env: { type: string, default: "", description: "Environment for the test step, one KEY=VALUE per line (for tests that need a tool the runner lacks and say so)" }
 
 permissions:
@@ -229,8 +229,10 @@ jobs:
       - name: Fetch main for the changed-crates diff (unreviewed/* branches only)
         if: ${{ !inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/') }}
         run: git fetch --no-tags --unshallow origin '+refs/heads/main:refs/remotes/origin/main' || git fetch --no-tags origin '+refs/heads/main:refs/remotes/origin/main' || echo "::warning::main could not be fetched, the gates test the whole workspace"
-      # [TESTPROFILE-REIHUM] extra nextest profile of a push (main = security as before; unreviewed/** = rotation security -> picture -> platform -> time by the number n of the commits origin/main..HEAD)
-      # (the branch, not the push number: a push without new commits runs the same profile), profile = list[(n - 1) mod 4], n = 0 -> security; the input `profile_extra` forces a name or `off`. Tags: nothing new.
+      # [TESTPROFILE-REIHUM] extra nextest profile of a push (main = security as before; unreviewed/** = rotation picture -> platform -> time by the number n of the commits origin/main..HEAD)
+      # (the branch, not the push number: a push without new commits runs the same profile), profile = list[(n - 1) mod 3], n = 0 -> picture; the input `profile_extra` forces a name or `off`. Tags: nothing new.
+      # `security` is NOT part of the rotation: every push on `unreviewed/**` runs it (gates input land-profiles, crates changed since `base` = merge base with main), so a head that is green on its
+      # branch cannot turn red on main in a security test (occasion: rpc 48b58bbb). No merge base = empty `base` = the whole workspace.
       # Self test: crates/fs-release/tests/check_yml_rotation.rs (it runs this block).
       - name: Profile rotation (extra profile of this push)
         id: rotation
@@ -238,16 +240,18 @@ jobs:
           FORCED: ${{ inputs.profile_extra }}
           REF: ${{ github.ref }}
         run: |
-          extra=""; n=-
+          extra=""; n=-; base=""
           if [ "$REF" = refs/heads/main ]; then extra=security
           elif [[ "$REF" == refs/heads/unreviewed/* ]]; then
+            base="$(git merge-base origin/main HEAD 2>/dev/null)" || base=""
             if [ -z "$FORCED" ]; then
               n="$(git rev-list --count origin/main..HEAD 2>/dev/null)" || { echo "::warning::origin/main unknown, n=0"; n=0; }
-              list=(security picture platform time); extra="${list[$(( n > 0 ? (n - 1) % 4 : 0 ))]}"
-            elif [ "$FORCED" != off ]; then extra="$FORCED"; fi
+              list=(picture platform time); extra="${list[$(( n > 0 ? (n - 1) % 3 : 0 ))]}"
+            elif [ "$FORCED" != off ] && [ "$FORCED" != security ]; then extra="$FORCED"; fi
           fi
           [[ -z "$extra" || "$extra" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "::error::profile_extra: bad profile name"; exit 1; }
           echo "extra=$extra" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
           echo "line=profile-reihum: ${extra:-none} n=$n" >> "$GITHUB_OUTPUT"
           echo "profile-reihum: ${extra:-none} n=$n" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
@@ -259,9 +263,9 @@ jobs:
           diff-base: ${{ (!inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/')) && 'origin/main' || '' }}
           profile: ${{ inputs.profile != '' && inputs.profile || (startsWith(github.ref, 'refs/tags/') && 'release' || 'quick') }}
           also-profile: ${{ steps.rotation.outputs.extra }}
-          # landing head = push on main: picture and platform once more for what changed since the previous main (github.event.before; `full: true` or no push event = the whole workspace); `time` runs on `unreviewed/**` only through the rotation of the step `rotation`, otherwise on a tag / nightly
-          land-profiles: ${{ github.ref == 'refs/heads/main' && 'picture platform' || '' }}
-          land-base: ${{ (!inputs.full && github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event.before || '' }}
+          # landing head = push on main: picture and platform once more for what changed since the previous main (github.event.before; `full: true` or no push event = the whole workspace); `time` runs on `unreviewed/**` only through the rotation of the step `rotation`, otherwise on a tag / nightly. On `unreviewed/**` the same input carries `security` (every push, since the merge base)
+          land-profiles: ${{ github.ref == 'refs/heads/main' && 'picture platform' || startsWith(github.ref, 'refs/heads/unreviewed/') && 'security' || '' }}
+          land-base: ${{ !inputs.full && (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before || startsWith(github.ref, 'refs/heads/unreviewed/') && steps.rotation.outputs.base) || '' }}
       # Neutral check (G2): no toolkit (name, type, unit; and, with `[neutral] blinc-crates` in .fs-rules.toml, no Blinc in the Cargo graph of a crate that is not listed) in the contracts and data of the repo.
       # Same revision rule as the blueprint step: the input `blueprint-rev`, or empty = the commit of THIS workflow file (a caller pinned to a tag builds the tag commit). The small binary `fs-neutral-check`
       # (not the whole fs-release) is built: same code as `fs-release check-neutral`. A repo without matching files is green. Self test: crates/fs-release/tests/check_yml_neutral.rs.

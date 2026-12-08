@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_norway::Value;
 
-const LIST: [&str; 4] = ["security", "picture", "platform", "time"];
+const LIST: [&str; 3] = ["picture", "platform", "time"];
 
 fn workflow() -> Value {
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/check.yml");
@@ -66,10 +66,10 @@ fn run(code: &str, n: u32, reference: &str, forced: &str) -> (i32, String, Strin
     (rc, rd(&out), rd(&sum))
 }
 
-/// True when the block gives list[(n - 1) mod 4] for n = 1..9 and security for n = 0, and the line says `profile-reihum: <profile> n=<n>`.
+/// True when the block gives list[(n - 1) mod 3] for n = 1..9 and picture for n = 0, and the line says `profile-reihum: <profile> n=<n>`.
 fn matrix_ok(code: &str) -> bool {
     (0..=9u32).all(|n| {
-        let want = LIST[(n.max(1) as usize - 1) % 4];
+        let want = LIST[(n.max(1) as usize - 1) % 3];
         let (rc, out, sum) = run(code, n, "refs/heads/unreviewed/x", "");
         let line = format!("profile-reihum: {want} n={n}");
         rc == 0
@@ -86,7 +86,7 @@ fn input_place_and_wiring() {
     assert_eq!(input["default"].as_str(), Some(""));
     let d = input["description"].as_str().unwrap();
     assert!(
-        d.contains("security -> picture -> platform -> time") && d.contains("off"),
+        d.contains("picture -> platform -> time") && d.contains("off"),
         "{d}"
     );
     let s = steps(&w);
@@ -105,7 +105,7 @@ fn input_place_and_wiring() {
         "result line in the summary"
     );
     assert!(
-        block().lines().count() <= 16,
+        block().lines().count() <= 18,
         "at most about 15 lines of shell"
     );
 }
@@ -118,18 +118,18 @@ fn the_rotation_by_commit_count() {
 #[test]
 fn mutants_fail_the_matrix() {
     let b = block();
-    assert!(b.contains("(n - 1) % 4"), "the mutant needle exists");
+    assert!(b.contains("(n - 1) % 3"), "the mutant needle exists");
     assert!(
-        !matrix_ok(&b.replace("(n - 1) % 4", "n % 4")),
+        !matrix_ok(&b.replace("(n - 1) % 3", "n % 3")),
         "wrong modulo survived"
     );
     assert!(
-        !matrix_ok(&b.replace("n > 0 ? (n - 1) % 4 : 0", "(n - 1) % 4")),
+        !matrix_ok(&b.replace("n > 0 ? (n - 1) % 3 : 0", "(n - 1) % 3")),
         "n = 0 handling survived"
     );
     assert!(
-        !matrix_ok(&b.replace("(n - 1) % 4", "(n - 1) % 3")),
-        "modulo 3 survived"
+        !matrix_ok(&b.replace("(n - 1) % 3", "(n - 1) % 2")),
+        "modulo 2 survived"
     );
 }
 
@@ -162,4 +162,31 @@ fn main_tag_forced_off_and_bad_name() {
     );
     let (rc, out, _) = run(&b, 3, "refs/heads/unreviewed/x", "Bad;name");
     assert!(rc != 0 && !out.contains("extra="), "{out}");
+}
+
+/// Every push on `unreviewed/**` runs `security`: the input is wired to the merge base, and forcing or switching off the extra profile does not drop it.
+#[test]
+fn security_runs_on_every_branch_push() {
+    let s = steps(&workflow());
+    let gates = s
+        .iter()
+        .find(|s| s["id"].as_str() == Some("gates-fmt-clippy"))
+        .unwrap();
+    let profiles = gates["with"]["land-profiles"].as_str().unwrap();
+    assert!(
+        profiles.contains("startsWith(github.ref, 'refs/heads/unreviewed/') && 'security'"),
+        "{profiles}"
+    );
+    assert!(!profiles.contains("inputs.profile_extra"), "{profiles}");
+    let base = gates["with"]["land-base"].as_str().unwrap();
+    assert!(base.contains("steps.rotation.outputs.base"), "{base}");
+    let b = block();
+    let (_, out, _) = run(&b, 2, "refs/heads/unreviewed/x", "off");
+    let sha = out.lines().find_map(|l| l.strip_prefix("base=")).unwrap();
+    assert!(
+        sha.len() == 40 && sha.bytes().all(|c| c.is_ascii_hexdigit()),
+        "{out}"
+    );
+    let (_, out, _) = run(&b, 2, "refs/heads/unreviewed/x", "security");
+    assert!(out.contains("extra=\n"), "not run twice: {out}");
 }

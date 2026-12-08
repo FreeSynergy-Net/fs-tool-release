@@ -181,7 +181,7 @@ for need in ("!inputs.full", "startsWith(github.ref, 'refs/heads/unreviewed/')",
     assert need in expr, need
 assert expr.rstrip().endswith("|| '' }}"), expr   # everything else: empty = the whole workspace
 lp, lb = g["with"]["land-profiles"], g["with"]["land-base"]   # landing head: only a push on main, base = the head of main before the push, `full` switches it to the whole workspace
-assert "refs/heads/main" in lp and "picture platform" in lp and "time" not in lp, lp
+assert "refs/heads/main" in lp and "picture platform" in lp and "time" not in lp and "'security'" in lp, lp
 for need in ("!inputs.full", "github.event_name == 'push'", "github.ref == 'refs/heads/main'", "github.event.before"):
     assert need in lb, need
 f = [s for s in steps if s.get("name", "").startswith("Fetch main")][0]
