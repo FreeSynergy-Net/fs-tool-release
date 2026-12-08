@@ -69,9 +69,9 @@ fn ratchet_lets_places_go_but_never_come() {
     let more = one_crate("pub trait T {}\npub trait U {}\n");
     let grown = taken(&read(&more, 7));
     assert_eq!(grown.loosened_since(&base).len(), 1);
-    assert!(base.loosened_since(&grown).is_empty());
+    assert_eq!(base.loosened_since(&grown), []);
     assert_eq!(Stock::default().loosened_since(&base).len(), 1);
-    assert!(base.loosened_since(&Stock::default()).is_empty());
+    assert_eq!(base.loosened_since(&Stock::default()), []);
     assert_eq!(base.notes_since(&Stock::default()).len(), 1);
 }
 

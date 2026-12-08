@@ -41,8 +41,8 @@ fn implementor(test: &str) -> tempfile::TempDir {
 #[test]
 fn a_renamed_trait_counts_and_the_kit_call_is_found_in_tests() {
     let with = implementor("conformance::read(&super::X);");
-    assert!(items("extends", &read(&with, 1)).is_empty());
-    assert!(items("kit-run", &read(&with, 1)).is_empty());
+    assert_eq!(items("extends", &read(&with, 1)), Vec::<String>::new());
+    assert_eq!(items("kit-run", &read(&with, 1)), Vec::<String>::new());
     let without = implementor("");
     assert_eq!(items("kit-run", &read(&without, 1)), ["X: ModuleRead"]);
     let none = one_crate("struct X;\nimpl std::fmt::Debug for X {}\n");
@@ -129,12 +129,17 @@ fn a_kit_call_through_an_own_reexport_counts() {
         ]);
         items("kit-run", &read(&dir, 1))
     };
-    assert!(run("pub use kit as contract;", "conformance::read()").is_empty());
-    assert!(run(
-        "pub use fs_kit as contract;",
-        "x::contract::conformance::read()"
-    )
-    .is_empty());
+    assert_eq!(
+        run("pub use kit as contract;", "conformance::read()"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        run(
+            "pub use fs_kit as contract;",
+            "x::contract::conformance::read()"
+        ),
+        Vec::<String>::new()
+    );
     // another crate behind the alias, a private alias, another function
     let open = ["X: ModuleRead"];
     assert_eq!(
