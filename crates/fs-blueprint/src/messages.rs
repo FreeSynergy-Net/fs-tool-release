@@ -91,6 +91,8 @@ pub const MESSAGES: &[(&str, &str, &str)] = &[
     ("settings-missing", "The declaration of the settings {$path} is missing (an empty list is valid: version = \"0.1\", setting = [])", "Die Deklaration der Einstellungen {$path} fehlt (eine leere Liste ist gültig: version = \"0.1\", setting = [])"),
     ("catalog-invalid", "The settings file {$file} is not valid, cause: {$cause}", "Die Einstellungs-Datei {$file} ist nicht gültig, Ursache: {$cause}"),
     ("settings-json-refused", "{$path} is refused: the settings are declared in catalog/settings.toml (TOML, read by fs-settings)", "{$path} wird abgelehnt: die Einstellungen stehen in catalog/settings.toml (TOML, gelesen von fs-settings)"),
+    ("module-not-linkable", "The module {$module} cannot be linked into a standalone program: the catalog names no crate, repo or version for it", "Das Modul {$module} kann nicht in ein eigenständiges Programm eingebunden werden: Der Katalog nennt dafür keine Crate, kein Repo oder keine Version"),
+    ("host-unknown", "The catalog names no host for a standalone program", "Der Katalog nennt keinen Host für ein eigenständiges Programm"),
 ];
 
 /// The message of a code in `en` or `de`; `None` for an unknown code or language.

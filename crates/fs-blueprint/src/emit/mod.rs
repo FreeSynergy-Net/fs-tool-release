@@ -18,6 +18,7 @@ pub mod shape;
 pub mod skeleton;
 pub mod slot;
 pub mod sql_names;
+pub mod standalone;
 pub mod store;
 pub mod write;
 

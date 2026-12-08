@@ -1,6 +1,6 @@
 //! Pattern: Template method (is the repo the product of the blueprint? every generated file byte-equal, every seed there, exceptions left alone).
 
-use super::artifact::Class;
+use super::artifact::{Artifact, Class};
 use super::generate::generate;
 use crate::error::{Coded, Report};
 use crate::kit::{KitCatalog, RepoView};
@@ -19,8 +19,14 @@ pub fn check(bp: &Verified, catalog: &dyn KitCatalog, view: &dyn RepoView) -> Re
             }
         }
     };
+    compare(&artifacts, view)
+}
+
+/// The comparison alone, for artifacts of any emitter list (the command `standalone` has its own).
+#[must_use]
+pub fn compare(artifacts: &[Artifact], view: &dyn RepoView) -> Report {
     let mut report = Report::default();
-    for a in &artifacts {
+    for a in artifacts {
         let found = view.read(&a.path);
         let finding = match (a.class, found) {
             (Class::Seed, None) => Some("seed-missing"),
