@@ -190,7 +190,8 @@ fn go(c: &Common, one: Option<String>) -> i32 {
     let runner = SystemRunner::default();
     let clock = SystemClock::new();
     let outcome = start(c, one, &runner, &clock);
-    println!("{}", outcome.0.line());
+    let kind = format!("verdict-kind={}", c.verdict_kind);
+    println!("{}", outcome.0.line_with(&kind));
     if let Some(line) = &outcome.2 {
         println!("audit: {line}");
     }
@@ -257,7 +258,8 @@ fn start(
     };
     let ledger = Ledger::new(&target.state_dir, label);
     let path = ledger.path().to_path_buf();
-    let ctx = Ctx::new(target, reach, timing, runner, clock);
+    let mut ctx = Ctx::new(target, reach, timing, runner, clock);
+    ctx.verdict_kind.clone_from(&c.verdict_kind);
     let outcome = runner::execute_calls(&ctx, &ledger, &names);
     let audit = ctx.audit.borrow().last().cloned();
     (outcome, Some(path), audit)

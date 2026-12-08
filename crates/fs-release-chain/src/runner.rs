@@ -15,6 +15,7 @@ use crate::steps::Frame;
 
 fn preflight(ctx: &Ctx) -> Result<(), Stop> {
     let t = &ctx.target;
+    approval::known(&ctx.verdict_kind)?;
     crate::slug::validate_branch(&t.base).map_err(Stop::red)?;
     if t.branch == t.base {
         return Err(Stop::red(format!(
@@ -110,7 +111,7 @@ fn one(ctx: &Ctx, ledger: &Ledger, call: &Call) -> Result<Finished, (String, Sto
     };
     if let Some(a) = &approved {
         // The intention is on record BEFORE the step runs; when the log cannot be written the step does not run.
-        audit::record(ctx, &audit::line(ctx, a, &head, &meta, "start"))
+        audit::record(ctx, &audit::line(ctx, &a.proof, &head, &meta, "start"))
             .map_err(|why| (head.clone(), why))?;
     }
     let frame = Frame {
@@ -125,7 +126,7 @@ fn one(ctx: &Ctx, ledger: &Ledger, call: &Call) -> Result<Finished, (String, Sto
             Err(Stop::Halt { .. }) => "halt",
             Err(Stop::Red { .. }) => "red",
         };
-        if let Err(why) = audit::record(ctx, &audit::line(ctx, &a, &head, &meta, word)) {
+        if let Err(why) = audit::record(ctx, &audit::line(ctx, &a.proof, &head, &meta, word)) {
             return Err((head, why));
         }
     }

@@ -5,6 +5,8 @@ use std::io;
 
 /// Longest line the tool prints; an agent reads three of them at most.
 const MAX_LINE: usize = 220;
+/// Longest tail [`Outcome::line_with`] keeps at the end of the line.
+const MAX_TAIL: usize = 48;
 
 /// Why a command stopped the chain. Both stop it at once; nothing after the step runs.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,6 +110,16 @@ impl Outcome {
         };
         let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
         flat.chars().take(MAX_LINE).collect()
+    }
+
+    /// [`Outcome::line`] with `tail` at its end: still one line of the same fixed length, the line is cut, never the tail.
+    #[must_use]
+    pub fn line_with(&self, tail: &str) -> String {
+        let flat = tail.split_whitespace().collect::<Vec<_>>().join(" ");
+        let tail: String = flat.chars().take(MAX_TAIL).collect();
+        let room = MAX_LINE - tail.chars().count() - 1;
+        let head: String = self.line().chars().take(room).collect();
+        format!("{head} {tail}")
     }
 
     /// Builds the end of a run from the stop of the step `step`.

@@ -1100,6 +1100,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-registry"
+version = "0.5.5"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "34127cee5bd7d5d8b7d56d3a2d42f554c657091da755075878b72c4ad53569be"
+
+[[package]]
 name = "fs-neutral-check"
 version = "0.0.18"
 dependencies = [
@@ -1137,6 +1143,7 @@ name = "fs-release-chain"
 version = "0.0.18"
 dependencies = [
  "clap",
+ "fs-kernel-registry",
  "serde",
  "serde_json",
  "serde_norway",

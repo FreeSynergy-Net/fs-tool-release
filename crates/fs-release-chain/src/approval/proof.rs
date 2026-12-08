@@ -1,8 +1,15 @@
-//! Pattern: Strategy – the `ApprovalVerifier` trait, the proof it returns and the list of verifiers the chain asks in order.
+//! Pattern: Strategy in a Registry – the `ApprovalVerifier` trait, the proof it returns and the named kinds of verdict.
+//! A run names ONE kind and only that one is asked: there is no fallback from one kind to another, in no direction.
+
+use fs_kernel_registry::{Keyed, Registry};
 
 use crate::approval::RunnerProof;
 use crate::ctx::Ctx;
+use crate::meta::Reach;
 use crate::outcome::Stop;
+
+/// The kind a run uses when the caller names none (`--verdict-kind`).
+pub const DEFAULT_KIND: &str = "runner";
 
 /// What a proven approval says: the commit the review named, the runner run that reviewed it, and whether that commit
 /// is only tree-equal to the head (a rebuilt commit with identical content).
@@ -24,28 +31,83 @@ impl Proof {
     }
 }
 
-/// One way to tell that an approval is real.
+/// Pattern: Strategy – one way an approval is shown.
 pub trait ApprovalVerifier {
     /// # Errors
     /// [`Stop::Halt`] when something is missing that somebody has to supply, [`Stop::Red`] when the proof is wrong.
     fn check(&self, ctx: &Ctx, head: &str) -> Result<Proof, Stop>;
 }
 
-/// The verifiers every approval has to pass, in order. A signature check is another entry here, nothing else changes.
-#[must_use]
-pub fn verifiers() -> Vec<Box<dyn ApprovalVerifier>> {
-    vec![Box::new(RunnerProof)]
+/// Pattern: Strategy in a Registry – a named kind of verdict: a verifier the registry finds by `key()`, the word of the kind.
+pub trait VerdictKind: ApprovalVerifier + Keyed {
+    /// The furthest reach this kind is EVER accepted for, whatever the data says (the floor in code).
+    fn reach_floor(&self) -> Reach;
 }
 
-/// Checks the approval of `head` with every verifier; the proof of the first one is returned.
+impl Keyed for RunnerProof {
+    fn key(&self) -> &'static str {
+        DEFAULT_KIND
+    }
+}
+
+impl VerdictKind for RunnerProof {
+    fn reach_floor(&self) -> Reach {
+        Reach::Public
+    }
+}
+
+/// An approval together with the kind that showed it. Kind and floor are read from the object that was asked, never from
+/// what the object returns or the verdict file says.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Approved {
+    pub kind: String,
+    pub floor: Reach,
+    pub proof: Proof,
+}
+
+/// The kinds of verdict there are, by key. A new kind is another object here, nothing else changes.
+#[must_use]
+pub fn verifiers() -> Registry<dyn VerdictKind> {
+    let all: [Box<dyn VerdictKind>; 1] = [Box::new(RunnerProof)];
+    let mut kinds: Registry<dyn VerdictKind> = Registry::new();
+    for kind in all {
+        // A refused key (empty or taken) leaves that object out; nothing is ever replaced.
+        let _ = kinds.register(kind);
+    }
+    kinds
+}
+
+fn unknown(kinds: &Registry<dyn VerdictKind>, key: &str) -> Stop {
+    Stop::red(format!(
+        "unknown verdict kind `{key}`: use one of {}",
+        kinds.keys().collect::<Vec<_>>().join(", ")
+    ))
+}
+
+/// Asked before anything runs: a run that names a kind nobody has does nothing at all.
 ///
 /// # Errors
-/// What the first failing verifier says.
-pub fn verify(ctx: &Ctx, head: &str) -> Result<Proof, Stop> {
-    let mut first = None;
-    for v in verifiers() {
-        let p = v.check(ctx, head)?;
-        first.get_or_insert(p);
+/// [`Stop::Red`] for an unknown kind.
+pub fn known(key: &str) -> Result<(), Stop> {
+    let kinds = verifiers();
+    match kinds.get(key) {
+        Some(_) => Ok(()),
+        None => Err(unknown(&kinds, key)),
     }
-    first.ok_or_else(|| Stop::red("no approval verifier configured"))
+}
+
+/// Checks the approval of `head` with the ONE kind the run names.
+///
+/// # Errors
+/// [`Stop::Red`] for an unknown kind, otherwise what that kind says.
+pub fn verify(ctx: &Ctx, head: &str) -> Result<Approved, Stop> {
+    let kinds = verifiers();
+    let Some(kind) = kinds.get(&ctx.verdict_kind) else {
+        return Err(unknown(&kinds, &ctx.verdict_kind));
+    };
+    Ok(Approved {
+        kind: kind.key().to_string(),
+        floor: kind.reach_floor(),
+        proof: kind.check(ctx, head)?,
+    })
 }

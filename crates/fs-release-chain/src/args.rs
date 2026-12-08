@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 use clap::Args;
 
+use crate::approval::DEFAULT_KIND;
+
 #[derive(Args)]
 pub struct Common {
     /// Release version without `v` (0.0.9); not needed for `ff` (no tag).
@@ -48,6 +50,9 @@ pub struct Common {
     /// The review verdict file (`review-<topic>-opus.md`, first line `JA am <sha>`).
     #[arg(long)]
     pub verdict: Option<PathBuf>,
+    /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED.
+    #[arg(long, default_value = DEFAULT_KIND)]
+    pub verdict_kind: String,
     /// The run id of the review run (last column of the runner's cost log).
     #[arg(long)]
     pub run_id: Option<String>,

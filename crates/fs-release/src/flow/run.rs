@@ -104,14 +104,14 @@ pub fn audited(
     body: impl FnOnce() -> Result<String, Stop>,
 ) -> Result<String, Stop> {
     let a = approval::verify(ctx, head)?;
-    audit::record(ctx, &audit::line(ctx, &a, head, meta, "start"))?;
+    audit::record(ctx, &audit::line(ctx, &a.proof, head, meta, "start"))?;
     let result = body();
     let word = match &result {
         Ok(_) => "ok",
         Err(Stop::Halt { .. }) => "halt",
         Err(Stop::Red { .. }) => "red",
     };
-    audit::record(ctx, &audit::line(ctx, &a, head, meta, word))?;
+    audit::record(ctx, &audit::line(ctx, &a.proof, head, meta, word))?;
     result
 }
 

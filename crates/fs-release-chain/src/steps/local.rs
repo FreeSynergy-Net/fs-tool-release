@@ -97,8 +97,9 @@ impl Step for Approval {
     }
 
     fn run(&self, f: &Frame) -> StepResult {
-        let p = approval::verify(f.ctx, f.head)?;
-        let mut text = format!("approved {} by runner run {}", short(f.head), p.run_id);
+        let a = approval::verify(f.ctx, f.head)?;
+        let p = &a.proof;
+        let mut text = format!("approved {} by {} run {}", short(f.head), a.kind, p.run_id);
         if let Some(line) = p.tree_equal_line(f.head) {
             text.push(' ');
             text.push_str(&line);
@@ -111,8 +112,11 @@ impl Step for Approval {
 pub struct Report;
 
 /// The last `ok` line of every command for this commit, one line each, at most ten lines.
-fn report_lines(ledger: &Ledger, head: &str, slug: &str, version: &str) -> Vec<String> {
-    let mut lines = vec![format!("{slug} v{version} at {}", short(head))];
+fn report_lines(ledger: &Ledger, head: &str, slug: &str, version: &str, kind: &str) -> Vec<String> {
+    let mut lines = vec![format!(
+        "{slug} v{version} at {} verdict-kind={kind}",
+        short(head)
+    )];
     for e in ledger
         .entries()
         .iter()
@@ -145,7 +149,7 @@ impl Step for Report {
 
     fn run(&self, f: &Frame) -> StepResult {
         let t = &f.ctx.target;
-        let lines = report_lines(f.ledger, f.head, &t.slug, &t.version);
+        let lines = report_lines(f.ledger, f.head, &t.slug, &t.version, &f.ctx.verdict_kind);
         fs::create_dir_all(&t.state_dir)?;
         let path = t.state_dir.join(format!("report-{}.txt", t.version));
         fs::write(&path, lines.join("\n") + "\n")?;
