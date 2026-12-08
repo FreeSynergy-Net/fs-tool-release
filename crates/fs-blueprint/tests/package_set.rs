@@ -108,7 +108,8 @@ fn both_refused(base: &Path, folder: &Path, license: &Path, why: &str) {
     let (good_folder, good_license) = (Path::new("fs-demo"), Path::new("LICENSE"));
     assert_eq!(said(base, good_folder, good_license), None);
     for (f, l) in [(folder, good_license), (good_folder, license)] {
-        let said = said(base, f, l).unwrap_or_else(|| panic!("packaged {f:?} {l:?}"));
+        let said =
+            said(base, f, l).unwrap_or_else(|| panic!("packaged {} {}", f.display(), l.display()));
         assert!(said.contains(why), "{said}");
     }
 }
