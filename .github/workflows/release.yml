@@ -60,7 +60,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the plan checks that the tag commit is on main (actions/tag-on-main)
       - id: plan
-        uses: FreeSynergy-Net/fs-tool-release/actions/plan@572931b81a775b25aa1bdef08024e2370089587a
+        uses: FreeSynergy-Net/fs-tool-release/actions/plan@37b35555db1c0733bd03e0a1ec325df3b2a42930
         with:
           tag: ${{ inputs.tag }}
           name: ${{ inputs.name }}
@@ -81,7 +81,7 @@ jobs:
           macos-formats: ${{ inputs.macos-formats }}
       # Nothing is built, approved or published before the tag's own check run is green: every job below needs a successful `plan`
       # (it sits before signing-check, so a person is never asked to approve a release that may still turn red).
-      - uses: FreeSynergy-Net/fs-tool-release/actions/tag-check@572931b81a775b25aa1bdef08024e2370089587a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/tag-check@37b35555db1c0733bd03e0a1ec325df3b2a42930
         with:
           tag: ${{ fromJSON(steps.plan.outputs.plan).tag }}
           dry-run: ${{ inputs.dry-run }}
@@ -91,7 +91,7 @@ jobs:
   signing-check:
     needs: plan
     if: ${{ github.ref_type == 'tag' && !fromJSON(needs.plan.outputs.plan).library }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-signing-check.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-signing-check.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     secrets:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
@@ -99,7 +99,7 @@ jobs:
   linux:
     needs: [plan, signing-check]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.signing-check.result != 'failure' && fromJSON(needs.plan.outputs.plan).has_linux }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-linux.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-linux.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     with:
       plan: ${{ needs.plan.outputs.plan }}
       apt-packages: ${{ inputs.apt-packages }}
@@ -109,7 +109,7 @@ jobs:
   windows:
     needs: [plan, signing-check]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.signing-check.result != 'failure' && fromJSON(needs.plan.outputs.plan).has_windows }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-windows.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-windows.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     with:
       plan: ${{ needs.plan.outputs.plan }}
       smoke: ${{ inputs.smoke }}
@@ -118,14 +118,14 @@ jobs:
   macos:
     needs: [plan, signing-check]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.signing-check.result != 'failure' && fromJSON(needs.plan.outputs.plan).has_macos }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-macos.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-macos.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     with:
       plan: ${{ needs.plan.outputs.plan }}
 
   flatpak:
     needs: [plan, signing-check]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.signing-check.result != 'failure' && inputs.flatpak && !fromJSON(needs.plan.outputs.plan).library }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-flatpak.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-flatpak.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     with:
       plan: ${{ needs.plan.outputs.plan }}
       manifest: ${{ inputs.flatpak-manifest }}
@@ -134,7 +134,7 @@ jobs:
   container:
     needs: [plan, signing-check, linux]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.linux.result == 'success' && inputs.container && !fromJSON(needs.plan.outputs.plan).library }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-container.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-container.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     permissions:
       contents: read
       packages: write
@@ -147,7 +147,7 @@ jobs:
   mobile:
     needs: [plan, signing-check]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.signing-check.result != 'failure' && (inputs.android || inputs.ios) && !fromJSON(needs.plan.outputs.plan).library }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-mobile.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-mobile.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     with:
       plan: ${{ needs.plan.outputs.plan }}
       android: ${{ inputs.android }}
@@ -159,7 +159,7 @@ jobs:
   finalize:
     needs: [plan, signing-check, linux, windows, macos, flatpak, container, mobile]
     if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-finalize.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-finalize.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     permissions:
       contents: write
       id-token: write
@@ -185,7 +185,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # the tag commit must be an ancestor of origin/main (release.sh)
-      - uses: FreeSynergy-Net/fs-tool-release/actions/library-release@572931b81a775b25aa1bdef08024e2370089587a
+      - uses: FreeSynergy-Net/fs-tool-release/actions/library-release@37b35555db1c0733bd03e0a1ec325df3b2a42930
         with:
           tag: ${{ fromJSON(needs.plan.outputs.plan).tag }}
           name: ${{ inputs.name }}
@@ -197,7 +197,7 @@ jobs:
   publish:
     needs: [plan, finalize]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.finalize.result == 'success' }}
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-publish.yml@572931b81a775b25aa1bdef08024e2370089587a
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-publish.yml@37b35555db1c0733bd03e0a1ec325df3b2a42930
     permissions:
       contents: write
       attestations: read
