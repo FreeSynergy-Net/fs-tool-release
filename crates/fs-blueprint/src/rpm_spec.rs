@@ -56,6 +56,8 @@ pub struct RpmSpec {
     pub provides: Vec<(String, String)>,
     /// `Obsoletes: <name> < <version>` (the older package this one replaces; never a `Provides` of the old name); the MSI turns the same list into rows of its Upgrade table.
     pub obsoletes: Vec<Obsolete>,
+    /// `Conflicts: <name>`: a package that cannot be installed beside this one (both own the same files).
+    pub conflicts: Vec<String>,
     /// Seconds since 1970 for a reproducible package (`SOURCE_DATE_EPOCH`); `None` = now.
     pub source_date: Option<u32>,
 }
@@ -136,6 +138,9 @@ impl RpmSpec {
         }
         for o in &self.obsoletes {
             b.obsoletes(Dependency::less(&o.name, &o.below));
+        }
+        for name in &self.conflicts {
+            b.conflicts(Dependency::any(name));
         }
         let pkg = b.build().map_err(e)?;
         std::fs::create_dir_all(out_dir).map_err(|x| format!("{}: {x}", out_dir.display()))?;

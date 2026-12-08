@@ -115,6 +115,7 @@ pub fn frontend_spec(
         ],
         provides: vec![(provides_name(&p.name), p.version.clone())],
         obsoletes: Vec::new(),
+        conflicts: Vec::new(),
         source_date: None,
     })
 }

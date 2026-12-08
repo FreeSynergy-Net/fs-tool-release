@@ -71,12 +71,23 @@ pub fn filesystem_spec(version: &str, release: &str) -> RpmSpec {
         requires: Vec::new(),
         provides: Vec::new(),
         obsoletes: Vec::new(),
+        conflicts: Vec::new(),
         source_date: None,
     }
 }
 
 /// The CPUs a module package may be built for.
 const ARCHES: [&str; 2] = ["x86_64", "aarch64"];
+
+/// A CPU a package with a binary can be made for.
+pub(crate) fn check_arch(arch: &str) -> Result<(), String> {
+    if ARCHES.contains(&arch) {
+        return Ok(());
+    }
+    Err(format!(
+        "the CPU {arch:?} is not supported (x86_64 | aarch64)"
+    ))
+}
 
 /// What `module_spec` needs besides the folder.
 pub struct ModuleInput<'a> {
@@ -90,7 +101,7 @@ pub struct ModuleInput<'a> {
     pub arch: &'a str,
 }
 
-fn read(p: &Path) -> Result<Vec<u8>, String> {
+pub(crate) fn read(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
 }
 
@@ -126,12 +137,7 @@ pub(crate) fn check_plain_dir(p: &Path) -> Result<(), String> {
 /// A text when the name or CPU is unusable, a required file is missing, or a link is in the folder.
 pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
     let pkg = module_package(i.name)?;
-    if !ARCHES.contains(&i.arch) {
-        return Err(format!(
-            "the CPU {:?} is not supported (x86_64 | aarch64)",
-            i.arch
-        ));
-    }
+    check_arch(i.arch)?;
     let base = format!("{MODULES_LIBEXEC}/{}", i.name);
     let lic = format!("/usr/share/licenses/{pkg}");
     let file = |dest: String, bytes, mode| SpecFile {
@@ -190,6 +196,7 @@ pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
         requires: module_requires(folder, i.name)?,
         provides: Vec::new(),
         obsoletes: Vec::new(),
+        conflicts: Vec::new(),
         source_date: None,
     })
 }
