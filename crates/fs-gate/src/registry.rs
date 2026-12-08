@@ -23,5 +23,5 @@ pub fn all(contracts: &Contracts) -> Vec<Box<dyn Check>> {
 /// The ids data may name, taken from the list itself.
 #[must_use]
 pub fn ids(checks: &[Box<dyn Check>]) -> Vec<CheckId> {
-    checks.iter().map(|c| c.id()).collect()
+    checks.iter().map(Check::id).collect()
 }
