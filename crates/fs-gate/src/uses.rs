@@ -106,13 +106,12 @@ impl Uses {
 
     fn name(&mut self, prefix: &[String], ident: &str, alias: &str) {
         let mut full = prefix.to_vec();
-        let alias = match (ident, prefix.last()) {
-            // `use a::b::{self}` brings `b`
-            ("self", Some(last)) => last.clone(),
-            _ => {
-                full.push(ident.to_owned());
-                alias.to_owned()
-            }
+        // `use a::b::{self}` brings `b`
+        let alias = if let ("self", Some(last)) = (ident, prefix.last()) {
+            last.clone()
+        } else {
+            full.push(ident.to_owned());
+            alias.to_owned()
         };
         self.named.insert(alias, full);
     }

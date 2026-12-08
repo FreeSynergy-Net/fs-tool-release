@@ -150,7 +150,10 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), Reason> {
         let name = entry.file_name().to_string_lossy().into_owned();
         if kind.is_dir() && name != "generated" {
             walk(&entry.path(), out)?;
-        } else if kind.is_file() && name.ends_with(".rs") && !name.ends_with("_capnp.rs") {
+        } else if kind.is_file()
+            && entry.path().extension().is_some_and(|e| e == "rs")
+            && !name.ends_with("_capnp.rs")
+        {
             out.push(entry.path());
         }
     }

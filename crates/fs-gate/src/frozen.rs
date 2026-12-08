@@ -1,15 +1,17 @@
 //! Pattern: Specification (a folder is frozen when `locks/<name>.sha256` names it and the hash still matches; same value as the rule it replaces).
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use sha2::{Digest, Sha256};
 
 fn hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    let mut out = String::new();
+    for b in Sha256::digest(bytes) {
+        let _ = write!(out, "{b:02x}");
+    }
+    out
 }
 
 fn collect(base: &Path, dir: &Path, out: &mut Vec<(String, String)>) -> Option<()> {
@@ -32,7 +34,10 @@ pub(crate) fn folder_hash(dir: &Path) -> Option<String> {
     let mut rows = Vec::new();
     collect(dir, dir, &mut rows)?;
     rows.sort();
-    let text: String = rows.iter().map(|(n, h)| format!("{n}\0{h}\n")).collect();
+    let mut text = String::new();
+    for (n, h) in &rows {
+        let _ = writeln!(text, "{n}\0{h}");
+    }
     Some(hex(text.as_bytes()))
 }
 
