@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `fs-blueprint` knows `[[module]] recommended = true` (cut several-sources-per-view, SS-3; workflow bugfix, step fix, as the closest one: there is no feature workflow; AI-assisted by Claude Sonnet 5.5): TOML bool, kind `standard` only; the program RPM carries `Recommends: fs-module-<n> >= <version>` instead of `Requires` (a required row beats it; the bundle RPM links the module and the MSI has no package dependency at all, so neither changes); the check refuses a place or grouping binding that reads such a module (`module-recommended-feeds-place`; only `also` sources may). A `fill` is not judged (its places are in the host's template).
 - New workflow `kernel-sweep` (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): daily and by hand, the architecture gate over the mains of the repos in `data/gate-stock.toml`; new places in the job summary, report only.
 - Architecture gate in CI, cards K4 (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): branch-ci runs `fs-release gate . --list-ratchet`; `data/gate-stock.toml` holds the first taking over the seven `fs-kernel-*` mains and may only shrink. The ratchet guards the list only; `kernel-sweep` looks at the repos. Two outdated duplicate lines of this section (rebase leftover) are removed.
 - `review`, step `read`: one fixed check item, does it already exist in a sibling module or in the module kit; if yes, NO (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).

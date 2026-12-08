@@ -11,6 +11,7 @@ pub mod check_exc;
 pub mod check_front;
 pub mod check_layout;
 pub mod check_nested;
+mod check_recommended;
 pub mod check_settings;
 pub mod check_types;
 pub mod cli;

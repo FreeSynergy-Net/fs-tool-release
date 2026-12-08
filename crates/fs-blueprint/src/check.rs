@@ -4,6 +4,7 @@ use crate::check_ci::ci;
 use crate::check_data::help;
 use crate::check_exc::exceptions;
 use crate::check_front::{frontend, rulesets};
+use crate::check_recommended::recommended_feeds;
 use crate::check_settings::settings;
 use crate::check_types::types;
 use crate::error::{Coded, Report};
@@ -31,6 +32,7 @@ pub fn check(
     types(&mut s, bp);
     rulesets(&mut s, bp);
     frontend(&mut s, bp);
+    recommended_feeds(&mut s, bp);
     settings(&mut s, bp);
     help(&mut s, bp);
     exceptions(&mut s, bp);
@@ -232,6 +234,14 @@ fn module(s: &mut Sink, bp: &Blueprint, m: &Module) {
             Coded::new("module-in-bundle")
                 .with("module", m.name.as_str())
                 .with("bundle", b.name.as_str()),
+        );
+    }
+    // the host admits a module of kind `standard` only: a weak row of another kind would be a promise nobody keeps
+    if m.recommended && declared.is_some_and(|d| d != Kind::Standard) {
+        s.err(
+            Coded::new("module-recommended-kind")
+                .with("module", m.name.as_str())
+                .with("kind", m.kind.as_str()),
         );
     }
     let Some(info) = s.catalog.module(&m.name) else {

@@ -3,6 +3,7 @@
 //! `fs-<name>-bundle`: the files of the program package plus `/usr/bin/fs-<name>`. Host and modules are linked in, so it requires only
 //! `freesynergy-filesystem`; it owns the same description files as `fs-<name>`, so the two conflict. No `Recommends` of a frontend package: that one
 //! requires `fs-<name>`.
+//! No `Recommends` of a recommended module either: it is linked into the binary like every other.
 
 use crate::cli::Options;
 use crate::model::Blueprint;
