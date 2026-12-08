@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the next step needs origin/main
       - name: the commit of the tag is on main
-        uses: FreeSynergy-Net/fs-tool-release/actions/tag-on-main@cc4e77401059b05f0bc472c7212d496aa7025e2d
+        uses: FreeSynergy-Net/fs-tool-release/actions/tag-on-main@12869ab12b383623e4ad084aa257d3ad92c95606
         env:
           TAG: ${{ fromJSON(inputs.plan).tag }}
       - name: the checkout is the commit of the tag
@@ -90,19 +90,19 @@ jobs:
         if: fromJSON(inputs.plan).kind == 'data' || fromJSON(inputs.plan).kind == 'module'
         run: echo "::notice::kind ${{ fromJSON(inputs.plan).kind }} - no SBOM for now, on purpose (no exact package-level SBOM yet)"
       - if: fromJSON(inputs.plan).kind != 'data' && fromJSON(inputs.plan).kind != 'module'
-        uses: FreeSynergy-Net/fs-tool-release/actions/sbom@cc4e77401059b05f0bc472c7212d496aa7025e2d
+        uses: FreeSynergy-Net/fs-tool-release/actions/sbom@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           name: ${{ fromJSON(inputs.plan).name }}
           version: ${{ fromJSON(inputs.plan).version }}
           working-directory: ${{ fromJSON(inputs.plan).workdir }}
       # Order matters: package signatures change the files, so they come before the checksums.
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           mode: packages
           private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
-      - uses: FreeSynergy-Net/fs-tool-release/actions/checksums@cc4e77401059b05f0bc472c7212d496aa7025e2d
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/checksums@12869ab12b383623e4ad084aa257d3ad92c95606
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           mode: detached
           private-key: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -111,7 +111,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - uses: FreeSynergy-Net/fs-tool-release/actions/draft-release@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/draft-release@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           tag: ${{ fromJSON(inputs.plan).tag }}
           name: ${{ fromJSON(inputs.plan).name }}

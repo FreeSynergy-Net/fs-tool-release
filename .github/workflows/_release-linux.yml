@@ -31,7 +31,7 @@ jobs:
           sudo apt-get update
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends $PACKAGES
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           toolchain: pinned
           targets: ${{ matrix.triple }}
@@ -39,11 +39,11 @@ jobs:
           cache-key: release-${{ matrix.arch }}
           cache: ${{ fromJSON(inputs.plan).kind == 'data' && 'false' || 'true' }} # kind data has no Cargo.toml: nothing for rust-cache to read
       - if: contains(fromJSON(inputs.plan).linux_formats, 'deb')
-        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@cc4e77401059b05f0bc472c7212d496aa7025e2d
+        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           tools: cargo-deb@3.8.0
       - if: contains(fromJSON(inputs.plan).linux_formats, 'rpm') && !contains(fromJSON('["module","data"]'), fromJSON(inputs.plan).kind)
-        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@cc4e77401059b05f0bc472c7212d496aa7025e2d
+        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           tools: cargo-generate-rpm@0.21.1
       # kind module/data (INST-4b): the RPM is made by `fs-blueprint package module|rpm`, built from the commit of THIS workflow file (as check.yml does; a full SHA, never a name)
@@ -56,7 +56,7 @@ jobs:
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
           CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
           echo "$RUNNER_TEMP/fsbp/bin" >> "$GITHUB_PATH"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/package-linux@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/package-linux@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           plan: ${{ inputs.plan }}
           arch: ${{ matrix.arch }}
@@ -81,7 +81,7 @@ jobs:
         with:
           name: dist-linux-x86_64
           path: dist
-      - uses: FreeSynergy-Net/fs-tool-release/actions/package-arch@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/package-arch@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           plan: ${{ inputs.plan }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -110,7 +110,7 @@ jobs:
         with:
           name: dist-linux-${{ matrix.entry.arch }}
           path: dist
-      - uses: FreeSynergy-Net/fs-tool-release/actions/smoke@cc4e77401059b05f0bc472c7212d496aa7025e2d
+      - uses: FreeSynergy-Net/fs-tool-release/actions/smoke@12869ab12b383623e4ad084aa257d3ad92c95606
         with:
           plan: ${{ inputs.plan }}
           format: deb
