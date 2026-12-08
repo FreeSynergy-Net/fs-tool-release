@@ -6,10 +6,10 @@
 use crate::emit::slot::pascal;
 use crate::kit::Kind;
 use crate::model::Blueprint;
-use crate::package_module::{dir, read_plain, FORM_SOURCE};
+use crate::package_module::{check_plain_dir, dir, read_plain, FORM_SOURCE};
 use crate::package_road::{ProgramRoad, StarterRoad};
 use crate::rpm_spec::{Obsolete, RpmSpec, SpecFile};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub use crate::package_module::{
     filesystem_spec, module_package, module_spec, ModuleInput, FILESYSTEM, MODULES_LIBEXEC,
@@ -47,31 +47,27 @@ pub(crate) fn valid_name(n: &str) -> bool {
     })
 }
 
+/// The ONE walker of a folder into the files of a package (`to` itself is the caller's row): plain files and folders only, sorted by name. A link
+/// (the folder `from` too), anything that is no plain file and a name that is not UTF-8 are refused.
 pub(crate) fn tree(from: &Path, to: &str, out: &mut Vec<SpecFile>) -> Result<(), String> {
-    let mut list: Vec<_> = std::fs::read_dir(from)
-        .map_err(|e| format!("{}: {e}", from.display()))?
-        .flatten()
-        .collect();
-    list.sort_by_key(std::fs::DirEntry::file_name);
-    for e in list {
-        let meta = std::fs::symlink_metadata(e.path()).map_err(|x| x.to_string())?;
-        let name = e.file_name().to_string_lossy().into_owned();
+    check_plain_dir(from)?;
+    let mut list: Vec<PathBuf> = std::fs::read_dir(from)
+        .and_then(|d| d.map(|e| e.map(|e| e.path())).collect())
+        .map_err(|e| format!("{}: {e}", from.display()))?;
+    list.sort();
+    for path in list {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| format!("{}: the name is not text", path.display()))?;
         let dest = format!("{to}/{name}");
-        if meta.file_type().is_symlink() {
-            return Err(format!("{}: a link is not packaged", e.path().display()));
-        } else if meta.is_dir() {
-            out.push(SpecFile {
-                dest: dest.clone(),
-                bytes: None,
-                mode: 0o755,
-                config: false,
-            });
-            tree(&e.path(), &dest, out)?;
+        if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            out.push(dir(&dest));
+            tree(&path, &dest, out)?;
         } else {
-            let bytes = std::fs::read(e.path()).map_err(|x| x.to_string())?;
             out.push(SpecFile {
                 dest,
-                bytes: Some(bytes),
+                bytes: Some(read_plain(&path)?),
                 mode: 0o644,
                 config: false,
             });
