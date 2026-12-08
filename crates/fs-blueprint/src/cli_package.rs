@@ -1,80 +1,12 @@
-//! Pattern: Facade (the command `fs-blueprint package`: `rpm BAUPLAN` makes the noarch RPM of a program, `release --key FILE` the package of the dnf source).
+//! Pattern: Facade (the command `fs-blueprint package`: `rpm BAUPLAN` makes the noarch RPM of a program, `bundle BAUPLAN --binary FILE` the RPM of the program with its own binary, `release --key FILE` the package of the dnf source).
 
 use crate::cli::Options;
+use crate::cli_package_words::{split, Extra};
 use crate::package_msi::{self, Art};
-use crate::package_rpm::{
-    filesystem_spec, module_spec, program_spec, release_spec, ModuleInput, PAGES_URL,
-};
+use crate::package_rpm::{filesystem_spec, module_spec, program_spec, release_spec, ModuleInput};
 use crate::rpm_spec::RpmSpec;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-
-/// The words that belong to `package` only; taken out before the general options.
-struct Extra {
-    starter_min: Option<String>,
-    release: String,
-    pages: String,
-    key: Option<PathBuf>,
-    fingerprint: Option<String>,
-    version: Option<String>,
-    source_date: Option<u32>,
-    binary: Option<PathBuf>,
-    name: Option<String>,
-    arch: Option<String>,
-    /// `msi KIND`: the files go to an MSI source folder instead of an RPM.
-    msi: Option<Art>,
-    bins: Vec<String>,
-    product: Option<String>,
-}
-
-fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
-    let mut x = Extra {
-        starter_min: None,
-        release: "1".into(),
-        pages: PAGES_URL.into(),
-        key: None,
-        fingerprint: None,
-        version: None,
-        source_date: std::env::var("SOURCE_DATE_EPOCH")
-            .ok()
-            .and_then(|v| v.parse().ok()),
-        binary: None,
-        name: None,
-        arch: None,
-        msi: None,
-        bins: Vec::new(),
-        product: None,
-    };
-    let (mut rest, mut it) = (Vec::new(), words.iter());
-    while let Some(w) = it.next() {
-        let mut v = || {
-            it.next()
-                .cloned()
-                .ok_or_else(|| format!("{w} needs a value"))
-        };
-        match w.as_str() {
-            "--starter-min" => x.starter_min = Some(v()?),
-            "--rpm-release" => x.release = v()?,
-            "--pages-url" => x.pages = v()?,
-            "--key" => x.key = Some(PathBuf::from(v()?)),
-            "--fingerprint" => x.fingerprint = Some(v()?),
-            "--pkg-version" => x.version = Some(v()?),
-            "--binary" => x.binary = Some(PathBuf::from(v()?)),
-            "--name" => x.name = Some(v()?),
-            "--arch" => x.arch = Some(v()?),
-            "--bin" => x.bins.extend(v()?.split(',').map(str::to_string)),
-            "--product" => x.product = Some(v()?),
-            "--source-date" => {
-                x.source_date = Some(
-                    v()?.parse()
-                        .map_err(|_| "--source-date needs seconds".to_string())?,
-                );
-            }
-            _ => rest.push(w.clone()),
-        }
-    }
-    Ok((x, rest))
-}
 
 fn finish(mut spec: RpmSpec, x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     if let Some(art) = x.msi {
@@ -172,6 +104,18 @@ fn rpm(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     )
 }
 
+/// `bundle BAUPLAN --binary FILE`: the same files as `rpm`, plus the linked binary.
+fn bundle(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
+    if x.starter_min.is_some() {
+        return Err("package bundle has no --starter-min (the host is linked in)".into());
+    }
+    let words = (x.binary.as_deref(), x.arch.as_deref(), x.release.as_str());
+    match crate::package_bundle::from_words(words, o, out)? {
+        Ok(spec) => finish(spec, x, o, out),
+        Err(code) => Ok(code),
+    }
+}
+
 /// `frontend BAUPLAN`: one rpm `fs-frontend-<program>-<id>` per `[[frontend]]` (RPM only; the MSI of a frontend is a later work package).
 fn frontend(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     if x.msi.is_some() {
@@ -257,7 +201,8 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
 pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String> {
     let Some((kind, rest)) = words.split_first() else {
         return Err(
-            "package needs a kind: rpm | frontend | release | filesystem | module | msi".into(),
+            "package needs a kind: rpm | bundle | frontend | release | filesystem | module | msi"
+                .into(),
         );
     };
     let (mut kind, mut rest) = (kind, rest);
@@ -280,12 +225,13 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
         "data" if x.msi.is_some() => rpm(&x, &o, out),
         "rpm" if x.msi.is_some() => Err("use package msi data BAUPLAN".into()),
         "rpm" => rpm(&x, &o, out),
+        "bundle" if x.msi.is_none() => bundle(&x, &o, out),
         "frontend" => frontend(&x, &o, out),
         "release" => release(&x, &o, out),
         "filesystem" => filesystem(&x, &o, out),
         "module" => module(&x, &o, out),
         other => Err(format!(
-            "unknown package kind {other} (rpm | frontend | release | filesystem | module | msi)"
+            "unknown package kind {other} (rpm | bundle | frontend | release | filesystem | module | msi)"
         )),
     }
 }

@@ -7,7 +7,8 @@ use crate::emit::slot::pascal;
 use crate::kit::Kind;
 use crate::model::Blueprint;
 use crate::package_module::{dir, read_plain, FORM_SOURCE};
-use crate::rpm_spec::{Obsolete, Req, RpmSpec, SpecFile};
+use crate::package_road::{starter_exec, ProgramRoad, StarterRoad};
+use crate::rpm_spec::{Obsolete, RpmSpec, SpecFile};
 use std::path::Path;
 
 pub use crate::package_module::{
@@ -35,24 +36,6 @@ pub(crate) const STARTER_WITH_PROGRAM: &str = "0.0.5";
 /// The numbers of a version `x.y.z` (compared part by part, never as text: 0.0.10 > 0.0.9); `None` when it is no such version.
 pub(crate) fn version_nums(v: &str) -> Option<Vec<u64>> {
     v.split('.').map(|p| p.parse().ok()).collect()
-}
-
-/// The version `fs-starter` must have at least: the highest of [`STARTER_WITH_PROGRAM`], `starter_min` of the manifest (`[program]`) and the option `--starter-min` (the option can only raise it, never lower what the manifest says).
-fn starter_floor(manifest: Option<&str>, asked: Option<&str>) -> Result<String, String> {
-    let mut best = STARTER_WITH_PROGRAM.to_string();
-    for (what, v) in [
-        ("starter_min of the manifest", manifest),
-        ("--starter-min", asked),
-    ] {
-        let Some(v) = v else { continue };
-        let (Some(a), Some(b)) = (version_nums(v), version_nums(&best)) else {
-            return Err(format!("{what} {v:?} is no version x.y.z"));
-        };
-        if a > b {
-            best = v.to_string();
-        }
-    }
-    Ok(best)
 }
 
 /// A program name that is safe as a file name and as a package name.
@@ -106,39 +89,6 @@ pub fn needs_package(kind: &str) -> bool {
     matches!(Kind::parse(kind), Some(Kind::Standard | Kind::Toolkit))
 }
 
-/// The `Requires` (and the weak `Recommends` of the recommended frontend) of the program package.
-fn program_requires(bp: &Blueprint, starter_min: Option<&str>) -> Result<Vec<Req>, String> {
-    let p = &bp.program;
-    let mut requires = vec![
-        Req {
-            name: "fs-starter".into(),
-            at_least: Some(starter_floor(p.starter_min.as_deref(), starter_min)?),
-            ..Req::default()
-        },
-        Req {
-            name: FILESYSTEM.into(),
-            at_least: None,
-            ..Req::default()
-        },
-    ];
-    for m in bp.module.iter().filter(|m| needs_package(&m.kind)) {
-        requires.push(Req {
-            name: module_package(&m.name)?,
-            at_least: Some(m.version.clone()),
-            ..Req::default()
-        });
-    }
-    if let Some(name) = crate::package_frontend::recommended_package(bp) {
-        // a weak dependency: dnf takes the frontend along, the person may leave it out (`--setopt=install_weak_deps=False`)
-        requires.push(Req {
-            name,
-            at_least: Some(p.version.clone()),
-            kind: crate::rpm_spec::ReqKind::Recommends,
-        });
-    }
-    Ok(requires)
-}
-
 /// The package `fs-<name>` of a blueprint folder (`scaffold.toml`, `forms/`, `LICENSE-MIT`, `LICENSE-APACHE`). The lowest `fs-starter` version is the highest of [`STARTER_WITH_PROGRAM`], `[program] starter_min` and `starter_min` (the option), which can only raise it.
 ///
 /// # Errors
@@ -147,6 +97,16 @@ pub fn program_spec(
     bp: &Blueprint,
     folder: &Path,
     starter_min: Option<&str>,
+    release: &str,
+) -> Result<RpmSpec, String> {
+    program_package(bp, folder, &StarterRoad { starter_min }, release)
+}
+
+/// The skeleton of every package that carries the description files of a program; what differs per road is a hook of [`ProgramRoad`].
+pub(crate) fn program_package(
+    bp: &Blueprint,
+    folder: &Path,
+    road: &dyn ProgramRoad,
     release: &str,
 ) -> Result<RpmSpec, String> {
     let p = &bp.program;
@@ -209,8 +169,14 @@ pub fn program_spec(
         pascal(&p.name)
     );
     let entry = crate::emit::files::desktop_entry(bp).map_err(|e| e.to_string())?;
+    // the template names the starter; a road with its own binary puts its command there
+    let entry = entry.replace(
+        &format!("Exec={}\n", starter_exec(&p.name)),
+        &format!("Exec={}\n", road.exec(&p.name)),
+    );
     files.push(file(app, entry.into_bytes(), 0o644));
-    let requires = program_requires(bp, starter_min)?;
+    files.extend(road.files(&p.name));
+    let requires = road.requires(bp)?;
     let text = |t: &Option<String>| {
         t.as_deref()
             .unwrap_or_default()
@@ -219,8 +185,8 @@ pub fn program_spec(
             .join(" ")
     };
     Ok(RpmSpec {
-        name: format!("fs-{}", p.name),
-        arch: "noarch".into(),
+        name: road.package(&p.name),
+        arch: road.arch().into(),
         version: p.version.clone(),
         release: release.into(),
         license: LICENSE.into(),
@@ -235,6 +201,7 @@ pub fn program_spec(
             Some(l) => vec![(FORM_SOURCE.into(), l.to_string())],
         },
         obsoletes: obsoletes(p),
+        conflicts: road.conflicts(&p.name),
         source_date: None,
     })
 }
@@ -295,6 +262,7 @@ pub fn release_spec(
         requires: Vec::new(),
         provides: Vec::new(),
         obsoletes: Vec::new(),
+        conflicts: Vec::new(),
         source_date: None,
     })
 }

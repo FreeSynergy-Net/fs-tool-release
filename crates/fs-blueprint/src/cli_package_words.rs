@@ -1,0 +1,72 @@
+//! Pattern: Builder (the words that belong to `package` only, collected into one value before the general options are read).
+
+use crate::package_msi::Art;
+use crate::package_rpm::PAGES_URL;
+use std::path::PathBuf;
+
+/// The words that belong to `package` only; taken out before the general options.
+pub(crate) struct Extra {
+    pub starter_min: Option<String>,
+    pub release: String,
+    pub pages: String,
+    pub key: Option<PathBuf>,
+    pub fingerprint: Option<String>,
+    pub version: Option<String>,
+    pub source_date: Option<u32>,
+    pub binary: Option<PathBuf>,
+    pub name: Option<String>,
+    pub arch: Option<String>,
+    /// `msi KIND`: the files go to an MSI source folder instead of an RPM.
+    pub msi: Option<Art>,
+    pub bins: Vec<String>,
+    pub product: Option<String>,
+}
+
+pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
+    let mut x = Extra {
+        starter_min: None,
+        release: "1".into(),
+        pages: PAGES_URL.into(),
+        key: None,
+        fingerprint: None,
+        version: None,
+        source_date: std::env::var("SOURCE_DATE_EPOCH")
+            .ok()
+            .and_then(|v| v.parse().ok()),
+        binary: None,
+        name: None,
+        arch: None,
+        msi: None,
+        bins: Vec::new(),
+        product: None,
+    };
+    let (mut rest, mut it) = (Vec::new(), words.iter());
+    while let Some(w) = it.next() {
+        let mut v = || {
+            it.next()
+                .cloned()
+                .ok_or_else(|| format!("{w} needs a value"))
+        };
+        match w.as_str() {
+            "--starter-min" => x.starter_min = Some(v()?),
+            "--rpm-release" => x.release = v()?,
+            "--pages-url" => x.pages = v()?,
+            "--key" => x.key = Some(PathBuf::from(v()?)),
+            "--fingerprint" => x.fingerprint = Some(v()?),
+            "--pkg-version" => x.version = Some(v()?),
+            "--binary" => x.binary = Some(PathBuf::from(v()?)),
+            "--name" => x.name = Some(v()?),
+            "--arch" => x.arch = Some(v()?),
+            "--bin" => x.bins.extend(v()?.split(',').map(str::to_string)),
+            "--product" => x.product = Some(v()?),
+            "--source-date" => {
+                x.source_date = Some(
+                    v()?.parse()
+                        .map_err(|_| "--source-date needs seconds".to_string())?,
+                );
+            }
+            _ => rest.push(w.clone()),
+        }
+    }
+    Ok((x, rest))
+}
