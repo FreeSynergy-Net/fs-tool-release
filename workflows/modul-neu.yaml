@@ -13,6 +13,7 @@
 # [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideen/RISK-ios.md section 6) Every new module follows them; reviewers say NO to a NEW violation, existing ones are cards.
 #   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
 #   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.
+#   R1/R2 A module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO; that code belongs in the `main.rs` of its service binary.
 #   R3 Places come from ONE object; no absolute path and no environment variable in a module or the host.
 #   R4 What the catalog may install is data of the build; code packages can be absent.
 #   R5 A description never carries logic that is executed.
