@@ -1,0 +1,42 @@
+# Test data: the passes shipped for fs-interfaces 0.5.3 -> 0.5.4 until they expired.
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "enum_missing"
+types = ["fs_interfaces::object::Refused"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "struct_missing"
+types = ["fs_interfaces::object::Registry"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "trait_missing"
+types = ["fs_interfaces::object::Keyed"]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
+
+[[waiver]]
+crate = "fs-interfaces"
+version = "0.5.4"
+baseline = "0.5.3"
+lint = "trait_removed_supertrait"
+types = [
+    "fs_interfaces::object::Keyed of trait OsBackend",
+    "fs_interfaces::object::Keyed of trait Renderer",
+    "fs_interfaces::object::Keyed of trait Handler",
+    "fs_interfaces::object::Keyed of trait ConditionMaker",
+    "fs_interfaces::object::Keyed of trait Link",
+]
+reason = "moved unchanged to fs-kernel-registry, re-exported at the same paths; cargo-semver-checks does not follow cross-crate re-exports"
+confirmed_by = "freesynergy-32 (strategy), 07.12.2026"
