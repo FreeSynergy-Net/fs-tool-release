@@ -1,0 +1,160 @@
+# Pattern: Pipeline - fixed stages generate, check, local build, tag, CI; every stage fails closed.
+# One standalone program (crate `fs-bundle-<programm>` in the repo FreeSynergy-Net/fs-bundle) from the program's data (`scaffold.toml` + `forms/`). Source: `.scratch/ideen/CUT-bundle-road.md` (08.12.2026), package SB-0.
+# STATE 08.12.2026 - this flow is a specification, it does not run through yet: the command `fs-blueprint standalone` (package SB-2) does NOT exist, the command `fs-blueprint package bundle` (SB-5) does NOT exist, the CI of fs-bundle (SB-7) does NOT exist. The steps say so one by one; a step whose command is missing is red, never skipped and never replaced by hand work (one exception, step `erzeugen`).
+# Rules: the author writes data only, no code in a program repo (CLAUDE.md 12); the generated crate is never edited by hand. A locally built binary is never shipped (CLAUDE.md 4, hard limit 1). Linux x86_64 only.
+# Inputs: programm (name without `fs-`), programm_repo (checkout of `fs-<programm>`), bundle (own worktree of fs-bundle), version (of the release).
+# Order: `Workflow standalone-bauen, Schritt <id>, parameters programm, programm_repo, bundle, version`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Every check is green only when it says so (`red == false`); a missing result is never green.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: standalone-bauen
+  version: 0.0.18
+  title: Standalone program from module and Forms description - generate, check, local build, tag, CI
+do:
+  - erzeugen:
+      call: standalone-generate:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+        programm_repo: ${ .input.programm_repo }
+        bundle: ${ .input.bundle }
+      export:
+        as: '${ $context + { erzeugen: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-2): `fs-blueprint standalone <programm_repo>/scaffold.toml --out <bundle>` writes `crates/fs-bundle-<programm>/` (Cargo.toml and src/main.rs with the head line `generated`). Linked are the `[[module]]` rows of kind standard or toolkit; the person module is always added and made first. Every linked module needs `maker()` behind the cargo feature `maker` (packages MK-x; on 08.12. only person and planning have a maker) - a missing one is red and is built in the module, never in the bundle or the program. Exception until SB-3 only: the crate may be copied by hand from fs-bundle-tasks, for modules that already have a maker, for a local trial; such a crate is marked `hand` in the result and is never tagged."
+  - erzeugen-weiche:
+      switch:
+        - red:
+            when: '${ $context.erzeugen.red != false }'
+            then: eingabe-fehler
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a missing command, module maker or unreadable blueprint cannot be fixed by running again."
+  - pruefen:
+      call: standalone-check:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+        programm_repo: ${ .input.programm_repo }
+        bundle: ${ .input.bundle }
+      export:
+        as: '${ $context + { pruefen: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "(1) `fs-blueprint check --repo <programm_repo>` (exists). (2) NOT YET AVAILABLE (SB-2): `fs-blueprint standalone ... --drift`, red when a generated file differs from the blueprint. (3) in `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo check -p fs-bundle-<programm>`, no tests. The bundle repo has ONE workspace, ONE Cargo.lock and ONE `[patch]` block for all programs: stage a local paths (local builds only), stage b `git` + full `rev` (package SB-6), stage c no block (module tags exist); no program gets its own block. Never build in /tmp."
+  - pruefen-weiche:
+      switch:
+        - red:
+            when: '${ $context.pruefen.red != false }'
+            then: eingabe-fehler
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - red ends here: the cause is fixed in the blueprint, the module or the host (own workflow, e.g. bugfix), then this flow starts again; the generated files are never edited."
+  - lokal-bauen:
+      call: standalone-build:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+        bundle: ${ .input.bundle }
+      export:
+        as: '${ $context + { bau: . } }'
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: standalone-bauen.lokal-bauen
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "In `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo build --release -p fs-bundle-<programm> --locked`, then a start of the binary `fs-<programm>` with its own XDG_RUNTIME_DIR and data folder; the program description is read from the program's files as in the Scaffold road. The result names the binary path, the heads built and what was seen. For a trial only, never shipped."
+  - lokal-weiche:
+      switch:
+        - red:
+            when: '${ $context.bau.red != false }'
+            then: eingabe-fehler
+        - hand:
+            when: '${ $context.erzeugen.hand == true }'
+            then: bericht
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a hand copied crate stops after the local trial (report, no tag)."
+  - tag:
+      call: standalone-tag:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+        bundle: ${ .input.bundle }
+        version: ${ .input.version }
+      export:
+        as: '${ $context + { tag: . } }'
+      metadata:
+        freesynergy.net:actor: human
+        freesynergy.net:actor-type: Person
+        freesynergy.net:gate: human
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The coordinator, never an agent: tag `<programm>-v<version>` on a commit of fs-bundle main, pushed by an explicit refspec. Only when all hold: the crate is generated (not hand copied); the `[patch]` block is stage b or c; the CI of fs-bundle exists (NOT YET AVAILABLE, SB-7); review verdicts of the range are there, and for security modules (person is in every bundle; settings, installer) the full test and Opus review (CLAUDE.md 4, hard limit 2)."
+  - ci:
+      call: standalone-ci:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+        version: ${ .input.version }
+      export:
+        as: '${ $context + { ci: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-7; the packaging command is SB-5). The CI of fs-bundle on the tag: checkout at the tag, fs-blueprint installed from its pinned fs-tool-release tag, `fs-blueprint standalone --drift` against the program repo at the tag named in the bundle (red on drift), `cargo build --release -p fs-bundle-<programm> --locked`, `fs-blueprint package bundle <scaffold.toml> --binary <file>` (NOT YET AVAILABLE, SB-5; package `fs-<programm>-bundle`, Conflicts `fs-<programm>`), GitHub prerelease marked `Arbeitsversion` while module tags are missing. The run is looked at after 3 to 5 min; the result names run id and release."
+  - ci-weiche:
+      switch:
+        - red:
+            when: '${ $context.ci.red != false }'
+            then: eingabe-fehler
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a red or missing run is no release."
+  - bericht:
+      call: report-to-strategy:0.0.18@fs
+      with:
+        programm: ${ .input.programm }
+      then: end
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: standalone-bauen.bericht
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
+        freesynergy.net:summary: "Short report: program, head of fs-bundle, stage of the patch block, local binary path or run id and release, what is missing (module makers, packages of the road); the existing checklist line is ticked (CLAUDE.md 6)."
+  - eingabe-fehler:
+      set:
+        todo: eingabe-fehler
+      then: end
+      metadata:
+        freesynergy.net:actor: human
+        freesynergy.net:actor-type: Person
+        freesynergy.net:gate: human
+        freesynergy.net:kind: subjective
+        freesynergy.net:summary: "A step is red or its command does not exist yet. The state and the missing package are reported; nothing is worked around. This flow ends."
