@@ -1,5 +1,7 @@
 //! Pattern: Template method – one `WiX` skeleton (`render`; `replaces` adds rows of the Upgrade table, an Adapter manifest to MSI relation as `package_rpm` does for `Obsoletes`), the kind (app, module, data) only fills in the target folder and the file list; the file list of a module or data package is the one of the RPM (`RpmSpec`), mapped by an Adapter to the Windows layout. Deviation: a function with an enum instead of subclasses (no state, three fixed cases).
 //!
+//! Links of an `RpmSpec` have no place in an MSI: a Windows package gets no command `fs-<name>` yet (open).
+//!
 //! ADR 0069 (Windows addendum, draft) and `ENTSCHEID-schnitt` (3): one MSI per machine below the anchor `C:\Program Files\FreeSynergy\`.
 //! app → `FreeSynergy\<bin>.exe`, module → `FreeSynergy\modules\<name>\service.exe` (+ `catalog\`, texts), data → `FreeSynergy\programs\<name>\`.
 //! No `Permission` element anywhere: files inherit the folder rights of `Program Files` (measured in WH0: owner SYSTEM, users read and execute only).

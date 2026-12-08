@@ -10,9 +10,10 @@ fn the_program_package_has_exactly_the_files_of_the_decision() {
     if !have_rpm() {
         return;
     }
-    let f = make_demo(&scratch("files"), &["--starter-min", "0.0.4"]);
+    let f = make_demo(&scratch("files"), &["--starter-min", "0.0.13"]);
     let list = rpm(&["-qpl"], &f);
     let want = [
+        "/usr/bin/fs-demo",
         "/usr/share/applications/net.freesynergy.Demo.desktop",
         "/usr/share/freesynergy/programs/demo",
         "/usr/share/freesynergy/programs/demo/catalog",
@@ -38,26 +39,26 @@ fn requires_come_from_the_blueprint_and_the_option() {
         return;
     }
     // lower than the floor: ignored, the floor stays
-    let f = make_demo(&scratch("req"), &["--starter-min", "0.0.4"]);
+    let f = make_demo(&scratch("req"), &["--starter-min", "0.0.13"]);
     let req = rpm(&["-qpR"], &f);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.5"), "{req}");
-    assert!(!req.contains("fs-starter >= 0.0.4"), "{req}");
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.14"), "{req}");
+    assert!(!req.contains("fs-starter >= 0.0.13"), "{req}");
     // `board` is a component (display only): no package of its own, so no Requires
     assert!(!req.contains("fs-module-board"), "{req}");
     assert!(req.lines().any(|l| l == "freesynergy-filesystem"), "{req}");
-    // without the option the floor is v0.0.5, the first fs-starter that knows `--program` (the .desktop entry needs it)
+    // without the option the floor is v0.0.14, the first fs-starter that can be started as the command of a program
     let plain = make_demo(&scratch("req2"), &[]);
     let req = rpm(&["-qpR"], &plain);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.5"), "{req}");
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.14"), "{req}");
     // the option can only raise the floor
-    let higher = make_demo(&scratch("req3"), &["--starter-min", "0.0.9"]);
+    let higher = make_demo(&scratch("req3"), &["--starter-min", "0.0.19"]);
     let req = rpm(&["-qpR"], &higher);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.9"), "{req}");
-    assert!(!req.contains("fs-starter >= 0.0.5"), "{req}");
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.19"), "{req}");
+    assert!(!req.contains("fs-starter >= 0.0.14"), "{req}");
 }
 
 #[test]
-fn the_desktop_entry_starts_the_program_through_the_starter() {
+fn the_desktop_entry_starts_the_command_of_the_program() {
     if !have_rpm() {
         return;
     }
@@ -71,7 +72,7 @@ fn the_desktop_entry_starts_the_program_through_the_starter() {
         .output()
         .unwrap();
     let text = String::from_utf8(out.stdout).unwrap();
-    assert!(text.contains("Exec=fs-starter --program demo\n"), "{text}");
+    assert!(text.contains("Exec=fs-demo\n"), "{text}");
     assert!(text.contains("Categories=Office;\n"), "{text}");
 }
 

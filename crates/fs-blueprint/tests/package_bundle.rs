@@ -32,9 +32,9 @@ fn the_bundle_has_the_files_of_the_program_package_and_the_binary() {
     }
     let program = rpm(&["-qpl"], &make_demo(&scratch("bnd-prog"), &[]));
     let bundle = make_bundle(&scratch("bnd-files"));
-    let mut want: Vec<&str> = program.lines().collect();
-    want.push("/usr/bin/fs-demo");
-    want.sort_unstable();
+    // the same paths: the command is a link there and the binary here
+    let want: Vec<&str> = program.lines().collect();
+    assert!(want.contains(&"/usr/bin/fs-demo"), "{program}");
     assert_eq!(rpm(&["-qpl"], &bundle).lines().collect::<Vec<_>>(), want);
     let modes = rpm(&["-qplv"], &bundle);
     assert!(

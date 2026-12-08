@@ -1,6 +1,6 @@
 //! Pattern: Template method (the road of a standalone program: the hooks of `ProgramRoad` for the shared program package, no second packaging path).
 //!
-//! `fs-<name>-bundle`: the files of the program package plus `/usr/bin/fs-<name>`. Host and modules are linked in, so it requires only
+//! `fs-<name>-bundle`: the files of the program package, with `/usr/bin/fs-<name>` as the linked binary instead of the link to the starter. Host and modules are linked in, so it requires only
 //! `freesynergy-filesystem`; it owns the same description files as `fs-<name>`, so the two conflict. No `Recommends` of a frontend package: that one
 //! requires `fs-<name>`.
 //! No `Recommends` of a recommended module either: it is linked into the binary like every other.
@@ -35,10 +35,6 @@ impl ProgramRoad for BundleRoad<'_> {
 
     fn arch(&self) -> &str {
         self.arch
-    }
-
-    fn exec(&self, program: &str) -> String {
-        format!("fs-{program}")
     }
 
     fn requires(&self, _: &Blueprint) -> Result<Vec<Req>, String> {

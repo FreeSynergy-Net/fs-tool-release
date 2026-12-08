@@ -57,6 +57,7 @@ pub fn filesystem_spec(version: &str, release: &str) -> RpmSpec {
         description: "Owns the folders that modules, programs and frontends of FreeSynergy share."
             .into(),
         url: Some(REPOSITORY_URL.into()),
+        links: Vec::new(),
         files: [
             "/usr/libexec/freesynergy",
             MODULES_LIBEXEC,
@@ -193,6 +194,7 @@ pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
         license: LICENSE.into(),
         url: Some(REPOSITORY_URL.into()),
         files,
+        links: Vec::new(),
         requires: module_requires(folder, i.name)?,
         provides: Vec::new(),
         obsoletes: Vec::new(),

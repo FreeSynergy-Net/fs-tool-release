@@ -1,13 +1,13 @@
 //! Pattern: Builder (turns a checked blueprint folder, or the definition of `freesynergy-release`, into an `RpmSpec` (`replaces` of the manifest becomes `Obsoletes`, Adapter manifest to rpm relation); the file format is the adapter's job).
 //!
 //! ADR 0094 table (b): a program is a noarch package `fs-<name>` with its data below `/usr/share/freesynergy/programs/<name>/`, a `.desktop` entry
-//! (`Exec=fs-starter --program <name>`), and `Requires` taken from the blueprint (`fs-starter`, `freesynergy-filesystem`, and `fs-module-<x> >= version` per `[[module]]` of kind standard or toolkit, `Recommends` instead when the row says `recommended = true`; a component needs no package) and the two licence files below `/usr/share/licenses/fs-<name>/`.
+//! (`Exec=fs-<name>`), the command `/usr/bin/fs-<name>` (a link to `fs-starter`), and `Requires` taken from the blueprint (`fs-starter`, `freesynergy-filesystem`, and `fs-module-<x> >= version` per `[[module]]` of kind standard or toolkit, `Recommends` instead when the row says `recommended = true`; a component needs no package) and the two licence files below `/usr/share/licenses/fs-<name>/`.
 
 use crate::emit::slot::pascal;
 use crate::kit::Kind;
 use crate::model::Blueprint;
 use crate::package_module::{dir, read_plain, FORM_SOURCE};
-use crate::package_road::{starter_exec, ProgramRoad, StarterRoad};
+use crate::package_road::{ProgramRoad, StarterRoad};
 use crate::rpm_spec::{Obsolete, RpmSpec, SpecFile};
 use std::path::Path;
 
@@ -30,8 +30,8 @@ pub const KEY_PATH: &str = "/etc/pki/rpm-gpg/RPM-GPG-KEY-freesynergy";
 /// The place of the dnf source on the target system.
 pub const REPO_FILE: &str = "/etc/yum.repos.d/freesynergy.repo";
 
-/// The first `fs-starter` that knows `--program NAME` (v0.0.5; v0.0.4 takes the bare word for a path). The `.desktop` entry needs it, so `Requires` never goes below it.
-pub(crate) const STARTER_WITH_PROGRAM: &str = "0.0.5";
+/// The first `fs-starter` that takes the name it was called by for the program (v0.0.14; v0.0.13 ignores it). The command of the package and its `.desktop` entry need it, so `Requires` never goes below it.
+pub(crate) const STARTER_WITH_COMMAND: &str = "0.0.14";
 
 /// The numbers of a version `x.y.z` (compared part by part, never as text: 0.0.10 > 0.0.9); `None` when it is no such version.
 pub(crate) fn version_nums(v: &str) -> Option<Vec<u64>> {
@@ -89,7 +89,7 @@ pub fn needs_package(kind: &str) -> bool {
     matches!(Kind::parse(kind), Some(Kind::Standard | Kind::Toolkit))
 }
 
-/// The package `fs-<name>` of a blueprint folder (`scaffold.toml`, `forms/`, `LICENSE-MIT`, `LICENSE-APACHE`). The lowest `fs-starter` version is the highest of [`STARTER_WITH_PROGRAM`], `[program] starter_min` and `starter_min` (the option), which can only raise it.
+/// The package `fs-<name>` of a blueprint folder (`scaffold.toml`, `forms/`, `LICENSE-MIT`, `LICENSE-APACHE`). The lowest `fs-starter` version is the highest of [`STARTER_WITH_COMMAND`], `[program] starter_min` and `starter_min` (the option), which can only raise it.
 ///
 /// # Errors
 /// A text when the name is unsafe, a file cannot be read, a licence file is missing or a link is in the folder.
@@ -169,11 +169,6 @@ pub(crate) fn program_package(
         pascal(&p.name)
     );
     let entry = crate::emit::files::desktop_entry(bp).map_err(|e| e.to_string())?;
-    // the template names the starter; a road with its own binary puts its command there
-    let entry = entry.replace(
-        &format!("Exec={}\n", starter_exec(&p.name)),
-        &format!("Exec={}\n", road.exec(&p.name)),
-    );
     files.push(file(app, entry.into_bytes(), 0o644));
     files.extend(road.files(&p.name));
     let requires = road.requires(bp)?;
@@ -194,6 +189,7 @@ pub(crate) fn program_package(
         description: text(&p.description.en),
         url: Some(REPOSITORY_URL.into()),
         files,
+        links: road.links(&p.name)?,
         requires,
         provides: match bp.contract.form_source_level {
             None => Vec::new(),
@@ -259,6 +255,7 @@ pub fn release_spec(
             cfg(REPO_FILE, repo_file(pages).into_bytes()),
             SpecFile { dest: KEY_PATH.into(), bytes: Some(key), mode: 0o644, config: false },
         ],
+        links: Vec::new(),
         requires: Vec::new(),
         provides: Vec::new(),
         obsoletes: Vec::new(),

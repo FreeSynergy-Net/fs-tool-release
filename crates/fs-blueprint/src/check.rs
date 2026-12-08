@@ -11,7 +11,7 @@ use crate::error::{Coded, Report};
 use crate::form::{is_file_id, is_kebab, is_major_minor, is_semver, MAIN_CATEGORIES};
 use crate::kit::{Kind, KitCatalog, RepoView};
 use crate::model::{Blueprint, Bundle, Module, Program};
-use crate::package_rpm::STARTER_WITH_PROGRAM;
+use crate::package_rpm::STARTER_WITH_COMMAND;
 use crate::rules::{Rule, Rules};
 use crate::sink::Sink;
 
@@ -154,7 +154,7 @@ fn replaces(s: &mut Sink, p: &Program) {
     }
 }
 
-/// `starter_min` (when set): a version `x.y.z` that is not below the floor of the tool (`STARTER_WITH_PROGRAM`); a lower value would claim a fs-starter that cannot start the program.
+/// `starter_min` (when set): a version `x.y.z` that is not below the floor of the tool (`STARTER_WITH_COMMAND`); a lower value would claim a fs-starter that cannot start the program.
 fn starter_min(s: &mut Sink, p: &Program) {
     let Some(v) = &p.starter_min else { return };
     if !is_semver(v) {
@@ -164,12 +164,12 @@ fn starter_min(s: &mut Sink, p: &Program) {
                 .with("found", v.as_str()),
         );
     } else if crate::package_rpm::version_nums(v)
-        < crate::package_rpm::version_nums(STARTER_WITH_PROGRAM)
+        < crate::package_rpm::version_nums(STARTER_WITH_COMMAND)
     {
         s.err(
             Coded::new("starter-min-too-low")
                 .with("found", v.as_str())
-                .with("floor", STARTER_WITH_PROGRAM),
+                .with("floor", STARTER_WITH_COMMAND),
         );
     }
 }
