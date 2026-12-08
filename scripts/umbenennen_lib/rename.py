@@ -2,12 +2,14 @@
 is only read and listed.
 
 The crate table (`a.renames`) is the only source. Written are: `[package] name`, dependency keys, `package =`, and Rust crate paths
-(`old_name::`, `use old_name`, `extern crate old_name`). NEVER written: a `[[bin]]` name, a folder, a command word in a script, CI file
+(`old_name::`, `use old_name`, `extern crate old_name`). NEVER written: anything inside a Rust string literal (plain, byte, raw, over
+several lines: a string is data; comments and doc lines are written), a `[[bin]]` name, a folder, a command word in a script, CI file
 or document, a CHANGELOG, Cargo.lock (cargo rewrites it). Every line that still names an old name is printed as the hand list of its
 repository. Only in a worktree branch (never main/master), refuses on a dirty tree, idempotent, `keep` lines and `--allow` files are
 skipped, no network. `--pins` (after the GitHub rename) changes only the `git =` URLs of dependencies in Cargo.toml.
 A `[lib] name` seen in ANY given repository keeps the Rust paths of that crate everywhere: give the crate's own repository too.
-Red and nothing written in a repository: a package of the table whose binary gets its name from the package name (add `[[bin]]` first).
+All or nothing: every given repository is checked first (branch, clean tree, binary names); one red one and NOTHING is written in any.
+Red is also a package of the table whose binary gets its name from the package name (add `[[bin]]` first).
 """
 import fnmatch
 import os
@@ -21,6 +23,10 @@ DEP_TABLE = re.compile(rf"(\s*\[(?:{DEPS})\.\"?)([\w-]+)(\"?\].*)")
 DEP_KEY = re.compile(r"(\s*\"?)([\w-]+)(\"?\s*(?:\.\s*[\w-]+\s*)?=.*)")
 PACKAGE = re.compile(r"(?<![\w-])(package\s*=\s*\")([\w-]+)(\")")
 NAME_LINE = re.compile(r"(\s*name\s*=\s*\")([\w-]+)(\".*)")
+# What can hold or hide a quote in Rust, tried left to right; only the groups `raw` and `string` are string literals.
+TOKEN = re.compile(r"""(?P<line>//[^\n]*)|(?P<block>/\*)|(?P<raw>(?<![A-Za-z0-9_])[bc]?r(?P<hashes>\#*)"[\s\S]*?"(?P=hashes))"""
+                   r"""|(?P<string>"(?:\\[\s\S]|[^"\\])*")|(?P<char>'(?:\\[^\n]+?|[^\\'\n])')""")
+BLOCK_EDGE = re.compile(r"/\*|\*/")
 
 
 def _branch(repo):
@@ -51,6 +57,27 @@ def _rows(text):
             k = DEP_KEY.fullmatch(line)
             key = k.group(2) if k else None
         yield n, line, section, key
+
+
+def _strings(text):
+    """(start, end) of every string literal of a Rust source. A quote in a comment or a char literal opens none."""
+    spans, at = [], 0
+    while m := TOKEN.search(text, at):
+        at = m.end()
+        if m.lastgroup in ("raw", "string"):
+            spans.append(m.span())
+        elif m.lastgroup == "block":  # block comments nest
+            depth = 1
+            while depth and (edge := BLOCK_EDGE.search(text, at)):
+                depth += 1 if edge.group(0) == "/*" else -1
+                at = edge.end()
+    return spans
+
+
+def _outside_strings(pattern, replace, text):
+    """`re.sub` that leaves every match inside a string literal as it is (the hand list shows its line)."""
+    spans = _strings(text)
+    return re.sub(pattern, lambda m: m.group(0) if any(a <= m.start() < b for a, b in spans) else replace(m), text)
 
 
 def _libraries(a):
@@ -131,7 +158,7 @@ class Manifest:
 
 
 class RustSource:
-    """Pattern: Strategy - *.rs: crate paths only, never a string with the hyphen name and never a module of the same name."""
+    """Pattern: Strategy - *.rs: crate paths only, never inside a string literal and never a module of the same name."""
 
     def takes(self, rel):
         return rel.endswith(".rs")
@@ -147,8 +174,8 @@ class RustSource:
                 inner = re.search(r"[\w>]::$", before)  # `a::old::`, never the leading `-> ::old::`
                 return m.group(0) if inner else snake(new)
 
-            text = re.sub(rf"(?<![A-Za-z0-9_]){s}(?=\s*::)", path, text)
-            text = re.sub(rf"\b((?:use|extern\s+crate)\s+(?:::)?){s}(?![A-Za-z0-9_])", lambda m: m.group(1) + snake(new), text)
+            text = _outside_strings(rf"(?<![A-Za-z0-9_]){s}(?=\s*::)", path, text)
+            text = _outside_strings(rf"\b((?:use|extern\s+crate)\s+(?:::)?){s}(?![A-Za-z0-9_])", lambda m: m.group(1) + snake(new), text)
         return text
 
 
@@ -220,7 +247,8 @@ def rename(a, keep):
     out, bad, hand = [], 0, []
     libraries, seen = _libraries(a)
     unseen = [] if a.pins else sorted(o for o, n in a.renames.items() if o not in seen and n not in seen)
-    for repo in a.repos:
+    checked = []
+    for repo in a.repos:  # all checks of all repositories before the first write
         branch = _branch(repo)
         if branch in ("", "HEAD", "main", "master"):
             out.append(f"red: {repo} is on {branch or 'no branch'!r}; the rename runs only in a worktree branch")
@@ -236,6 +264,8 @@ def rename(a, keep):
             out += problems
             bad += 1
             continue
+        checked.append((repo, tracked))
+    for repo, tracked in [] if bad else checked:
         notes = _rewrite(a, repo, keep, tracked, libraries, out)
         hand += _hand_list(a, repo, tracked, notes)
     print("\n".join(out) or "nothing to do")

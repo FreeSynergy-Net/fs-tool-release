@@ -433,4 +433,26 @@ expect 1 "uncommitted changes" "self 5: an untracked file is refused" -- rename 
 check "self 5: nothing was written by the refused runs" cmp -s "$m/Cargo.toml" "$n/before/Cargo.toml"
 check "self 6: Cargo.lock is not written, only listed" eval 'cmp -s "$m/Cargo.lock" "$n/before/Cargo.lock" && has "$n/out" "Cargo.lock: 1 lines (cargo rewrites the lock)"'
 
+# --- K1: a run over several repositories is all-or-nothing (the clean one comes first on purpose)
+n="$tmp/k1"; a="$n/fs-a"; b="$n/fs-b"; mkdir -p "$a/src" "$b/src"
+printf '[package]\nname = "fs-a"\n[dependencies]\nfs-module = "1"\n' >"$a/Cargo.toml"; printf 'use fs_module::A;\n' >"$a/src/lib.rs"
+printf '[package]\nname = "fs-b"\n[dependencies]\nfs-module = "1"\n' >"$b/Cargo.toml"; : >"$b/src/lib.rs"
+repo "$a"; repo "$b"; : >"$b/untracked"; cp -r "$a" "$n/before"
+expect 1 "uncommitted changes" "K1 a dirty second repository makes the run red" -- rename --old fs-module --new fs-kernel-module --repos "$a" "$b"
+check "K1 and the clean first repository is unchanged byte for byte" eval 'cmp "$a/Cargo.toml" "$n/before/Cargo.toml" && cmp "$a/src/lib.rs" "$n/before/src/lib.rs"'
+
+# --- K2: a crate path inside a string literal is data: never written, listed by hand; code and comments follow
+n="$tmp/k2"; m="$n/fs-app"; mkdir -p "$m/src"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-module = "1"\n' >"$m/Cargo.toml"
+printf 'pub const KIND: &str = "fs_module::Thing";\n/// [`fs_module::Doc`] says "fs_module::InDoc"\nconst Q: (char, &str, fs_module::T) = (%s, "a \\" // fs_module::Esc", fs_module::t()); // fs_module::Note\n' "'\"'" >"$m/src/lib.rs"
+printf 'const R: &str = r#"say "fs_module::Raw" "#;\nconst M: &str = "first\nuse fs_module::Multi;\n";\nconst B: &[u8] = br"fs_module::Byte\\";\n/* /* " */ fs_module::Block */\nfn f() { fs_module::after() }\n' >"$m/src/forms.rs"
+repo "$m"
+"${tool[@]}" rename --old fs-module --new fs-kernel-module --repos "$m" >"$n/out" 2>&1
+check "K2 the string stays and its line is in the hand list" eval \
+  'has "$m/src/lib.rs" "KIND: &str = \"fs_module::Thing\";" && has "$n/out" "src/lib.rs:1:"'
+check "K2 doc lines, comments and the code beside a string or a quote char are written" eval \
+  'has "$m/src/lib.rs" "[\`fs_kernel_module::Doc\`] says \"fs_kernel_module::InDoc\"" && has "$m/src/lib.rs" "fs_kernel_module::T) = (" && has "$m/src/lib.rs" "// fs_module::Esc\", fs_kernel_module::t()); // fs_kernel_module::Note"'
+check "K2 raw, byte and multi-line strings stay and are listed; code after them is written" eval \
+  'has "$m/src/forms.rs" "\"fs_module::Raw\"" && has "$m/src/forms.rs" "use fs_module::Multi;" && has "$m/src/forms.rs" "br\"fs_module::Byte" && has "$m/src/forms.rs" "fs_kernel_module::Block" && has "$m/src/forms.rs" "fs_kernel_module::after()" && has "$n/out" "src/forms.rs:1:" && has "$n/out" "src/forms.rs:3:" && has "$n/out" "src/forms.rs:5:"'
+
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi
