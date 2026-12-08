@@ -18,4 +18,5 @@ case_ "later YES does not lift NOT YET" 1 "| r | $a | NOT YET |" "| r | $b | YES
 case_ "later YES line that names it lifts" 0 "| r | $a | NOT YET |" "| r | $a $b | YES |"
 case_ "older YES does not lift" 1 "| r | $a | YES |" "| r | $a | NOT YET |" "| r | $b | YES |"
 case_ "do-not-land mark" 1 "do not land $a" "| r | $b | YES |"
+[ "$fail" = 0 ] && echo "all ok"
 exit $fail
