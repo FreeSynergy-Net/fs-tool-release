@@ -14,6 +14,7 @@ for ((i = 0; i < ${#a[@]}; i++)); do
 done
 if [[ "$2" == module ]]; then : > "$out/fs-module-$name-${ver/\~/-}-1.$arch.rpm"
 elif [[ "$2" == frontend ]]; then { grep -q '^\[\[frontend\]\]' "$3" && : > "$out/fs-frontend-tasks-board-${STUB_FVER:-${STUB_BPVER:-0.0.4}}-1.noarch.rpm"; } || echo "fs-blueprint: 0 frontend packages"
+elif [[ "$2" == set ]]; then : > "$out/fs-$3-${4##*/}-$ver-1.noarch.rpm"
 else : > "$out/fs-tasks-${STUB_BPVER:-0.0.4}-1.noarch.rpm"; fi
 STUB
 chmod +x "$T/bin/fs-blueprint"
@@ -70,6 +71,15 @@ check_has "kinds: data uses package rpm" "$out" "fs-blueprint package rpm scaffo
 check_lacks "kinds: data never calls cargo" "$out" "cargo "
 check_has "kinds: data RPM in dist" "$out" "fs-tasks-0.1.1-1.noarch.rpm"
 out=$(STUB_BPVER=9.9.9 run_kind "$T/none" "$dplan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && pass "kinds: data RPM of another version than the tag fails" || fail "kinds: version mismatch must fail"
+
+# a set repository: packaging/sets.list instead of scaffold.toml -> one `package set` per line, comments skipped, a last line without newline counts
+mkdir -p "$T/set/packaging"; printf '# c\n\nicons|sets/a|MIT OR Apache-2.0|L1,L2|\nicons|sets/b|MIT|L1|fs-icons-a' > "$T/set/packaging/sets.list"
+out=$(run_kind "$T/set" "$dplan"); KRC=$(cat "$T/krc")
+[[ $KRC -eq 0 ]] && pass "kinds: set repo packaging succeeds" || fail "kinds: set repo rc=$KRC"
+check_has "kinds: set with two licence files and no requires" "$out" "fs-blueprint package set icons sets/a --pkg-version 0.1.1 --license MIT OR Apache-2.0 --out @R@/dist --license-file L1 --license-file L2"
+check_has "kinds: set with requires (last line without newline)" "$out" "fs-blueprint package set icons sets/b --pkg-version 0.1.1 --license MIT --out @R@/dist --license-file L1 --requires fs-icons-a"
+check_lacks "kinds: set repo calls no package rpm" "$out" "package rpm"
+: > "$T/set/scaffold.toml"; run_kind "$T/set" "$dplan" >/dev/null; [[ $(cat "$T/krc") -ne 0 ]] && pass "kinds: sets.list beside scaffold.toml is refused" || fail "kinds: sets.list with scaffold.toml must fail"
 
 # N1b: more than one package per repo. scaffold.toml with [[frontend]] -> `package frontend` runs AFTER `package rpm`, both RPMs stay in dist, ALL of the tag version
 mkdir -p "$T/fe"; printf '[[frontend]]\nstandard = "board"\n' > "$T/fe/scaffold.toml"

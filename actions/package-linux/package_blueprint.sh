@@ -15,6 +15,18 @@ elf_machine_ok() {
   [[ "$m" == "$want" ]]
 }
 
+# set_packages DIST VERSION -> one noarch RPM per line `KIND|FOLDER|SPDX|LICENCE-FILE[,...]|REQUIRES[,...]` of packaging/sets.list (`fs-blueprint package set`); `#` lines and empty lines are skipped. The list is data of the set repo, nothing about a set is written here.
+set_packages() {
+  local kind folder license files requires x; local -a args list
+  while IFS='|' read -r kind folder license files requires || [[ -n "$kind" ]]; do
+    [[ -z "$kind" || "$kind" == \#* ]] && continue
+    args=(--pkg-version "$2" --license "$license" --out "$1")
+    IFS=, read -ra list <<<"$files"; for x in "${list[@]}"; do args+=(--license-file "$x"); done
+    IFS=, read -ra list <<<"$requires"; for x in "${list[@]}"; do args+=(--requires "$x"); done
+    fs-blueprint package set "$kind" "$folder" "${args[@]}" </dev/null
+  done < packaging/sets.list
+}
+
 # frontend_packages DIST -> one RPM fs-frontend-<program>-<id> per [[frontend]] of the blueprint: `fs-blueprint package frontend` reads the blueprint itself (no TOML parsed here; no frontend = 0 packages). kind data names the blueprint in the plan; kind module has one only when the repo carries a scaffold.toml.
 frontend_packages() {
   local bp; bp=$(plan_get blueprint)
@@ -33,8 +45,14 @@ blueprint_package() {
   command -v fs-blueprint >/dev/null || die "fs-blueprint is not installed (the workflow builds it from its own commit)"
   case "$kind" in
     data)
-      group "package rpm (data, noarch)"
-      fs-blueprint package rpm "$(plan_get blueprint)" --out "$dist"
+      if [[ -f packaging/sets.list ]]; then   # a set repository (themes, icons, sounds): no blueprint, one RPM per listed set
+        [[ ! -f "$(plan_get blueprint)" ]] || die "packaging/sets.list and $(plan_get blueprint): a repo is a set repository or a program, not both"
+        group "package set (data, noarch)"
+        set_packages "$dist" "$v"
+      else
+        group "package rpm (data, noarch)"
+        fs-blueprint package rpm "$(plan_get blueprint)" --out "$dist"
+      fi
       endgroup ;;
     module)
       local b; b=$(plan_get binaries)
