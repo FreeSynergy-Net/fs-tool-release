@@ -8,9 +8,21 @@
 //! another file.
 
 use crate::error::Coded;
-use crate::model::Blueprint;
+use crate::kit::Kind;
+use crate::model::{Blueprint, Module};
 use crate::sink::Sink;
 use std::collections::BTreeSet;
+
+/// The host admits a module of kind `standard` only: a weak row of another kind would be a promise nobody keeps.
+pub(crate) fn recommended_kind(s: &mut Sink, m: &Module, declared: Option<Kind>) {
+    if m.recommended && declared.is_some_and(|d| d != Kind::Standard) {
+        s.err(
+            Coded::new("module-recommended-kind")
+                .with("module", m.name.as_str())
+                .with("kind", m.kind.as_str()),
+        );
+    }
+}
 
 /// One finding per frontend and source number that a place reads from a recommended module.
 pub(crate) fn recommended_feeds(s: &mut Sink, bp: &Blueprint) {
