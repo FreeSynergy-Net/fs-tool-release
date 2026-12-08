@@ -15,6 +15,12 @@ pub struct SpecFile {
     pub config: bool,
 }
 
+/// A symbolic link of the package: `dest` points at `target` (a target without `/` lies beside the link).
+pub struct Link {
+    pub dest: String,
+    pub target: String,
+}
+
 /// How a package depends on another: `Requires` (must be there) or `Recommends` (installed by default, may be left out).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ReqKind {
@@ -51,6 +57,8 @@ pub struct RpmSpec {
     pub description: String,
     pub url: Option<String>,
     pub files: Vec<SpecFile>,
+    /// Symbolic links (RPM only: the MSI is made from `files`).
+    pub links: Vec<Link>,
     pub requires: Vec<Req>,
     /// Extra `Provides: <name> = <version>` besides the package itself (e.g. `freesynergy-form-source = 2` of a host).
     pub provides: Vec<(String, String)>,
@@ -122,6 +130,10 @@ impl RpmSpec {
                     b.with_file_contents(bytes.clone(), o).map_err(e)?
                 }
             };
+        }
+        for l in &self.links {
+            b.with_symlink(FileOptions::symlink(&l.dest, &l.target))
+                .map_err(e)?;
         }
         for r in &self.requires {
             let dep = match &r.at_least {

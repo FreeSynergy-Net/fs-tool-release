@@ -56,9 +56,9 @@ fn the_manifest_value_is_the_lowest_fs_starter() {
     if !have_rpm() {
         return;
     }
-    let req = requires("sm-high", Some("0.0.11"), &[]);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.11"), "{req}");
-    assert!(!req.contains("fs-starter >= 0.0.5"), "{req}");
+    let req = requires("sm-high", Some("0.0.21"), &[]);
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.21"), "{req}");
+    assert!(!req.contains("fs-starter >= 0.0.14"), "{req}");
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn without_the_field_the_floor_stays() {
         return;
     }
     let req = requires("sm-none", None, &[]);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.5"), "{req}");
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.14"), "{req}");
 }
 
 #[test]
@@ -76,14 +76,14 @@ fn the_highest_of_manifest_and_option_wins() {
         return;
     }
     // option lower than the manifest: the manifest wins (the option can only raise)
-    let req = requires("sm-opt-low", Some("0.0.11"), &["--starter-min", "0.0.9"]);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.11"), "{req}");
+    let req = requires("sm-opt-low", Some("0.0.21"), &["--starter-min", "0.0.19"]);
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.21"), "{req}");
     // option higher: the option wins
-    let req = requires("sm-opt-high", Some("0.0.11"), &["--starter-min", "0.0.12"]);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.12"), "{req}");
-    // a number, not a text: 0.0.10 is higher than 0.0.9
-    let req = requires("sm-num", Some("0.0.9"), &["--starter-min", "0.0.10"]);
-    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.10"), "{req}");
+    let req = requires("sm-opt-high", Some("0.0.21"), &["--starter-min", "0.0.22"]);
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.22"), "{req}");
+    // a number, not a text: 0.0.100 is higher than 0.0.99
+    let req = requires("sm-num", Some("0.0.99"), &["--starter-min", "0.0.100"]);
+    assert!(req.lines().any(|l| l == "fs-starter >= 0.0.100"), "{req}");
 }
 
 #[test]
@@ -91,8 +91,8 @@ fn a_bad_value_stops_the_package_with_a_code() {
     for (name, v, code) in [
         (
             "sm-low",
-            "0.0.4",
-            "starter-min-too-low{found=0.0.4, floor=0.0.5}",
+            "0.0.9",
+            "starter-min-too-low{found=0.0.9, floor=0.0.14}",
         ),
         (
             "sm-bad",
@@ -121,7 +121,7 @@ fn the_error_has_a_text_in_both_languages() {
         let text = std::fs::read_to_string(&file).unwrap();
         std::fs::write(
             &file,
-            text.replacen("[program]\n", "[program]\nstarter_min = \"0.0.4\"\n", 1),
+            text.replacen("[program]\n", "[program]\nstarter_min = \"0.0.13\"\n", 1),
         )
         .unwrap();
         let (bp, o) = (
@@ -132,9 +132,9 @@ fn the_error_has_a_text_in_both_languages() {
         let all = format!("{so}{se}");
         assert!(
             all.contains(if lang == "en" {
-                "is below 0.0.5"
+                "is below 0.0.14"
             } else {
-                "liegt unter 0.0.5"
+                "liegt unter 0.0.14"
             }),
             "{lang}: {all}"
         );

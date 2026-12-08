@@ -62,7 +62,7 @@ impl Emitter for Program {
     }
 }
 
-/// The `.desktop` entry of the program, the ONE source of both the file in `packaging/` and the file of the RPM (the RPM has no head line): `Exec=fs-starter --program <name>` starts the program (the bare word would be a PATH) (ADR 0094).
+/// The `.desktop` entry of the program, the ONE source of both the file in `packaging/` and the file of the RPM (the RPM has no head line): `Exec=fs-<name>` is the command the package installs (ADR 0094).
 ///
 /// # Errors
 /// The errors of `Values::of` and `fill`.

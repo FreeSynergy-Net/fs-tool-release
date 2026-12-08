@@ -102,6 +102,7 @@ pub fn frontend_spec(
         ),
         url: Some(REPOSITORY_URL.into()),
         files,
+        links: Vec::new(),
         requires: vec![
             Req {
                 name: format!("fs-{}", p.name),

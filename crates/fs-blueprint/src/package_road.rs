@@ -1,10 +1,10 @@
 //! Pattern: Template method (the hooks of the ONE program package `package_rpm::program_package`; a road says only what differs). This file holds the
-//! hooks and the road through the starter (noarch data package, ADR 0094); the road with a linked binary is `package_bundle`.
+//! hooks and the road through the starter (noarch data package with the command `fs-<name>` as a link to the host, ADR 0094); the road with a linked binary is `package_bundle`.
 
 use crate::model::Blueprint;
 use crate::package_module::{module_package, FILESYSTEM};
-use crate::package_rpm::{needs_package, version_nums, STARTER_WITH_PROGRAM};
-use crate::rpm_spec::{Req, ReqKind, SpecFile};
+use crate::package_rpm::{needs_package, version_nums, STARTER_WITH_COMMAND};
+use crate::rpm_spec::{Link, Req, ReqKind, SpecFile};
 
 /// Template method: what one way of delivering a program puts into the shared package skeleton.
 pub(crate) trait ProgramRoad {
@@ -12,13 +12,17 @@ pub(crate) trait ProgramRoad {
     fn package(&self, program: &str) -> String;
     /// `noarch`, or the CPU of the binary.
     fn arch(&self) -> &str;
-    /// The command of the `.desktop` entry.
-    fn exec(&self, program: &str) -> String;
     /// What the package depends on.
     fn requires(&self, bp: &Blueprint) -> Result<Vec<Req>, String>;
     /// Files besides the description of the program.
     fn files(&self, _program: &str) -> Vec<SpecFile> {
         Vec::new()
+    }
+    /// Links of the package.
+    ///
+    /// A text when a link would take a name that belongs to somebody else.
+    fn links(&self, _program: &str) -> Result<Vec<Link>, String> {
+        Ok(Vec::new())
     }
     /// Packages that cannot be installed beside this one.
     fn conflicts(&self, _program: &str) -> Vec<String> {
@@ -26,10 +30,8 @@ pub(crate) trait ProgramRoad {
     }
 }
 
-/// The command of the desktop template (`templates/program/desktop.tmpl`).
-pub(crate) fn starter_exec(program: &str) -> String {
-    format!("fs-starter --program {program}")
-}
+/// The host: its package and its binary in `/usr/bin` carry the same name.
+const STARTER: &str = "fs-starter";
 
 /// The package `fs-<name>`: data only, started by the installed `fs-starter` with installed modules.
 pub(crate) struct StarterRoad<'a> {
@@ -37,9 +39,9 @@ pub(crate) struct StarterRoad<'a> {
     pub starter_min: Option<&'a str>,
 }
 
-/// The version `fs-starter` must have at least: the highest of [`STARTER_WITH_PROGRAM`], `starter_min` of the manifest (`[program]`) and the option `--starter-min` (the option can only raise it, never lower what the manifest says).
+/// The version `fs-starter` must have at least: the highest of [`STARTER_WITH_COMMAND`], `starter_min` of the manifest (`[program]`) and the option `--starter-min` (the option can only raise it, never lower what the manifest says).
 fn starter_floor(manifest: Option<&str>, asked: Option<&str>) -> Result<String, String> {
-    let mut best = STARTER_WITH_PROGRAM.to_string();
+    let mut best = STARTER_WITH_COMMAND.to_string();
     for (what, v) in [
         ("starter_min of the manifest", manifest),
         ("--starter-min", asked),
@@ -64,8 +66,18 @@ impl ProgramRoad for StarterRoad<'_> {
         "noarch"
     }
 
-    fn exec(&self, program: &str) -> String {
-        starter_exec(program)
+    /// The command `fs-<program>`: a link to the host, which reads the name it was called by (busybox pattern).
+    fn links(&self, program: &str) -> Result<Vec<Link>, String> {
+        let command = self.package(program);
+        if command == STARTER {
+            return Err(format!(
+                "the program name {program:?} is taken: /usr/bin/{STARTER} is the host itself"
+            ));
+        }
+        Ok(vec![Link {
+            dest: format!("/usr/bin/{command}"),
+            target: STARTER.into(),
+        }])
     }
 
     /// The `Requires` of the program package, and the weak `Recommends` of its recommended modules and of the recommended frontend.
@@ -73,7 +85,7 @@ impl ProgramRoad for StarterRoad<'_> {
         let p = &bp.program;
         let mut requires = vec![
             Req {
-                name: "fs-starter".into(),
+                name: STARTER.into(),
                 at_least: Some(starter_floor(p.starter_min.as_deref(), self.starter_min)?),
                 ..Req::default()
             },
