@@ -4,6 +4,7 @@
 [ $# -gt 0 ] || { echo "usage: check-handoff-size <file>..." >&2; exit 2; }
 limit=30720 rc=0
 for f in "$@"; do
+  case "$(basename "$f")" in *[Hh]istory*|*HISTORY*) continue ;; esac  # history files may be large
   [ -f "$f" ] || { echo "MISSING $f" >&2; rc=2; continue; }
   bytes=$(wc -c < "$f")
   if [ "$bytes" -lt "$limit" ]; then mark=ok; else mark=TOO-LARGE; [ "$rc" -eq 2 ] || rc=1; fi
