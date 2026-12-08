@@ -1,0 +1,13 @@
+//! Pattern: Strategy (module list: one file per check object).
+
+mod bare_primitive;
+mod extends_something;
+mod kit_run;
+mod one_decision_place;
+mod pattern_line;
+
+pub use bare_primitive::NoBarePrimitive;
+pub use extends_something::ExtendsSomething;
+pub use kit_run::KitRun;
+pub use one_decision_place::OneDecisionPlace;
+pub use pattern_line::PatternLine;
