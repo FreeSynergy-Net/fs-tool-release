@@ -22,8 +22,12 @@ impl Task<Ctx<'_>> for TagStep {
         green_report(ctx, &head)?;
         let t = &ctx.target;
         let tag = t.tag();
-        audited(ctx, &meta("tag", Reach::Local), &head, || {
-            match git::rev(ctx, &t.repo_dir, &format!("refs/tags/{tag}^{{commit}}")) {
+        audited(
+            ctx,
+            None,
+            &meta("tag", Reach::Local),
+            &head,
+            || match git::rev(ctx, &t.repo_dir, &format!("refs/tags/{tag}^{{commit}}")) {
                 Ok(at) if at == head => Ok(format!("{tag} is on {} already", short(&head))),
                 Ok(at) => Err(Stop::red(format!(
                     "tag {tag} exists on {}, not on {}",
@@ -34,8 +38,8 @@ impl Task<Ctx<'_>> for TagStep {
                     git::out(ctx, &t.repo_dir, &["tag", "-a", &tag, &head, "-m", &tag])?;
                     Ok(format!("tag {tag} set on {}", short(&head)))
                 }
-            }
-        })
+            },
+        )
     }
 }
 
@@ -56,7 +60,8 @@ impl Task<Ctx<'_>> for PushStep {
             ));
         }
         let t = &ctx.target;
-        Preapproved::load(ctx)?.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        let list = Preapproved::load(ctx)?;
+        list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
         let head = guard(ctx)?;
         green_report(ctx, &head)?;
         let tag = t.tag();
@@ -69,7 +74,7 @@ impl Task<Ctx<'_>> for PushStep {
                 short(&head)
             )));
         }
-        audited(ctx, &meta("push", ctx.reach), &head, || {
+        audited(ctx, Some(&list), &meta("push", ctx.reach), &head, || {
             let spec = format!("{head}:refs/heads/{}", t.branch);
             let o = git::raw(ctx, &t.repo_dir, &["push", "origin", &spec])?;
             if !o.ok() {

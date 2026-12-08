@@ -106,3 +106,16 @@ fn a_locked_public_reach_starts_nothing() {
     assert_eq!(halt(&r), "public-locked");
     assert_eq!(started, Vec::<String>::new());
 }
+
+#[test]
+fn a_verdict_kind_without_a_reach_line_starts_nothing() {
+    let (w, _) = approved();
+    let list = w.rel().join(".fs/preapproved.toml");
+    let text = std::fs::read_to_string(&list).unwrap();
+    std::fs::write(&list, text.replace("runner = \"public\"", "")).unwrap();
+    git(&w.rel(), &["commit", "--quiet", "-am", "no line"]);
+    git(&w.rel(), &["push", "--quiet", "origin", "main"]);
+    let (r, started) = bump(&w, Reach::Public, Some(false));
+    assert_eq!(halt(&r), "verdict-reach");
+    assert_eq!(started, Vec::<String>::new());
+}

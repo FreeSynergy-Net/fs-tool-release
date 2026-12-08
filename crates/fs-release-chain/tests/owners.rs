@@ -78,6 +78,7 @@ fn list(repos: &[&str]) -> Preapproved {
         repos: repos.iter().map(ToString::to_string).collect(),
         catalog_targets: vec![format!("{NEW}/Catalog")],
         public_ok: "ref".into(),
+        verdict_reach: std::collections::BTreeMap::new(),
     }
 }
 

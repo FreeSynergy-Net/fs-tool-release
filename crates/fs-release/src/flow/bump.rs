@@ -31,7 +31,8 @@ impl Task<Ctx<'_>> for BumpStep {
             ));
         }
         let t = &ctx.target;
-        Preapproved::load(ctx)?.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        let list = Preapproved::load(ctx)?;
+        list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
         let head = guard(ctx)?;
         green_report(ctx, &head)?;
         let tag = t.tag();
@@ -44,12 +45,18 @@ impl Task<Ctx<'_>> for BumpStep {
                 ),
             ));
         }
-        audited(ctx, &meta("bump", Reach::Public), &head, || {
-            gh::dispatch(ctx, &t.catalog_slug, BUMP_WORKFLOW)?;
-            Ok(format!(
-                "{BUMP_WORKFLOW} started in {} for {tag}; its sign and test runs follow there",
-                t.catalog_slug
-            ))
-        })
+        audited(
+            ctx,
+            Some(&list),
+            &meta("bump", Reach::Public),
+            &head,
+            || {
+                gh::dispatch(ctx, &t.catalog_slug, BUMP_WORKFLOW)?;
+                Ok(format!(
+                    "{BUMP_WORKFLOW} started in {} for {tag}; its sign and test runs follow there",
+                    t.catalog_slug
+                ))
+            },
+        )
     }
 }

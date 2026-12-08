@@ -9,11 +9,13 @@ use crate::git::{self, short};
 use crate::ledger::{Entry, Ledger};
 use crate::meta::{Reach, Risk};
 use crate::outcome::{Note, Outcome, Stop};
-use crate::preapproved::Preapproved;
+use crate::preapproved::{require_verdict_reach, Preapproved};
 use crate::registry;
 use crate::steps::Frame;
 
-fn preflight(ctx: &Ctx) -> Result<(), Stop> {
+/// What has to hold before the first command; returns the list of `origin/main` read once for the whole run (none at
+/// local reach).
+fn preflight(ctx: &Ctx) -> Result<Option<Preapproved>, Stop> {
     let t = &ctx.target;
     approval::known(&ctx.verdict_kind)?;
     crate::slug::validate_branch(&t.base).map_err(Stop::red)?;
@@ -28,12 +30,16 @@ fn preflight(ctx: &Ctx) -> Result<(), Stop> {
             "fake gates mode cannot publish: use --reach local",
         ));
     }
-    if ctx.reach != Reach::Local {
-        Preapproved::load(ctx)?.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
-    }
+    let list = if ctx.reach == Reach::Local {
+        None
+    } else {
+        let list = Preapproved::load(ctx)?;
+        list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        Some(list)
+    };
     let on = git::out(ctx, &t.repo_dir, &["symbolic-ref", "--short", "HEAD"])?;
     if on == t.branch {
-        Ok(())
+        Ok(list)
     } else {
         Err(Stop::red(format!(
             "{} has {on} checked out, not {}",
@@ -69,7 +75,12 @@ impl Call {
 }
 
 /// One command inside the frame.
-fn one(ctx: &Ctx, ledger: &Ledger, call: &Call) -> Result<Finished, (String, Stop)> {
+fn one(
+    ctx: &Ctx,
+    ledger: &Ledger,
+    list: Option<&Preapproved>,
+    call: &Call,
+) -> Result<Finished, (String, Stop)> {
     let (name, at) = (call.id.as_str(), |s: Stop| (String::new(), s));
     let Some(step) = registry::find(&call.command) else {
         return Err(at(Stop::red(format!("unknown command {}", call.command))));
@@ -105,7 +116,9 @@ fn one(ctx: &Ctx, ledger: &Ledger, call: &Call) -> Result<Finished, (String, Sto
         ));
     }
     let approved = if meta.risk == Risk::Publish {
-        Some(approval::verify(ctx, &head).map_err(|why| (head.clone(), why))?)
+        let a = approval::verify(ctx, &head).map_err(|why| (head.clone(), why))?;
+        require_verdict_reach(list, &a, &meta).map_err(|why| (head.clone(), why))?;
+        Some(a)
     } else {
         None
     };
@@ -166,13 +179,14 @@ pub fn execute(ctx: &Ctx, ledger: &Ledger, names: &[String]) -> Outcome {
 /// Like [`execute`] for a plan from a chain file, where an id may differ from its command.
 #[must_use]
 pub fn execute_calls(ctx: &Ctx, ledger: &Ledger, calls: &[Call]) -> Outcome {
-    if let Err(stop) = preflight(ctx) {
-        return Outcome::from_stop("preflight", stop);
-    }
+    let approvals = match preflight(ctx) {
+        Ok(list) => list,
+        Err(stop) => return Outcome::from_stop("preflight", stop),
+    };
     let mut last = (String::new(), String::new());
     for call in calls {
         let name = &call.id;
-        match one(ctx, ledger, call) {
+        match one(ctx, ledger, approvals.as_ref(), call) {
             Ok(Finished { note, head }) => {
                 if let Err(stop) = log(ledger, name, &head, "ok", &note.text, note.data) {
                     return Outcome::from_stop(name, stop);

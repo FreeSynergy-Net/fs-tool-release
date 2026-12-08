@@ -1,6 +1,7 @@
 # Repos the owner pre-approved for the release chain (versions Opus has checked green). Fixed list: a change is a commit.
 # The chain reads this file from origin/main of the release repo checkout (never from HEAD or a working tree), and only when
 # that checkout's origin is the release repo (`RELEASE_REPO`) of the new or the old owner (crates/fs-release-chain/src/owner.rs). Anything else halts with `not-preapproved`.
+# `[verdict-reach]` (below) stands here and not in the settings profile store, a named deviation from "stages are profiles in the ONE store": the release tool must read it from origin/main of its own repo before anything of ours runs.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -66,3 +67,9 @@ catalog_targets = ["FreeSynergy-Net/Catalog"]
 
 # Public reach (`--reach public`) stays locked until the reference of the Opus JA that lifts the lock stands here.
 public_ok = ""
+
+# The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
+# the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.
+[verdict-reach]
+runner = "public"
+session-unproven = "shared"

@@ -59,7 +59,7 @@ impl World {
         fs::create_dir_all(rel.join(".fs")).unwrap();
         fs::write(
             rel.join(".fs/preapproved.toml"),
-            format!("repos = [\"{SLUG}\"]\ncatalog_targets = [\"FreeSynergy/Catalog\"]\npublic_ok = \"{public_ok}\"\n"),
+            format!("repos = [\"{SLUG}\"]\ncatalog_targets = [\"FreeSynergy/Catalog\"]\npublic_ok = \"{public_ok}\"\n[verdict-reach]\nrunner = \"public\"\n"),
         )
         .unwrap();
         git(&rel, &["add", ".fs"]);

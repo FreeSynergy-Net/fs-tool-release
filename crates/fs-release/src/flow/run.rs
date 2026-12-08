@@ -9,6 +9,7 @@ use fs_release_chain::ctx::Ctx;
 use fs_release_chain::git;
 use fs_release_chain::meta::{Meta, Reach, Risk};
 use fs_release_chain::outcome::{Outcome, Stop};
+use fs_release_chain::preapproved::{require_verdict_reach, Preapproved};
 use fs_release_chain::sys::Runner;
 
 use super::{BumpStep, PushStep, ReviewRequest, TagStep};
@@ -92,18 +93,21 @@ pub fn guard(ctx: &Ctx) -> Result<String, Stop> {
     git::rev(ctx, &t.repo_dir, "HEAD")
 }
 
-/// Runs `body` as a publishing step: the approval is verified, the intention goes to the audit log BEFORE the work and the
-/// result AFTER it. Without a JA for exactly this head nothing happens.
+/// Runs `body` as a publishing step: the approval is verified and must be accepted as far as the step reaches (`list` of
+/// `origin/main`, none for a local step), the intention goes to the audit log BEFORE the work and the result AFTER it.
+/// Without a JA for exactly this head nothing happens.
 ///
 /// # Errors
 /// Whatever the approval, the audit log or the body say.
 pub fn audited(
     ctx: &Ctx,
+    list: Option<&Preapproved>,
     meta: &Meta,
     head: &str,
     body: impl FnOnce() -> Result<String, Stop>,
 ) -> Result<String, Stop> {
     let a = approval::verify(ctx, head)?;
+    require_verdict_reach(list, &a, meta)?;
     audit::record(ctx, &audit::line(ctx, &a.proof, head, meta, "start"))?;
     let result = body();
     let word = match &result {

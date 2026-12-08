@@ -83,7 +83,7 @@ impl World {
                 .join(", ")
         };
         let text = format!(
-            "repos = [{}]\ncatalog_targets = [{}]\npublic_ok = \"{public_ok}\"\n",
+            "repos = [{}]\ncatalog_targets = [{}]\npublic_ok = \"{public_ok}\"\n[verdict-reach]\nrunner = \"public\"\n",
             q(repos),
             q(catalogs)
         );

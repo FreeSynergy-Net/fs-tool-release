@@ -1,10 +1,13 @@
 //! Pattern: Specification (which repos the owner has pre-approved for the chain, and how far; a fixed list in the repo).
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 
+use crate::approval::Approved;
 use crate::ctx::Ctx;
 use crate::git;
-use crate::meta::Reach;
+use crate::meta::{Meta, Reach};
 use crate::origin::configured_slug;
 use crate::outcome::Stop;
 use crate::owner::{is_release_repo, same_repo, OWNERS, RELEASE_REPO};
@@ -24,9 +27,22 @@ pub struct Preapproved {
     /// Empty: public reach stays locked for everybody. Filled with the reference of the Opus JA that lifts the lock.
     #[serde(default)]
     pub public_ok: String,
+    /// `[verdict-reach]`: the furthest reach each kind of verdict is accepted for. No line: local only.
+    #[serde(default, rename = "verdict-reach")]
+    pub verdict_reach: BTreeMap<String, Reach>,
 }
 
 impl Preapproved {
+    /// How far a verdict of `kind` is accepted: the smaller of its data line and the `floor` of the kind in code.
+    #[must_use]
+    pub fn accepted_reach(&self, kind: &str, floor: Reach) -> Reach {
+        self.verdict_reach
+            .get(kind)
+            .copied()
+            .unwrap_or(Reach::Local)
+            .min(floor)
+    }
+
     /// Reads the list from `origin/main` ([`LIST_BRANCH`]) of the release repo checkout (`--release-dir`): the checkout's origin
     /// must be [`RELEASE_REPO`] of one of the two known owners ([`OWNERS`]), the ref is fetched first (when that fails, an existing ref is used below
     /// public reach, public reach is red), and the working tree, `HEAD`, any local branch and the run's `--base` count for
@@ -106,4 +122,30 @@ impl Preapproved {
         }
         Ok(())
     }
+}
+
+/// The kind of verdict must be accepted as far as the command reaches: the one comparison, on values, no kind is named
+/// here. Without a list (a run that stays on this machine) every kind is accepted for local only.
+///
+/// # Errors
+/// [`Stop::Halt`] `verdict-reach`.
+pub fn require_verdict_reach(
+    list: Option<&Preapproved>,
+    a: &Approved,
+    meta: &Meta,
+) -> Result<(), Stop> {
+    let accepted = list.map_or(Reach::Local, |l| l.accepted_reach(&a.kind, a.floor));
+    if meta.reach <= accepted {
+        return Ok(());
+    }
+    Err(Stop::halt(
+        "verdict-reach",
+        format!(
+            "a verdict accepted for {} ({}): `{}` is accepted for {} only",
+            meta.reach.word(),
+            meta.name,
+            a.kind,
+            accepted.word()
+        ),
+    ))
 }
