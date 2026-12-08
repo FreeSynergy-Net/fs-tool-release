@@ -250,9 +250,7 @@ jobs:
             elif [ "$FORCED" != off ] && [ "$FORCED" != security ]; then extra="$FORCED"; fi
           fi
           [[ -z "$extra" || "$extra" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] || { echo "::error::profile_extra: bad profile name"; exit 1; }
-          echo "extra=$extra" >> "$GITHUB_OUTPUT"
-          echo "base=$base" >> "$GITHUB_OUTPUT"
-          echo "line=profile-reihum: ${extra:-none} n=$n" >> "$GITHUB_OUTPUT"
+          printf 'extra=%s\nbase=%s\nline=profile-reihum: %s n=%s\n' "$extra" "$base" "${extra:-none}" "$n" >> "$GITHUB_OUTPUT"
           echo "profile-reihum: ${extra:-none} n=$n" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
         id: gates-fmt-clippy
