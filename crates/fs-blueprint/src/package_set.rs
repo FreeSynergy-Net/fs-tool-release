@@ -4,8 +4,8 @@
 //! (`<root>/<folder name>/`). The set keeps the name of its folder; links are refused; the licence files are named by the caller
 //! (a set repository keeps them at its root).
 
-use crate::package_module::{check_plain_dir, dir, read_plain, FILESYSTEM};
-use crate::package_rpm::{valid_name, REPOSITORY_URL};
+use crate::package_module::{dir, read_plain, FILESYSTEM};
+use crate::package_rpm::{tree, valid_name, REPOSITORY_URL};
 use crate::rpm_spec::{Req, RpmSpec, SpecFile};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -81,33 +81,6 @@ pub struct SetInput<'a> {
     pub requires: &'a [String],
 }
 
-fn tree(from: &Path, to: &str, files: &mut Vec<SpecFile>) -> Result<(), String> {
-    check_plain_dir(from)?;
-    files.push(dir(to));
-    let mut entries: Vec<PathBuf> = std::fs::read_dir(from)
-        .and_then(|d| d.map(|e| e.map(|e| e.path())).collect())
-        .map_err(|e| format!("{}: {e}", from.display()))?;
-    entries.sort();
-    for path in entries {
-        let name = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| format!("{}: the name is not text", path.display()))?;
-        let dest = format!("{to}/{name}");
-        if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            tree(&path, &dest, files)?;
-        } else {
-            files.push(SpecFile {
-                dest,
-                bytes: Some(read_plain(&path)?),
-                mode: 0o644,
-                config: false,
-            });
-        }
-    }
-    Ok(())
-}
-
 /// The package of one set.
 ///
 /// # Errors
@@ -126,7 +99,9 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
     }
     let name = kind.package(set);
     let mut files = Vec::new();
-    tree(input.folder, &format!("{}/{set}", kind.root()), &mut files)?;
+    let data = format!("{}/{set}", kind.root());
+    files.push(dir(&data));
+    tree(input.folder, &data, &mut files)?;
     let licenses = format!("/usr/share/licenses/{name}");
     files.push(dir(&licenses));
     for path in input.license_files {
