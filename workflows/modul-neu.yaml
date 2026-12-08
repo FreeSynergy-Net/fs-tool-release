@@ -10,6 +10,15 @@
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, card 8): [LAYERS-PFLEGEN] a new module (crate) in fs-components gets its entry in `contract/layers.toml` in the SAME change (layer and allowed dependencies;
 #   a crate without an entry is red, see the gates of `testlauf` [ENDE-GATES]); the module is part of the test run `-p fs-components-catalog` (the catalog reads the layers); the stage `ende` of `testlauf` runs for the module with the
 #   gate options of gates.sh (clippy `--all-targets --all-features --locked -- -D warnings -W clippy::pedantic`, `check_rust_rules.py` with files <= 300 lines). A module that changes a generator also tests `cligen-fixtures`.
+# [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideen/RISK-ios.md section 6) Every new module follows them; reviewers say NO to a NEW violation, existing ones are cards.
+#   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
+#   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.
+#   R1/R2 A module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO; that code belongs in the `main.rs` of its service binary.
+#   R3 Places come from ONE object; no absolute path and no environment variable in a module or the host.
+#   R4 What the catalog may install is data of the build; code packages can be absent.
+#   R5 A description never carries logic that is executed.
+# [KI-HELFER-EIGENER-NUTZER] (user 08.12.2026; decisions in .scratch/ideen/RISK-vault.md)
+#   KI-1 AI or bot helpers that are their own processes never run as the person's OS user (separate user or sandbox). Reviewers say NO to a design where such a process shares the person's OS user AND a secret is said to be safe from it.
 
 document:
   dsl: 1.0.3
@@ -198,7 +207,7 @@ do:
         freesynergy.net:bot-seat: modul-neu.beschreibung
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Module description: contract part, kits, `accepts`, duties (plan section b2.3: data of others only through a contract, own data with export, import, share, delete, media type, version)."
+        freesynergy.net:summary: "Module description: contract part, kits, `accepts`, duties (plan section b2.3: data of others only through a contract, own data with export, import, share, delete, media type, version). [IOS-BAUBAR] The description names the `linked` way (R1), takes person and time zone from the caller and places from ONE object (R2, R3), and carries no executed logic (R5)."
   - beschreibung-check:
       call: modul-pflichten:0.0.18@fs
       with:
@@ -242,7 +251,7 @@ do:
         freesynergy.net:bot-seat: modul-neu.trait-review
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the description. Reads only; no build."
+        freesynergy.net:summary: "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the description. Reads only; no build. [IOS-BAUBAR] A new violation of R1 to R5 (head of this file) is a NO. [KI-HELFER-EIGENER-NUTZER] So is a design against R6."
   - trait-review-again:
       switch:
         - runden:
@@ -274,7 +283,7 @@ do:
         freesynergy.net:bot-seat: modul-neu.anlegen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Create the crate in the target repo and the manifest (AppStream `addon`, `extends`, `fs:requires`) on a branch `unreviewed/modul-<name>`; local commit, no push. Parameter `ort` (the result of step `ort`): an existing repo path (as before), or `lokal-neu <repo>` = NEW repo, local only: `git init` under `/srv/FreeSynergy/.scratch/<repo>/` (path as in the result of `ort`), birth commit on `main` (README with the AI note, licences, workspace, CHANGELOG), then the crate and manifest on `unreviewed/modul-<name>` (instead of the branch named above), NO push, NO remote (the person adds it later; no `gh repo create`). [LAYERS-PFLEGEN] In fs-components the same commit adds the entry in `contract/layers.toml`."
+        freesynergy.net:summary: "Create the crate in the target repo and the manifest (AppStream `addon`, `extends`, `fs:requires`) on a branch `unreviewed/modul-<name>`; local commit, no push. Parameter `ort` (the result of step `ort`): an existing repo path (as before), or `lokal-neu <repo>` = NEW repo, local only: `git init` under `/srv/FreeSynergy/.scratch/<repo>/` (path as in the result of `ort`), birth commit on `main` (README with the AI note, licences, workspace, CHANGELOG), then the crate and manifest on `unreviewed/modul-<name>` (instead of the branch named above), NO push, NO remote (the person adds it later; no `gh repo create`). [LAYERS-PFLEGEN] In fs-components the same commit adds the entry in `contract/layers.toml`. [IOS-BAUBAR] The code keeps R1 to R5 (head of this file): the core is a library with a `linked` way, no spawn is needed, no `process::exit`, no static stop flag, no process-global state, no absolute path or environment variable; what the catalog may install is handed in by the build."
   - anlegen-check:
       call: manifest-pruefen:0.0.18@fs
       with:
