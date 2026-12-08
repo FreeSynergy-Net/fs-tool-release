@@ -50,6 +50,16 @@ repos = [
   "FreeSynergy-Net/fs-module-vault",
   "FreeSynergy-Net/fs-tool-capnpc",
   "FreeSynergy-Net/fs-tool-tuf-publish",
+  "FreeSynergy-Net/fs-catalog-appstream",
+  "FreeSynergy-Net/fs-os-deb",
+  "FreeSynergy-Net/fs-os-rpm",
+  "FreeSynergy-Net/fs-os-targz",
+  "FreeSynergy-Net/fs-scene-transport-shm",
+  "FreeSynergy-Net/fs-service-kanidm",
+  "FreeSynergy-Net/fs-service-tuwunel",
+  "FreeSynergy-Net/fs-service-zentinel",
+  "FreeSynergy-Net/fs-settings",
+  "FreeSynergy-Net/fs-signing-openpgp",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
