@@ -473,6 +473,7 @@ do:
           name: picture-acceptance
           version: 0.0.18
         input:
+          shared_part: null
           dossier: ${ .input.dossier }
           model: ${ $context.features.vorbild }
           ours: ${ $context.images }

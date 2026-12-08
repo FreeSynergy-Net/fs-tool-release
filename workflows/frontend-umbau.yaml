@@ -301,6 +301,7 @@ do:
           name: picture-acceptance
           version: 0.0.18
         input:
+          shared_part: null
           programm: ${ .input.group }
           dossier: ${ .input.dossier }
           model: ${ $context.before }
