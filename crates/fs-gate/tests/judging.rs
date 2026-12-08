@@ -56,6 +56,10 @@ fn no_entry_or_no_repo_id_is_red_under_block() {
     let stock = taken(&read(&dir, 7));
     let (judged, _) = judge(&read(&dir, 0), "pattern-line", "strict", &stock);
     assert!(matches!(judged, Judged::Red(l) if l.contains("stock not applied")));
+    // an entry under id 0 belongs to nobody
+    let nobody = taken(&read(&dir, 0));
+    let (judged, _) = judge(&read(&dir, 0), "pattern-line", "strict", &nobody);
+    assert!(matches!(judged, Judged::Red(l) if l.contains("stock not applied")));
 }
 
 #[test]
