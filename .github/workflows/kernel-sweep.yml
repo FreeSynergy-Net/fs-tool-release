@@ -1,0 +1,27 @@
+# Architecture gate over the kernel repos, report only: every NEW place against data/gate-stock.toml stands in the job summary and does
+# not fail the run; a repo that could not be looked at does. The repos are those of the stock. Nothing is changed or built there.
+name: kernel-sweep
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@86669ea5de6a7d1177c4b58a8cd9f27cfeafed27
+        with:
+          toolchain: pinned
+          cache-key: kernel-sweep
+      - name: build the tool once from this repo
+        run: cargo build --locked -q -p fs-release
+      - name: new places in the kernel mains (noted, never red for a finding)
+        run: scripts/kernel-sweep.sh target/debug/fs-release data/gate-stock.toml "$RUNNER_TEMP/sweep"

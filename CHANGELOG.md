@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Architecture gate in CI, cards K4 (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): branch-ci runs `fs-release gate . --list-ratchet`; `data/gate-stock.toml` holds the first taking over the seven `fs-kernel-*` mains and may only shrink. It guards the LIST only: no run looks at those repos yet. Two outdated duplicate lines of this section (rebase leftover) are removed.
+- New workflow `kernel-sweep` (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): daily and by hand, the architecture gate over the mains of the repos in `data/gate-stock.toml`; new places in the job summary, report only.
+- Architecture gate in CI, cards K4 (workflow bugfix; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): branch-ci runs `fs-release gate . --list-ratchet`; `data/gate-stock.toml` holds the first taking over the seven `fs-kernel-*` mains and may only shrink. The ratchet guards the list only; `kernel-sweep` looks at the repos. Two outdated duplicate lines of this section (rebase leftover) are removed.
 - `review`, step `read`: one fixed check item, does it already exist in a sibling module or in the module kit; if yes, NO (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - Catalog: the module `event` names its crate `fs-event-service`, so that `fs-blueprint standalone` can link it (workflow bugfix; AI-assisted by Claude Sonnet 5.5). The `maker()` of that crate is not on the main branch of fs-module-event yet.
 - New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone` (SB-2) and `package bundle` (SB-5) exist, the fs-bundle CI (SB-7) does not exist yet.

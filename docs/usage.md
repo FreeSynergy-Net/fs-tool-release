@@ -411,7 +411,7 @@ Self test `scripts/test_licence_gate.sh` (lint job): stub cases for NOT RUN, the
 
 ## Architecture gate (`fs-release gate`)
 
-`fs-release gate <dir> --repo-id <n> --repo <OWNER/NAME>` reads a checkout (no cargo, no build) and reports with the checks of `crates/fs-gate`; the profile `report` is never red. The old breaks are in `data/gate-stock.toml`, one entry per (repository, check), written with `--stock-out`. branch-ci runs `fs-release gate . --list-ratchet`: an entry may only lose places and never vanishes. That guards the list in this repo ONLY: no workflow looks at any other repo yet, so a new break there is seen by nobody.
+`fs-release gate <dir> --repo-id <n> --repo <OWNER/NAME>` reads a checkout (no cargo, no build) and reports with the checks of `crates/fs-gate`; the profile `report` is never red. The old breaks are in `data/gate-stock.toml`, one entry per (repository, check), written with `--stock-out`. branch-ci runs `fs-release gate . --list-ratchet`: an entry may only lose places and never vanishes. That guards the list in this repo. The workflow `kernel-sweep` (daily and by hand, `scripts/kernel-sweep.sh`) runs the gate over the default branch of every repo of the stock and names each NEW place in the job summary; it is not red for a finding (only for a repo it could not look at), so somebody has to read it. No other repo calls the gate.
 
 ## Doors gate (`doors` in `scripts/gates.sh`)
 
