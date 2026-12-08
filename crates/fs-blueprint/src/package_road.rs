@@ -60,7 +60,7 @@ impl ProgramRoad for StarterRoad<'_> {
         format!("fs-{program}")
     }
 
-    fn arch(&self) -> &str {
+    fn arch(&self) -> &'static str {
         "noarch"
     }
 
