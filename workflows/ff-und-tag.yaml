@@ -670,7 +670,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - not rc 0 or not run: no merge; the tag stands, so the window stays open and the person decides."
   - neue-crate-merge:
-      call: owner-merges-allow-line:0.0.18@fs
+      call: floater-merges-allow-line:0.0.18@fs
       if: ${ .input.neue_crate != null }
       with:
         pr: ${ .input.neue_crate.pr }
@@ -678,11 +678,11 @@ do:
       export:
         as: '${ $context + { zeile_merge: . } }'
       metadata:
-        freesynergy.net:actor: human
-        freesynergy.net:actor-type: Person
-        freesynergy.net:gate: owner
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[NEUE-CRATE] step 3: the USER merges, by the ready command `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `zeile_merge.merged` read from `gh pr view`, not from a claim. Step 4 is `index-zeile`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
+        freesynergy.net:summary: "[NEUE-CRATE] step 3: after a review YES for exactly this PR head the floater merges itself (user 08.12.2026, question 22), `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `zeile_merge.merged` read from `gh pr view`, not from a claim. If the permission check refuses the command: name it to the user as one ready command, never work around it. Step 4 is `index-zeile`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
   - neue-crate-merge-weiter:
       switch:
         - nichts-neues:
@@ -802,11 +802,11 @@ do:
       export:
         as: '${ $context + { crates_pr: . } }'
       metadata:
-        freesynergy.net:actor: human
-        freesynergy.net:actor-type: Person
-        freesynergy.net:gate: human
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5), case repo = fs-crates (PR that changes `allowed-sources.txt`). Merge rule: the PR changes ONLY `allowed-sources.txt`; the tag of the new line exists on main of the repo named in the line (line = repo + FIRST version, later tags are taken along); `fs-crate-index check-index-lines --registry-dir <checkout at EXACTLY the PR head>` returns rc 0 (until fs-crates runs it as a PR check in CI: today only `index.yml`, 0 checks at the PR head; the local run proves only that no live index line is broken, NOT the new line: the check of the new lines is SPECIFICATION, see [NEUE-CRATE] step 2); merge with `--match-head-commit <head>`; then the index run. `expected` is NEVER estimated by hand: it is read from the trial run (scan, `planned` list) on the MERGED main and compared with the real run; a difference is reported. Proofs of the rule: runs 46742648881 (0.4.1 + planning, green), 46744649413 (fs-group-directory 0.4.2, green). Merge itself is the person / the controller after the review, never an agent."
+        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5), case repo = fs-crates (PR that changes `allowed-sources.txt`). Merge rule: the PR changes ONLY `allowed-sources.txt`; the tag of the new line exists on main of the repo named in the line (line = repo + FIRST version, later tags are taken along); `fs-crate-index check-index-lines --registry-dir <checkout at EXACTLY the PR head>` returns rc 0 (until fs-crates runs it as a PR check in CI: today only `index.yml`, 0 checks at the PR head; the local run proves only that no live index line is broken, NOT the new line: the check of the new lines is SPECIFICATION, see [NEUE-CRATE] step 2); merge with `--match-head-commit <head>`; then the index run. `expected` is NEVER estimated by hand: it is read from the trial run (scan, `planned` list) on the MERGED main and compared with the real run; a difference is reported. Proofs of the rule: runs 46742648881 (0.4.1 + planning, green), 46744649413 (fs-group-directory 0.4.2, green). After a review YES for exactly this PR head the floater merges itself (user 08.12.2026, question 22); no reviewer makes a merge by the user a condition."
   - main-naechste-version:
       call: main-next-version:0.0.18@fs
       with:
