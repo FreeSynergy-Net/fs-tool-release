@@ -2,13 +2,13 @@
 //!
 //! `package set KIND FOLDER`: one noarch RPM of ONE set folder (data only), installed at the place the readers of that kind look
 //! (`<root>/<folder name>/`). The set keeps the name of its folder; links are refused; the licence files are named by the caller
-//! (a set repository keeps them at its root).
+//! (a set repository keeps them at its root). The folder it is called in is the checkout: no path leaves it.
 
 use crate::package_module::{dir, read_plain, FILESYSTEM};
 use crate::package_rpm::{tree, valid_name, REPOSITORY_URL};
 use crate::rpm_spec::{Req, RpmSpec, SpecFile};
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 /// What differs between the kinds of sets.
 pub trait SetKind: Sync {
@@ -71,6 +71,8 @@ pub const KINDS: [&dyn SetKind; 3] = [&Styles, &Icons, &Sounds];
 
 /// What the package of a set is made of.
 pub struct SetInput<'a> {
+    /// The checkout: `folder` and `license_files` are relative to it and never leave it.
+    pub root: &'a Path,
     pub folder: &'a Path,
     pub version: &'a str,
     pub release: &'a str,
@@ -81,10 +83,37 @@ pub struct SetInput<'a> {
     pub requires: &'a [String],
 }
 
+/// `path` of a set line as a place inside the checkout `root`: relative, no `..`, no link in any component, and its canonical
+/// form is still below the canonical root (else a file of the build machine would end up in a signed package).
+fn inside(root: &Path, path: &Path) -> Result<PathBuf, String> {
+    let said = |why: &str| format!("{}: {why}", path.display());
+    let io = |e: std::io::Error| said(&e.to_string());
+    let root = root.canonicalize().map_err(io)?;
+    let mut at = root.clone();
+    for part in path.components() {
+        match part {
+            Component::CurDir => continue,
+            Component::Normal(name) => at.push(name),
+            _ => {
+                return Err(said(
+                    "only a relative path inside the checkout, without `..`",
+                ))
+            }
+        }
+        if at.symlink_metadata().map_err(io)?.file_type().is_symlink() {
+            return Err(said("a link is not packaged"));
+        }
+    }
+    if !at.canonicalize().map_err(io)?.starts_with(&root) {
+        return Err(said("outside the checkout"));
+    }
+    Ok(at)
+}
+
 /// The package of one set.
 ///
 /// # Errors
-/// An unusable name, a missing main or licence file, a link or an unreadable file.
+/// An unusable name, a path that leaves the checkout, a missing main or licence file, a link or an unreadable file.
 pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String> {
     let set = input
         .folder
@@ -93,7 +122,8 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
         .filter(|n| valid_name(n))
         .ok_or_else(|| format!("{}: not a usable set name", input.folder.display()))?;
     let main = kind.main_file(set);
-    read_plain(&input.folder.join(&main))?;
+    let folder = inside(input.root, input.folder)?;
+    read_plain(&folder.join(&main))?;
     if input.license_files.is_empty() {
         return Err("a set package needs at least one --license-file".into());
     }
@@ -101,7 +131,7 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
     let mut files = Vec::new();
     let data = format!("{}/{set}", kind.root());
     files.push(dir(&data));
-    tree(input.folder, &data, &mut files)?;
+    tree(&folder, &data, &mut files)?;
     let licenses = format!("/usr/share/licenses/{name}");
     files.push(dir(&licenses));
     for path in input.license_files {
@@ -111,7 +141,7 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
             .ok_or_else(|| format!("{}: no file name", path.display()))?;
         files.push(SpecFile {
             dest: format!("{licenses}/{file}"),
-            bytes: Some(read_plain(path)?),
+            bytes: Some(read_plain(&inside(input.root, path)?)?),
             mode: 0o644,
             config: false,
         });
@@ -174,6 +204,7 @@ pub(crate) fn run(words: &[String], out: &mut dyn Write) -> Result<i32, String> 
     let mut spec = set_spec(
         *kind,
         &SetInput {
+            root: Path::new("."),
             folder: Path::new(folder),
             version: x.version.as_deref().ok_or(USAGE)?,
             release: &x.release,
