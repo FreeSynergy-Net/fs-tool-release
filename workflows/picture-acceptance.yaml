@@ -110,6 +110,20 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: The user's verdict is subjective and is taken as it is; nobody argues it down.
+  - shared-part-in-use:
+      call: shared-part-proof:0.0.18@fs
+      if: ${ (.input.shared_part // null) != null }
+      with:
+        shared_part: ${ .input.shared_part // null }
+        programm: ${ .input.programm // null }
+      export:
+        as: '${ $context + { shared_part_in_use: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Specification (@fs, no script yet). User 08.12.2026: a new shared part (contract, base class, component; input `shared_part` names it) counts as accepted only when one real program (installer, tasks or calendars) uses it AND a picture of that program shows it. Result `shared_part_in_use` carries the program and the picture path; without both the result is not accepted. The review before the release stays as it is."
   - next:
       call: route-verdict:0.0.18@fs
       metadata:
@@ -118,7 +132,7 @@ do:
         freesynergy.net:bot-seat: picture-acceptance.next
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The result is `accepted` or not; the calling round decides where it goes on (in frontend-round `picture-again` sends a not accepted result back to gap-list with the user's words as the order).
+        freesynergy.net:summary: The result is `accepted` or not (with `shared_part` set never accepted without program and picture from `shared-part-in-use`); the calling round decides where it goes on (in frontend-round `picture-again` sends a not accepted result back to gap-list with the user's words as the order).
       then: end
   - dossier-menue-fehlt:
       set:
