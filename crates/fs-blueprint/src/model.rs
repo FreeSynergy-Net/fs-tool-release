@@ -1,6 +1,7 @@
 //! Pattern: Value object (the blueprint, schema 2: exactly the keys of the addendum, every table `deny_unknown_fields`); `Ci` is a Parameter Object (the one setting of the generated CI), the generator is a Template Method over it (deviation: the template steps are slots, no subclasses).
 //! `Replace` (`replaces` of `[program]`) is a value object: the data of one old package; the adapter `package_rpm` / `rpm_spec` turns it into the relation `Obsoletes`.
 
+use crate::package_rpm::needs_package;
 use serde::{Deserialize, Serialize};
 
 /// The schema this tool reads. Schema 1 and everything else is refused (no migration, no read path; user rule 2026-11-18).
@@ -57,6 +58,17 @@ impl Blueprint {
         self.own_types()
             .flat_map(|t| &t.field)
             .any(|f| f.nested.as_deref() == Some(name))
+    }
+
+    /// Rule (Pattern: Specification): the program works without the module `name`: it has a row that is a package ([`needs_package`]) and none of those rows requires it (a required row beats a recommended one).
+    #[must_use]
+    pub fn only_recommended(&self, name: &str) -> bool {
+        let mut rows = self
+            .module
+            .iter()
+            .filter(|m| m.name == name && needs_package(&m.kind))
+            .peekable();
+        rows.peek().is_some() && rows.all(|m| m.recommended)
     }
 
     /// The own type of that name.
@@ -128,6 +140,9 @@ pub struct Module {
     pub name: String,
     pub kind: String,
     pub version: String,
+    /// `recommended = true` (kind `standard` only): the program works without it. The program package carries `Recommends:` instead of `Requires:`, and the module may feed no place's `source` (only `also`). Not written when false, so the blueprint hash of older manifests stays.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub recommended: bool,
 }
 
 /// A bundle: a toolkit as a whole (its parts and the type it serves). There is no `[[component]]` table.

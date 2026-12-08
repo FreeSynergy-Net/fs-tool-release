@@ -68,7 +68,7 @@ impl ProgramRoad for StarterRoad<'_> {
         starter_exec(program)
     }
 
-    /// The `Requires` (and the weak `Recommends` of the recommended frontend) of the program package.
+    /// The `Requires` of the program package, and the weak `Recommends` of its recommended modules and of the recommended frontend.
     fn requires(&self, bp: &Blueprint) -> Result<Vec<Req>, String> {
         let p = &bp.program;
         let mut requires = vec![
@@ -84,10 +84,18 @@ impl ProgramRoad for StarterRoad<'_> {
             },
         ];
         for m in bp.module.iter().filter(|m| needs_package(&m.kind)) {
+            // a recommended row of a module another row requires says nothing: one hard `Requires`
+            if m.recommended && !bp.only_recommended(&m.name) {
+                continue;
+            }
             requires.push(Req {
                 name: module_package(&m.name)?,
                 at_least: Some(m.version.clone()),
-                ..Req::default()
+                kind: if m.recommended {
+                    ReqKind::Recommends
+                } else {
+                    ReqKind::Requires
+                },
             });
         }
         if let Some(name) = crate::package_frontend::recommended_package(bp) {

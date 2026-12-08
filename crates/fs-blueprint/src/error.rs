@@ -87,6 +87,11 @@ pub const CODES: &[(&str, &[&str])] = &[
     ("ci-release-invalid", &["found"]),
     ("ci-release-missing", &["release"]),
     ("frontend-recommended-twice", &["names"]),
+    ("module-recommended-kind", &["module", "kind"]),
+    (
+        "module-recommended-feeds-place",
+        &["path", "module", "source"],
+    ),
     ("replaces-kind-invalid", &["found"]),
     ("setting-moved", &[]),
     ("settings-missing", &["path"]),
