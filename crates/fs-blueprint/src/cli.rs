@@ -18,6 +18,8 @@ use std::path::PathBuf;
 const HELP: &str = "fs-blueprint new BAUPLAN [--out DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--rules NAME] [--release SHA]\n\
   new        check BAUPLAN (the file scaffold.toml; a folder forms/ next to it is part of it); when it is clean, make the program in DIR (default fs-<name>); on an error nothing is written\n\
 fs-blueprint check [--repo DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--drift] [--rules NAME]\n\
+fs-blueprint standalone SCAFFOLD.TOML --out DIR [--drift] [--catalog FILE] [--talks DIR] [--lang en|de]\n\
+  standalone  generate the crate DIR/crates/fs-bundle-<name> (binary fs-<name>: the host with the modules linked in); --drift writes nothing and compares\n\
 fs-blueprint fmt [BAUPLAN] [--check] [--lang en|de]\n\
   fmt        write BAUPLAN (default scaffold.toml) in its canonical form (atomic); --check only says whether it is; comments are kept (they move with the line below them)\n\
 fs-blueprint package rpm BAUPLAN [--out DIR] [--starter-min V] [--rpm-release N] [--source-date SECS]\n  package rpm  make the noarch RPM fs-<name> of a program (data below /usr/share/freesynergy/programs/<name>, .desktop, Requires from the blueprint); never signed\nfs-blueprint package frontend BAUPLAN [--out DIR] [--rpm-release N] [--source-date SECS]\n  package frontend  make one noarch RPM fs-frontend-<program>-<id> per [[frontend]] (manifest + layout below /usr/share/freesynergy/frontends/<program>, Provides fs-frontend(<program>), Requires fs-<program>); never signed\nfs-blueprint package release --key PUBKEY --fingerprint HEX40 --pages-url URL(https) [--out DIR] [--pkg-version V]\n  package release  make freesynergy-release (dnf source: ONE channel [freesynergy], pre-releases included; the public key). Its version follows the fs-blueprint version; on a change of the key or the URL --pkg-version MUST be raised\nfs-blueprint package filesystem [--pkg-version V] [--out DIR]\n  package filesystem  make freesynergy-filesystem (noarch; owns /usr/libexec/freesynergy{,/modules} and /usr/share/freesynergy{,/programs,/modules,/frontends})\nfs-blueprint package module FOLDER --name HOSTNAME --pkg-version V --binary FILE [--arch x86_64|aarch64] [--out DIR]\n  package module  make fs-module-<name> of a module folder (catalog/, metainfo.xml, LICENSE-MIT, LICENSE-APACHE) and the built service; name = host module name (planning), never the repo name\nfs-blueprint commands [FOLDER] [--check] [--pkg-version V]\n  commands  generate catalog/commands.json of a module folder from its commands.toml (version = the one of FOLDER/Cargo.toml; --pkg-version only without a Cargo.toml); --check only says whether it is in order; a hand-written JSON beside the TOML is refused\nfs-blueprint --version | --help\n\
@@ -184,6 +186,18 @@ pub fn run(words: &[String], out: &mut dyn Write, err: &mut dyn Write) -> i32 {
                 2
             }
         },
+        Some("standalone") => {
+            match parse(&words[1..]).and_then(|o| crate::cli_standalone::run_standalone(&o, out)) {
+                Ok(code) => code,
+                Err(m) => {
+                    drop(writeln!(
+                        err,
+                        "fs-blueprint: {m}\nTry `fs-blueprint --help`."
+                    ));
+                    2
+                }
+            }
+        }
         Some("package") => match crate::cli_package::run_package(&words[1..], out) {
             Ok(code) => code,
             Err(m) => {

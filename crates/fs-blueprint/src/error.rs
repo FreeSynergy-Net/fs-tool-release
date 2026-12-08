@@ -92,6 +92,8 @@ pub const CODES: &[(&str, &[&str])] = &[
     ("settings-missing", &["path"]),
     ("catalog-invalid", &["file", "cause"]),
     ("settings-json-refused", &["path"]),
+    ("module-not-linkable", &["module"]),
+    ("host-unknown", &[]),
 ];
 
 /// One finding: a code of [`CODES`] and its named parameters.

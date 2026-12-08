@@ -1,6 +1,6 @@
 //! Pattern: Adapter (the catalog of building blocks read from a TOML file: skeleton versions, capabilities, kits, basic types, modules, bundles).
 
-use crate::kit::{BundleInfo, Kind, KitCatalog, ModuleInfo};
+use crate::kit::{BundleInfo, Kind, KitCatalog, ModuleInfo, ModuleSource};
 use serde::Deserialize;
 
 /// The catalog shipped with the tool (`catalog/fs.toml`).
@@ -28,6 +28,21 @@ struct ModuleRow {
     /// The git repo of the module: its tags `v<version>` count even when `tags` does not list them (`RepoTags`).
     #[serde(default)]
     repo: Option<String>,
+    /// The crate of `repo` that exports `maker()`: only a module with it can be linked into a standalone program.
+    #[serde(default, rename = "crate")]
+    crate_name: Option<String>,
+}
+
+/// `[host]`: the host of a standalone program.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HostRow {
+    repo: String,
+    #[serde(rename = "crate")]
+    crate_name: String,
+    /// Absent until a tag of the repo has the entry point.
+    #[serde(default)]
+    version: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -66,6 +81,8 @@ struct File {
     module: Vec<ModuleRow>,
     #[serde(default)]
     bundle: Vec<BundleRow>,
+    #[serde(default)]
+    host: Option<HostRow>,
 }
 
 /// The catalog of a file. Built once; the check only asks.
@@ -86,6 +103,12 @@ impl FileCatalog {
                 "module {}: the kind {} is none of standard, toolkit, component",
                 m.name, m.kind
             ));
+        }
+        // the name goes into generated Rust and TOML
+        let crates = file.module.iter().filter_map(|m| m.crate_name.as_deref());
+        let host = file.host.iter().map(|h| h.crate_name.as_str());
+        if let Some(bad) = crates.chain(host).find(|c| !is_crate_name(c)) {
+            return Err(format!("{bad:?} is no crate name"));
         }
         Ok(Self { file })
     }
@@ -109,6 +132,13 @@ impl FileCatalog {
             .repo
             .as_deref()
     }
+}
+
+fn is_crate_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 impl KitCatalog for FileCatalog {
@@ -139,6 +169,22 @@ impl KitCatalog for FileCatalog {
             tags: m.tags.clone(),
             words: m.words.clone(),
             presets: m.presets.clone(),
+        })
+    }
+    fn module_source(&self, name: &str) -> Option<ModuleSource> {
+        let m = self.file.module.iter().find(|m| m.name == name)?;
+        Some(ModuleSource {
+            repo: m.repo.clone()?,
+            crate_name: m.crate_name.clone()?,
+            version: None,
+        })
+    }
+    fn linked_host(&self) -> Option<ModuleSource> {
+        let h = self.file.host.as_ref()?;
+        Some(ModuleSource {
+            repo: h.repo.clone(),
+            crate_name: h.crate_name.clone(),
+            version: h.version.clone(),
         })
     }
     fn bundle(&self, name: &str) -> Option<BundleInfo> {

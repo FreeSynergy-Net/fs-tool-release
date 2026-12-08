@@ -136,6 +136,10 @@ Texts:
 - `text-vars`: a text has different variables in en and de.
 - `text-syntax`: a text is not a simple MF2 message (plain text and variable placeholders only).
 
+## Standalone program
+
+`fs-blueprint standalone <program>/scaffold.toml --out <workspace>` writes `crates/fs-bundle-<name>/Cargo.toml` and `src/main.rs`: the binary `fs-<name>`, the host with the modules linked in. Linked are the `[[module]]` rows of kind `standard` or `toolkit`, with `person` always added and first. A module needs `repo` and `crate` in the catalog and exports `maker()` behind its feature `maker`; the host is the `[host]` table. `--drift` writes nothing and compares.
+
 ## Packages (rpm)
 
 `fs-blueprint package rpm BAUPLAN` makes the noarch RPM `fs-<name>` of a program; `fs-blueprint package release --key F --fingerprint HEX40 --pages-url https://...` makes `freesynergy-release` (dnf source with ONE channel `[freesynergy]` that holds pre-releases too, plus the public key). Nothing is signed here: signing is the CI. The version of `freesynergy-release` follows the fs-blueprint version; when the key or the URL changes, `--pkg-version` MUST be raised, otherwise dnf sees no update. The rpm tests run on Linux only and need `rpm` and `cpio` (a missing tool is a red test).

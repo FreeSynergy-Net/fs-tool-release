@@ -3,7 +3,7 @@
 use std::process::Command;
 
 use crate::catalog_file::FileCatalog;
-use crate::kit::{BundleInfo, KitCatalog, ModuleInfo};
+use crate::kit::{BundleInfo, KitCatalog, ModuleInfo, ModuleSource};
 
 /// Strategy: where the tags of a repo are asked.
 pub trait TagSource {
@@ -77,6 +77,12 @@ impl<S: TagSource> KitCatalog for RepoTags<S> {
     }
     fn module(&self, name: &str) -> Option<ModuleInfo> {
         self.file.module(name)
+    }
+    fn module_source(&self, name: &str) -> Option<ModuleSource> {
+        self.file.module_source(name)
+    }
+    fn linked_host(&self) -> Option<ModuleSource> {
+        self.file.linked_host()
     }
     fn bundle(&self, name: &str) -> Option<BundleInfo> {
         self.file.bundle(name)

@@ -41,6 +41,17 @@ pub struct ModuleInfo {
     pub presets: Vec<String>,
 }
 
+/// Where the code of something that is linked into a standalone program comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleSource {
+    /// The git repo.
+    pub repo: String,
+    /// The crate in it (a valid cargo package name).
+    pub crate_name: String,
+    /// The version whose tag is named; for a module the blueprint says it, so this is only set for the host.
+    pub version: Option<String>,
+}
+
 /// A bundle (a toolkit as a whole) as the catalog knows it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BundleInfo {
@@ -63,6 +74,14 @@ pub trait KitCatalog {
     fn module_tagged(&self, name: &str, version: &str) -> bool {
         self.module(name)
             .is_some_and(|m| m.tags.iter().any(|t| t == version))
+    }
+    /// The source of a module that can be linked into a standalone program (`repo` and `crate` of the catalog). Standard: none.
+    fn module_source(&self, _name: &str) -> Option<ModuleSource> {
+        None
+    }
+    /// The source of the host of a standalone program. Standard: none.
+    fn linked_host(&self) -> Option<ModuleSource> {
+        None
     }
     fn bundle(&self, name: &str) -> Option<BundleInfo>;
     fn kit_known(&self, name: &str) -> bool;

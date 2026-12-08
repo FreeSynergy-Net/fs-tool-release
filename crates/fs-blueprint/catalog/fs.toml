@@ -121,12 +121,19 @@ levels = ["0.1"]
 version = "0.1.0"
 pending = ["session", "update", "mcp-switch"]
 
+# `crate` of a `[[module]]`: the crate of `repo` that exports `maker()` behind the feature `maker`; `fs-blueprint standalone` links only modules that have it.
+# The host of a standalone program (`fs_starter_host::run_linked`). No `version`: no tag of the repo has that function yet; the `[patch]` block of the bundle workspace names the state until then.
+[host]
+repo = "https://github.com/FreeSynergy-Net/fs-kernel-starter"
+crate = "fs-starter-host"
+
 # Art 1 (standard): the planning standard of the repo fs-module-planning. `name` is the HOST module name (`planning`, the name of `[[module]]` in a blueprint and of the RPM `fs-module-planning`), never the repo name.
 # Tags of the repo (git ls-remote 2026-11-26): v0.0.1 to v0.0.6 and v0.0.8 (no v0.0.7); v0.0.6 and v0.0.8 are published as signed RPMs (fs-module-planning). No presets, no kit facade (Opus verdict of the tag round).
 [[module]]
 name = "planning"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-planning"
+crate = "fs-modules-planning"
 tags = ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8"]
 
 # Art 1 (standard): the person standard of the repo fs-module-person (the module is called `person`, the RPM `fs-module-person`). Tags of the repo (git ls-remote 2026-11-27): v0.0.1 and v0.0.3; both are published as signed RPMs (Repository channel). Needed so that a program package (fs-people) gets `Requires: fs-module-person >= 0.0.3`.
@@ -134,6 +141,7 @@ tags = ["0.0.1", "0.0.2", "0.0.3", "0.0.4", "0.0.5", "0.0.6", "0.0.8"]
 name = "person"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-person"
+crate = "fs-person-service"
 tags = ["0.0.1", "0.0.3"]
 
 # Art 1 (standard): the event standard of the repo fs-module-event (the module is called `event`, the RPM `fs-module-event`; JSCalendar Event, RFC 8984). Tags of the repo (git ls-remote --tags 2026-11-30): v0.0.1 (annotated, ^{} = 5370845bc7f2607f99a630e7961cf063125bd551). Needed so that a program package (fs-calendars) gets `Requires: fs-module-event >= 0.0.1`.
