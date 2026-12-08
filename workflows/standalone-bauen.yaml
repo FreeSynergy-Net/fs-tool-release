@@ -1,6 +1,6 @@
 # Pattern: Pipeline - fixed stages generate, check, local build, tag, CI; every stage fails closed.
 # One standalone program (crate `fs-bundle-<programm>` in the repo FreeSynergy-Net/fs-bundle) from the program's data (`scaffold.toml` + `forms/`). Source: `.scratch/ideen/CUT-bundle-road.md` (08.12.2026), package SB-0.
-# STATE 08.12.2026 - this flow is a specification, it does not run through yet: the command `fs-blueprint standalone` (package SB-2) does NOT exist, the command `fs-blueprint package bundle` (SB-5) does NOT exist, the CI of fs-bundle (SB-7) does NOT exist. The steps say so one by one; a step whose command is missing is red, never skipped and never replaced by hand work (one exception, step `erzeugen`).
+# STATE 08.12.2026 - this flow does not run through yet: the commands `fs-blueprint standalone` (package SB-2, with `--drift`) and `fs-blueprint package bundle` (SB-5) exist (fs-tool-release main since b09c2738), the CI of fs-bundle (SB-7) does NOT exist. The steps say so one by one; a step whose command is missing is red, never skipped and never replaced by hand work (one exception, step `erzeugen`).
 # Rules: the author writes data only, no code in a program repo (CLAUDE.md 12); the generated crate is never edited by hand. A locally built binary is never shipped (CLAUDE.md 4, hard limit 1). Linux x86_64 only.
 # Inputs: programm (name without `fs-`), programm_repo (checkout of `fs-<programm>`), bundle (own worktree of fs-bundle), version (of the release).
 # Order: `Workflow standalone-bauen, Schritt <id>, parameters programm, programm_repo, bundle, version`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
@@ -25,7 +25,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-2): `fs-blueprint standalone <programm_repo>/scaffold.toml --out <bundle>` writes `crates/fs-bundle-<programm>/` (Cargo.toml and src/main.rs with the head line `generated`). Linked are the `[[module]]` rows of kind standard or toolkit; the person module is always added and made first. Every linked module needs `maker()` behind the cargo feature `maker` (packages MK-x; on 08.12. only person and planning have a maker) - a missing one is red and is built in the module, never in the bundle or the program. Exception until SB-3 only: the crate may be copied by hand from fs-bundle-tasks, for modules that already have a maker, for a local trial; such a crate is marked `hand` in the result and is never tagged."
+        freesynergy.net:summary: "`fs-blueprint standalone <programm_repo>/scaffold.toml --out <bundle>` writes `crates/fs-bundle-<programm>/` (Cargo.toml and src/main.rs with the head line `generated`). Linked are the `[[module]]` rows of kind standard or toolkit; the person module is always added and made first. Every linked module needs `maker()` behind the cargo feature `maker` (packages MK-x; on 08.12. only person and planning have a maker) - a missing one is red and is built in the module, never in the bundle or the program. Exception until SB-3 only: the crate may be copied by hand from fs-bundle-tasks, for modules that already have a maker, for a local trial; such a crate is marked `hand` in the result and is never tagged."
   - erzeugen-weiche:
       switch:
         - red:
@@ -52,7 +52,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(1) `fs-blueprint check --repo <programm_repo>` (exists). (2) NOT YET AVAILABLE (SB-2): `fs-blueprint standalone ... --drift`, red when a generated file differs from the blueprint. (3) in `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo check -p fs-bundle-<programm>`, no tests. The bundle repo has ONE workspace, ONE Cargo.lock and ONE `[patch]` block for all programs: stage a local paths (local builds only), stage b `git` + full `rev` (package SB-6), stage c no block (module tags exist); no program gets its own block. Never build in /tmp."
+        freesynergy.net:summary: "(1) `fs-blueprint check --repo <programm_repo>` (exists). (2) `fs-blueprint standalone ... --drift`, red when a generated file differs from the blueprint. (3) in `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo check -p fs-bundle-<programm>`, no tests. The bundle repo has ONE workspace, ONE Cargo.lock and ONE `[patch]` block for all programs: stage a local paths (local builds only), stage b `git` + full `rev` (package SB-6), stage c no block (module tags exist); no program gets its own block. Never build in /tmp."
   - pruefen-weiche:
       switch:
         - red:
@@ -122,7 +122,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-7; the packaging command is SB-5). The CI of fs-bundle on the tag: checkout at the tag, fs-blueprint installed from its pinned fs-tool-release tag, `fs-blueprint standalone --drift` against the program repo at the tag named in the bundle (red on drift), `cargo build --release -p fs-bundle-<programm> --locked`, `fs-blueprint package bundle <scaffold.toml> --binary <file>` (NOT YET AVAILABLE, SB-5; package `fs-<programm>-bundle`, Conflicts `fs-<programm>`), GitHub prerelease marked `Arbeitsversion` while module tags are missing. The run is looked at after 3 to 5 min; the result names run id and release."
+        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-7). The CI of fs-bundle on the tag: checkout at the tag, fs-blueprint installed from its pinned fs-tool-release tag, `fs-blueprint standalone --drift` against the program repo at the tag named in the bundle (red on drift), `cargo build --release -p fs-bundle-<programm> --locked`, `fs-blueprint package bundle <scaffold.toml> --binary <file>` (package `fs-<programm>-bundle`, Conflicts `fs-<programm>`), GitHub prerelease marked `Arbeitsversion` while module tags are missing. The run is looked at after 3 to 5 min; the result names run id and release."
   - ci-weiche:
       switch:
         - red:
