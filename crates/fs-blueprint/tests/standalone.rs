@@ -115,6 +115,19 @@ fn person_named_by_the_blueprint_keeps_its_version_and_stays_first_and_alone() {
 }
 
 #[test]
+fn the_link_plan_of_the_host_is_no_unknown_key() {
+    let (scaffold, out) = program("link", |t| {
+        t.replacen(
+            "[program]\n",
+            "[program]\n\"fs:link\" = \"*=linked,process\"\n",
+            1,
+        )
+    });
+    let (code, said) = standalone(&scaffold, &out, &[]);
+    assert_eq!(code, 0, "{said}");
+}
+
+#[test]
 fn a_program_without_a_module_of_its_own_links_person_only() {
     let (scaffold, out) = program("only-person", |t| t);
     let (code, said) = standalone(&scaffold, &out, &[]);
