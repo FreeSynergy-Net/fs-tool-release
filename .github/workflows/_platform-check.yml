@@ -73,7 +73,7 @@ jobs:
       REPO_ID: ${{ github.repository_id }}
       TIME_LIMIT: ${{ inputs.time-limit-minutes }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@609a74e5a0b7b076783e88369a5e9029c65259c2
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@572931b81a775b25aa1bdef08024e2370089587a
         with:
           toolchain: pinned
           targets: aarch64-apple-ios
