@@ -6,16 +6,24 @@ use syn::visit::Visit;
 use syn::{Item, UseTree, Visibility};
 
 use crate::subject::{Member, SourceFile};
+use crate::syntax::is_test;
 
 #[derive(Default)]
 pub(crate) struct Uses {
     named: BTreeMap<String, Vec<String>>,
     globs: Vec<String>,
+    skip_tests: bool,
 }
 
 impl<'ast> Visit<'ast> for Uses {
     fn visit_item_use(&mut self, item: &'ast syn::ItemUse) {
         self.tree(&mut Vec::new(), &item.tree);
+    }
+
+    fn visit_item_mod(&mut self, item: &'ast syn::ItemMod) {
+        if !(self.skip_tests && is_test(&item.attrs)) {
+            syn::visit::visit_item_mod(self, item);
+        }
     }
 }
 
@@ -24,6 +32,34 @@ impl Uses {
         let mut uses = Self::default();
         uses.visit_file(file.tree());
         uses
+    }
+
+    /// The `use` lines outside `#[cfg(test)]` modules (a test import must not rename what the code means).
+    pub(crate) fn outside_tests(file: &SourceFile) -> Self {
+        let mut uses = Self {
+            skip_tests: true,
+            ..Self::default()
+        };
+        uses.visit_file(file.tree());
+        uses
+    }
+
+    /// The first names of the glob imports.
+    pub(crate) fn globs(&self) -> impl Iterator<Item = &String> {
+        self.globs.iter()
+    }
+
+    /// The full path a name was imported as.
+    pub(crate) fn named(&self, alias: &str) -> Option<&[String]> {
+        self.named.get(alias).map(Vec::as_slice)
+    }
+
+    /// Names with the `use` line of the first one put in front.
+    pub(crate) fn expand_names(&self, mut segments: Vec<String>) -> Vec<String> {
+        if let Some(full) = segments.first().and_then(|f| self.named.get(f)) {
+            segments.splice(0..1, full.iter().cloned());
+        }
+        segments
     }
 
     /// The `pub use` lines at the root of a crate: what it offers under its own name.
@@ -83,13 +119,12 @@ impl Uses {
 
     /// The path with its `use` line put in front.
     pub(crate) fn expand(&self, path: &syn::Path) -> Vec<String> {
-        let mut segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+        let segments = path.segments.iter().map(|s| s.ident.to_string()).collect();
         if path.leading_colon.is_none() {
-            if let Some(full) = segments.first().and_then(|f| self.named.get(f)) {
-                segments.splice(0..1, full.iter().cloned());
-            }
+            self.expand_names(segments)
+        } else {
+            segments
         }
-        segments
     }
 
     /// The packages a written path may come from, and its last name. A bare name is tried against the glob imports.

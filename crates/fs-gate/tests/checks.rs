@@ -136,3 +136,34 @@ fn a_kit_call_through_an_own_reexport_counts() {
     assert_eq!(run("use kit as contract;", "conformance::read()"), open);
     assert_eq!(run("pub use kit as contract;", "conformance::write()"), open);
 }
+
+#[test]
+fn same_named_enums_stay_apart_and_a_foreign_one_is_not_ours() {
+    let dir = checkout(&[
+        ("Cargo.toml", "[package]\nname = \"x\"\n[dependencies]\nother = \"1\"\n"),
+        ("src/lib.rs", "mod a;\nmod b;\nmod c;\npub enum Error { A }\npub enum Skipped { A }\nfn f(e: Error, s: Skipped) { match e { Error::A => {} } match s { Skipped::A => {} } }\n"),
+        // an own `Kind` each in `a` and `b`, with a test import that must not rename `b`'s
+        ("src/a.rs", "pub enum Kind { A }\nfn f(k: Kind) { match k { Kind::A => {} } }\n"),
+        ("src/b.rs", "pub enum Kind { A }\nfn f(k: Kind) { match k { Kind::A => {} } }\n#[cfg(test)]\nmod t { use other::Kind; }\n"),
+        // foreign `Error` by path and by import, own `Skipped` by import, own `a::Kind` by path
+        ("src/c.rs", "use other::Error;\nuse crate::Skipped as S;\nfn f(e: Error, s: S) { match e { Error::X => {} } match e2() { other::Error::X => {} std::Error::A => {} ::x::Error::A => {} } match s { S::A => {} } }\nfn g(k: crate::a::Kind) { match k { crate::a::Kind::A => {} } }\nfn h(k: crate::b::Kind) { match k { crate::b::Kind::A => {} } }\n"),
+    ]);
+    assert_eq!(
+        items("one-decision-place", &read(&dir, 1)),
+        ["a::Kind@a::f", "a::Kind@c::g", "b::Kind@b::f", "b::Kind@c::h"]
+    );
+}
+
+#[test]
+fn an_own_error_is_found_unless_the_profile_excuses_it() {
+    let dir = checkout(&[
+        ("Cargo.toml", "[package]\nname = \"x\"\n"),
+        ("src/lib.rs", "mod a;\nmod error;\npub use error::Error;\nfn f(e: Error) { match e { Error::A => {} } }\n"),
+        ("src/error.rs", "pub enum Error { A }\n"),
+        ("src/a.rs", "use super::*;\nfn g(e: Error) { match e { Error::A => {} } }\n"),
+    ]);
+    assert_eq!(
+        items("one-decision-place", &read(&dir, 1)),
+        ["error::Error@a::g", "error::Error@f"]
+    );
+}

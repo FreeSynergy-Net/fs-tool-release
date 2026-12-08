@@ -13,3 +13,5 @@ warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-pl
 
 [profile.allow]
 bare-primitive = ["len", "index", "is_*", "has_*"]
+# OPEN for an Opus reviewer: every crate has its own `Error`, matched where it is handled; excused until decided
+one-decision-place = ["Error"]
