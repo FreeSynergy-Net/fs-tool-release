@@ -583,6 +583,35 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - an open window, a missing PR for a new crate or no result: no tag."
+  - index-probe:
+      call: index-dryrun:0.0.18@fs
+      with:
+        dir: ${ .input.workdir }
+        tag: ${ .input.tag }
+        head: ${ .input.head }
+        neue_crate: ${ .input.neue_crate // null }
+      if: ${ ($context.eingaben.registry == true) or (.input.neue_crate != null) }
+      export:
+        as: '${ $context + { probe: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "[PACK-PROBE-VOR-TAG] EXISTS (script, called by hand). MANDATORY before EVERY tag of a registry crate: `bash <workroot>/build-slot.sh bash scripts/index-dryrun.sh <clone of the repo> <tag> <head>` (fs-release at origin/main). It runs the REAL `fs-crate-index scan` (cargo package with verify of every crate of the allow list for this repo, under ALL its allow-list names, plus semver gate) and `apply` on throw-away copies; nothing is pushed. For a new crate set FS_ALLOW to the allow list of the PR head. Result `probe.rc`; only 0 with the line `index-dryrun GREEN` is green. A plain `cargo package` is NOT a substitute: it is green on fs-kernel-interfaces v0.5.5 (index run 47975937589 red: two allow-list names of one repo, the second packaged against the staged registry, where cargo does not see the siblings of the same call). Does not cover: the CI gate of the tag, pending tags of OTHER repos in the same real run, the toolchain and tool commit pinned in fs-crates."
+  - probe-weiter:
+      switch:
+        - probe-rot:
+            when: '${ (($context.eingaben.registry == true) or (.input.neue_crate != null)) and (($context.probe == null) or (($context.probe.rc // 2) != 0)) }'
+            then: eskalation
+        - sonst:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a dry run that is red, did not run or has no rc: no tag. A repo that is no registry crate passes (named in `eingaben.hinweise`, never as green). Fix the cause (repo, allow list or index tool), then run again; never tag to find out."
   - tag:
       call: tag-annotated:0.0.18@fs
       with:

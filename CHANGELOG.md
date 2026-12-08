@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `ff-und-tag` has the step `index-probe` before `tag` (workflow workflow-pflege; user list 08.12. point 4; AI-assisted by Claude Sonnet 5.5): new `scripts/index-dryrun.sh` runs the real `fs-crate-index scan` and `apply` of the index run for the tag that does not exist yet, on throw-away copies. A plain `cargo package` would not have caught the red index run of fs-kernel-interfaces v0.5.5.
 - `tag-check` waits up to 150 min for the tag's check run instead of 60 (a real tag check has taken 53 min with queueing); job timeout 165. Numbers only. Takes effect with the next self-pin round. AI-assisted (Claude Sonnet 5.5).
 
 - Reach and verdict written down (workflow workflow-pflege, package SV-5; AI-assisted by Claude Sonnet 5.5): `docs/usage.md` "Reach and verdict" and the flows `review`, `release-flow`, `ff-und-tag` say when which kind is used, the second line of a session verdict and where its file is kept (`/srv/FreeSynergy/.scratch/verdicts/<sha>.md`; the git object behind `statement=` is pruned by `git gc`, the file is what lasts). The DONE line of `fs-release tag` and `push` with `session-unproven` says that it proves nothing about who wrote the file; no check decides differently.
