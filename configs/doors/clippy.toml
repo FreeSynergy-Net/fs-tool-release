@@ -37,6 +37,9 @@ disallowed-methods = [
     { path = "fs_interfaces::module::Context::in_run" },
     { path = "fs_interfaces::object::Command::stamped_by_connection" },
     { path = "fs_interfaces::object::Command::stamped_by_run" },
+    # IB-1 (W-2): who did a change. Only the change values of the service kit build it, from the stamp; a module that builds its own can write another
+    # person into its change feed. Honest limit: the fields of `Origin` are `pub` and it has `Default`, so an assignment is not seen here.
+    { path = "fs_interfaces::module::Origin::new" },
 ]
-# every use, reading too (clippy cannot tell a read from a write): list the readers in allow.toml
-disallowed-fields = [{ path = "fs_interfaces::module::Context::run" }]
+# NOT listed, on purpose: `Context::with_claimed` (what a program says about itself, never a right) and `Trail::from_frames` (stated honest limit: the
+# trail guards mistakes, not attackers). `Context` has no field rule: its fields are private since fs-interfaces 0.6.0 (IB-1).

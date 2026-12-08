@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gate `doors`, package IB-1 of fs-kernel-interfaces (workflow bruch-welle; AI-assisted by Claude Sonnet 5.5): the field rule for `Context::run` and its exceptions are removed (the fields of `Context` are private from fs-interfaces 0.6.0), and `module::Origin::new` is guarded (holder fs-kernel-service-kit; counted exceptions for the two sample modules; board and planning open). Land only with the 0.6.0 jump: on a caller still pinned to 0.5.x the field `run` is public and would be unguarded.
 - `.fs/preapproved.toml`: the remaining families (fs-os-*, fs-service-*, fs-signing-openpgp, fs-catalog-appstream, fs-scene-transport-shm, fs-settings; list read from GitHub on 08.12.) are pre-approved for SHARED reach (owner decision, question 97; AI-assisted by Claude Sonnet 5.5). Public reach stays locked.
 - `testlauf` rule [GATES-ORIGIN] (workflow workflow-pflege; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): local gate runs take the scripts from origin/main of this repo; an older checkout is no proof.
 - `pin-kaskade` rule [PIN-NUR-USES] (workflow workflow-pflege; strategy 07.12.; AI-assisted by Claude Sonnet 5.5): a pure `uses:` pin commit is released by the floater when the run at exactly that head is green.

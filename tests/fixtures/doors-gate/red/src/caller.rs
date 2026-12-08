@@ -3,7 +3,7 @@
 //! Pattern: none (test fixture).
 #![allow(clippy::disallowed_methods, clippy::disallowed_fields, warnings)]
 
-use fs_interfaces::module::{Connection, Context};
+use fs_interfaces::module::{Connection, Context, Origin};
 use fs_interfaces::object::Command;
 use fs_notification::SettingsRemember;
 use fs_settings::{Admin, InstanceStore, ProfileRecords, Settings, SettingsStore, Surface};
@@ -41,8 +41,7 @@ pub fn own_program() {
     let _ = (SettingsRemember::new(), SettingsRemember::acting_as());
 }
 
-pub fn seats(mut c: Context) {
-    c.run = None;
+pub fn seats(c: Context) {
     Command.stamped_by_connection(Context::default().in_run());
     Command.stamped_by_run(c);
 }
@@ -50,4 +49,9 @@ pub fn seats(mut c: Context) {
 /// A module that makes its own sender.
 pub fn own_sender() -> Context {
     Context::from_connection().over(&Connection::new())
+}
+
+/// A module that writes its own author into the change feed.
+pub fn own_author() -> Origin {
+    Origin::new()
 }
