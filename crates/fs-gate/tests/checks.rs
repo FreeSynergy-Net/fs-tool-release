@@ -15,7 +15,7 @@ fn bare_primitives_in_public_signatures_of_interface_crates() {
         ),
         (
             "c/i/src/shown.rs",
-            "pub struct S;\nimpl S { pub fn len(&self) -> usize { 0 }\n pub fn is_on(&self) -> bool { true }\n pub fn take(&self, v: Option<impl Into<String>>) {} fn own(&self, n: u8) {} }\n",
+            "pub struct S;\nimpl S { pub fn len(&self) -> usize { 0 }\n pub fn is_on(&self) -> bool { true }\n pub fn take(&self, v: Option<impl Into<String>>) {} pub fn cut(&self, len: usize) {} fn own(&self, n: u8) {} }\n",
         ),
         ("c/i/src/hidden.rs", "pub fn secret(n: u8) {}\n"),
     ]);
@@ -53,7 +53,7 @@ fn a_renamed_trait_counts_and_the_kit_call_is_found_in_tests() {
 fn pattern_lines_and_the_frozen_folder() {
     let files = [
         ("Cargo.toml", "[package]\nname = \"x\"\n"),
-        ("src/lib.rs", "//! a crate\n/// Pattern: Strategy - ok\npub trait Good {}\n/// text first\n/// Pattern: x\npub trait Late {}\nmod old;\n"),
+        ("src/lib.rs", "//! a crate\n/// Pattern: Strategy - ok\npub trait Good {}\n/// text first\n/// Pattern: x\npub trait Late {}\nmod old;\n#[cfg(test)]\nmod t { pub trait InTest {} }\n"),
         ("src/old/a.rs", "//! no line\n"),
     ];
     let dir = checkout(&files);
@@ -76,7 +76,7 @@ fn pattern_lines_and_the_frozen_folder() {
 fn an_own_enum_matched_in_two_files_is_listed_per_item() {
     let mut files = vec![
         ("Cargo.toml", "[package]\nname = \"x\"\n"),
-        ("src/lib.rs", "pub enum Kind { A, B }\nmod a;\nmod b;\nfn f(k: Kind, o: Option<u8>) { match k { Kind::A => {} _ => {} } match o { Option::Some(_) => {} _ => {} } }\n"),
+        ("src/lib.rs", "pub enum Kind { A, B }\nenum Solo { A }\nfn s(x: Solo) { match x { Solo::A => {} } }\nmod a;\nmod b;\nfn f(k: Kind, o: Option<u8>) { match k { Kind::A => {} _ => {} } match o { Option::Some(_) => {} _ => {} } }\n"),
         ("src/a.rs", "impl super::Kind { fn g(&self, o: Option<u8>) -> bool { match o { Option::Some(_) => {} _ => {} } matches!(self, Self::B if true) } }\n"),
     ];
     files.push((
