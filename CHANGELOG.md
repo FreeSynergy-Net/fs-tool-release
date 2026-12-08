@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `testlauf` rule [GATES-ORIGIN] (workflow workflow-pflege; strategy order 08.12.; AI-assisted by Claude Sonnet 5.5): local gate runs take the scripts from origin/main of this repo; an older checkout is no proof.
 - `pin-kaskade` rule [PIN-NUR-USES] (workflow workflow-pflege; strategy 07.12.; AI-assisted by Claude Sonnet 5.5): a pure `uses:` pin commit is released by the floater when the run at exactly that head is green.
 - `.fs/preapproved.toml`: every kernel, module, lib and tool repo of FreeSynergy-Net (list read from GitHub on 07.12.) is pre-approved for SHARED reach (owner decision, question 95; AI-assisted by Claude Sonnet 5.5). Public reach stays locked (`public_ok` empty), `catalog_targets` unchanged.
 - `agent-run` step `worktree` + new `scripts/order-clone.sh` (workflow workflow-pflege; strategy 07.12.; AI-assisted by Claude Sonnet 5.5): clones of an order get `push.default=nothing`; every push names `HEAD:refs/heads/unreviewed/<name>`; only the floater writes a main. It does not stop a push that names main.
