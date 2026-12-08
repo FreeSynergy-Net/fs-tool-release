@@ -1,9 +1,9 @@
 # Old stock of the architecture gate: breaks that existed before a check, by place (crate + item path, no line numbers).
-# May only get shorter. `closed` = checks whose stock was taken: for them nothing may be added. Empty until the first report-only run.
+# One entry per (repository_id, check) = the stock of that pair is taken and closed (places = [] means clean).
+# An entry may only lose places and never vanishes. Written by `fs-release gate --stock-out`, never typed by hand.
 #
 # [[entry]]
 # repo = "FreeSynergy-Net/<repo>"
-# repository_id = 0
+# repository_id = 123
 # check = "bare-primitive"
-# places = [{ crate = "<crate>", item = "<module::Trait::method>" }]
-closed = []
+# places = [{ crate = "<crate>", item = "<module::Trait::method#param>" }]

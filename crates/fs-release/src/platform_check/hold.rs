@@ -1,5 +1,6 @@
 //! Pattern: Specification (the list of the crates that must compile for a target, and the ratchet over it: a crate leaves only with a reason line; the Memento is the list of `origin/main`).
 
+use fs_gate::ratchet::{Loosening, Ratchet};
 use serde::Deserialize;
 
 /// The list shipped with this revision of fs-release (never taken from the caller).
@@ -107,4 +108,10 @@ pub fn ratchet(base: &HoldList, new: &HoldList) -> Vec<String> {
         }
     }
     out
+}
+
+impl Ratchet for HoldList {
+    fn loosened_since(&self, base: &Self) -> Vec<Loosening> {
+        ratchet(base, self).into_iter().map(Loosening).collect()
+    }
 }

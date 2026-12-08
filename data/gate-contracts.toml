@@ -1,8 +1,167 @@
-# Interface crates and the conformance kit of each of their traits (checks `extends`, `kit-run`, `bare-primitive`).
-# A contract without `kit` is debt. To be filled from the kernel repos before the first run; no names are guessed here.
+# Interface crates and the conformance kit of their traits (checks `extends`, `kit-run`, `bare-primitive`).
+# Filled 08.12.2026 from the manifests and sources of the kernel repos at their origin heads (interfaces be015e6, types 261ddf4,
+# components 56ff287, rpc 458b70e); the landing verdict confirms the list. A row exists ONLY where a kit exists: every other pub
+# trait of an interface crate shows up as debt in the run. Never taken from the repo under inspection.
+# Several rows for one trait: calling any one of the kits counts.
 #
 # [[contract]]
 # crate = "<interface crate>"
-# trait = "<module::Trait>"
+# trait = "<Trait>"
 # kit = { crate = "<kit crate>", entry = "<module::function>" }
-interfaces = []
+interfaces = [
+    # fs-kernel-interfaces (every crate but the tools `regenerate` and `fs-mcp`)
+    "fs-interfaces", "fs-agreement-directory", "fs-events", "fs-group-directory", "fs-kernel-catalogs",
+    "fs-kernel-formats", "fs-kernel-registry", "fs-kernel-scene-frame", "fs-kernel-scene-stage", "fs-kernel-signing",
+    "fs-module", "fs-person-directory", "fs-proposal-directory", "fs-storage",
+    # fs-kernel-types
+    "fs-types", "fs-records", "fs-conformance",
+    # fs-kernel-rpc (the shared server and client side of every contract)
+    "fs-rpc",
+    # fs-kernel-components (crates that call themselves an interface or contract)
+    "fs-settings", "fs-notification", "fs-components-form", "fs-components-editor", "fs-components-words",
+]
+
+[[contract]]
+crate = "fs-module"
+trait = "FormSourceFixture"
+kit = { crate = "fs-module", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-events"
+trait = "Appointments"
+kit = { crate = "fs-events", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-events"
+trait = "ConformanceFixture"
+kit = { crate = "fs-events", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-agreement-directory"
+trait = "AgreementDesk"
+kit = { crate = "fs-agreement-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-agreement-directory"
+trait = "ConformanceFixture"
+kit = { crate = "fs-agreement-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-person-directory"
+trait = "PersonDirectory"
+kit = { crate = "fs-person-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-person-directory"
+trait = "ConformanceFixture"
+kit = { crate = "fs-person-directory", entry = "conformance::run_fixture_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "Groups"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupRecords"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupMemberships"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupNestings"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupInvitations"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupRights"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupLog"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "ConformanceFixture"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupRecords"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_records" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupMemberships"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_memberships" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupNestings"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_nestings" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupInvitations"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_invitations" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupRights"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_rights" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupLog"
+kit = { crate = "fs-group-directory", entry = "conformance::run_group_log" }
+
+[[contract]]
+crate = "fs-group-directory"
+trait = "GroupGovernance"
+kit = { crate = "fs-group-directory", entry = "conformance::run_conformance_governance" }
+
+[[contract]]
+crate = "fs-storage"
+trait = "StorageProvider"
+kit = { crate = "fs-storage", entry = "conformance::run" }
+
+[[contract]]
+crate = "fs-kernel-formats"
+trait = "Sniffer"
+kit = { crate = "fs-kernel-formats", entry = "conformance::run_sniffer" }
+
+[[contract]]
+crate = "fs-kernel-catalogs"
+trait = "Exchange"
+kit = { crate = "fs-kernel-catalogs", entry = "conformance::run_exchange" }
+
+[[contract]]
+crate = "fs-kernel-catalogs"
+trait = "Catalog"
+kit = { crate = "fs-kernel-catalogs", entry = "conformance::run_catalog" }
+
+[[contract]]
+crate = "fs-kernel-catalogs"
+trait = "Proofs"
+kit = { crate = "fs-kernel-catalogs", entry = "conformance::run_proofs" }
+
+[[contract]]
+crate = "fs-kernel-catalogs"
+trait = "VersionOrder"
+kit = { crate = "fs-kernel-catalogs", entry = "conformance::run_order" }
+
+[[contract]]
+crate = "fs-components-editor"
+trait = "TextEditor"
+kit = { crate = "fs-components-editor", entry = "conformance::check" }

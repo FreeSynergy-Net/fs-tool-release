@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::Path;
 
+use fs_gate::ratchet::{Loosening, Ratchet};
 use serde::Deserialize;
 
 /// The list shipped with this revision of fs-release (never taken from the caller).
@@ -142,4 +143,10 @@ fn find_base<'a>(base: &'a List, n: &Legacy) -> Option<&'a Legacy> {
             .iter()
             .find(|b| b.repo == n.repo && (b.repository_id == 0 || n.repository_id == 0))
     })
+}
+
+impl Ratchet for List {
+    fn loosened_since(&self, base: &Self) -> Vec<Loosening> {
+        ratchet(base, self).into_iter().map(Loosening).collect()
+    }
 }

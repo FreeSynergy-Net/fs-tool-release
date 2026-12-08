@@ -52,6 +52,8 @@ enum Sub {
     CheckSources(crate::sources::SourcesArgs),
     /// The gate `program-code`: a program repo holds no code (no Rust, no Cargo file); the old stock is held by a list that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckProgramCode(crate::program_code::ProgramCodeArgs),
+    /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
+    Gate(crate::gate::GateArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow modul-neu; the same command locally and in CI).
     PackTexts(crate::texts_pack::TextsPackArgs),
     /// Owner swap in GitHub addresses: bestand, ersetzen, nachher (workflow adresse-wechseln).
@@ -152,6 +154,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckApproval(a) => crate::approval::cmd::run(&a),
         Sub::CheckSources(a) => crate::sources::run(&a),
         Sub::CheckProgramCode(a) => crate::program_code::run(&a),
+        Sub::Gate(a) => crate::gate::run(&a),
     }
 }
 

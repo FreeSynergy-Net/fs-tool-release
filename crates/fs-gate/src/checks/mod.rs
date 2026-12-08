@@ -2,9 +2,11 @@
 
 mod bare_primitive;
 mod extends_something;
+mod implementations;
 mod kit_run;
 mod one_decision_place;
 mod pattern_line;
+mod reachable;
 
 pub use bare_primitive::NoBarePrimitive;
 pub use extends_something::ExtendsSomething;
