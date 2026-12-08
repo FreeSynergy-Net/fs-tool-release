@@ -2,8 +2,9 @@
 # Closed list: an entry may only shrink or vanish, never grow or be added (fs-release check-program-code --list-ratchet).
 # One entry per repo, key = GitHub repository_id (stays when the repo is renamed; 0 = no such repository found on GitHub, the entry is matched by name in the ratchet and can never match a CI run).
 # The old stock is REPLACED, not ended by a date: `replaced_by` names the new repos (a list, empty until named).
-# Counts = what this gate counts (forbidden files and their lines, see crates/fs-program-rule: Rust, Cargo files, scripts, binaries, files with the execute bit, ...),
-# measured 2026-12-01 on the ref named in the comment of each entry. The gate is authoritative; the inventory .scratch/bauplan/PROGRAMME-MIT-CODE.md counts *.rs only.
+# Counts = what this gate counts: the forbidden files and their lines (crates/fs-program-rule: Rust, .cargo/, scripts, binaries, files with the execute bit, ...)
+# without the names on `uncounted` of data/program-code-data.toml (Cargo.toml, Cargo.lock),
+# measured on the ref named in the comment of each entry. The gate is authoritative; the inventory .scratch/bauplan/PROGRAMME-MIT-CODE.md counts *.rs only.
 # Naming: repos listed here are held to their numbers; every other program repo is red on its first forbidden file.
 # SCHARF je repo erst mit der Pin-Runde nach W1 (the gate runs in a caller only when that caller pins check.yml of a revision with this job).
 # UNVOLLSTAENDIG: programs without an fs- name and repos created later are not known.
@@ -32,121 +33,121 @@ repository_id = 1460891236
 repo = "FreeSynergy-Net/fs-ballot"
 repository_id = 1460891308
 
-# fs-messages: measured on main of origin (C2 bare clone) 27dcbc2
+# fs-messages: measured on origin main 2974d03 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-messages"
 repository_id = 1448467076
-max_files = 456
-max_lines = 62204
+max_files = 446
+max_lines = 51909
 replaced_by = []
 card = ""
 
-# fs-texts: measured on main of origin (C2 bare clone) a04559e
+# fs-texts: measured on origin main 87ee9a0 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-texts"
 repository_id = 1448075722
-max_files = 490
-max_lines = 57176
+max_files = 481
+max_lines = 50344
 replaced_by = ["fs-documents", "fs-wikis", "fs-editors"]
 card = ""
 
-# fs-packages: measured on main of origin (C2 bare clone) 561ebfb
+# fs-packages: measured on origin main a03a134 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-packages"
 repository_id = 1449844384
-max_files = 293
-max_lines = 41003
+max_files = 269
+max_lines = 33731
 replaced_by = ["fs-installer"]
 card = ""
 
-# fs-groups: measured on main of origin (C2 bare clone) 5736b04
+# fs-groups: measured on origin main e01b448 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-groups"
 repository_id = 1448370268
-max_files = 238
-max_lines = 34801
+max_files = 148
+max_lines = 16545
 replaced_by = []
 card = ""
 
-# fs-people: measured on main of origin (C2 bare clone) b3e6381
+# fs-people: measured on origin main e8360ad (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-people"
 repository_id = 1448075859
-max_files = 271
-max_lines = 34138
+max_files = 235
+max_lines = 23915
 replaced_by = ["fs-contacts"]
 card = ""
 
-# fs-files: measured on main of origin (C2 bare clone) a6a9855
+# fs-files: measured on origin main 02c2c26 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-files"
 repository_id = 1448372434
-max_files = 253
-max_lines = 32695
+max_files = 246
+max_lines = 25726
 replaced_by = []
 card = ""
 
-# fs-broadcast: measured on main of origin (C2 bare clone) edec2f2
+# fs-broadcast: measured on origin main 45180ad (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-broadcast"
 repository_id = 1448639936
-max_files = 157
-max_lines = 19603
+max_files = 149
+max_lines = 12899
 replaced_by = []
 card = ""
 
-# fs-draw: measured on main of origin (C2 bare clone) bf0e6c4
+# fs-draw: measured on origin main 2ee76f6 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-draw"
 repository_id = 1448572347
-max_files = 146
-max_lines = 18842
+max_files = 139
+max_lines = 12459
 replaced_by = []
 card = ""
 
-# fs-maps: measured on main of origin (C2 bare clone) bb7ca11
+# fs-maps: measured on origin main f1ccec9 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-maps"
 repository_id = 1448076098
-max_files = 131
-max_lines = 18632
+max_files = 125
+max_lines = 11703
 replaced_by = []
 card = ""
 
-# fs-registry: measured on origin main d726581 (git clone --depth 1, 2026-12-01)
+# fs-registry: measured on origin main 4445494 (2026-12-08, source only)
 # fs-registry is infrastructure and is taken down anyway; it is listed (not exempted) until then.
 [[legacy]]
 repo = "FreeSynergy-Net/fs-registry"
 repository_id = 1448076232
-max_files = 146
-max_lines = 14707
+max_files = 141
+max_lines = 11321
 replaced_by = []
 card = ""
 
-# fs-resources: measured on main of origin (C2 bare clone) a150ab0
+# fs-resources: measured on origin main a3b8152 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-resources"
 repository_id = 1448495475
-max_files = 109
-max_lines = 14875
+max_files = 102
+max_lines = 8619
 replaced_by = []
 card = ""
 
-# fs-activities: measured on main of origin (C2 bare clone) e3ff44f
+# fs-activities: measured on origin main df8b770 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-activities"
 repository_id = 1448485011
-max_files = 93
-max_lines = 12709
+max_files = 85
+max_lines = 6398
 replaced_by = []
 card = ""
 
-# fs-capture: measured on main of origin (C2 bare clone) 94edaad
+# fs-capture: measured on origin main 94edaad (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-capture"
 repository_id = 1468218513
-max_files = 25
-max_lines = 4225
+max_files = 21
+max_lines = 1978
 replaced_by = ["fs-module-capture"]
 card = ""
 
@@ -160,12 +161,12 @@ max_lines = 2150
 replaced_by = []
 card = ""
 
-# fs-decisions: measured on NO main: branch unreviewed/grundfassung-decisions 5cd8806
+# fs-decisions: measured on NO main: branch unreviewed/grundfassung-decisions 5cd8806 (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-decisions"
 repository_id = 1460891173
-max_files = 37
-max_lines = 8649
+max_files = 31
+max_lines = 2431
 replaced_by = []
 card = ""
 

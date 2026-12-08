@@ -45,21 +45,23 @@ impl Finding {
     }
 }
 
-/// What the scan counted: the forbidden files (with the reason) and the lines of them, and the files that are neither known data nor code.
+/// What the scan counted: the forbidden files (with the reason), the lines of the counted ones, and the files that are neither known data nor code.
 #[derive(Clone, Debug, Default)]
 pub struct Counts {
     pub forbidden: Vec<(String, Forbidden)>,
     pub lines: u64,
+    /// Forbidden files the limits do not count (`uncounted` of `data/program-code-data.toml`).
+    pub uncounted: u64,
     pub unknown: Vec<String>,
     /// Paths the scan could not read (an unreadable folder or file is no green).
     pub unreadable: Vec<String>,
 }
 
 impl Counts {
-    /// Number of forbidden files.
+    /// Number of forbidden files the limits count.
     #[must_use]
     pub fn files(&self) -> u64 {
-        self.forbidden.len() as u64
+        self.forbidden.len() as u64 - self.uncounted
     }
 }
 

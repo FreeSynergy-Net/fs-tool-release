@@ -107,7 +107,7 @@ fn a_listed_program_within_its_numbers_is_green_and_says_the_numbers() {
 fn mutant_a_listed_program_with_more_files_or_lines_is_red() {
     let (r, _) = listed(&old(4, 1));
     assert_eq!(r.len(), 1, "{r:?}");
-    assert!(r[0].contains("4 forbidden files"));
+    assert!(r[0].contains("4 source files"));
     let (r, _) = listed(&old(2, 6));
     assert_eq!(r.len(), 1, "{r:?}");
     assert!(r[0].contains("12 lines"));
@@ -191,4 +191,72 @@ fn mutant_renamed_crate_roots_are_found_by_their_content() {
 fn mutant_gitmodules_is_red_not_a_warning() {
     let r = red_of(&with(&[(".gitmodules", "[submodule \"a\"]\n\tpath = a\n")]));
     assert!(r.iter().any(|m| m.starts_with(".gitmodules:")), "{r:?}");
+}
+
+const MANIFEST: &str =
+    "[package]\nname = \"x\"\nversion = \"0.1.0\"\n\n[dependencies]\na = \"1\"\n";
+const LOCK: &str = "version = 4\n\n[[package]]\nname = \"a\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"b\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"x\"\nversion = \"0.1.0\"\n";
+
+fn with_cargo(mut files: Vec<(String, String)>) -> Vec<(String, String)> {
+    files.push(("Cargo.toml".into(), MANIFEST.into()));
+    files.push(("Cargo.lock".into(), LOCK.into()));
+    files
+}
+
+#[test]
+fn a_listed_program_is_held_to_its_source_and_one_more_rs_line_is_red() {
+    // at the limit (3 files, 10 lines of source); manifest and lock are not counted
+    let mut files = old(2, 3);
+    files.push(("src/last.rs".into(), "x\n".repeat(4)));
+    let mut files = with_cargo(files);
+    let (r, line) = listed(&files);
+    assert!(r.is_empty(), "{r:?}");
+    assert_eq!(
+        line,
+        "program-code: FreeSynergy-Net/fs-old legacy files 3/3 lines 10/10"
+    );
+    // one new line of Rust is red
+    files[0].1.push_str("x\n");
+    let (r, _) = listed(&files);
+    assert_eq!(r.len(), 1, "{r:?}");
+    assert!(r[0].contains("11 lines"), "{r:?}");
+}
+
+#[test]
+fn mutant_rust_text_named_like_a_cargo_file_is_counted() {
+    for p in ["sub/Cargo.lock", "sub/Cargo.toml"] {
+        let mut files = old(1, 1);
+        files.push((p.into(), "pub fn x() {}\n".repeat(20)));
+        let (r, line) = listed(&files);
+        assert!(
+            r.iter().any(|m| m.contains("21 lines")),
+            "{p}: {r:?} {line}"
+        );
+    }
+}
+
+#[test]
+fn a_listed_program_with_only_cargo_files_left_keeps_its_entry() {
+    let d = tree(&[("Cargo.toml", MANIFEST), ("Cargo.lock", LOCK)]);
+    let (f, _, line) = check(d.path(), 777, "FreeSynergy-Net/fs-old", &list());
+    assert!(f.iter().all(|f| f.level != Level::Red), "{f:?}");
+    assert!(
+        !f.iter().any(|f| f.message.contains("can be removed")),
+        "{f:?}"
+    );
+    assert!(line.contains("files 0/3 lines 0/10"), "{line}");
+}
+
+#[test]
+fn the_uncounted_names_are_exactly_the_two_cargo_files() {
+    // a new name here loosens every limit: it needs this test changed and a review
+    let data: toml::Table =
+        toml::from_str(include_str!("../../../data/program-code-data.toml")).unwrap();
+    let names: Vec<&str> = data["uncounted"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["Cargo.toml", "Cargo.lock"]);
 }

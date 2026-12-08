@@ -82,8 +82,8 @@ pub fn check(
             format!("program-code: {repo} clean")
         } else {
             format!(
-                "program-code: {repo} not listed: {} forbidden file(s), {} line(s)",
-                counts.files(),
+                "program-code: {repo} not listed: {} forbidden file(s), {} line(s) of source",
+                counts.forbidden.len(),
                 counts.lines
             )
         };
@@ -93,19 +93,17 @@ pub fn check(
     if files > e.max_files {
         out.push(Finding::red(
             "(repo)",
-            format!("{files} forbidden files, the list allows {}", e.max_files),
+            format!("{files} source files, the list allows {}", e.max_files),
         ));
     }
     if lines > e.max_lines {
         out.push(Finding::red(
             "(repo)",
-            format!(
-                "{lines} lines of forbidden files, the list allows {}",
-                e.max_lines
-            ),
+            format!("{lines} lines of source, the list allows {}", e.max_lines),
         ));
     }
-    let line = if files == 0 {
+    // with only uncounted files left the entry still holds them, so it stays
+    let line = if counts.forbidden.is_empty() {
         out.push(Finding::warn(
             "(repo)",
             "no code left: the list entry can be removed",
