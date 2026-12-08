@@ -1,4 +1,4 @@
-//! Test-only features: every red and green case on small workspaces with a stub `fs-settings`.
+//! Test-only features: every red and green case on small workspaces with a stub `fs-settings` and a stub `fs-module`.
 //!
 //! Pattern: none (test).
 
@@ -29,18 +29,24 @@ fn package(dir: &Path, name: &str, rest: &str) {
     write(&dir.join(name).join("src/lib.rs"), "");
 }
 
-/// `ws/` with the given members and root extra; `fs-settings` and `outside` (not a member) lie beside the members.
+/// `ws/` with the given members and root extra; `fs-settings`, `fs-module` and `outside` (not a member) lie beside the members.
 fn workspace(members: &[(&str, &str)], root: &str, outside: &str) -> tempfile::TempDir {
     let dir = tempfile::tempdir().expect("tempdir");
     let ws = dir.path().join("ws");
     let stub = "[features]\nconformance = []\n";
     package(&ws, "fs-settings", stub);
+    // Neither feature forwards the other here, so each entry of the central list has to hold on its own.
+    package(
+        &ws,
+        "fs-module",
+        "[features]\nfake = []\nconformance = []\n",
+    );
     package(
         dir.path(),
         "outside",
         &outside.replace("../fs-settings", "../ws/fs-settings"),
     );
-    let mut names = vec!["\"fs-settings\"".to_owned()];
+    let mut names = vec!["\"fs-settings\"".to_owned(), "\"fs-module\"".to_owned()];
     for (name, rest) in members {
         package(&ws, name, rest);
         names.push(format!("\"{name}\""));
@@ -250,4 +256,31 @@ fn a_workspace_entry_without_default_features_counts_as_on() {
     let off =
         "[workspace.dependencies]\noutside = { path = \"../outside\", default-features = false }";
     green("off", &judged(&user, off, &forwards));
+}
+
+#[test]
+fn the_test_features_of_fs_module_are_for_dev_dependencies_only() {
+    for feature in ["fake", "conformance"] {
+        let on = format!("fs-module = {{ path = \"../fs-module\", features = [\"{feature}\"] }}");
+        let says = format!("fs-module/{feature}");
+        for table in ["dependencies", "build-dependencies"] {
+            let rest = format!("[{table}]\n{on}");
+            red(feature, &judged(&[("a", &rest)], "", ""), &says);
+        }
+        let dev = format!("[dev-dependencies]\n{on}");
+        green(feature, &judged(&[("a", &dev)], "", ""));
+    }
+    let plain = "[dependencies]\nfs-module = { path = \"../fs-module\" }";
+    green("reading half", &judged(&[("a", plain)], "", ""));
+}
+
+/// The manifest of fs-module 0.6.0: `fake` brings `conformance`, and the crate takes its own test half as a dev-dependency.
+#[test]
+fn the_shape_of_fs_module_itself_is_green() {
+    let dir = workspace(&[], "", "");
+    write(
+        &dir.path().join("ws/fs-module/Cargo.toml"),
+        "[package]\nname = \"fs-module\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[features]\nconformance = []\nfake = [\"conformance\"]\n[dev-dependencies]\nfs-module = { path = \".\", features = [\"fake\"] }\n",
+    );
+    green("self", &run(dir.path(), &central()).expect("runs"));
 }
