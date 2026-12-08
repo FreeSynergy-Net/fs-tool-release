@@ -9,6 +9,7 @@ pub mod approval;
 pub mod ci_tools;
 pub mod cli;
 pub mod flow;
+pub mod gate;
 pub mod lift;
 pub mod neutral;
 pub mod pin_chain;
