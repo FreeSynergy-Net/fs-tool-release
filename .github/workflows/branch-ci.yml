@@ -53,6 +53,10 @@ jobs:
         id: ios-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- platform-check . --list-ratchet
+      - name: stock of the architecture gate may only shrink (fs-release gate --list-ratchet against origin/main)
+        id: gate-ratchet
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- gate . --list-ratchet
       - name: Collect the results (every step above ran; the job is red when one was)
         if: always()
         env:
@@ -61,6 +65,7 @@ jobs:
             nextest-config ${{ steps.nextest-config.outcome }}
             program-code-ratchet ${{ steps.program-code-ratchet.outcome }}
             ios-ratchet ${{ steps.ios-ratchet.outcome }}
+            gate-ratchet ${{ steps.gate-ratchet.outcome }}
         run: |
           red=0
           list="$(mktemp)"

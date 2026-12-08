@@ -409,6 +409,10 @@ Threat model: the gate protects against mistakes (a dependency with a wrong lice
 
 Self test `scripts/test_licence_gate.sh` (lint job): stub cases for NOT RUN, the exact call and the rc; with the REAL pinned cargo-deny a workspace with a path dependency under `AGPL-3.0-only` (`tests/fixtures/licence-gate/agpl`) is red and one under `MIT OR Apache-2.0` (`.../ok`) is green; mutants: AGPL on the allow list, the call without `licenses`, the step removed from `gates.sh`. Not covered: the three mirror repos `fs-kanidm`, `fs-zentinel`, `fs-tuwunel` (no Rust code of our own) get no cargo-deny; the licence of the upstream program is named in the release text. The gate reaches a caller only when its `check.yml` pins an fs-release state that contains it (the next pin round).
 
+## Architecture gate (`fs-release gate`)
+
+`fs-release gate <dir> --repo-id <n> --repo <OWNER/NAME>` reads a checkout (no cargo, no build) and reports with the checks of `crates/fs-gate`; the profile `report` is never red. The old breaks are in `data/gate-stock.toml`, one entry per (repository, check), written with `--stock-out`. branch-ci runs `fs-release gate . --list-ratchet`: an entry may only lose places and never vanishes. That guards the list in this repo ONLY: no workflow looks at any other repo yet, so a new break there is seen by nobody.
+
 ## Doors gate (`doors` in `scripts/gates.sh`)
 
 The settings write doors, the raw settings storage ports, and building and stamping the context of a connection (`Context::from_connection`, `over`, `in_run`, `Connection::new`, `stamped_by_*`) are used only where fs-release says so (decision a2 D4 of 07.12.2026, review PR-3, and OM-16). `scripts/doors-gate.sh` builds `crates/fs-door-check` from this checkout and runs `cargo clippy --lib --bins --all-features` over the whole workspace of the caller with the ONE list `configs/doors/clippy.toml` (`CLIPPY_CONF_DIR`), the lints `disallowed_methods` and `disallowed_fields` forced with `--force-warn`. A repo without `fs-settings`, `fs-notification` or `fs-interfaces` in its graph says `nothing to check`.
