@@ -44,8 +44,10 @@ then for real: *Settings > Environments > release-signing > Environment secrets*
 
 `scripts/set-signing-secrets.sh` asks for the passphrase by typing (no echo, no file on disk; `--ask-passphrase`, default without `PASSFILE`). The passphrase must still exist as a GitHub secret `GPG_PASSPHRASE`, because the CI unlocks the signing subkey with it; locally it no longer has to lie in a file.
 
+**Organisation secrets (`--org-secrets`, user decision 08.12.2026):** `bash scripts/set-signing-secrets.sh --org-secrets --visibility all --dry-run`, then without `--dry-run` (an organisation admin, gh scope `admin:org`). Nothing is deleted; as long as a repository or environment secret of the same name exists, it is used instead. What that costs:
+
 Organisation secrets and repository secrets are NOT protected: an environment protects only its own secrets, so a job without `environment:` in a repository that may use an organisation secret reads it
-without any approval (an organisation secret is as unprotected as a repository secret, only spread over many repositories). Keep the key as environment secrets (`--env`). `scripts/set-signing-secrets.sh --env-only`
+without any approval (an organisation secret is as unprotected as a repository secret, only spread over many repositories). Environment secrets (`--env`) are the protected alternative. With visibility `all` this means every workflow on every pushed branch of every repository can read the key, so everyone with push access (automated accounts too) can. `scripts/set-signing-secrets.sh --env-only`
 only creates the environment, the reviewer and the tag rule `v*` (for example in advance); the secrets follow with `--env`. According to the GitHub documentation (not tried here) a job with `environment:` gets the environment,
 repository and organisation secrets, and with the same name the environment secret wins over the repository secret over the organisation secret.
 A tag run without a key fails early (job `signing-check`) with "release refused: no signing key in the environment release-signing".

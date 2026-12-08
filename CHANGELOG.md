@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `set-signing-secrets.sh --org-secrets [--visibility selected|all]`: the signing subkey and passphrase as ORGANISATION secrets (user decision 08.12.2026; `selected` = release.yml callers plus `--repos`, `all` only when named); values only on stdin, nothing deleted, names and visibility read back. Organisation secrets are NOT protected by an environment; environment and repository secrets of the same name still win. (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
+
 - `fs-crate-index`: the one-time semver pass for `fs_interfaces::object::Answer` is for 0.6.3 (v0.6.2 was tagged but never published); `ff-und-tag`: a red run at a tag is never rerun (workflow bugfix + workflow-pflege; strategy 08.12.; AI-assisted by Claude Sonnet 5.5).
 
 - `picture-acceptance`: no pictures are made for the user; the start command of the installed program counts, and its green start check is evidence for a shared part (workflow workflow-pflege; user 08.12.2026; AI-assisted by Claude Sonnet 5.5).

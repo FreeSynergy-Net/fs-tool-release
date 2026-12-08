@@ -46,6 +46,13 @@ case "$*" in
     echo "{\"protection_rules\":[{\"type\":\"required_reviewers\",\"prevent_self_review\":${MOCK_PREVENT:-true},\"reviewers\":[{\"type\":\"User\",\"reviewer\":{\"id\":${MOCK_RID:-4242}}}]}],\"deployment_branch_policy\":{\"protected_branches\":false,\"custom_branch_policies\":true}}" ;;
   "secret set GPG_"*" --env release-signing -R "*) touch "$MOCK_STATE/env.${3}" ;;
   "secret set GPG_"*" -R "*) touch "$MOCK_STATE/repo.${3}" ;;
+  "secret set GPG_"*" --org "*)
+    prev="" vis="" list=""
+    for a in "$@"; do [ "$prev" != --visibility ] || vis=$a; [ "$prev" != --repos ] || list=$a; prev=$a; done
+    echo "$vis" >"$MOCK_STATE/org.$3"; tr ',' '\n' <<<"$list" >"$MOCK_STATE/orgrepos.$3" ;;
+  "api orgs/"*"/actions/secrets --jq .total_count") [ -z "${MOCK_NO_ORG_SCOPE:-}" ] || { echo "gh: needs admin:org (HTTP 403)" >&2; exit 1; }; echo 0 ;;
+  "api orgs/"*"/actions/secrets/"*"/repositories --paginate --jq "*) n=${2%/repositories}; n=${n##*/}; grep -v "^${MOCK_ORG_DROP:-none}$" "$MOCK_STATE/orgrepos.$n" ;;
+  "api orgs/"*"/actions/secrets/"*) n=${2##*/}; [ -e "$MOCK_STATE/org.$n" ] || { echo "gh: Not Found (HTTP 404)" >&2; exit 1; }; echo "{\"name\":\"$n\",\"visibility\":\"${MOCK_ORG_VIS:-$(cat "$MOCK_STATE/org.$n")}\"}" ;;
   "secret delete "*) rm -f "$MOCK_STATE/repo.$3" ;;
   "secret list --env release-signing -R "*) for n in GPG_PRIVATE_KEY GPG_PASSPHRASE; do [ ! -e "$MOCK_STATE/env.$n" ] || echo "$n"; done ;;
   "secret list -R "*) for n in GPG_PRIVATE_KEY GPG_PASSPHRASE; do [ ! -e "$MOCK_STATE/repo.$n" ] || echo "$n"; done ;;
@@ -84,7 +91,7 @@ line() { grep -nF -- "$1" "$tmp/args" | head -n1 | cut -d: -f1; }
 run() {
   local s=$SCRIPT_DIR/set-signing-secrets.sh in=$3
   shift 3
-  : >"$tmp/args"; : >"$tmp/stdin"; : >"$tmp/gpg"; rm -f "$tmp/state/"{env,policy,leak,env.GPG_PRIVATE_KEY,env.GPG_PASSPHRASE}
+  : >"$tmp/args"; : >"$tmp/stdin"; : >"$tmp/gpg"; rm -f "$tmp/state/"{env,policy,leak,env.GPG_PRIVATE_KEY,env.GPG_PASSPHRASE,org.GPG_PRIVATE_KEY,org.GPG_PASSPHRASE,orgrepos.GPG_PRIVATE_KEY,orgrepos.GPG_PASSPHRASE}
   touch "$tmp/state/repo.GPG_PRIVATE_KEY" "$tmp/state/repo.GPG_PASSPHRASE"
   # shellcheck disable=SC2086
   env PATH="$tmp/bin:$PATH" MOCK_ARGS="$tmp/args" MOCK_STDIN="$tmp/stdin" MOCK_STATE="$tmp/state" MOCK_GPG="$tmp/gpg" SECRETVAL="$SECRETVAL" \
@@ -250,7 +257,7 @@ suite() {
   if [ "${PTY:-1}" = 1 ]; then
     run_tty() { # <input lines separated by \n> <args...>
       local in=$1; shift
-      : >"$tmp/args"; : >"$tmp/stdin"; : >"$tmp/gpg"; rm -rf "$tmp/keys" "$tmp/state/"{env,policy,leak,env.GPG_PRIVATE_KEY,env.GPG_PASSPHRASE}
+      : >"$tmp/args"; : >"$tmp/stdin"; : >"$tmp/gpg"; rm -rf "$tmp/keys" "$tmp/state/"{env,policy,leak,env.GPG_PRIVATE_KEY,env.GPG_PASSPHRASE,org.GPG_PRIVATE_KEY,org.GPG_PASSPHRASE,orgrepos.GPG_PRIVATE_KEY,orgrepos.GPG_PASSPHRASE}
       touch "$tmp/state/repo.GPG_PRIVATE_KEY" "$tmp/state/repo.GPG_PASSPHRASE"
       PTY_IN="$(printf "$in")" python3 -I -c '
 import os, pty, sys, time, termios, signal
@@ -302,6 +309,42 @@ sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
   ck "--env with --repo-secrets: rc 2" '[ "$rc" = 2 ]'
   run x "" "" --bogus
   ck "unknown option: rc 2" '[ "$rc" = 2 ]'
+  # --org-secrets (no REVIEWER, no TAG_PUSHER)
+  EXTRA="TAG_PUSHER="
+  run x "" "y" --org-secrets --visibility all
+  ck "org all: one question, rc 0, both set with --org FreeSynergy-Net --visibility all and no --repos" '[ "$rc" = 0 ] && grep -qx "secret set GPG_PRIVATE_KEY --org FreeSynergy-Net --visibility all" "$tmp/args" && grep -qx "secret set GPG_PASSPHRASE --org FreeSynergy-Net --visibility all" "$tmp/args" && [ "$(grep -o "Write to the organisation" "$tmp/out" | wc -l)" = 1 ]'
+  ck "org all: values on stdin only, in no argument, not in the output" 'grep -q "$SECRETVAL" "$tmp/stdin" && grep -q "STDIN\[secret set GPG_PASSPHRASE --org" "$tmp/stdin" && ! grep -q "$SECRETVAL" "$tmp/args" && ! grep -q "$SECRETVAL" "$tmp/out"'
+  ck "org all: deletes nothing, writes no environment, no repository secret" '! grep -q "delete\|environments\|-X \| -R " "$tmp/args" && [ -e "$tmp/state/repo.GPG_PRIVATE_KEY" ]'
+  ck "org all: names and visibility read back, subkey exported by the shared code" 'grep -q "GPG_PRIVATE_KEY: visibility all" "$tmp/out" && grep -q "GPG_PASSPHRASE: visibility all" "$tmp/out" && grep -q -- "--export-secret-subkeys" "$tmp/gpg" && grep -q "not protected" "$tmp/out"'
+  run x "" "n" --org-secrets --visibility all
+  ck "org: answer n writes nothing, no gpg" '[ "$rc" != 0 ] && ! grep -q "secret set" "$tmp/args" && [ ! -s "$tmp/gpg" ]'
+  run x "" "" --org-secrets --visibility all --dry-run
+  ck "org all dry run: rc 0, no gh, no gpg, calls printed redacted" '[ "$rc" = 0 ] && [ ! -s "$tmp/args" ] && [ ! -s "$tmp/gpg" ] && grep -q "secret set GPG_PRIVATE_KEY --org FreeSynergy-Net --visibility all.*redacted" "$tmp/out" && ! grep -q "$SECRETVAL" "$tmp/out"'
+  run x "" "" --org-secrets --yes
+  ck "org default is selected: the 15 callers, never all" '[ "$rc" = 0 ] && grep -q "^secret set GPG_PRIVATE_KEY --org FreeSynergy-Net --visibility selected --repos fs-texts,.*,fs-kernel-starter$" "$tmp/args" && ! grep -q -- "--visibility all" "$tmp/args" && [ "$(sed -n "s/^secret set GPG_PASSPHRASE .*--repos //p" "$tmp/args" | tr , "\n" | wc -l)" = 15 ]'
+  run x "" "" --org-secrets --repos wiki,texts --yes
+  ck "org selected: --repos ADDS to the callers, each once" '[ "$rc" = 0 ] && [ "$(sed -n "s/^secret set GPG_PRIVATE_KEY .*--repos //p" "$tmp/args" | tr , "\n" | wc -l)" = 16 ] && grep -q -- "--repos .*,fs-wiki$" "$tmp/args"'
+  EXTRA="MOCK_ORG_DROP=fs-texts"
+  run x "" "" --org-secrets --yes
+  ck "org selected: a repository missing at read back is a deviation, rc 1" '[ "$rc" = 1 ] && grep -q "not shared with fs-texts" "$tmp/out"'
+  EXTRA="MOCK_ORG_VIS=private"
+  run x "" "" --org-secrets --visibility all --yes
+  ck "org: other visibility at read back is a deviation, rc 1" '[ "$rc" = 1 ] && grep -q "has visibility private" "$tmp/out"'
+  EXTRA="MOCK_ROLE=member"
+  run x "" "" --org-secrets --visibility all --yes
+  ck "org: not admin: refused, nothing set" '[ "$rc" != 0 ] && grep -q "role admin is required" "$tmp/out" && ! grep -q "secret" "$tmp/args"'
+  EXTRA="MOCK_NO_ORG_SCOPE=1"
+  run x "" "" --org-secrets --visibility all --yes
+  ck "org: scope admin:org missing: stops before any key work, with the command" '[ "$rc" != 0 ] && grep -q "gh auth refresh" "$tmp/out" && ! grep -q "secret set" "$tmp/args" && [ ! -s "$tmp/gpg" ]'
+  EXTRA="MOCK_FAIL_MATCH=secret<space>set<space>GPG_PASSPHRASE"
+  run x "" "" --org-secrets --visibility all --yes
+  ck "org: 2nd secret fails: rc != 0, says what is set and what is not" '[ "$rc" != 0 ] && grep -q "GPG_PASSPHRASE is NOT" "$tmp/out" && ! grep -q "delete" "$tmp/args"'
+  EXTRA=""
+  for bad in "--org-secrets --visibility private" "--org-secrets --visibility all --repos texts" "--org-secrets --repos all" "--visibility all" "--org-secrets --env"; do
+    # shellcheck disable=SC2086
+    run x "" "" $bad --yes
+    ck "org: '$bad' refused with rc 2, no gh call" '[ "$rc" = 2 ] && [ ! -s "$tmp/args" ]'
+  done
 }
 
 if [ -n "${DEBUGRUN:-}" ]; then SCRIPT_DIR=$here; EXTRA="REVIEWER=alice"; run x "" "y" --env --repos texts; echo rc=$rc; cat "$tmp/out"; exit; fi
@@ -366,6 +409,12 @@ mutant "reviewer compared with the account that starts the script (the old bug)"
 mutant "tag pusher not required" set-signing-secrets.sh $'    [ -n "$TAG_PUSHER" ] || usage "TAG_PUSHER / --tag-pusher (login of the account that pushes the release tags) is required for --env; there is no default"\n    [[ "$TAG_PUSHER" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,38})$ ]] || usage "TAG_PUSHER \'$TAG_PUSHER\' is not a GitHub login"\n' ''
 mutant "tag pusher default" set-signing-secrets.sh 'TAG_PUSHER=${TAG_PUSHER:-} DEV=0' 'TAG_PUSHER=${TAG_PUSHER:-alice} DEV=0'
 mutant "reviewer type not checked" set-signing-secrets.sh '[ "$rtype" = User ] ||' 'true ||'
+mutant "org: all by default" set-signing-secrets.sh 'VIS=${VIS:-selected}' 'VIS=${VIS:-all}'
+mutant "org: --repos replaces the callers" set-signing-secrets.sh '"${DEFAULT_REPOS[@]}" "${REPOS[@]}" | awk' '"${REPOS[@]}" | awk'
+mutant "org: value as argument" signing_env_lib.sh 'secret set GPG_PRIVATE_KEY "${args[@]}"' 'secret set GPG_PRIVATE_KEY --body "$(cat "$TMP/sub.asc")" "${args[@]}"'
+mutant "org: no scope preflight" set-signing-secrets.sh '|| die "gh may not read the organisation secrets' '|| true "gh may not read the organisation secrets'
+mutant "org: visibility not verified" signing_env_lib.sh '[ "$v" = "$VIS" ] ||' 'true ||'
+mutant "org: repositories not verified" signing_env_lib.sh 'grep -qx "$r" <<<"$names" || deviation "$ORG:' 'true || deviation "$ORG:'
 mutant "no warning for --repo-secrets" set-signing-secrets.sh 'echo "WARNING: --repo-secrets is deprecated' ': "WARNING: --repo-secrets is deprecated'
 
 echo "total failures: $fails"

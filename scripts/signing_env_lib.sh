@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Helpers of scripts/set-signing-secrets.sh (source it, do not execute it): the GitHub environment `release-signing`, its tag rule,
 # the environment secrets, the removal of the old repository secrets, the read-only check and the tag ruleset.
-# Expects: ORG, TMP (private dir), DRY (0|1), REVIEWER_ID_JSON, PREVENT (true|false), PASSFILE, ASK, PW, DEV (deviation counter).
+# Expects: ORG, TMP (private dir), DRY (0|1), VIS (selected|all, org mode), REPOS, REVIEWER_ID_JSON, PREVENT (true|false), PASSFILE, ASK, PW, DEV (deviation counter).
 # Secret values are only ever handed to gh on STANDARD INPUT (`< file`), never as an argument, never printed.
 # shellcheck shell=bash
 ENV_NAME=release-signing
@@ -181,6 +181,46 @@ verify_repo() {
     explain "$r: list repository secrets"
     deviation "$r: repository secrets not readable"
   fi
+}
+
+# --org-secrets: both secrets as organisation secrets. Nothing is deleted anywhere.
+org_secrets_run() {
+  local args=(--org "$ORG" --visibility "$VIS") list
+  if [ "$VIS" = selected ]; then
+    list=$(IFS=,; printf '%s' "${REPOS[*]}")
+    args+=(--repos "$list")
+  fi
+  GH_IN=$TMP/sub.asc gh_do "<redacted: signing subkey file>" secret set GPG_PRIVATE_KEY "${args[@]}" || { explain "$ORG: organisation secret GPG_PRIVATE_KEY"; return 1; }
+  pass_gh_do secret set GPG_PASSPHRASE "${args[@]}" || { explain "$ORG: organisation secret GPG_PASSPHRASE"; echo "error: GPG_PRIVATE_KEY is already set, GPG_PASSPHRASE is NOT: run again" >&2; return 1; }
+  say "organisation secrets set: $ORG (visibility $VIS)"
+}
+
+# read back names, visibility and (selected) the repositories; never a value
+verify_org() {
+  local n r v names
+  for n in "${SECRETS[@]}"; do
+    if ! gh_do "" api "orgs/$ORG/actions/secrets/$n"; then
+      explain "$ORG: read organisation secret $n"
+      deviation "$ORG: organisation secret $n not readable"
+      continue
+    fi
+    if [ "$DRY" != 1 ]; then
+      v=$(jq -r '.visibility // "?"' "$TMP/out")
+      echo "organisation secret $n: visibility $v"
+      [ "$v" = "$VIS" ] || deviation "$ORG: $n has visibility $v, wanted $VIS"
+    fi
+    [ "$VIS" = selected ] || continue
+    if ! gh_do "" api "orgs/$ORG/actions/secrets/$n/repositories" --paginate --jq '.repositories[].name'; then
+      explain "$ORG: read the repositories of $n"
+      deviation "$ORG: repositories of $n not readable"
+      continue
+    fi
+    [ "$DRY" != 1 ] || continue
+    names=$(cat "$TMP/out")
+    echo "organisation secret $n: repositories $(tr '\n' ' ' <<<"$names")"
+    for r in "${REPOS[@]}"; do grep -qx "$r" <<<"$names" || deviation "$ORG: $n is not shared with $r"; done
+  done
+  echo "note: nothing was deleted; an environment or repository secret of the same name still wins over the organisation secret."
 }
 
 # Tag ruleset: tags v* cannot be deleted or moved (`deletion`, `non_fast_forward`, `update`: without `update` a tag could still be moved to a successor commit);

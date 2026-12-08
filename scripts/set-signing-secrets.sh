@@ -15,7 +15,14 @@
 #   --env-only        creates only the environment, reviewer and tag rule (for example in advance; the secrets follow with --env; organisation secrets are NOT protected): ONLY (1) the environment release-signing with required reviewer and (2) the tag rule v*; no signing key is
 #                     exported, no secret is set or deleted, no gpg, no keys.openpgp.org, no delete question. The check reads environment and tag rule only.
 #   --repo-secrets    old mode: repository secrets (deprecated, unprotected: any workflow of the repo can read them).
+#   --org-secrets     GPG_PRIVATE_KEY and GPG_PASSPHRASE as ORGANISATION secrets of $ORG (user decision 08.12.2026). Visibility `selected` (default): the
+#                     callers of release.yml PLUS the repositories given with --repos (this list REPLACES the access list the secret had before).
+#                     `--visibility all`: every repository of the organisation. Unprotected: any workflow job that may use the secret reads it without approval.
+#                     Deletes nothing: an environment or repository secret of the same name still wins over the organisation secret. At the end the names and
+#                     the visibility are read back. Needs no REVIEWER/TAG_PUSHER; gh needs the scope admin:org (gh auth refresh -h github.com -s admin:org).
+#     bash scripts/set-signing-secrets.sh --org-secrets --visibility all --dry-run
 # Options:
+#   --visibility V    only with --org-secrets: `selected` (default) or `all`.
 #   --repos a,b       repositories (program names `texts` or `fs-texts`); default: the repositories that call release.yml. `all` = every non-archived fs-*.
 #   --reviewer LOGIN  or the variable REVIEWER: the account that approves a signing run (REQUIRED for --env, no default; never an agent account).
 #   --tag-pusher LOGIN   or the variable TAG_PUSHER: the account that PUSHES the release tags (the bot; REQUIRED for --env and --env-only, no default). prevent_self_review blocks
@@ -52,18 +59,19 @@ ORG=${FS_ORG:-FreeSynergy-Net}  # the GitHub organisation of our repositories; N
 DEFAULT_REPOS=(fs-texts fs-people fs-calendars fs-tasks fs-groups fs-maps fs-tool-capnpc fs-packages fs-files fs-messages fs-broadcast fs-draw fs-module-planning fs-module-person fs-kernel-starter)  # callers of release.yml: 9 old ones, fs-messages, fs-broadcast, fs-draw, fs-module-planning, fs-kernel-starter (checked 25.11.), plus fs-module-person (no caller yet, planned for tag releases)
 
 die() { echo "error: $*" >&2; exit 1; }
-usage() { echo "error: $*" >&2; echo "usage: REVIEWER=<login> TAG_PUSHER=<login> $0 [--env|--env-only|--repo-secrets] [--repos a,b] [--tag-pusher <login>] [--allow-self-review] [--yes] [--ruleset-tags <repo>] [--dry-run]" >&2; exit 2; }
+usage() { echo "error: $*" >&2; echo "usage: REVIEWER=<login> TAG_PUSHER=<login> $0 [--env|--env-only|--repo-secrets|--org-secrets [--visibility selected|all]] [--repos a,b] [--tag-pusher <login>] [--allow-self-review] [--yes] [--ruleset-tags <repo>] [--dry-run]" >&2; exit 2; }
 
 [[ "$ORG" =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,38}$ ]] || usage "FS_ORG '$ORG' is not a GitHub organisation name"
 [ "${ORG,,}" != freesynergy ] || usage "FS_ORG 'FreeSynergy' is the unrelated foreign organisation; our repositories are in FreeSynergy-Net"
 
-ASKFLAG=0 pid="" pinfo="" ans="" role="" tgt=() rinfo="" rid="" rtype="" MODE="" DRY=0 YES=0 PREVENT=true RULESET_REPO="" REPOS_ARG="" REVIEWER=${REVIEWER:-} TAG_PUSHER=${TAG_PUSHER:-} DEV=0
+ASKFLAG=0 pid="" pinfo="" ans="" role="" tgt=() rinfo="" rid="" rtype="" MODE="" DRY=0 YES=0 PREVENT=true RULESET_REPO="" REPOS_ARG="" VIS="" REVIEWER=${REVIEWER:-} TAG_PUSHER=${TAG_PUSHER:-} DEV=0
 REPOS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --env | --env-only | --repo-secrets)
-      [ -z "$MODE" ] || [ "$MODE" = "${1#--}" ] || usage "--env, --env-only and --repo-secrets exclude each other"
+    --env | --env-only | --repo-secrets | --org-secrets)
+      [ -z "$MODE" ] || [ "$MODE" = "${1#--}" ] || usage "--env, --env-only, --repo-secrets and --org-secrets exclude each other"
       MODE=${1#--} ;;
+    --visibility) [ $# -ge 2 ] || usage "--visibility needs selected or all"; VIS=$2; shift ;;
     --repos) [ $# -ge 2 ] || usage "--repos needs a list"; REPOS_ARG=$2; shift ;;
     --reviewer) [ $# -ge 2 ] || usage "--reviewer needs a login"; REVIEWER=$2; shift ;;
     --tag-pusher) [ $# -ge 2 ] || usage "--tag-pusher needs a login"; TAG_PUSHER=$2; shift ;;
@@ -72,7 +80,7 @@ while [ $# -gt 0 ]; do
     --ask-passphrase) ASKFLAG=1 ;;
     --yes) YES=1 ;;
     --dry-run) DRY=1 ;;
-    -h | --help) sed -n "2,38p" "$0"; exit 0 ;;
+    -h | --help) sed -n "2,45p" "$0"; exit 0 ;;
     -*) usage "unknown option $1" ;;
     *) REPOS_ARG=${REPOS_ARG:+$REPOS_ARG,}$1 ;;
   esac
@@ -89,6 +97,14 @@ MODE=${MODE:-env}
 ASK=1; [ "$ASKFLAG" = 1 ] || [ -z "$PASSFILE" ] || ASK=0
 KEYS=1; [ "$MODE" != env-only ] || KEYS=0   # KEYS=1: the signing key is exported and secrets are set/deleted (never with --env-only)
 RULESET_REPO=${RULESET_REPO:+$(norm "$RULESET_REPO")}
+if [ "$MODE" = org-secrets ]; then
+  VIS=${VIS:-selected}
+  [ "$VIS" = selected ] || [ "$VIS" = all ] || usage "--visibility '$VIS': only selected or all"
+  [ "$VIS" != all ] || [ -z "$REPOS_ARG" ] || usage "--visibility all covers every repository; --repos does not fit"
+  [ "$REPOS_ARG" != all ] || usage "--repos all does not fit --org-secrets; use --visibility all"
+else
+  [ -z "$VIS" ] || usage "--visibility only with --org-secrets"
+fi
 
 if [ "$DO_SECRETS" = 1 ]; then
   if [ "$MODE" = env ] || [ "$MODE" = env-only ]; then
@@ -96,7 +112,7 @@ if [ "$DO_SECRETS" = 1 ]; then
     [[ "$REVIEWER" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,38})$ ]] || usage "REVIEWER '$REVIEWER' is not a GitHub login"
     [ -n "$TAG_PUSHER" ] || usage "TAG_PUSHER / --tag-pusher (login of the account that pushes the release tags) is required for --env; there is no default"
     [[ "$TAG_PUSHER" =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,38})$ ]] || usage "TAG_PUSHER '$TAG_PUSHER' is not a GitHub login"
-  else
+  elif [ "$MODE" = repo-secrets ]; then
     echo "WARNING: --repo-secrets is deprecated and unprotected: repository secrets reach every workflow run of the repository, with no approval and no tag rule. Use --env." >&2
   fi
   if [ "$REPOS_ARG" = all ]; then
@@ -106,6 +122,13 @@ if [ "$DO_SECRETS" = 1 ]; then
     for x in "${raw[@]}"; do REPOS+=("$(norm "$x")"); done
   else
     REPOS=("${DEFAULT_REPOS[@]}")
+  fi
+  if [ "$MODE" = org-secrets ]; then
+    if [ "$VIS" = all ]; then
+      REPOS=()
+    else   # the callers of release.yml PLUS the named ones, each once
+      mapfile -t REPOS < <(printf '%s\n' "${DEFAULT_REPOS[@]}" "${REPOS[@]}" | awk '!seen[$0]++')
+    fi
   fi
 fi
 
@@ -117,8 +140,16 @@ if [ "$DRY" = 0 ]; then
     || die "'$who' is not a member of the organisation '$ORG' (or gh may not read it); log in with an account that is admin of '$ORG' (gh auth switch)"
   [ "${role% *}" = admin ] || die "'$who' has the role '${role% *}' in '$ORG', but the role admin is required"
   [ "${role#* }" = active ] || die "the membership of '$who' in '$ORG' is '${role#* }' (an invitation must be accepted first); state active is required"
+  if [ "$MODE" = org-secrets ]; then
+    gh api "orgs/$ORG/actions/secrets" --jq '.total_count' </dev/null >/dev/null 2>&1 \
+      || die "gh may not read the organisation secrets of '$ORG': add the scope with  gh auth refresh -h github.com -s admin:org  (nothing was changed)"
+  fi
 fi
 tgt=("${REPOS[@]}"); [ -z "$RULESET_REPO" ] || tgt+=("$RULESET_REPO")
+if [ "$MODE" = org-secrets ]; then
+  echo "WARNING: organisation secrets are not protected by an environment: every workflow job of a repository that may use them reads the signing subkey without approval." >&2
+  [ "$VIS" != all ] || tgt=("(visibility all: EVERY repository of the organisation)${RULESET_REPO:+ $RULESET_REPO}")
+fi
 if [ "$REPOS_ARG" = all ]; then tgt=("(every non-archived fs-* repository)"); fi
 echo "Ziel: Organisation $ORG, Repositories: ${tgt[*]}" >&2
 if [ "$DRY" = 0 ] && [ "$YES" != 1 ]; then
@@ -135,7 +166,7 @@ trap 'unset PW; gpgconf --homedir "$TMP/vh" --kill all >/dev/null 2>&1; rm -rf "
 . "$(dirname "${BASH_SOURCE[0]}")/signing_env_lib.sh"
 
 REVIEWER_ID_JSON='"<id of the reviewer>"'
-if [ "$DO_SECRETS" = 1 ] && [ "$MODE" != repo-secrets ] && [ "$DRY" = 0 ]; then
+if [ "$DO_SECRETS" = 1 ] && [[ "$MODE" = env* ]] && [ "$DRY" = 0 ]; then
   rinfo=$(gh api "users/$REVIEWER" --jq '"\(.id) \(.type)"' </dev/null 2>"$TMP/err") || { explain "user $REVIEWER"; exit 1; }
   rid=${rinfo%% *} rtype=${rinfo#* }
   [[ "$rid" =~ ^[0-9]+$ ]] || die "no numeric id for $REVIEWER"
@@ -148,7 +179,7 @@ if [ "$DO_SECRETS" = 1 ] && [ "$MODE" != repo-secrets ] && [ "$DRY" = 0 ]; then
     usage "REVIEWER '$REVIEWER' is the tag pusher '$TAG_PUSHER': with prevent_self_review the run that account starts could never be approved; use another reviewer or --allow-self-review"
   fi
   REVIEWER_ID_JSON=$rid
-elif [ "$DO_SECRETS" = 1 ] && [ "$MODE" != repo-secrets ]; then
+elif [ "$DO_SECRETS" = 1 ] && [[ "$MODE" = env* ]]; then
   REVIEWER_ID_JSON=$(jq -nc --arg r "$REVIEWER" '"<id of \($r)>"')
 fi
 
@@ -205,7 +236,9 @@ if [ "$DO_SECRETS" = 1 ] && [ "$KEYS" = 1 ] && [ "$DRY" = 0 ]; then
 fi
 
 FAILED=0
-if [ "$DO_SECRETS" = 1 ]; then
+if [ "$DO_SECRETS" = 1 ] && [ "$MODE" = org-secrets ]; then
+  org_secrets_run || FAILED=$((FAILED + 1))
+elif [ "$DO_SECRETS" = 1 ]; then
   for r in "${REPOS[@]}"; do
     if [ "$MODE" = env-only ]; then
       env_only_run "$r" || FAILED=$((FAILED + 1))
@@ -224,7 +257,11 @@ fi
 
 if [ "$DO_SECRETS" = 1 ]; then
   echo "--- check (read only) ---"
-  for r in "${REPOS[@]}"; do verify_repo "$r"; done
+  if [ "$MODE" = org-secrets ]; then
+    verify_org
+  else
+    for r in "${REPOS[@]}"; do verify_repo "$r"; done
+  fi
 fi
 
 if [ "$DO_SECRETS" = 1 ] && [ "$KEYS" = 1 ] && [ "$DRY" = 0 ]; then
