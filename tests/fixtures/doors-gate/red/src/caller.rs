@@ -51,6 +51,11 @@ pub fn own_sender() -> Context {
     Context::from_connection().over(&Connection::new())
 }
 
+/// A module that names the program itself.
+pub fn own_program_name(c: Context) -> Context {
+    c.of_program()
+}
+
 /// A module that writes its own author into the change feed.
 pub fn own_author() -> Origin {
     Origin::new()

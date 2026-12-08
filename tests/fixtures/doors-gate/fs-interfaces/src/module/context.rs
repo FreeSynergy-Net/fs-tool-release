@@ -28,4 +28,7 @@ impl Context {
     pub fn in_run(self) -> Self {
         self
     }
+    pub fn of_program(self) -> Self {
+        self
+    }
 }

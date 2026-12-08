@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gate `doors`: `fs_interfaces::module::Context::of_program` (G-3) is guarded; only `fs-rpc` of `fs-kernel-rpc` holds it, and below fs-interfaces 0.6.5 the missing path is NOT YET instead of red (workflow bugfix; review G-3, K1; AI-assisted by Claude Sonnet 5.5).
+
 - `set-signing-secrets.sh --org-secrets [--visibility selected|all]`: the signing subkey and passphrase as ORGANISATION secrets (user decision 08.12.2026; `selected` = release.yml callers plus `--repos`, `all` only when named); values only on stdin, nothing deleted, names and visibility read back. Organisation secrets are NOT protected by an environment; environment and repository secrets of the same name still win. (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)
 
 - `fs-crate-index`: the one-time semver pass for `fs_interfaces::object::Answer` is for 0.6.3 (v0.6.2 was tagged but never published); `ff-und-tag`: a red run at a tag is never rerun (workflow bugfix + workflow-pflege; strategy 08.12.; AI-assisted by Claude Sonnet 5.5).
