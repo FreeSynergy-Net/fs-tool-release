@@ -1,0 +1,14 @@
+# Copy to <repo>/.github/workflows/ios-hold.yml - the crates data/ios-green.toml (fs-tool-release) lists for this repo must keep compiling for aarch64-apple-ios.
+# Linux runner, `cargo check` only. Pin to a fs-release commit or TAG that contains the input `hold` (never @main). No secrets.
+name: ios-hold
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_platform-check.yml@<sha-or-tag>
+    with: { hold: true }

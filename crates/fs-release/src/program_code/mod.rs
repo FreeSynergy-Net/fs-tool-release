@@ -9,5 +9,6 @@ mod scan;
 pub use kinds::Kinds;
 pub use legacy::{ratchet, Legacy, Library, List};
 pub use model::{Counts, Finding, Level, Signal};
+pub(crate) use run::git_show;
 pub use run::{check, run, ProgramCodeArgs};
 pub use scan::scan;

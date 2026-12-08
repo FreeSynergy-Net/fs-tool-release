@@ -49,6 +49,10 @@ jobs:
         id: program-code-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-program-code . --list-ratchet
+      - name: iOS list loses nothing without a reason (fs-release platform-check --list-ratchet against origin/main)
+        id: ios-ratchet
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- platform-check . --list-ratchet
       - name: Collect the results (every step above ran; the job is red when one was)
         if: always()
         env:
@@ -56,6 +60,7 @@ jobs:
             gates-of-this ${{ steps.gates-of-this.outcome }}
             nextest-config ${{ steps.nextest-config.outcome }}
             program-code-ratchet ${{ steps.program-code-ratchet.outcome }}
+            ios-ratchet ${{ steps.ios-ratchet.outcome }}
         run: |
           red=0
           list="$(mktemp)"
@@ -70,3 +75,7 @@ jobs:
           cat "$list"
           cat "$list" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           exit "$red"
+  # the crates of THIS repo on the list data/ios-green.toml, checked by the reusable job of this branch
+  ios-hold:
+    uses: ./.github/workflows/_platform-check.yml
+    with: { hold: true }

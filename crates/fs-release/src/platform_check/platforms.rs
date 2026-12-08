@@ -80,5 +80,25 @@ impl Platform for Ios {
     }
 }
 
+/// iOS without Apple's SDK: enough for `cargo check` of pure Rust; a C part then fails, which is what `--hold` wants to see.
+struct IosPureRust;
+
+impl Platform for IosPureRust {
+    fn target(&self) -> &'static str {
+        Ios.target()
+    }
+
+    fn environment(
+        &self,
+        _: &dyn Runner,
+        _: Option<&Path>,
+    ) -> Result<Vec<(String, String)>, String> {
+        Ok(Vec::new())
+    }
+}
+
+/// The targets `--hold` can check on a Linux runner.
+pub const LINUX_ONLY: &[&dyn Platform] = &[&IosPureRust];
+
 /// The registry of the targets; the matrix of the workflow names the same ones (a test compares them).
 pub const PLATFORMS: &[&dyn Platform] = &[&Android, &Ios];

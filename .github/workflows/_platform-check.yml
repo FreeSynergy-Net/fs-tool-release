@@ -1,12 +1,15 @@
 # Reusable platform check (platform-check): does each crate of the caller pass `cargo check` for Android and iOS? INFORMATION ONLY: a crate that does not compile is a
 # row in the table of the job summary, never a red job. Red means only that the check itself could not run (toolchain, target, SDK, fetch, time limit): the table then
 # says NOT RUN, never green. No link, no tests, no signing, no Apple account, no APK. A caller is a few lines: examples/callers/platform.yml. No secrets.
+# `hold: true` is the GATE instead (job `hold`, Linux, no SDK): the crates data/ios-green.toml lists for the calling repo must compile for aarch64-apple-ios; anything not green is red
+# (examples/callers/ios-hold.yml; the list comes from the revision of this file, never from the caller).
 # The check and the table are Rust (`fs-release platform-check`, crates/fs-release/src/platform_check.rs), installed from the revision of THIS file before the checkout, like the job program-code of check.yml.
 name: _platform-check
 on:
   workflow_call:
     inputs:
       packages: { type: string, default: "", description: "Space separated crate names; empty = every member of the workspace. Each is checked on its own (-p)" }
+      hold: { type: boolean, default: false, description: "true = only the gate of data/ios-green.toml on Linux (packages is not read)" }
       time-limit-minutes: { type: number, default: 60, description: "No further crate is started after this; the rest is NOT RUN" }
 
 permissions:
@@ -19,6 +22,7 @@ env:
 jobs:
   platform:
     name: ${{ matrix.target }}
+    if: '!inputs.hold'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
@@ -59,3 +63,34 @@ jobs:
           f="$RUNNER_TEMP/platform.md"
           [ -s "$f" ] || printf '### platform-check %s\n\n| crate | green / first error line |\n|---|---|\n| (all crates) | NOT RUN: setup failed before the check, see the log |\n' "$TARGET" > "$f"
           cat "$f" >> "$GITHUB_STEP_SUMMARY"
+  hold:
+    name: ios-hold
+    if: inputs.hold
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      REPO: ${{ github.repository }}
+      REPO_ID: ${{ github.repository_id }}
+      TIME_LIMIT: ${{ inputs.time-limit-minutes }}
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@609a74e5a0b7b076783e88369a5e9029c65259c2
+        with:
+          toolchain: pinned
+          targets: aarch64-apple-ios
+          cache: "false"
+      - name: Install fs-release at the revision of this workflow file
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-release
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Listed crates compile for iOS (fs-release platform-check --hold)
+        run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-check . --hold --repo "$REPO" --repo-id "$REPO_ID" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/ios-hold.md"'
+      - name: Table in the job summary
+        if: always()
+        run: cat "$RUNNER_TEMP/ios-hold.md" >> "$GITHUB_STEP_SUMMARY" || echo "ios-hold NOT RUN, see the log" >> "$GITHUB_STEP_SUMMARY"
