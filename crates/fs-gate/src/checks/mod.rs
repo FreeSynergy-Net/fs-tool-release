@@ -1,15 +1,18 @@
 //! Pattern: Strategy (module list: one file per check object).
 
 mod bare_primitive;
+mod decision_shape;
 mod enum_identity;
 mod extends_something;
 mod implementations;
+mod judgement;
 mod kit_run;
 mod one_decision_place;
 mod pattern_line;
 mod reachable;
 
 pub use bare_primitive::NoBarePrimitive;
+pub use decision_shape::DecisionShape;
 pub use extends_something::ExtendsSomething;
 pub use kit_run::KitRun;
 pub use one_decision_place::OneDecisionPlace;
