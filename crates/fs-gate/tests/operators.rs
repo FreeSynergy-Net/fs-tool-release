@@ -39,13 +39,79 @@ fn never_a_closed_set_matched_in_one_place() {
     never("pub enum Kind { A, B }\nfn f(k: Kind) { match k { Kind::A => {} Kind::B => {} } }\n");
 }
 
+/// `as_str`, `parse` and `Display` in the enum's own impls are one place; one match outside is the second.
+#[test]
+fn the_impls_of_an_enum_are_one_place() {
+    let own = "pub enum Kind { A, B }\nimpl Kind {\n fn code(&self) { match self { Self::A => {} Self::B => {} } }\n fn read(k: Kind) { match k { Kind::A | Kind::B => {} } }\n}\nimpl std::fmt::Display for Kind {\n fn fmt(&self) { match self { Self::A => {} Self::B => {} } }\n}\n";
+    never(own);
+    let outside =
+        format!("{own}fn f(k: Kind) {{ match k {{ Kind::A => {{}} Kind::B => {{}} }} }}\n");
+    assert_eq!(
+        seen("one-decision-place", &outside),
+        [
+            "Kind@Kind::code",
+            "Kind@Kind::fmt",
+            "Kind@Kind::read",
+            "Kind@f"
+        ]
+    );
+}
+
+#[test]
+fn never_a_test_for_one_variant() {
+    never("pub enum Kind { A, B }\nfn f(k: &Kind) -> bool { matches!(k, Kind::A) }\nfn g(k: &Kind) -> bool { matches!(k, Kind::A) }\nfn h(k: &Kind) { match k { Kind::B => {} _ => {} } }\n");
+}
+
+/// A fact about itself over two variants is still no place of decision.
+#[test]
+fn never_a_fact_beside_one_decision() {
+    never("pub enum Kind { A, B, C }\nimpl Kind { pub fn is_early(&self) -> bool { matches!(self, Self::A | Self::B) } }\nfn f(k: Kind) { match k { Kind::A => {} Kind::B => {} _ => {} } }\n");
+}
+
+#[test]
+fn never_a_range_check_excused_by_its_place_only() {
+    let lib = "pub struct Count; impl Count { pub fn allows(&self) -> bool { true } }\npub struct Scheme; impl Scheme { pub fn allows(&self) -> bool { true } }\npub struct Ui; impl Ui { pub fn can_go_back(&self) -> bool { true } }\n";
+    assert_eq!(seen("decision-shape", lib), ["Scheme::allows->"]);
+}
+
+#[test]
+fn never_the_further_fact_words() {
+    never("pub struct S; impl S { pub fn knows(&self, n: &str) -> bool { true } pub fn holds(&self, n: u8) -> bool { true } pub fn includes(&self, n: u8) -> bool { true } pub fn covers(&self, n: u8) -> bool { true } pub fn admits(&self, n: u8) -> bool { true } pub fn matches(&self, n: u8) -> bool { true } pub fn starts_with(&self, n: &str) -> bool { true } pub fn ends_with(&self, n: &str) -> bool { true } }\n");
+    assert_eq!(
+        seen(
+            "bare-primitive",
+            "pub struct S; impl S { pub fn accepts(&self) -> bool { true } }\n"
+        ),
+        ["S::accepts->"]
+    );
+}
+
+/// The shipped profile excuses what the review decided, by place where the name alone would excuse too much.
+#[test]
+fn the_shipped_report_profile_excuses_what_was_decided() {
+    use fs_gate::names::{AllowedName, ProfileName};
+    use fs_gate::profile::{self, Profiles};
+    let all = Profiles::parse(profile::EMBEDDED, &ids()).unwrap();
+    let report = all.named(&ProfileName("report".into())).unwrap();
+    let excused = |check: &str, name: &str| {
+        let allowed = report.allowed(fs_gate::check::Check::id(&support::check(check)));
+        allowed.excuse(&AllowedName(name.into())).is_some()
+    };
+    assert!(excused("one-decision-place", "Error"));
+    assert!(excused("decision-shape", "forms::Count::allows->"));
+    assert!(excused("decision-shape", "can_hide"));
+    assert!(!excused("decision-shape", "allows"));
+    assert!(!excused("decision-shape", "can_edit"));
+    assert!(excused("bare-primitive", "as_str") && excused("bare-primitive", "parse"));
+}
+
 #[test]
 fn never_a_length_or_an_index() {
     never("pub struct S;\nimpl S { pub fn len(&self) -> usize { 0 } pub fn at(&self, index: usize) {} }\n");
 }
 
 #[test]
-fn flagged_a_policy_answer_even_where_a_name_would_excuse_it() {
+fn flagged_a_policy_answer_once_even_where_a_name_would_excuse_it() {
     let lib = "pub trait T { fn may_write(&self) -> bool; fn can_edit(&self) -> bool; fn allows(&self) -> bool; fn is_allowed(&self) -> bool; fn cancel(&self) -> bool; }\n";
     let policy = [
         "T::allows->",
@@ -54,11 +120,8 @@ fn flagged_a_policy_answer_even_where_a_name_would_excuse_it() {
         "T::may_write->",
     ];
     assert_eq!(seen("decision-shape", lib), policy);
-    let bare = seen("bare-primitive", lib);
-    assert!(
-        policy.iter().all(|p| bare.iter().any(|b| b == p)),
-        "{bare:?}"
-    );
+    // owned by decision-shape: not listed a second time
+    assert_eq!(seen("bare-primitive", lib), ["T::cancel->"]);
 }
 
 #[test]
@@ -78,12 +141,11 @@ fn flagged_a_permission_as_field_parameter_or_own_enum() {
 
 #[test]
 fn flagged_the_same_distinction_in_two_places() {
-    let lib = "pub enum Kind { A, B }\nfn f(k: &Kind) { match k { Kind::A => {} _ => {} } }\nfn g(k: &Kind) { match k { Kind::B => {} _ => {} } }\n";
+    let lib = "pub enum Kind { A, B }\nfn f(k: &Kind) { match k { Kind::A => {} Kind::B => {} } }\nfn g(k: &Kind) -> bool { matches!(k, Kind::A | Kind::B) }\n";
     assert_eq!(seen("one-decision-place", lib), ["Kind@f", "Kind@g"]);
 }
 
 #[test]
-fn flagged_a_set_that_can_grow() {
-    let lib = "#[non_exhaustive]\npub enum Route { A, B }\nfn f(r: Route) { match r { Route::A => {} _ => {} } }\n";
-    assert_eq!(seen("one-decision-place", lib), ["Route@f"]);
+fn never_a_non_exhaustive_enum_matched_once() {
+    never("#[non_exhaustive]\npub enum Route { A, B }\nfn f(r: Route) { match r { Route::A => {} Route::B => {} } }\n");
 }

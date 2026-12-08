@@ -149,8 +149,11 @@ impl Check for DecisionShape {
         for member in repo.members() {
             for file in member.sources() {
                 for (item, at, seen) in look(file) {
-                    let name = AllowedName(last_name(&item).to_owned());
-                    if allowed.excuse(&name).is_some() {
+                    // excused by name, or only at this one place
+                    let excused = [item.as_str(), last_name(&item)]
+                        .iter()
+                        .any(|n| allowed.excuse(&AllowedName((*n).to_owned())).is_some());
+                    if excused {
                         continue;
                     }
                     found.push(Finding {

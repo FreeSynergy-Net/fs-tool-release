@@ -1,26 +1,27 @@
 //! Pattern: Strategy (the same distinction over an enum of a crate made in two or more places; a heuristic, the reviewer confirms).
 //!
 //! The rule ("not every operator is bad"), in full in `judgement.rs`:
-//! NEVER flagged: a match over a closed set in exactly one place; a fact an enum states about itself (`is_*`, `has_*` on
-//! `self`); comparisons (`==`, `<`).
-//! FLAGGED: the same distinction in two or more places; a set that can grow (`#[non_exhaustive]`), even matched once.
+//! NEVER flagged: a match over a closed set in exactly one place (all matches in the enum's own impls are one place); a
+//! test for one variant (`matches!(k, Kind::A)`); a fact an enum states about itself; comparisons (`==`, `<`).
+//! FLAGGED: the same distinction (two or more variants named) in two or more places. A set that can grow is a reviewer's
+//! reading (syntax cannot see it).
 //! UNSURE: report only, an allow entry with one line of reason, an Opus reviewer decides.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use syn::parse::{ParseStream, Parser};
 use syn::visit::Visit;
-use syn::{ImplItem, Item, Pat, Token, TraitItem, Type};
+use syn::{ImplItem, Item, TraitItem, Type};
 
 use super::enum_identity::{Enums, Identity};
 use super::implementations::type_name;
 use super::judgement::is_fact;
+use super::pattern_sites::{Matches, Named};
 use crate::check::{Check, Inspection};
 use crate::finding::{Evidence, Finding, Findings, Place, Spot};
 use crate::names::{AllowedName, CheckId, Fix, ItemPath, RuleText};
 use crate::profile::Allowed;
 use crate::subject::{Member, Repo, SourceFile};
-use crate::syntax::{each_item, line, Scope};
+use crate::syntax::{each_item, Scope};
 use crate::uses::Uses;
 
 /// AT-6: one distinction decided in several places.
@@ -31,77 +32,35 @@ impl OneDecisionPlace {
     pub const ID: CheckId = CheckId::new("one-decision-place");
 }
 
-/// The type paths a pattern distinguishes (`a::Kind::A` = `a::Kind`; `::x` paths name another crate).
-fn enums(pat: &Pat, out: &mut Vec<Vec<String>>) {
-    let mut path = |p: &syn::Path| {
-        if p.segments.len() >= 2 && p.leading_colon.is_none() {
-            let mut names: Vec<String> = p.segments.iter().map(|s| s.ident.to_string()).collect();
-            names.pop();
-            out.push(names);
-        }
-    };
-    match pat {
-        Pat::Path(p) => path(&p.path),
-        Pat::TupleStruct(p) => {
-            path(&p.path);
-            p.elems.iter().for_each(|e| enums(e, out));
-        }
-        Pat::Struct(p) => path(&p.path),
-        Pat::Or(p) => p.cases.iter().for_each(|c| enums(c, out)),
-        Pat::Tuple(p) => p.elems.iter().for_each(|e| enums(e, out)),
-        Pat::Reference(p) => enums(&p.pat, out),
-        Pat::Paren(p) => enums(&p.pat, out),
-        Pat::Ident(p) => {
-            if let Some((_, sub)) = &p.subpat {
-                enums(sub, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-/// `matches!(value, pattern [if guard])`, best effort.
-fn matches_pattern(input: ParseStream<'_>) -> syn::Result<Pat> {
-    input.parse::<syn::Expr>()?;
-    input.parse::<Token![,]>()?;
-    let pat = Pat::parse_multi_with_leading_vert(input)?;
-    input.parse::<proc_macro2::TokenStream>()?;
-    Ok(pat)
-}
-
-#[derive(Default)]
-struct Matches(Vec<(Vec<String>, usize)>);
-
-impl Matches {
-    fn pattern(&mut self, pat: &Pat, at: usize) {
-        let mut names = Vec::new();
-        enums(pat, &mut names);
-        self.0.extend(names.into_iter().map(|n| (n, at)));
-    }
-}
-
-impl<'ast> Visit<'ast> for Matches {
-    fn visit_expr_match(&mut self, m: &'ast syn::ExprMatch) {
-        let at = line(m.match_token.span);
-        m.arms.iter().for_each(|a| self.pattern(&a.pat, at));
-        syn::visit::visit_expr_match(self, m);
-    }
-
-    fn visit_macro(&mut self, m: &'ast syn::Macro) {
-        if m.path.is_ident("matches") {
-            if let Ok(pat) = matches_pattern.parse2(m.tokens.clone()) {
-                let at = m.path.segments.first().map_or(1, |s| line(s.ident.span()));
-                self.pattern(&pat, at);
-            }
-        }
-    }
-}
-
 /// One item that matches an enum.
 struct Use<'a> {
     file: &'a SourceFile,
     line: usize,
     item: String,
+    /// Inside an impl of the enum itself.
+    own: bool,
+}
+
+/// The variants of each enum of the crate named at one site.
+fn distinguished(
+    known: &Enums<'_>,
+    uses: &Uses,
+    at: &[String],
+    own: Option<&Vec<String>>,
+    names: Vec<Named>,
+) -> BTreeMap<Identity, BTreeSet<String>> {
+    let mut out: BTreeMap<Identity, BTreeSet<String>> = BTreeMap::new();
+    for (path, variant) in names {
+        // `Self::A` inside `impl Kind` is `Kind`
+        let path = match (own, path.as_slice()) {
+            (Some(owner), [only]) if only == "Self" => owner.clone(),
+            _ => path,
+        };
+        if let Some(identity) = known.find(uses, at, &uses.expand_names(path)) {
+            out.entry(identity).or_default().insert(variant);
+        }
+    }
+    out
 }
 
 /// The named items with code in them: functions, methods of impls and traits.
@@ -139,9 +98,11 @@ fn bodies<'a>(
                         one(name, path.clone(), &|m| {
                             m.visit_block(&f.block);
                             if fact {
-                                m.0.retain(|(p, _)| {
-                                    p.len() != 1 || p[0] != "Self" && p[0] != owner
-                                });
+                                for (_, names) in &mut m.0 {
+                                    names.retain(|(p, _)| {
+                                        p.len() != 1 || p[0] != "Self" && p[0] != owner
+                                    });
+                                }
                             }
                         });
                     }
@@ -168,37 +129,42 @@ fn member_findings(member: &Member, allowed: &Allowed, found: &mut Vec<Finding>)
     for file in member.sources() {
         let uses = Uses::outside_tests(file);
         bodies(file, &mut |scope, item, own, matches, file| {
-            for (path, at) in matches.0 {
-                // `Self::A` inside `impl Kind` is `Kind`
-                let path = match (&own, path.as_slice()) {
-                    (Some(owner), [only]) if only == "Self" => owner.clone(),
-                    _ => path,
-                };
-                let path = uses.expand_names(path);
-                if let Some(identity) = known.find(&uses, &scope.module, &path) {
+            let subject = own
+                .clone()
+                .and_then(|o| known.find(&uses, &scope.module, &uses.expand_names(o)));
+            for (at, names) in matches.0 {
+                let named = distinguished(&known, &uses, &scope.module, own.as_ref(), names);
+                for (identity, variants) in named {
+                    // a test for one variant is a comparison, not a decision
+                    if variants.len() < 2 {
+                        continue;
+                    }
+                    let own = subject.as_ref() == Some(&identity);
                     places.entry(identity).or_default().push(Use {
                         file,
                         line: at,
                         item: item.clone(),
+                        own,
                     });
                 }
             }
         });
     }
-    for (identity, uses) in places {
-        let grows = known.grows(&identity);
-        let (mut module, name) = identity;
+    for ((mut module, name), uses) in places {
         if allowed.excuse(&AllowedName(name.clone())).is_some() {
             continue;
         }
         module.push(name);
         let name = module.join("::");
-        let at: BTreeSet<_> = uses.iter().map(|u| (u.file.path(), u.line)).collect();
-        if at.len() < 2 && !grows {
+        // every match in the enum's own impls together is one place
+        let at: BTreeSet<_> = uses
+            .iter()
+            .map(|u| (!u.own).then(|| (u.file.path(), u.line)))
+            .collect();
+        if at.len() < 2 {
             continue;
         }
         let places = at.len();
-        let why = if places < 2 { " and can grow" } else { "" };
         for u in uses {
             found.push(Finding {
                 place: Place {
@@ -209,7 +175,7 @@ fn member_findings(member: &Member, allowed: &Allowed, found: &mut Vec<Finding>)
                     file: u.file.path().clone(),
                     line: u.line,
                 },
-                seen: Evidence(format!("enum {name} is matched in {places} places{why}")),
+                seen: Evidence(format!("enum {name} is matched in {places} places")),
             });
         }
     }
@@ -221,7 +187,7 @@ impl Check for OneDecisionPlace {
     }
 
     fn rule(&self) -> RuleText {
-        RuleText("A distinction is decided in one place, and a set that can grow is no match at all (heuristic: blind for imported variants, glob-imported modules, `if let`, matches inside other macros, and a name two enums share that no `use` line settles).")
+        RuleText("A distinction is decided in one place; the impls of the enum are one (a set that can grow is a reviewer's reading, syntax cannot see it; heuristic: blind for imported variants, glob-imported modules, `if let`, matches inside other macros, and a name two enums share that no `use` line settles).")
     }
 
     fn fix(&self) -> Fix {

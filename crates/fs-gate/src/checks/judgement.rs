@@ -4,7 +4,7 @@
 //! NEVER flagged: a fact question an object answers about itself (`is_empty`, `contains`, `is_expired`, `==`, `<`); comparisons
 //! and arithmetic; a match over a small closed set in exactly one place; values without a meaning of their own (length, index).
 //! FLAGGED: a policy or permission answer another party acts on (`may_*`, `can_*`, `allows`, `allowed: bool`, `human_only: bool`);
-//! the same distinction over a kind in two or more places; a set that can grow.
+//! the same distinction over a kind in two or more places; a set that can grow (a reviewer's reading, syntax cannot see it).
 //! UNSURE: report only, with an allow entry in the profile and one line of reason, decided by an Opus reviewer, never silently.
 
 use syn::{FnArg, GenericArgument, PathArguments, ReturnType, Signature, Type};
@@ -57,6 +57,24 @@ pub(super) fn is_fact(sig: &Signature) -> bool {
         && !is_policy(&name)
         && word(
             &name,
-            &["is", "has", "contains", "eq", "ne", "lt", "le", "gt", "ge"],
+            &[
+                "is",
+                "has",
+                "contains",
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "knows",
+                "holds",
+                "includes",
+                "covers",
+                "admits",
+                "matches",
+                "starts_with",
+                "ends_with",
+            ],
         )
 }

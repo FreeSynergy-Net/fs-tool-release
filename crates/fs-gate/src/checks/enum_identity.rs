@@ -15,8 +15,6 @@ pub(super) type Identity = (Vec<String>, String);
 pub(super) struct Enums<'a> {
     member: &'a Member,
     declared: BTreeMap<String, BTreeSet<Vec<String>>>,
-    /// Enums that declare they can grow (`#[non_exhaustive]`).
-    growing: BTreeSet<Identity>,
     modules: BTreeSet<Vec<String>>,
     offered: Uses,
 }
@@ -25,15 +23,11 @@ impl<'a> Enums<'a> {
     pub(super) fn of(member: &'a Member) -> Self {
         let mut declared: BTreeMap<String, BTreeSet<Vec<String>>> = BTreeMap::new();
         let mut modules = BTreeSet::new();
-        let mut growing = BTreeSet::new();
         for file in member.sources() {
             modules.insert(file.module().to_vec());
             each_item(file, &mut |scope, item| match item {
                 Item::Enum(e) if !scope.test => {
                     let at = scope.module.clone();
-                    if e.attrs.iter().any(|a| a.path().is_ident("non_exhaustive")) {
-                        growing.insert((at.clone(), e.ident.to_string()));
-                    }
                     declared.entry(e.ident.to_string()).or_default().insert(at);
                 }
                 Item::Mod(m) => {
@@ -47,14 +41,9 @@ impl<'a> Enums<'a> {
         Self {
             member,
             declared,
-            growing,
             modules,
             offered: Uses::reexports(member),
         }
-    }
-
-    pub(super) fn grows(&self, identity: &Identity) -> bool {
-        self.growing.contains(identity)
     }
 
     /// The module a prefix points to, seen from `at`. `None`: it leads out of the crate.
