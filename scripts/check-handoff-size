@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# check-handoff-size <file>...: a handoff holds the current state only, under 30 KB (workflow restart-handoff, step
+# handoff-size). Prints size and path per file; rc 1 = at least one is too large, rc 2 = no file or a file is missing.
+[ $# -gt 0 ] || { echo "usage: check-handoff-size <file>..." >&2; exit 2; }
+limit=30720 rc=0
+for f in "$@"; do
+  [ -f "$f" ] || { echo "MISSING $f" >&2; rc=2; continue; }
+  bytes=$(wc -c < "$f")
+  if [ "$bytes" -lt "$limit" ]; then mark=ok; else mark=TOO-LARGE; [ "$rc" -eq 2 ] || rc=1; fi
+  printf '%s %d KB %s\n' "$mark" $(((bytes + 1023) / 1024)) "$f"
+done
+exit "$rc"

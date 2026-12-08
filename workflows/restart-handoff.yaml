@@ -1,10 +1,10 @@
-# A change of the strategy session: the new session takes over without loss. FS profile: see README.md.
+# A change of the strategy or a controller session: the new session takes over without loss. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
   name: restart-handoff
   version: 0.0.18
-  title: A new strategy session takes over from the handoff
+  title: A new strategy or controller session takes over from the handoff
 do:
   - reste-pruefen:
       call: check-leftovers:0.0.18@fs
@@ -17,17 +17,27 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md section 11) MANDATORY FIRST step, also before the handoff is written or taken over: `git status`, untracked files, local branches without push, `unreviewed/*` without request, begun reports in every repo/worktree the session touched. Each find is finished, carded in `.scratch/FEATURES-OFFEN.md`, or noted obsolete with a reason; nothing silent, nothing deleted. The result `reste` goes into the handoff. After the week boundary (Sunday 18:00) or any hard end of a session: first read what was last done on the branch (log, diff, report, handoff)."
+  - handoff-size:
+      run:
+        shell:
+          command: 'scripts/check-handoff-size "${ .input.workspace // ".." }/${ .input.handoff // ".scratch/UEBERGABE-strategie-2026-11-30.md" }"'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The handoff holds the current state only, under 30 KB; replaced text goes to a history file. Applies to the strategy handoff and to every controller handoff (`.scratch/sonnet/C<N>-UEBERGABE.md`), when it is written and when it is taken over. Red: move the replaced text, unchanged, to the end of a history file beside it (strategy `.scratch/HANDOFF-strategy-history-*.md`, controller `.scratch/sonnet/HANDOFF-C<N>-history-*.md`), delete nothing, run `scripts/check-handoff-size <file>` again until green."
   - read-handoff:
       call: read-file:0.0.18@fs
       with:
-        file: todo/handoff-strategy.md
+        file: '${ .input.handoff // ".scratch/UEBERGABE-strategie-2026-11-30.md" }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: restart-handoff.read-handoff
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: Reads the handoff file; the state changes to read.
+        freesynergy.net:summary: "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-UEBERGABE.md` (`.scratch/sonnet/CONTROLLER-REGELN.md`)."
   - read-memory:
       call: read-memory:0.0.18@fs
       metadata:
