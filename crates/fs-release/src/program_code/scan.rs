@@ -1,4 +1,4 @@
-//! Pattern: Specification (the scan: every file of the checkout is put to the predicate of `fs-program-rule`, forbidden ones are counted with their lines; the rest is data or only a hint).
+//! Pattern: Specification (the scan: every file of the checkout is put to the predicate of `fs-program-rule`, forbidden ones are listed, the source among them is counted with its lines; the rest is data or only a hint).
 
 use std::fs;
 use std::path::Path;
@@ -79,7 +79,11 @@ fn walk(root: &Path, rel: &str, kinds: &Kinds, c: &mut Counts) {
                 .then_some(Forbidden::CargoTable)
             });
         if let Some(why) = why {
-            c.lines += text.as_deref().map_or(0, |t| t.lines().count() as u64);
+            if kinds.is_uncounted(&path, text.as_deref()) {
+                c.uncounted += 1;
+            } else {
+                c.lines += text.as_deref().map_or(0, |t| t.lines().count() as u64);
+            }
             c.forbidden.push((path, why));
         } else if !kinds.is_known(&path) {
             c.unknown.push(path);

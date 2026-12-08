@@ -1,4 +1,4 @@
-//! Pattern: Specification (which files a data package may hold: a list of kinds read from `data/program-code-data.toml`; what is not on it is only a hint, never code).
+//! Pattern: Specification (which files a data package may hold and which code files the limits do not count: both lists read from `data/program-code-data.toml`; what is not on the kinds is only a hint, never code).
 
 use serde::Deserialize;
 
@@ -15,6 +15,8 @@ struct Dir {
 /// The kinds of data files of a program.
 #[derive(Debug, Deserialize)]
 pub struct Kinds {
+    #[serde(default)]
+    uncounted: Vec<String>,
     #[serde(default)]
     root_files: Vec<String>,
     #[serde(default)]
@@ -39,6 +41,14 @@ impl Kinds {
     /// The text is not valid TOML of the list.
     pub fn parse(text: &str) -> Result<Self, String> {
         toml::from_str(text).map_err(|e| e.to_string())
+    }
+
+    /// True when the limits do not count this code file: its name is on `uncounted` and its text is TOML (Rust text under such a name is counted).
+    #[must_use]
+    pub fn is_uncounted(&self, path: &str, text: Option<&str>) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        self.uncounted.iter().any(|u| u == name)
+            && text.is_some_and(|t| toml::from_str::<toml::Table>(t).is_ok())
     }
 
     /// True when the path is a known kind of data.

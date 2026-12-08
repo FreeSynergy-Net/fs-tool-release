@@ -3,6 +3,10 @@
 # (Rust, Cargo files, scripts, binaries, files with the execute bit, toml with [package]/[workspace]; rule of the crate fs-program-rule).
 # To allow another kind of data: add a line here, nothing else.
 
+# Not counted against the limits of the old stock (files and lines), by exact file name and only while the file is TOML.
+# Why: the limit is there for code a person reads; manifest and lock grow when a dependency changes. They stay forbidden in every program without a list entry.
+uncounted = ["Cargo.toml", "Cargo.lock"]
+
 # Files at the root of the repo, by exact name or by prefix.
 root_files = ["scaffold.toml", ".gitignore", ".gitattributes", "CODEOWNERS"]
 root_prefixes = ["README", "CHANGELOG", "LICENSE", "LICENCE", "NOTICE"]
