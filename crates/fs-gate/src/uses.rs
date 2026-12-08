@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use syn::visit::Visit;
-use syn::UseTree;
+use syn::{Item, UseTree, Visibility};
 
 use crate::subject::{Member, SourceFile};
 
@@ -24,6 +24,34 @@ impl Uses {
         let mut uses = Self::default();
         uses.visit_file(file.tree());
         uses
+    }
+
+    /// The `pub use` lines at the root of a crate: what it offers under its own name.
+    pub(crate) fn reexports(member: &Member) -> Self {
+        let mut uses = Self::default();
+        for file in member.sources().iter().filter(|f| f.module().is_empty()) {
+            for item in &file.tree().items {
+                if let Item::Use(u) = item {
+                    if matches!(u.vis, Visibility::Public(_)) {
+                        uses.visit_item_use(u);
+                    }
+                }
+            }
+        }
+        uses
+    }
+
+    /// A path through a re-export of the own crate (`own::alias::x`), written as what it stands for. `None`: it is no such path.
+    pub(crate) fn behind(&self, member: &Member, path: &[String]) -> Option<Vec<String>> {
+        let [root, alias, rest @ ..] = path else {
+            return None;
+        };
+        if member.package(root) != member.name().normal() {
+            return None;
+        }
+        let mut full = self.named.get(alias)?.clone();
+        full.extend_from_slice(rest);
+        Some(full)
     }
 
     fn tree(&mut self, prefix: &mut Vec<String>, tree: &UseTree) {
@@ -54,7 +82,7 @@ impl Uses {
     }
 
     /// The path with its `use` line put in front.
-    fn expand(&self, path: &syn::Path) -> Vec<String> {
+    pub(crate) fn expand(&self, path: &syn::Path) -> Vec<String> {
         let mut segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
         if path.leading_colon.is_none() {
             if let Some(full) = segments.first().and_then(|f| self.named.get(f)) {
