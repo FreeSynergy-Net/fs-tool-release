@@ -165,8 +165,8 @@ fn the_shipped_file_names_exactly_the_one_case() {
     let all = waiver::parse(waiver::SHIPPED).unwrap();
     assert_eq!(
         all.len(),
-        8,
-        "eight passes, not more (0.0.8, two of 0.1.0, fs-tasks-core 0.2.0, four of fs-interfaces 0.5.4)"
+        5,
+        "five passes, not more (0.0.8, two of 0.1.0, fs-tasks-core 0.2.0, fs-interfaces 0.6.2)"
     );
     let p = &all[..1];
     assert_eq!(p[0].krate, "fs-types");

@@ -1,0 +1,11 @@
+--- failure enum_missing: pub enum removed or renamed ---
+
+Description:
+A publicly-visible enum cannot be imported by its prior path. A `pub use` may have been removed, or the enum itself may have been renamed or removed entirely.
+        ref: https://doc.rust-lang.org/cargo/reference/semver.html#item-remove
+       impl: https://github.com/obi1kenobi/cargo-semver-checks/tree/v0.51.0/src/lints/enum_missing.ron
+
+Failed in:
+  enum fs_interfaces::object::Answer, previously in file /work/fs-interfaces-0.6.0/src/object/condition.rs:21
+
+     Summary semver requires new major version: 1 major and 0 minor checks failed
