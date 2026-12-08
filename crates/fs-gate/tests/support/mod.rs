@@ -30,6 +30,7 @@ name = "report"
 warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place"]
 [profile.allow]
 bare-primitive = ["len", "is_*"]
+one-decision-place = ["Skipped*"]
 [[profile]]
 name = "strict"
 block = ["extends", "pattern-line"]

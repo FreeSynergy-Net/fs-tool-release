@@ -4,15 +4,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use syn::parse::{ParseStream, Parser};
 use syn::visit::Visit;
-use syn::{ImplItem, Item, Pat, Token, TraitItem};
+use syn::{ImplItem, Item, Pat, Token, TraitItem, Type};
 
+use super::enum_identity::{Enums, Identity};
 use super::implementations::type_name;
 use crate::check::{Check, Inspection};
 use crate::finding::{Evidence, Finding, Findings, Place, Spot};
-use crate::names::{CheckId, Fix, ItemPath, RuleText};
+use crate::names::{AllowedName, CheckId, Fix, ItemPath, RuleText};
 use crate::profile::Allowed;
 use crate::subject::{Member, Repo, SourceFile};
-use crate::syntax::{each_item, line};
+use crate::syntax::{each_item, line, Scope};
+use crate::uses::Uses;
 
 /// AT-6: one distinction decided in several places.
 pub struct OneDecisionPlace;
@@ -22,12 +24,13 @@ impl OneDecisionPlace {
     pub const ID: CheckId = CheckId::new("one-decision-place");
 }
 
-/// The enum names a pattern distinguishes (`Kind::A` = `Kind`).
-fn enums(pat: &Pat, out: &mut Vec<String>) {
+/// The type paths a pattern distinguishes (`a::Kind::A` = `a::Kind`; `::x` paths name another crate).
+fn enums(pat: &Pat, out: &mut Vec<Vec<String>>) {
     let mut path = |p: &syn::Path| {
-        let n = p.segments.len();
-        if n >= 2 {
-            out.push(p.segments[n - 2].ident.to_string());
+        if p.segments.len() >= 2 && p.leading_colon.is_none() {
+            let mut names: Vec<String> = p.segments.iter().map(|s| s.ident.to_string()).collect();
+            names.pop();
+            out.push(names);
         }
     };
     match pat {
@@ -60,7 +63,7 @@ fn matches_pattern(input: ParseStream<'_>) -> syn::Result<Pat> {
 }
 
 #[derive(Default)]
-struct Matches(Vec<(String, usize)>);
+struct Matches(Vec<(Vec<String>, usize)>);
 
 impl Matches {
     fn pattern(&mut self, pat: &Pat, at: usize) {
@@ -97,25 +100,29 @@ struct Use<'a> {
 /// The named items with code in them: functions, methods of impls and traits.
 fn bodies<'a>(
     file: &'a SourceFile,
-    see: &mut impl FnMut(String, Option<String>, Matches, &'a SourceFile),
+    see: &mut impl FnMut(&Scope, String, Option<Vec<String>>, Matches, &'a SourceFile),
 ) {
     each_item(file, &mut |scope, item| {
         if scope.test {
             return;
         }
-        let mut one = |name: String, own: Option<String>, run: &dyn Fn(&mut Matches)| {
+        let mut one = |name: String, own: Option<Vec<String>>, run: &dyn Fn(&mut Matches)| {
             let mut m = Matches::default();
             run(&mut m);
-            see(scope.item(&name), own, m, file);
+            see(scope, scope.item(&name), own, m, file);
         };
         match item {
             Item::Fn(f) => one(f.sig.ident.to_string(), None, &|m| m.visit_block(&f.block)),
             Item::Impl(b) => {
                 let owner = type_name(&b.self_ty);
+                let path: Option<Vec<String>> = match &*b.self_ty {
+                    Type::Path(p) => Some(p.path.segments.iter().map(|s| s.ident.to_string()).collect()),
+                    _ => None,
+                };
                 for i in &b.items {
                     if let ImplItem::Fn(f) = i {
                         let name = format!("{owner}::{}", f.sig.ident);
-                        one(name, Some(owner.clone()), &|m| m.visit_block(&f.block));
+                        one(name, path.clone(), &|m| m.visit_block(&f.block));
                     }
                 }
             }
@@ -134,26 +141,21 @@ fn bodies<'a>(
     });
 }
 
-fn member_findings(member: &Member, found: &mut Vec<Finding>) {
-    let mut declared = BTreeSet::new();
+fn member_findings(member: &Member, allowed: &Allowed, found: &mut Vec<Finding>) {
+    let known = Enums::of(member);
+    let mut places: BTreeMap<Identity, Vec<Use<'_>>> = BTreeMap::new();
     for file in member.sources() {
-        each_item(file, &mut |scope, item| {
-            if let (false, Item::Enum(e)) = (scope.test, item) {
-                declared.insert(e.ident.to_string());
-            }
-        });
-    }
-    let mut places: BTreeMap<String, Vec<Use<'_>>> = BTreeMap::new();
-    for file in member.sources() {
-        bodies(file, &mut |item, own, matches, file| {
-            for (name, at) in matches.0 {
+        let uses = Uses::outside_tests(file);
+        bodies(file, &mut |scope, item, own, matches, file| {
+            for (path, at) in matches.0 {
                 // `Self::A` inside `impl Kind` is `Kind`
-                let name = match (&own, name.as_str()) {
-                    (Some(owner), "Self") => owner.clone(),
-                    _ => name,
+                let path = match (&own, path.as_slice()) {
+                    (Some(owner), [only]) if only == "Self" => owner.clone(),
+                    _ => path,
                 };
-                if declared.contains(&name) {
-                    places.entry(name).or_default().push(Use {
+                let path = uses.expand_names(path);
+                if let Some(identity) = known.find(&uses, &scope.module, &path) {
+                    places.entry(identity).or_default().push(Use {
                         file,
                         line: at,
                         item: item.clone(),
@@ -162,7 +164,12 @@ fn member_findings(member: &Member, found: &mut Vec<Finding>) {
             }
         });
     }
-    for (name, uses) in places {
+    for ((mut module, name), uses) in places {
+        if allowed.excuse(&AllowedName(name.clone())).is_some() {
+            continue;
+        }
+        module.push(name);
+        let name = module.join("::");
         let files: BTreeSet<_> = uses.iter().map(|u| u.file.path()).collect();
         if files.len() < 2 {
             continue;
@@ -189,17 +196,17 @@ impl Check for OneDecisionPlace {
     }
 
     fn rule(&self) -> RuleText {
-        RuleText("A distinction is decided in one place (heuristic: two enums of one name count as one; blind for imported variants, `if let` and matches inside other macros).")
+        RuleText("A distinction is decided in one place (heuristic: blind for imported variants, glob-imported modules, `if let`, matches inside other macros, and a name two enums share that no `use` line settles).")
     }
 
     fn fix(&self) -> Fix {
         Fix("Put the variants behind one trait, or keep the single match.")
     }
 
-    fn inspect(&self, repo: &Repo, _allowed: &Allowed) -> Inspection {
+    fn inspect(&self, repo: &Repo, allowed: &Allowed) -> Inspection {
         let mut found = Vec::new();
         for member in repo.members() {
-            member_findings(member, &mut found);
+            member_findings(member, allowed, &mut found);
         }
         Inspection::Looked(Findings::ordered(found))
     }

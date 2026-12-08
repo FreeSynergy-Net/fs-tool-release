@@ -1,6 +1,7 @@
 //! Pattern: Strategy (module list: one file per check object).
 
 mod bare_primitive;
+mod enum_identity;
 mod extends_something;
 mod implementations;
 mod kit_run;
