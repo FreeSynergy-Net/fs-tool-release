@@ -112,9 +112,15 @@ fn only_a_standard_module_can_be_recommended() {
                 "module-recommended-kind{{module=planning, kind={kind}}}"
             )]
         );
-        assert!(findings(&with_rows(&[("planning", kind, false)]), "").is_empty());
+        assert_eq!(
+            findings(&with_rows(&[("planning", kind, false)]), "").len(),
+            0
+        );
     }
-    assert!(findings(&with_rows(&[("planning", "standard", true)]), "").is_empty());
+    assert_eq!(
+        findings(&with_rows(&[("planning", "standard", true)]), "").len(),
+        0
+    );
 }
 
 /// Two sources (1 event, 2 planning; the key `n` says the opposite on purpose: the host counts by position) and one page with `places`.
@@ -141,7 +147,7 @@ fn a_recommended_module_as_also_source_action_or_menu_is_in_order() {
         "[[page.place]]\nblock = \"calendar-grid\"\nsource = 1\nalso = [2]\n\
          [[page.place]]\nblock = \"empty-state\"\n",
     );
-    assert!(findings(&calendar(), &ok).is_empty());
+    assert_eq!(findings(&calendar(), &ok).len(), 0);
 }
 
 #[test]
@@ -163,7 +169,7 @@ fn a_block_without_a_source_reads_the_first_one_a_frame_reads_none() {
     let found = findings(&first, &block);
     assert_eq!(found, [feeds(1).replace("planning", "event")]);
     let frame = layout("[[page.place]]\nframe = \"split\"\n");
-    assert!(findings(&first, &frame).is_empty());
+    assert_eq!(findings(&first, &frame).len(), 0);
 }
 
 #[test]
@@ -173,5 +179,5 @@ fn the_same_places_are_in_order_when_the_module_is_required() {
         ("planning", "standard", false),
     ]);
     let places = "[[page.place]]\nblock = \"list\"\nsource = 2\n";
-    assert!(findings(&required, &layout(places)).is_empty());
+    assert_eq!(findings(&required, &layout(places)).len(), 0);
 }
