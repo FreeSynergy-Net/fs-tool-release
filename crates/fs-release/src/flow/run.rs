@@ -108,14 +108,14 @@ pub fn audited(
 ) -> Result<String, Stop> {
     let a = approval::verify(ctx, head)?;
     require_verdict_reach(list, &a, meta)?;
-    audit::record(ctx, &audit::line(ctx, &a.proof, head, meta, "start"))?;
+    audit::record(ctx, &audit::line(ctx, &a, head, meta, "start"))?;
     let result = body();
     let word = match &result {
         Ok(_) => "ok",
         Err(Stop::Halt { .. }) => "halt",
         Err(Stop::Red { .. }) => "red",
     };
-    audit::record(ctx, &audit::line(ctx, &a.proof, head, meta, word))?;
+    audit::record(ctx, &audit::line(ctx, &a, head, meta, word))?;
     result
 }
 

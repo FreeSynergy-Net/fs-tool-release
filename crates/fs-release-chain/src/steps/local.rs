@@ -108,7 +108,10 @@ impl Step for Approval {
             text.push(' ');
             text.push_str(&line);
         }
-        Ok(Note::text(text))
+        let note = Note::text(text);
+        Ok(a.record()
+            .into_iter()
+            .fold(note, |note, (k, v)| note.with(k, v)))
     }
 }
 
@@ -126,7 +129,13 @@ fn report_lines(ledger: &Ledger, head: &str, slug: &str, version: &str, kind: &s
         .iter()
         .filter(|e| e.sha == head && e.result == "ok" && e.step != "report")
     {
-        let line = format!("{}: {}", e.step, e.detail);
+        let mut line = format!("{}: {}", e.step, e.detail);
+        // The words of the log, printed as they are.
+        for key in ["proof", "statement"] {
+            if let Some(value) = e.data.get(key) {
+                line = line + " " + key + "=" + value;
+            }
+        }
         if let Some(old) = lines
             .iter()
             .position(|l| l.starts_with(&format!("{}:", e.step)))

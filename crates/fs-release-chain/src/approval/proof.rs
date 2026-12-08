@@ -76,6 +76,17 @@ pub struct Approved {
     pub statement: Option<String>,
 }
 
+impl Approved {
+    /// What every record says about the approval, in this order: `proof` (the kind) and, for a kind that has one,
+    /// `statement`. The audit line, the run log and the report all take it from here.
+    #[must_use]
+    pub fn record(&self) -> Vec<(&'static str, &str)> {
+        std::iter::once(("proof", self.kind.as_str()))
+            .chain(self.statement.as_deref().map(|s| ("statement", s)))
+            .collect()
+    }
+}
+
 /// The kinds of verdict there are, by key. A new kind is another object here, nothing else changes.
 #[must_use]
 pub fn verifiers() -> Registry<dyn VerdictKind> {

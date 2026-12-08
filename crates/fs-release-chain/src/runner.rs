@@ -55,6 +55,24 @@ struct Finished {
     head: String,
 }
 
+/// A command that stopped: why, the commit it ran for (empty before one is known) and, for a publication that was started,
+/// what the run log has to say about its approval.
+struct Stopped {
+    head: String,
+    why: Stop,
+    data: BTreeMap<String, String>,
+}
+
+impl Stopped {
+    fn at(head: &str, why: Stop) -> Stopped {
+        Stopped {
+            head: head.to_string(),
+            why,
+            data: BTreeMap::new(),
+        }
+    }
+}
+
 /// One line of a plan: the id it is logged under and the command it runs (one command may appear twice, e.g. `all-green`
 /// on the branch and again on main).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -80,8 +98,8 @@ fn one(
     ledger: &Ledger,
     list: Option<&Preapproved>,
     call: &Call,
-) -> Result<Finished, (String, Stop)> {
-    let (name, at) = (call.id.as_str(), |s: Stop| (String::new(), s));
+) -> Result<Finished, Stopped> {
+    let (name, at) = (call.id.as_str(), |s: Stop| Stopped::at("", s));
     let Some(step) = registry::find(&call.command) else {
         return Err(at(Stop::red(format!("unknown command {}", call.command))));
     };
@@ -107,8 +125,8 @@ fn one(
         .map_err(at)?
         .is_empty()
     {
-        return Err((
-            head,
+        return Err(Stopped::at(
+            &head,
             Stop::red(format!(
                 "worktree {} has uncommitted changes: what is released must be what was checked",
                 ctx.target.repo_dir.display()
@@ -116,16 +134,16 @@ fn one(
         ));
     }
     let approved = if meta.risk == Risk::Publish {
-        let a = approval::verify(ctx, &head).map_err(|why| (head.clone(), why))?;
-        require_verdict_reach(list, &a, &meta).map_err(|why| (head.clone(), why))?;
+        let a = approval::verify(ctx, &head).map_err(|why| Stopped::at(&head, why))?;
+        require_verdict_reach(list, &a, &meta).map_err(|why| Stopped::at(&head, why))?;
         Some(a)
     } else {
         None
     };
     if let Some(a) = &approved {
         // The intention is on record BEFORE the step runs; when the log cannot be written the step does not run.
-        audit::record(ctx, &audit::line(ctx, &a.proof, &head, &meta, "start"))
-            .map_err(|why| (head.clone(), why))?;
+        audit::record(ctx, &audit::line(ctx, a, &head, &meta, "start"))
+            .map_err(|why| Stopped::at(&head, why))?;
     }
     let frame = Frame {
         ctx,
@@ -133,19 +151,24 @@ fn one(
         head: &head,
     };
     let result = step.run(&frame);
+    let mut data = BTreeMap::new();
     if let Some(a) = approved {
         let word = match &result {
             Ok(_) => "ok",
             Err(Stop::Halt { .. }) => "halt",
             Err(Stop::Red { .. }) => "red",
         };
-        if let Err(why) = audit::record(ctx, &audit::line(ctx, &a.proof, &head, &meta, word)) {
-            return Err((head, why));
+        if let Err(why) = audit::record(ctx, &audit::line(ctx, &a, &head, &meta, word)) {
+            return Err(Stopped::at(&head, why));
         }
+        data.extend(a.record().into_iter().map(|(k, v)| (k.into(), v.into())));
     }
     match result {
-        Ok(note) => Ok(Finished { note, head }),
-        Err(why) => Err((head, why)),
+        Ok(mut note) => {
+            note.data.append(&mut data);
+            Ok(Finished { note, head })
+        }
+        Err(why) => Err(Stopped { head, why, data }),
     }
 }
 
@@ -193,12 +216,16 @@ pub fn execute_calls(ctx: &Ctx, ledger: &Ledger, calls: &[Call]) -> Outcome {
                 }
                 last = (head, note.text);
             }
-            Err((head, stop)) => {
+            Err(Stopped {
+                head,
+                why: stop,
+                data,
+            }) => {
                 let (result, detail) = match &stop {
                     Stop::Halt { reason, needs } => ("halt", format!("{reason}: {needs}")),
                     Stop::Red { line } => ("red", line.clone()),
                 };
-                let _ = log(ledger, name, &head, result, &detail, BTreeMap::new());
+                let _ = log(ledger, name, &head, result, &detail, data);
                 return Outcome::from_stop(name, stop);
             }
         }

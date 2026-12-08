@@ -3,7 +3,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 
-use crate::approval::Proof;
+use crate::approval::Approved;
 use crate::ctx::Ctx;
 use crate::meta::Meta;
 use crate::outcome::Stop;
@@ -33,18 +33,36 @@ pub fn iso(secs: i64) -> String {
 }
 
 /// The line for one publishing command: time, runner run of the review, repo, commit, commit the review named, the
-/// command, the reach of the run and the result (`ok`, `red`, `halt`).
+/// command, the reach of the run, the result (`start`, `ok`, `red`, `halt`) and, appended at the end, the kind of verdict
+/// (`proof=`, always) with the blob id of its statement (`statement=`, for a kind that has one).
 #[must_use]
-pub fn line(ctx: &Ctx, a: &Proof, head: &str, meta: &Meta, result: &str) -> String {
-    format!(
+pub fn line(ctx: &Ctx, a: &Approved, head: &str, meta: &Meta, result: &str) -> String {
+    let mut line = format!(
         "{} run={} repo={} sha={head} approved={} step={} reach={} result={result}",
         iso(ctx.target.now_secs),
-        a.run_id,
+        a.proof.run_id,
         ctx.target.slug,
-        a.approved,
+        a.proof.approved,
         meta.name,
         ctx.reach.word()
-    )
+    );
+    for (key, value) in a.record() {
+        line = line + " " + key + "=" + value;
+    }
+    line
+}
+
+/// What [`proof_of`] says for a line written before there was a `proof=` field: only the runner kind existed then.
+pub const OLD_FORM: &str = "runner (old form)";
+
+/// The kind of verdict a line of the log records. The field is appended at the end, so the LAST `proof=` counts (a text
+/// further left, e.g. a run id, never stands for it).
+#[must_use]
+pub fn proof_of(line: &str) -> &str {
+    line.split_whitespace()
+        .rev()
+        .find_map(|w| w.strip_prefix("proof="))
+        .unwrap_or(OLD_FORM)
 }
 
 /// Appends the line to the audit log (the file is only ever opened for appending) and keeps it for the output.

@@ -158,6 +158,39 @@ fn the_blob_id_of_the_file_is_the_statement_and_follows_the_content() {
 }
 
 #[test]
+fn the_run_log_and_the_report_say_the_kind_and_the_statement() {
+    let w = World::new();
+    write(&w, &good(&w.head()));
+    assert!(matches!(approval(&w), Outcome::Done { .. }));
+    let path = w.root().join("verdict.md").display().to_string();
+    let blob = git(&w.work(), &["hash-object", "--no-filters", &path]);
+    let t = w.target();
+    let entry = Ledger::new(&t.state_dir, &t.version)
+        .last_ok("approval", &w.head())
+        .unwrap();
+    assert_eq!(
+        entry.data.get("proof").map(String::as_str),
+        Some(SESSION_KIND)
+    );
+    assert_eq!(entry.data.get("statement"), Some(&blob));
+    // The report of a later run of the other kind still says what THIS approval was.
+    let r = w.runner();
+    let ctx = Ctx::new(w.target(), Reach::Local, Timing::standard(), &r, &w.clock);
+    let ledger = Ledger::new(&t.state_dir, &t.version);
+    let o = runner::execute(&ctx, &ledger, &["report".to_string()]);
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+    let report = t.state_dir.join(format!("report-{}.txt", t.version));
+    let report = fs::read_to_string(report).unwrap();
+    let want = format!(" proof=session-unproven statement={blob}");
+    assert!(
+        report
+            .lines()
+            .any(|l| l.starts_with("approval: ") && l.ends_with(&want)),
+        "{report}"
+    );
+}
+
+#[test]
 fn the_named_session_kind_does_not_pass_on_a_runner_proof() {
     let w = World::new();
     w.approve(&w.head(), "JA");

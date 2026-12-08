@@ -76,7 +76,16 @@ fn it_sets_the_local_tag_and_pushes_the_branch_only() {
     assert_eq!(git(&w.remote(), &["rev-parse", "refs/heads/feat"]), head);
     assert!(!w.remote_has("refs/tags/v0.0.9"), "the tag went out");
     let audit = w.audit();
-    assert!(audit.contains(" run=session-unproven "), "{audit}");
+    // Every line (tag and push, before and after the work) names the kind and the blob of the file.
+    let file = w.root().join("verdict.md").display().to_string();
+    let blob = git(&w.work(), &["hash-object", "--no-filters", &file]);
+    let want = format!(" proof=session-unproven statement={blob}");
+    assert_eq!(audit.lines().count(), 4, "{audit}");
+    for line in audit.lines() {
+        assert!(line.contains(" run=session-unproven "), "{line}");
+        assert!(line.ends_with(&want), "{line}");
+    }
+    println!("{}", audit.lines().last().unwrap_or(""));
     assert!(!w.root().join("fake/approval-calls.log").exists());
 }
 
