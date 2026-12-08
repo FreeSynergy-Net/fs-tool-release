@@ -143,6 +143,7 @@ name: release
 on:
   push: { tags: ["v*"] }
 permissions:
+  actions: read     # required: the release waits for the check run of the tag (actions/tag-check)
   contents: write
   id-token: write
   attestations: write
@@ -159,7 +160,11 @@ jobs:
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 ```
 
-The caller must grant the three permissions; a called workflow can never have more than its caller.
+The caller must grant these permissions; a called workflow can never have more than its caller (without `actions: read` the release run does not start).
+
+**The check run of the tag.** Before anything is built, approved or published, `plan` waits (up to 60 min) for the run of the caller's `.github/workflows/check.yml`
+that the push of this very tag started (it runs the `release` test profile). Green releases; any other end fails at once; missing, running or an API error waits and then fails.
+So `check.yml` must run on tag pushes. A branch with the name of the tag, and a publishing run that is not the run of the tag, are refused. Check re-run green: re-run the failed release job.
 Full examples: [`examples/callers/`](../examples/callers/) (fs-capnpc as CLI, fs-registry as daemon with OCI image).
 
 ### Inputs

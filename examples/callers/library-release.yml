@@ -12,8 +12,9 @@ permissions:
 
 jobs:
   release:
-    # the called workflow can only have the rights its caller grants; library mode needs contents: write for the release only
+    # the called workflow can only have the rights its caller grants; library mode needs contents: write for the release, actions: read for the check run of the tag
     permissions:
+      actions: read
       contents: write
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@0000000000000000000000000000000000000000   # replace by the reviewed SHA
     with:

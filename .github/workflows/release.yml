@@ -1,4 +1,4 @@
-# Reusable release pipeline: plan -> signing-check (tag runs: no key, no build) -> platform jobs -> signed, attested draft -> Pre-release (fs-catalog pulls it from there). Usage: docs/usage.md
+# Reusable release pipeline: plan (waits for the green check run of the tag) -> signing-check (tag runs: no key, no build) -> platform jobs -> signed, attested draft -> Pre-release (fs-catalog pulls it from there). Usage: docs/usage.md
 # LIBRARY MODE: with `kind: library` and an empty `binaries` (pure library, no packages; an empty `binaries` WITHOUT `kind: library` is still an error) the plan carries `library: true`, every platform job, `finalize` (SBOM,
 # signatures, checksums, provenance) and `publish` are skipped, and the job `library` creates the Pre-release whose notes are the CHANGELOG section
 # of the tag version. The plan fails unless tag = Cargo workspace version = non-empty CHANGELOG section. No artefacts, so no binary packages and no
@@ -48,6 +48,10 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 75 # the step tag-check waits up to 60 min for the check run of the tag
+    permissions:
+      contents: read
+      actions: read # read that run; the CALLER must grant it too (docs/usage.md), else its release run does not start
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
     steps:
@@ -75,6 +79,13 @@ jobs:
           linux-formats: ${{ inputs.linux-formats }}
           windows-formats: ${{ inputs.windows-formats }}
           macos-formats: ${{ inputs.macos-formats }}
+      # Nothing is built, approved or published before the tag's own check run is green: every job below needs a successful `plan`
+      # (it sits before signing-check, so a person is never asked to approve a release that may still turn red).
+      - uses: FreeSynergy-Net/fs-tool-release/actions/tag-check@609a74e5a0b7b076783e88369a5e9029c65259c2
+        with:
+          tag: ${{ fromJSON(steps.plan.outputs.plan).tag }}
+          dry-run: ${{ inputs.dry-run }}
+          token: ${{ github.token }}
 
   # Early proof of the signing secrets (tag runs only, not in library mode): no build, no draft when the signature is impossible anyway (docs/signing.md).
   signing-check:

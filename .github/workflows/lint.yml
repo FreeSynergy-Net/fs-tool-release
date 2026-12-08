@@ -112,6 +112,10 @@ jobs:
         run: |
           python3 -I scripts/check_job_status.py .
           bash scripts/test_check_job_status.sh
+      - name: the release waits for the check run of its tag (fake gh; missing, running, red, green, re-run, branch) and sits in plan
+        id: tag-check
+        continue-on-error: true
+        run: bash scripts/test_tag_check.sh
       - name: pin consistency (one SHA in all internal uses, no @main) and its mutants
         id: pin-consistency-one
         continue-on-error: true
@@ -236,6 +240,7 @@ jobs:
           RESULTS: |
             no-composite-action ${{ steps.no-composite-action.outcome }}
             job-status-lint ${{ steps.job-status-lint.outcome }}
+            tag-check ${{ steps.tag-check.outcome }}
             pin-consistency-one ${{ steps.pin-consistency-one.outcome }}
             readme-runner-self ${{ steps.readme-runner-self.outcome }}
             blueprint-check-step ${{ steps.blueprint-check-step.outcome }}
