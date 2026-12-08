@@ -35,6 +35,10 @@ until = "pins of fs-interfaces without connection-link (90f14a5)"
 path = "fs_interfaces::module::Connection::new"
 below = "0.5.5"
 until = "pins of fs-interfaces without connection-link (90f14a5)"
+[[not-yet]]
+path = "fs_interfaces::module::Context::of_program"
+below = "0.6.5"
+until = "pins of fs-interfaces without G-3"
 
 # OM-16: the crates that hold a connection. fs-rpc is the receiving end of a link (a2: Guarded builds the Context in `bootstrap`; PR-2/PR-5 make the run seat there).
 [[holder]]
@@ -47,6 +51,7 @@ paths = [
     "fs_interfaces::module::Context::in_run",
     "fs_interfaces::object::Command::stamped_by_connection",
     "fs_interfaces::object::Command::stamped_by_run",
+    "fs_interfaces::module::Context::of_program",
 ]
 reason = "holds the connection: makes the context and the run seat"
 

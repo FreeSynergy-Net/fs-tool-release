@@ -37,6 +37,8 @@ disallowed-methods = [
     { path = "fs_interfaces::module::Context::in_run" },
     { path = "fs_interfaces::object::Command::stamped_by_connection" },
     { path = "fs_interfaces::object::Command::stamped_by_run" },
+    # G-3: which program sends. Only the door that holds the connection says it; without it a context is read only.
+    { path = "fs_interfaces::module::Context::of_program" },
     # IB-1 (W-2): who did a change. Only the change values of the service kit build it, from the stamp; a module that builds its own can write another
     # person into its change feed. Its fields are private and it has no `Default` since fs-interfaces 0.6.0 (IB-1b): this is the only way to make one.
     { path = "fs_interfaces::module::Origin::new" },
