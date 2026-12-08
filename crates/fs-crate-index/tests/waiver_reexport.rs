@@ -1,5 +1,5 @@
 //! Pattern: none (integration test with the real output of run 47811629673: fs-interfaces 0.5.4 against 0.5.3, items re-exported from fs-kernel-registry; `gh` prints ESC as `^[`, in the data file it is ESC again).
-//! The 0.5.4 passes have expired and are test data now. The 0.6.2 output is a local run against 0.6.0 (path shortened); the shipped pass names baseline 0.6.1, which defines `Answer` the same way.
+//! The 0.5.4 passes have expired and are test data now. The 0.6.2 output is a local run against 0.6.0 (path shortened); the shipped pass is for 0.6.3 and names baseline 0.6.1, which defines `Answer` the same way.
 
 mod support;
 
@@ -107,21 +107,21 @@ fn an_entry_that_matched_nothing_is_red() {
 
 #[test]
 fn the_shipped_pass_for_answer_is_green_for_exactly_this_step() {
-    let why = shipped(ANSWER, "fs-interfaces", "0.6.2", "0.6.1").unwrap();
+    let why = shipped(ANSWER, "fs-interfaces", "0.6.3", "0.6.1").unwrap();
     assert_eq!(why.lines().count(), 1, "{why}");
     assert!(
         why.contains("fs_interfaces::object::Answer")
             && why.contains("confirmed by Opus review REVIEW-dc-on-main-opus.md"),
         "{why}"
     );
-    for (new, base) in [("0.6.3", "0.6.1"), ("0.6.2", "0.6.0"), ("0.6.2", "0.5.5")] {
+    for (new, base) in [("0.6.2", "0.6.1"), ("0.6.3", "0.6.0"), ("0.6.3", "0.5.5")] {
         assert!(
             shipped(ANSWER, "fs-interfaces", new, base).is_err(),
             "{new} {base}"
         );
     }
     let other = ANSWER.replacen("object::Answer,", "object::Other,", 1);
-    assert!(shipped(&other, "fs-interfaces", "0.6.2", "0.6.1").is_err());
+    assert!(shipped(&other, "fs-interfaces", "0.6.3", "0.6.1").is_err());
 }
 
 /// A green tool run has no finding, so a pass for exactly this step is wrong and the gate says so.

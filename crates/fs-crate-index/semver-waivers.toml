@@ -42,11 +42,11 @@ lint = "enum_marked_non_exhaustive"
 types = ["Error"]
 reason = "Deliberate break (C3-ENTSCHEID-step-konflikt point 5: a step key with a different call = StepReused, never silently lose data): fs_tasks_core::Error becomes #[non_exhaustive] and gets the variant StepReused, so later variants are additive. Only consumer in our repos: planning (grep 02.12.)."
 
-# fs-interfaces 0.6.2 (DC-1..4 on main): false positive of cargo-semver-checks v0.51.0 on a cross-crate re-export (same case as 0.5.4).
-# Baseline 0.6.1, because 0.6.1 is published before 0.6.2. Delete once 0.6.2 is no longer the newest version.
+# fs-interfaces 0.6.3 (DC-1..4 on main): false positive of cargo-semver-checks v0.51.0 on a cross-crate re-export (same case as 0.5.4).
+# Baseline 0.6.1: v0.6.2 was tagged but never published (red tag run), so 0.6.3 is the next version after 0.6.1. Delete once 0.6.3 is no longer the newest version.
 [[waiver]]
 crate = "fs-interfaces"
-version = "0.6.2"
+version = "0.6.3"
 baseline = "0.6.1"
 lint = "enum_missing"
 types = ["fs_interfaces::object::Answer"]

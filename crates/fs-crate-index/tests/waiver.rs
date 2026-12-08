@@ -166,7 +166,7 @@ fn the_shipped_file_names_exactly_the_one_case() {
     assert_eq!(
         all.len(),
         5,
-        "five passes, not more (0.0.8, two of 0.1.0, fs-tasks-core 0.2.0, fs-interfaces 0.6.2)"
+        "five passes, not more (0.0.8, two of 0.1.0, fs-tasks-core 0.2.0, fs-interfaces 0.6.3)"
     );
     let p = &all[..1];
     assert_eq!(p[0].krate, "fs-types");
