@@ -70,6 +70,7 @@ public_ok = ""
 
 # The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
 # the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.
+# `session-unproven` proves nothing about who wrote the verdict file: every session runs under one OS account and one GitHub bot.
 [verdict-reach]
 runner = "public"
 session-unproven = "shared"

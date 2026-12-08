@@ -116,7 +116,11 @@ pub fn audited(
         Err(Stop::Red { .. }) => "red",
     };
     audit::record(ctx, &audit::line(ctx, &a, head, meta, word))?;
-    result
+    // The DONE line carries the caveat of the kind, if it has one.
+    result.map(|done| match a.caveat {
+        Some(caveat) => format!("{done}; {caveat}"),
+        None => done,
+    })
 }
 
 /// Fixed facts of the two publishing steps.

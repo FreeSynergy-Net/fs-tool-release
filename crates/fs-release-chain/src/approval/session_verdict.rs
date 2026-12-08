@@ -41,6 +41,10 @@ impl VerdictKind for SessionVerdict {
         Reach::Shared
     }
 
+    fn caveat(&self) -> Option<&'static str> {
+        Some("session-unproven proves nothing about who wrote the file")
+    }
+
     /// The statement is the git blob id of the verdict file. The lines that are checked are read back from that blob, so
     /// what is recorded is what was read, also when the file changes during the run.
     fn shown(&self, ctx: &Ctx, head: &str) -> Result<(Proof, Option<String>), Stop> {

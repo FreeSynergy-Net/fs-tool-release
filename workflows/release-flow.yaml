@@ -156,7 +156,7 @@ do:
         freesynergy.net:bot-seat: release-flow.review
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: Opus reviews the head and writes the approval file; a new head makes a JA invalid.
+        freesynergy.net:summary: "Opus reviews the head and writes the approval file; a new head makes a JA invalid. Two kinds of verdict (docs/usage.md \"Reach and verdict\"): `runner` (default, proof of a review run; needed for everything public) and `session-unproven` (a review by a session: line 1 `JA am <sha>`, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`, kept as `/srv/FreeSynergy/.scratch/verdicts/<sha>.md`, shared reach at most). A session verdict proves nothing about who wrote it, and nothing may look as if it did."
   - tag:
       call: tag:0.0.18@fs
       metadata:
@@ -164,7 +164,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Annotated tag v<version> on the approved head, locally.
+        freesynergy.net:summary: "Annotated tag v<version> on the approved head, locally. `fs-release tag` takes no `--run-id`: it halts `review` for the `runner` kind and takes a session verdict (`--verdict <file> --verdict-kind session-unproven`)."
   - push:
       call: push:0.0.18@fs
       metadata:
@@ -172,7 +172,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: preapproved-list
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Branch (reach shared) and tag (reach public), never forced; the repo must be on the pre-approved list.
+        freesynergy.net:summary: "Branch (reach shared) and tag (reach public), never forced; the repo must be on the pre-approved list. With `session-unproven` only `--reach shared`: the release branch goes out, never the tag; public halts `verdict-reach`, and so does `bump`."
   - ci:
       listen:
         to:

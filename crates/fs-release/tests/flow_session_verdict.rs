@@ -72,7 +72,9 @@ fn it_sets_the_local_tag_and_pushes_the_branch_only() {
     let (w, head) = ready("", "shared");
     step(&w, TAG, Reach::Shared).unwrap();
     assert!(!w.remote_has("refs/tags/v0.0.9"));
-    step(&w, PUSH, Reach::Shared).unwrap();
+    let done = step(&w, PUSH, Reach::Shared).unwrap();
+    let caveat = "; session-unproven proves nothing about who wrote the file";
+    assert!(done.ends_with(caveat), "{done}");
     assert_eq!(git(&w.remote(), &["rev-parse", "refs/heads/feat"]), head);
     assert!(!w.remote_has("refs/tags/v0.0.9"), "the tag went out");
     let audit = w.audit();

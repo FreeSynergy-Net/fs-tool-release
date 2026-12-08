@@ -51,6 +51,12 @@ pub trait VerdictKind: ApprovalVerifier + Keyed {
     fn shown(&self, ctx: &Ctx, head: &str) -> Result<(Proof, Option<String>), Stop> {
         Ok((self.check(ctx, head)?, None))
     }
+
+    /// What a reader of a DONE line must be told about this kind, for a kind that proves less than its JA suggests.
+    /// Only text: no check reads it.
+    fn caveat(&self) -> Option<&'static str> {
+        None
+    }
 }
 
 impl Keyed for RunnerProof {
@@ -74,6 +80,8 @@ pub struct Approved {
     pub proof: Proof,
     /// The blob id of the statement, see [`VerdictKind::shown`].
     pub statement: Option<String>,
+    /// See [`VerdictKind::caveat`].
+    pub caveat: Option<&'static str>,
 }
 
 impl Approved {
@@ -133,5 +141,6 @@ pub fn verify(ctx: &Ctx, head: &str) -> Result<Approved, Stop> {
         floor: kind.reach_floor(),
         proof,
         statement,
+        caveat: kind.caveat(),
     })
 }

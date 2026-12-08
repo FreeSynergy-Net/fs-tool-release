@@ -105,6 +105,6 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Writes the approval file for the head of a JA only; a new head makes it invalid and the review starts again.
+        freesynergy.net:summary: "Writes the approval file for the head of a JA only; a new head makes it invalid and the review starts again. Which kind (docs/usage.md \"Reach and verdict\"): a review run of the API runner is kind `runner`, its file is that run's report. A review by a session that goes through `fs-release tag` / `push` is kind `session-unproven`: ONE file per head, `/srv/FreeSynergy/.scratch/verdicts/<40 hex>.md`, line 1 `JA am <40 hex>`, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`; never changed or deleted once a record names it (the record keeps only its blob id, and `git gc` prunes the object). A line in a table of verdicts is no such file. It proves nothing about who wrote it, and nothing may look as if it did."
 output:
   as: '${ { verdict: $context.review.verdict, runde: ($context.review.runde // 0), head: $workflow.input.head } }'

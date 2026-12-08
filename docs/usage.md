@@ -603,11 +603,32 @@ Self test: `scripts/test_gates_like_ci.sh` (a fixture and a mutant for each case
 
 **Identity gate without main (first check, decision 9f).** A new repository has no `main` until its first review. Then `scripts/identity-check` (and the byte-equal copy in the job `identity` of `check.yml`) does NOT skip: only when `git ls-remote --exit-code origin main` says rc 2 (main does not exist on the remote) it checks ALL commits of the branch from its root commit (same rules: author and committer address, TAB fields, count check) and prints `kein main: Erstpruefung` (in CI also `::notice::`). Everything else stays red with rc 2: a fetch or network error (rc 128, timeout 124), a main that exists but was not fetched, a shallow clone (the root is unknown), no root commit, a base other than `origin/main` that does not exist. Threat model, literally: the gate protects against MISTAKES, not against someone who can change the workflow, the toolchain or the scripts. New repositories (`modul-neu`, `programm-neu`, repo creation) create a `main` with a birth commit (LICENSE, README, scaffold only) at once, so the first check is the exception.
 
-## Session verdict (`--verdict-kind session-unproven`)
+## Reach and verdict
 
-A session verdict proves nothing about who wrote it. The file: line 1 `JA am <40 hex>` and not one word more, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`. All three are claims. Reviewer and author with the same session are refused: that compares two claims of the same file.
+Every publishing command has a reach: `local` (stays on the machine), `shared` (a branch on the remote), `public` (`main`, tag, release, catalog). It runs only with a verdict for exactly this head, and only as far as the kind of verdict is accepted. The run names the kind (`--verdict-kind <key>`, default `runner`); only that one is asked, there is no fallback, an unknown key is RED.
 
-It reaches `shared` at most. The one publishing use: `fs-release tag` (a local tag) and then `fs-release push --reach shared --verdict <file> --verdict-kind session-unproven`, which pushes the release branch, never the tag, `main` or the default branch. Everything else `push` asks for still holds (green lift report, pre-approved repo, clean worktree). Every publishing command of `fs-release-chain` and `fs-release bump` reaches `public` and never runs on it.
+| Kind | What it is | Floor in code | Use it for |
+|---|---|---|---|
+| `runner` | proof of a review run of the API runner (`fs-release check-approval`, needs `--run-id`) | `public` | everything public: every publishing command of `fs-release-chain` (so the whole of `ff-und-tag`), `fs-release bump` |
+| `session-unproven` | a file a session wrote | `shared` | a review done by a session, for `fs-release tag` and `fs-release push --reach shared` only |
+
+How far a kind is accepted is data: `[verdict-reach]` in `.fs/preapproved.toml`, read from `origin/main`. The smaller of that line and the floor counts; a kind without a line reaches `local` only. Above that the command halts with `verdict-reach`.
+
+`fs-release tag` and `push` take no `--run-id`, so the `runner` kind halts `review` there.
+
+### Session verdict (`--verdict-kind session-unproven`)
+
+A session verdict says only that a file with `JA am <sha>` lies there. Every session runs under one OS account and one GitHub bot: the author of a commit can write that file as easily as a reviewer. Nothing proves who wrote it, and nothing may look as if it did.
+
+The file: line 1 `JA am <40 hex>` and not one word more, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`. All three are claims. Reviewer and author with the same session are refused: that compares two claims of the same file.
+
+The one publishing use: `fs-release tag` (a local tag) and then `fs-release push --reach shared --verdict <file> --verdict-kind session-unproven`, which pushes the release branch, never the tag, `main` or the default branch. Everything else `push` asks for still holds (green lift report, pre-approved repo, clean worktree).
+
+### Where the file is kept
+
+One file per commit: `/srv/FreeSynergy/.scratch/verdicts/<40 hex of the head>.md`, written by the reviewer and passed as `--verdict`. A line in a table of verdicts is not such a file, and nothing makes files out of table lines. The tool does not check the place.
+
+The record (audit line, run log, report) says `proof=<kind>` and, for this kind, `statement=<git blob id of the file>`. The git object behind that id is referenced by nothing, `git gc` prunes it (by default after about two weeks). What lasts is the kept file: `git hash-object --no-filters <file>` gives the id again. So a file a record names is never changed or deleted. An audit line without `proof=` is read as `runner (old form)`.
 
 ## Neutral check (no toolkit in contracts and data)
 
