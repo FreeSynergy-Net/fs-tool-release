@@ -28,8 +28,8 @@ fn program(test: &str, edit: impl Fn(String) -> String) -> (PathBuf, PathBuf) {
         std::fs::copy(from.join(file), to).unwrap();
     }
     let scaffold = root.join("program/scaffold.toml");
-    let text = std::fs::read_to_string(&scaffold).unwrap();
-    std::fs::write(&scaffold, edit(text)).unwrap();
+    let blueprint = std::fs::read_to_string(&scaffold).unwrap();
+    std::fs::write(&scaffold, edit(blueprint)).unwrap();
     (scaffold, root.join("bundle"))
 }
 
