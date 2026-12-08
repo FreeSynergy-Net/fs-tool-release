@@ -3,6 +3,7 @@
 use std::cell::RefCell;
 
 use crate::check::{Check, Inspection, Means};
+use crate::finding::Finding;
 use crate::names::Reason;
 use crate::profile::{Profile, Weight};
 use crate::report::{Entry, Outcome, Report};
@@ -101,5 +102,24 @@ impl<'a> Audit<'a> {
     #[must_use]
     pub fn into_report(self) -> Report {
         self.report.into_inner()
+    }
+}
+
+/// The one place that reads the two states of a stock lookup.
+impl Taken {
+    /// Everything found, old and new.
+    pub(crate) fn found(&self) -> Vec<&Finding> {
+        match self {
+            Taken::Sorted(s) => s.new.0.iter().chain(&s.old.0).collect(),
+            Taken::NotTaken(f) => f.0.iter().collect(),
+        }
+    }
+
+    /// The state in words, for the report.
+    pub(crate) fn state(&self) -> String {
+        match self {
+            Taken::Sorted(s) => format!("{} new, {} gone", s.new.0.len(), s.gone.len()),
+            Taken::NotTaken(_) => "stock not taken".to_owned(),
+        }
     }
 }
