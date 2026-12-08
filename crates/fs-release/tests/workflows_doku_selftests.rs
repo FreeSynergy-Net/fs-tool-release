@@ -146,3 +146,8 @@ fn the_branch_ci_checks_out_the_full_history_with_tags() {
         "branch-ci.yml needs fetch-depth: 0 (tags + history for the CHANGELOG test)"
     );
 }
+
+#[test]
+fn land_covered_passes_its_self_test() {
+    run_self_test("test_land_covered.sh");
+}
