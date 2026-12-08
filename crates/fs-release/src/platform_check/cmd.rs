@@ -8,11 +8,12 @@ use std::time::Duration;
 use clap::Args;
 use fs_release_chain::sys::{SystemClock, SystemRunner};
 
-use super::hold::{ratchet, HoldList, EMBEDDED, LIST_PATH};
+use super::hold::{HoldList, EMBEDDED, LIST_PATH};
 use super::{
     check, exit_code, hold_exit_code, hold_table, table, Request, Row, LINUX_ONLY, PLATFORMS,
 };
 use crate::program_code::git_show;
+use fs_gate::ratchet::Ratchet;
 
 /// How a run is shown and what it returns: information, or the gate of `--hold`.
 type Render = fn(&str, &[Row]) -> String;
@@ -139,12 +140,10 @@ fn ratchet_run(a: &PlatformArgs) -> Result<i32, String> {
         println!("platform-check: ratchet: no {LIST_PATH} on origin/main yet, first list");
         return Ok(0);
     };
-    let rows = ratchet(
-        &HoldList::parse(&base).map_err(|e| format!("baseline: {e}"))?,
-        &new,
-    );
+    let base = HoldList::parse(&base).map_err(|e| format!("baseline: {e}"))?;
+    let rows = new.loosened_since(&base);
     for r in &rows {
-        println!("red: [ios-ratchet] {r}");
+        println!("red: [ios-ratchet] {}", r.0);
     }
     println!("platform-check: ratchet {} finding(s)", rows.len());
     Ok(i32::from(!rows.is_empty()))

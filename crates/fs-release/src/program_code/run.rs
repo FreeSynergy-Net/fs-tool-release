@@ -11,9 +11,10 @@ use clap::Args;
 use fs_program_rule::is_bare_program_name;
 
 use super::kinds::Kinds;
-use super::legacy::{ratchet, List};
+use super::legacy::List;
 use super::model::{Finding, Level, Signal};
 use super::scan::scan;
+use fs_gate::ratchet::Ratchet;
 
 /// Where the list lies in the checkout of fs-release (for the ratchet against `origin/main`).
 const LIST_PATH: &str = "data/program-code-legacy.toml";
@@ -194,9 +195,9 @@ fn ratchet_run(a: &ProgramCodeArgs, new: &List) -> Result<i32, String> {
         return Ok(0);
     };
     let base = List::parse(&base_text).map_err(|e| format!("baseline: {e}"))?;
-    let rows = ratchet(&base, new);
+    let rows = new.loosened_since(&base);
     for r in &rows {
-        println!("red: [program-code-ratchet] {r}");
+        println!("red: [program-code-ratchet] {}", r.0);
     }
     println!("program-code: ratchet {} finding(s)", rows.len());
     Ok(i32::from(!rows.is_empty()))

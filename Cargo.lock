@@ -1100,6 +1100,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-gate"
+version = "0.0.1"
+dependencies = [
+ "glob",
+ "proc-macro2",
+ "serde",
+ "sha2 0.11.1",
+ "syn 3.0.10",
+ "tempfile",
+ "toml 1.2.1+spec-1.1.0",
+]
+
+[[package]]
 name = "fs-kernel-registry"
 version = "0.5.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1127,6 +1140,7 @@ dependencies = [
  "cargo-lock",
  "clap",
  "fs-crate-index",
+ "fs-gate",
  "fs-neutral-check",
  "fs-program-rule",
  "fs-release-chain",
@@ -1134,7 +1148,6 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_norway",
- "syn 3.0.10",
  "tempfile",
  "toml 1.2.1+spec-1.1.0",
 ]
@@ -1289,6 +1302,12 @@ dependencies = [
  "openssl-sys",
  "url",
 ]
+
+[[package]]
+name = "glob"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "globset"

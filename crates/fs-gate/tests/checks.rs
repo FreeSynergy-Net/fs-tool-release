@@ -1,0 +1,91 @@
+//! Pattern: Arrange-Act-Assert (what each check sees: T7 to T10 of the interface review).
+
+mod support;
+
+use support::*;
+
+#[test]
+fn bare_primitives_in_public_signatures_of_interface_crates() {
+    let dir = checkout(&[
+        ("Cargo.toml", "[workspace]\nmembers = [\"c/*\"]\n"),
+        ("c/i/Cargo.toml", "[package]\nname = \"fs-interfaces\"\n"),
+        (
+            "c/i/src/lib.rs",
+            "mod shown;\nmod hidden;\npub use shown::S;\npub fn f(name: String) -> bool { true }\n",
+        ),
+        (
+            "c/i/src/shown.rs",
+            "pub struct S;\nimpl S { pub fn len(&self) -> usize { 0 }\n pub fn is_on(&self) -> bool { true }\n pub fn take(&self, v: Option<impl Into<String>>) {} fn own(&self, n: u8) {} }\n",
+        ),
+        ("c/i/src/hidden.rs", "pub fn secret(n: u8) {}\n"),
+    ]);
+    assert_eq!(
+        items("bare-primitive", &read(&dir, 1)),
+        ["f#name", "f->", "shown::S::take#v"]
+    );
+}
+
+fn implementor(test: &str) -> tempfile::TempDir {
+    let lib = format!(
+        "use iface::ModuleRead as Reader;\nstruct X;\nimpl Reader for X {{}}\n#[cfg(test)]\nmod tests {{ use fs_kit::conformance;\n #[test]\n fn t() {{ {test} }} }}\n"
+    );
+    checkout(&[
+        (
+            "Cargo.toml",
+            "[package]\nname = \"x\"\n[dependencies]\niface = { package = \"fs-interfaces\", version = \"1\" }\n",
+        ),
+        ("src/lib.rs", &lib),
+    ])
+}
+
+#[test]
+fn a_renamed_trait_counts_and_the_kit_call_is_found_in_tests() {
+    let with = implementor("conformance::read(&super::X);");
+    assert!(items("extends", &read(&with, 1)).is_empty());
+    assert!(items("kit-run", &read(&with, 1)).is_empty());
+    let without = implementor("");
+    assert_eq!(items("kit-run", &read(&without, 1)), ["X: ModuleRead"]);
+    let none = one_crate("struct X;\nimpl std::fmt::Debug for X {}\n");
+    assert_eq!(items("extends", &read(&none, 1)), ["crate"]);
+}
+
+#[test]
+fn pattern_lines_and_the_frozen_folder() {
+    let files = [
+        ("Cargo.toml", "[package]\nname = \"x\"\n"),
+        ("src/lib.rs", "//! a crate\n/// Pattern: Strategy - ok\npub trait Good {}\n/// text first\n/// Pattern: x\npub trait Late {}\nmod old;\n"),
+        ("src/old/a.rs", "//! no line\n"),
+    ];
+    let dir = checkout(&files);
+    assert_eq!(
+        items("pattern-line", &read(&dir, 1)),
+        ["Late", "crate", "old::a"]
+    );
+    // sha256 over "a.rs\0<sha256 of the content>\n", as the script computes it
+    let hash = "b69ac8540efe4e789776729fb52e9778b8392bf2d545cdefa55f13d43aba20ed";
+    std::fs::create_dir_all(dir.path().join("locks")).unwrap();
+    std::fs::write(
+        dir.path().join("locks/old.sha256"),
+        format!("ordner: src/old\nsha256: {hash}\n"),
+    )
+    .unwrap();
+    assert_eq!(items("pattern-line", &read(&dir, 1)), ["Late", "crate"]);
+}
+
+#[test]
+fn an_own_enum_matched_in_two_files_is_listed_per_item() {
+    let mut files = vec![
+        ("Cargo.toml", "[package]\nname = \"x\"\n"),
+        ("src/lib.rs", "pub enum Kind { A, B }\nmod a;\nmod b;\nfn f(k: Kind, o: Option<u8>) { match k { Kind::A => {} _ => {} } match o { Option::Some(_) => {} _ => {} } }\n"),
+        ("src/a.rs", "impl super::Kind { fn g(&self, o: Option<u8>) -> bool { match o { Option::Some(_) => {} _ => {} } matches!(self, Self::B if true) } }\n"),
+    ];
+    files.push((
+        "src/b.rs",
+        "fn h(o: Option<u8>) { match o { Option::None => {} _ => {} } }\n",
+    ));
+    let dir = checkout(&files);
+    assert_eq!(
+        items("one-decision-place", &read(&dir, 1)),
+        ["Kind@a::Kind::g", "Kind@f"]
+    );
+}

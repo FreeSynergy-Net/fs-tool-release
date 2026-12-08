@@ -59,3 +59,11 @@ pub struct ProfileName(pub String);
 /// A name a profile excuses for one check (for `bare-primitive`: a parameter or method such as `len`, `index`).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct AllowedName(pub String);
+
+impl CrateName {
+    /// One normal form for comparing: `-` is `_`.
+    #[must_use]
+    pub fn normal(&self) -> String {
+        self.0.replace('-', "_")
+    }
+}

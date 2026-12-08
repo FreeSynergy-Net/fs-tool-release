@@ -14,14 +14,13 @@ path = "src/main.rs"
 [dependencies]
 fs-texts-pack = { path = "../fs-texts-pack" }
 fs-program-rule = { path = "../fs-program-rule" }
+fs-gate = { path = "../fs-gate" }
 fs-neutral-check = { path = "../fs-neutral-check" }
 fs-release-chain = { path = "../fs-release-chain" }
 clap = { version = "4", features = ["derive"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 cargo-lock = "11"
-# architecture gate (module `gate`): the syntax trees the checks look at
-syn = { version = "3", features = ["full", "visit"] }
 toml = "1"
 # the allow list is read by the parser of the pull job (one list, one parser; adapter crate of the registry)
 fs-crate-index = { path = "../fs-crate-index" }
