@@ -40,6 +40,7 @@ pub mod package_module;
 pub mod package_msi;
 mod package_road;
 pub mod package_rpm;
+pub mod package_set;
 mod package_settings;
 mod package_texts;
 pub mod release_args;

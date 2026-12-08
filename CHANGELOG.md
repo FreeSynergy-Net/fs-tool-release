@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `fs-crate-index`: the one-time semver pass for `fs_interfaces::object::Answer` is for 0.6.3 (v0.6.2 was tagged but never published); `ff-und-tag`: a red run at a tag is never rerun (workflow bugfix + workflow-pflege; strategy 08.12.; AI-assisted by Claude Sonnet 5.5).
+- `fs-blueprint package set (theme|icons|sounds) <folder>`: one noarch RPM `fs-<kind>-<set>` of a style, icon or sound set (workflow bugfix, closest one; AI-assisted by Claude Sonnet 5.5). Never signed; the release CI of the set repositories does not call it yet.
 
 - `picture-acceptance`: no pictures are made for the user; the start command of the installed program counts, and its green start check is evidence for a shared part (workflow workflow-pflege; user 08.12.2026; AI-assisted by Claude Sonnet 5.5).
 
