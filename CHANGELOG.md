@@ -3,7 +3,6 @@
 ## Unreleased
 
 - `review`, step `read`: one fixed check item, does it already exist in a sibling module or in the module kit; if yes, NO (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
-- New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone`, `package bundle` and the fs-bundle CI (SB-2, SB-5, SB-7) do not exist yet.
 - Catalog: the module `event` names its crate `fs-event-service`, so that `fs-blueprint standalone` can link it (workflow bugfix; AI-assisted by Claude Sonnet 5.5). The `maker()` of that crate is not on the main branch of fs-module-event yet.
 - New flow `standalone-bauen` (workflow workflow-pflege, package SB-0; AI-assisted by Claude Sonnet 5.5): generate, check, local build, tag, CI for a standalone program. Description only; `fs-blueprint standalone` (SB-2) and `package bundle` (SB-5) exist, the fs-bundle CI (SB-7) does not exist yet.
 - `fs-blueprint` knows `[program] "fs:link"`, the link plan the host reads (bundle road, package SB-3; AI-assisted by Claude Sonnet 5.5): before, a program with a link line was `unknown-key` for every command.
