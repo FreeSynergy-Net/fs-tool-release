@@ -48,7 +48,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75 # the step tag-check waits up to 60 min for the check run of the tag
+    timeout-minutes: 165 # the step tag-check waits up to 150 min for the check run of the tag
     permissions:
       contents: read
       actions: read # read that run; the CALLER must grant it too (docs/usage.md), else its release run does not start

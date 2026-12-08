@@ -13,7 +13,7 @@ fi
 export TAG GITHUB_SHA
 pick='[.workflow_runs[] | select(.event == "push" and .head_branch == env.TAG and .head_sha == env.GITHUB_SHA)]
   | max_by(.run_number) | if . == null then "missing" elif .status != "completed" then "open" else .conclusion // "unknown" end'
-while (( SECONDS < ${WAIT_SECONDS:-3600} )); do
+while (( SECONDS < ${WAIT_SECONDS:-9000} )); do
   # a branch of the same name has runs with the same head_branch: refuse; asked in every round, before a green run counts
   branch=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$TAG" --jq 'any(.[]; .ref == "refs/heads/" + env.TAG)') || branch=api-error
   [ "$branch" != true ] || die "a branch named $TAG exists, its check run cannot be told from the tag's - delete the branch"
