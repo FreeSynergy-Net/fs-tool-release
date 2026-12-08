@@ -109,7 +109,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: The user's verdict is subjective and is taken as it is; nobody argues it down.
+        freesynergy.net:summary: "No pictures are made for the user (08.12.2026): the user gets the ONE command that starts the program, once it really runs from the package, and judges the running program. A verdict is taken as it is when it comes; nobody argues it down and nobody waits for it."
   - shared-part-in-use:
       call: shared-part-proof:0.0.18@fs
       if: ${ (.input.shared_part // null) != null }
@@ -123,7 +123,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Specification (@fs, no script yet). User 08.12.2026: a new shared part (contract, base class, component; input `shared_part` names it) counts as accepted only when one real program (installer, tasks or calendars) uses it AND a picture of that program shows it. Result `shared_part_in_use` carries the program and the picture path; without both the result is not accepted. The review before the release stays as it is."
+        freesynergy.net:summary: "Specification (@fs, no script yet). User 08.12.2026: a new shared part (contract, base class, component; input `shared_part` names it) counts as accepted only when one real program (installer, tasks or calendars) uses it AND it is seen there (a picture, or the green start check of the installed program). Result `shared_part_in_use` carries the program and that evidence; without both the result is not accepted. The review before the release stays as it is."
   - next:
       call: route-verdict:0.0.18@fs
       metadata:
