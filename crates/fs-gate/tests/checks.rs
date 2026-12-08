@@ -89,3 +89,25 @@ fn an_own_enum_matched_in_two_files_is_listed_per_item() {
         ["Kind@a::Kind::g", "Kind@f"]
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn a_linked_manifest_is_not_read_and_its_text_not_shown() {
+    use fs_gate::names::{RepoId, RepoName};
+    use fs_gate::subject::Repo;
+    let secret = checkout(&[("environ", "TOKEN s3cret-value\n")]);
+    let member = [
+        ("Cargo.toml", "[workspace]\nmembers = [\"m\"]\n"),
+        ("m/src/lib.rs", ""),
+    ];
+    for (files, linked) in [(&[][..], "Cargo.toml"), (&member[..], "m/Cargo.toml")] {
+        let dir = checkout(files);
+        std::os::unix::fs::symlink(secret.path().join("environ"), dir.path().join(linked)).unwrap();
+        let why = Repo::read(dir.path(), RepoId(1), RepoName("o/x".into()))
+            .err()
+            .expect("could not look")
+            .0;
+        assert!(why.contains("links are not read"), "{why}");
+        assert!(!why.contains("s3cret"), "{why}");
+    }
+}
