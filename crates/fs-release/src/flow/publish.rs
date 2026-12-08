@@ -5,6 +5,7 @@ use fs_release_chain::git::{self, short};
 use fs_release_chain::meta::Reach;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::preapproved::Preapproved;
+use fs_release_chain::slug::validate_branch;
 
 use super::{audited, green_report, guard, meta};
 use crate::task::Task;
@@ -43,8 +44,44 @@ impl Task<Ctx<'_>> for TagStep {
     }
 }
 
-/// Pushes the branch (reach shared) and the tag (reach public) to `origin`, never forced. Shared and public reach need the
-/// repo on the owner's pre-approved list; public also needs the lifted lock (`public_ok`, written by the strategy).
+/// The default branch `origin` names itself (`ls-remote --symref`); no local ref and no argument is believed.
+fn default_branch(ctx: &Ctx) -> Result<String, Stop> {
+    let args = ["ls-remote", "--symref", "origin", "HEAD"];
+    let o = git::raw(ctx, &ctx.target.repo_dir, &args)?;
+    o.stdout
+        .lines()
+        .find_map(|l| l.strip_prefix("ref: refs/heads/")?.strip_suffix("\tHEAD"))
+        .filter(|_| o.ok())
+        .map(str::to_string)
+        .ok_or_else(|| {
+            Stop::red("origin does not name its default branch: push never pushes on a guess")
+        })
+}
+
+/// `push` publishes a release branch: never `main`, never the default branch of `origin`, whatever `--base` says, and only
+/// a plain branch name (no `refs/...`, no refspec).
+fn release_branch_only(ctx: &Ctx) -> Result<(), Stop> {
+    let branch = ctx.target.branch.as_str();
+    let refused = |why: &str| {
+        Err(Stop::red(format!(
+            "{branch:?} {why}: push never pushes it (merge-ff moves main)"
+        )))
+    };
+    if validate_branch(branch).is_err() || branch.starts_with("refs/") {
+        return refused("is not a plain branch name");
+    }
+    if branch == "main" {
+        return refused("is main");
+    }
+    if branch == default_branch(ctx)? {
+        return refused("is the default branch of origin");
+    }
+    Ok(())
+}
+
+/// Pushes the branch (reach shared) and the tag (reach public) to `origin`, never forced, never to `main` or the default
+/// branch. Shared and public reach need the repo on the owner's pre-approved list; public also needs the lifted lock
+/// (`public_ok`, written by the strategy).
 pub struct PushStep;
 
 impl Task<Ctx<'_>> for PushStep {
@@ -62,6 +99,7 @@ impl Task<Ctx<'_>> for PushStep {
         let t = &ctx.target;
         let list = Preapproved::load(ctx)?;
         list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        release_branch_only(ctx)?;
         let head = guard(ctx)?;
         green_report(ctx, &head)?;
         let tag = t.tag();
@@ -76,7 +114,9 @@ impl Task<Ctx<'_>> for PushStep {
         }
         audited(ctx, Some(&list), &meta("push", ctx.reach), &head, || {
             let spec = format!("{head}:refs/heads/{}", t.branch);
-            let o = git::raw(ctx, &t.repo_dir, &["push", "origin", &spec])?;
+            // `push.followTags` would take the annotated tag along, also at reach shared.
+            let args = ["push", "--no-follow-tags", "origin", &spec];
+            let o = git::raw(ctx, &t.repo_dir, &args)?;
             if !o.ok() {
                 return Err(Stop::red(format!("push rejected: {}", o.first_error())));
             }
