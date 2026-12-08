@@ -10,9 +10,15 @@ use crate::frozen;
 use crate::names::{CrateName, Reason, SourcePath};
 use crate::subject::{Member, SourceFile};
 
+/// A manifest is a regular file: a link (or a pipe) is not read, its target would show up in the parse error.
 fn table(path: &Path) -> Result<Table, Reason> {
-    let text = fs::read_to_string(path).map_err(|e| Reason(format!("{}: {e}", path.display())))?;
-    toml::from_str(&text).map_err(|e| Reason(format!("{}: {e}", path.display())))
+    let fail = |e: String| Reason(format!("{}: {e}", path.display()));
+    let kind = fs::symlink_metadata(path).map_err(|e| fail(e.to_string()))?;
+    if !kind.is_file() {
+        return Err(fail("not a regular file (links are not read)".into()));
+    }
+    let text = fs::read_to_string(path).map_err(|e| fail(e.to_string()))?;
+    toml::from_str(&text).map_err(|e| fail(e.to_string()))
 }
 
 fn strings<'a>(t: Option<&'a Value>, key: &str) -> impl Iterator<Item = &'a str> {
