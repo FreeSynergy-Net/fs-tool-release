@@ -114,13 +114,13 @@ max_lines = 11703
 replaced_by = []
 card = ""
 
-# fs-registry: measured on origin main 4445494 (2026-12-08, source only)
+# fs-registry: measured on origin main d726581 (source only, 2026-12-08); main has grown since (4445494: 141/11321) and is red, no raise
 # fs-registry is infrastructure and is taken down anyway; it is listed (not exempted) until then.
 [[legacy]]
 repo = "FreeSynergy-Net/fs-registry"
 repository_id = 1448076232
-max_files = 141
-max_lines = 11321
+max_files = 140
+max_lines = 11267
 replaced_by = []
 card = ""
 
