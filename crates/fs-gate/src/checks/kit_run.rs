@@ -33,14 +33,21 @@ impl KitRun {
 struct Calls<'a> {
     member: &'a Member,
     uses: &'a Uses,
+    /// The re-exports of the crate under test.
+    own: &'a Uses,
     kit: &'a Kit,
     seen: bool,
 }
 
 impl Calls<'_> {
     fn path(&mut self, path: &syn::Path) {
+        let wanted = self.kit.krate.normal();
         let (roots, name) = self.uses.resolve(self.member, path);
-        self.seen |= name == self.kit.called() && roots.contains(&self.kit.krate.normal());
+        self.seen |= name == self.kit.called() && roots.contains(&wanted);
+        if let Some(full) = self.own.behind(self.member, &self.uses.expand(path)) {
+            self.seen |= full.last().is_some_and(|n| n == self.kit.called())
+                && full.first().is_some_and(|r| self.member.package(r) == wanted);
+        }
     }
 }
 
@@ -55,11 +62,13 @@ impl<'ast> Visit<'ast> for Calls<'_> {
 }
 
 fn called_in_tests(member: &Member, kit: &Kit) -> bool {
+    let own = Uses::reexports(member);
     let in_file = |file: &SourceFile, all: bool| {
         let uses = Uses::of(file);
         let mut calls = Calls {
             member,
             uses: &uses,
+            own: &own,
             kit,
             seen: false,
         };
