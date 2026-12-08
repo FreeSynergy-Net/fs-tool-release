@@ -3,7 +3,7 @@
 //! The rule ("not every operator is bad"), in full in `judgement.rs`:
 //! NEVER flagged: a fact an object states about itself (`is_empty`, `contains`, `==`, `<`), comparisons, arithmetic, and
 //! values without a meaning of their own (length, index: the allow list of the profile).
-//! FLAGGED: bare values with a meaning; a policy or permission answer (`may_*`, `can_*`, `allows`) is never excused.
+//! FLAGGED: bare values with a meaning. A permission answered with bool is left to `decision-shape`.
 //! UNSURE: report only, an allow entry with one line of reason, an Opus reviewer decides.
 
 use syn::spanned::Spanned;
@@ -110,8 +110,9 @@ impl Signatures<'_> {
 
     fn signature(&mut self, owner: &str, sig: &syn::Signature) {
         let name = sig.ident.to_string();
+        // a permission answered with bool belongs to `decision-shape`, not here a second time
         let policy = is_policy(&name) && answers_bool(sig);
-        if is_fact(sig) || (!policy && self.excused(&name)) {
+        if is_fact(sig) || policy || self.excused(&name) {
             return;
         }
         let at = line(sig.ident.span());

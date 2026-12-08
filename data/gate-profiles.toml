@@ -13,6 +13,15 @@ warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-pl
 
 [profile.allow]
 # values without a meaning of their own. Facts about itself (`is_*`, `has_*`, `contains`) are the rule of the check, not an entry here.
-bare-primitive = ["len", "length", "index"]
-# OPEN for an Opus reviewer: every crate has its own `Error`, matched where it is handled; excused until decided
+# `as_str` and `parse` are the exit and entry edge of a text form
+bare-primitive = ["len", "length", "index", "as_str", "parse"]
+# every crate has its own Error, matched where it is shown and where it is mapped; its growth is covered by the ProblemKind
+# registry of the decision standard
 one-decision-place = ["Error"]
+# decision-shape: an answer about the object's own state, no right. By name: own UI state. By place (`..->`): a fact only there.
+decision-shape = [
+    "can_go_back", "can_go_forward", "can_go_up", "can_hide", "can_choose", # own UI state, no rights
+    "records::Records::can_revert->",     # whether the declaration has `revert`: a fact about the command
+    "forms::types::Count::allows->",      # a range check; goes when renamed to `contains`
+    "forms::Count::allows->",             # the same range check, second copy
+]

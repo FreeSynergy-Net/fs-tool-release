@@ -31,6 +31,7 @@ warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-pl
 [profile.allow]
 bare-primitive = ["len", "index"]
 one-decision-place = ["Skipped*"]
+decision-shape = ["Count::allows->", "can_go_back"]
 [[profile]]
 name = "strict"
 block = ["extends", "pattern-line"]

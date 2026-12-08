@@ -9,6 +9,7 @@ mod judgement;
 mod kit_run;
 mod one_decision_place;
 mod pattern_line;
+mod pattern_sites;
 mod reachable;
 
 pub use bare_primitive::NoBarePrimitive;

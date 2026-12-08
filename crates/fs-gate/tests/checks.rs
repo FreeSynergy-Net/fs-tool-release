@@ -76,8 +76,8 @@ fn pattern_lines_and_the_frozen_folder() {
 fn an_own_enum_matched_in_two_files_is_listed_per_item() {
     let mut files = vec![
         ("Cargo.toml", "[package]\nname = \"x\"\n"),
-        ("src/lib.rs", "pub enum Kind { A, B }\nenum Solo { A }\nfn s(x: Solo) { match x { Solo::A => {} } }\nmod a;\nmod b;\nfn f(k: Kind, o: Option<u8>) { match k { Kind::A => {} _ => {} } match o { Option::Some(_) => {} _ => {} } }\n"),
-        ("src/a.rs", "impl super::Kind { fn g(&self, o: Option<u8>) -> bool { match o { Option::Some(_) => {} _ => {} } matches!(self, Self::B if true) } }\n"),
+        ("src/lib.rs", "pub enum Kind { A, B }\nenum Solo { A }\nfn s(x: Solo) { match x { Solo::A => {} } }\nmod a;\nmod b;\nfn f(k: Kind, o: Option<u8>) { match k { Kind::A | Kind::B => {} } match o { Option::Some(_) => {} _ => {} } }\n"),
+        ("src/a.rs", "impl super::Kind { fn g(&self, o: Option<u8>) -> bool { match o { Option::Some(_) => {} _ => {} } matches!(self, Self::A | Self::B if true) } }\n"),
     ];
     files.push((
         "src/b.rs",
@@ -157,12 +157,12 @@ fn a_kit_call_through_an_own_reexport_counts() {
 fn same_named_enums_stay_apart_and_a_foreign_one_is_not_ours() {
     let dir = checkout(&[
         ("Cargo.toml", "[package]\nname = \"x\"\n[dependencies]\nother = \"1\"\n"),
-        ("src/lib.rs", "mod a;\nmod b;\nmod c;\npub enum Error { A }\npub enum Skipped { A }\nfn f(e: Error, s: Skipped) { match e { Error::A => {} } match s { Skipped::A => {} } }\n"),
+        ("src/lib.rs", "mod a;\nmod b;\nmod c;\npub enum Error { A, B }\npub enum Skipped { A, B }\nfn f(e: Error, s: Skipped) { match e { Error::A | Error::B => {} } match s { Skipped::A | Skipped::B => {} } }\n"),
         // an own `Kind` each in `a` and `b`, with a test import that must not rename `b`'s
-        ("src/a.rs", "pub enum Kind { A }\nfn f(k: Kind) { match k { Kind::A => {} } }\n"),
-        ("src/b.rs", "pub enum Kind { A }\nfn f(k: Kind) { match k { Kind::A => {} } }\n#[cfg(test)]\nmod t { use other::Kind; }\n"),
+        ("src/a.rs", "pub enum Kind { A, B }\nfn f(k: Kind) { match k { Kind::A | Kind::B => {} } }\n"),
+        ("src/b.rs", "pub enum Kind { A, B }\nfn f(k: Kind) { match k { Kind::A | Kind::B => {} } }\n#[cfg(test)]\nmod t { use other::Kind; }\n"),
         // foreign `Error` by path and by import, own `Skipped` by import, own `a::Kind` by path
-        ("src/c.rs", "use other::Error;\nuse crate::Skipped as S;\nfn f(e: Error, s: S) { match e { Error::X => {} } match e2() { other::Error::X => {} std::Error::A => {} ::x::Error::A => {} } match s { S::A => {} } }\nfn g(k: crate::a::Kind) { match k { crate::a::Kind::A => {} } }\nfn h(k: crate::b::Kind) { match k { crate::b::Kind::A => {} } }\n"),
+        ("src/c.rs", "use other::Error;\nuse crate::Skipped as S;\nfn f(e: Error, s: S) { match e { Error::X | Error::Y => {} } match e2() { other::Error::X | other::Error::Y => {} std::Error::A | std::Error::B => {} ::x::Error::A | ::x::Error::B => {} } match s { S::A | S::B => {} } }\nfn g(k: crate::a::Kind) { match k { crate::a::Kind::A | crate::a::Kind::B => {} } }\nfn h(k: crate::b::Kind) { match k { crate::b::Kind::A | crate::b::Kind::B => {} } }\n"),
     ]);
     assert_eq!(
         items("one-decision-place", &read(&dir, 1)),
@@ -179,9 +179,9 @@ fn same_named_enums_stay_apart_and_a_foreign_one_is_not_ours() {
 fn an_own_error_is_found_unless_the_profile_excuses_it() {
     let dir = checkout(&[
         ("Cargo.toml", "[package]\nname = \"x\"\n"),
-        ("src/lib.rs", "mod a;\nmod error;\npub use error::Error;\nfn f(e: Error) { match e { Error::A => {} } }\n"),
-        ("src/error.rs", "pub enum Error { A }\n"),
-        ("src/a.rs", "use super::*;\nfn g(e: Error) { match e { Error::A => {} } }\n"),
+        ("src/lib.rs", "mod a;\nmod error;\npub use error::Error;\nfn f(e: Error) { match e { Error::A | Error::B => {} } }\n"),
+        ("src/error.rs", "pub enum Error { A, B }\n"),
+        ("src/a.rs", "use super::*;\nfn g(e: Error) { match e { Error::A | Error::B => {} } }\n"),
     ]);
     assert_eq!(
         items("one-decision-place", &read(&dir, 1)),
