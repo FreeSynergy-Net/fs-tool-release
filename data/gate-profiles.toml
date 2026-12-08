@@ -9,9 +9,10 @@
 name = "report"
 builds = false
 block = []
-warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place"]
+warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place", "decision-shape"]
 
 [profile.allow]
-bare-primitive = ["len", "index", "is_*", "has_*"]
+# values without a meaning of their own. Facts about itself (`is_*`, `has_*`, `contains`) are the rule of the check, not an entry here.
+bare-primitive = ["len", "length", "index"]
 # OPEN for an Opus reviewer: every crate has its own `Error`, matched where it is handled; excused until decided
 one-decision-place = ["Error"]

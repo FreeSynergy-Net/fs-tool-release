@@ -1,4 +1,10 @@
-//! Pattern: Strategy (the same enum of a crate matched in more than one of its files; a heuristic, the reviewer confirms).
+//! Pattern: Strategy (the same distinction over an enum of a crate made in two or more places; a heuristic, the reviewer confirms).
+//!
+//! The rule ("not every operator is bad"), in full in `judgement.rs`:
+//! NEVER flagged: a match over a closed set in exactly one place; a fact an enum states about itself (`is_*`, `has_*` on
+//! `self`); comparisons (`==`, `<`).
+//! FLAGGED: the same distinction in two or more places; a set that can grow (`#[non_exhaustive]`), even matched once.
+//! UNSURE: report only, an allow entry with one line of reason, an Opus reviewer decides.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,6 +14,7 @@ use syn::{ImplItem, Item, Pat, Token, TraitItem, Type};
 
 use super::enum_identity::{Enums, Identity};
 use super::implementations::type_name;
+use super::judgement::is_fact;
 use crate::check::{Check, Inspection};
 use crate::finding::{Evidence, Finding, Findings, Place, Spot};
 use crate::names::{AllowedName, CheckId, Fix, ItemPath, RuleText};
@@ -116,13 +123,27 @@ fn bodies<'a>(
             Item::Impl(b) => {
                 let owner = type_name(&b.self_ty);
                 let path: Option<Vec<String>> = match &*b.self_ty {
-                    Type::Path(p) => Some(p.path.segments.iter().map(|s| s.ident.to_string()).collect()),
+                    Type::Path(p) => Some(
+                        p.path
+                            .segments
+                            .iter()
+                            .map(|s| s.ident.to_string())
+                            .collect(),
+                    ),
                     _ => None,
                 };
                 for i in &b.items {
                     if let ImplItem::Fn(f) = i {
                         let name = format!("{owner}::{}", f.sig.ident);
-                        one(name, path.clone(), &|m| m.visit_block(&f.block));
+                        let fact = is_fact(&f.sig);
+                        one(name, path.clone(), &|m| {
+                            m.visit_block(&f.block);
+                            if fact {
+                                m.0.retain(|(p, _)| {
+                                    p.len() != 1 || p[0] != "Self" && p[0] != owner
+                                });
+                            }
+                        });
                     }
                 }
             }
@@ -164,16 +185,20 @@ fn member_findings(member: &Member, allowed: &Allowed, found: &mut Vec<Finding>)
             }
         });
     }
-    for ((mut module, name), uses) in places {
+    for (identity, uses) in places {
+        let grows = known.grows(&identity);
+        let (mut module, name) = identity;
         if allowed.excuse(&AllowedName(name.clone())).is_some() {
             continue;
         }
         module.push(name);
         let name = module.join("::");
-        let files: BTreeSet<_> = uses.iter().map(|u| u.file.path()).collect();
-        if files.len() < 2 {
+        let at: BTreeSet<_> = uses.iter().map(|u| (u.file.path(), u.line)).collect();
+        if at.len() < 2 && !grows {
             continue;
         }
+        let places = at.len();
+        let why = if places < 2 { " and can grow" } else { "" };
         for u in uses {
             found.push(Finding {
                 place: Place {
@@ -184,7 +209,7 @@ fn member_findings(member: &Member, allowed: &Allowed, found: &mut Vec<Finding>)
                     file: u.file.path().clone(),
                     line: u.line,
                 },
-                seen: Evidence(format!("enum {name} is matched in {} files", files.len())),
+                seen: Evidence(format!("enum {name} is matched in {places} places{why}")),
             });
         }
     }
@@ -196,7 +221,7 @@ impl Check for OneDecisionPlace {
     }
 
     fn rule(&self) -> RuleText {
-        RuleText("A distinction is decided in one place (heuristic: blind for imported variants, glob-imported modules, `if let`, matches inside other macros, and a name two enums share that no `use` line settles).")
+        RuleText("A distinction is decided in one place, and a set that can grow is no match at all (heuristic: blind for imported variants, glob-imported modules, `if let`, matches inside other macros, and a name two enums share that no `use` line settles).")
     }
 
     fn fix(&self) -> Fix {
