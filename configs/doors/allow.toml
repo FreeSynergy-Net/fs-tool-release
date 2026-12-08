@@ -87,6 +87,13 @@ path = "fs_interfaces::module::Origin::new"
 count = 1
 reason = "own copy of the change values of the service kit"
 removed-by = "planning takes the change values of fs-kernel-service-kit"
+[[open]]
+repo = "fs-kernel-components"
+file = "crates/fs-settings/src/old_save.rs"
+path = "fs_settings::Surface::own"
+count = 1
+reason = "the old Settings::save (person's own write, itself a guarded door) as a facade over writable/save_writable (SN-3/SN-4)"
+removed-by = "the last caller of Settings::save moves to Surface::writable + save_writable"
 
 # Lasting exceptions (a2 D2: A5, A9 are the person's own program; A4 needs nothing once the service asks).
 [[allow]]
