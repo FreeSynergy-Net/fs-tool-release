@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fs-blueprint package set (theme|icons|sounds) <folder>`: one noarch RPM `fs-<kind>-<set>` of a style, icon or sound set (workflow bugfix, closest one; AI-assisted by Claude Sonnet 5.5). Never signed; the release CI of the set repositories does not call it yet.
+
 - `picture-acceptance`: no pictures are made for the user; the start command of the installed program counts, and its green start check is evidence for a shared part (workflow workflow-pflege; user 08.12.2026; AI-assisted by Claude Sonnet 5.5).
 
 - Gate `doors`: one known open site of `fs-kernel-rpc` (`guarded/scrub.rs`, an empty `Origin`), removed by `Origin::untold()` (workflow bugfix; review line 08.12.; AI-assisted by Claude Sonnet 5.5).

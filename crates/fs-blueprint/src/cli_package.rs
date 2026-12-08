@@ -201,10 +201,13 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
 pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String> {
     let Some((kind, rest)) = words.split_first() else {
         return Err(
-            "package needs a kind: rpm | bundle | frontend | release | filesystem | module | msi"
+            "package needs a kind: rpm | bundle | frontend | set | release | filesystem | module | msi"
                 .into(),
         );
     };
+    if kind == "set" {
+        return crate::package_set::run(rest, out);
+    }
     let (mut kind, mut rest) = (kind, rest);
     let mut msi = None;
     if kind == "msi" {
@@ -231,7 +234,7 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
         "filesystem" => filesystem(&x, &o, out),
         "module" => module(&x, &o, out),
         other => Err(format!(
-            "unknown package kind {other} (rpm | bundle | frontend | release | filesystem | module | msi)"
+            "unknown package kind {other} (rpm | bundle | frontend | set | release | filesystem | module | msi)"
         )),
     }
 }
