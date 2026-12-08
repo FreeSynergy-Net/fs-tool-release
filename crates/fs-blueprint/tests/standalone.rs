@@ -159,12 +159,28 @@ fn drift_writes_nothing_and_finds_a_missing_and_a_changed_file() {
     assert_eq!(std::fs::read_to_string(&main).unwrap(), changed);
 }
 
+const EVENT: &str = "\n[[module]]\nname = \"event\"\nkind = \"standard\"\nversion = \"0.0.1\"\n";
+
+#[test]
+fn the_event_module_of_the_catalog_is_linked_by_its_crate() {
+    let (scaffold, out) = program("event", |t| t + EVENT);
+    let (code, said) = standalone(&scaffold, &out, &[]);
+    assert_eq!(code, 0, "{said}");
+    assert!(body(&out, MAIN).contains("fs_event_service::maker()"));
+}
+
 #[test]
 fn a_module_without_a_crate_in_the_catalog_is_refused_and_nothing_is_written() {
-    let (scaffold, out) = program("no-crate", |t| {
-        format!("{t}\n[[module]]\nname = \"event\"\nkind = \"standard\"\nversion = \"0.0.1\"\n")
-    });
-    let (code, said) = standalone(&scaffold, &out, &[]);
+    let (scaffold, out) = program("no-crate", |t| t + EVENT);
+    let catalog = scaffold.with_file_name("catalog.toml");
+    let line = "crate = \"fs-event-service\"\n";
+    assert!(fs_blueprint::catalog_file::BUILTIN.contains(line));
+    std::fs::write(
+        &catalog,
+        fs_blueprint::catalog_file::BUILTIN.replace(line, ""),
+    )
+    .unwrap();
+    let (code, said) = standalone(&scaffold, &out, &["--catalog", catalog.to_str().unwrap()]);
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("module-not-linkable{module=event}"), "{said}");
     assert!(!out.exists());
