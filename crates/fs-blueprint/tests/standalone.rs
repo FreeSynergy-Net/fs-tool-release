@@ -96,7 +96,7 @@ fn the_crate_links_person_first_and_the_modules_of_the_blueprint() {
     assert_eq!(planning["features"][0].as_str(), Some("maker"));
     assert_eq!(planning["default-features"].as_bool(), Some(false));
     // not named by the blueprint: the newest tag of the catalog
-    assert_eq!(deps["fs-person-service"]["tag"].as_str(), Some("v0.4.0"));
+    assert_eq!(deps["fs-person-service"]["tag"].as_str(), Some("v0.5.0"));
 }
 
 #[test]
