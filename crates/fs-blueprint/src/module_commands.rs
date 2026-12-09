@@ -3,12 +3,14 @@
 //! Order OM-4c-4: the source lies in the module folder OUTSIDE `catalog/`; `catalog/commands.json` is generated, never written by hand beside it (two sources are refused) and never derived
 //! from the handlers. The JSON is what `fs_module::read_commands` reads, with `object`, `activity` and `human_only`. `version` is the version of the package (from the `Cargo.toml` of the folder),
 //! so it is not typed twice; `contract_version` is written by the person. The reader is tolerant (a wrong or unknown word is read as missing), so the emitter is strict: a mistyped
-//! `human_only` must not open a door. A folder without `commands.toml` keeps its hand-written JSON.
+//! `human_only` must not open a door. The contract offers no list of the fields it knows, so that list stands here (the top-level `owner` is read by the service shell of fs-kernel-rpc);
+//! what the fields may hold is checked a last time by the reader of the host itself ([`fs_module::read_commands`], [`fs_module::read_kinds`]) on the finished text. A folder without `commands.toml` keeps its hand-written JSON.
 
 use crate::emit::dirstore::DirStore;
 use crate::emit::write::Store;
-use crate::form::is_semver;
+use crate::module_commands_fields::{kinds_known, known, rows, COMMAND, PARAM, TOP};
 use crate::package_module::read_plain;
+use fs_module::{read_commands, read_kinds, CommandKind};
 use std::collections::BTreeSet;
 use std::path::Path;
 use toml::{Table, Value};
@@ -23,119 +25,14 @@ const MARK: (&str, &str) = (
     "by `fs-blueprint commands` from commands.toml: do not edit",
 );
 
-/// One known field of a table: its name, whether it must be there, and what it may hold.
-struct Field(&'static str, bool, fn(&Value) -> bool);
-
-fn word(v: &Value) -> bool {
-    v.as_str().is_some_and(|s| !s.trim().is_empty())
-}
-fn text(v: &Value) -> bool {
-    v.is_str()
-}
-fn flag(v: &Value) -> bool {
-    v.is_bool()
-}
-fn number(v: &Value) -> bool {
-    v.is_integer() || v.as_float().is_some_and(f64::is_finite)
-}
-/// Anything JSON can say: no date-time, no `inf` or `nan` at any depth.
-fn plain(v: &Value) -> bool {
-    match v {
-        Value::Datetime(_) => false,
-        Value::Float(f) => f.is_finite(),
-        Value::Array(a) => a.iter().all(plain),
-        Value::Table(t) => t.values().all(plain),
-        _ => true,
+/// The finished text as the host reads it: its reader refuses nothing, and every `object` of a kind can name a whole.
+fn host_reads(json: &str) -> Result<(), String> {
+    read_commands(json, |_| CommandKind::default()).map_err(|e| e.to_string())?;
+    for kind in read_kinds(json).map_err(|e| e.to_string())? {
+        kind.value_kind()
+            .map_err(|e| format!("kind `{}`: `object`: {e:?}", kind.kind))?;
     }
-}
-fn tables(v: &Value) -> bool {
-    v.as_array().is_some_and(|a| a.iter().all(Value::is_table))
-}
-fn names(v: &Value) -> bool {
-    let group = |g: &Value| g.as_array().is_some_and(|g| g.iter().all(word));
-    v.as_array().is_some_and(|a| a.iter().all(group))
-}
-fn version(v: &Value) -> bool {
-    v.as_str().is_some_and(is_semver)
-}
-fn choices(v: &Value) -> bool {
-    v.as_array().is_some_and(|a| {
-        a.iter().all(|c| {
-            c.as_table()
-                .is_some_and(|t| known(t, CHOICE, "choice").is_ok())
-        })
-    })
-}
-fn source(v: &Value) -> bool {
-    v.as_table()
-        .is_some_and(|t| known(t, PARAM_SOURCE, "source").is_ok())
-}
-
-const TOP: &[Field] = &[
-    Field("module", true, word),
-    Field("contract", true, word),
-    Field("contract_version", true, version),
-    Field("commands", true, tables),
-    Field("scope", false, word),
-    Field("form_source_level", false, plain),
-    Field("requires", false, plain),
-    Field("provides", false, plain),
-];
-const COMMAND: &[Field] = &[
-    Field("capability", true, word),
-    Field("object", true, word),
-    Field("activity", true, word),
-    Field("human_only", false, flag),
-    Field("reads", false, word),
-    Field("access", false, word),
-    Field("call", false, text),
-    Field("label", false, word),
-    Field("question", false, word),
-    Field("revert", false, word),
-    Field("one_of", false, names),
-    Field("help", false, plain),
-    Field("params", false, tables),
-];
-const PARAM: &[Field] = &[
-    Field("path", true, word),
-    Field("type", false, word),
-    Field("required", false, flag),
-    Field("min", false, number),
-    Field("max", false, number),
-    Field("order", false, number),
-    Field("choices", false, choices),
-    Field("group", false, word),
-    Field("label", false, word),
-    Field("hint", false, word),
-    Field("default", false, plain),
-    Field("repeats", false, flag),
-    Field("context", false, word),
-    Field("source", false, source),
-    Field("sees", false, word),
-    Field("field", false, word),
-];
-const CHOICE: &[Field] = &[Field("value", true, text), Field("label", true, word)];
-const PARAM_SOURCE: &[Field] = &[Field("form", true, word), Field("scope", false, text)];
-
-/// Every key of `t` is a known field that holds what it may, and every required field is there.
-fn known(t: &Table, fields: &[Field], at: &str) -> Result<(), String> {
-    for (key, value) in t {
-        let Some(Field(_, _, fits)) = fields.iter().find(|f| f.0 == key) else {
-            return Err(format!("{at}: unknown field `{key}`"));
-        };
-        if !fits(value) {
-            return Err(format!("{at}: `{key}` has the wrong form"));
-        }
-    }
-    match fields.iter().find(|f| f.1 && !t.contains_key(f.0)) {
-        Some(f) => Err(format!("{at}: `{}` is missing", f.0)),
-        None => Ok(()),
-    }
-}
-
-fn rows<'a>(t: &'a Table, key: &str) -> impl Iterator<Item = &'a Table> {
-    let list = t.get(key).and_then(Value::as_array);
-    list.into_iter().flatten().filter_map(Value::as_table)
+    Ok(())
 }
 
 /// The text of `catalog/commands.json` for the source `toml_text` of a package of `package_version`.
@@ -161,11 +58,13 @@ pub fn emit(toml_text: &str, package_version: &str) -> Result<String, String> {
             return Err(at(format!("{here} is declared twice")));
         }
     }
+    kinds_known(&doc).map_err(at)?;
     let mut json = serde_json::to_value(&doc).map_err(|e| at(e.to_string()))?;
     json[MARK.0] = MARK.1.into();
     json["version"] = package_version.into();
     let mut out = serde_json::to_string_pretty(&json).map_err(|e| at(e.to_string()))?;
     out.push('\n');
+    host_reads(&out).map_err(at)?;
     Ok(out)
 }
 

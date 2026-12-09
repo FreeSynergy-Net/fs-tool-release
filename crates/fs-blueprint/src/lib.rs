@@ -33,6 +33,7 @@ pub mod messages;
 pub mod mf2;
 pub mod model;
 pub mod module_commands;
+mod module_commands_fields;
 pub mod msi_upgrade;
 pub mod package_bundle;
 pub mod package_frontend;

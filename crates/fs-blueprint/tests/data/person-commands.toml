@@ -1,0 +1,213 @@
+# Source of catalog/commands.json (`fs-blueprint commands`); crates/fs-person-service/data/commands.json is the embedded copy.
+# `object`, `activity`, `human_only`: what the wrapper asks before a command runs (contract 0.6.0). Human-only are `me.create` and `person.delete` (they cannot be taken back); for all commands PersonRules refuse every non-person.
+module = "person"
+contract = "person"
+contract_version = "0.0.5"
+scope = "own-contract"
+form_source_level = 2
+
+[[commands]]
+capability = "me.create"
+object = "Person"
+activity = "Create"
+human_only = true
+call = "FormSource.invoke"
+label = "person.cmd.me-create"
+access = "write"
+help = { topic = "person-me-create", text = { en = "Create the one person of this installation (the anchor). The service already does this at its first start, so the command is for the case that \"me\" is missing; it is not needed after a normal start. If it exists, the same person is answered and nothing is written. Nobody can name an actor: there is no argument; the log names the new person (the anchor) as the actor of its own birth. The connection only decides who may call (the same user).", de = "Legt die eine Person dieser Installation an (den Anker). Der Dienst tut das schon bei seinem ersten Start; der Befehl gilt also für den Fall, dass \"me\" fehlt, und ist nach einem normalen Start nicht nötig. Gibt es sie schon, kommt dieselbe Person zurueck und nichts wird geschrieben. Niemand kann einen Akteur nennen: es gibt kein Argument; im Protokoll steht die neue Person (der Anker) als Akteur ihrer eigenen Geburt. Die Verbindung entscheidet nur, wer rufen darf (derselbe Benutzer)." } }
+params = []
+
+[[commands]]
+capability = "person.profile.create"
+object = "Profile"
+activity = "Create"
+call = "FormSource.invoke"
+label = "person.cmd.profile-create"
+access = "write"
+help = { topic = "person-profile-create", text = { en = "Create a profile, a contact card without an account (a profile is never a person). The name is required; e-mail, phone, organization, title and address (one text) are optional, one value each; describes=me makes it the profile of the one person of this installation. The answer is the id of the new profile (urn:uuid:...). Who may call is the owner, the same as for me.create.", de = "Legt ein Profil an, eine Kontaktkarte ohne Konto (ein Profil ist nie eine Person). Der Name ist Pflicht; E-Mail, Telefon, Organisation, Titel und Adresse (ein Text) sind frei, je ein Wert; describes=me macht es zum Profil der einen Person dieser Installation. Die Antwort ist die Id des neuen Profils (urn:uuid:...). Rufen darf der Eigentuemer, wie bei me.create." } }
+
+[[commands.params]]
+path = "name"
+type = "text"
+required = true
+group = "person.group.contact"
+label = "person.name"
+hint = "person.hint.name"
+order = 1
+
+[[commands.params]]
+path = "email"
+type = "text"
+group = "person.group.contact"
+label = "person.param.email"
+hint = "person.hint.email"
+order = 2
+
+[[commands.params]]
+path = "phone"
+type = "text"
+group = "person.group.contact"
+label = "person.param.phone"
+hint = "person.hint.phone"
+order = 3
+
+[[commands.params]]
+path = "organization"
+type = "text"
+group = "person.group.work"
+label = "person.param.organization"
+hint = "person.hint.organization"
+order = 4
+
+[[commands.params]]
+path = "title"
+type = "text"
+group = "person.group.work"
+label = "person.param.title"
+hint = "person.hint.title"
+order = 5
+
+[[commands.params]]
+path = "address"
+type = "text"
+group = "person.group.address"
+label = "person.param.address"
+hint = "person.hint.address"
+order = 6
+
+[[commands.params]]
+path = "describes"
+type = "text"
+label = "person.describes"
+hint = "person.hint.describes"
+order = 7
+
+[[commands]]
+capability = "person.update"
+object = "Profile"
+activity = "Update"
+call = "FormSource.invoke"
+label = "person.cmd.update"
+access = "write"
+help = { topic = "person-update", text = { en = "Change a profile: the fields that are given are set, the others stay. An empty e-mail, phone, organization, title or address removes it (only the first of each is the field here); a name cannot be empty. The profile is the chosen record; without one the call is refused and nothing is written. At least one field is needed, so send only the fields that changed. The sample data is read only.", de = "Aendert ein Profil: die genannten Felder werden gesetzt, die anderen bleiben. Eine leere E-Mail, ein leeres Telefon, eine leere Organisation, ein leerer Titel oder eine leere Adresse entfernt sie (hier ist nur die jeweils erste das Feld); ein Name darf nicht leer sein. Das Profil ist der gewählte Eintrag; ohne ihn wird der Aufruf abgelehnt und nichts geschrieben. Mindestens ein Feld ist noetig, schicke also nur die geaenderten Felder. Die Beispieldaten sind nur lesbar." } }
+
+[[commands.params]]
+path = "name"
+type = "text"
+group = "person.group.contact"
+label = "person.name"
+hint = "person.hint.update-name"
+order = 1
+
+[[commands.params]]
+path = "email"
+type = "text"
+group = "person.group.contact"
+label = "person.param.email"
+hint = "person.hint.update-email"
+order = 2
+
+[[commands.params]]
+path = "phone"
+type = "text"
+group = "person.group.contact"
+label = "person.param.phone"
+hint = "person.hint.update-phone"
+order = 3
+
+[[commands.params]]
+path = "organization"
+type = "text"
+group = "person.group.work"
+label = "person.param.organization"
+hint = "person.hint.update-organization"
+order = 4
+
+[[commands.params]]
+path = "title"
+type = "text"
+group = "person.group.work"
+label = "person.param.title"
+hint = "person.hint.update-title"
+order = 5
+
+[[commands.params]]
+path = "address"
+type = "text"
+group = "person.group.address"
+label = "person.param.address"
+hint = "person.hint.update-address"
+order = 6
+
+[[commands]]
+capability = "person.delete"
+object = "Profile"
+activity = "Delete"
+human_only = true
+call = "FormSource.invoke"
+label = "person.cmd.delete"
+access = "delete"
+question = "person.ask.delete"
+help = { topic = "person-delete", text = { en = "Delete the chosen profile; without a chosen record the call is refused. The one person of this installation (me) is never deleted: that is refused with its reason. The sample data is read only.", de = "Loescht das gewaehlte Profil; ohne gewaehlten Eintrag wird der Aufruf abgelehnt. Die eine Person dieser Installation (ich) wird nie geloescht: das wird mit Begruendung abgelehnt. Die Beispieldaten sind nur lesbar." } }
+params = []
+
+
+# The reads of the persons; the door answers them, no handler of the module (function set `records.read`).
+[[commands]]
+capability = "people.get"
+object = "Person"
+activity = "View"
+reads = "get"
+access = "read"
+label = "person.cmd.people-get"
+help = { topic = "person-people-get", text = { en = "Read a person by id (the account): the name is the one of a profile that describes it. A person without such a profile has no name. A contact without an account is not a person.", de = "Liest eine Person nach Id (das Konto): der Name ist der eines Profils, das sie beschreibt. Eine Person ohne ein solches Profil hat keinen Namen. Ein Kontakt ohne Konto ist keine Person." } }
+params = []
+
+[[commands]]
+capability = "people.list"
+object = "Person"
+activity = "View"
+reads = "list"
+access = "read"
+label = "person.cmd.people-list"
+help = { topic = "person-people-list", text = { en = "List the persons: yourself and every account a profile describes.", de = "Listet die Personen: dich selbst und jedes Konto, das ein Profil beschreibt." } }
+
+[[commands.params]]
+path = "limit"
+type = "number"
+min = 1
+order = 1
+label = "person.param.limit"
+hint = "person.hint.limit"
+
+[[commands]]
+capability = "people.search"
+object = "Person"
+activity = "View"
+reads = "search"
+access = "read"
+label = "person.cmd.people-search"
+help = { topic = "person-people-search", text = { en = "Find persons by the name that is shown for them.", de = "Findet Personen nach dem Namen, der für sie angezeigt wird." } }
+
+[[commands.params]]
+path = "text"
+type = "text"
+required = true
+order = 1
+label = "person.param.search-text"
+hint = "person.hint.search-text"
+
+[[commands.params]]
+path = "limit"
+type = "number"
+min = 1
+order = 2
+label = "person.param.limit"
+hint = "person.hint.limit"
+
+# A reference with the target `Person` is shown by the field `name` of this kind's records (RN-6).
+[[kinds]]
+kind = "people"
+object = "Person"
+names = "name"
+sets = [{ set = "records.read", version = 1 }]

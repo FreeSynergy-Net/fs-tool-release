@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fs-blueprint commands`: `commands.toml` may declare `[[kinds]]` (`kind`, `object`, `names`, `sets`, `absent`), the top-level `owner` (`optional` or `required`) and the command flag `import`; they stand in `catalog/commands.json` as written. Unknown fields stay refused, and the finished JSON is read back with the reader of the host (`fs-module` 0.6.7, new dependency; `fs-types` in the lock moves to 0.1.8) (workflow bugfix; AI-assisted by Claude Sonnet 5.5).
+
 - Gate `doors`: `fs_interfaces::module::Context::of_program` (G-3) is guarded; only `fs-rpc` of `fs-kernel-rpc` holds it, and below fs-interfaces 0.6.5 the missing path is NOT YET instead of red (workflow bugfix; review G-3, K1; AI-assisted by Claude Sonnet 5.5).
 
 - `set-signing-secrets.sh --org-secrets [--visibility selected|all]`: the signing subkey and passphrase as ORGANISATION secrets (user decision 08.12.2026; `selected` = release.yml callers plus `--repos`, `all` only when named); values only on stdin, nothing deleted, names and visibility read back. Organisation secrets are NOT protected by an environment; environment and repository secrets of the same name still win. (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5)

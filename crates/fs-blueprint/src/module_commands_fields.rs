@@ -1,0 +1,162 @@
+//! Pattern: Specification (what `commands.toml` may say: one row per field, with the predicate for what it holds; anything not listed is refused).
+
+use crate::form::is_semver;
+use std::collections::BTreeSet;
+use toml::{Table, Value};
+
+/// One known field of a table: its name, whether it must be there, and what it may hold.
+pub(crate) struct Field(&'static str, bool, fn(&Value) -> bool);
+
+fn word(v: &Value) -> bool {
+    v.as_str().is_some_and(|s| !s.trim().is_empty())
+}
+fn text(v: &Value) -> bool {
+    v.is_str()
+}
+fn flag(v: &Value) -> bool {
+    v.is_bool()
+}
+fn number(v: &Value) -> bool {
+    v.is_integer() || v.as_float().is_some_and(f64::is_finite)
+}
+/// Anything JSON can say: no date-time, no `inf` or `nan` at any depth.
+fn plain(v: &Value) -> bool {
+    match v {
+        Value::Datetime(_) => false,
+        Value::Float(f) => f.is_finite(),
+        Value::Array(a) => a.iter().all(plain),
+        Value::Table(t) => t.values().all(plain),
+        _ => true,
+    }
+}
+fn tables(v: &Value) -> bool {
+    v.as_array().is_some_and(|a| a.iter().all(Value::is_table))
+}
+fn names(v: &Value) -> bool {
+    let group = |g: &Value| g.as_array().is_some_and(|g| g.iter().all(word));
+    v.as_array().is_some_and(|a| a.iter().all(group))
+}
+fn version(v: &Value) -> bool {
+    v.as_str().is_some_and(is_semver)
+}
+fn choices(v: &Value) -> bool {
+    v.as_array().is_some_and(|a| {
+        a.iter().all(|c| {
+            c.as_table()
+                .is_some_and(|t| known(t, CHOICE, "choice").is_ok())
+        })
+    })
+}
+fn source(v: &Value) -> bool {
+    v.as_table()
+        .is_some_and(|t| known(t, PARAM_SOURCE, "source").is_ok())
+}
+
+/// A set version as the contract counts it: a whole number from 1.
+fn counted(v: &Value) -> bool {
+    v.as_integer()
+        .is_some_and(|n| u32::try_from(n).is_ok_and(|n| n > 0))
+}
+/// The word of the service shell: it opens only on the exact `optional`, so a third word is a mistake.
+fn owner_need(v: &Value) -> bool {
+    matches!(v.as_str(), Some("optional" | "required"))
+}
+
+pub(crate) const TOP: &[Field] = &[
+    Field("module", true, word),
+    Field("contract", true, word),
+    Field("contract_version", true, version),
+    Field("commands", true, tables),
+    Field("scope", false, word),
+    Field("form_source_level", false, plain),
+    Field("requires", false, plain),
+    Field("provides", false, plain),
+    Field("owner", false, owner_need),
+    Field("kinds", false, tables),
+];
+const KIND: &[Field] = &[
+    Field("kind", true, word),
+    Field("object", false, word),
+    Field("names", false, word),
+    Field("sets", false, tables),
+    Field("absent", false, tables),
+];
+const SET: &[Field] = &[Field("set", true, word), Field("version", true, counted)];
+const ABSENT: &[Field] = &[Field("function", true, word), Field("reason", true, word)];
+pub(crate) const COMMAND: &[Field] = &[
+    Field("capability", true, word),
+    Field("object", true, word),
+    Field("activity", true, word),
+    Field("human_only", false, flag),
+    Field("reads", false, word),
+    Field("access", false, word),
+    Field("call", false, text),
+    Field("label", false, word),
+    Field("question", false, word),
+    Field("revert", false, word),
+    Field("one_of", false, names),
+    Field("help", false, plain),
+    Field("params", false, tables),
+    Field("import", false, flag),
+];
+pub(crate) const PARAM: &[Field] = &[
+    Field("path", true, word),
+    Field("type", false, word),
+    Field("required", false, flag),
+    Field("min", false, number),
+    Field("max", false, number),
+    Field("order", false, number),
+    Field("choices", false, choices),
+    Field("group", false, word),
+    Field("label", false, word),
+    Field("hint", false, word),
+    Field("default", false, plain),
+    Field("repeats", false, flag),
+    Field("context", false, word),
+    Field("source", false, source),
+    Field("sees", false, word),
+    Field("field", false, word),
+];
+const CHOICE: &[Field] = &[Field("value", true, text), Field("label", true, word)];
+const PARAM_SOURCE: &[Field] = &[Field("form", true, word), Field("scope", false, text)];
+
+/// Every key of `t` is a known field that holds what it may, and every required field is there.
+pub(crate) fn known(t: &Table, fields: &[Field], at: &str) -> Result<(), String> {
+    for (key, value) in t {
+        let Some(Field(_, _, fits)) = fields.iter().find(|f| f.0 == key) else {
+            return Err(format!("{at}: unknown field `{key}`"));
+        };
+        if !fits(value) {
+            return Err(format!("{at}: `{key}` has the wrong form"));
+        }
+    }
+    match fields.iter().find(|f| f.1 && !t.contains_key(f.0)) {
+        Some(f) => Err(format!("{at}: `{}` is missing", f.0)),
+        None => Ok(()),
+    }
+}
+
+pub(crate) fn rows<'a>(t: &'a Table, key: &str) -> impl Iterator<Item = &'a Table> {
+    let list = t.get(key).and_then(Value::as_array);
+    list.into_iter().flatten().filter_map(Value::as_table)
+}
+
+/// Every `[[kinds]]` entry and its rows are known; no kind stands twice.
+pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    for k in rows(doc, "kinds") {
+        let name = k.get("kind").and_then(Value::as_str).unwrap_or("(no kind)");
+        let here = format!("kind `{name}`");
+        known(k, KIND, &here)?;
+        for s in rows(k, "sets") {
+            known(s, SET, &format!("{here}, a set"))?;
+        }
+        for a in rows(k, "absent") {
+            known(a, ABSENT, &format!("{here}, an absent function"))?;
+        }
+        if !seen.insert(name) {
+            return Err(format!("{here} is declared twice"));
+        }
+    }
+    Ok(())
+}
