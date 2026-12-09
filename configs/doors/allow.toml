@@ -266,3 +266,71 @@ path = "fs_interfaces::module::Origin::new"
 count = 1
 reason = "erases the origin of the in-between change in an outgoing conflict: names no person, writes nothing to a feed"
 removed-by = "fs-interfaces Origin::untold() (additive, minor)"
+
+# fs-settings-rpc moved to fs-module-setting (pure move, same sites and counts); the fs-kernel-rpc rows go when that repo drops the crate.
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::clear"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::SettingsStore::update_index"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::InstanceStore::write_instance"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/port.rs"
+path = "fs_settings::InstanceStore::write_lock"
+count = 1
+reason = "forwarding impl of the port itself (Held<T>): serves nothing, the calls THROUGH it are counted where they are made"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::set_default"
+count = 2
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::lock"
+count = 1
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/admin.rs"
+path = "fs_settings::Admin::unlock"
+count = 1
+reason = "the instance door: visible, `seat_writes`, then `Admin` with the seat's lock right (PR-5b)"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::write"
+count = 1
+reason = "after `Door::owner_writes` (PR-5b)"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::clear"
+count = 1
+reason = "after `Door::owner_writes` (PR-5b)"
+[[allow]]
+repo = "fs-module-setting"
+file = "crates/fs-settings-rpc/src/service/store.rs"
+path = "fs_settings::SettingsStore::update_index"
+count = 1
+reason = "after `Door::owner_writes` (PR-5b)"
