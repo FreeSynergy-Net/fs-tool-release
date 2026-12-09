@@ -142,7 +142,15 @@ name = "person"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-person"
 crate = "fs-person-service"
-tags = ["0.0.1", "0.0.3", "0.4.0"]
+tags = ["0.0.1", "0.0.3", "0.4.0", "0.5.0"]
+
+# Art 1 (standard): the groups of the repo fs-module-group (the module is called `group`, the RPM `fs-module-group`). Tags of the repo (git ls-remote --tags 2026-12-09): v0.1.0, v0.1.1, v0.2.0 (v0.2.1 is listed when its tag exists). Needed so that the program package (fs-groups) gets `Requires: fs-module-group`.
+[[module]]
+name = "group"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-group"
+crate = "fs-group-service"
+tags = ["0.1.0", "0.1.1", "0.2.0"]
 
 # Art 1 (standard): the event standard of the repo fs-module-event (the module is called `event`, the RPM `fs-module-event`; JSCalendar Event, RFC 8984). Tags of the repo (git ls-remote --tags 2026-11-30): v0.0.1 (annotated, ^{} = 5370845bc7f2607f99a630e7961cf063125bd551). Needed so that a program package (fs-calendars) gets `Requires: fs-module-event >= 0.0.1`. v0.3.0 (git ls-remote --tags 2026-12-08: annotated, ^{} = 40b237a24f34c5abe87d4322878df4e72c1631a0; GitHub pre-release) is the floor of fs-calendars 0.0.6.
 [[module]]
@@ -158,7 +166,7 @@ name = "settings"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-setting"
 crate = "fs-setting-service"
-tags = ["0.7.0", "0.7.1"]
+tags = ["0.7.0", "0.7.1", "0.8.0"]
 
 # Art 1 (standard): the secrets standard of the repo fs-module-vault (the module is called `vault`, the RPM `fs-module-vault`). The repo has NO tag yet (gh api repos/FreeSynergy-Net/fs-module-vault/tags, 2026-12-01: empty), so no version is listed: a blueprint that names a version is refused with `version-unknown` until the repo is tagged and the tag is added here.
 [[module]]

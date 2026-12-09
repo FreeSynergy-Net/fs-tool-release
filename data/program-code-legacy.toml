@@ -60,15 +60,6 @@ max_lines = 33731
 replaced_by = ["fs-installer"]
 card = ""
 
-# fs-groups: measured on origin main e01b448 (2026-12-08, source only)
-[[legacy]]
-repo = "FreeSynergy-Net/fs-groups"
-repository_id = 1448370268
-max_files = 148
-max_lines = 16545
-replaced_by = []
-card = ""
-
 # fs-people: measured on origin main e8360ad (2026-12-08, source only)
 [[legacy]]
 repo = "FreeSynergy-Net/fs-people"
