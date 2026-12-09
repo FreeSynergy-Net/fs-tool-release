@@ -28,7 +28,7 @@ fn the_shipped_catalog_lists_the_settings_tag_as_a_standard() {
     let c = FileCatalog::builtin();
     let m = c.module("settings").expect("listed");
     assert_eq!(m.kind, Kind::Standard);
-    assert_eq!(m.tags, ["0.7.0"]);
+    assert_eq!(m.tags, ["0.7.0", "0.7.1"]);
     assert!(
         c.module("fs-module-setting").is_none(),
         "the repo name is not a module name"
@@ -47,8 +47,8 @@ fn the_check_knows_the_module_and_its_tag() {
 
 #[test]
 fn another_version_or_kind_is_refused() {
-    let r = check(&blueprint("settings", "standard", "0.7.1"));
-    assert!(has(&r, "version-unknown{module=settings, version=0.7.1}"));
+    let r = check(&blueprint("settings", "standard", "0.7.2"));
+    assert!(has(&r, "version-unknown{module=settings, version=0.7.2}"));
     let r = check(&blueprint("settings", "toolkit", "0.7.0"));
     assert!(has(
         &r,

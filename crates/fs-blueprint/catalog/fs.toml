@@ -152,13 +152,13 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-event"
 crate = "fs-event-service"
 tags = ["0.0.1", "0.3.0"]
 
-# Art 1 (standard): the settings of the repo fs-module-setting (singular; the module is called `settings`, the RPM `fs-module-settings`). Tags of the repo (git ls-remote --tags 2026-12-09): v0.7.0 (annotated, ^{} = c01f72fd87d84541cb932a85227f38a2a07f2e2d). Needed so that a program package (fs-settings) gets `Requires: fs-module-settings >= 0.7.0`.
+# Art 1 (standard): the settings of the repo fs-module-setting (singular; the module is called `settings`, the RPM `fs-module-settings`). Tags of the repo (git ls-remote --tags 2026-12-09): v0.7.0 and v0.7.1 (v0.7.0 annotated, ^{} = c01f72fd87d84541cb932a85227f38a2a07f2e2d). Needed so that a program package (fs-settings) gets `Requires: fs-module-settings >= 0.7.0`.
 [[module]]
 name = "settings"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-setting"
 crate = "fs-setting-service"
-tags = ["0.7.0"]
+tags = ["0.7.0", "0.7.1"]
 
 # Art 1 (standard): the secrets standard of the repo fs-module-vault (the module is called `vault`, the RPM `fs-module-vault`). The repo has NO tag yet (gh api repos/FreeSynergy-Net/fs-module-vault/tags, 2026-12-01: empty), so no version is listed: a blueprint that names a version is refused with `version-unknown` until the repo is tagged and the tag is added here.
 [[module]]

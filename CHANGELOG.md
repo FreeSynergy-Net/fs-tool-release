@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Catalog: module `settings` gets tag 0.7.1 (repo fs-module-setting; workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
 - Catalog: module `settings` (repo fs-module-setting, crate `fs-setting-service`, tag 0.7.0), so `package rpm` of fs-settings no longer stops with `module-unknown` (workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
 
 - `fs-blueprint commands`: `commands.toml` may declare `[[kinds]]` (`kind`, `object`, `names`, `sets`, `absent`), the top-level `owner` (`optional` or `required`) and the command flag `import`; they stand in `catalog/commands.json` as written. Unknown fields stay refused, and the finished JSON is read back with the reader of the host (`fs-module` 0.6.7, new dependency; `fs-types` in the lock moves to 0.1.8) (workflow bugfix; AI-assisted by Claude Sonnet 5.5).
