@@ -28,7 +28,7 @@ fn the_shipped_catalog_lists_the_person_tags_as_a_standard() {
     let c = FileCatalog::builtin();
     let m = c.module("person").expect("listed");
     assert_eq!(m.kind, Kind::Standard);
-    assert_eq!(m.tags, ["0.0.1", "0.0.3", "0.4.0"]);
+    assert_eq!(m.tags, ["0.0.1", "0.0.3", "0.4.0", "0.5.0"]);
     assert!(
         c.module("fs-modules-person").is_none(),
         "the repo name is not a module name"
