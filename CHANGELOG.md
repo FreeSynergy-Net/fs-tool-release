@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Catalog: module `settings` (repo fs-module-setting, crate `fs-setting-service`, tag 0.7.0), so `package rpm` of fs-settings no longer stops with `module-unknown` (workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
+
 - `fs-blueprint commands`: `commands.toml` may declare `[[kinds]]` (`kind`, `object`, `names`, `sets`, `absent`), the top-level `owner` (`optional` or `required`) and the command flag `import`; they stand in `catalog/commands.json` as written. Unknown fields stay refused, and the finished JSON is read back with the reader of the host (`fs-module` 0.6.7, new dependency; `fs-types` in the lock moves to 0.1.8) (workflow bugfix; AI-assisted by Claude Sonnet 5.5).
 
 - Gate `doors`: `fs_interfaces::module::Context::of_program` (G-3) is guarded; only `fs-rpc` of `fs-kernel-rpc` holds it, and below fs-interfaces 0.6.5 the missing path is NOT YET instead of red (workflow bugfix; review G-3, K1; AI-assisted by Claude Sonnet 5.5).
