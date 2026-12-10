@@ -5,7 +5,7 @@
 # Lesson of the first round (STICHPROBE-OPUS.md, -2.md): the sheets took the state from plans; the Opus sample found 3 of 5 sheets wrong, after rewriting section 2 from the repo head still 2 of 5 needed small corrections. Therefore: state ONLY from repo heads (step `stock`), a gate between the sections (`contradiction-check`), a sample before the overview.
 # Reuse: the step `stock` makes the SAME call `research-ai:0.0.18@fs` as the step `stock` of `feature-list.yaml` and its rules are the rules THERE (single source of truth, not copied). The format (Serverless Workflow 1.0) can call a whole workflow (`run: workflow`) but not one step of another, and `stock` is one step of `feature-list`; so the shared piece is the same call (own parameters: a list of programs plus `clone`). Changing the rules of `stock` changes them for both workflows in ONE place.
 # Inputs: programs (list of program names after the naming rule, ADR 0087), result (folder for the sheets, fixed: /srv/FreeSynergy/.scratch/bauplan), overview (fixed file `UEBERSICHT.md` there), clone (folder of the bare mirror, under /srv/FreeSynergy/.scratch, never inside a repo folder).
-# Order: `Workflow program-sheet, Schritt <id>, parameters programs, result, overview, clone`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a). Read only, GET only, nothing is pushed, nothing is deleted; foreign pictures never go into the net.
+# Order: `Workflow program-sheet, step <id>, parameters programs, result, overview, clone`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a). Read only, GET only, nothing is pushed, nothing is deleted; foreign pictures never go into the net.
 # Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3
@@ -128,7 +128,7 @@ do:
         freesynergy.net:bot-seat: program-sheet.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Short report (rules.md [BERICHT]): sheet folder and overview (absolute paths), head SHAs read, rounds of the gate and of the sample, rate-limit state, proposed cards for FEATURES-OFFEN (as `[ ]` lines in the result file; an existing line is only ticked, CLAUDE.md 6). AT MOST 3 questions to the user, each with options plus a recommendation, as cards in FRAGEN-NUTZER.md."
+        freesynergy.net:summary: "Short report (rules.md [REPORT]): sheet folder and overview (absolute paths), head SHAs read, rounds of the gate and of the sample, rate-limit state, proposed cards for FEATURES-OFFEN (as `[ ]` lines in the result file; an existing line is only ticked, CLAUDE.md 6). AT MOST 3 questions to the user, each with options plus a recommendation, as cards in FRAGEN-NUTZER.md."
   - input-error:
       set:
         todo: input-error

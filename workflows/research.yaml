@@ -1,6 +1,6 @@
 # Read-only order "research": Haiku (level 1) looks things up on the net or in repos and writes a sourced result file. Nothing is built, nothing is decided.
 # Input: topic (what is researched, one sentence), questions (list of concrete questions), sources (list of repos / URLs / registries to read; FreeSynergy-Net repos as origin/main), result (fixed result file, e.g. .scratch/<bahn>/RECHERCHE-<topic>.md).
-# Order: `Workflow research, Schritt <id>, parameters topic, questions, sources, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Order: `Workflow research, step <id>, parameters topic, questions, sources, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Delimitation: `research` = pure lookup (licences, versions, upstream status, crates.io, issues, diff size, comparison of repos): ONE result file with a SOURCE per statement, no cut, no recommendation beyond a one-line finding.
 # `cut` = facts AND a cut proposal by Opus (module / calculator / view / runner). `dossier` = the research dossier of ONE Frontend model program in R2 (menus, dialogs, states).
 # If the result shows that a cut or a dossier is needed, that is listed as a card (step `cards`), not done here. Who decides on the finding is the strategy (level 3), never Haiku.
@@ -86,4 +86,4 @@ do:
         freesynergy.net:bot-seat: research.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "SHORT report (rules.md [BERICHT], proof lines, no narrative): absolute path of the result file, head hashes and dates read, number of statements with source / `nicht proven` / `Kopfwissen`, licence lines, proposed cards. No recommendation beyond a one-line finding; valuation and decision are made by the level above (Sonnet for simple, Opus for hard decisions). At most 3 questions to the user, as a card in FRAGEN-NUTZER.md, never directly."
+        freesynergy.net:summary: "SHORT report (rules.md [REPORT], proof lines, no narrative): absolute path of the result file, head hashes and dates read, number of statements with source / `nicht proven` / `Kopfwissen`, licence lines, proposed cards. No recommendation beyond a one-line finding; valuation and decision are made by the level above (Sonnet for simple, Opus for hard decisions). At most 3 questions to the user, as a card in FRAGEN-NUTZER.md, never directly."

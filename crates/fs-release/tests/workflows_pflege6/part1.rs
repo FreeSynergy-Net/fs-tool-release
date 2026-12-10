@@ -16,9 +16,9 @@ pub(super) fn swapped(text: &str, a: &str, b: &str) -> String {
         .replacen("  - zz-tmp:", &format!("  - {b}:"), 1)
 }
 
-/// The [EFFIZIENZ] rules as step rules: every phrase is in the file.
+/// The [EFFICIENCY] rules as step rules: every phrase is in the file.
 pub(super) fn has_rules(text: &str, phrases: &[&str]) -> bool {
-    text.contains("[EFFIZIENZ]") && phrases.iter().all(|p| text.contains(p))
+    text.contains("[EFFICIENCY]") && phrases.iter().all(|p| text.contains(p))
 }
 
 pub(super) const BUILD_RULES: [&str; 6] = [

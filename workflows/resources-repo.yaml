@@ -427,7 +427,7 @@ do:
         freesynergy.net:bot-seat: resources-repo.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Report ([BERICHT]): path, full SHA, verdict per entry, left-out entries with their cards, unknown tokens per entry, what is not proven is named. The checklist `.scratch/FEATURES-OFFEN.md` is updated in the same step (CLAUDE.md section 6: tick the existing line, new line only for something really new); no report counts as finished before."
+        freesynergy.net:summary: "Report ([REPORT]): path, full SHA, verdict per entry, left-out entries with their cards, unknown tokens per entry, what is not proven is named. The checklist `.scratch/FEATURES-OFFEN.md` is updated in the same step (CLAUDE.md section 6: tick the existing line, new line only for something really new); no report counts as finished before."
   - follow-up-order:
       call: board-card:0.0.18@fs
       with:

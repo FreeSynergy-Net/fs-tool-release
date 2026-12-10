@@ -74,7 +74,7 @@ do:
         freesynergy.net:bot-seat: frontend-rebuild.texte
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: First the texts, then the tokens, in the same run per crate. The agent moves every fixed text of the group to `Words` with MF2 messages (ADR 0057, not Fluent), German and English together; own worktree, local commits ([COMMIT]), no push, no tag; report per [BERICHT].
+        freesynergy.net:summary: First the texts, then the tokens, in the same run per crate. The agent moves every fixed text of the group to `Words` with MF2 messages (ADR 0057, not Fluent), German and English together; own worktree, local commits ([COMMIT]), no push, no tag; report per [REPORT].
   - texts-check:
       call: texts-check:0.0.18@fs
       with:
@@ -242,7 +242,7 @@ do:
         freesynergy.net:bot-seat: frontend-rebuild.host-block
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Host step BEFORE `convert` for a block that stands in the contract but that the host does not draw yet (it would become the skeleton area \"place (block)\"), e.g. `text-view`. The agent lets the host draw it like `text-view`: carries the text of the placement (`text_key`) through to the view and adds the drawing; no change of the contract (`accepts` stays), no new block name. Own worktree, local commits ([COMMIT]), no push, no tag; at most 60 min, Sonnet; during the work only `cargo check -p <host crate>`, at the end one `test-run` run, step `ende`, for this one crate; report per [BERICHT]. When the host already draws every block of the group the step ends at once with the proof (result `nichts-zu-tun`)."
+        freesynergy.net:summary: "Host step BEFORE `convert` for a block that stands in the contract but that the host does not draw yet (it would become the skeleton area \"place (block)\"), e.g. `text-view`. The agent lets the host draw it like `text-view`: carries the text of the placement (`text_key`) through to the view and adds the drawing; no change of the contract (`accepts` stays), no new block name. Own worktree, local commits ([COMMIT]), no push, no tag; at most 60 min, Sonnet; during the work only `cargo check -p <host crate>`, at the end one `test-run` run, step `ende`, for this one crate; report per [REPORT]. When the host already draws every block of the group the step ends at once with the proof (result `nichts-zu-tun`)."
   - convert:
       call: convert-ai:0.0.18@fs
       with:
@@ -258,7 +258,7 @@ do:
         freesynergy.net:bot-seat: frontend-rebuild.convert
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The agent replaces fixed colors, spacings and names by tokens and contract names and keeps the arrangement in its own layer. Own worktree, local commits ([COMMIT]), no push, no tag; report per [BERICHT]. The loop back from `repeat` runs until the script counts 0 fixed colors and spacings.
+        freesynergy.net:summary: The agent replaces fixed colors, spacings and names by tokens and contract names and keeps the arrangement in its own layer. Own worktree, local commits ([COMMIT]), no push, no tag; report per [REPORT]. The loop back from `repeat` runs until the script counts 0 fixed colors and spacings.
   - recount:
       call: count-fixed-values:0.0.18@fs
       with:
@@ -341,7 +341,7 @@ do:
         freesynergy.net:bot-seat: frontend-rebuild.frontend-nur-komponenten
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `findings`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
+        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `findings`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"provisional\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
   - frontend-only-components-switch:
       switch:
         - runden:
@@ -388,7 +388,7 @@ do:
         freesynergy.net:bot-seat: frontend-rebuild.alt-entfernen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `old_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `test-run` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [BERICHT]. Without a picture OK the step does not start."
+        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `old_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `test-run` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [REPORT]. Without a picture OK the step does not start."
   - release:
       then: end
       run:

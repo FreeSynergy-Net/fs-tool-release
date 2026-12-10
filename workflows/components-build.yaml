@@ -160,7 +160,7 @@ do:
         freesynergy.net:bot-seat: components-build.bauen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The builder (Sonnet) works in the worktree and commits locally ([COMMIT]); no push to main, no tag; report [BERICHT] with SHA, and in `_bericht/FEATURES.md` which existing checklist lines are done."
+        freesynergy.net:summary: "The builder (Sonnet) works in the worktree and commits locally ([COMMIT]); no push to main, no tag; report [REPORT] with SHA, and in `_bericht/FEATURES.md` which existing checklist lines are done."
   - identity-check:
       call: commit-identity:0.0.18@fs
       with:
