@@ -11,6 +11,8 @@ pub struct CaseLabels;
 pub struct WithKeys;
 /// Fields below a name: `.input.a.b`, `$context.a.b`, keys of a `set:` block and keys of a jq object `{ key: ... }`.
 pub struct Subfields;
+/// Quoted one-word literals of the scripts: keys of dict/JSON literals and enumerated values (`"glieder"`, `'gruen'`), in code lines only.
+pub struct ScriptLiterals;
 
 impl NameKind for CaseLabels {
     fn label(&self) -> &'static str {
@@ -45,6 +47,55 @@ impl NameKind for Subfields {
             out
         })
     }
+}
+
+impl NameKind for ScriptLiterals {
+    fn label(&self) -> &'static str {
+        "literal"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        let mut out = Vec::new();
+        // the rename tools keep the old names on purpose until step 4d deletes them
+        for (rel, path) in files(root, |r| r.starts_with("scripts/") && !r.contains("/rename") && !r.starts_with("scripts/rename"))? {
+            let Ok(text) = fs::read_to_string(&path) else {
+                continue; // binary file: no literals
+            };
+            for (i, line) in text.lines().enumerate() {
+                if line.trim_start().starts_with('#') {
+                    continue;
+                }
+                let all = quoted_words(line);
+                let mut flags = 0;
+                for lit in all {
+                    // the second and later `--flag` of one line are the hidden old aliases of a renamed flag (kept one release)
+                    if lit.starts_with("--") {
+                        flags += 1;
+                        if flags > 1 {
+                            continue;
+                        }
+                    }
+                    out.push(Name {
+                        text: lit,
+                        place: format!("{rel}:{}", i + 1),
+                    });
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// Every `"word"` or `'word'` whose content is one identifier (letters, digits, `-`, `_`).
+fn quoted_words(line: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for q in ['"', '\''] {
+        for (i, seg) in line.split(q).enumerate() {
+            if i % 2 == 1 && is_ident(seg) {
+                out.push(seg.to_string());
+            }
+        }
+    }
+    out
 }
 
 fn per_workflow(

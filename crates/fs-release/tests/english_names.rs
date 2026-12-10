@@ -251,3 +251,22 @@ fn a_workflow_that_cannot_be_read_is_an_error_not_skipped() {
         assert!(e.contains("workflows/bad.yaml"), "{e}");
     }
 }
+
+#[test]
+fn script_literals_find_german_dict_keys_and_values_but_not_comments_or_old_flag_aliases() {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("scripts/tool.py");
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(
+        &p,
+        "# \"glieder\" in a comment\nx = {\"befunde\": 1, 'state': \"gruen\"}\np.add_argument(\"--links\", \"--glieder\")\n",
+    )
+    .unwrap();
+    let names: Vec<String> = fs_release::english_names::ScriptLiterals
+        .names(d.path())
+        .unwrap()
+        .into_iter()
+        .map(|n| n.text)
+        .collect();
+    assert_eq!(names, ["befunde", "gruen", "state", "--links"], "{names:?}");
+}

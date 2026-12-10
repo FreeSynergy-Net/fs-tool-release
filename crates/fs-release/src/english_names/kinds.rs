@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::flow_kinds::{CaseLabels, Subfields, WithKeys};
+use super::flow_kinds::{CaseLabels, ScriptLiterals, Subfields, WithKeys};
 
 /// One name found in a checkout and where it stands (for the message only).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +35,7 @@ pub fn all_kinds() -> Vec<Box<dyn NameKind>> {
         Box::new(CaseLabels),
         Box::new(WithKeys),
         Box::new(Subfields),
+        Box::new(ScriptLiterals),
     ]
 }
 
