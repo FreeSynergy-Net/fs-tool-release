@@ -45,7 +45,7 @@ do:
         freesynergy.net:bot-seat: bugfix.fix
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The agent changes the code in its own worktree and commits locally ([COMMIT]); no push, no tag; the report follows [BERICHT] (finding, cause, fix, gates).
+        freesynergy.net:summary: The agent changes the code in its own worktree and commits locally ([COMMIT]); no push, no tag; the report follows [REPORT] (finding, cause, fix, gates).
   - green:
       call: gates:0.0.18@fs
       export:

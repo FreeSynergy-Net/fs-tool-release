@@ -36,7 +36,7 @@ do:
         freesynergy.net:bot-seat: wrapper-integration.wrapper
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The agent writes our own adapter crate; only the wrapper names the foreign crate, the rest of the workspace uses the wrapper's interface. Local commits ([COMMIT]), report per [BERICHT]. The loop back from `repeat` runs until check and test of the wrapper are green.
+        freesynergy.net:summary: The agent writes our own adapter crate; only the wrapper names the foreign crate, the rest of the workspace uses the wrapper's interface. Local commits ([COMMIT]), report per [REPORT]. The loop back from `repeat` runs until check and test of the wrapper are green.
   - lock:
       call: lock-checked-in:0.0.18@fs
       metadata:

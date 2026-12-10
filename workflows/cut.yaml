@@ -1,6 +1,6 @@
 # Read-only order "collect facts -> draft a cut" (Schnitt): sourced facts first, then the cut into module / calculator / view / runner.
 # Input: topic (what is cut), repos (list of org repos to read, FreeSynergy-Net only), result (fixed result file, e.g. .scratch/<bahn>/SCHNITT-<topic>.md), facts (fixed facts file next to it, FAKTEN-<topic>.md).
-# Order: `Workflow cut, Schritt <id>, parameters topic, repos, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Order: `Workflow cut, step <id>, parameters topic, repos, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Delimitation: `dossier` = the research dossier of ONE Frontend model program in R2 (menus, dialogs, states, building_blocks; publishes to the docs).
 # `cut` = any read-only job that gathers facts about repos, standards or crates and drafts a cut; it publishes nothing and builds nothing.
 # A Frontend model dossier stays `dossier`; if a `cut` finds a model program that needs a dossier, it lists that as a card, it does not write the dossier.
@@ -97,4 +97,4 @@ do:
         freesynergy.net:bot-seat: cut.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Short report (rules.md [BERICHT]): result file path (absolute), head hashes read, sample result, corrections made, proposed cards. AT MOST 3 questions to the user, each with options plus a recommendation; a user question goes as a card into FRAGEN-NUTZER.md, never directly to the user. Gates of the whole flow (as in `dossier`): a source per statement, `nicht proven` allowed, at most 3 user questions, time box 60 minutes (over it: stop, report the state, improve the workflow), result file at its fixed place. The flow publishes nothing and pushes nothing."
+        freesynergy.net:summary: "Short report (rules.md [REPORT]): result file path (absolute), head hashes read, sample result, corrections made, proposed cards. AT MOST 3 questions to the user, each with options plus a recommendation; a user question goes as a card into FRAGEN-NUTZER.md, never directly to the user. Gates of the whole flow (as in `dossier`): a source per statement, `nicht proven` allowed, at most 3 user questions, time box 60 minutes (over it: stop, report the state, improve the workflow), result file at its fixed place. The flow publishes nothing and pushes nothing."

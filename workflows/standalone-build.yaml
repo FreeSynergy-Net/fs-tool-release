@@ -3,7 +3,7 @@
 # STATE 08.12.2026 - this flow does not run through yet: the commands `fs-blueprint standalone` (package SB-2, with `--drift`) and `fs-blueprint package bundle` (SB-5) exist (fs-tool-release main since b09c2738), the CI of fs-bundle (SB-7) does NOT exist. The steps say so one by one; a step whose command is missing is red, never skipped and never replaced by hand work (one exception, step `generate`).
 # Rules: the author writes data only, no code in a program repo (CLAUDE.md 12); the generated crate is never edited by hand. A locally built binary is never shipped (CLAUDE.md 4, hard limit 1). Linux x86_64 only.
 # Inputs: program (name without `fs-`), program_repo (checkout of `fs-<program>`), bundle (own worktree of fs-bundle), version (of the release).
-# Order: `Workflow standalone-build, Schritt <id>, parameters program, program_repo, bundle, version`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Order: `Workflow standalone-build, step <id>, parameters program, program_repo, bundle, version`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3

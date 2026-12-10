@@ -205,7 +205,7 @@ fn frontend_rebuild_names_the_adr_file() {
 /// The compact order: the flow names the template and the `rules.md` blocks instead of the agent order repeating them.
 fn compact_order(text: &str) -> bool {
     text.contains("docs/prompt-template.md")
-        && ["[GATES]", "[BERICHT]", "[COMMIT]", "[REVIEW]"]
+        && ["[GATES]", "[REPORT]", "[COMMIT]", "[REVIEW]"]
             .iter()
             .any(|b| text.contains(b))
 }
@@ -230,7 +230,7 @@ fn counter_without_the_template_or_the_blocks_is_caught() {
     assert!(!compact_order(&text.replace("docs/prompt-template.md", "")));
     let bare = text
         .replace("[GATES]", "")
-        .replace("[BERICHT]", "")
+        .replace("[REPORT]", "")
         .replace("[COMMIT]", "")
         .replace("[REVIEW]", "");
     assert!(!compact_order(&bare));

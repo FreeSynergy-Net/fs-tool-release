@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# repos-sync: holt origin je Repo unter ROOT (Standard /srv/FreeSynergy, Muster fs-* und blinc)
-# und zieht main NUR per `git merge --ff-only origin/main` nach, wenn alles stimmt.
-# Sonst wird nichts changed, nur gemeldet. Kein reset, checkout, stash, pull, push, loeschen.
-# Schreibaktionen, genau diese: `git remote set-url` (SSH -> HTTPS, NUR bei Repos, die auf main stehen, vor dem Fetch),
-# `git fetch --all --tags --no-prune` (--no-prune schuetzt auch gegen fetch.prune=true in der Config) und `git merge --ff-only origin/main` (nur auf main, sauber, ff moeglich).
-# Verschwundene origin/*-Refs werden nicht geloescht: `git remote prune --dry-run origin` (nur lesen, "would prune") nennt sie,
-# sie werden als Zeile `ref-verschwunden` gemeldet. Repos, die nicht auf main stehen, behalten ihre origin-URL (SSH) und werden nur gemeldet.
-# Aufruf: scripts/repos-sync [ROOT]   Ausgabe: je Repo eine Zeile: repo|vorher|nachher|aktion|reason
+# repos-sync: fetches origin of every repo under ROOT (default /srv/FreeSynergy, pattern fs-* and blinc)
+# and fast-forwards main ONLY with `git merge --ff-only origin/main`, when everything is right.
+# Otherwise nothing is changed, it only reports. No reset, checkout, stash, pull, push, delete.
+# Write actions, exactly these: `git remote set-url` (SSH -> HTTPS, ONLY for repos that are on main, before the fetch),
+# `git fetch --all --tags --no-prune` (--no-prune also protects against fetch.prune=true in the config) and `git merge --ff-only origin/main` (only on main, clean, ff possible).
+# Vanished origin/* refs are not deleted: `git remote prune --dry-run origin` (read only, "would prune") names them,
+# they are reported as a line `ref-verschwunden`. Repos that are not on main keep their origin URL (SSH) and are only reported.
+# Call: scripts/repos-sync [ROOT]   Output: one line per repo: repo|before|after|action|reason
 set -u
 
 ROOT="${1:-/srv/FreeSynergy}"
 rc_all=0
 
-# Ein Repo mit Zustandsfeld in einer Zeile ausgeben.
+# Print one repo with its state field in one line.
 emit() {
   printf '%s|%s|%s|%s|%s\n' "$1" "$2" "$3" "$4" "$5"
 }
@@ -54,7 +54,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
     esac
   fi
 
-  # 2. fetch mit --no-prune; verschwundene origin/*-Refs werden gemeldet, nicht geloescht.
+  # 2. fetch with --no-prune; vanished origin/* refs are reported, not deleted.
   if ! git -C "$dir" fetch --all --tags --no-prune >/dev/null 2>&1; then
     emit "$name" "$vorher" "$vorher" "skipped" "fetch-error"
     rc_all=1
@@ -92,7 +92,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
     continue
   fi
 
-  # 3. Fast-Forward, mehr nicht.
+  # 3. Fast-forward, nothing more.
   if git -C "$dir" merge --ff-only origin/main >/dev/null 2>&1; then
     after=$(git -C "$dir" rev-parse --short HEAD)
     n=$(git -C "$dir" rev-list --count "$before..$after" 2>/dev/null || echo "?")
