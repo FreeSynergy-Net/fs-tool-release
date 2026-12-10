@@ -53,7 +53,7 @@ jobs:
         id: english-names-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-english-names . --list-ratchet
-      - name: no German word in a name (fs-release check-english-names, the full gate: new findings are red even with an untouched baseline)
+      - name: no German word in a name (fs-release check-english-names, the full gate, a new finding is red even with an untouched baseline)
         id: english-names
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-english-names .
