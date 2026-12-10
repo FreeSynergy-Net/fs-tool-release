@@ -13,6 +13,7 @@ use std::process::Command;
 use anyhow::{bail, ensure, Context, Result};
 use semver::Version;
 
+use crate::skip_run::SkipRun;
 use crate::{step, waiver};
 
 /// The arguments of the gate (also of the subcommand `semver`).
@@ -195,7 +196,24 @@ pub fn gate(a: &SemverArgs) -> Result<Outcome> {
 /// # Errors
 /// As [`gate`].
 pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
+    gate_skipping(a, passes, None)
+}
+
+/// Same as [`gate_with`], and the registry INDEX gate (`scan`) also hands over the `semver-skip` lines. `None` = the call of `cargo-semver-checks` is exactly the default one:
+/// the publisher-side [`gate`] / subcommand `semver` can never get a skip, because only `scan` builds a [`SkipRun`].
+///
+/// # Errors
+/// As [`gate`]; also a stale line, K3 not green, or a skipped feature reachable from the passed ones ([`crate::skip_run`]).
+pub fn gate_skipping(
+    a: &SemverArgs,
+    passes: &[waiver::Waiver],
+    skip: Option<&SkipRun>,
+) -> Result<Outcome> {
     check_manifest_lints(&a.source)?;
+    let applied = skip
+        .map(|s| s.begin(&a.package, &a.source))
+        .transpose()?
+        .flatten();
     let (reg, _clone) = registry_checkout(a)?;
     let pkg = &a.package;
     let all = reg_index::list(&reg, pkg, None)?;
@@ -235,12 +253,17 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
     let new = manifest_version(&a.source, pkg)?;
     let breaking =
         a.version.as_ref().is_none_or(|v| v == &new) && step::may_break(&published, &new);
+    let flags = match &applied {
+        Some(x) => x.flags(pkg, &into.join(format!("{pkg}-{base}")))?,
+        None => Vec::new(),
+    };
     let out = Command::new(bin)
         .args(["semver-checks", "check-release", "--release-type"])
         .arg(if breaking { "major" } else { "minor" })
         .arg("--baseline-root")
         .arg(into.join(format!("{pkg}-{base}")))
         .args(["-p", pkg])
+        .args(&flags)
         .current_dir(&a.source)
         .output()
         .context("cannot start cargo-semver-checks")?;

@@ -1,4 +1,4 @@
-//! Pattern: none (the allow list of the registry repo and the tags of a source repo).
+//! Pattern: none (the allow list of the registry repo and the tags of a source repo). Two line kinds: source lines and `semver-skip` lines ([`crate::skip`]).
 
 use std::process::Command;
 
@@ -6,6 +6,7 @@ use anyhow::{ensure, Context, Result};
 use semver::Version;
 
 use crate::guard::version_of_ref;
+use crate::skip::SemverSkip;
 
 /// One line of the allow list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,28 +26,61 @@ pub struct TagInfo {
     pub commit: Option<String>,
 }
 
-/// Parses the allow list.
+/// The whole allow file: the source lines and the `semver-skip` lines.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Allow {
+    pub sources: Vec<Source>,
+    pub skips: Vec<SemverSkip>,
+}
+
+/// A name of an owner, repo, package, feature, workflow or job: no spaces, no slash.
+pub(crate) fn name_ok(s: &str) -> bool {
+    !s.is_empty()
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+}
+
+/// Parses the allow list and returns its source lines (the `semver-skip` lines are checked too, but only the index gate uses them: see [`parse_allow_file`]).
 ///
 /// # Errors
-/// A line has no repo, no first version or no package, or a name has unexpected characters.
+/// As [`parse_allow_file`].
 pub fn parse_allow(text: &str) -> Result<Vec<Source>> {
+    Ok(parse_allow_file(text)?.sources)
+}
+
+/// Parses the allow file: source lines and `semver-skip` lines. ONE malformed line, a duplicate package+feature, or a skip for a package no source line names = the whole file is refused.
+///
+/// # Errors
+/// A line has no repo, no first version or no package, a name has unexpected characters, or a skip line is malformed, duplicate or names an unknown package.
+pub fn parse_allow_file(text: &str) -> Result<Allow> {
     let mut out = Vec::new();
+    let mut skips: Vec<SemverSkip> = Vec::new();
     for (n, raw) in text.lines().enumerate() {
         let line = raw.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
             continue;
         }
-        let mut it = line.split_whitespace();
+        let words: Vec<&str> = line.split_whitespace().collect();
+        if words[0] == SemverSkip::KEYWORD {
+            let skip = SemverSkip::parse(&words).with_context(|| format!("line {}", n + 1))?;
+            ensure!(
+                !skips
+                    .iter()
+                    .any(|s| s.package == skip.package && s.feature == skip.feature),
+                "line {}: duplicate semver-skip {} {}",
+                n + 1,
+                skip.package,
+                skip.feature
+            );
+            skips.push(skip);
+            continue;
+        }
+        let mut it = words.into_iter();
         let repo = it.next().unwrap_or_default();
         let from = it
             .next()
             .with_context(|| format!("line {}: first version missing", n + 1))?;
         let packages: Vec<String> = it.map(str::to_string).collect();
-        let name_ok = |s: &str| {
-            !s.is_empty()
-                && s.bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-        };
         let repo_ok = repo
             .split_once('/')
             .is_some_and(|(o, r)| name_ok(o) && name_ok(r) && !r.contains('/'));
@@ -63,7 +97,18 @@ pub fn parse_allow(text: &str) -> Result<Vec<Source>> {
             packages,
         });
     }
-    Ok(out)
+    for s in &skips {
+        ensure!(
+            out.iter().any(|l| l.packages.contains(&s.package)),
+            "semver-skip {} {}: the package is on no source line (stale line)",
+            s.package,
+            s.feature
+        );
+    }
+    Ok(Allow {
+        sources: out,
+        skips,
+    })
 }
 
 pub(crate) fn url_of(base: &str, repo: &str) -> String {
