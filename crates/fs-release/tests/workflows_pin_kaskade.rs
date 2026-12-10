@@ -43,8 +43,8 @@ fn ok(t: &str) -> bool {
             "neighbour-pins",
             "neighbour-pins-next",
             "pin-lift",
-            "one-status",
-            "one-status-next",
+            "one-version-per-crate",
+            "one-version-per-crate-next",
             "special",
             "windows-caller",
             "windows-next",
@@ -87,13 +87,13 @@ fn ok(t: &str) -> bool {
         && step_body(t, "rev-pins").contains("fs-conformance")
         && step_body(t, "rev-pins-next").contains("then: escalation")
         && !step_body(t, "rev-pins-next").contains("then: pin-lift")
-        && step_body(t, "one-status").contains("DEV-DEPENDENCIES FIRST")
-        && step_body(t, "one-status").contains("cargo tree -d")
-        && step_body(t, "one-status").contains("exactly ONE state")
-        && step_body(t, "one-status").contains("cargo tree -d --workspace --target all")
+        && step_body(t, "one-version-per-crate").contains("DEV-DEPENDENCIES FIRST")
+        && step_body(t, "one-version-per-crate").contains("cargo tree -d")
+        && step_body(t, "one-version-per-crate").contains("exactly ONE state")
+        && step_body(t, "one-version-per-crate").contains("cargo tree -d --workspace --target all")
         && ok_neu(t)
-        && step_body(t, "one-status-next").contains("then: escalation")
-        && !step_body(t, "one-status-next").contains("then: special")
+        && step_body(t, "one-version-per-crate-next").contains("then: escalation")
+        && !step_body(t, "one-version-per-crate-next").contains("then: special")
         && step_body(t, "plan").contains("REAL dependencies")
         && graph_ok(t)
         && switches_ok(t)
@@ -157,8 +157,10 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     )));
     assert!(bad(t.replace("  - rev-pins-next:", "  - rev-x:")));
     assert!(bad(t.replace("  - rev-pins:", "  - rev-x:")));
-    assert!(bad(t.replace("  - one-status:", "  - ein-x:")));
-    assert!(bad(t.replace("  - one-status-next:", "  - ein-x:")));
+    assert!(bad(t.replace("  - one-version-per-crate:", "  - ein-x:")));
+    assert!(bad(
+        t.replace("  - one-version-per-crate-next:", "  - ein-x:")
+    ));
     assert!(bad(t.replace("  - neighbour-pins:", "  - nachbar-x:")));
     assert!(bad(t.replace("  - neighbour-pins-next:", "  - nachbar-x:")));
     assert!(bad(t.replace(
@@ -239,7 +241,7 @@ fn the_cascade_calls_each_other_flow_only_by_run_and_passes_the_inputs() {
 /// The jq of a `when: '${ ... }'` line, evaluated on `ctx` (the `$context` of the run): the real answer, not the wording.
 fn when_is(t: &str, case: &str, ctx: &str) -> bool {
     use std::io::Write;
-    let step = "one-status-next";
+    let step = "one-version-per-crate-next";
     let expr = cases(t, step)
         .into_iter()
         .find(|c| c.0 == case)
@@ -265,9 +267,9 @@ fn when_is(t: &str, case: &str, ctx: &str) -> bool {
 #[test]
 fn ein_stand_weiter_reaches_the_green_way_and_stops_on_red_or_no_result() {
     let t = read("pin-kaskade");
-    let green = r#"{"einstand":{"red":false,"befunde":[]}}"#;
-    let red = r#"{"einstand":{"red":true,"befunde":[]}}"#;
-    let found = r#"{"einstand":{"red":false,"befunde":[{"crate":"fs-rpc"}]}}"#;
+    let green = r#"{"one_version":{"red":false,"befunde":[]}}"#;
+    let red = r#"{"one_version":{"red":true,"befunde":[]}}"#;
+    let found = r#"{"one_version":{"red":false,"befunde":[{"crate":"fs-rpc"}]}}"#;
     let none = r"{}";
     // green: only `gruen` fires
     assert!(!when_is(&t, "rot", green) && when_is(&t, "gruen", green));

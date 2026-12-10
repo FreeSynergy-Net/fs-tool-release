@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# ONE-OFF MIGRATION TOOL: deleted at the end of step 4 of the english-names bundle (the TSV data files may stay).
 """rename-ids.py - data-driven rename of German workflow names to English (English-names bundle, step 2).
 
 Small tool (CLAUDE.md section 7, "small tools"): the words come from DATA, nothing is hard-coded here.

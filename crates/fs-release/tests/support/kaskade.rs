@@ -180,7 +180,7 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (
-        "one-status-next",
+        "one-version-per-crate-next",
         &[
             ("rot", "escalation"),
             ("gruen", "continue"),
@@ -232,7 +232,7 @@ pub fn switches_ok(t: &str) -> bool {
                         && got[1].1.contains("built.red == false")
                 }
                 "windows-next" => got[1].1.contains("windows.red == false"),
-                "one-status-next" => got[0].1.contains("red // false) == true"),
+                "one-version-per-crate-next" => got[0].1.contains("red // false) == true"),
                 "ci-next" => got[0].1.contains("== \"green\""),
                 "review-next" => got[0].1.contains("== \"JA\""),
                 "ff-next" => got[0].1.contains("== \"done\""),

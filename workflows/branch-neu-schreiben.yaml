@@ -93,7 +93,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git log --format='%ae%x09%ce' main..HEAD | sort -u` is exactly ONE line, the identity FS_ALLOWED_IDENTITY (author and committer, also after a rebase); the check names the commit, never an address."
-  - wip-away:
+  - no-wip-commits:
       call: wip-check:0.0.18@fs
       with:
         range: main..HEAD

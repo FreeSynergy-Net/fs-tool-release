@@ -171,7 +171,7 @@ branch-neu-schreiben	step	neu-schreiben	new-write
 branch-neu-schreiben	step	neues-ja	new-yes
 branch-neu-schreiben	step	pruefen-rot	check-red
 branch-neu-schreiben	step	vorgaenger-ff	predecessor-ff
-branch-neu-schreiben	step	wip-weg	wip-away
+branch-neu-schreiben	step	wip-weg	no-wip-commits
 branches-aufraeumen	ctx	liste	list
 branches-aufraeumen	ctx	listen	lists
 branches-aufraeumen	ctx	lokal	local
@@ -944,7 +944,7 @@ picture-acceptance	step	vorbedingungen	preconditions
 picture-acceptance	step	vorbedingungen-weiche	preconditions-switch
 pin-kaskade	call	befund-beleg	finding-evidence
 pin-kaskade	call	kaskade-besonderes-ai	cascade-special-ai
-pin-kaskade	call	kaskade-ein-stand	cascade-one-status
+pin-kaskade	call	kaskade-ein-stand	cascade-one-version-per-crate
 pin-kaskade	call	kaskade-nachbar-pins	cascade-neighbour-pins
 pin-kaskade	call	kaskade-plan-regeln	cascade-plan-rules
 pin-kaskade	call	vorhanden-pruefen-ai	existing-check-ai
@@ -960,8 +960,8 @@ pin-kaskade	key	glieder	links
 pin-kaskade	step	bericht	report
 pin-kaskade	step	besonderes	special
 pin-kaskade	step	ci-weiter	ci-next
-pin-kaskade	step	ein-stand	one-status
-pin-kaskade	step	ein-stand-weiter	one-status-next
+pin-kaskade	step	ein-stand	one-version-per-crate
+pin-kaskade	step	ein-stand-weiter	one-version-per-crate-next
 pin-kaskade	step	eskalation	escalation
 pin-kaskade	step	ff-weiter	ff-next
 pin-kaskade	step	gates-weiter	gates-next
@@ -1132,7 +1132,7 @@ release-flow	step	doku-veroeffentlichen	docs-publish
 release-flow	step	doku-weiter	docs-next
 release-flow	step	eskalation	escalation
 release-flow	step	fertig	done
-release-flow	step	fix-im-release-weg	fix-in-release-away
+release-flow	step	fix-im-release-weg	release-path-fixes
 release-flow	step	lock-pruefung	lock-check
 release-flow	step	pins-und-release-commit	pins-and-release-commit
 release-flow	step	version-abgleich	version-sync
