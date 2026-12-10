@@ -10,7 +10,7 @@ Marke: --state (Vorgabe $XDG_STATE_HOME/freesynergy/doku-aufraeumen/<repo>.marke
 gruenen Lauf gesetzt (Schritt `marke` des Ablaufs); --bekannt-aus schreibt die Schluessel eines doku-bestand-Inventars
 (JSON-Ausgabe) als entschieden dazu, wenn der Opus-Schritt gelaufen ist.
 
-Ausgabe (JSON): status (ok | nichts_zu_tun | skipped), marke, kopf, geaendert {repo, crates, namen, adr}, themen,
+Ausgabe (JSON): status (ok | nichts_zu_tun | skipped), marke, head, geaendert {repo, crates, namen, adr}, themen,
 seiten (Doku-Seiten fuer den Haiku-Lauf `aktualisieren`), ohne_seite (geaenderte Crates/Namen ohne Themenzuordnung).
 rc 0 = gelaufen; rc 2 = skipped (keine Marke, keine Tabelle, kein SHA, kein Git-Klon). Selbsttest rc 1 bei Rot.
 Spezifikation, nicht gebaut: die Pflege der Zuordnung in fs-documentation (docs/topics.toml) ist ein eigener Auftrag dort.

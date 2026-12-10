@@ -9,8 +9,8 @@ rule B4); the head of main of every Glied. With `--ab` (resume) the list starts 
 remote. Rule B4 (no exception): per Glied it reports whether `.github/workflows/windows.yml` calls `_windows-check.yml` at a tag >= the fs-release tag
 (`windows[].caller`) and the Windows run of exactly that head (`windows_ci`: gruen | rot | laeuft | keiner | unbekannt: ..., older heads never count). A missing caller is
 NOT red here (the step `windows-aufrufer` of every Glied creates it before the tag); a Glied without caller is listed in `without_caller`.
-Output JSON: {status, red, ausloeser:{tag, beleg}, fs_release:{tag, beleg}, glieder:[{repo, art, tag, allow, besonderes, kopf, tag_vorhanden}] (the input, kept for `cascade-plan`), ab, erledigt:[{repo, tag, beleg}],
-windows:[{repo, kopf, caller, pin, pin_ok, windows_ci}], without_caller:[repo], befunde:[text]}. rc 0 = ok, 1 = red (befunde), 2 = bad input or no remote.
+Output JSON: {status, red, ausloeser:{tag, beleg}, fs_release:{tag, beleg}, glieder:[{repo, art, tag, allow, besonderes, head, tag_vorhanden}] (the input, kept for `cascade-plan`), ab, erledigt:[{repo, tag, beleg}],
+windows:[{repo, head, caller, pin, pin_ok, windows_ci}], without_caller:[repo], befunde:[text]}. rc 0 = ok, 1 = red (befunde), 2 = bad input or no remote.
 """
 import argparse
 import os
@@ -23,15 +23,15 @@ import kio  # noqa: E402
 import kwindows  # noqa: E402
 
 
-def windows_of(repo, kopf, minimum, ci):
-    res = {"repo": repo, "kopf": kopf, "caller": False, "pin": None, "pin_ok": False, "windows_ci": "nicht gelesen"}
+def windows_of(repo, head, minimum, ci):
+    res = {"repo": repo, "head": head, "caller": False, "pin": None, "pin_ok": False, "windows_ci": "nicht gelesen"}
     with tempfile.TemporaryDirectory(prefix="kaskade-lage-") as tmp:
         d = os.path.join(tmp, repo)
         kgit.clone(repo, d)
         text = kgit.show(d, "HEAD", kwindows.CALLER)
     res["caller"], res["pin"], res["pin_ok"] = kwindows.caller(text, minimum)
-    if ci and kopf:
-        res["windows_ci"] = kwindows.runs_state(repo, kopf)
+    if ci and head:
+        res["windows_ci"] = kwindows.runs_state(repo, head)
     return res
 
 
@@ -61,10 +61,10 @@ def main(argv):
     try:
         trigger = kgit.tags("fs-types").get(a.trigger)
         frtag = kgit.tags("fs-release").get(a.fs_release_tag)
-        kopf = {g["repo"]: kgit.main_head(g["repo"]) for g in glieder}
+        head = {g["repo"]: kgit.main_head(g["repo"]) for g in glieder}
         rtags = {g["repo"]: kgit.tags(g["repo"]) for g in glieder}
         start = names.index(a.ab) if a.ab else 0
-        windows = [windows_of(g["repo"], kopf[g["repo"]], a.fs_release_tag, not a.ohne_ci) for g in glieder[start:]]
+        windows = [windows_of(g["repo"], head[g["repo"]], a.fs_release_tag, not a.ohne_ci) for g in glieder[start:]]
     except (RuntimeError, ValueError) as e:
         return kio.skipped(str(e))
     if not trigger:
@@ -80,7 +80,7 @@ def main(argv):
             befunde.append(f"{g['repo']} is before `ab` but its tag {g['tag']} is not on the remote: not done")
     out = {"status": "ok", "red": bool(befunde), "ausloeser": {"tag": a.trigger, "beleg": trigger},
            "fs_release": {"tag": a.fs_release_tag, "beleg": frtag}, "ab": a.ab,
-           "glieder": [{**g, "kopf": kopf[g["repo"]], "tag_vorhanden": g["tag"] in rtags[g["repo"]]} for g in glieder],
+           "glieder": [{**g, "head": head[g["repo"]], "tag_vorhanden": g["tag"] in rtags[g["repo"]]} for g in glieder],
            "erledigt": erledigt, "windows": windows, "without_caller": [w["repo"] for w in windows if not w["pin_ok"]], "befunde": befunde}
     kio.emit(out)
     return 1 if befunde else 0

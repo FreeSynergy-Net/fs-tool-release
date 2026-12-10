@@ -25,7 +25,7 @@ chk "lage: rc 0" [ "$rc" -eq 0 ]
 chk "lage: trigger tag proven by ls-remote" [ "$(q "$tmp/lage.json" 'len(d["ausloeser"]["beleg"])')" = 40 ]
 chk "lage: fs-release v0.0.11 proven" [ "$(q "$tmp/lage.json" 'len(d["fs_release"]["beleg"])')" = 40 ]
 chk "lage: the Glied input is kept (art, allow, besonderes) for the plan" [ "$(q "$tmp/lage.json" '[g for g in d["glieder"] if g["repo"]=="fs-interfaces"][0]["besonderes"]')" = capnp ]
-chk "lage: the head of main is the ls-remote head" [ "$(q "$tmp/lage.json" '[g for g in d["glieder"] if g["repo"]=="fs-interfaces"][0]["kopf"]')" = "$ifc_head" ]
+chk "lage: the head of main is the ls-remote head" [ "$(q "$tmp/lage.json" '[g for g in d["glieder"] if g["repo"]=="fs-interfaces"][0]["head"]')" = "$ifc_head" ]
 chk "lage: Windows caller found at a tag >= v0.0.11" [ "$(q "$tmp/lage.json" '[w for w in d["windows"] if w["repo"]=="fs-interfaces"][0]["pin_ok"]')" = True ]
 chk "lage: a Glied without caller is listed, not red" [ "$(q "$tmp/lage.json" 'sorted(d["without_caller"])')" = "['fs-objects', 'fs-people', 'fs-tasks']" ]
 py "$here/cascade-state" --trigger v9.9.9 --links "$tmp/glieder.json" --ohne-ci >"$tmp/o.json"; rc=$?

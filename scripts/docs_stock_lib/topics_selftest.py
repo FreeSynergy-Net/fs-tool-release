@@ -76,7 +76,7 @@ def selbsttest():
             ("fs-fremd" in r["ohne_seite"], "ohne_seite: geaenderter Crate ohne Thema steht drin"),
             ("fs-alt" not in r["ohne_seite"], "ohne_seite: abgedeckter Name steht nicht drin"),
         ]
-        schreibe_marke(state, r["kopf"])
+        schreibe_marke(state, r["head"])
         r2 = lauf(docs, code, state, toml)
         checks += [
             (r2["status"] == "nichts_zu_tun" and r2["seiten"] == [], "nichts_zu_tun: Marke = HEAD, keine Seiten"),

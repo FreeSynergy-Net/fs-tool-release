@@ -21,7 +21,7 @@ FLAT RUN OF fs-release (c0/strategy 18.11.2026): in the repo fs-release itself t
 (`git fetch --unshallow --tags` from the origin = the checkout, only for the repo `fs-release`; every other repo keeps its flat clone without tags). The test then runs and must be green: there is NO exception any more.
 The MECHANISM of named exceptions stays (the list `AUSNAHMEN` below, now EMPTY; an entry = repo + run + test + `bis`): the run gets `FS_GATES_SKIP_TEST=<test>`, it is printed on every run (`SKIPPED test ... by named exception ...`), the result lists it
 under `ausnahmen` (`gruen_fuer_test: false`), every entry has a deadline `bis` (fs-release tagged = RED, remote not readable = RED); the self test `scripts/test_cascade_gates.sh` runs the mechanism with a sample entry in its own copy.
-Result JSON: {status, red, kopf, skripte:{tag, quelle}, fmt, laeufe:[{name, rc, log, gates, error}], ausnahmen:[{name, repo, lauf, bis, test, grund, angewendet, gruen_fuer_test}], ausnahmen_liste (the whole list, with `bis`), befunde}. rc 0 green / 1 red / 2 bad input.
+Result JSON: {status, red, head, skripte:{tag, quelle}, fmt, laeufe:[{name, rc, log, gates, error}], ausnahmen:[{name, repo, lauf, bis, test, grund, angewendet, gruen_fuer_test}], ausnahmen_liste (the whole list, with `bis`), befunde}. rc 0 green / 1 red / 2 bad input.
 """
 import argparse
 import glob
@@ -276,7 +276,7 @@ def main(argv):
         listfile = os.path.join(listdir, f"fehlerliste-{branch_of(d)}.md")
         with open(listfile, "w", encoding="utf-8") as fh:
             fh.write(text)
-    kio.emit({"status": "ok", "red": bool(befunde), "fehlerliste": listfile, "funde": n_funde, "kopf": before[0], "skripte": {"tag": tag, "quelle": quelle}, "fmt": fmt_res, "laeufe": laeufe, "ausnahmen": ausnahmen, "ausnahmen_liste": AUSNAHMEN, "befunde": befunde})
+    kio.emit({"status": "ok", "red": bool(befunde), "fehlerliste": listfile, "funde": n_funde, "head": before[0], "skripte": {"tag": tag, "quelle": quelle}, "fmt": fmt_res, "laeufe": laeufe, "ausnahmen": ausnahmen, "ausnahmen_liste": AUSNAHMEN, "befunde": befunde})
     return 1 if befunde else 0
 
 

@@ -13,7 +13,7 @@
 #   (5) `execute` - Haiku, ONLY the listed pages: the changed topic pages (aktualisieren) and the Opus list. Branch `unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM>`
 #                    in its own worktree, local commits, no push.
 #   (6) `check`  - check-docs with `mkdocs build --strict` WITHOUT quiet flag; red goes back to `execute` (third red round: `escalation`); skipped is never green.
-#   (7) `marke`    - NOT set here on the green path: `done` hands `marker_head` and `marker_opus` to the caller, which runs `docs-topics --schreibe-marke <kopf>` (with `--bekannt-aus -` only if Opus ran)
+#   (7) `marke`    - NOT set here on the green path: `done` hands `marker_head` and `marker_opus` to the caller, which runs `docs-topics --schreibe-marke <head>` (with `--bekannt-aus -` only if Opus ran)
 #                    only AFTER the push is reported done (`doku-marke`); a failed or refused push leaves the mark where it was, so the findings are not skipped next time. Only the end without changed pages (`marker-without-pages`: nothing to push) moves the mark itself.
 #   (8) result   - the branch is NOT pushed here: `done` reports `push_open: true` and the branch; the caller reports it and the push (gate `strategy-ok`,
 #                    the person, only this `unreviewed/*` branch, never main) is its own step AFTER the report (koordinator-runde: `doku-push`), so the
@@ -84,7 +84,7 @@ do:
         freesynergy.net:summary: "Control flow - skipped topic run = `skipped` (only reported, no escalation); all green and no changed page = `nichts_zu_tun` (end, nothing else runs); no changed page with findings = mark, then `befunde_offen` (end, report); otherwise on to the Opus check. Cost order: no AI unless a page changed."
   - marker-without-pages:
       run:
-        script: 'python3 -I scripts/docs-topics --schreibe-marke ${ $context.topics.kopf } --repo ${ .input.repo }'
+        script: 'python3 -I scripts/docs-topics --schreibe-marke ${ $context.topics.head } --repo ${ .input.repo }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -212,7 +212,7 @@ do:
         status: green
         branch: ${ "unreviewed/doku-aufraeumen-" + .input.date }
         push_open: true
-        marker_head: ${ $context.topics.kopf }
+        marker_head: ${ $context.topics.head }
         marker_opus: ${ $context.verdict != null }
         eskaliert: false
       export:

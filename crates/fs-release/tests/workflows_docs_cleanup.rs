@@ -88,7 +88,7 @@ fn counter_a_mark_in_the_checkout_a_push_step_a_human_message_or_a_missing_retir
         "  - marke:\n      run:\n        script: x\n  - done:",
         1
     )));
-    assert!(!tidy_is_sound(&t.replace("marker_head:", "kopf:")));
+    assert!(!tidy_is_sound(&t.replace("marker_head:", "head:")));
 }
 
 #[test]

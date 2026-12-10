@@ -96,7 +96,7 @@ chk "partial: the JSON is no gate result (status teilpruefung, red, no head, no 
 import json, sys
 d = json.loads([l for l in open(sys.argv[1], encoding="utf-8") if l.startswith("{")][0])
 assert d["status"] == "teilpruefung" and d["red"] is True and d["gate_ergebnis"] is False
-assert "kopf" not in d and "laeufe" not in d and "befunde" not in d
+assert "head" not in d and "laeufe" not in d and "befunde" not in d
 PY
 RED_TEST='' teil "$tmp/pl/fehlerliste-liste.md"; rc=$?
 chk "partial: all items green ends with exit 3 (never 0) and STILL says TEILPRUEFUNG and is no gate result" bash -c "[ $rc -eq 3 ] && [ \"\$(tail -n 1 '$tmp/t.txt')\" = 'TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig' ] && grep -q '\"red\": true' '$tmp/t.txt'"
@@ -216,7 +216,7 @@ import json, os, sys
 out, lst, log, pwned, rc = sys.argv[1:6]
 d = json.loads([l for l in open(out, encoding="utf-8") if l.startswith("{")][0])
 t = open(lst, encoding="utf-8").read()
-assert d["status"] == "teilpruefung" and d["red"] is True and "kopf" not in d and "laeufe" not in d
+assert d["status"] == "teilpruefung" and d["red"] is True and "head" not in d and "laeufe" not in d
 assert open(out, encoding="utf-8").read().rstrip("\n").endswith("TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig")
 assert t.count("- [x]") == 2 and t.count("- [ ]") == 3, t  # a and e are green and ticked; b is red (its command really ran); c and d are refused; no abort at the first green
 assert "rc 101" in t and t.count("command refused") == 2 and not os.path.exists(pwned)

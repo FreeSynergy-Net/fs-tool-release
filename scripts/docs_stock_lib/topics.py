@@ -127,10 +127,10 @@ def lauf(docs, repo, state_path, themen_path):
         marke = json.load(f).get("marke")
     if not marke or not SHA.match(marke):
         raise ValueError("keine Marke im Zustand: einmal docs-stock (Vollpruefung) und danach --schreibe-marke")
-    kopf = git(repo, "rev-parse", "HEAD").strip()
+    head = git(repo, "rev-parse", "HEAD").strip()
     geaendert, paths = aenderungen(repo, marke)
     if not paths and not geaendert["adr"] and not geaendert["namen"]:
-        return {"status": "nichts_zu_tun", "marke": marke, "kopf": kopf, "geaendert": geaendert,
+        return {"status": "nichts_zu_tun", "marke": marke, "head": head, "geaendert": geaendert,
                 "themen": [], "seiten": [], "ohne_seite": []}
     themen = lade_themen(themen_path)
     hit = passende(themen, geaendert)
@@ -140,7 +140,7 @@ def lauf(docs, repo, state_path, themen_path):
         if t["name"] in hit:
             abgedeckt |= set(t.get("crates", [])) | set(t.get("namen", []))
     ohne = sorted((set(geaendert["crates"]) | set(geaendert["namen"])) - abgedeckt)
-    return {"status": "ok", "marke": marke, "kopf": kopf, "geaendert": geaendert,
+    return {"status": "ok", "marke": marke, "head": head, "geaendert": geaendert,
             "themen": sorted(hit), "seiten": seiten, "ohne_seite": ohne}
 
 

@@ -3,13 +3,13 @@
 mod support;
 use support::workflows::{read, root, run_self_test, step_body, step_names};
 
-/// K4: `resolve-head` has ONE output form, `{ head: <sha> }`; every caller keeps it as `kopf` and reads `$context.kopf.head`.
+/// K4: `resolve-head` has ONE output form, `{ head: <sha> }`; every caller keeps it as `head_resolved` and reads `$context.head_resolved.head`.
 fn resolve_head_paths_are_sound(text: &str) -> bool {
     !text.contains("resolve-head")
         || (text.matches("{ head_resolved: . }").count() >= text.matches("call: resolve-head").count()
             && text.match_indices("$context.head").all(|(i, _)| text[i + "$context.head".len()..].starts_with('_'))
             && !text.contains("{ head: . }")
-            // an expression that ends right after `kopf` (no `.head`) hands over the whole object
+            // an expression that ends right after `head_resolved` (no `.head`) hands over the whole object
             && !text.contains("$context.head_resolved }")
             && !text.contains("$context.head_resolved\""))
 }
