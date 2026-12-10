@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fs-crate-index`: new `semver-skip <package> <feature> checked-in=<owner/repo>/<workflow>/<job> <reason>` line kind in `allowed-sources.txt`, applied only by the registry index gate (`scan`): explicit per-side feature lists from `cargo metadata`, fail-closed feature closure, stale line = RED, K3 job check through the GitHub API, loud notice in log and `$GITHUB_STEP_SUMMARY`; the publisher-side `semver` subcommand ignores skips (workflow workflow-pflege, as the closest one; advisor 06 spec; AI-assisted by Claude Sonnet 5.5). Example in `docs/crate-index.md`; the real line for capture comes by a separate fs-crates pull request.
+
 - Gate `english-names` (`fs-release check-english-names`, new data files `data/english-names-*.tsv`): German words in file names, step ids, call targets, input keys and Rust item names are red; the current stock is a baseline that may only shrink (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - Catalog: module `settings` gets tag 0.7.1 (repo fs-module-setting; workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
 - Catalog: module `settings` (repo fs-module-setting, crate `fs-setting-service`, tag 0.7.0), so `package rpm` of fs-settings no longer stops with `module-unknown` (workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).

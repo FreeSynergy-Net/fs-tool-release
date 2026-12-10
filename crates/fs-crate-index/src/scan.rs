@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use anyhow::{ensure, Context, Result};
 
-use crate::allow::{list_tags, parse_allow, url_of, Source};
+use crate::allow::{list_tags, parse_allow_file, url_of, Allow, Source};
 use crate::plan::fold;
 use staging::Staging;
 use tag::{build, prepare};
@@ -63,7 +63,7 @@ pub struct ScanReport {
 /// # Errors
 /// Only for unusable arguments; a problem with a tag is reported in `ScanReport::error` (and the scan stops there).
 pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
-    let sources = parse_allow(&std::fs::read_to_string(&a.allow).context("allow list")?)?;
+    let allow = parse_allow_file(&std::fs::read_to_string(&a.allow).context("allow list")?)?;
     for d in [&a.work_dir, &a.out] {
         ensure!(
             !d.exists() || d.read_dir()?.next().is_none(),
@@ -77,10 +77,10 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
         notes: Vec::new(),
         error: None,
     };
-    let (units, stopped) = collect(a, &sources, &mut report);
+    let (units, stopped) = collect(a, &allow.sources, &mut report);
     let mut plan = String::new();
     report.error = stopped;
-    if let Err(e) = build_all(a, units, &mut plan, &mut report) {
+    if let Err(e) = build_all(a, units, &allow, &mut plan, &mut report) {
         report.error = Some(match report.error.take() {
             Some(first) => format!("{first}\n{e:#}"),
             None => format!("{e:#}"),
@@ -130,6 +130,7 @@ fn collect(
 fn build_all(
     a: &ScanArgs,
     units: Vec<Unit>,
+    allow: &Allow,
     plan: &mut String,
     report: &mut ScanReport,
 ) -> Result<()> {
@@ -145,7 +146,7 @@ fn build_all(
                     .with_context(|| what.clone())?,
             )
         };
-        build(a, &u, plan, report).with_context(|| what)?;
+        build(a, &u, allow, plan, report).with_context(|| what)?;
     }
     Ok(())
 }

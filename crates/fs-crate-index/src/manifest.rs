@@ -19,3 +19,13 @@ pub(crate) fn metadata(source: &Path) -> Result<serde_json::Value> {
     );
     Ok(serde_json::from_slice(&out.stdout)?)
 }
+
+/// The version of `package` in the metadata.
+pub(crate) fn version_in(meta: &serde_json::Value, package: &str) -> Result<semver::Version> {
+    let v = meta["packages"]
+        .as_array()
+        .and_then(|all| all.iter().find(|p| p["name"] == package))
+        .and_then(|p| p["version"].as_str())
+        .with_context(|| format!("package {package} is not in the source workspace"))?;
+    Ok(v.parse()?)
+}
