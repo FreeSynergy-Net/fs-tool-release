@@ -1,8 +1,11 @@
 //! Pattern: none (integration test: the `semver-skip` line in the semver gate: flags per side, stale = RED, K3, notice, one package only, waiver and skip stay apart, the publisher path ignores skips).
 
+#![allow(clippy::many_single_char_names)] // short names for the fixtures of a test
+
 mod support;
 
 use std::collections::HashMap;
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -44,9 +47,11 @@ fn api(conclusion: &str) -> Api {
 fn skips(lines: &[&str]) -> Vec<SemverSkip> {
     let mut text = String::from("owner/demo 0.0.7 demo-base demo-lib demo-app\n");
     for l in lines {
-        text.push_str(&format!(
-            "semver-skip {l} checked-in=owner/demo/check/all because it is checked there\n"
-        ));
+        writeln!(
+            text,
+            "semver-skip {l} checked-in=owner/demo/check/all because it is checked there"
+        )
+        .unwrap();
     }
     parse_allow_file(&text).unwrap().skips
 }
