@@ -62,6 +62,17 @@ fn owner_need(v: &Value) -> bool {
     matches!(v.as_str(), Some("optional" | "required"))
 }
 
+/// The words a field may say when it takes one of a short list (`expect`: the closed words of `fs-interfaces` `Expect`). A word outside the list is refused here and names the list, because the host would read it as "required" (fail closed) and a typo must not turn into that silently.
+const WORDS: &[(&str, &[&str])] = &[("expect", &["none", "required"])];
+
+fn words_of(key: &str) -> Option<&'static [&'static str]> {
+    WORDS.iter().find(|w| w.0 == key).map(|w| w.1)
+}
+fn expect_word(v: &Value) -> bool {
+    v.as_str()
+        .is_some_and(|s| words_of("expect").is_some_and(|w| w.contains(&s)))
+}
+
 pub(crate) const TOP: &[Field] = &[
     Field("module", true, word),
     Field("contract", true, word),
@@ -98,6 +109,7 @@ pub(crate) const COMMAND: &[Field] = &[
     Field("help", false, plain),
     Field("params", false, tables),
     Field("import", false, flag),
+    Field("expect", false, expect_word),
 ];
 pub(crate) const PARAM: &[Field] = &[
     Field("path", true, word),
@@ -116,6 +128,7 @@ pub(crate) const PARAM: &[Field] = &[
     Field("source", false, source),
     Field("sees", false, word),
     Field("field", false, word),
+    Field("carried", false, flag),
 ];
 const CHOICE: &[Field] = &[Field("value", true, text), Field("label", true, word)];
 const PARAM_SOURCE: &[Field] = &[Field("form", true, word), Field("scope", false, text)];
@@ -127,7 +140,9 @@ pub(crate) fn known(t: &Table, fields: &[Field], at: &str) -> Result<(), String>
             return Err(format!("{at}: unknown field `{key}`"));
         };
         if !fits(value) {
-            return Err(format!("{at}: `{key}` has the wrong form"));
+            let allowed =
+                words_of(key).map_or(String::new(), |w| format!(" (allowed: {})", w.join(", ")));
+            return Err(format!("{at}: `{key}` has the wrong form{allowed}"));
         }
     }
     match fields.iter().find(|f| f.1 && !t.contains_key(f.0)) {

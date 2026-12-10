@@ -29,6 +29,20 @@ capability = "note.delete"
 object = "Note"
 activity = "Delete"
 human_only = true
+
+# The shape person 0.6.x declares for a command that wants the revision, and a parameter the host carries.
+[[commands]]
+capability = "note.update"
+object = "Note"
+activity = "Update"
+call = "FormSource.invoke"
+access = "write"
+expect = "required"
+
+[[commands.params]]
+path = "revision"
+type = "text"
+carried = true
 "#;
 
 fn folder(name: &str) -> PathBuf {
@@ -62,6 +76,8 @@ fn the_copy_has_the_facts_of_the_source_and_the_version_of_the_package() {
     assert_eq!(c[0].get("human_only"), None);
     assert_eq!(c[0]["params"][0]["order"], 1.5);
     assert_eq!(c[1]["human_only"], true);
+    assert_eq!(c[2]["expect"], "required");
+    assert_eq!(c[2]["params"][0]["carried"], true);
     check(&d, None).unwrap();
     // a second run writes the same bytes; a Windows checkout is still in order
     let first = copy(&d);
@@ -111,6 +127,21 @@ fn a_command_without_object_or_activity_and_every_unclear_word_fails_the_emit() 
             "unknown field `version`",
         ),
         ("type = \"text\"", "typ = \"text\"", "unknown field `typ`"),
+        (
+            "expect = \"required\"",
+            "expect = \"optional\"",
+            "`expect` has the wrong form (allowed: none, required)",
+        ),
+        (
+            "expect = \"required\"",
+            "expect = true",
+            "`expect` has the wrong form (allowed: none, required)",
+        ),
+        (
+            "carried = true",
+            "carried = \"yes\"",
+            "`carried` has the wrong form",
+        ),
         ("order = 1.5", "order = nan", "`order` has the wrong form"),
         (
             "label = \"note.a\"",
