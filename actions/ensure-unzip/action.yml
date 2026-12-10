@@ -1,0 +1,7 @@
+name: ensure-unzip
+description: Gives a Windows runner without unzip (Git-Bash) a small unzip stand-in built on 7-Zip or tar.exe, for taiki-e/install-action. Other systems - nothing happens.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/ensure-unzip.sh"'
