@@ -149,7 +149,7 @@ fn lessons_are_wired(text: &str) -> bool {
         && step_body(text, "lock-next").contains(">= 3")
         && step_body(text, "lock-next").contains("then: escalation")
         // keep example is valid JSON (double quotes, escaped in the YAML string), not single quotes
-        && step_body(text, "dry-run").contains("[{\\\"pattern\\\": \\\"history.*\\\", \\\"grund\\\"")
+        && step_body(text, "dry-run").contains("[{\\\"pattern\\\": \\\"history.*\\\", \\\"reason\\\"")
         && !step_body(text, "dry-run").contains("{'pattern'")
         // parts of the script that do not exist yet are marked as specification
         && step_body(text, "lock").contains("(Spezifikation, Skript folgt")

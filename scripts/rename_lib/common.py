@@ -7,7 +7,7 @@ import subprocess
 
 NAME = re.compile(r"fs-[a-z0-9]+(?:-[a-z0-9]+)*")
 SKIP_DIRS = {".git", "target", "node_modules", "site", ".fs-release"}
-BEREICHE = ("Typ", "Vertrag", "Capability-ID", "PROGRAM", "MIME", "Seitenpfad", "sonstiges")
+AREAS = ("Typ", "Contract", "Capability-ID", "PROGRAM", "MIME", "Seitenpfad", "sonstiges")
 MAX_BYTES = 2_000_000
 
 
@@ -153,7 +153,7 @@ def toml_ids(text):
 
 
 def load_keep(arg):
-    """`--keep`: a JSON list of {pattern, grund, bereich} (the text itself or a file). Returns the list with compiled patterns."""
+    """`--keep`: a JSON list of {pattern, reason, area} (the text itself or a file). Returns the list with compiled patterns."""
     if not arg:
         return []
     try:
@@ -162,18 +162,18 @@ def load_keep(arg):
     except (OSError, ValueError) as e:
         raise BadInput(f"--keep is not readable JSON ({e})")
     if not isinstance(data, list):
-        raise BadInput("--keep must be a JSON list of {pattern, grund, bereich}")
+        raise BadInput("--keep must be a JSON list of {pattern, reason, area}")
     out = []
     for i, e in enumerate(data):
-        if not isinstance(e, dict) or not all(isinstance(e.get(k), str) and e.get(k).strip() for k in ("pattern", "grund", "bereich")):
-            raise BadInput(f"--keep entry {i} needs the non-empty strings pattern, grund, bereich")
-        if e["bereich"] not in BEREICHE:
-            raise BadInput(f"--keep entry {i}: bereich {e['bereich']!r} is not one of {', '.join(BEREICHE)}")
+        if not isinstance(e, dict) or not all(isinstance(e.get(k), str) and e.get(k).strip() for k in ("pattern", "reason", "area")):
+            raise BadInput(f"--keep entry {i} needs the non-empty strings pattern, reason, area")
+        if e["area"] not in AREAS:
+            raise BadInput(f"--keep entry {i}: area {e['area']!r} is not one of {', '.join(AREAS)}")
         try:
             rx = re.compile(e["pattern"])
         except re.error as err:
             raise BadInput(f"--keep entry {i}: pattern is not a regular expression ({err})")
-        out.append({"pattern": e["pattern"], "grund": e["grund"], "bereich": e["bereich"], "re": rx})
+        out.append({"pattern": e["pattern"], "reason": e["reason"], "area": e["area"], "re": rx})
     return out
 
 

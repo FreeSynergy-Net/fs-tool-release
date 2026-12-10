@@ -192,25 +192,25 @@ expect 1 "old name still in the desktop file" "after: red for the .desktop file"
 # shellcheck disable=SC2046
 expect 1 "old name still in the lock" "after: red for Cargo.lock" -- after $(args "$d")
 
-# --- keep (L2): kept with grund and bereich, the others stay open, stale patterns are red, bad input is rc 2
-kj='[{"pattern":"FS_WIKI_ROOT","grund":"Datenpfad bleibt","bereich":"sonstiges"},{"pattern":"packaging/.*desktop Name|Exec=fs-wiki","grund":"Binary als Link","bereich":"PROGRAM"}]'
+# --- keep (L2): kept with reason and area, the others stay open, stale patterns are red, bad input is rc 2
+kj='[{"pattern":"FS_WIKI_ROOT","reason":"Datapath stays","area":"sonstiges"},{"pattern":"packaging/.*desktop Name|Exec=fs-wiki","reason":"Binary als Link","area":"PROGRAM"}]'
 # shellcheck disable=SC2046
 expect 0 "kept: 2" "keep: two hits kept on purpose" -- dry-run $(args "$d") --keep "$kj"
 # shellcheck disable=SC2046
 expect 0 "source: 3" "keep: the other source hits stay open" -- dry-run $(args "$d") --keep "$kj"
 # shellcheck disable=SC2046
-expect 0 "bereich=PROGRAM" "keep: bereich is in the result" -- dry-run $(args "$d") --keep "$kj"
+expect 0 "area=PROGRAM" "keep: area is in the result" -- dry-run $(args "$d") --keep "$kj"
 # shellcheck disable=SC2046
-expect 0 "grund=Binary als Link" "keep: grund is in the result" -- dry-run $(args "$d") --keep "$kj"
+expect 0 "reason=Binary als Link" "keep: reason is in the result" -- dry-run $(args "$d") --keep "$kj"
 # shellcheck disable=SC2046
-expect 1 "matches no hit" "keep: a stale pattern is red" -- dry-run $(args "$d") --keep '[{"pattern":"NOTHING_LIKE_THIS","grund":"x","bereich":"Typ"}]'
+expect 1 "matches no hit" "keep: a stale pattern is red" -- dry-run $(args "$d") --keep '[{"pattern":"NOTHING_LIKE_THIS","reason":"x","area":"Typ"}]'
 # shellcheck disable=SC2046
-expect 2 "bereich" "keep: an unknown bereich is bad input" -- dry-run $(args "$d") --keep '[{"pattern":"a","grund":"x","bereich":"Zeug"}]'
+expect 2 "area" "keep: an unknown area is bad input" -- dry-run $(args "$d") --keep '[{"pattern":"a","reason":"x","area":"Zeug"}]'
 # shellcheck disable=SC2046
 expect 2 "--keep" "keep: not JSON is bad input" -- dry-run $(args "$d") --keep 'nope'
 # the [[bin]] name line of a Cargo.toml is told apart from the [package] name line by its section
 printf '[package]\nname = "fs-wiki"\n[[bin]]\nname = "fs-wiki"\n' >"$d/fs-wiki/Cargo.toml"
-kb='[{"pattern":"\\[\\[bin\\]\\] name = \"fs-wiki\"","grund":"Binary als Link","bereich":"PROGRAM"}]'
+kb='[{"pattern":"\\[\\[bin\\]\\] name = \"fs-wiki\"","reason":"Binary als Link","area":"PROGRAM"}]'
 js="$tmp/keep.json"
 # args prints plain words (mktemp paths without blanks) and must split into separate options
 # shellcheck disable=SC2046
@@ -228,7 +228,7 @@ expect 1 "old name still in the source" "after: the bin name is open without kee
 # shellcheck disable=SC2046
 expect 0 "kept: 1" "after: green when the only hit is kept" -- after $(args "$e") --keep "$kb"
 # shellcheck disable=SC2046
-expect 1 "stale entry" "after: a kept name that vanished is red" -- after $(args "$e") --keep '[{"pattern":"Exec=fs-wiki","grund":"x","bereich":"PROGRAM"}]'
+expect 1 "stale entry" "after: a kept name that vanished is red" -- after $(args "$e") --keep '[{"pattern":"Exec=fs-wiki","reason":"x","area":"PROGRAM"}]'
 
 # --- allow works in the dry run too
 printf 'Siehe fs-wiki.\n' >"$d/fs-documentation/docs/de/wiki.md"
@@ -257,7 +257,7 @@ expect 0 "outside: 1" "outside: fs-other on origin/main names the old name" -- d
 # shellcheck disable=SC2046
 expect 0 "repo=$g/fs-other" "outside: the repo and file are listed" -- dry-run $(args "$g")
 # shellcheck disable=SC2046
-expect 0 "kept: 1" "outside: kept by a pattern with the repo name" -- dry-run $(args "$g") --keep '[{"pattern":"fs-other README.md","grund":"gehoert dem anderen Repo","bereich":"sonstiges"}]'
+expect 0 "kept: 1" "outside: kept by a pattern with the repo name" -- dry-run $(args "$g") --keep '[{"pattern":"fs-other README.md","reason":"gehoert dem anderen Repo","area":"sonstiges"}]'
 # shellcheck disable=SC2046
 expect 0 "outside: 0" "outside: --repos names the repo, so it is not searched twice" -- dry-run --old fs-wiki --new fs-text --repos "$g/fs-wiki" "$g/fs-other" --world "$g"
 printf 'wieder fs-wiki\n' >"$g/fs-other/README.md"
@@ -278,7 +278,7 @@ wt=(--table "$tmp/wiki.tsv" --old fs-wiki --new fs-text --repos "$r/fs-wiki")
 printf 'dirty\n' >"$r/fs-wiki/untracked-but-tracked.txt"; git -C "$r/fs-wiki" add untracked-but-tracked.txt
 expect 1 "uncommitted changes" "rename refuses a dirty tree" -- rename "${wt[@]}"
 git -C "$r/fs-wiki" -c user.name=t -c user.email=t@t commit -q -m dirty
-rk='[{"pattern":"extern crate","grund":"bleibt","bereich":"sonstiges"}]'
+rk='[{"pattern":"extern crate","reason":"stays","area":"sonstiges"}]'
 "${tool[@]}" rename "${wt[@]}" --keep "$rk" >"$tmp/rename.out" 2>&1; rc=$?
 core="$r/fs-wiki/crates/fs-wiki-core/Cargo.toml"
 if [ "$rc" -eq 0 ] && grep -qx 'name = "fs-text-core"' "$core" && grep -qx '\[dependencies.fs-text-core\]' "$core" \
