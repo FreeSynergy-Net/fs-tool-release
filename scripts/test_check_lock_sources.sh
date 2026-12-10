@@ -32,7 +32,7 @@ FS_LOCK_ONLY_FROM=1 python3 -I "$tool" "$fx/red-v1plus.lock" >"$tmp/o" 2>&1 && b
 expect "registry fs-types is green with the V1+ switch" 0 --only-from "$fx/green-registry.lock"
 expect "registry fs-types is green without the switch" 0 "$fx/green-registry.lock"
 # K-5 PRODUCT RULE (ENTSCHEID-kaskade K-5, MUST): the SHIPPED scripts/lock-sources.toml must hold exactly ONE entry for fs-types (the index URL) after the wave. Until then the second entry
-# (git FreeSynergy-Net/fs-types) is a documented EXCEPTION (lift and lock-gleich of the running cascade check against it). K-5 deletes the second entry AND sets K5_DONE=1 here; with K5_DONE=1 two entries are RED.
+# (git FreeSynergy-Net/fs-types) is a documented EXCEPTION (lift and lock-equal of the running cascade check against it). K-5 deletes the second entry AND sets K5_DONE=1 here; with K5_DONE=1 two entries are RED.
 K5_DONE=0
 shipped_entries() { grep '^fs-types' "$1" | grep -o '"[^"]*"' | wc -l; }
 shipped_rule() { # <config> <k5 done 0|1>: prints ok/FAIL for the shipped state

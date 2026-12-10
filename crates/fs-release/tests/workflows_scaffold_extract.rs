@@ -51,7 +51,7 @@ fn lift_ok(t: &str) -> bool {
         && step_body(t, "report").contains("freesynergy.net:actor: machine")
         && again_ok(t, "trait-review-again", "trait-draft", "escalation")
         && sort.contains("Zunächst NICHT kompilieren (spart Slots)")
-        && sort.contains("Herkunft: <repo>@<kopf>:<path>")
+        && sort.contains("Herkunft: <repo>@<head>:<path>")
         && step_body(t, "trait-review").contains("NOT the flow `trait-delta`")
         && !sort.contains("cargo")
         && !before.contains("cargo")
@@ -108,6 +108,6 @@ fn counter_scaffold_extract_a_build_before_the_unclear_list_a_machine_talk_or_a_
     ));
     assert!(broken(
         lift_ok,
-        &t.replace("Herkunft: <repo>@<kopf>:<path>", "origin")
+        &t.replace("Herkunft: <repo>@<head>:<path>", "origin")
     ));
 }

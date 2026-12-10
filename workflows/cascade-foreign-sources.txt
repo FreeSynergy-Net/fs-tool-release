@@ -1,4 +1,4 @@
-# Known FOREIGN SOURCES of the pin cascade (`scripts/cascade-plan`, `scripts/cascade-foreign-pins`, `scripts/lock-gleich`): git sources that are NOT a Glied and are pinned by `rev` or `tag` on purpose.
+# Known FOREIGN SOURCES of the pin cascade (`scripts/cascade-plan`, `scripts/cascade-foreign-pins`, `scripts/lock-equal`): git sources that are NOT a Glied and are pinned by `rev` or `tag` on purpose.
 # They are an exception list, not findings: they are neither lifted onto a tag nor counted as a wrong source. One `OWNER/NAME` per line, `#` starts a comment.
 # Evidence: Cargo.toml of fs-calendars-app (fs-calendars main c543bcb7) and the real probe of `cascade-plan` against the 8 real Glied repos (18.11.2026: fs-capnpc in fs-interfaces, Blinc in fs-components), read 17./18.11.2026.
 FreeSynergy/blinc-app-fix     # Blinc patch repo (blinc_app), pinned by `rev`; goes away when the Blinc pull request is merged upstream

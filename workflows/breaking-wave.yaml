@@ -7,7 +7,7 @@
 # Order: `Workflow breaking-wave, parameters trigger (repo, tag of the break, e.g. fs-objects v0.2.0), links (list of { repo, kind (bibliothek | programm), bezug (registry | git-tag), tag, allow, special, packages, caller, new_crate } in DAG order; programm = end product with Cargo.lock), ab, workdir, channel`. FS profile: see README.md.
 # Rules (kept from `pin-cascade`, only referenced there): [GATES-KOMPLETT], [NICHT-GELAUFEN-NIE-GRUEN], [BAU-ANMELDEN], [CARGO-UPDATE-DIREKT] (`cargo update -p` directly, not through the build slot), [TOOLCHAIN-ABWEICHUNG], [DEV-DEPS-ZUERST], [PIN-REFS-DIR] (only for the `uses: ...@sha` pins of GitHub Actions, which stay).
 # SPEC NOTE (review M2): steps marked `SPEC (missing: ...)` describe behaviour for which no script or gate exists yet; steps marked `EXISTS` name a tool that exists. The `@fs` calls of this file are specification.
-# Delimitation: the GitHub Actions self pins (`uses: ...@sha`, `pins.rs`, `check-pin-chain`) are another topic and untouched. Python scripts `kaskade-*` and `lock-gleich` are used only while they exist; they are replaced by the Rust gates of fs-release (W1 part 2).
+# Delimitation: the GitHub Actions self pins (`uses: ...@sha`, `pins.rs`, `check-pin-chain`) are another topic and untouched. Python scripts `kaskade-*` and `lock-equal` are used only while they exist; they are replaced by the Rust gates of fs-release (W1 part 2).
 # Threat model [BEDROHUNGSMODELL]: stops mistakes (a consumer left on the old line, a cycle, a green flow without a gate result); it does not stop someone who can write to fs-crates or the allow list.
 # Loops: a red check step with repeats jumps back at most twice, the third red round goes to `escalation`; the Glied steps do NOT repeat: red = abort.
 document:
@@ -372,7 +372,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script `scripts/cascade-link-done` - marks the Glied done (tag and index by `ls-remote` and the index read, not from a claim), shortens `plan.open`, writes `plan.open_before`; then back to `link-switch`. For `bezug: git-tag` the tag by `ls-remote` is the whole proof."
   - end-check:
-      call: lock-gleich:0.0.18@fs
+      call: lock-equal:0.0.18@fs
       with:
         plan: ${ $context.plan }
         registry: true
@@ -383,7 +383,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: `scripts/lock-gleich` is Python and checks git tags, not registry versions; the registry mode is new behaviour, to be built in Rust, or replaced by `check-sources --kind program` on the lock). End check (read only, fresh clones at the TAGS of the done Glieder): every end product has ONE version of every own crate in its lock, from the registry, and the trigger crate stands on the new line in all of them (no old line left in the graph). Crates of a repo with `bezug: git-tag` come from ONE git tag in the lock, the newest of the wave, and from no second source. A red end check goes to `escalation` with `ab: null`."
+        freesynergy.net:summary: "SPEC (missing: `scripts/lock-equal` is Python and checks git tags, not registry versions; the registry mode is new behaviour, to be built in Rust, or replaced by `check-sources --kind program` on the lock). End check (read only, fresh clones at the TAGS of the done Glieder): every end product has ONE version of every own crate in its lock, from the registry, and the trigger crate stands on the new line in all of them (no old line left in the graph). Crates of a repo with `bezug: git-tag` come from ONE git tag in the lock, the newest of the wave, and from no second source. A red end check goes to `escalation` with `ab: null`."
   - end-next:
       switch:
         - green:

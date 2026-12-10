@@ -12,8 +12,8 @@ pub struct Common {
     #[arg(long, default_value = "")]
     pub version: String,
     /// The person knows this is the FIRST release chain of the repo (the first tag halts without it).
-    #[arg(long)]
-    pub erstkette_ok: bool,
+    #[arg(long, alias = "erstkette-ok")]
+    pub first_chain_ok: bool,
     /// Worktree of the branch to release.
     #[arg(long, default_value = ".")]
     pub repo_dir: PathBuf,

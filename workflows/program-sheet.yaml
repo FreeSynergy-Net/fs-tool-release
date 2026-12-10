@@ -131,7 +131,7 @@ do:
         freesynergy.net:summary: "Short report (rules.md [BERICHT]): sheet folder and overview (absolute paths), head SHAs read, rounds of the gate and of the sample, rate-limit state, proposed cards for FEATURES-OFFEN (as `[ ]` lines in the result file; an existing line is only ticked, CLAUDE.md 6). AT MOST 3 questions to the user, each with options plus a recommendation, as cards in FRAGEN-NUTZER.md."
   - input-error:
       set:
-        todo: eingabe-fehler
+        todo: input-error
       then: end
       metadata:
         freesynergy.net:actor: human

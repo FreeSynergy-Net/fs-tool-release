@@ -245,7 +245,7 @@ do:
         freesynergy.net:summary: "The human or the coordinator (through the strategy's helper, b7) brings the green branch `unreviewed/...-features-<programm>` into the docs main branch by fast-forward only, after the Opus sample and the green gate; the agent never pushes, tags or merges. The feature freeze stays untouched: only the user sets it."
   - input-error:
       set:
-        todo: eingabe-fehler
+        todo: input-error
       then: end
       metadata:
         freesynergy.net:actor: human

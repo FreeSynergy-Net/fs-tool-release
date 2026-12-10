@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Pattern: none (script of the pin cascade).
-"""End check of the pin cascade (call `lock-gleich` of the workflow `pin-cascade`, step `lock-ende`). READ ONLY: a blobless clone of every done Glied at its TAG into an own temp folder.
+"""End check of the pin cascade (call `lock-equal` of the workflow `pin-cascade`, step `lock-ende`). READ ONLY: a blobless clone of every done Glied at its TAG into an own temp folder.
 
-  python3 -I scripts/lock-gleich --plan JSON|FILE|- --trigger vX.Y.Z [--env "FS_LOCK_STRICT=1 FS_LOCK_ONLY_FROM=1"]
+  python3 -I scripts/lock-equal --plan JSON|FILE|- --trigger vX.Y.Z [--env "FS_LOCK_STRICT=1 FS_LOCK_ONLY_FROM=1"]
 
 Per done Glied (`plan.done`, at its tag, not at main): (1) `scripts/gates-lock.sh` (= `check_lock_sources.py` with the switches of `--env`): ONE source per library of scripts/lock-sources.toml, and with
 FS_LOCK_ONLY_FROM=1 fs-types ONLY from FreeSynergy-Net/fs-types; (2) EVERY crate of the repo fs-types in the Cargo.lock (fs-types, fs-conformance, ...) stands on the trigger tag from the repo
@@ -84,7 +84,7 @@ def main(argv):
     env = {**os.environ, **dict(x.split("=", 1) for x in env_pairs)}
     out, findings = [], []
     try:
-        with tempfile.TemporaryDirectory(prefix="lock-gleich-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="lock-equal-") as tmp:
             for e in done:
                 dest = os.path.join(tmp, e["repo"])
                 pins = fetch(e["repo"], e["tag"], dest, fremd)
