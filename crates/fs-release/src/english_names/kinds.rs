@@ -168,9 +168,8 @@ fn per_line(
 ) -> Result<Vec<Name>, String> {
     let mut out = Vec::new();
     for (rel, path) in files(root, pick)? {
-        let Ok(text) = fs::read_to_string(&path) else {
-            continue;
-        };
+        // an unreadable or non-UTF-8 file is an error, never skipped: a skipped file would hide its names
+        let text = fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?;
         for (i, line) in text.lines().enumerate() {
             for t in extract(line).unwrap_or_default() {
                 out.push(Name {

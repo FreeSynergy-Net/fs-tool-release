@@ -53,9 +53,8 @@ fn per_workflow(
 ) -> Result<Vec<Name>, String> {
     let mut out = Vec::new();
     for (rel, path) in files(root, is_workflow)? {
-        let Ok(text) = fs::read_to_string(&path) else {
-            continue;
-        };
+        // an unreadable or non-UTF-8 workflow is an error, never skipped: a skipped file would hide its names
+        let text = fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?;
         for (line, t) in extract(&text) {
             out.push(Name {
                 text: t,

@@ -14,5 +14,5 @@ pub use flow_kinds::{CaseLabels, Subfields, WithKeys};
 pub use kinds::{
     all_kinds, CallTargets, FileNames, InputKeys, Name, NameKind, RustIdents, StepIds,
 };
-pub use run::{check, run, EnglishNamesArgs};
+pub use run::{check, compare_lists, run, EnglishNamesArgs, RatchetVerdict};
 pub use words::{tokens, Allow, Data, Glossary};

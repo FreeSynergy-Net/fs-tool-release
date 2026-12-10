@@ -213,3 +213,41 @@ fn the_shipped_data_is_green_on_this_repository() {
         "fix the name (English) or, only for a removed name, regenerate the baseline"
     );
 }
+
+#[test]
+fn ratchet_prints_every_name_a_new_kind_admits_and_refuses_growth() {
+    let old = "# kinds: file rust\nfile\ta\nrust\tb\n";
+    let now = "# kinds: file rust with\nfile\ta\nrust\tb\nwith\tx\nwith\ty\n";
+    let v = fs_release::english_names::compare_lists(old, now).unwrap();
+    assert!(v.red.is_empty(), "{:?}", v.red);
+    assert_eq!(
+        v.info.len(),
+        2,
+        "every admitted name is printed: {:?}",
+        v.info
+    );
+    assert!(v.info[0].contains("(with) admits `x`") && v.info[1].contains("(with) admits `y`"));
+    let grown = "# kinds: file rust\nfile\ta\nfile\tc\nrust\tb\n";
+    let v = fs_release::english_names::compare_lists(old, grown).unwrap();
+    assert_eq!(v.red.len(), 1, "{:?}", v.red);
+}
+
+#[test]
+fn ratchet_refuses_to_drop_a_kind_from_the_baseline_header() {
+    let old = "# kinds: file rust\nfile\ta\n";
+    let v = fs_release::english_names::compare_lists(old, "# kinds: file\nfile\ta\n").unwrap();
+    assert_eq!(v.red.len(), 1, "{:?}", v.red);
+    assert!(v.red[0].contains("dropped the kind `rust`"), "{:?}", v.red);
+}
+
+#[test]
+fn a_workflow_that_cannot_be_read_is_an_error_not_skipped() {
+    let d = tempfile::tempdir().unwrap();
+    let p = d.path().join("workflows/bad.yaml");
+    fs::create_dir_all(p.parent().unwrap()).unwrap();
+    fs::write(&p, [0xff_u8, 0xfe, 0x00]).unwrap();
+    for kind in [&WithKeys as &dyn NameKind, &StepIds] {
+        let e = kind.names(d.path()).unwrap_err();
+        assert!(e.contains("workflows/bad.yaml"), "{e}");
+    }
+}
