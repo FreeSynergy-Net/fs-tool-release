@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # [DATEN-MODUS] same rule as gates.sh (step daten-modus): a pure data repo (scaffold.toml, NO Cargo.toml in the root) has nothing for fmt, clippy and test. Said out loud, never silently green.
+      # [DATA-MODE] same rule as gates.sh (its data-mode step; the old German tag there is cleaned when that file is touched): a pure data repo (scaffold.toml, NO Cargo.toml in the root) has nothing for fmt, clippy and test. Said out loud, never silently green.
       # A scaffold.toml without Cargo.toml but with ANY Cargo.toml, Cargo.lock or *.rs file (git ls-files) is RED (no dodging the gates by losing the manifest). What runs on Windows for data: the checkout
       # and the check that every tracked path is a legal Windows name. The rust-rules and files gates of a data repo run in the Linux job `check` (check.yml, same data mode); they need no Windows runner.
       - name: Data mode (scaffold.toml, no Cargo.toml) and legal Windows file names
