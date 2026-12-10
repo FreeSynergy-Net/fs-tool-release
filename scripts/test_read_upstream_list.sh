@@ -12,7 +12,7 @@ q() { python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(eval(sys.arg
 printf '# our open items\n\nproject-blinc/Blinc#77 pull\nproject-blinc/Blinc#73 pull\nproject-blinc/Blinc#73 pull\nproject-blinc/Blinc#80 issue\nother/Repo.x#5 issue\n' >"$tmp/ok"
 out="$(python3 -I "$tool" --file "$tmp/ok")"; rc=$?
 chk "rc 0" [ "$rc" -eq 0 ]
-chk "sorted, no double, comments skipped" [ "$(q '[(i["repo"], i["nummer"], i["art"]) for i in d["nummern"]]')" = "[('other/Repo.x', 5, 'issue'), ('project-blinc/Blinc', 73, 'pull'), ('project-blinc/Blinc', 77, 'pull'), ('project-blinc/Blinc', 80, 'issue')]" ]
+chk "sorted, no double, comments skipped" [ "$(q '[(i["repo"], i["number"], i["art"]) for i in d["nummern"]]')" = "[('other/Repo.x', 5, 'issue'), ('project-blinc/Blinc', 73, 'pull'), ('project-blinc/Blinc', 77, 'pull'), ('project-blinc/Blinc', 80, 'issue')]" ]
 chk "not empty" [ "$(q 'd["leer"]')" = False ]
 out="$(python3 -I "$tool" --file "$tmp/ok" --repo project-blinc/blinc)"
 chk "--repo keeps the items of that repo (case free)" [ "$(q 'len(d["nummern"])')" = 3 ]

@@ -56,7 +56,11 @@ impl NameKind for ScriptLiterals {
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
         let mut out = Vec::new();
         // the rename tools keep the old names on purpose until step 4d deletes them
-        for (rel, path) in files(root, |r| r.starts_with("scripts/") && !r.contains("/rename") && !r.starts_with("scripts/rename"))? {
+        for (rel, path) in files(root, |r| {
+            r.starts_with("scripts/")
+                && !r.starts_with("scripts/rename")
+                && r != "scripts/test_rename.sh"
+        })? {
             let Ok(text) = fs::read_to_string(&path) else {
                 continue; // binary file: no literals
             };

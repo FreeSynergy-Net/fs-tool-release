@@ -61,8 +61,8 @@ def menue_oder_nav(rel, docs, nav_text):
 
 
 def pruefe_links(docs, mdfiles, nav_text):
-    """Gibt (verwaist, tote_links, anker_tot) zurueck; Regeln aus rules.py sind schon angewandt."""
-    incoming, dead, anker = {}, [], []
+    """Gibt (orphaned, tote_links, anchor_dead) zurueck; Regeln aus rules.py sind schon angewandt."""
+    incoming, dead, anchor = {}, [], []
     for rel in mdfiles:
         if in_temp(rel) or ist_vorlage(rel):
             continue
@@ -76,7 +76,7 @@ def pruefe_links(docs, mdfiles, nav_text):
                 continue
             incoming[tgt] = incoming.get(tgt, 0) + 1
             if m.group(2) and tgt.endswith(".md") and m.group(2) not in headings(read(os.path.join(docs, tgt))):
-                anker.append({"file": rel, "ziel": m.group(1), "anker": m.group(2)})
+                anchor.append({"file": rel, "ziel": m.group(1), "anchor": m.group(2)})
     orphans = []
     for rel in mdfiles:
         if not rel.startswith("docs" + os.sep) or os.path.basename(rel) == "index.md":
@@ -84,4 +84,4 @@ def pruefe_links(docs, mdfiles, nav_text):
         if incoming.get(rel) or menue_oder_nav(rel, docs, nav_text):
             continue
         orphans.append(rel)
-    return orphans, dead, anker
+    return orphans, dead, anchor

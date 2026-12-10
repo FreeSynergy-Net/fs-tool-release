@@ -1,6 +1,6 @@
 """Selbsttest von docs-stock: eine Fixture-Doku in einem temporaeren Ordner, je Befund und je Fehlalarm-Regel ein Fall.
 
-Jede Pruefung ist ein Paar: der Fall muss erkannt bzw. gruen sein, die Gegenprobe (ein echter Fehler) muss rot bleiben.
+Jede Pruefung ist ein Paar: der Fall muss erkannt bzw. green sein, die Gegenprobe (ein echter Fehler) muss rot bleiben.
 """
 import os
 import shutil
@@ -12,7 +12,7 @@ from links import doc_md_files, pruefe_links, read
 
 def build(tmp):
     """Fixture: docs/ mit verwaister Seite, Menue (.pages), decisions, Vorlagen, Anker, en-only, temp, Statuszeilen."""
-    d = os.path.join(tmp, "klon")
+    d = os.path.join(tmp, "clone")
     for sub in ("docs/de/ordner/tief", "docs/de/frei", "docs/de/decisions", "docs/de/temp", "docs/en", "conventions/templates"):
         os.makedirs(os.path.join(d, sub))
 
@@ -26,11 +26,11 @@ def build(tmp):
     put("docs/de/start.md",
         "# Start\n[tot](nicht-da.md) [ok](../en/gut.md) [erzeugt](decisions/0099-fehlt.md)\n"
         "[vorlage](../../conventions/templates/vorlage.md) [kaputt](../../conventions/fehlt.md)\n"
-        "[anker-ok](anon.md#kis-ausschlieen) [anker-falsch](anon.md#kis-ausschließen)\n"
+        "[anchor-ok](anon.md#kis-ausschlieen) [anchor-falsch](anon.md#kis-ausschließen)\n"
         "[ausserhalb-temp](nicht-da-temp.md)\n"
         "```\n(node(area.a);) [code](code-fehlt.md)\n```\n`[syntax](inline-fehlt.md)`\n"
-        "[anker-kurz](#oben)\n")
-    put("docs/de/verwaist-de.md", "# lose\n")
+        "[anchor-kurz](#oben)\n")
+    put("docs/de/orphaned-de.md", "# lose\n")
     put("conventions/templates/vorlage-quelle.md", "# Vorlage [platz](../../../apps/fehlt.md)\n")
     put("docs/de/ordner/.pages", "nav:\n  - tief\n")
     put("docs/de/ordner/tief/seite.md", "# Menue-Seite, ohne Link\n")
@@ -53,13 +53,13 @@ def build(tmp):
 
 
 def selbsttest():
-    tmp = tempfile.mkdtemp(prefix="doku-bestand-selbst-")
+    tmp = tempfile.mkdtemp(prefix="docs-stock-selftest-")
     try:
         d = build(tmp)
         from findings import find_old_names, find_temp, read_retired
         mdfiles = doc_md_files(d)
         nav = read(os.path.join(d, "mkdocs.yml"))
-        verwaist, dead, anker = pruefe_links(d, mdfiles, nav)
+        orphaned, dead, anchor = pruefe_links(d, mdfiles, nav)
         de_en = find_de_en(d)
         names = read_retired(os.path.join(tmp, "retired.txt"))
         alte = find_old_names(d, mdfiles, names, ["docs/de/erlaubt.md"])
@@ -67,10 +67,10 @@ def selbsttest():
         temp = find_temp(d)
         ds = os.path.join
         checks = [
-            (ds("docs", "de", "verwaist-de.md") in verwaist, "verwaist: lose Seite gefunden"),
-            (ds("docs", "de", "frei", "losseite.md") in verwaist, "verwaist: Gegenprobe, Seite ohne Menue bleibt Befund"),
-            (ds("docs", "de", "ordner", "tief", "seite.md") not in verwaist, "regel awesome-pages: Seite im .pages-Menue gilt als verlinkt"),
-            (not any(x.endswith("index.md") for x in verwaist), "verwaist: index.md nie gemeldet"),
+            (ds("docs", "de", "orphaned-de.md") in orphaned, "orphaned: lose Seite gefunden"),
+            (ds("docs", "de", "frei", "losseite.md") in orphaned, "orphaned: Gegenprobe, Seite ohne Menue bleibt Befund"),
+            (ds("docs", "de", "folder", "tief", "seite.md") not in orphaned, "regel awesome-pages: Seite im .pages-Menue gilt als verlinkt"),
+            (not any(x.endswith("index.md") for x in orphaned), "orphaned: index.md nie gemeldet"),
             (any(x["ziel"] == "nicht-da.md" for x in dead), "tote_links: fehlendes Ziel gefunden"),
             (not any(x["ziel"] == "../en/gut.md" for x in dead), "tote_links: vorhandenes Ziel nicht gemeldet"),
             (any(x["ziel"] == "../../conventions/fehlt.md" for x in dead), "regel vorlagen: Gegenprobe, Ziel ausserhalb templates bleibt rot"),
@@ -81,9 +81,9 @@ def selbsttest():
             (not any(x["file"].startswith(ds("conventions", "templates")) for x in dead), "regel vorlagen: Quelle unter templates/ wird nicht geprueft"),
             (not any(x["file"].startswith(ds("docs", "de", "temp")) for x in dead), "regel temp-quelle: Link aus temp/ wird nicht geprueft"),
             (any(x["file"] == ds("docs", "de", "start.md") and x["ziel"] == "nicht-da-temp.md" for x in dead), "regel temp-quelle: Gegenprobe, gleicher Link aus docs/de/ bleibt rot"),
-            (any(x["anker"] == "kis-ausschließen" for x in anker), "regel slug: Gegenprobe, Anker mit Nicht-ASCII bleibt rot"),
-            (not any(x["anker"] == "kis-ausschlieen" for x in anker), "regel slug: mkdocs-Anker kis-ausschlieen ist richtig"),
-            (not any(x["anker"] == "oben" for x in anker), "anker: Anker ohne Datei wird nicht geprueft"),
+            (any(x["anchor"] == "kis-ausschließen" for x in anchor), "regel slug: Gegenprobe, Anker mit Nicht-ASCII bleibt rot"),
+            (not any(x["anchor"] == "kis-ausschlieen" for x in anchor), "regel slug: mkdocs-Anker kis-ausschlieen ist richtig"),
+            (not any(x["anchor"] == "oben" for x in anchor), "anchor: Anker ohne Datei wird nicht geprueft"),
             (any(x.startswith(ds("docs", "de", "temp")) for x in temp), "temp: Ordner temp/ gefunden"),
             (any(x.endswith(".bak") for x in temp), "temp: .bak-Datei gefunden"),
             (ds("docs", "de", "nur-de.md") in de_en, "de_en_luecke: fehlendes en-Gegenstueck gefunden"),
@@ -92,7 +92,7 @@ def selbsttest():
             (any(h["name"] == "fs-alt-name" and h["file"].endswith("treffer.md") for h in alte), "alte_namen: Treffer in treffer.md"),
             (not any(h["file"].endswith("erlaubt.md") for h in alte), "alte_namen: --allow wirkt"),
             (ds("docs", "de", "decisions", "0002-ohne.md") in statz, "statuszeile: ADR ohne Statuszeile gefunden"),
-            (ds("docs", "de", "decisions", "0001-mit.md") not in statz, "statuszeile: Gegenprobe, ADR mit Statuszeile gruen"),
+            (ds("docs", "de", "decisions", "0001-mit.md") not in statz, "statuszeile: Gegenprobe, ADR mit Statuszeile green"),
         ]
         bad_checks = [msg for ok, msg in checks if not ok]
         print('{"selbsttest": "%s", "fehlend": %s, "pruefungen": %d}' % (

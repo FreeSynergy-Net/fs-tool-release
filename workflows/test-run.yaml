@@ -8,7 +8,7 @@
 # polling loop) with a timeout of 2 hours and returns the result file contract {head, red, round, seconds, exit, summary}; a timeout, a failed wait or no result goes to `escalation`. A red head started again is run again and counted (`round`), so a fix without a new commit ends in `round` 3 and `escalation`.
 # Every full run is bound to the CURRENT head (resolved right before the run, after any `fix` commit), never to the head of the start.
 # [GATE-BELEG] (local gates run the same steps as CI from ONE source: RUST_VERSION + scripts/gates.sh): the worker runs `scripts/gates.sh --like-ci <repo>` (never single cargo commands in place of it) and the report
-# carries the `gates-beleg:` lines of that run: head, UTC time, tool versions, `CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg` (a local run NEVER says "ja"), `lokal gelaufen: <step=rc ...>`
+# carries the `gates-evidence:` lines of that run: head, UTC time, tool versions, `CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg` (a local run NEVER says "ja"), `lokal gelaufen: <step=rc ...>`
 # and one `lokal NICHT gelaufen: <what>` line per thing that did not run (foreign toolchain, Windows job, a tool or a multi-line CI step that was not run). The proof for landing is the branch CI at the exact head incl. the
 # windows job (report names the run id); a clippy finding in a file the branch changed is never dismissed as "toolchain, foreign code". A report without these lines is not finished.
 # Origin: AW18 (clippy::format_collect, CI 1.99.1 vs local 1.100.0), T1 (rust-rules on a test file, never run), SQ-2/SQ-1b (assert-is-empty in tests), PKG-2 (Windows cfg "unused self"), WP (shellcheck SC2164). Self test: scripts/test_gates_like_ci.sh.

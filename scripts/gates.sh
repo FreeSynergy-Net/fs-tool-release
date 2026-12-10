@@ -171,11 +171,11 @@ gates_findings_write() {
   branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
   if [ "$branch" = HEAD ]; then branch="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"; fi
   safe="$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._-' '-')"
-  findings_file="$dir/fehlerliste-$safe${FS_GATES_LAUF:+-$FS_GATES_LAUF}.md"
+  findings_file="$dir/fehlerliste-$safe${FS_GATES_RUN:+-$FS_GATES_RUN}.md"
   {
     echo "# Fehlerliste $branch ($(git rev-parse --short HEAD 2>/dev/null || echo '?'))"
     echo
-    echo "${#findings[@]} findings, $((${#step_rcs[@]} - ${#findings[@]})) of ${#step_rcs[@]} steps green (steps and rcs: see the gates-beleg lines)."
+    echo "${#findings[@]} findings, $((${#step_rcs[@]} - ${#findings[@]})) of ${#step_rcs[@]} steps green (steps and rcs: see the gates-evidence lines)."
     for f in "${findings[@]}"; do
       IFS='|' read -r name severity rc cmd <<< "$f"
       echo

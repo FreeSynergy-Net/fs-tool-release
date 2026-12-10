@@ -13,11 +13,11 @@
 #   env_sec    GPG_PRIVATE_KEY and GPG_PASSPHRASE among the secrets of the environment (count of 2)
 #   repo_sec   the same names among the repository secrets (both present next to complete env secrets = double holding, a hint, not an error)
 #   release    the repo calls fs-tool-release/.github/workflows/release.yml (info only; looks at .github/workflows/release*.yml; "unbekannt" without access)
-#   result     OK = environment + reviewer + tag rule + both env secrets; WARN = environment without protection or secrets only in the repo; FEHLT = 404;
-#              nicht nötig = 404 and the repo does not call release.yml (not counted; release = unbekannt stays FEHLT)
+#   result     OK = environment + reviewer + tag rule + both env secrets; WARN = environment without protection or secrets only in the repo; MISSING = 404;
+#              nicht nötig = 404 and the repo does not call release.yml (not counted; release = unbekannt stays MISSING)
 # Section fs-tool-release: rulesets (only evaluated at status ok; 404/empty/no array = "Tag-Schutz unbekannt"; [] = "Tag-Schutz fehlt") and, with --tag, whether git/ref/tags/<tag> points at --sha (prefix compare).
-# Exit code: 0 = report made (also with WARN/FEHLT: that is the finding); 1 = with --strict at least one repo is not OK (nicht nötig excluded) or the tag is a MISMATCH;
-#            2 = call or gh error (401, 403, 5xx, network, no jq/gh): NEVER reported as "fehlt", only a 404 means "fehlt".
+# Exit code: 0 = report made (also with WARN/MISSING: that is the finding); 1 = with --strict at least one repo is not OK (nicht nötig excluded) or the tag is a MISMATCH;
+#            2 = call or gh error (401, 403, 5xx, network, no jq/gh): NEVER reported as "missing", only a 404 means "missing".
 set -euo pipefail
 
 org="FreeSynergy-Net"; env_name="release-signing"; tag=""; sha=""; strict=0; out=""
@@ -67,10 +67,10 @@ api() {
   elif grep -q 'HTTP 404' "$tmp/err"; then API_ST=404
   else API_ST=err; API_ERR="$(head -c 200 "$tmp/err" | tr '\n' ' ')"; fi
 }
-# must <path>: like api, but everything except ok and 404 ends the run with rc 2 (401/403/5xx are not "fehlt")
+# must <path>: like api, but everything except ok and 404 ends the run with rc 2 (401/403/5xx are not "missing")
 api_strict() {
   api "$1"
-  [ "$API_ST" != err ] || die "gh api $1 failed ($API_ERR): not reported as 'fehlt', run stopped"
+  [ "$API_ST" != err ] || die "gh api $1 failed ($API_ERR): not reported as 'missing', run stopped"
 }
 
 # names_of <json> <jq path of the array>: only the names
@@ -87,7 +87,7 @@ rows="$tmp/rows"; : >"$rows"; notes="$tmp/notes"; : >"$notes"; not_ok=0
 for r in ${repos//,/ }; do
   case "$r" in fs-*) repo="$r" ;; *) repo="fs-$r" ;; esac
   base="repos/$org/$repo"
-  env_s="fehlt"; rev="-"; trule="-"; esec="-"; rsec="-"; call="unbekannt"; res="FEHLT"; note=""
+  env_s="missing"; rev="-"; trule="-"; esec="-"; rsec="-"; call="unbekannt"; res="MISSING"; note=""
 
   # (4) repository secrets (names only)
   api_strict "$base/actions/secrets"

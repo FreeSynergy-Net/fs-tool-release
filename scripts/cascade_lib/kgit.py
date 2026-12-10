@@ -1,5 +1,5 @@
 # Pattern: none (script of the pin cascade).
-"""Read-only git helpers of the pin-kaskade scripts. The remote base is `FS_KASKADE_BASE` (default https://github.com/FreeSynergy-Net),
+"""Read-only git helpers of the pin-kaskade scripts. The remote base is `FS_CASCADE_BASE` (default https://github.com/FreeSynergy-Net),
 so a test can point it at local bare repos. Nothing here pushes, tags or deletes; every call is `ls-remote`, `clone` into an OWN folder or `show`."""
 import os
 import re
@@ -12,7 +12,7 @@ REPO = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
 def base():
-    return os.environ.get("FS_KASKADE_BASE", BASE_DEFAULT).rstrip("/")
+    return os.environ.get("FS_CASCADE_BASE", BASE_DEFAULT).rstrip("/")
 
 
 def url(repo):

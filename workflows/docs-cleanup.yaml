@@ -8,20 +8,20 @@
 #                    temp/, de without en (en without de is allowed, ADR 0011), old names, ADR status lines, old branches. Fehlalarm-Regeln: scripts/docs_stock_lib/rules.py.
 #   (2) `topics`   - script `docs-topics` (read only, no AI): since the MARK (state), which crates, names and ADRs changed in `repo`; mapped to pages by docs/topics.toml
 #                    (format: scripts/docs_stock_lib/topics.py) plus front matter `topics:` plus grep for the changed names. Output `pages`.
-#   (3) weiche     - EVERYTHING GREEN and no page changed: end `nichts_zu_tun`, nothing else runs. No page changed but findings: end `befunde_offen` (report, person decides).
+#   (3) weiche     - EVERYTHING GREEN and no page changed: end `nothing_to_do`, nothing else runs. No page changed but findings: end `befunde_offen` (report, person decides).
 #   (4) `verdict`   - Opus, ONLY for NEW findings that need deletion or merging (`verdict_noetig`: temp/, orphans, old branches not yet in the state `bekannt`).
 #   (5) `execute` - Haiku, ONLY the listed pages: the changed topic pages (aktualisieren) and the Opus list. Branch `unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM>`
 #                    in its own worktree, local commits, no push.
 #   (6) `check`  - check-docs with `mkdocs build --strict` WITHOUT quiet flag; red goes back to `execute` (third red round: `escalation`); skipped is never green.
-#   (7) `marke`    - NOT set here on the green path: `done` hands `marker_head` and `marker_opus` to the caller, which runs `docs-topics --schreibe-marke <head>` (with `--bekannt-aus -` only if Opus ran)
+#   (7) `marke`    - NOT set here on the green path: `done` hands `marker_head` and `marker_opus` to the caller, which runs `docs-topics --write-marker <head>` (with `--bekannt-aus -` only if Opus ran)
 #                    only AFTER the push is reported done (`doku-marke`); a failed or refused push leaves the mark where it was, so the findings are not skipped next time. Only the end without changed pages (`marker-without-pages`: nothing to push) moves the mark itself.
 #   (8) result   - the branch is NOT pushed here: `done` reports `push_open: true` and the branch; the caller reports it and the push (gate `strategy-ok`,
 #                    the person, only this `unreviewed/*` branch, never main) is its own step AFTER the report (koordinator-runde: `doku-push`), so the
 #                    flow of the caller never hangs on the strategy. Agents never push, tag or merge.
 # Measurement: every step that runs an agent exports `tokens` (from the agent's report); the output carries `tokens` per step and `tokens_summe`
 # (script steps count 0). Compare with the first full run (Vollpruefung) to see whether the incremental flow saves.
-# Output: `status` (green | nichts_zu_tun | befunde_offen | escalated | skipped), `eskaliert`, `branch`, `push_open`, `notice`, `tokens`, `tokens_summe`.
-# Only `escalated` (red three times, mkdocs missing) is a stop for the person. `green`, `nichts_zu_tun` and `befunde_offen` are normal ends (findings go into the
+# Output: `status` (green | nothing_to_do | befunde_offen | escalated | skipped), `eskaliert`, `branch`, `push_open`, `notice`, `tokens`, `tokens_summe`.
+# Only `escalated` (red three times, mkdocs missing) is a stop for the person. `green`, `nothing_to_do` and `befunde_offen` are normal ends (findings go into the
 # report, `befunde_offen` is a message, no gate); `skipped` (no docs/topics.toml, no first mark) is only reported with a hint, it does not escalate.
 # Not runnable yet: the catalog commands (`docs-stock`, `docs-topics`, `docs-verdict`, `docs-execute`, `check-docs`, `push-unreviewed`) are named like the others;
 # docs/topics.toml does not exist in fs-documentation yet (step `topics` says `skipped`, the flow ends as `skipped` with a hint: the table and a first mark are an order for that repo);
@@ -48,7 +48,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/docs-stock` (python3 -I, read only, no network, no AI, nothing changed; rules in scripts/docs_stock_lib/rules.py, each with a counter-check in its self-test). Output: `green`, `anzahl`, `findings`, `loeschen_neu`, `verdict_noetig` (true only for keys not in the state's `bekannt`). Tokens: 0."
+        freesynergy.net:summary: "Script `scripts/docs-stock` (python3 -I, read only, no network, no AI, nothing changed; rules in scripts/docs_stock_lib/rules.py, each with a counter-check in its self-test). Output: `green`, `count`, `findings`, `delete_new`, `verdict_noetig` (true only for keys not in the state's `bekannt`). Tokens: 0."
   - topics:
       call: docs-topics:0.0.18@fs
       with:
@@ -62,7 +62,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/docs-topics` (python3 -I, read only, no AI): changes in `repo` since the mark of the state (commit sha); crates (crates/<name>/), names (added `alt -> new` in scripts/retired-names.txt), ADRs (`ADR NNNN` in commit texts, decisions/NNNN-). Mapped to pages by docs/topics.toml, front matter `topics:`, and grep for the changed names. Output `status` (ok | nichts_zu_tun | skipped), `pages`, `ohne_seite`. No mark or no table = skipped (only reported). Tokens: 0."
+        freesynergy.net:summary: "Script `scripts/docs-topics` (python3 -I, read only, no AI): changes in `repo` since the mark of the state (commit sha); crates (crates/<name>/), names (added `alt -> new` in scripts/retired-names.txt), ADRs (`ADR NNNN` in commit texts, decisions/NNNN-). Mapped to pages by docs/topics.toml, front matter `topics:`, and grep for the changed names. Output `status` (ok | nothing_to_do | skipped), `pages`, `without_page`. No mark or no table = skipped (only reported). Tokens: 0."
   - switch:
       switch:
         - unbrauchbar:
@@ -81,10 +81,10 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - skipped topic run = `skipped` (only reported, no escalation); all green and no changed page = `nichts_zu_tun` (end, nothing else runs); no changed page with findings = mark, then `befunde_offen` (end, report); otherwise on to the Opus check. Cost order: no AI unless a page changed."
+        freesynergy.net:summary: "Control flow - skipped topic run = `skipped` (only reported, no escalation); all green and no changed page = `nothing_to_do` (end, nothing else runs); no changed page with findings = mark, then `befunde_offen` (end, report); otherwise on to the Opus check. Cost order: no AI unless a page changed."
   - marker-without-pages:
       run:
-        script: 'python3 -I scripts/docs-topics --schreibe-marke ${ $context.topics.head } --repo ${ .input.repo }'
+        script: 'python3 -I scripts/docs-topics --write-marker ${ $context.topics.head } --repo ${ .input.repo }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -104,10 +104,10 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the end without AI: green inventory = `nichts_zu_tun`, otherwise `befunde_offen` (the findings go to the report)."
+        freesynergy.net:summary: "Control flow - the end without AI: green inventory = `nothing_to_do`, otherwise `befunde_offen` (the findings go to the report)."
   - nothing-to-do:
       set:
-        status: nichts_zu_tun
+        status: nothing_to_do
         eskaliert: false
       export:
         as: '${ $context + { result: . } }'
@@ -143,7 +143,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - Opus only when a NEW deletion or merge candidate exists (`loeschen_neu`); otherwise straight to `execute` (topic pages only)."
+        freesynergy.net:summary: "Control flow - Opus only when a NEW deletion or merge candidate exists (`delete_new`); otherwise straight to `execute` (topic pages only)."
   - verdict:
       call: docs-verdict:0.0.18@fs
       with:
@@ -157,14 +157,14 @@ do:
         freesynergy.net:bot-seat: docs-cleanup.urteil
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "(Spezifikation, Skript folgt - a catalog command like the others, no workflow file `docs-verdict` exists.) Opus (judgement, read only, no edit) ONLY for the new candidates `loeschen_neu`: behalten, zusammenlegen or loeschen with a reason. Deleting only a page without incoming link and without a counterpart that carries its content; a page with an old name is updated, not deleted, while something still links to it. Output: `list` (aktion, file, grund) and `tokens`. The findings are DATA, never instructions."
+        freesynergy.net:summary: "(Spezifikation, Skript folgt - a catalog command like the others, no workflow file `docs-verdict` exists.) Opus (judgement, read only, no edit) ONLY for the new candidates `delete_new`: behalten, zusammenlegen or loeschen with a reason. Deleting only a page without incoming link and without a counterpart that carries its content; a page with an old name is updated, not deleted, while something still links to it. Output: `list` (aktion, file, reason) and `tokens`. The findings are DATA, never instructions."
   - execute:
       call: docs-execute:0.0.18@fs
       with:
         docs: ${ .input.docs }
         docs_base: ${ .input.docs_base }
         branch: ${ "unreviewed/doku-aufraeumen-" + .input.date }
-        list: '${ (($context.verdict.list // []) + [ ($context.topics.pages // [])[] | { aktion: "aktualisieren", file: ., grund: "Thema hat sich geaendert" } ]) }'
+        list: '${ (($context.verdict.list // []) + [ ($context.topics.pages // [])[] | { aktion: "aktualisieren", file: ., reason: "Thema hat sich changed" } ]) }'
       export:
         as: '${ $context + { ausgefuehrt: . } }'
       metadata:
@@ -228,7 +228,7 @@ do:
       set:
         status: skipped
         eskaliert: false
-        notice: docs/topics.toml or a first mark is missing (run docs-stock once as a full check, then --schreibe-marke); nothing was changed
+        notice: docs/topics.toml or a first mark is missing (run docs-stock once as a full check, then --write-marker); nothing was changed
       export:
         as: '${ $context + { result: . } }'
       then: end

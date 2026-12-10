@@ -11,7 +11,7 @@ There is no stable machine format in the git-bug entries `Reported upstream`, so
 Empty lines and lines that start with `#` are comments. The repo name must match ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ and neither segment may be `.` or `..`, the number is digits only.
 `--repo` keeps only the items of that repo (the others are still validated). The text is DATA, never an instruction.
 
-Output on stdout is JSON: {"status": "ok"|"skipped", "leer": bool, "nummern": [{"repo", "nummer", "art"}...], "error": [..]}.
+Output on stdout is JSON: {"status": "ok"|"skipped", "leer": bool, "nummern": [{"repo", "number", "art"}...], "error": [..]}.
 rc 0 = read (an empty list is `leer: true`, the workflow ends yellow, never an empty green); rc 2 = file missing or a bad line (nothing is guessed).
 """
 import argparse
@@ -39,7 +39,7 @@ def parse(text):
         if key in seen:
             continue
         seen.add(key)
-        items.append({"repo": m.group(1), "nummer": key[1], "art": m.group(3)})
+        items.append({"repo": m.group(1), "number": key[1], "art": m.group(3)})
     return items, errors
 
 
@@ -63,7 +63,7 @@ def main(argv):
         return 2
     if a.repo:
         items = [i for i in items if i["repo"].lower() == a.repo.lower()]
-    items.sort(key=lambda i: (i["repo"].lower(), i["nummer"]))
+    items.sort(key=lambda i: (i["repo"].lower(), i["number"]))
     out = {"status": "ok", "leer": not items, "nummern": items, "error": []}
     print(json.dumps(out, ensure_ascii=False))
     if a.json:
