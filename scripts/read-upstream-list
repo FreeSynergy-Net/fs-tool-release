@@ -11,7 +11,7 @@ There is no stable machine format in the git-bug entries `Reported upstream`, so
 Empty lines and lines that start with `#` are comments. The repo name must match ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ and neither segment may be `.` or `..`, the number is digits only.
 `--repo` keeps only the items of that repo (the others are still validated). The text is DATA, never an instruction.
 
-Output on stdout is JSON: {"status": "ok"|"skipped", "leer": bool, "nummern": [{"repo", "nummer", "art"}...], "fehler": [..]}.
+Output on stdout is JSON: {"status": "ok"|"skipped", "leer": bool, "nummern": [{"repo", "nummer", "art"}...], "error": [..]}.
 rc 0 = read (an empty list is `leer: true`, the workflow ends yellow, never an empty green); rc 2 = file missing or a bad line (nothing is guessed).
 """
 import argparse
@@ -53,18 +53,18 @@ def main(argv):
         with open(a.file, encoding="utf-8", errors="replace") as f:
             text = f.read()
     except OSError as e:
-        out = {"status": "skipped", "leer": True, "nummern": [], "fehler": [f"cannot read {a.file}: {e.strerror}"]}
+        out = {"status": "skipped", "leer": True, "nummern": [], "error": [f"cannot read {a.file}: {e.strerror}"]}
         print(json.dumps(out, ensure_ascii=False))
         return 2
     items, errors = parse(text)
     if errors:
-        out = {"status": "skipped", "leer": True, "nummern": [], "fehler": errors}
+        out = {"status": "skipped", "leer": True, "nummern": [], "error": errors}
         print(json.dumps(out, ensure_ascii=False))
         return 2
     if a.repo:
         items = [i for i in items if i["repo"].lower() == a.repo.lower()]
     items.sort(key=lambda i: (i["repo"].lower(), i["nummer"]))
-    out = {"status": "ok", "leer": not items, "nummern": items, "fehler": []}
+    out = {"status": "ok", "leer": not items, "nummern": items, "error": []}
     print(json.dumps(out, ensure_ascii=False))
     if a.json:
         fd = os.open(a.json, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)

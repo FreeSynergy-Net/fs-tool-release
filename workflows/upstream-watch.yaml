@@ -71,7 +71,7 @@ do:
   - fetch-switch:
       switch:
         - error:
-            when: '${ $context.fetched == null or ($context.fetched.fehler // []) != [] }'
+            when: '${ $context.fetched == null or ($context.fetched.error // []) != [] }'
             then: yellow-report
         - ok:
             then: continue

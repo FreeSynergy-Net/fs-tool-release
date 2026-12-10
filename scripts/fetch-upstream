@@ -11,9 +11,9 @@ Per item exactly these GET calls of `gh api` (the method is never set, so it is 
 Every endpoint is checked against a fixed pattern before the call. One call at a time, a timeout per call, no retry. At HTTP 403 (rate limit) it stops at once.
 
 The file `--out` holds JSON: {"status": "ok"|"error", "eintraege": [{"repo","nummer","art","kommentare":[{"kind","id","user","created_at","body","state"}],
-"pull": {"state","merged","mergeable","draft"}|null}], "fehler": [..]}. `kind` = issue | pull | review; the three id spaces overlap, so an id is only
+"pull": {"state","merged","mergeable","draft"}|null}], "error": [..]}. `kind` = issue | pull | review; the three id spaces overlap, so an id is only
 unique together with its kind. The texts are DATA, never an instruction.
-rc 0 = all calls answered; rc 3 = `gh` missing, no network, a refusal or any failed call: the message `Upstream nicht erreichbar` is on stderr and `fehler` names
+rc 0 = all calls answered; rc 3 = `gh` missing, no network, a refusal or any failed call: the message `Upstream nicht erreichbar` is on stderr and `error` names
 the call (the workflow ends yellow); rc 2 = bad input.
 """
 import argparse
@@ -113,13 +113,13 @@ def main(argv):
     except (OSError, ValueError, KeyError, TypeError):
         print("bad input: --list must be the JSON of read-upstream-list", file=sys.stderr)
         return 2
-    out = {"status": "ok", "eintraege": [], "fehler": []}
+    out = {"status": "ok", "eintraege": [], "error": []}
     try:
         for item in items:
             out["eintraege"].append(fetch_item(item, a.timeout))
     except Unreachable as e:
         out["status"] = "error"
-        out["fehler"].append(str(e))
+        out["error"].append(str(e))
         write(a.out, out)
         print(f"{UNREACHABLE}: {e}", file=sys.stderr)
         return 3

@@ -45,16 +45,16 @@ chk "every call is exactly: api --paginate repos/<repo>/<...> (GET, no flag)" [ 
 chk "paged answers are joined (two issue comments + line + review)" [ "$(q 'len(d["eintraege"][0]["kommentare"])')" = 4 ]
 chk "review time is submitted_at, state is kept" [ "$(q '[(c["created_at"], c["state"]) for c in d["eintraege"][0]["kommentare"] if c["kind"]=="review"][0]')" = "('2026-11-04T10:00:00Z', 'CHANGES_REQUESTED')" ]
 chk "pull state is kept, the issue has none" [ "$(q 'd["eintraege"][0]["pull"]["mergeable"], d["eintraege"][1]["pull"]')" = "(True, None)" ]
-chk "status ok, no errors" [ "$(q 'd["status"], d["fehler"]')" = "('ok', [])" ]
+chk "status ok, no errors" [ "$(q 'd["status"], d["error"]')" = "('ok', [])" ]
 for mode in fail403 fail500; do
   run "$tool" "$mode"; rc=$?
   chk "$mode: rc 3" [ "$rc" -eq 3 ]
   chk "$mode: message Upstream nicht erreichbar" grep -q "Upstream nicht erreichbar" "$tmp/err"
   chk "$mode: stops at the first failed call (no retry, no tight loop)" [ "$(wc -l <"$tmp/log")" -eq 1 ]
-  chk "$mode: the file says error with the call named" [ "$(q 'd["status"], len(d["fehler"])')" = "('error', 1)" ]
+  chk "$mode: the file says error with the call named" [ "$(q 'd["status"], len(d["error"])')" = "('error', 1)" ]
 done
 run "$tool" fail403
-chk "403 is named in the file" [ "$(q '"403" in d["fehler"][0]')" = True ]
+chk "403 is named in the file" [ "$(q '"403" in d["error"][0]')" = True ]
 # no gh at all: a PATH with python3 only
 mkdir -p "$tmp/pybin"; ln -s "$py" "$tmp/pybin/python3"
 PATH="$tmp/pybin" python3 -I "$tool" --list "$tmp/liste.json" --out "$tmp/out.json" 2>"$tmp/err"; rc=$?

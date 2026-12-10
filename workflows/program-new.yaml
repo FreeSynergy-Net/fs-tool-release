@@ -91,7 +91,7 @@ do:
   - catalog-next:
       switch:
         - error:
-            when: '${ $context.catalog.fehler }'
+            when: '${ $context.catalog.error }'
             then: catalog-error
         - existing:
             when: '${ $context.catalog.existing }'

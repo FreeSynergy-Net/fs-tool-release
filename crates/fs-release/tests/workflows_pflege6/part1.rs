@@ -252,7 +252,7 @@ fn bad_input_of_the_block_check_goes_to_the_person_not_back_to_research() {
     let again = step_body(&text, "building-block-assignment-again");
     let first: Vec<&str> = again.lines().filter(|l| l.contains("then:")).collect();
     assert_eq!(first[0].trim(), "then: input-error");
-    assert!(again.contains("$context.building_blocks.fehler") && again.contains("then: research"));
+    assert!(again.contains("$context.building_blocks.error") && again.contains("then: research"));
     let stop = step_body(&text, "input-error");
     assert!(stop.contains("actor: human") && stop.contains("then: end"));
     assert!(step_body(&text, "publish").contains("then: end"));

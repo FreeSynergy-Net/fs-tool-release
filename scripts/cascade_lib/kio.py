@@ -26,7 +26,7 @@ def emit(obj):
 
 
 def skipped(msg, **more):
-    emit({"status": "skipped", "red": True, "fehler": [msg], **more})
+    emit({"status": "skipped", "red": True, "error": [msg], **more})
     return 2
 
 

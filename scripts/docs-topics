@@ -26,7 +26,7 @@ from topics import GitFehler, lauf, schreibe_marke, standard_bestand, standard_m
 
 
 def skipped(msg):
-    print(json.dumps({"status": "skipped", "fehler": msg}, ensure_ascii=False))
+    print(json.dumps({"status": "skipped", "error": msg}, ensure_ascii=False))
     return 2
 
 

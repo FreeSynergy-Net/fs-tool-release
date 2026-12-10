@@ -12,7 +12,7 @@ chk() { local name="$1"; shift; if "$@"; then echo "ok   $name"; else echo "FAIL
 differs() { ! cmp -s "$1" "$2"; }
 q() { python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))' "$1" <<<"$out"; }
 cat >"$tmp/abruf.json" <<'J'
-{"status":"ok","fehler":[],"eintraege":[
+{"status":"ok","error":[],"eintraege":[
  {"repo":"project-blinc/Blinc","nummer":77,"art":"pull","pull":null,"kommentare":[
   {"kind":"issue","id":9,"user":"dave","created_at":"2026-11-05T09:00:00Z","body":"late","state":null},
   {"kind":"review","id":3,"user":"Carol","created_at":"2026-11-04T10:00:00Z","body":"review","state":"COMMENTED"}]},
@@ -71,7 +71,7 @@ run --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]'; first="$out"
 out="$(python3 -I "$tool" --fetched "$tmp/abruf2.json" --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]')"
 chk "reordered input gives the identical output" [ "$out" = "$first" ]
 # bad input
-printf '{"status":"error","eintraege":[],"fehler":["x"]}' >"$tmp/err.json"
+printf '{"status":"error","eintraege":[],"error":["x"]}' >"$tmp/err.json"
 python3 -I "$tool" --fetched "$tmp/err.json" >/dev/null 2>&1; rc=$?
 chk "a fetch result that is not ok is refused (rc 2)" [ "$rc" -eq 2 ]
 python3 -I "$tool" --fetched "$tmp/missing.json" >/dev/null 2>&1; rc=$?

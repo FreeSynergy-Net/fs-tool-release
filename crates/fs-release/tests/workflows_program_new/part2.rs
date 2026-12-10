@@ -117,7 +117,7 @@ pub(super) fn core_outcome_is_checkable(text: &str) -> bool {
 
 pub(super) fn p0_exits_are_reported(text: &str) -> bool {
     let w = step_body(text, "catalog-next");
-    w.contains("when: '${ $context.catalog.fehler }'")
+    w.contains("when: '${ $context.catalog.error }'")
         && w.contains("then: existing-report")
         && !w.contains("then: end")
         && ["existing-report", "catalog-error"].iter().all(|s| {

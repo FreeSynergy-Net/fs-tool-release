@@ -49,7 +49,7 @@ chk "gates: the flat clone has NO tags, the checkout has one" [ "$(grep -o 'tags
 chk "gates: the rc lines of every gate are listed whole" [ "$(q "$tmp/o.json" 'all("gate test: rc=0" in l["gates"] for l in d["laeufe"])')" = True ]
 : >"$FAKE_OUT"; FAKE_FAIL=ci run --jobs 2 --prioritaet 3 >"$tmp/o.json"; rc=$?
 chk "gates: a red CI run is red with its rc (rc 1)" [ "$rc" -eq 1 ] && chk "gates: a red CI run is red with its rc (rc 1) [part 2]" [ "$(q "$tmp/o.json" '(d["laeufe"][1]["rc"], d["red"])')" = "(1, True)" ]
-chk "gates: the error lines are listed, never cut" [ "$(q "$tmp/o.json" '"error: boom in ci" in d["laeufe"][1]["fehler"] and any("FAILED" in x for x in d["laeufe"][1]["fehler"])')" = True ]
+chk "gates: the error lines are listed, never cut" [ "$(q "$tmp/o.json" '"error: boom in ci" in d["laeufe"][1]["error"] and any("FAILED" in x for x in d["laeufe"][1]["error"])')" = True ]
 chk "gates: after a red run the rest still runs ([GATES-SAMMELLISTE]: no stop at the first red; the flat run is red too, rc 1)" [ "$(q "$tmp/o.json" 'd["laeufe"][2]["rc"]')" = 1 ] && chk "gates: after a red run the rest still runs [part 2]" [ "$(wc -l <"$FAKE_OUT")" = 3 ]
 chk "gates: jobs and priority are passed on" grep -q 'prio=3 jobs=2' "$FAKE_OUT"
 run --ohne-flachprobe >"$tmp/o.json"

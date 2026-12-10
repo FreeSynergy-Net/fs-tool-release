@@ -293,7 +293,7 @@ mut "rc of a step: missing is green"  lib_gates_list.sh '  [ -r "$1" ] && v="$(c
 mut "full check stops at the first red" gates-complete '        for name, wd, e in plan:
 ' '        for name, wd, e in plan:
             if befunde:
-                laeufe.append({"name": name, "rc": None, "log": None, "gates": [], "fehler": [], "funde": []}); continue
+                laeufe.append({"name": name, "rc": None, "log": None, "gates": [], "error": [], "funde": []}); continue
 ' full
 
 if [ "$fails" -ne 0 ]; then echo; echo "test_gates_sammelliste: $fails failures"; exit 1; fi

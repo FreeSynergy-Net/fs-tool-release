@@ -82,7 +82,7 @@ def inventory(docs, retired, now, allow, bekannt=frozenset()):
 
 
 def bad(msg):
-    print(json.dumps({"status": "skipped", "fehler": msg}, ensure_ascii=False))
+    print(json.dumps({"status": "skipped", "error": msg}, ensure_ascii=False))
     return 2
 
 

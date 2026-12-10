@@ -358,7 +358,7 @@ do:
         freesynergy.net:summary: "Control flow - only a green CI of both systems goes on; a red CI becomes a finding for `fix`; a running or unknown CI (or a third red round) goes to `escalation`, the flow never reports green without the CI."
   - ci-finding:
       set:
-        found_items: '${ [ { datei: "ci", zeile: 0, art: "blocker", text: ($context.ci.fehler // "branch CI red") } ] }'
+        found_items: '${ [ { datei: "ci", zeile: 0, art: "blocker", text: ($context.ci.error // "branch CI red") } ] }'
         verdict: nein
       then: fix
       export:

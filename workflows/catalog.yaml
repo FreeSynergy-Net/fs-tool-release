@@ -201,13 +201,13 @@ do:
   - raw-cache:
       switch:
         - veraltet-wieder:
-            when: '${ ($context.evidence.fehler // "") | contains("does not match the given sha256") and $context.counter.sign >= 1 }'
+            when: '${ ($context.evidence.error // "") | contains("does not match the given sha256") and $context.counter.sign >= 1 }'
             then: escalation
         - veraltet:
-            when: '${ ($context.evidence.fehler // "") | contains("does not match the given sha256") }'
+            when: '${ ($context.evidence.error // "") | contains("does not match the given sha256") }'
             then: sign-count
         - evidence-red:
-            when: '${ ($context.evidence.fehler // "") != "" }'
+            when: '${ ($context.evidence.error // "") != "" }'
             then: escalation
         - same:
             then: continue
