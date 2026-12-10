@@ -1,6 +1,6 @@
 [package]
 name = "fs-crate-index"
-version = "0.0.17"
+version = "0.0.18"
 description = "Writes one crate version into the git index registry `freesynergy` (cargo registry format) - only from a tag run, never by hand"
 edition.workspace = true
 license.workspace = true
