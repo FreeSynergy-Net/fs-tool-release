@@ -70,3 +70,21 @@ dm_ok() { local wf=$1; grep -q 'id: datamode' "$wf" && grep -q 'windows-skipped:
 if dm_ok "$WF"; then pass "windows_check: data mode skips the Cargo steps, said out loud"; else fail "windows_check: data mode missing or incomplete"; fi
 sed -E "s/^( +)- if: steps\.datamode\.outputs\.data != 'true'/\1- if: true/" "$WF" > "$TW/no-skip.yml"
 if dm_ok "$TW/no-skip.yml"; then fail "windows_check: mutant 'data-no-skip' stays green"; else pass "windows_check: mutant 'data-no-skip' is red"; fi
+
+# mutant: the guard "tracked Rust files = red" removed must be red; umlaut file names must not be a false red (core.quotePath=false)
+dm_guard_ok() { grep -q 'Rust files are tracked' "$1"; }
+if dm_guard_ok "$WF"; then pass "windows_check: data mode keeps the tracked-Rust-files guard"; else fail "windows_check: data mode lost the tracked-Rust-files guard"; fi
+grep -v 'Rust files are tracked' "$WF" > "$TW/no-guard.yml"
+if dm_guard_ok "$TW/no-guard.yml"; then fail "windows_check: mutant 'data-no-rust-guard' stays green"; else pass "windows_check: mutant 'data-no-rust-guard' is red"; fi
+dm_quote_ok() { [ "$(grep -c 'core.quotePath=false' "$1")" -ge 2 ]; }
+if dm_quote_ok "$WF"; then pass "windows_check: data mode lists paths unquoted (umlaut names)"; else fail "windows_check: data mode quotes non-ASCII paths (false red)"; fi
+sed 's/-c core.quotePath=false //' "$WF" > "$TW/quoted.yml"
+if dm_quote_ok "$TW/quoted.yml"; then fail "windows_check: mutant 'data-quoted-paths' stays green"; else pass "windows_check: mutant 'data-quoted-paths' is red"; fi
+# behaviour: the extracted step accepts an umlaut file name and rejects a Rust file
+T2="$TW/umlaut"; rm -rf "$T2"; mkdir -p "$T2"
+python3 -I -c "
+import yaml,sys
+d=yaml.safe_load(open(sys.argv[1]))
+print([s for s in d['jobs']['windows']['steps'] if s.get('id')=='datamode'][0]['run'])" "$WF" > "$TW/dm-step.sh"
+( cd "$T2" && git init -q . && touch scaffold.toml "Übersicht.md" && git add -A && GITHUB_OUTPUT="$T2/out" bash "$TW/dm-step.sh" >/dev/null 2>&1 ) && grep -q 'data=true' "$T2/out" && pass "windows_check: data mode accepts an umlaut file name" || fail "windows_check: data mode rejects an umlaut file name (false red)"
+( cd "$T2" && touch lib.rs && git add -A && GITHUB_OUTPUT="$T2/out2" bash "$TW/dm-step.sh" >/dev/null 2>&1 ) && fail "windows_check: data mode accepts a tracked Rust file" || pass "windows_check: data mode rejects a tracked Rust file"
