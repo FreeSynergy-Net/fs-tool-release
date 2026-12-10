@@ -109,7 +109,7 @@ fn replace(c: &Common) -> i32 {
     for d in &c.dirs {
         match replace_tree(d, &c.old, &c.new, &mut allow) {
             Ok(r) => println!(
-                "{} ersetzt: {} Dateien, {} Zeilen; unberuehrt wegen Klasse (Cargo, Lock, Katalog): {} Dateien",
+                "{} replaced: {} files, {} lines; untouched because of their class (Cargo, lock, catalog): {} files",
                 d.display(),
                 r.files,
                 r.lines,
@@ -124,7 +124,7 @@ fn replace(c: &Common) -> i32 {
 fn after(n: &After) -> i32 {
     let code = stock(&n.common, true, n.all_classes);
     let (Some(neutral), Some(clone)) = (&n.neutral, &n.fs_release) else {
-        println!("aufrufer: NICHT GEPRUEFT (--neutral/--fs-release fehlen)");
+        println!("caller: NOT CHECKED (--neutral/--fs-release missing)");
         return code;
     };
     let rc = caller(neutral, clone, &n.common.git_ref, &n.common.dirs);
@@ -154,7 +154,7 @@ fn caller(neutral: &str, clone: &std::path::Path, git_ref: &str, dirs: &[PathBuf
 }
 
 fn fail(msg: &str) -> i32 {
-    eprintln!("fehler: {msg}");
+    eprintln!("error: {msg}");
     2
 }
 
