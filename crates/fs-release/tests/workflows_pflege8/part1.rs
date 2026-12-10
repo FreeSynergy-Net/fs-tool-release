@@ -56,7 +56,7 @@ pub(super) fn main_view(text: &str) -> bool {
                 "LARGE headings",
                 "NO coloured badges",
                 "empty state",
-                "bilder-gate",
+                "pictures-gate",
                 "existing fs-components blocks",
             ],
         )
@@ -91,7 +91,7 @@ pub(super) fn pair_gate(text: &str) -> bool {
         &[
             "SAME filter",
             "main-empty",
-            "bilder-gate",
+            "pictures-gate",
             "no tag without it",
         ],
     ) && has(
@@ -190,7 +190,7 @@ pub(super) fn bundle(text: &str) -> bool {
         "bundle-switch",
         &[
             "$context.bundle.blocker == true",
-            "$context.bundle.vollstaendig == true",
+            "$context.bundle.complete == true",
             "then: bundle-collect",
         ],
     ) && has(

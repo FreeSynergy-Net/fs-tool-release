@@ -90,4 +90,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-ja), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge.
+        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge.

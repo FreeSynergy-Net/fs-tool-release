@@ -15,7 +15,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -24,11 +24,11 @@ do:
         freesynergy.net:bot-seat: bausatz-neu.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -36,11 +36,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `new` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -48,7 +48,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -58,20 +58,20 @@ do:
         freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - existing-switch:
       switch:
-        - vorhanden:
-            when: '${ $context.finding.art == "vorhanden" }'
+        - existing:
+            when: '${ $context.finding.kind == "vorhanden" }'
             then: abort
-        - neu:
-            when: '${ $context.finding.art == "neu" }'
+        - new:
+            when: '${ $context.finding.kind == "neu" }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - `vorhanden` ends the run with the reference \"extend X\" (no new build); `neu` (with proof, checked above) goes on; a missing result goes to the escalation."
+        freesynergy.net:summary: "Control flow - `existing` ends the run with the reference \"extend X\" (no new build); `new` (with proof, checked above) goes on; a missing result goes to the escalation."
   - card:
       call: board-card:0.0.18@fs
       with:
@@ -86,9 +86,9 @@ do:
   - user-check:
       call: user-count:0.0.18@fs
       with:
-        art: bausatz
-        nutzer: ${ .input.user }
-        befund: ${ $context.finding }
+        kind: bausatz
+        user: ${ .input.user }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { user: . } }'
       metadata:
@@ -102,10 +102,10 @@ do:
         - genug:
             when: '${ $context.user.genug == true }'
             then: continue
-        - zu-wenige:
+        - to-wenige:
             when: '${ $context.user.genug == false }'
             then: abort
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -116,7 +116,7 @@ do:
   - standard-check:
       call: standard-prove-ai:0.0.18@fs
       with:
-        felder: ${ .input.fields }
+        fields: ${ .input.fields }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -127,7 +127,7 @@ do:
   - standard-check-check:
       call: standard-evidence:0.0.18@fs
       with:
-        felder: ${ .input.fields }
+        fields: ${ .input.fields }
       export:
         as: '${ $context + { standardcheck: . } }'
       metadata:
@@ -139,7 +139,7 @@ do:
   - standard-check-again:
       switch:
         - runden:
-            when: '${ $context.standardcheck.red == true and ($context.standardcheck.runde // 0) >= 3 }'
+            when: '${ $context.standardcheck.red == true and ($context.standardcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.standardcheck.red == true }'
@@ -147,7 +147,7 @@ do:
         - green:
             when: '${ $context.standardcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -159,8 +159,8 @@ do:
       call: kit-description-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        medientyp: ${ .input.media_type }
-        befund: ${ $context.finding }
+        media_type: ${ .input.media_type }
+        finding: ${ $context.finding }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -183,7 +183,7 @@ do:
   - description-again:
       switch:
         - runden:
-            when: '${ $context.formcheck.red == true and ($context.formcheck.runde // 0) >= 3 }'
+            when: '${ $context.formcheck.red == true and ($context.formcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.formcheck.red == true }'
@@ -191,7 +191,7 @@ do:
         - green:
             when: '${ $context.formcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -225,7 +225,7 @@ do:
   - generate-plan-again:
       switch:
         - runden:
-            when: '${ $context.plancheck.red == true and ($context.plancheck.runde // 0) >= 3 }'
+            when: '${ $context.plancheck.red == true and ($context.plancheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.plancheck.red == true }'
@@ -233,7 +233,7 @@ do:
         - green:
             when: '${ $context.plancheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -245,7 +245,7 @@ do:
       call: approval-check-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        felder: ${ .input.fields }
+        fields: ${ .input.fields }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -268,7 +268,7 @@ do:
   - approval-check-again:
       switch:
         - runden:
-            when: '${ $context.freigabecheck.red == true and ($context.freigabecheck.runde // 0) >= 3 }'
+            when: '${ $context.freigabecheck.red == true and ($context.freigabecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.freigabecheck.red == true }'
@@ -276,7 +276,7 @@ do:
         - green:
             when: '${ $context.freigabecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -294,21 +294,21 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bausatz-neu.trait-review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the kit. Reads only; no build."
   - trait-review-again:
       switch:
         - runden:
-            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.verdict.verdict == "NEIN" }'
             then: description
-        - ja:
+        - yes:
             when: '${ $context.verdict.verdict == "JA" }'
             then: continue
-        - ohne-urteil:
+        - without-verdict:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -319,7 +319,7 @@ do:
   - report:
       call: report-write:0.0.18@fs
       with:
-        lauf: ${ $context }
+        run: ${ $context }
       then: end
       metadata:
         freesynergy.net:actor: ai

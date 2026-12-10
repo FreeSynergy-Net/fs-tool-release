@@ -1,6 +1,6 @@
 # Input: contract (the theme contract file), tag (the release tag), program, frontend_crate (the frontend crate, for the review template frontend), reference (the model program, name), stock (block inventory of the fs-components family), blinc (inventory of the Blinc widgets), dossier (folder of the model dossier), model (pictures of the model), dump, exceptions (menu dump and exception list), repo, branch, head, delta, docs, docs_base (clone of fs-documentation and its commit at the start of the run, for `doku`), old, new, allow (empty lists unless names changed).
-# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `runde`
-# (red rounds of that check so far). `runde` is NOT reset by a green result inside one loop (a loop of several checks counts its rounds together);
+# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `round`
+# (red rounds of that check so far). `round` is NOT reset by a green result inside one loop (a loop of several checks counts its rounds together);
 # it is reset only when the flow leaves the phase.
 # New program: from the test question 'whose data?' to acceptance by the user, 17 steps (plus 9a) in the phases P0 to P6.
 # Every agent step (objective) is followed by an objective script check; red goes back (switch with then); every step names its ADRs
@@ -19,7 +19,7 @@ do:
   - whose-data:
       call: classify-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -28,15 +28,15 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: programm-neu.wessen-daten
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0076, 0061'
-        freesynergy.net:summary: "Step 1 - the test question 'whose data?' (ADR 0076): the agent writes einordnung.md with exactly one outcome Programm, Facette, Modul or Suite and the reason (own data and own rules = Programm; a fixed filter on another program's data = Facette, ADR 0061; a part inside a program = Modul; several programs = Suite). The outcome is a decision, so the gate is opus-ja and it carries the decision (the script check below tests only the form: one outcome, a reason). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step whose-data, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 1 - the test question 'whose data?' (ADR 0076): the agent writes einordnung.md with exactly one outcome Programm, Facette, Modul or Suite and the reason (own data and own rules = Programm; a fixed filter on another program's data = Facette, ADR 0061; a part inside a program = Modul; several programs = Suite). The outcome is a decision, so the gate is opus-yes and it carries the decision (the script check below tests only the form: one outcome, a reason). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step whose-data, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - outcome-check:
       call: classification-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { classification: . } }'
       metadata:
@@ -46,19 +46,19 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0076'
-        freesynergy.net:summary: "Script (no network, no AI) - einordnung.md has exactly one outcome of Programm, Facette, Modul, Suite and a non-empty reason; the result carries the flags `facette`, `modul`, `suite` (at most one true). The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script (no network, no AI) - einordnung.md has exactly one outcome of Programm, Facette, Modul, Suite and a non-empty reason; the result carries the flags `facet`, `module`, `suite` (at most one true). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - classification-again:
       switch:
         - runden:
-            when: '${ ($context.classification.red and ($context.classification.runde // 0) >= 3) }'
+            when: '${ ($context.classification.red and ($context.classification.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.classification.red }'
             then: whose-data
-        - facette:
-            when: '${ $context.classification.facette }'
+        - facet:
+            when: '${ $context.classification.facet }'
             then: facet-branch-off
-        - modul:
+        - module:
             when: '${ $context.classification.modul }'
             then: module-branch-off
         - suite:
@@ -77,7 +77,7 @@ do:
   - catalog-search:
       call: catalog-lookup:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { catalog: . } }'
       metadata:
@@ -87,16 +87,16 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0068, 0077'
-        freesynergy.net:summary: "Step 2 - hub and catalog: the script looks in fs-catalog (and the hub) for a package that already provides the capability (AppStream provides, ADR 0068; kind per ADR 0077); `vorhanden` true means: use or extend that package, no new program. The result carries `fehler` (true = the lookup itself failed, e.g. catalog not readable; rc 2 of the script) and `vorhanden`; a lookup error is not green and is not `neu`."
+        freesynergy.net:summary: "Step 2 - hub and catalog: the script looks in fs-catalog (and the hub) for a package that already provides the capability (AppStream provides, ADR 0068; kind per ADR 0077); `existing` true means: use or extend that package, no new program. The result carries `error` (true = the lookup itself failed, e.g. catalog not readable; rc 2 of the script) and `existing`; a lookup error is not green and is not `new`."
   - catalog-next:
       switch:
-        - fehler:
+        - error:
             when: '${ $context.catalog.fehler }'
             then: catalog-error
-        - vorhanden:
-            when: '${ $context.catalog.vorhanden }'
+        - existing:
+            when: '${ $context.catalog.existing }'
             then: existing-report
-        - neu:
+        - new:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -109,7 +109,7 @@ do:
   - standards:
       call: standards-research-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -126,7 +126,7 @@ do:
   - standards-check:
       call: standards-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { standards: . } }'
       metadata:
@@ -136,11 +136,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0014'
-        freesynergy.net:summary: "Script - every data type names a standard or a search proof for 'none', and every named standard names its test collection or `[keine Testsammlung]` with a reason; red when one is missing. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - every data type names a standard or a search proof for 'none', and every named standard names its test collection or `[keine Testsammlung]` with a reason; red when one is missing. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - standards-again:
       switch:
         - runden:
-            when: '${ ($context.standards.red and ($context.standards.runde // 0) >= 3) }'
+            when: '${ ($context.standards.red and ($context.standards.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.standards.red }'
@@ -158,7 +158,7 @@ do:
   - core-crate:
       call: core-crate-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -167,15 +167,15 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: programm-neu.kern-crate
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0015, 0014'
-        freesynergy.net:summary: "Step 4 - search the core crate: candidates with licence (list of allowed licences), maturity (releases, maintenance, tests) and the way in (wrapper with a Git pin and an adapter, never a fork; flow wrapper-einbindung); no suitable crate means an own core: the outcome `eigener-kern` with the reason and the list of the rejected candidates (each with the reason), written to kern.md. The choice of a dependency is a decision, so the gate is opus-ja. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step core-crate, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 4 - search the core crate: candidates with licence (list of allowed licences), maturity (releases, maintenance, tests) and the way in (wrapper with a Git pin and an adapter, never a fork; flow wrapper-einbindung); no suitable crate means an own core: the outcome `eigener-kern` with the reason and the list of the rejected candidates (each with the reason), written to kern.md. The choice of a dependency is a decision, so the gate is opus-yes. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step core-crate, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - core-check:
       call: core-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { core: . } }'
       metadata:
@@ -185,11 +185,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0015'
-        freesynergy.net:summary: "Script - two outcomes. Crate chosen: the licences of the crate and its dependencies against the allowed list, a pin exists, the repo is no fork. Own core (`eigener-kern` in kern.md): no pin is asked for; instead kern.md lists at least one rejected candidate with a reason (or the proof of the search for none) and a non-empty reason for the own core. Red on a forbidden licence, a fork, or a missing reason. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - two outcomes. Crate chosen: the licences of the crate and its dependencies against the allowed list, a pin exists, the repo is no fork. Own core (`eigener-kern` in kern.md): no pin is asked for; instead kern.md lists at least one rejected candidate with a reason (or the proof of the search for none) and a non-empty reason for the own core. Red on a forbidden licence, a fork, or a missing reason. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - core-again:
       switch:
         - runden:
-            when: '${ ($context.core.red and ($context.core.runde // 0) >= 3) }'
+            when: '${ ($context.core.red and ($context.core.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.core.red }'
@@ -207,7 +207,7 @@ do:
   - move:
       call: migration-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -224,7 +224,7 @@ do:
   - move-check:
       call: format-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { move: . } }'
       metadata:
@@ -234,11 +234,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0046'
-        freesynergy.net:summary: "Script - only what step 5 produces: the list of formats exists, every format has sample files (fixtures) that parse, every time and person field has its inner form per ADR 0085 (draft); NO import or export command and NO round trip here (they exist only after step 9a and are checked in grenz-check); red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - only what step 5 produces: the list of formats exists, every format has sample files (fixtures) that parse, every time and person field has its inner form per ADR 0085 (draft); NO import or export command and NO round trip here (they exist only after step 9a and are checked in grenz-check); red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - move-again:
       switch:
         - runden:
-            when: '${ ($context.move.red and ($context.move.runde // 0) >= 3) }'
+            when: '${ ($context.move.red and ($context.move.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.move.red }'
@@ -256,7 +256,7 @@ do:
   - data-model:
       call: datamodel-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -273,7 +273,7 @@ do:
   - model-check:
       call: model-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { modeled: . } }'
       metadata:
@@ -283,11 +283,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0046'
-        freesynergy.net:summary: "Script - every field maps to a standard field, storage goes through fs-objects, changes are AS2 activities in fs-activities, no export inside the save path; red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - every field maps to a standard field, storage goes through fs-objects, changes are AS2 activities in fs-activities, no export inside the save path; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - model-again:
       switch:
         - runden:
-            when: '${ ($context.modeled.red and ($context.modeled.runde // 0) >= 3) }'
+            when: '${ ($context.modeled.red and ($context.modeled.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.modeled.red }'
@@ -305,7 +305,7 @@ do:
   - storage-check:
       call: storage-typed-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { storage: . } }'
       metadata:
@@ -315,11 +315,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0086'
-        freesynergy.net:summary: "Script check (ADR 0086, typed storage): the schema has no JSON and no blob column except `original`; every field of the data model is a typed column of a primitive type; the round trip import - store - export loses nothing. Red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script check (ADR 0086, typed storage): the schema has no JSON and no blob column except `original`; every field of the data model is a typed column of a primitive type; the round trip import - store - export loses nothing. Red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - storage-again:
       switch:
         - runden:
-            when: '${ ($context.storage.red == true and ($context.storage.runde // 0) >= 3) }'
+            when: '${ ($context.storage.red == true and ($context.storage.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.storage.red == true }'
@@ -327,7 +327,7 @@ do:
         - green:
             when: '${ $context.storage.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -340,7 +340,7 @@ do:
   - interface:
       call: interface-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -357,7 +357,7 @@ do:
   - interface-check:
       call: interface-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { interface: . } }'
       metadata:
@@ -367,14 +367,14 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0045, 0066'
-        freesynergy.net:summary: "Script - the capnp schema compiles, a trait exists, Unsupported is returned for a missing capability, every command has `supported`; the result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - the capnp schema compiles, a trait exists, Unsupported is returned for a missing capability, every command has `supported`; the result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - interface-again:
       switch:
         - runden:
-            when: '${ ($context.interface.red and ($context.interface.runde // 0) >= 3) }'
+            when: '${ ($context.interface.red and ($context.interface.round // 0) >= 3) }'
             then: escalation
-        - modell:
-            when: '${ $context.interface.red and $context.interface.modell }'
+        - model:
+            when: '${ $context.interface.red and $context.interface.model }'
             then: data-model
         - red:
             when: '${ $context.interface.red }'
@@ -388,11 +388,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0045'
-        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a model fault (flag `modeled`) goes back to datenmodell, any other red to schnittstelle."
+        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a model fault (flag `modeled`) goes back to datenmodell, any other red to interface."
   - manifest:
       call: manifest-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -409,7 +409,7 @@ do:
   - manifest-check:
       call: manifest-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { manifest: . } }'
       metadata:
@@ -419,11 +419,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0068, 0074'
-        freesynergy.net:summary: "Script - the manifest parses, every function and object has a name and a command of the interface, provides and requires use versions; red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - the manifest parses, every function and object has a name and a command of the interface, provides and requires use versions; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - manifest-again:
       switch:
         - runden:
-            when: '${ ($context.manifest.red and ($context.manifest.runde // 0) >= 3) }'
+            when: '${ ($context.manifest.red and ($context.manifest.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.manifest.red }'
@@ -441,7 +441,7 @@ do:
   - engine:
       call: engine-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -458,7 +458,7 @@ do:
   - engine-check:
       call: contract-tests:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { engine: . } }'
       metadata:
@@ -468,14 +468,14 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0045, 0014'
-        freesynergy.net:summary: "Script - contract tests and the standard test collection are green; the result may carry `interface` (the contract itself is wrong). The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - contract tests and the standard test collection are green; the result may carry `interface` (the contract itself is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - engine-again:
       switch:
         - runden:
-            when: '${ ($context.engine.red and ($context.engine.runde // 0) >= 3) }'
+            when: '${ ($context.engine.red and ($context.engine.round // 0) >= 3) }'
             then: escalation
-        - vertrag:
-            when: '${ $context.engine.red and $context.engine.schnittstelle }'
+        - contract:
+            when: '${ $context.engine.red and $context.engine.interface }'
             then: interface
         - red:
             when: '${ $context.engine.red }'
@@ -489,11 +489,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0045'
-        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a contract fault goes back to schnittstelle, any other red to engine."
+        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a contract fault goes back to interface, any other red to engine."
   - boundary-adapter:
       call: boundary-adapter-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -510,7 +510,7 @@ do:
   - boundary-check:
       call: boundary-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { boundary: . } }'
       metadata:
@@ -520,14 +520,14 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0085'
-        freesynergy.net:summary: "Script - every import and export command has tests with foreign sample files and a round trip over the fixtures of step 5 keeps the data (or names the loss, ADR 0046); no free person name and no local time without zone in the inner model after an import; export of an all-day date stays a date; red otherwise. The result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - every import and export command has tests with foreign sample files and a round trip over the fixtures of step 5 keeps the data (or names the loss, ADR 0046); no free person name and no local time without zone in the inner model after an import; export of an all-day date stays a date; red otherwise. The result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - boundary-again:
       switch:
         - runden:
-            when: '${ ($context.boundary.red and ($context.boundary.runde // 0) >= 3) }'
+            when: '${ ($context.boundary.red and ($context.boundary.round // 0) >= 3) }'
             then: escalation
-        - modell:
-            when: '${ $context.boundary.red and $context.boundary.modell }'
+        - model:
+            when: '${ $context.boundary.red and $context.boundary.model }'
             then: data-model
         - red:
             when: '${ $context.boundary.red }'
@@ -545,7 +545,7 @@ do:
   - admin-frontend:
       call: admin-frontend-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -562,7 +562,7 @@ do:
   - admin-check:
       call: admin-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { admin: . } }'
       metadata:
@@ -572,14 +572,14 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0061, 0066'
-        freesynergy.net:summary: "Script - every field and command of the type description appears in the admin Frontend; nothing is hard-coded per field; the result may carry `interface`. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - every field and command of the type description appears in the admin Frontend; nothing is hard-coded per field; the result may carry `interface`. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - admin-again:
       switch:
         - runden:
-            when: '${ ($context.admin.red and ($context.admin.runde // 0) >= 3) }'
+            when: '${ ($context.admin.red and ($context.admin.round // 0) >= 3) }'
             then: escalation
         - typ:
-            when: '${ $context.admin.red and $context.admin.schnittstelle }'
+            when: '${ $context.admin.red and $context.admin.interface }'
             then: interface
         - red:
             when: '${ $context.admin.red }'
@@ -593,7 +593,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0066'
-        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a type-description fault goes back to schnittstelle, any other red to admin-frontend."
+        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a type-description fault goes back to interface, any other red to admin-frontend."
   - reference-dossier:
       run:
         workflow:
@@ -654,7 +654,7 @@ do:
   - language:
       call: texts-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -671,7 +671,7 @@ do:
   - texts-check:
       call: texts-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { texts: . } }'
       metadata:
@@ -681,11 +681,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P4
         freesynergy.net:adr: '0057'
-        freesynergy.net:summary: "Script - the gate texts-check: no fixed text left, every message in de and en, valid MF2. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - the gate texts-check: no fixed text left, every message in de and en, valid MF2. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - a11y-check:
       call: a11y-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { a11y: . } }'
       metadata:
@@ -695,11 +695,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P4
         freesynergy.net:adr: '0074 (blocks only; accessibility has no ADR of its own: [kein ADR])'
-        freesynergy.net:summary: "Script - every interactive element has an accessible name and role and can be reached by keyboard. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - every interactive element has an accessible name and role and can be reached by keyboard. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - language-again:
       switch:
         - runden:
-            when: '${ ($context.texts.red and ($context.texts.runde // 0) >= 3) or ($context.a11y.red and ($context.a11y.runde // 0) >= 3) }'
+            when: '${ ($context.texts.red and ($context.texts.round // 0) >= 3) or ($context.a11y.red and ($context.a11y.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.texts.red or $context.a11y.red }'
@@ -717,7 +717,7 @@ do:
   - hub-adapter:
       call: hub-adapter-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -726,7 +726,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: programm-neu.hub-adapter
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0082, 0056, 0068'
@@ -734,7 +734,7 @@ do:
   - adapter-check:
       call: adapter-test:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { adapter: . } }'
       metadata:
@@ -744,11 +744,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0082'
-        freesynergy.net:summary: "Script - the adapter tests run against a local test instance (a temporary home and ports), no remote target in the configuration; red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - the adapter tests run against a local test instance (a temporary home and ports), no remote target in the configuration; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - adapter-again:
       switch:
         - runden:
-            when: '${ ($context.adapter.red and ($context.adapter.runde // 0) >= 3) }'
+            when: '${ ($context.adapter.red and ($context.adapter.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.adapter.red }'
@@ -766,7 +766,7 @@ do:
   - security:
       call: security-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -783,7 +783,7 @@ do:
   - security-check:
       call: security-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { security: . } }'
       metadata:
@@ -793,11 +793,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0054, 0056, 0067'
-        freesynergy.net:summary: "Script - secret scan of the repo green, no secret outside the vault interface, the participant mark and the shut-out command exist; red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - secret scan of the repo green, no secret outside the vault interface, the participant mark and the shut-out command exist; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - security-again:
       switch:
         - runden:
-            when: '${ ($context.security.red and ($context.security.runde // 0) >= 3) }'
+            when: '${ ($context.security.red and ($context.security.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.security.red }'
@@ -815,7 +815,7 @@ do:
   - packages:
       call: package-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -832,7 +832,7 @@ do:
   - packages-check:
       call: check-docs:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { packages: . } }'
       metadata:
@@ -842,11 +842,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0077'
-        freesynergy.net:summary: "Script - check-docs on the documentation (de and en), the catalog entry validates against the schema, the packages build and install in a temporary root; red otherwise. The result carries `red` (true = back) and `runde` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+        freesynergy.net:summary: "Script - check-docs on the documentation (de and en), the catalog entry validates against the schema, the packages build and install in a temporary root; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
   - packages-again:
       switch:
         - runden:
-            when: '${ ($context.packages.red and ($context.packages.runde // 0) >= 3) }'
+            when: '${ ($context.packages.red and ($context.packages.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.packages.red }'
@@ -860,7 +860,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0077'
-        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to pakete."
+        freesynergy.net:summary: "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to packages."
   - release-signing-dry:
       call: release-signing-dry:0.0.18@fs
       with:
@@ -908,11 +908,11 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0077'
-        freesynergy.net:summary: "After language, security and packages (the Frontend round did not release, `release: false`): release-flow.yaml holds the one Opus review of this head (opus-ja), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge, push or tag. The documentation moves along inside release-flow (its step `doku`, rule doku-mitziehen, before the review; the docs main branch is pushed there only after the approval), so programm-neu has no own `doku` step."
+        freesynergy.net:summary: "After language, security and packages (the Frontend round did not release, `release: false`): release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge, push or tag. The documentation moves along inside release-flow (its step `doku`, rule doku-mitziehen, before the review; the docs main branch is pushed there only after the approval), so programm-neu has no own `doku` step."
   - server-run:
       call: server-run-human:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -924,7 +924,7 @@ do:
   - acceptance:
       call: user-acceptance:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         dossier: ${ .input.dossier }
       export:
         as: '${ $context + { acceptance: . } }'
@@ -938,8 +938,8 @@ do:
         freesynergy.net:summary: "Step 17 - acceptance by the user: the user clicks through the working flows of the dossier in the installed Frontend (picture-acceptance helps with pictures) and says what is wrong; the result is `findings` (a list, empty when accepted). A verdict, so subjective; no agent decides it."
   - acceptance-again:
       switch:
-        - offen:
-            when: '${ $context.acceptance.befunde != null and ($context.acceptance.befunde | length) > 0 }'
+        - open:
+            when: '${ $context.acceptance.findings != null and ($context.acceptance.findings | length) > 0 }'
             then: findings
         - angenommen:
             then: end
@@ -954,7 +954,7 @@ do:
   - findings:
       for:
         each: befund
-        in: ${ $context.acceptance.befunde }
+        in: ${ $context.acceptance.findings }
       do:
         - bugfix:
             run:
@@ -1030,7 +1030,7 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0068'
-        freesynergy.net:summary: "The catalog lookup (step 2) failed (`fehler`); the person looks at the catalog and decides by hand; a failed lookup is neither green nor `neu`. This flow ends."
+        freesynergy.net:summary: "The catalog lookup (step 2) failed (`error`); the person looks at the catalog and decides by hand; a failed lookup is neither green nor `new`. This flow ends."
   - existing-report:
       set:
         todo: vorhanden-bericht
@@ -1054,4 +1054,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0076 (no ADR of its own for the escalation rule: [kein ADR])'
-        freesynergy.net:summary: "A check step was red for the third time (`runde` >= 3; a green result inside the loop does not reset the counter): the loop stops and the person decides (what the step asks for may be wrong or not reachable). The report names the step and the last red result. This flow ends."
+        freesynergy.net:summary: "A check step was red for the third time (`round` >= 3; a green result inside the loop does not reset the counter): the loop stops and the person decides (what the step asks for may be wrong or not reachable). The report names the step and the last red result. This flow ends."

@@ -68,7 +68,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: icon-round.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Opus reviews exactly this head of the catalog change; JA is bound to it.
   - publish:

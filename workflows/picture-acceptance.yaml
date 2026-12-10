@@ -2,7 +2,7 @@
 # [THEME-WAECHTER]: pictures count as evidence only with a green theme guard (`guard.red == false`, see testlauf); without it the verdict is not asked for.
 # [MENUES-ZUM-AUSSEHEN] Menus count as looks (user, b7): the pictures show not only the content area but, per main menu and per context menu, the model and ours side by side; the picture package names are `<program>-menue-<hauptmenue>-vorbild|unser.png` and `<program>-kontext-<ort>-vorbild|unser.png`. Order: picture package (model | ours) first, THEN build (frontend-round). The look is made through the style layers, not copied; \"rebuild\" means structure, naming, order, shortcuts and behaviour (ADR 0013).
 # Input: installed (true | false, default false: true ONLY for the picture of an INSTALLED program from the channel, then step `preconditions` runs; pictures of a development build skip it), program (name of the program, for the entry measure `--check-system --program`), model, ours, guard, dossier (folder of the model dossier with the full menu tree: menus.md, context-menus.md, toolbar, shortcuts; see docs/usage.md \"Menus\").
-# RULES ADDED BY workflow-pflege-2 (26.11.2026, occasion: the install picture INST-10 of `tasks` failed three times for reasons BEFORE the picture, report `.scratch/sonnet/c1-inst-10-BERICHT.md`): [EINTRITT-SYSTEM] a picture of an INSTALLED program (input `installed: true`; a development build skips the check) counts only after the step `preconditions` is green: (1) `freesynergy-filesystem` is PUBLISHED in the channel (signed; a local unsigned build does not count; attempt 1: nothing provided it); (2) every service the program needs is installed, the `Requires` of the program RPM prove it (planning needs `person`: without `person.sock` the planning service ends with `owner-unreachable`, picture without board; attempt 3); (3) the installed fs-starter knows `--check-system` and reads layout format 3/4 (fs-starter 0.0.8 had neither: `unknown option`, `layout-error-import-invalid key-unknown`; attempt 2); (4) the channel holds ALL program packages (Repository publish input `repos` lists them; otherwise the run names local files and the dnf warning `skipped OpenPGP checks`); (5) entry measure: `fs-starter --check-system --program <program>` prints `red=0` (0.0.9: red=1 `module-down`, yellow=4). The step results are NOT guessed: each `belege` entry is read from rpm/dnf/`--check-system` output.
+# RULES ADDED BY workflow-pflege-2 (26.11.2026, occasion: the install picture INST-10 of `tasks` failed three times for reasons BEFORE the picture, report `.scratch/sonnet/c1-inst-10-BERICHT.md`): [EINTRITT-SYSTEM] a picture of an INSTALLED program (input `installed: true`; a development build skips the check) counts only after the step `preconditions` is green: (1) `freesynergy-filesystem` is PUBLISHED in the channel (signed; a local unsigned build does not count; attempt 1: nothing provided it); (2) every service the program needs is installed, the `Requires` of the program RPM prove it (planning needs `person`: without `person.sock` the planning service ends with `owner-unreachable`, picture without board; attempt 3); (3) the installed fs-starter knows `--check-system` and reads layout format 3/4 (fs-starter 0.0.8 had neither: `unknown option`, `layout-error-import-invalid key-unknown`; attempt 2); (4) the channel holds ALL program packages (Repository publish input `repos` lists them; otherwise the run names local files and the dnf warning `skipped OpenPGP checks`); (5) entry measure: `fs-starter --check-system --program <program>` prints `red=0` (0.0.9: red=1 `module-down`, yellow=4). The step results are NOT guessed: each `evidences` entry is read from rpm/dnf/`--check-system` output.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -12,7 +12,7 @@ document:
 do:
   - entry-switch:
       switch:
-        - installiert:
+        - installed:
             when: '${ (.input.installed // false) == true }'
             then: preconditions
         - entwicklungsstand:
@@ -26,7 +26,7 @@ do:
   - preconditions:
       call: install-preconditions:0.0.18@fs
       with:
-        programm: ${ .input.program // null }
+        program: ${ .input.program // null }
       export:
         as: '${ $context + { preconditions: . } }'
       metadata:
@@ -34,16 +34,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Specification (@fs, no script yet; rule [EINTRITT-SYSTEM] in the header). Runs only when `installed == true` (step `entry-switch`). Proves in this order, each with its evidence line: `filesystem` (`freesynergy-filesystem` signed in the channel, `rpm -K` and `dnf repoquery`), `dienste` (every `Requires` of the program RPM resolves, every service socket the program needs has its module installed, e.g. `person` for planning), `starter` (`fs-starter --version` is a tag whose `--help` lists `--check-system` and that reads layout format 3 and 4), `kanal` (all program packages are in the channel, input `repos` of the Repository publish), `check-system` (`fs-starter --check-system --program <programm>` prints `red=0`). Result `preconditions` = { red, belege: [{ punkt, beleg }] (ONE entry per checked point, green or red, with its evidence line), befunde: [{ punkt, grund }] (ONLY the failed or unchecked points) }; `red` is true when `befunde` is not empty; a point that was not checked is a finding, never green."
+        freesynergy.net:summary: "Specification (@fs, no script yet; rule [EINTRITT-SYSTEM] in the header). Runs only when `installed == true` (step `entry-switch`). Proves in this order, each with its evidence line: `filesystem` (`freesynergy-filesystem` signed in the channel, `rpm -K` and `dnf repoquery`), `dienste` (every `Requires` of the program RPM resolves, every service socket the program needs has its module installed, e.g. `person` for planning), `starter` (`fs-starter --version` is a tag whose `--help` lists `--check-system` and that reads layout format 3 and 4), `kanal` (all program packages are in the channel, input `repos` of the Repository publish), `check-system` (`fs-starter --check-system --program <programm>` prints `red=0`). Result `preconditions` = { red, evidences: [{ punkt, evidence }] (ONE entry per checked point, green or red, with its evidence line), findings: [{ punkt, grund }] (ONLY the failed or unchecked points) }; `red` is true when `findings` is not empty; a point that was not checked is a finding, never green."
   - preconditions-switch:
       switch:
-        - rot:
-            when: '${ ($context.preconditions.befunde // [] | length) > 0 or ($context.preconditions.red // false) == true }'
+        - red:
+            when: '${ ($context.preconditions.findings // [] | length) > 0 or ($context.preconditions.red // false) == true }'
             then: precondition-missing
-        - gruen:
-            when: '${ $context.preconditions.red == false and ($context.preconditions.befunde // [] | length) == 0 and ($context.preconditions.belege // [] | length) == 5 }'
+        - green:
+            when: '${ $context.preconditions.red == false and ($context.preconditions.findings // [] | length) == 0 and ($context.preconditions.evidences // [] | length) == 5 }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: precondition-missing
       metadata:
         freesynergy.net:actor: machine
@@ -64,16 +64,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Specification (@fs, like the other steps; no script yet). Input is the menu tree of the dossier (sections Menübaum (vollständig), Kontextmenüs, Werkzeugleiste, Tastenkürzel). Result `menu_pictures` is the list of pairs model | ours, ONE pair per main menu (opened, every entry, `<programm>-menue-<hauptmenue>-vorbild|unser.png`) and ONE pair per context menu (right click on an element and on empty space, `<programm>-kontext-<ort>-vorbild|unser.png`). Flags: `baum_fehlt` (the dossier has no menu tree), `paar_fehlt` (a pair is missing: a main menu or context menu of the dossier without model picture or without our picture), `red` (one of both). Class `ohne Vorbild` (dossier gate `[offen]`, programm-grundgeruest): a menu without a model is NOT a `paar_fehlt`; only our `unser.png` counts, never a foreign picture. A missing result is never green. A reference program that runs on Linux is started for this ONLY through `scripts/sealed-run [options] .scratch/abnahme/<program>/profil .scratch/sandbox/<new name> -- <program> [args]` (sealed headless session; usage in the head of the script; it takes no picture by itself)."
+        freesynergy.net:summary: "Specification (@fs, like the other steps; no script yet). Input is the menu tree of the dossier (sections Menübaum (vollständig), Kontextmenüs, Werkzeugleiste, Tastenkürzel). Result `menu_pictures` is the list of pairs model | ours, ONE pair per main menu (opened, every entry, `<programm>-menue-<hauptmenue>-vorbild|unser.png`) and ONE pair per context menu (right click on an element and on empty space, `<programm>-kontext-<ort>-vorbild|unser.png`). Flags: `tree_missing` (the dossier has no menu tree), `pair_missing` (a pair is missing: a main menu or context menu of the dossier without model picture or without our picture), `red` (one of both). Class `ohne Vorbild` (dossier gate `[open]`, programm-grundgeruest): a menu without a model is NOT a `pair_missing`; only our `unser.png` counts, never a foreign picture. A missing result is never green. A reference program that runs on Linux is started for this ONLY through `scripts/sealed-run [options] .scratch/abnahme/<program>/profil .scratch/sandbox/<new name> -- <program> [args]` (sealed headless session; usage in the head of the script; it takes no picture by itself)."
   - menu-switch:
       switch:
-        - baum-fehlt:
-            when: '${ $context.menu_pictures.baum_fehlt }'
+        - tree-missing:
+            when: '${ $context.menu_pictures.tree_missing }'
             then: dossier-menu-missing
-        - paar-fehlt:
-            when: '${ $context.menu_pictures.paar_fehlt or $context.menu_pictures.red }'
+        - paar-missing:
+            when: '${ $context.menu_pictures.pair_missing or $context.menu_pictures.red }'
             then: menu-picture-missing
-        - gruen:
+        - green:
             then: pictures
       metadata:
         freesynergy.net:actor: machine
@@ -86,7 +86,7 @@ do:
       with:
         model: ${ .input.model }
         ours: ${ .input.ours }
-        waechter: ${ .input.guard }
+        guard: ${ .input.guard }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -115,7 +115,7 @@ do:
       if: ${ (.input.shared_part // null) != null }
       with:
         shared_part: ${ .input.shared_part // null }
-        programm: ${ .input.program // null }
+        program: ${ .input.program // null }
       export:
         as: '${ $context + { shared_part_in_use: . } }'
       metadata:
@@ -163,4 +163,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "An entry precondition is red (or not checked): no picture is taken. The report names every point of `preconditions.befunde` (with the evidence from `belege`) with its evidence and the owner (publish run = user click, missing `Requires` = owner of the module, old fs-starter = C1); the picture is repeated after the fix, nobody shows a picture of a broken install. This flow ends."
+        freesynergy.net:summary: "An entry precondition is red (or not checked): no picture is taken. The report names every point of `preconditions.findings` (with the evidence from `evidences`) with its evidence and the owner (publish run = user click, missing `Requires` = owner of the module, old fs-starter = C1); the picture is repeated after the fix, nobody shows a picture of a broken install. This flow ends."

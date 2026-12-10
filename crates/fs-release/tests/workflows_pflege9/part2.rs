@@ -189,8 +189,8 @@ pub(super) fn onboarding(t: &str) -> bool {
             t,
             "entry-switch",
             &[
-                "$context.access.art != \"open\"",
-                "$context.entry.frei != true",
+                "$context.access.kind != \"open\"",
+                "$context.entry.free != true",
                 "then: without-access",
             ],
         )

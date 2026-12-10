@@ -26,9 +26,9 @@ do:
   - cut-read:
       call: cut-read:0.0.18@fs
       with:
-        schnitt: ${ .input.cut }
-        urteil: ${ .input.verdict }
-        modul: ${ .input.module }
+        cut: ${ .input.cut }
+        verdict: ${ .input.verdict }
+        module: ${ .input.module }
       export:
         as: '${ $context + { cut: . } }'
       metadata:
@@ -41,7 +41,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -50,11 +50,11 @@ do:
         freesynergy.net:bot-seat: modul-erweitern.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `existing-check-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `vorhanden` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
+        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `existing-check-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `existing` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
   - contract-first:
       call: trait-first-ai:0.0.18@fs
       with:
-        schnitt: ${ $context.cut }
+        cut: ${ $context.cut }
         branch: ${ .input.branch }
       export:
         as: '${ $context + { contracted: . } }'
@@ -68,9 +68,9 @@ do:
   - extend:
       call: module-extend-ai:0.0.18@fs
       with:
-        schnitt: ${ $context.cut }
-        vertrag: ${ $context.contracted }
-        pakete: ${ .input.packages }
+        cut: ${ $context.cut }
+        contract: ${ $context.contracted }
+        packages: ${ .input.packages }
         branch: ${ .input.branch }
       export:
         as: '${ $context + { built: . } }'
@@ -97,7 +97,7 @@ do:
   - extend-again:
       switch:
         - runden:
-            when: '${ $context.gates.red == true and ($context.gates.runde // 0) >= 3 }'
+            when: '${ $context.gates.red == true and ($context.gates.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.gates.red == true }'
@@ -146,7 +146,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: modul-erweitern.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review per bundle, line 1 JA/NEIN, bound to exactly this head; the reviewer checks against the cut (what goes in, what deliberately does not) and 7a (pattern, logic in the object, no new match chain). A NO goes back to `extend`; a security module also needs the full test before the release."
   - review-again:
@@ -154,7 +154,7 @@ do:
         - nein:
             when: '${ $context.verdict.verdict != "JA" }'
             then: extend
-        - ja:
+        - yes:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -184,7 +184,7 @@ do:
   - checklist:
       call: report-write:0.0.18@fs
       with:
-        lauf: ${ $context }
+        run: ${ $context }
       then: end
       metadata:
         freesynergy.net:actor: ai

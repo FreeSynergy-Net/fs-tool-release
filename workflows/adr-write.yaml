@@ -16,7 +16,7 @@ do:
         freesynergy.net:bot-seat: adr-write.draft
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Writes the draft (context, options, recommendation); what is not proven is marked [nicht belegt].
+        freesynergy.net:summary: Writes the draft (context, options, recommendation); what is not proven is marked [nicht proven].
   - decision:
       run:
         workflow:

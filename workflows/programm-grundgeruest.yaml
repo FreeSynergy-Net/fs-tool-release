@@ -1,8 +1,8 @@
 # ENTWURF / DRAFT - SPECIFICATION, NOT RUNNABLE, NOT PART OF 0.0.7: nearly all `@fs` names have no script (`trait-lock`, `trait-verify`, `core-ai`, ...), the approval gate `strategy-ok`
 # is open (A3') and no SW 1.0 run exists. It describes the intended belt; do not run it.
 # Conveyor belt (ADR 0087 item 7): every program gets the basics - it starts, does simple things and ends; the frontends come with it.
-# Dossier gate (decision of the strategy, 16.11.): a state is `belegt` (with a source) or `[offen]`. Only belegt states demand a source; a [offen] state runs as
-# `ohne Vorbild` (own version, eigene Fassung); the picture gate takes the class `ohne Vorbild`; a second model (Zweitvorbild) does not block; foreign pictures are never quoted, only notes in the dossier.
+# Dossier gate (decision of the strategy, 16.11.): a state is `proven` (with a source) or `[open]`. Only proven states demand a source; a [open] state runs as
+# `ohne Vorbild` (own version, own Fassung); the picture gate takes the class `ohne Vorbild`; a second model (Zweitvorbild) does not block; foreign pictures are never quoted, only notes in the dossier.
 # Stage 1 in parallel: (a) dossier and documentation (model apps, menus, workflows), (b) research (standards, data model, crates, licence, state of care;
 # Haiku, read and write of notes only). Stage 2: Opus plan with a FIXED trait (hash locked), then the gate `strategy-ok` (counts only from an authorised sender, step `sender`).
 # Stage 3 in parallel (Sonnet): core (trait, typed storage after ADR 0086, CLI) and frontend (block assignment first, test data against the trait).
@@ -23,16 +23,16 @@ do:
       fork:
         compete: false
         branches:
-          - dossier-doku:
+          - dossier-docs:
               call: dossier-ai:0.0.18@fs
               with:
-                programm: ${ .input.program }
-                vorbild: ${ .input.reference }
+                program: ${ .input.program }
+                reference: ${ .input.reference }
                 dossier: ${ .input.dossier }
-          - recherche:
+          - research:
               call: research-haiku:0.0.18@fs
               with:
-                programm: ${ .input.program }
+                program: ${ .input.program }
                 topics: standards, data model, crates, licence, state of care
                 mode: read-and-write-notes-only
       export:
@@ -55,7 +55,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script check without AI: the dossier has states, menus and workflows of the model apps; the research file names standards, data model, crates, licence and state of care with a source each. Carries red and runde."
+        freesynergy.net:summary: "Script check without AI: the dossier has states, menus and workflows of the model apps; the research file names standards, data model, crates, licence and state of care with a source each. Carries red and round."
   - dossier-gate:
       call: dossier-gate:0.0.18@fs
       with:
@@ -67,11 +67,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Dossier gate (decision of the strategy, 16.11.): scripts/dossier-gate (python3 -I, read only, no AI; script built with the self test scripts/test_dossier_gate.sh, the flow name dossier-gate@fs is not runnable yet). Every row of the table `Zustand | belegt | Quelle` is either belegt with a source (`ja`), or `[offen]` marked `ohne Vorbild` (own version, eigene Fassung, no source needed). Any other row is red, and so is a belegt row without source. Gaps of a second model (line `Rolle: Zweitvorbild`) are hinweis, never red. rc 2 (no table, bad input) is NOT green. The script keeps no state: the flow counts `runde`. Carries red and runde."
+        freesynergy.net:summary: "Dossier gate (decision of the strategy, 16.11.): scripts/dossier-gate (python3 -I, read only, no AI; script built with the self test scripts/test_dossier_gate.sh, the flow name dossier-gate@fs is not runnable yet). Every row of the table `Zustand | proven | Quelle` is either proven with a source (`yes`), or `[open]` marked `ohne Vorbild` (own version, own Fassung, no source needed). Any other row is red, and so is a proven row without source. Gaps of a second model (line `Rolle: Zweitvorbild`) are notice, never red. rc 2 (no table, bad input) is NOT green. The script keeps no state: the flow counts `round`. Carries red and round."
   - stage-1-again:
       switch:
         - runden:
-            when: '${ (($context.stufe1check.red == true or $context.gate.red == true) and (($context.stufe1check.runde // 0) >= 3 or ($context.gate.runde // 0) >= 3)) }'
+            when: '${ (($context.stufe1check.red == true or $context.gate.red == true) and (($context.stufe1check.round // 0) >= 3 or ($context.gate.round // 0) >= 3)) }'
             then: escalation
         - red:
             when: '${ ($context.stufe1check.red == true or $context.gate.red == true) }'
@@ -79,7 +79,7 @@ do:
         - green:
             when: '${ ($context.stufe1check.red == false and $context.gate.red == false) }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -105,14 +105,14 @@ do:
       with:
         dossier: ${ .input.dossier }
         adrs: ${ $context.adrs }
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { plan: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: programm-grundgeruest.plan
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus writes the plan with a FIXED trait (result field `trait` = the path of the trait file; the public interface of the program as a Rust trait file, signatures final), the data model as typed tables (ADR 0086) and the split into core and frontend. Model: Opus."
   - plan-check:
@@ -124,11 +124,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script check: the trait file exists and compiles as a signature check; the name follows ADR 0087 (a capability or data, not a kind of app); no JSON or blob column except `original` (ADR 0086); every ADR of the hits is named. Carries red and runde."
+        freesynergy.net:summary: "Script check: the trait file exists and compiles as a signature check; the name follows ADR 0087 (a capability or data, not a kind of app); no JSON or blob column except `original` (ADR 0086); every ADR of the hits is named. Carries red and round."
   - plan-again:
       switch:
         - runden:
-            when: '${ ($context.plancheck.red and ($context.plancheck.runde // 0) >= 3) }'
+            when: '${ ($context.plancheck.red and ($context.plancheck.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.plancheck.red == true }'
@@ -136,7 +136,7 @@ do:
         - green:
             when: '${ $context.plancheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -169,7 +169,7 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Approval gate: the strategy (or the user) approves the plan and the fixed trait; the approval event must carry the subject = the SHA-256 of the locked trait (`$context.lock.sha256`), an approval for another plan or trait does not open the gate. The lock lies BEFORE this gate, so what is approved is what is locked. The event is kept as `approved`; WHO sent it is checked by the next step `sender` (the hash alone is readable by agents, so it proves nothing about the sender). Without this approval stage 3 does not start."
   - sender:
@@ -184,23 +184,23 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the approval counts only from an authorised sender: `source` is `net.freesynergy.strategie` or `net.freesynergy.nutzer` and `data.actor` is `human`, and the subject is the locked hash. An event from any other source (an agent, a worktree, a CI job) or without `data.actor: human` never opens stage 3: the flow goes to `escalation` (the person decides). Who may send `net.freesynergy.approval` is fixed in the event catalog of README.md."
+        freesynergy.net:summary: "Control flow - the approval counts only from an authorised sender: `source` is `net.freesynergy.strategie` or `net.freesynergy.user` and `data.actor` is `human`, and the subject is the locked hash. An event from any other source (an agent, a worktree, a CI job) or without `data.actor: human` never opens stage 3: the flow goes to `escalation` (the person decides). Who may send `net.freesynergy.approval` is fixed in the event catalog of README.md."
   - stage-3:
       fork:
         compete: false
         branches:
-          - kern:
+          - core:
               call: core-ai:0.0.18@fs
               with:
-                programm: ${ .input.program }
+                program: ${ .input.program }
                 trait: ${ $context.lock.trait }
                 storage: typed tables after ADR 0086
                 cli: start, simple commands, stop
           - frontend:
               call: frontend-ai:0.0.18@fs
               with:
-                programm: ${ .input.program }
-                vorbild: ${ .input.reference }
+                program: ${ .input.program }
+                reference: ${ .input.reference }
                 first: block assignment (baustein-zuordnung)
                 test_data: against the trait
       export:
@@ -225,7 +225,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Compares the SHA-256 of the trait file with the hash the flow holds (`$context.lock.sha256`, passed as `expected`) AND with the read-only lock file in `lock_dir` (outside every worktree; an agent cannot move the reference); a changed trait or a differing reference is red (a new plan and a new strategie-ok are needed). A missing lock file or result is red, never green. Carries red."
+        freesynergy.net:summary: "Compares the SHA-256 of the trait file with the hash the flow holds (`$context.lock.sha256`, passed as `expected`) AND with the read-only lock file in `lock_dir` (outside every worktree; an agent cannot move the reference); a changed trait or a differing reference is red (a new plan and a new strategy-ok are needed). A missing lock file or result is red, never green. Carries red."
   - trait-again:
       switch:
         - red:
@@ -234,14 +234,14 @@ do:
         - green:
             when: '${ $context.traitcheck.red == false }'
             then: gates
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a changed trait goes back to plan (and so to a new lock and a new strategie-ok); only `red == false` goes on; a missing result is NOT green and goes to eskalation."
+        freesynergy.net:summary: "Control flow - a changed trait goes back to plan (and so to a new lock and a new strategy-ok); only `red == false` goes on; a missing result is NOT green and goes to eskalation."
   - gates:
       run:
         workflow:
@@ -262,11 +262,11 @@ do:
         freesynergy.net:bot-seat: programm-grundgeruest.gates
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Targeted tests of the changed crates and test files through the flow testlauf (the full workspace run only as an end gate); the flow contains the AI step `fix`. The result carries `status`, `red`, `runde`, `eskaliert`."
+        freesynergy.net:summary: "Targeted tests of the changed crates and test files through the flow testlauf (the full workspace run only as an end gate); the flow contains the AI step `fix`. The result carries `status`, `red`, `round`, `eskaliert`."
   - gates-again:
       switch:
         - runden:
-            when: '${ ($context.gates.red == true and ($context.gates.runde // 0) >= 3) }'
+            when: '${ ($context.gates.red == true and ($context.gates.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.gates.red == true }'
@@ -274,7 +274,7 @@ do:
         - green:
             when: '${ $context.gates.status == "green" and $context.gates.red == false }'
             then: storage-check
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -285,7 +285,7 @@ do:
   - storage-check:
       call: storage-typed-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         repo: ${ .input.repo }
       export:
         as: '${ $context + { storage: . } }'
@@ -294,7 +294,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script check (ADR 0086): no JSON and no blob column in the schema except `original`; every field of the trait has a typed column; round trip import - store - export loses nothing. Carries red and runde."
+        freesynergy.net:summary: "Script check (ADR 0086): no JSON and no blob column in the schema except `original`; every field of the trait has a typed column; round trip import - store - export loses nothing. Carries red and round."
   - run-check:
       call: lifecycle-smoke:0.0.18@fs
       with:
@@ -306,11 +306,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script check of the goal: the program starts, does simple things (the CLI commands of the plan) and ends cleanly; the frontend test data run against the trait. Carries red and runde."
+        freesynergy.net:summary: "Script check of the goal: the program starts, does simple things (the CLI commands of the plan) and ends cleanly; the frontend test data run against the trait. Carries red and round."
   - stage-3-again:
       switch:
         - runden:
-            when: '${ (($context.storage.red == true or $context.run.red == true) and (($context.run.runde // 0) >= 3 or ($context.storage.runde // 0) >= 3)) }'
+            when: '${ (($context.storage.red == true or $context.run.red == true) and (($context.run.round // 0) >= 3 or ($context.storage.round // 0) >= 3)) }'
             then: escalation
         - red:
             when: '${ $context.storage.red == true or $context.run.red == true }'
@@ -318,7 +318,7 @@ do:
         - green:
             when: '${ $context.storage.red == false and $context.run.red == false }'
             then: docs-follow
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -355,7 +355,7 @@ do:
         - eskaliert:
             when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
             then: escalation
-        - weiter:
+        - next:
             then: head-resolve
       metadata:
         freesynergy.net:actor: machine
@@ -393,28 +393,28 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: programm-grundgeruest.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Opus review of exactly the head of step `head-resolve` (resolved after the docs; repo, branch, delta given; the delta and the file list only), one review per head; the JA is bound to this hash."
   - review-again:
       switch:
         - rounds:
-            when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
+            when: '${ $context.review.verdict == "NEIN" and ($context.review.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.review.verdict == "NEIN" }'
             then: stage-3
-        - ja:
+        - yes:
             when: '${ $context.review.verdict == "JA" }'
             then: pictures-generate
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to stufe-3 with the findings as the order (new commits mean new gates, new docs, a new head and a new review); from the third NO (`runde`) the belt ends in `escalation`; only a JA goes on to the picture gate; a missing verdict (null) or any other value is NOT a JA and goes to `escalation` - never an endless loop back to stufe-3."
+        freesynergy.net:summary: "Control flow - a NO goes back to stufe-3 with the findings as the order (new commits mean new gates, new docs, a new head and a new review); from the third NO (`round`) the belt ends in `escalation`; only a JA goes on to the picture gate; a missing verdict (null) or any other value is NOT a JA and goes to `escalation` - never an endless loop back to stufe-3."
   - pictures-generate:
       call: render-images:0.0.18@fs
       with:
@@ -442,13 +442,13 @@ do:
         freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard (rule [THEME-WAECHTER] of testlauf): every rendered picture carries the requested theme and a token colour at a fixed place matches it; no shared theme state between the picture tests. A wrong theme is red; a missing result is not green."
   - guard-switch:
       switch:
-        - gruen:
+        - green:
             when: '${ $context.guard.red == false }'
             then: pictures
-        - rot:
+        - red:
             when: '${ $context.guard.red == true }'
             then: stage-3
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -476,16 +476,16 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Picture gate: the model and our picture side by side; the strategy and the user give their verdict. A picture of class `ohne Vorbild` (dossier gate: [offen] marked as own version) has no model picture: it is shown as our own version alone, and no foreign picture is quoted. The result `accepted` is read by `pictures-again`; without `accepted == true` nothing is green and no release follows."
+        freesynergy.net:summary: "Picture gate: the model and our picture side by side; the strategy and the user give their verdict. A picture of class `ohne Vorbild` (dossier gate: [open] marked as own version) has no model picture: it is shown as our own version alone, and no foreign picture is quoted. The result `accepted` is read by `pictures-again`; without `accepted == true` nothing is green and no release follows."
   - pictures-again:
       switch:
-        - ja:
+        - yes:
             when: '${ $context.picture.accepted == true }'
             then: done
         - nein:
             when: '${ $context.picture.accepted == false }'
             then: stage-3
-        - ohne-urteil:
+        - without-verdict:
             then: escalation
       metadata:
         freesynergy.net:actor: machine

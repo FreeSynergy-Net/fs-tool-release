@@ -65,14 +65,14 @@ fn style_flow_is_sound(text: &str) -> bool {
         && step_body(text, "picture-ok-again").contains("| length) == 0")
         && ends_in_escalation(&step_body(text, "review-again"))
         && step_body(text, "review-again").contains("then: tokens")
-        && step_body(text, "review").contains("gate: opus-ja")
+        && step_body(text, "review").contains("gate: opus-yes")
         && step_body(text, "review").contains("head: ${ $context.head_resolved.head }")
         && step_body(text, "picture-ok").contains("actor: human")
         && step_body(text, "picture-ok").contains("gate: human")
-        && step_body(text, "approval").contains("gate: strategie-ok")
+        && step_body(text, "approval").contains("gate: strategy-ok")
         && step_body(text, "approval").contains("subject: ${ $context.head_resolved.head }")
         && step_body(text, "release").contains("actor: human")
-        && step_body(text, "release").contains("gate: strategie-ok")
+        && step_body(text, "release").contains("gate: strategy-ok")
 }
 
 #[test]
@@ -119,7 +119,7 @@ fn counter_a_flow_with_missing_stand_in_tests_or_distance_or_rounds_is_caught() 
 fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
     let t = read("stil-neu");
     assert!(!style_flow_is_sound(
-        &t.replace("gate: strategie-ok", "gate: none")
+        &t.replace("gate: strategy-ok", "gate: none")
     ));
     let release = step_body(&t, "release");
     let by_ai = release.replace("actor: human", "actor: ai");
@@ -128,7 +128,7 @@ fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
         &t.replace("subject: ${ $context.head_resolved.head }", "")
     ));
     assert!(!style_flow_is_sound(
-        &t.replace("gate: opus-ja", "gate: none")
+        &t.replace("gate: opus-yes", "gate: none")
     ));
     let ok = step_body(&t, "picture-ok");
     assert!(!style_flow_is_sound(&t.replacen(
@@ -161,11 +161,11 @@ fn counter_a_missing_picture_ok_or_verdict_never_reaches_the_release() {
     let ok = step_body(&t, "picture-ok-again");
     // the old form: the default `angenommen` continues without a result
     let old = ok.replace(
-        "        - ohne-ergebnis:\n            then: escalation\n",
+        "        - without-result:\n            then: escalation\n",
         "",
     );
     let old = old.replace(
-        "            when: '${ $context.acceptance.befunde != null and ($context.acceptance.befunde | length) == 0 }'\n",
+        "            when: '${ $context.acceptance.findings != null and ($context.acceptance.findings | length) == 0 }'\n",
         "",
     );
     assert_ne!(old, ok);
@@ -173,7 +173,7 @@ fn counter_a_missing_picture_ok_or_verdict_never_reaches_the_release() {
     assert!(!style_flow_is_sound(&t.replacen(&ok, &old, 1)));
     let rv = step_body(&t, "review-again");
     assert!(!ends_in_escalation(&rv.replace(
-        "        - ohne-urteil:\n            then: escalation\n",
+        "        - without-verdict:\n            then: escalation\n",
         ""
     )));
 }

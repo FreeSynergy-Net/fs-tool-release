@@ -29,7 +29,7 @@ pub(super) fn ff_flow(text: &str) -> bool {
     });
     in_order(text, &FF_ORDER)
         && humans
-        && step_body(text, "yes-for-head").contains("gate: opus-ja")
+        && step_body(text, "yes-for-head").contains("gate: opus-yes")
         && step_body(text, "push-ff").contains("WITHOUT force")
         && step_body(text, "tag").contains("ANNOTATED")
         && step_body(text, "branch-ci").contains("ALL workflows")
@@ -92,11 +92,11 @@ pub(super) fn ff_head_bound(text: &str) -> bool {
 /// ONLY `status == green` passes the CI check: the case `gruen` has its `when`, every other status goes to the escalation.
 pub(super) fn ff_ci_only_green(text: &str) -> bool {
     let wait = step_body(text, "ci-next");
-    let green = wait.split("- gruen:").nth(1).unwrap_or("");
+    let green = wait.split("- green:").nth(1).unwrap_or("");
     let unknown = wait.split("- unbekannt:").nth(1).unwrap_or("");
     green.contains("when: '${ $context.ci.status == \"green\" }'")
         && unknown.contains("then: escalation")
-        && wait.rfind("- unbekannt:") > wait.rfind("- gruen:")
+        && wait.rfind("- unbekannt:") > wait.rfind("- green:")
 }
 
 /// The escalation ends with `eskaliert: true` and goes through the tidy-up, which removes only a clone made by this run; the output has the proof.
@@ -173,7 +173,7 @@ pub(super) fn rewrite_flow(text: &str) -> bool {
         && lease.contains("actor: human")
         && lease.contains("--force-with-lease")
         && step_body(text, "lease-check").contains("unreviewed/*")
-        && step_body(text, "new-yes").contains("gate: opus-ja")
+        && step_body(text, "new-yes").contains("gate: opus-yes")
         && step_body(text, "new-yes").contains("NEW head")
         && step_body(text, "identical").contains("allow")
         && step_body(text, "identity-after").contains("ONE line")

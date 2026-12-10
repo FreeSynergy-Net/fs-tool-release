@@ -142,7 +142,7 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
             ("runden", "escalation"),
             ("red", "existing-check"),
             ("green", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("without-result", "escalation"),
         ],
     ),
     (
@@ -151,70 +151,70 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
             ("runden", "escalation"),
             ("red", "plan"),
             ("green", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "link-switch",
         &[
-            ("fertig", "lock-end"),
+            ("done", "lock-end"),
             ("schleife", "escalation"),
-            ("weiter", "link-start"),
-            ("ohne-ergebnis", "escalation"),
+            ("next", "link-start"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "rev-pins-next",
         &[
-            ("befund", "escalation"),
-            ("ohne-befund", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("finding", "escalation"),
+            ("without-finding", "continue"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "neighbour-pins-next",
         &[
-            ("befund", "escalation"),
-            ("ohne-befund", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("finding", "escalation"),
+            ("without-finding", "continue"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "one-version-per-crate-next",
         &[
-            ("rot", "escalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "windows-next",
         &[
-            ("rot", "escalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "gates-next",
         &[
-            ("rot", "escalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "escalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("without-result", "escalation"),
         ],
     ),
     (
         "ci-next",
-        &[("gruen", "review"), ("rot-oder-unbekannt", "escalation")],
+        &[("green", "review"), ("red-or-unbekannt", "escalation")],
     ),
     (
         "review-next",
-        &[("ja", "ff-tag"), ("nein-oder-offen", "escalation")],
+        &[("yes", "ff-tag"), ("nein-or-open", "escalation")],
     ),
-    ("ff-next", &[("fertig", "next"), ("sonst", "escalation")]),
+    ("ff-next", &[("done", "next"), ("sonst", "escalation")]),
     (
         "lock-end-next",
-        &[("gruen", "report"), ("rot-oder-unbekannt", "escalation")],
+        &[("green", "report"), ("red-or-unbekannt", "escalation")],
     ),
 ];
 

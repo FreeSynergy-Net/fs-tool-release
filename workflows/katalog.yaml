@@ -69,7 +69,7 @@ do:
       with:
         repo: FreeSynergy-Net/Catalog
         branch: ${ $context.chain.aktuell.branch }
-        modus: ${ .input.mode }
+        mode: ${ .input.mode }
         program: ${ $context.chain.aktuell.program }
         tag: ${ $context.chain.aktuell.tag }
       export:
@@ -105,13 +105,13 @@ do:
         freesynergy.net:summary: "`python3 -I scripts/gen_catalog.py --check` (catalog.xml equals what packages.toml says), the `unittest` of the repo and `python3 -m py_compile scripts/*.py`; all three green."
   - gen-red:
       switch:
-        - rot-dritte:
+        - red-dritte:
             when: '${ $context.gen.red == true and $context.counter.gen >= 3 }'
             then: escalation
-        - rot:
+        - red:
             when: '${ $context.gen.red == true }'
             then: gen-count
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -138,16 +138,16 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: katalog.frische-pruefung
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`chain.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `pruefung` (`verdict`, `runde`)."
+        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`chain.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `pruefung` (`verdict`, `round`)."
   - check-next:
       switch:
-        - ja:
+        - yes:
             when: '${ $context.checked.verdict == "JA" }'
             then: continue
         - nein-dritte:
-            when: '${ $context.checked.verdict == "NEIN" and ($context.checked.runde // 0) >= 3 }'
+            when: '${ $context.checked.verdict == "NEIN" and ($context.checked.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.checked.verdict == "NEIN" }'
@@ -189,7 +189,7 @@ do:
         repo: FreeSynergy-Net/Catalog
         program: ${ $context.chain.aktuell.program }
         tag: ${ $context.chain.aktuell.tag }
-        modus: ${ .input.mode }
+        mode: ${ .input.mode }
       export:
         as: '${ $context + { evidence: . } }'
       metadata:
@@ -206,10 +206,10 @@ do:
         - veraltet:
             when: '${ ($context.evidence.fehler // "") | contains("does not match the given sha256") }'
             then: sign-count
-        - beleg-rot:
+        - evidence-red:
             when: '${ ($context.evidence.fehler // "") != "" }'
             then: escalation
-        - gleich:
+        - same:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -219,10 +219,10 @@ do:
         freesynergy.net:summary: "Control flow - the message `does not match the given sha256` means the raw cache of GitHub still serves the old file: wait 5 minutes (`sign-count`, then `sign-new`), ONE restart only (counter `counter.sign`: the second stale proof escalates); any OTHER error of the proof escalates too; never edit the catalog by hand."
   - chain-next:
       switch:
-        - weiter:
+        - next:
             when: '${ $context.chain.rest > 0 }'
             then: chains-next
-        - ende:
+        - end:
             then: done
       metadata:
         freesynergy.net:actor: machine
@@ -303,7 +303,7 @@ do:
   - done:
       set:
         status: done
-        beleg: ${ $context.evidence }
+        evidence: ${ $context.evidence }
       then: end
       export:
         as: '${ $context + { result: . } }'
@@ -327,4 +327,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The generator check is red for the third time, the sign proof is stale a second time or red, or a review says NEIN for the third time (or an unknown verdict): the flow ends with `eskaliert: true`; the person decides. Nothing was merged or edited by hand."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), beleg: ($context.result.beleg // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), evidence: ($context.result.evidence // null) } }'

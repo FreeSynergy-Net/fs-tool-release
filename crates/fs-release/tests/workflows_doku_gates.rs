@@ -227,13 +227,13 @@ fn guard_loop_is_closed(t: &str) -> bool {
     matches!((limit, missing, red), (Some(a), Some(b), Some(c)) if a < b && b < c)
         && again.contains("$context.guard.red == null }'\n            then: escalation")
         && again.contains("$context.guard.red == true }'\n            then: fix")
-        && again.contains("$context.fixrunden.runde // 0) >= 3")
+        && again.contains("$context.fixrunden.round // 0) >= 3")
         && again.contains("$context.guard.red == true) or")
         && again.contains("$context.targeted.rc // 0) != 0")
-        && step_body(t, "counter-start").contains("runde: 0")
+        && step_body(t, "counter-start").contains("round: 0")
         && step_body(t, "counter-start").contains("{ fixrunden: . }")
         && step_body(t, "fix").contains("then: fix-count")
-        && step_body(t, "fix-count").contains("$context.fixrunden.runde // 0) + 1")
+        && step_body(t, "fix-count").contains("$context.fixrunden.round // 0) + 1")
         && step_body(t, "fix-count").contains("then: slot")
 }
 
@@ -260,15 +260,15 @@ fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
         (
             "fix counter does not count",
             t.replace(
-                "$context.fixrunden.runde // 0) + 1",
-                "$context.fixrunden.runde // 0) + 0",
+                "$context.fixrunden.round // 0) + 1",
+                "$context.fixrunden.round // 0) + 0",
             ),
         ),
         (
             "limit ignores the flow counter",
             t.replace(
-                "$context.fixrunden.runde // 0) >= 3",
-                "$context.fixrunden.runde // 0) >= 99",
+                "$context.fixrunden.round // 0) >= 3",
+                "$context.fixrunden.round // 0) >= 99",
             ),
         ),
         (

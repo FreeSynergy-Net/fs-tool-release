@@ -41,7 +41,7 @@ fn flow_is_sound(text: &str) -> bool {
     in_order(text, &order)
         && step_body(text, "existing-check").contains("MANDATORY FIRST STEP")
         && step_body(text, "existing-check-again").contains("then: escalation")
-        && step_body(text, "existing-switch").contains("$context.finding.erweitern")
+        && step_body(text, "existing-switch").contains("$context.finding.extend")
         && step_body(text, "existing-switch")
             .contains("ohne-ergebnis:\n            then: escalation")
         && step_body(text, "pictures-fetch").contains("fs-capture shot --title")
@@ -58,14 +58,14 @@ fn flow_is_sound(text: &str) -> bool {
         && step_body(text, "menu-tree").contains("NO command, NO right, NO colour")
         && step_body(text, "menu-tree-switch").contains("then: escalation")
         && step_body(text, "menu-tree-switch").contains("then: layout-write")
-        && step_body(text, "layout-write").contains("$context.menuepruef.auftrag")
+        && step_body(text, "layout-write").contains("$context.menuepruef.order")
         && step_body(text, "layout-write").contains("menue: ${ $context.menu }")
         && step_body(text, "menu-complete").contains("Menübaum des Vorbilds vollständig übernommen")
         && step_body(text, "menu-complete").contains("LOCKED entries included")
-        && step_body(text, "menu-complete").contains("fehlt")
+        && step_body(text, "menu-complete").contains("missing")
         && step_body(text, "menu-complete").contains(".menue-vollstaendig-runde")
         && step_body(text, "menu-complete-again").contains(
-            "runden:\n            when: '${ $context.menuepruef.red == true and ($context.menuepruef.runde // 0) >= 3 }'\n            then: escalation",
+            "runden:\n            when: '${ $context.menuepruef.red == true and ($context.menuepruef.round // 0) >= 3 }'\n            then: escalation",
         )
         && step_body(text, "menu-complete-again").contains(
             "red:\n            when: '${ $context.menuepruef.red == true }'\n            then: layout-write",
@@ -74,7 +74,7 @@ fn flow_is_sound(text: &str) -> bool {
         && text.contains("(13) [MENUES-IMMER-MIT]")
         && step_body(text, "theme-write").contains("style layer of ADR 0074")
         && step_body(text, "theme-write").contains("WITHOUT touching `forms/*.toml`")
-        && step_body(text, "frontend-only-components").contains("gate: opus-ja")
+        && step_body(text, "frontend-only-components").contains("gate: opus-yes")
         && step_body(text, "frontend-only-components-switch").contains(">= 3 }")
         && step_body(text, "host-fetch").contains("gh release download")
         && step_body(text, "host-fetch").contains("never a locally built binary")
@@ -92,7 +92,7 @@ fn flow_is_sound(text: &str) -> bool {
         && text.contains("NO parallel tree")
         && text.contains("NEED NO HOST")
         && text.contains(".scratch/katalog-plan/bilder/<programm>/vorbild/")
-        && step_body(text, "check-command-again").contains("l5-form-ohne-quelle")
+        && step_body(text, "check-command-again").contains("l5-form-without-source")
         && text.contains("Target lane: C1")
         && step_body(text, "missing-components-report").contains("picture crop to lane C")
         && step_body(text, "missing-components-report").contains("never a new `[x]` line")
@@ -109,7 +109,7 @@ fn flow_is_sound(text: &str) -> bool {
         && step_body(text, "foreign-pictures-check").contains("a FINDING")
         && step_body(text, "foreign-pictures-check").contains("as: '${ $context + { foreign_pictures: . } }'")
         && step_body(text, "foreign-pictures-check").contains("git merge-base origin/main HEAD")
-        && step_body(text, "foreign-pictures-switch").contains("$context.foreign_pictures.runde")
+        && step_body(text, "foreign-pictures-switch").contains("$context.foreign_pictures.round")
         && step_body(text, "foreign-pictures-switch").contains("then: escalation")
         && step_body(text, "foreign-pictures-switch").contains("green:\n            when: '${ $context.foreign_pictures.red == false }'\n            then: report")
         // no way to the report without the picture check
@@ -132,14 +132,14 @@ fn menue_mutants_are_all_red() {
         base.replacen("  - menu-complete-again:\n", "  - menue-switch-x:\n", 1),
         // Rücksprung > 2: the loop limit is raised
         base.replacen(
-            "$context.menuepruef.runde // 0) >= 3",
-            "$context.menuepruef.runde // 0) >= 9",
+            "$context.menuepruef.round // 0) >= 3",
+            "$context.menuepruef.round // 0) >= 9",
             1,
         ),
         // Eskalation fehlt: the third red round no longer goes to eskalation
         base.replacen(
-            "($context.menuepruef.runde // 0) >= 3 }'\n            then: escalation",
-            "($context.menuepruef.runde // 0) >= 3 }'\n            then: layout-write",
+            "($context.menuepruef.round // 0) >= 3 }'\n            then: escalation",
+            "($context.menuepruef.round // 0) >= 3 }'\n            then: layout-write",
             1,
         ),
     ];

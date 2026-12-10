@@ -31,3 +31,9 @@ step	pin-kaskade	ein-stand-weiter	one-version-per-crate-next
 call	pin-kaskade	kaskade-ein-stand	cascade-one-version-per-crate
 step	branch-neu-schreiben	wip-weg	no-wip-commits
 step	release-flow	fix-im-release-weg	release-path-fixes
+ctx	*	belege	evidences
+ctx	*	funde	found_items
+ctx	*	bilder_fehlen	pictures_missing
+ctx	*	paar_fehlt	pair_missing
+ctx	*	nur_nutzen	only_use
+ctx	*	offen_vorher	open_before

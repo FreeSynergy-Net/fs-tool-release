@@ -1,5 +1,5 @@
 # form-neu: a NEW or EXTENDED form in the form catalog `schema/forms.txt` of FreeSynergy-Net/fs-interfaces (a form = a named, versioned list of channels that a module fills and a component shows; "one module, one standard, many views").
-# Order: `Workflow form-neu, step <id>, parameters form (name), version (x.y.z), sources (draft + decision files), kanaele (name | art | required | count), standard (per channel: URI + section), nutzer (modules), components (components that say `forms = ...`), repo (fs-interfaces), branch (unreviewed/form-<name>), workdir` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Order: `Workflow form-neu, step <id>, parameters form (name), version (x.y.z), sources (draft + decision files), kanaele (name | art | required | count), standard (per channel: URI + section), user (modules), components (components that say `forms = ...`), repo (fs-interfaces), branch (unreviewed/form-<name>), workdir` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
 # SPECIFICATION: the `@fs` calls of this flow have no script yet (see README.md, status table); the real reader/test of the catalog is the Rust crate `fs-interfaces` (`fs_interfaces::forms`, tests `forms.rs`, `forms_count.rs`, `write_forms.rs`). Agents never push to main, tag or merge; output only on `unreviewed/form-<name>`; no force push; no Python; identity `FreeSynergy <support@freesynergy.net>` only.
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Rules. (1) Existing first (user rule 23.11.): `forms.txt` on main AND the `unreviewed/` branches AND the drafts (`.scratch/woche-*/form/formkatalog/`) are read before a line is written; a form that exists is EXTENDED (new minor version with an optional channel), never doubled.
@@ -18,7 +18,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -27,11 +27,11 @@ do:
         freesynergy.net:bot-seat: form-neu.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OFFEN.md`. Result `finding` = { art: vorhanden | neu, verweis (\"extend <name>@<version>\"), erweitern (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `vorhanden`, `neu` sets `false`), beleg (what was searched, paths, heads) }. `vorhanden` = the form is extended by a minor line (`erweitern: true`) or nothing is done (`erweitern: false`); `neu` needs a reason and proof."
+        freesynergy.net:summary: "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OFFEN.md`. Result `finding` = { art: existing | neu, verweis (\"extend <name>@<version>\"), extend (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `existing`, `new` sets `false`), evidence (what was searched, paths, heads) }. `existing` = the form is extended by a minor line (`extend: true`) or nothing is done (`extend: false`); `new` needs a reason and proof."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -39,11 +39,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `finding` without proof is RED; `neu` needs a reason and what was searched, `vorhanden` needs the reference \"extend X\"; a missing `finding` is red."
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED; `new` needs a reason and what was searched, `existing` needs the reference \"extend X\"; a missing `finding` is red."
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -51,7 +51,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -61,28 +61,28 @@ do:
         freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
   - existing-switch:
       switch:
-        - vorhanden-ohne-aenderung:
-            when: '${ $context.finding.art == "vorhanden" and ($context.finding.erweitern // false) != true }'
+        - existing-without-aenderung:
+            when: '${ $context.finding.kind == "vorhanden" and ($context.finding.extend // false) != true }'
             then: abort
-        - vorhanden-erweitern:
-            when: '${ $context.finding.art == "vorhanden" }'
+        - existing-extend:
+            when: '${ $context.finding.kind == "vorhanden" }'
             then: continue
-        - neu:
-            when: '${ $context.finding.art == "neu" }'
+        - new:
+            when: '${ $context.finding.kind == "neu" }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - `vorhanden` without a needed extension ends the run with the reference (no doubled form); `vorhanden` with `erweitern` (a minor line) and `neu` go on; a missing result goes to `escalation`."
+        freesynergy.net:summary: "Control flow - `existing` without a needed extension ends the run with the reference (no doubled form); `existing` with `extend` (a minor line) and `new` go on; a missing result goes to `escalation`."
   - draft-read:
       call: form-draft-read-ai:0.0.18@fs
       with:
         form: ${ .input.form }
-        quellen: ${ .input.sources }
+        sources: ${ .input.sources }
       export:
         as: '${ $context + { draft: . } }'
       metadata:
@@ -91,11 +91,11 @@ do:
         freesynergy.net:bot-seat: form-neu.entwurf-lesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Read the draft: the form catalog draft (`.scratch/woche-11-23/form/formkatalog/{forms.txt,README.md}`), the decision of the user of the form (for example `kalender/ENTSCHEID-schnitt.md` section d) and the sources of the channels (fields of the modules). Result `draft` = { kanaele: [name, art, required, count, quelle (file:line)], offen: [...] }. A channel without a source is listed under `offen`, not guessed. Reads only, writes nothing."
+        freesynergy.net:summary: "Read the draft: the form catalog draft (`.scratch/woche-11-23/form/formkatalog/{forms.txt,README.md}`), the decision of the user of the form (for example `kalender/ENTSCHEID-schnitt.md` section d) and the sources of the channels (fields of the modules). Result `draft` = { kanaele: [name, art, required, count, quelle (file:line)], open: [...] }. A channel without a source is listed under `open`, not guessed. Reads only, writes nothing."
   - forms-txt-change:
       call: forms-txt-write-ai:0.0.18@fs
       with:
-        entwurf: ${ $context.draft }
+        draft: ${ $context.draft }
         version: ${ .input.version }
         standard: ${ .input.standard }
       export:
@@ -106,7 +106,7 @@ do:
         freesynergy.net:bot-seat: form-neu.forms-txt-aendern
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Edit `schema/forms.txt` (fs-interfaces, branch `unreviewed/form-<name>`, local commit, no push): form line `name@x.y.z | Display name | planned | description` (THREE-part, rule (2)), then one channel line per channel `> name | art | ! or - | count` (art one of the seven `records text number flag time reference command` or a set `text|number|time|flag`; count `1`, `0..1`, `0..4`, `0..n`, `1..n`, never `?`). Name the CHANNELS in a comment and give each its standard reference (rule (4)); an extension is appended as a new form line, the old line stays. Needed command channels carry `writes` (5th field) only on the channels of the same form with room for one field."
+        freesynergy.net:summary: "Edit `schema/forms.txt` (fs-interfaces, branch `unreviewed/form-<name>`, local commit, no push): form line `name@x.y.z | Display name | planned | description` (THREE-part, rule (2)), then one channel line per channel `> name | kind | ! or - | count` (art one of the seven `records text number flag time reference command` or a set `text|number|time|flag`; count `1`, `0..1`, `0..4`, `0..n`, `1..n`, never `?`). Name the CHANNELS in a comment and give each its standard reference (rule (4)); an extension is appended as a new form line, the old line stays. Needed command channels carry `writes` (5th field) only on the channels of the same form with room for one field."
   - forms-txt-check:
       call: forms-reader-check:0.0.18@fs
       with:
@@ -123,7 +123,7 @@ do:
   - forms-txt-again:
       switch:
         - runden:
-            when: '${ $context.reader.red == true and ($context.reader.runde // 0) >= 3 }'
+            when: '${ $context.reader.red == true and ($context.reader.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.reader.red == true }'
@@ -131,7 +131,7 @@ do:
         - green:
             when: '${ $context.reader.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -157,7 +157,7 @@ do:
       call: form-counterpart-ai:0.0.18@fs
       with:
         form: ${ .input.form }
-        komponenten: ${ .input.components }
+        components: ${ .input.components }
       export:
         as: '${ $context + { counterpart: . } }'
       metadata:
@@ -166,7 +166,7 @@ do:
         freesynergy.net:bot-seat: form-neu.gegenstueck
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The counterpart: which component says `forms = [\"<name>@^x.y.z\"]` (fs-components `contract/blocks/*.toml`, key `forms`, next to `accepts`) and which module delivers the map field to channel (`[[form]] name=... map={...}`)? Result `counterpart` = { komponenten: [block, datei:zeile, forms-heute], module: [...], luecke: [...] }. Only NAMED and proposed as a diff in the report; fs-components and the modules are NOT changed by this flow (no picture, no component in this order). A form without any component is listed (conformance `form-no-component`: yellow, fallback ADR 0098 E5)."
+        freesynergy.net:summary: "The counterpart: which component says `forms = [\"<name>@^x.y.z\"]` (fs-components `contract/blocks/*.toml`, key `forms`, next to `accepts`) and which module delivers the map field to channel (`[[form]] name=... map={...}`)? Result `counterpart` = { komponenten: [block, file:zeile, forms-heute], module: [...], luecke: [...] }. Only NAMED and proposed as a diff in the report; fs-components and the modules are NOT changed by this flow (no picture, no component in this order). A form without any component is listed (conformance `form-no-component`: yellow, fallback ADR 0098 E5)."
   - opus-bundle-review:
       call: opus-bundle-review:0.0.18@fs
       with:
@@ -178,21 +178,21 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: form-neu.opus-buendel-review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review per BUNDLE of forms (not per branch), at the full SHA of the head: channels against the sources, standards named and read (not recalled), notation three-part, version/CHANGELOG line only NAMED, tests pin the required channels, mutant red. Report line 1 JA or NEIN with findings by file and line. Reads only."
   - opus-bundle-review-again:
       switch:
         - runden:
-            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.verdict.verdict == "NEIN" }'
             then: forms-txt-change
-        - ja:
+        - yes:
             when: '${ $context.verdict.verdict == "JA" }'
             then: continue
-        - ohne-urteil:
+        - without-verdict:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -203,7 +203,7 @@ do:
   - report:
       call: report-write:0.0.18@fs
       with:
-        lauf: ${ $context }
+        run: ${ $context }
       then: end
       metadata:
         freesynergy.net:actor: ai

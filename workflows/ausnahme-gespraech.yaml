@@ -16,7 +16,7 @@ do:
       call: board-card:0.0.18@fs
       with:
         workflow: ausnahme-gespraech
-        programm: ${ .input.program }
+        program: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -26,10 +26,10 @@ do:
   - prepare:
       call: talk-prepare-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         was: ${ .input.was }
-        warum: ${ .input.why }
-        kandidaten: ${ .input.candidates }
+        why: ${ .input.why }
+        candidates: ${ .input.candidates }
       export:
         as: '${ $context + { template: . } }'
       metadata:
@@ -42,7 +42,7 @@ do:
   - prepare-check:
       call: template-rule:0.0.18@fs
       with:
-        vorlage: ${ $context.template }
+        template: ${ $context.template }
       export:
         as: '${ $context + { vorlagecheck: . } }'
       metadata:
@@ -54,7 +54,7 @@ do:
   - prepare-again:
       switch:
         - runden:
-            when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.runde // 0) >= 3 }'
+            when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.vorlagecheck.red == true }'
@@ -62,7 +62,7 @@ do:
         - green:
             when: '${ $context.vorlagecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -73,8 +73,8 @@ do:
   - talk:
       call: talk:0.0.18@fs
       with:
-        programm: ${ .input.program }
-        vorlage: talk-vorlage.md
+        program: ${ .input.program }
+        template: talk-vorlage.md
       export:
         as: '${ $context + { protokoll: . } }'
       metadata:
@@ -85,19 +85,19 @@ do:
         freesynergy.net:summary: "Conversation of the user and Opus: learn, compromise, another view; not the line count. Output the protocol `talk-<programm>-<thema>-<datum>.md`; the decision stands in the protocol."
   - talk-switch:
       switch:
-        - offen:
-            when: '${ $context.protokoll.entscheidung == null }'
+        - open:
+            when: '${ $context.protokoll.decision == null }'
             then: escalation
-        - baustein:
-            when: '${ $context.protokoll.entscheidung == "baustein" }'
+        - building-block:
+            when: '${ $context.protokoll.decision == "baustein" }'
             then: record
-        - modul:
-            when: '${ $context.protokoll.entscheidung == "modul" }'
+        - module:
+            when: '${ $context.protokoll.decision == "modul" }'
             then: module-create
-        - ausnahme:
-            when: '${ $context.protokoll.entscheidung == "ausnahme" }'
+        - exception:
+            when: '${ $context.protokoll.decision == "ausnahme" }'
             then: record
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -113,9 +113,9 @@ do:
           version: 0.0.18
         input:
           name: ${ $context.protokoll.modul }
-          category: ${ $context.protokoll.kategorie }
-          kind: ${ $context.protokoll.art }
-          user: ${ $context.protokoll.nutzer }
+          category: ${ $context.protokoll.category }
+          kind: ${ $context.protokoll.kind }
+          user: ${ $context.protokoll.user }
           standard: ${ $context.protokoll.standard }
       export:
         as: '${ $context + { module: . } }'
@@ -129,9 +129,9 @@ do:
   - record:
       call: exception-record-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         talk: ${ $context.protokoll.pfad }
-        entscheidung: ${ $context.protokoll.entscheidung }
+        decision: ${ $context.protokoll.decision }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -142,7 +142,7 @@ do:
   - record-check:
       call: exception-rule:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { ausnahmecheck: . } }'
       metadata:
@@ -154,7 +154,7 @@ do:
   - record-again:
       switch:
         - runden:
-            when: '${ $context.ausnahmecheck.red == true and ($context.ausnahmecheck.runde // 0) >= 3 }'
+            when: '${ $context.ausnahmecheck.red == true and ($context.ausnahmecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.ausnahmecheck.red == true }'
@@ -162,7 +162,7 @@ do:
         - green:
             when: '${ $context.ausnahmecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -173,7 +173,7 @@ do:
   - report:
       call: report-write:0.0.18@fs
       with:
-        lauf: ${ $context }
+        run: ${ $context }
       then: end
       metadata:
         freesynergy.net:actor: ai

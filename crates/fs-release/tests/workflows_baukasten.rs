@@ -62,7 +62,7 @@ fn modul_ok(t: &str) -> bool {
         && step_body(t, "catalog-proposal-check").contains("gen_catalog --check")
         && step_body(t, "trait-review").contains("call: trait-review-opus:")
         && !step_body(t, "trait-review").contains("name: trait-delta")
-        && step_body(t, "catalog-proposal").contains("freesynergy.net:gate: strategie-ok")
+        && step_body(t, "catalog-proposal").contains("freesynergy.net:gate: strategy-ok")
 }
 
 #[test]

@@ -6,7 +6,7 @@
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
 # Further inputs: `block` (host-block), `dossier` (same-pictures), `old_crate` (alt-entfernen). Host line (decision /srv/FreeSynergy/.scratch/entscheid-simple-2026-11-21.md): host-block before convert, same-pictures = picture comparison with verdict, alt-entfernen after the picture OK.
 # Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
-# RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `entscheidung` step `entwurf`, new modules = `modul-neu`, forms = `form-neu`; this flow converts only the block groups the draft names (one run per group).
+# RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `decision` step `entwurf`, new modules = `modul-neu`, forms = `form-neu`; this flow converts only the block groups the draft names (one run per group).
 # Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
 document:
   dsl: 1.0.3
@@ -18,7 +18,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -27,11 +27,11 @@ do:
         freesynergy.net:bot-seat: frontend-umbau.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -39,11 +39,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: rebuild-escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -51,7 +51,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: rebuild-escalation
       metadata:
         freesynergy.net:actor: machine
@@ -62,7 +62,7 @@ do:
   - texts-step:
       call: texts-convert-ai:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
         group: ${ .input.group }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -172,7 +172,7 @@ do:
   - complete-again:
       switch:
         - runden:
-            when: '${ $context.complete.red and ($context.complete.runde // 0) >= 3 }'
+            when: '${ $context.complete.red and ($context.complete.round // 0) >= 3 }'
             then: rebuild-escalation
         - red:
             when: '${ $context.complete.red }'
@@ -184,7 +184,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to two-styles.
+        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `round` >= 3, to the person in `rebuild-escalation`), otherwise on to two-styles.
   - two-styles:
       call: two-styles:0.0.18@fs
       with:
@@ -200,7 +200,7 @@ do:
   - two-styles-again:
       switch:
         - runden:
-            when: '${ $context.stile2.red and ($context.stile2.runde // 0) >= 3 }'
+            when: '${ $context.stile2.red and ($context.stile2.round // 0) >= 3 }'
             then: rebuild-escalation
         - red:
             when: '${ $context.stile2.red }'
@@ -212,7 +212,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a block that does not follow the style goes back to bruecke (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to the images before the change and to convert.
+        freesynergy.net:summary: Control flow - a block that does not follow the style goes back to bruecke (from the third red round, `round` >= 3, to the person in `rebuild-escalation`), otherwise on to the images before the change and to convert.
   - before:
       call: render-images:0.0.18@fs
       with:
@@ -229,7 +229,7 @@ do:
   - host-block:
       call: host-block-ai:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
         group: ${ .input.group }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -339,21 +339,21 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-umbau.frontend-nur-komponenten
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `befunde`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
+        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `findings`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
   - frontend-only-components-switch:
       switch:
         - runden:
-            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 and ($context.components.runde // 0) >= 3 }'
+            when: '${ $context.components.findings != null and ($context.components.findings | length) > 0 and ($context.components.round // 0) >= 3 }'
             then: rebuild-escalation
-        - befund:
-            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 }'
+        - finding:
+            when: '${ $context.components.findings != null and ($context.components.findings | length) > 0 }'
             then: frontend-finding-talk
         - sauber:
-            when: '${ $context.components.befunde != null and ($context.components.befunde | length) == 0 }'
+            when: '${ $context.components.findings != null and ($context.components.findings | length) == 0 }'
             then: old-remove
-        - ohne-ergebnis:
+        - without-result:
             then: rebuild-escalation
       metadata:
         freesynergy.net:actor: machine
@@ -365,7 +365,7 @@ do:
       call: talk:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
-        befunde: ${ $context.components.befunde }
+        findings: ${ $context.components.findings }
       then: frontend-only-components
       metadata:
         freesynergy.net:actor: human
@@ -376,8 +376,8 @@ do:
   - old-remove:
       call: old-crate-remove-ai:0.0.18@fs
       with:
-        alt_crate: ${ .input.old_crate }
-        befund: ${ $context.finding }
+        old_crate: ${ .input.old_crate }
+        finding: ${ $context.finding }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -411,7 +411,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-ja; NEIN goes back to convert with the findings as the order), then CI; the person merges and releases, agents never do. There is no second review here.
+        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-yes; NEIN goes back to convert with the findings as the order), then CI; the person merges and releases, agents never do. There is no second review here.
   - rebuild-escalation:
       set:
         todo: umbau-eskalation
@@ -421,4 +421,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: The completeness check or the two-style gate was red three times (`runde` >= 3); the person decides what is wrong, the contract, the styles or the adapter. This flow ends.
+        freesynergy.net:summary: The completeness check or the two-style gate was red three times (`round` >= 3); the person decides what is wrong, the contract, the styles or the adapter. This flow ends.

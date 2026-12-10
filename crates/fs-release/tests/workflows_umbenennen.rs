@@ -31,11 +31,11 @@ fn rename_is_sound(text: &str) -> bool {
         && step_body(text, "afterwards").contains("scripts/umbenennen after")
         && step_body(text, "lock-set").contains("retired-names.txt")
         && step_body(text, "docs-follow").contains("name: doku-mitziehen")
-        && step_body(text, "approval").contains("gate: strategie-ok")
+        && step_body(text, "approval").contains("gate: strategy-ok")
         && step_body(text, "approval").contains("net.freesynergy.approval")
         && github.contains("actor: human")
-        && github.contains("gate: strategie-ok")
-        && step_body(text, "review").contains("gate: opus-ja")
+        && github.contains("gate: strategy-ok")
+        && step_body(text, "review").contains("gate: opus-yes")
         && step_body(text, "after-again").contains("then: escalation")
         // B4: the approvals are bound to the checked head and to the pair old -> new
         && step_body(text, "head").contains("resolve-head")
@@ -63,7 +63,7 @@ fn umbenennen_runs_the_dry_run_first_and_renames_only_after_the_approval() {
 fn counter_a_rename_without_the_gate_or_by_an_agent_is_caught() {
     let t = read("umbenennen");
     assert!(!rename_is_sound(&t.replacen(
-        "gate: strategie-ok",
+        "gate: strategy-ok",
         "gate: none",
         2
     )));
@@ -98,8 +98,8 @@ fn counter_a_rename_approval_of_another_head_or_a_stale_head_or_a_missing_no_is_
     )));
     // B6: a NO that does not go back, a NO without the escalation
     assert!(!rename_is_sound(&t.replace(
-        "then: rebuild\n        - ja:",
-        "then: continue\n        - ja:"
+        "then: rebuild\n        - yes:",
+        "then: continue\n        - yes:"
     )));
     assert!(!rename_is_sound(&t.replacen(
         ">= 3 }'\n            then: escalation\n        - nein:",
@@ -145,7 +145,7 @@ fn lessons_are_wired(text: &str) -> bool {
         && step_body(text, "lock-set").contains("geschrieben vor nachher, wirksam am Schluss")
         // lock loop: round counter and escalation like the other flows
         && step_body(text, "lock").contains("`runde`")
-        && step_body(text, "lock-next").contains("lock.runde")
+        && step_body(text, "lock-next").contains("lock.round")
         && step_body(text, "lock-next").contains(">= 3")
         && step_body(text, "lock-next").contains("then: escalation")
         // keep example is valid JSON (double quotes, escaped in the YAML string), not single quotes
@@ -197,7 +197,7 @@ fn counter_order_rounds_json_and_spec_marks_of_the_corrected_lessons_are_caught(
         .replacen("  - zz:", "  - remotes:", 1);
     assert!(!lessons_are_wired(&swapped));
     // the lock loop without the round counter or the escalation
-    assert!(!lessons_are_wired(&t.replace("lock.runde", "lock.rounds")));
+    assert!(!lessons_are_wired(&t.replace("lock.round", "lock.rounds")));
     let no_esc = step_body(&t, "lock-next").replace("then: escalation", "then: rebuild");
     assert!(!lessons_are_wired(&t.replacen(
         &step_body(&t, "lock-next"),

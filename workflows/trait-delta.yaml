@@ -3,7 +3,7 @@
 # Order: `Workflow trait-delta, step <id>, parameters program, trait, target_crate, standard, reference, features, folder, probe, repo, branch, head, delta, docs, docs_base, old, new, allow` (docs/prompt-template.md). FS profile: see README.md.
 # Inputs: program (name after the naming rule, ADR 0087), trait (`<program>_v1`, e.g. `tasks_v1`; the name is a capability or data, not a kind of app), standard (AS2, JSCalendar, JSContact, ValueFlows, ... or `eigen`), reference (model dossier) and features (feature list of the program: what the trait must carry) as the reference, folder (draft folder, default `.scratch/pilot-<x>/<trait>`; the FIXED place is binding, see rule 8), `target_crate` (the crate of the program repo that carries the trait as public API, e.g. `fs-people-directory`), probe (throw-away probe crate under `.scratch/probe/<name>`).
 # Order: standard-recherche -> Opus draft -> compile probe -> Opus review (line 1 YES/NO) -> the strategy fixes the folder (hash) -> conformance test / fake -> docs -> release only after the lock. Every check is green only when it says so (`red == false`); a missing result goes to `escalation`, never on.
-# Delimitation. `programm-grundgeruest` / `grundfassung`: the basics may start with a MINIMAL contract (only what the first window shows) and run in parallel to this flow (the draft starts with step 1 of the basics, the scaffold is built against the draft, the review of the basics checks the server against the LOCKED trait); A BASIC VERSION (`grundfassung`: only window + "what is coming" + docs, stores no data through the contract) may release as v0.0.1 without the trait lock, the contract is visibly marked "draft" in README/catalog; `release_frei` is mandatory before the first feature release (data through the contract) (decision b7). `kern-umbau` (the rebuild of an existing core onto the new core / ADR 0086 storage; it changes the inside and keeps the trait as it is) changes the INSIDE of a program and keeps the trait as it is; this flow changes or creates the OUTSIDE (the contract). A change of a locked trait is never part of `kern-umbau`.
+# Delimitation. `programm-grundgeruest` / `grundfassung`: the basics may start with a MINIMAL contract (only what the first window shows) and run in parallel to this flow (the draft starts with step 1 of the basics, the scaffold is built against the draft, the review of the basics checks the server against the LOCKED trait); A BASIC VERSION (`grundfassung`: only window + "what is coming" + docs, stores no data through the contract) may release as v0.0.1 without the trait lock, the contract is visibly marked "draft" in README/catalog; `release_free` is mandatory before the first feature release (data through the contract) (decision b7). `kern-umbau` (the rebuild of an existing core onto the new core / ADR 0086 storage; it changes the inside and keeps the trait as it is) changes the INSIDE of a program and keeps the trait as it is; this flow changes or creates the OUTSIDE (the contract). A change of a locked trait is never part of `kern-umbau`.
 # Rules. (1) A locked folder (`sperren/<trait>.sha256`) changes only on the word of the user or the decision of the strategy: this flow starts a locked trait only as `<x>_v2` or as a part trait (step `locked-switch`). (2) The hash lock is a WORKING FIXPOINT (rules.md [FIXPUNKT]): it makes parallel runs build against the same state and may be moved (release, change, Opus look, new hash). The FEATURE FREEZE (the final lock) is set only on the word of the user after the hand test, his collection of ideas and the feature comparison: no agent and no strategy sets it, nobody says "done" or "frozen". (3) Rule "interfaces before release": before the FIRST release a locked trait is replaced by a v2 without further ado (no users, no migration): the old folder stays as `sperren/alt/` hash history, not as a copy. (4) [BRUECKE-BEIDE-SEITEN]: the data interface and the standard are built at the same time as the basics and the frontend, never from the surface alone. (5) capnp only append-only (evolution rule in the head of every file). (6) Files at most 300 lines, one `//! Pattern:` line each, `#[non_exhaustive]` only on enums, no default methods (as in the trait round). (7) No backup copies of what git holds ([PLATTE]); probe sources and every target under `/srv/FreeSynergy/.scratch/...`, never under /tmp ([EIGENES-TARGET]); build and test only through build-slot.sh, at most one slot. (8) PLACE (binding, decision b7): the folder `<trait>_v<n>/` lies in the program repo in the crate that carries the trait as public API (example `fs-people-directory/src/person_directory_v1`); `draft/` in the testdata crate ONLY while the trait is a draft; when the fixpoint is set the folder moves to the fixed place; the capnp contract lies ALWAYS in `fs-interfaces/schema/<x>.capnp` (plus the line in `capabilities.txt`).
 document:
   dsl: 1.0.3
@@ -15,7 +15,7 @@ do:
   - name-check:
       call: name-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         trait: ${ .input.trait }
       metadata:
         freesynergy.net:actor: machine
@@ -26,10 +26,10 @@ do:
   - state:
       call: trait-state:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         trait: ${ .input.trait }
-        ziel_crate: ${ .input.target_crate }
-        ordner: ${ .input.folder }
+        target_crate: ${ .input.target_crate }
+        folder: ${ .input.folder }
       export:
         as: '${ $context + { state: . } }'
       metadata:
@@ -37,16 +37,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script, read only - what exists: `sperren/<trait>.sha256` (locked or not, with the hash), `schema/<x>.capnp` and `capabilities.txt` in fs-interfaces, the trait folders of the other programs (`target_crate` is checked; place: the fixed place is the crate of the program repo that carries the trait as public API, `src/<trait>/` with `mod.rs`, `api.rs`, `errors.rs`, `shared.rs` and the topic files, like `person_directory_v1` in `fs-people-directory`; as long as it is a draft it may lie in `draft/` of the testdata crate, like `appointments_v1` in `fs-calendars-testdata`; the capnp contract is always `fs-interfaces/schema/<x>.capnp`), the fs-types tag in force. Returns `gesperrt`, `hash`, `capnp`, `tag`; a missing result is red."
+        freesynergy.net:summary: "Script, read only - what exists: `sperren/<trait>.sha256` (locked or not, with the hash), `schema/<x>.capnp` and `capabilities.txt` in fs-interfaces, the trait folders of the other programs (`target_crate` is checked; place: the fixed place is the crate of the program repo that carries the trait as public API, `src/<trait>/` with `mod.rs`, `api.rs`, `errors.rs`, `shared.rs` and the topic files, like `person_directory_v1` in `fs-people-directory`; as long as it is a draft it may lie in `draft/` of the testdata crate, like `appointments_v1` in `fs-calendars-testdata`; the capnp contract is always `fs-interfaces/schema/<x>.capnp`), the fs-types tag in force. Returns `locked`, `hash`, `capnp`, `tag`; a missing result is red."
   - locked-switch:
       switch:
-        - gesperrt:
-            when: '${ $context.state.gesperrt == true }'
+        - locked:
+            when: '${ $context.state.locked == true }'
             then: v2-or-resolve
-        - frei:
-            when: '${ $context.state.gesperrt == false }'
+        - free:
+            when: '${ $context.state.locked == false }'
             then: standard-research
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -63,15 +63,15 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Decision of the strategy (or the user): the locked folder stays UNCHANGED. Either a NEW trait (`<x>_v2` or a part trait; before the first release replaced without further ado, rule 3) or the fixpoint is released, changed, looked at by Opus and set again with a new hash (rules.md [FIXPUNKT]; the change report names the hash before and after). Without a decision the flow stops here; nothing in the locked folder is touched. The flow ends here; after the decision a new run starts with the new `trait` (`<x>_v2`/part trait) or after the fixpoint was released."
   - standard-research:
       call: standard-research-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         standard: ${ .input.standard }
-        vorbild: ${ .input.reference }
+        reference: ${ .input.reference }
         features: ${ .input.features }
       export:
         as: '${ $context + { standard: . } }'
@@ -85,9 +85,9 @@ do:
   - draft:
       call: trait-draft-opus:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         trait: ${ .input.trait }
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
         standard: ${ $context.standard }
       export:
         as: '${ $context + { draft: . } }'
@@ -101,7 +101,7 @@ do:
   - probe-build:
       call: probe-crate-ai:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
         probe: ${ .input.probe }
         trait: ${ .input.trait }
       export:
@@ -116,7 +116,7 @@ do:
   - compile-probe:
       call: compile-probe:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
         probe: ${ .input.probe }
       export:
         as: '${ $context + { probe: . } }'
@@ -125,19 +125,19 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script through build-slot.sh (one slot, one command each, own CARGO_HOME and target): capnp generates, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings -W clippy::pedantic`, `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`, `cargo fmt --check`, `cargo test`, file length and pattern line (check-rust-rules.sh). Result `red` or not, rc and the hash of the folder (`tools/hash-ordner.sh`) are kept; carries red and runde."
+        freesynergy.net:summary: "Script through build-slot.sh (one slot, one command each, own CARGO_HOME and target): capnp generates, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings -W clippy::pedantic`, `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`, `cargo fmt --check`, `cargo test`, file length and pattern line (check-rust-rules.sh). Result `red` or not, rc and the hash of the folder (`tools/hash-ordner.sh`) are kept; carries red and round."
   - probe-switch:
       switch:
         - runden:
-            when: '${ ($context.probe.red == true and ($context.probe.runde // 0) >= 3) }'
+            when: '${ ($context.probe.red == true and ($context.probe.round // 0) >= 3) }'
             then: escalation
-        - rot:
+        - red:
             when: '${ $context.probe.red == true }'
             then: draft
-        - gruen:
+        - green:
             when: '${ $context.probe.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -148,7 +148,7 @@ do:
   - review:
       call: trait-review-opus:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
         hash: ${ $context.probe.hash }
         probe: ${ .input.probe }
         standard: ${ $context.standard }
@@ -158,18 +158,18 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: trait-delta.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus, read only (rules [REVIEW] [BERICHT]): line 1 is `JA` or `NEIN` for the FOLDER HASH of the probe (another hash = a new review), then the findings file:line, BLOCKER against small points, the conditions word for word, not proven. Checks: the standard is carried (mapping complete, nothing invented), the contract is minimal and honest (no field without a user, no hidden state), the rules of this flow (head comment), consumed ports instead of foreign tables, evolution append-only, files and pattern lines, the report of the probe is for this hash. 2-3 rounds are expected (the trait round of groups needed six). A missing verdict or any other value is not a JA."
   - review-switch:
       switch:
         - runden:
-            when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
+            when: '${ $context.review.verdict == "NEIN" and ($context.review.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.review.verdict == "NEIN" }'
             then: requirements-fix
-        - ja:
+        - yes:
             when: '${ $context.review.verdict == "JA" and $context.review.hash == $context.probe.hash }'
             then: hash
         - anderer-hash:
@@ -183,8 +183,8 @@ do:
   - requirements-fix:
       call: conditions-fix-ai:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
-        auflagen: ${ $context.review.auflagen }
+        folder: ${ .input.folder }
+        requirements: ${ $context.review.requirements }
       export:
         as: '${ $context + { fix: . } }'
       then: compile-probe
@@ -198,7 +198,7 @@ do:
   - hash:
       call: trait-hash:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
       export:
         as: '${ $context + { lock: . } }'
       metadata:
@@ -209,7 +209,7 @@ do:
         freesynergy.net:summary: "Script (`tools/hash-ordner.sh <ordner>`, read only) - the reproducible SHA-256 of the draft folder as it was reviewed; it must be the hash of the JA; returns `sha256` and `trait` (`$context.lock`)."
   - hash-switch:
       switch:
-        - gleich:
+        - same:
             when: '${ $context.lock.sha256 == $context.review.hash }'
             then: continue
         - anderer-hash:
@@ -232,7 +232,7 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The strategy sets the working fixpoint on the Opus JA: the approval event carries the subject = the hash of the reviewed folder; an approval for another hash does not open the gate. A decision of the strategy is enough (no user word); the FEATURE FREEZE is NOT set here and not by an agent, only by the user after the hand test, his ideas and the feature comparison."
   - sender:
@@ -252,8 +252,8 @@ do:
       call: trait-lock:0.0.18@fs
       with:
         trait: ${ .input.trait }
-        ordner: ${ .input.folder }
-        ziel_crate: ${ .input.target_crate }
+        folder: ${ .input.folder }
+        target_crate: ${ .input.target_crate }
         hash: ${ $context.lock.sha256 }
       export:
         as: '${ $context + { anchor: . } }'
@@ -266,7 +266,7 @@ do:
   - conformance:
       call: conformance-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         trait: ${ .input.trait }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -288,19 +288,19 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "scripts/gates.sh ([GATES]) through build-slot.sh, one at a time: cargo fmt --check, clippy (pedantic, -D warnings), tests (--locked), check-rust-rules; the result is `red` or not, rc is kept; carries red and runde."
+        freesynergy.net:summary: "scripts/gates.sh ([GATES]) through build-slot.sh, one at a time: cargo fmt --check, clippy (pedantic, -D warnings), tests (--locked), check-rust-rules; the result is `red` or not, rc is kept; carries red and round."
   - gates-switch:
       switch:
         - runden:
-            when: '${ $context.gates.red == true and ($context.gates.runde // 0) >= 3 }'
+            when: '${ $context.gates.red == true and ($context.gates.round // 0) >= 3 }'
             then: escalation
-        - rot:
+        - red:
             when: '${ $context.gates.red == true }'
             then: conformance
-        - gruen:
+        - green:
             when: '${ $context.gates.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -311,7 +311,7 @@ do:
   - trait-unchanged:
       call: trait-verify:0.0.18@fs
       with:
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
         hash: ${ $context.lock.sha256 }
       export:
         as: '${ $context + { unchanged: . } }'
@@ -323,10 +323,10 @@ do:
         freesynergy.net:summary: "Script - the hash of the folder is still the locked one (the conformance work did not touch the trait); a difference is red and goes to `escalation`, because only the strategy moves the fixpoint."
   - unchanged-switch:
       switch:
-        - rot:
+        - red:
             when: '${ $context.unchanged.red != false }'
             then: escalation
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -362,7 +362,7 @@ do:
       with:
         trait: ${ .input.trait }
         hash: ${ $context.lock.sha256 }
-        ordner: ${ .input.folder }
+        folder: ${ .input.folder }
       export:
         as: '${ $context + { gate: . } }'
       metadata:
@@ -370,11 +370,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - the gate before every release of the program: `sperren/<trait>.sha256` exists, equals the folder hash, equals the schema and capability state in fs-interfaces, and the conformance gates and the docs gate are green. Only then `release_frei` is true; a basics flow hands its head to `release-flow` as a basic version (v0.0.1, contract marked as a draft) without the lock; `release_frei == true` is mandatory before the first feature release (data through the contract) (decision b7). The tag is set by the strategy's helper, never by an agent."
+        freesynergy.net:summary: "Script - the gate before every release of the program: `sperren/<trait>.sha256` exists, equals the folder hash, equals the schema and capability state in fs-interfaces, and the conformance gates and the docs gate are green. Only then `release_free` is true; a basics flow hands its head to `release-flow` as a basic version (v0.0.1, contract marked as a draft) without the lock; `release_free == true` is mandatory before the first feature release (data through the contract) (decision b7). The tag is set by the strategy's helper, never by an agent."
   - done:
       set:
         status: green
-        release_frei: ${ $context.gate.release_frei == true }
+        release_free: ${ $context.gate.release_free == true }
         sha256: ${ $context.lock.sha256 }
       export:
         as: '${ $context + { result: . } }'
@@ -384,7 +384,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The only way to a green result: probe green, review JA for this hash, fixpoint set by the strategy, conformance and gates green, trait unchanged, docs green. Sets `status: green`; `release_frei` says whether the release gate is open."
+        freesynergy.net:summary: "The only way to a green result: probe green, review JA for this hash, fixpoint set by the strategy, conformance and gates green, trait unchanged, docs green. Sets `status: green`; `release_free` says whether the release gate is open."
   - escalation:
       set:
         todo: trait-delta-eskalation
@@ -400,4 +400,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "A check or the review was red for the third time, a result or the sender was missing, a locked folder was touched: the flow stops and the person decides. The report names the last red lines and the open questions (at most three). This flow ends with `eskaliert: true`; the caller stops there."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), release_frei: ($context.result.release_frei // false), sha256: ($context.result.sha256 // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), release_free: ($context.result.release_free // false), sha256: ($context.result.sha256 // null) } }'

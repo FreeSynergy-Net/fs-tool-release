@@ -123,10 +123,10 @@ const PR_MUTANTS: [Mut; 33] = [
         );
     }),
     ("K1 no stop for ki == abgelehnt", |d| {
-        drop_case(d, "pr-stance-switch", "ziel-lehnt-ki-ab");
+        drop_case(d, "pr-stance-switch", "target-lehnt-ai-ab");
     }),
     ("K2 ki == abgelehnt goes on", |d| {
-        set_then(d, "pr-stance-switch", "ziel-lehnt-ki-ab", "continue");
+        set_then(d, "pr-stance-switch", "target-lehnt-ai-ab", "continue");
     }),
 ];
 

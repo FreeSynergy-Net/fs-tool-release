@@ -116,7 +116,7 @@ fn lessons_are_a_mandatory_step_before_the_gates() {
 }
 
 const SPERRE_WHEN: &str =
-    "when: ${ .input.kind != \"grundfassung\" and $context.contracted.sperre != true }\n            then: end";
+    "when: ${ .input.kind != \"grundfassung\" and $context.contracted.lock != true }\n            then: end";
 const WEICHE_WHEN: &str = "when: ${ $context.pre_tag.red != false }\n            then: end";
 const PFLICHT: &str = "is MANDATORY before the first FEATURE release";
 
@@ -134,8 +134,8 @@ fn lock_and_pre_tag_lines_are_word_for_word() {
     assert!(lock_lines(&t));
     for (from, to) in [
         (
-            "when: ${ .input.kind != \"grundfassung\" and $context.contracted.sperre != true }",
-            "when: ${ $context.contracted.sperre != true }",
+            "when: ${ .input.kind != \"grundfassung\" and $context.contracted.lock != true }",
+            "when: ${ $context.contracted.lock != true }",
         ),
         (SPERRE_WHEN, "when: ${ false }\n            then: end"),
         (PFLICHT, "is optional"),
@@ -155,7 +155,7 @@ fn loops_count(text: &str) -> bool {
     let gates = step_body(text, "gates-again");
     let bild = step_body(text, "picture-switch");
     ends && gates.contains("- runden:")
-        && gates.contains("(($context.gates.runde // 0) >= 3")
+        && gates.contains("(($context.gates.round // 0) >= 3")
         && gates.contains("then: base-version-escalation")
         && bild
             .contains("$context.verdict.accepted == false and ($context.picture_round.n // 0) >= 3")
@@ -170,7 +170,7 @@ fn loops_have_a_round_counter_and_escalate() {
         &t.replace("($context.picture_round.n // 0) >= 3", "false")
     ));
     assert!(!loops_count(
-        &t.replace("(($context.gates.runde // 0) >= 3", "((false")
+        &t.replace("(($context.gates.round // 0) >= 3", "((false")
     ));
     let (head, tail) = t.split_once("  - base-version-escalation:\n").unwrap();
     let open = format!(
@@ -201,9 +201,9 @@ fn counters_are_carried(text: &str) -> bool {
         .iter()
         .all(|s| carried(s));
     let again = step_body(text, "gates-again");
-    let reads = again.contains("$context.gates.runde")
-        && again.contains("$context.binary.runde")
-        && again.contains("$context.lessons.runde");
+    let reads = again.contains("$context.gates.round")
+        && again.contains("$context.binary.round")
+        && again.contains("$context.lessons.round");
     let names = step_names(text);
     let counts = ["picture-start", "picture-count"]
         .iter()
@@ -220,7 +220,7 @@ fn counters_are_carried(text: &str) -> bool {
                 "picture-switch",
             ],
         );
-    gates && reads && counts && !text.contains("$context.verdict.runde")
+    gates && reads && counts && !text.contains("$context.verdict.round")
 }
 
 #[test]

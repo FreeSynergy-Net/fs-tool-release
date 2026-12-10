@@ -46,17 +46,17 @@ const WHEN: [(&str, &str, &str); 7] = [
     (
         "pr-switch",
         "pr-wartet",
-        r"${ $context.pr_gate == null or $context.pr_gate.frei != true or ($context.pr_gate.fundstellen // [] | length) == 0 }",
+        r"${ $context.pr_gate == null or $context.pr_gate.free != true or ($context.pr_gate.fundstellen // [] | length) == 0 }",
     ),
     (
         "pr-ai-switch",
-        "ki-nein",
-        r#"${ $context.target.ki == null or $context.target.fundstellen == null or ($context.target.fundstellen | length) == 0 or (["erlaubt", "verlangt", "ohne-vermerk", "abgelehnt"] | index($context.target.ki)) == null }"#,
+        "ai-nein",
+        r#"${ $context.target.ai == null or $context.target.fundstellen == null or ($context.target.fundstellen | length) == 0 or (["erlaubt", "verlangt", "ohne-vermerk", "abgelehnt"] | index($context.target.ai)) == null }"#,
     ),
     (
         "pr-stance-switch",
-        "ziel-lehnt-ki-ab",
-        r#"${ $context.target.ki == "abgelehnt" }"#,
+        "target-lehnt-ai-ab",
+        r#"${ $context.target.ai == "abgelehnt" }"#,
     ),
     (
         "pr-stance-switch",
@@ -75,8 +75,8 @@ const WHEN: [(&str, &str, &str); 7] = [
     ),
     (
         "pr-preview-switch",
-        "ohne-vorschau",
-        r"${ $context.block == null or $context.block.vorschau_ok != true }",
+        "without-preview",
+        r"${ $context.block == null or $context.block.preview_ok != true }",
     ),
 ];
 

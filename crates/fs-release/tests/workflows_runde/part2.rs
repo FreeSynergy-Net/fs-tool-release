@@ -116,7 +116,7 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
     let ks = step_body(&t, "correction-status");
     assert!(!round_is_sound(&t.replacen(
         &ks,
-        &ks.replace("$context.corrections.runde >= 3", "$context.x >= 3"),
+        &ks.replace("$context.corrections.round >= 3", "$context.x >= 3"),
         1
     )));
     assert!(!round_is_sound(&t.replacen(
@@ -129,10 +129,10 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
         &ks.replace("| type) != \"number\"", "// 0) != 7"),
         1
     )));
-    assert!(!round_is_sound(&t.replacen("runde: 0\n", "runde: 7\n", 1)));
+    assert!(!round_is_sound(&t.replacen("round: 0\n", "round: 7\n", 1)));
     assert!(!round_is_sound(&t.replace(
-        "$context.corrections.runde + 1",
-        "($context.corrections.runde // 0) + 1"
+        "$context.corrections.round + 1",
+        "($context.corrections.round // 0) + 1"
     )));
     assert!(!round_is_sound(
         &t.replace("correction-status:", "korrektur-weg:")

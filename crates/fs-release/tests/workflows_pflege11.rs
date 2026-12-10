@@ -7,9 +7,9 @@ use support::workflows::{read, root, run_self_test, step_body};
 const ELSE_DEFAULT: &str = "if length == 0 then [\"FreeSynergy\"] else . end";
 const STATE_KEYS: [&str; 4] = [
     "repo: ${ .input.repo // \"project-blinc/Blinc\" }",
-    "letzte_pruefung: ${ .input.last_check // null }",
-    "gemerkt: ${ .input.remembered // [] }",
-    "eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }",
+    "last_check: ${ .input.last_check // null }",
+    "remembered: ${ .input.remembered // [] }",
+    "own: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }",
 ];
 
 /// Condition 1: no input of `eigene` stays an empty list; the default and the fallback are our own account.
@@ -17,8 +17,8 @@ fn eigene_default(text: &str, steps: &[&str]) -> bool {
     steps
         .iter()
         .all(|s| step_body(text, s).contains(ELSE_DEFAULT))
-        && !text.contains("eigene: ${ .input.upstream.eigene // [] }")
-        && !text.contains("eigene: ${ .input.own }\n")
+        && !text.contains("own: ${ .input.upstream.own // [] }")
+        && !text.contains("own: ${ .input.own }\n")
 }
 
 /// Condition 2: `gelb-melden` and `eskalation` carry the whole state from the input; `merken` returns it; the parents MERGE the result.
@@ -29,9 +29,9 @@ fn state_carried(watch: &str) -> bool {
     }) && {
         let m = step_body(watch, "remember");
         m.contains("repo: ${ .input.repo")
-            && m.contains("eigene: ${ (.input.own")
-            && m.contains("`remembered` (= `new.gemerkt`")
-    } && !step_body(watch, "yellow-report").contains("letzte_pruefung: null")
+            && m.contains("own: ${ (.input.own")
+            && m.contains("`remembered` (= `new.remembered`")
+    } && !step_body(watch, "yellow-report").contains("last_check: null")
 }
 
 fn parent_merges(t: &str) -> bool {
@@ -70,19 +70,19 @@ fn counter_a_default_that_is_empty_again_is_caught() {
     ));
     assert!(!eigene_default(
         &w.replacen(
-            "eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n",
-            "eigene: ${ .input.own }\n",
+            "own: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n",
+            "own: ${ .input.own }\n",
             1
         ),
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
     for f in ["koordinator-runde", "bahnen"] {
         let t = read(f);
-        let old = format!("{{ (.input.upstream.eigene // []) | {ELSE_DEFAULT} }}");
+        let old = format!("{{ (.input.upstream.own // []) | {ELSE_DEFAULT} }}");
         assert!(t.contains(&old), "{f}");
         assert!(
             !eigene_default(
-                &t.replace(&old, "{ .input.upstream.eigene // [] }"),
+                &t.replace(&old, "{ .input.upstream.own // [] }"),
                 &["upstream-start"]
             ),
             "{f}"
@@ -114,11 +114,11 @@ fn counter_a_replaced_state_is_caught() {
         }
     }
     assert!(!state_carried(&w.replace(
-        "letzte_pruefung: ${ .input.last_check // null }",
-        "letzte_pruefung: null"
+        "last_check: ${ .input.last_check // null }",
+        "last_check: null"
     )));
     assert!(!state_carried(&w.replace(
-        "`remembered` (= `new.gemerkt`",
+        "`remembered` (= `new.remembered`",
         "`remembered` (= nothing"
     )));
     for f in ["koordinator-runde", "bahnen"] {

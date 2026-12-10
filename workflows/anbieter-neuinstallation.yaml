@@ -4,7 +4,7 @@
 # installimage (Monday, own decision 2026-11-14). The generator scripts/installimage-config and its self test scripts/test_installimage_config.sh run locally.
 # Order: `Workflow anbieter-neuinstallation, step <id>, parameters hostname, image, boot_mode, drives, root_gib, fs_data`. FS profile: see README.md.
 # Evidence: only DRIVEn, SWRAID, SWRAIDLEVEL, HOSTNAME and the unit/all sizes are on the docs.hetzner.com page; PART/esp/BOOTLOADER/IMAGE rules come from the
-# installimage scripts (GitHub). [nicht belegt]: the installimage call line, image file names, btrfs data inside installimage, see docs/anbieter-neuinstallation.md.
+# installimage scripts (GitHub). [nicht proven]: the installimage call line, image file names, btrfs data inside installimage, see docs/anbieter-neuinstallation.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -138,7 +138,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: 'THIS STEP DELETES THE DISKS. The person starts installimage with the config in the rescue system under fs-server-run, which logs command, output, exit code and duration (secrets redacted). The exact call line (autosetup file or option -c) is [nicht belegt] - the person checks installimage help in the rescue system. Expected - installimage ends with its success message, exit code 0, log written. After an error the disks may be half written - never boot into it.'
+        freesynergy.net:summary: 'THIS STEP DELETES THE DISKS. The person starts installimage with the config in the rescue system under fs-server-run, which logs command, output, exit code and duration (secrets redacted). The exact call line (autosetup file or option -c) is [nicht proven] - the person checks installimage help in the rescue system. Expected - installimage ends with its success message, exit code 0, log written. After an error the disks may be half written - never boot into it.'
   - back-to-install:
       switch:
         - config-cause:
@@ -188,7 +188,7 @@ do:
   - back-to-rescue:
       switch:
         - rounds:
-            when: '${ ($context.after.red or $context.after.unreachable) and ($context.after.runde // 0) >= 3 }'
+            when: '${ ($context.after.red or $context.after.unreachable) and ($context.after.round // 0) >= 3 }'
             then: reinstall-escalation
         - differs:
             when: '${ $context.after.red or $context.after.unreachable }'
@@ -248,4 +248,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: The check after the first boot was red or the server unreachable three times (`runde` >= 3); the person decides (rescue again, other image, provider support). This flow ends.
+        freesynergy.net:summary: The check after the first boot was red or the server unreachable three times (`round` >= 3); the person decides (rescue again, other image, provider support). This flow ends.

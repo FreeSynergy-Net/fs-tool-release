@@ -11,7 +11,7 @@ fn tidy_is_sound(t: &str) -> bool {
         && step_body(t, "stock").contains("retired: ${ .input.retired }")
         && !names.iter().any(|n| n == "push")
         && !t.contains("call: push-unreviewed")
-        && step_body(t, "done").contains("push_offen: true")
+        && step_body(t, "done").contains("push_open: true")
         && step_body(t, "findings-open").contains("actor: machine")
         && step_body(t, "findings-open").contains("gate: none")
         && step_body(t, "skipped").contains("eskaliert: false")
@@ -35,7 +35,7 @@ fn callers_are_sound(release: &str, runde: &str) -> bool {
             &["report", "docs-push-switch", "docs-push", "escalation"],
         )
         && step_body(runde, "report").contains("then: docs-push-switch")
-        && step_body(runde, "docs-push").contains("gate: strategie-ok")
+        && step_body(runde, "docs-push").contains("gate: strategy-ok")
         && step_body(runde, "docs-push").contains("actor: human")
         && in_order(runde, &["docs-push", "docs-marker-switch", "docs-marker"])
         && step_body(runde, "docs-push").contains("then: docs-marker-switch")
@@ -108,6 +108,6 @@ fn counter_a_stop_on_not_green_a_date_only_branch_or_a_push_before_the_report_is
     ));
     assert!(!callers_are_sound(
         &r,
-        &k.replacen("gate: strategie-ok", "gate: none", 1)
+        &k.replacen("gate: strategy-ok", "gate: none", 1)
     ));
 }

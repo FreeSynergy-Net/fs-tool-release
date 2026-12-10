@@ -115,7 +115,7 @@ pub(super) fn diagnose(t: &str) -> bool {
         && has(t, "logs-read", &["only reads", "real server"])
         && has(t, "reproduction", &["OWN directory", "never a real server"])
         && loop_ends(t, "reproduction-switch", "hypotheses")
-        && has(t, "cause-prove", &["PROVES the cause", "belegt: false"])
+        && has(t, "cause-prove", &["PROVES the cause", "proven: false"])
         && loop_ends(t, "evidence-switch", "hypotheses")
         && has(t, "no-fix", &["NO FIX", "product code"])
         && has(t, "no-fix-switch", &["then: escalation", "bugfix"])

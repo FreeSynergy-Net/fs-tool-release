@@ -126,8 +126,8 @@ fn counter_a_full_run_while_working_a_read_without_the_event_or_a_green_default_
     )));
     let again = step_body(&t, "full-again");
     let no_default = again.replace(
-        "        - ohne-ergebnis:\n            then: escalation\n",
-        "        - ohne-ergebnis:\n            then: green\n",
+        "        - without-result:\n            then: escalation\n",
+        "        - without-result:\n            then: green\n",
     );
     assert!(!testlauf_is_sound(&t.replacen(&again, &no_default, 1)));
     let swapped = t

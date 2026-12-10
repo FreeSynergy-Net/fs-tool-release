@@ -3,7 +3,7 @@
 **DE.** Hier stehen unsere Abläufe als sichtbare Workflows: Serverless-Workflow-1.0-YAML (`dsl: 1.0.x`) im FS-Profil
 (Entwurf `ENTWURF-workflow-standard.md`, Fassung 3). Jeder Schritt trägt `freesynergy.net:actor` (`human` = Person, `ai` =
 Application, `machine` = Service; dazu `freesynergy.net:actor-type`) und `freesynergy.net:gate` (Freigabe-Haltepunkt, z. B.
-`opus-ja`, `human`, oder `none`) und `freesynergy.net:kind` (`objective` = wiederholen, bis das Ziel erreicht ist, z. B.
+`opus-yes`, `human`, oder `none`) und `freesynergy.net:kind` (`objective` = wiederholen, bis das Ziel erreicht ist, z. B.
 Tests grün; `subjective` = Zustand ändern, egal wie das Ergebnis ist, z. B. Bilder zeigen, Urteil einholen). Die Dateien
 sind 1:1 in fs-workflows importierbar: Serverless Workflow 1.0 plus FS-Profil, keine Sonderformen. Alle tragen
 `document.version` = Crate-Version = Tag (0.0.18). Agenten pushen, taggen und mergen nie. Heute sind sie Beschreibung und
@@ -120,7 +120,7 @@ Servern arbeitet kein Agent: Schritt 14 läuft nur lokal gegen Testinstanzen, de
 **EN.** Our processes as visible workflows: Serverless Workflow 1.0 YAML (`dsl: 1.0.x`) in the FS profile (draft
 `ENTWURF-workflow-standard.md`, version 3). Every step carries `freesynergy.net:actor` (`human` = Person, `ai` =
 Application, `machine` = Service; plus `freesynergy.net:actor-type`) and `freesynergy.net:gate` (approval stop, e.g.
-`opus-ja`, `human`, or `none`) and `freesynergy.net:kind` (`objective` = repeat until the goal is reached, e.g. tests
+`opus-yes`, `human`, or `none`) and `freesynergy.net:kind` (`objective` = repeat until the goal is reached, e.g. tests
 green; `subjective` = change the state whatever the result, e.g. show images, ask for a verdict). The files import 1:1 into
 fs-workflows: Serverless Workflow 1.0 plus the FS profile, no special forms. All carry `document.version` = crate version
 = tag (0.0.18). Agents never push, tag or merge. For now they are a description and are only checked
@@ -191,7 +191,7 @@ schedule of `bump.yml` stays as the safety net; there is no token between repos 
 
 | type | sender | receiver | data | approval rule |
 |---|---|---|---|---|
-| `net.freesynergy.release.published` | last job of `release.yml` in the program repo, after `publish` was green (a draft sends nothing); `release-flow` step `announce` | `catalog-bump` (`schedule.on`), `release-flow` step `release` (`listen`) | `repo`, `tag`, `prerelease` (yes/no) | automatic: follow-up of the approved push (the opus-ja and picture OK lay before the tag) |
+| `net.freesynergy.release.published` | last job of `release.yml` in the program repo, after `publish` was green (a draft sends nothing); `release-flow` step `announce` | `catalog-bump` (`schedule.on`), `release-flow` step `release` (`listen`) | `repo`, `tag`, `prerelease` (yes/no) | automatic: follow-up of the approved push (the opus-yes and picture OK lay before the tag) |
 | `net.freesynergy.catalog.signed` | `sign.yml` of fs-catalog after the push | `release-flow` step `sign` (`listen`) | `commit` | automatic |
 | `net.freesynergy.catalog.tested` | check like a user (a task in fs-catalog: in the same `sign.yml` run, because a push with the run token starts no other workflow) | `release-flow` step `sign` | `ok` | automatic; `ok` false is red |
 | `net.freesynergy.catalog.changed` | candidate: `sign.yml` after a green check | candidate: rebuild of fs-packages (pull by schedule, later) | `commit` | automatic only if nothing new becomes public; the first publication of a package repo is a gate |
@@ -213,7 +213,7 @@ this table, and that `coordination-round` starts with `red-check`.
 check, package repos, docs build) are never started by hand; they run by event/CI. Red = `bugfix` or `agent-run` for exactly that run.
 
 **Gates that never run automatically / Gates, die nie automatisch laufen:** publication (tag, Pre-release, release), the tag push
-itself, the Opus approval (`opus-ja`) for exactly one head, fast-forward of main (`human`), ADR push, deleting (repos, tags, releases,
+itself, the Opus approval (`opus-yes`) for exactly one head, fast-forward of main (`human`), ADR push, deleting (repos, tags, releases,
 files in foreign repos), the Immutable-Releases switch, making a new package repo public for the first time, creating or rotating
 secrets and tokens, any deviation from the rules. DE: Veröffentlichung, Tag-Push, Opus-JA für genau einen Kopf, ff main, ADR-Push,
 Löschen, Immutable-Schalter, erstes Veröffentlichen eines Paketrepos, Geheimnisse anlegen/drehen, jede Regelabweichung.

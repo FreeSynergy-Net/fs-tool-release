@@ -65,7 +65,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: workflow-pflege.glance
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: A short Opus look, only when the change brings a new gate or a new right; otherwise skipped.
   - to-main:

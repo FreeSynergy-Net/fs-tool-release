@@ -373,13 +373,281 @@ def mode_refs(root, dry):
     return 0
 
 
+# ---- step 2b: case labels, gate values, `with:` keys of calls, subfields ----------------------------------------------------
+
+LABEL = re.compile(r"^( {4,}- )([A-Za-z0-9_-]+)(:\s*)$")
+GATE = re.compile(r"(freesynergy\.net:gate: )([A-Za-z0-9_-]+)")
+FIELD = re.compile(r"(?<![\w$\-])(\.)([a-z][a-z0-9_]*)\b")
+CTXFIELD = re.compile(r"(\$context\.[A-Za-z0-9_-]+)((?:\.[A-Za-z0-9_-]+)+)")
+
+
+def script_words(root):
+    """Words the Rust sources of this repo use as data keys (they parse them): their yaml side stays. Scripts follow the yaml in step 4."""
+    seen = set()
+    for pat in ("crates/fs-release/src/**/*.rs",):
+        for pth in glob.glob(os.path.join(root, pat), recursive=True):
+            if os.path.isfile(pth) and not pth.endswith("rename-ids.py"):
+                try:
+                    seen |= set(re.findall(r"[A-Za-z0-9_]+", open(pth, encoding="utf-8").read()))
+                except UnicodeDecodeError:
+                    pass
+    return seen
+
+
+def mode_names2(root, dry):
+    words = Words(root)
+    protected = file_names(root)
+    sw = script_words(root)
+    files = sorted(glob.glob(os.path.join(root, "workflows", "*.yaml")))
+    out = []  # (stem, kind, old, new)
+    tr = lambda kind, stem, n: words.translate(kind, stem, n)
+    # global sets
+    fields, gates = set(), set()
+    for f in files:
+        text = open(f, encoding="utf-8").read()
+        for ln in text.split("\n"):
+            for m in GATE.finditer(ln):
+                gates.add(m.group(2))
+            if "${" in ln or ln.strip().startswith("when:"):
+                for m in FIELD.finditer(ln):
+                    fields.add(m.group(2))
+            for m in CTXFIELD.finditer(ln):
+                fields |= {x for x in m.group(2).split(".") if x}
+    fmap = {}
+    for fld in sorted(fields):
+        new = tr("ctx", "*", fld)
+        if new and new != fld and fld not in sw:
+            fmap[fld] = new
+    kept_fields = sorted(x for x in fields if tr("ctx", "*", x) and x in sw)
+    gmap = {g: tr("step", "*", g) for g in gates if tr("step", "*", g)}
+    total = collections.Counter()
+    problems = 0
+    for f in files:
+        stem = os.path.basename(f)[:-5]
+        lines = open(f, encoding="utf-8").read().split("\n")
+        # labels of this file
+        labels = {m.group(2) for ln in lines for m in [LABEL.match(ln)] if m}
+        lmap = {}
+        for lb in labels:
+            new = tr("step", stem, lb)
+            if new and new != lb:
+                lmap[lb] = new
+        groups, cur = collections.defaultdict(list), -1
+        for i, ln in enumerate(lines):
+            if ln.strip() == "switch:":
+                cur = i
+            m = LABEL.match(ln)
+            if m and cur >= 0 and m.group(2) != "with":
+                groups[cur].append(m.group(2))
+        for gi, gl in groups.items():
+            fin = [lmap.get(x, x) for x in gl]
+            if len(set(fin)) != len(fin):
+                print(f"COLLISION {stem}: switch at line {gi + 1}: {gl} -> {fin}")
+                problems += 1
+        # with-keys: key lines directly under `with:` of a call
+        wmap, in_with, ind_with, callname = {}, False, 0, None
+        for ln in lines:
+            m = re.match(r"^(\s+)call: ([A-Za-z0-9_-]+):", ln)
+            if m:
+                callname = m.group(2)
+            m = re.match(r"^(\s+)with:\s*$", ln)
+            if m:
+                in_with, ind_with = True, len(m.group(1))
+                continue
+            if in_with:
+                ind = len(ln) - len(ln.lstrip())
+                if ln.strip() and ind <= ind_with:
+                    in_with = False
+                else:
+                    km = re.match(r"^\s+([A-Za-z0-9_]+):", ln)
+                    if km and ind == ind_with + 2 and callname not in protected:
+                        new = tr("key", stem, km.group(1))
+                        if new and new != km.group(1):
+                            wmap[km.group(1)] = new
+        if problems:
+            continue
+        res = []
+        in_with, ind_with, callname = False, 0, None
+        for ln in lines:
+            m = LABEL.match(ln)
+            if m and m.group(2) in lmap:
+                ln = m.group(1) + lmap[m.group(2)] + m.group(3)
+                total["label"] += 1
+            ln = GATE.sub(lambda m: m.group(1) + gmap.get(m.group(2), m.group(2)), ln)
+            m = re.match(r"^(\s+)call: ([A-Za-z0-9_-]+):", ln)
+            if m:
+                callname = m.group(2)
+            m = re.match(r"^(\s+)with:\s*$", ln)
+            if m:
+                in_with, ind_with = True, len(m.group(1))
+            elif in_with:
+                ind = len(ln) - len(ln.lstrip())
+                if ln.strip() and ind <= ind_with:
+                    in_with = False
+                else:
+                    km = re.match(r"^(\s+)([A-Za-z0-9_]+)(:.*)$", ln)
+                    if km and ind == ind_with + 2 and km.group(2) in wmap and callname not in protected:
+                        ln = km.group(1) + wmap[km.group(2)] + km.group(3)
+                        total["with"] += 1
+            if "${" in ln or ln.strip().startswith("when:"):
+                ln = FIELD.sub(lambda m: m.group(1) + fmap.get(m.group(2), m.group(2)), ln)
+            ln = CTXFIELD.sub(lambda m: m.group(1) + "".join("." + fmap.get(x, x) for x in m.group(2).split(".")[1:]), ln)
+            res.append(ln)
+        new_text = "\n".join(res)
+        # names quoted in back-ticks follow
+        flat = {}
+        flat.update(wmap)
+        flat.update(lmap)
+        flat.update(fmap)
+
+        def tick(m):
+            inner = m.group(1)
+            if "/" in inner or "<" in inner:
+                return m.group(0)
+            return "`" + TOKEN.sub(lambda t: flat.get(t.group(0), t.group(0)) if t.group(0) not in protected else t.group(0), inner) + "`"
+        new_text = TICK.sub(tick, new_text)
+        for o, n in lmap.items():
+            out.append((stem, "label", o, n))
+        for o, n in wmap.items():
+            out.append((stem, "with", o, n))
+        if not dry:
+            open(f, "w", encoding="utf-8").write(new_text)
+    for o, n in fmap.items():
+        out.append(("*", "field", o, n))
+    for o, n in gmap.items():
+        out.append(("*", "gate", o, n))
+    print("kept (used by scripts/src):", kept_fields)
+    print("gates:", gmap)
+    print(f"collisions: {problems}; renamed lines: {dict(total)}; field names: {len(fmap)}", file=sys.stderr)
+    if not dry:
+        with open(os.path.join(root, "data", "rename-ids-2b.tsv"), "w", encoding="utf-8") as fh:
+            fh.write("# file<TAB>kind<TAB>old<TAB>new (step 2b: label, with, field, gate); file * = every file\n")
+            for r in sorted(set(out)):
+                fh.write("\t".join(r) + "\n")
+    return 1 if problems else 0
+
+
+def mode_names2b(root, dry):
+    """Second pass of 2b from data/rename-ids-2b.tsv: `set:` block keys, jq object keys `{ key: ... }` and `.field:` style keys follow the field map."""
+    fmap = {r[2]: r[3] for r in tsv(os.path.join(root, "data", "rename-ids-2b.tsv")) if r[1] == "field"}
+    n = 0
+    for f in sorted(glob.glob(os.path.join(root, "workflows", "*.yaml"))):
+        lines = open(f, encoding="utf-8").read().split("\n")
+        in_set, ind_set = False, 0
+        for i, ln in enumerate(lines):
+            m = re.match(r"^(\s+)set:\s*$", ln)
+            if m:
+                in_set, ind_set = True, len(m.group(1))
+                continue
+            if in_set:
+                ind = len(ln) - len(ln.lstrip())
+                if ln.strip() and ind <= ind_set:
+                    in_set = False
+                else:
+                    km = re.match(r"^(\s+)([A-Za-z0-9_]+)(:.*)$", ln)
+                    if km and ind == ind_set + 2 and km.group(2) in fmap:
+                        lines[i] = km.group(1) + fmap[km.group(2)] + km.group(3)
+                        n += 1
+                        continue
+            if "${" in ln:
+                new = re.sub(r"([{,(]\s*)([a-z][a-z0-9_]*)(\s*:)", lambda m: m.group(1) + fmap.get(m.group(2), m.group(2)) + m.group(3), ln)
+                if new != ln:
+                    lines[i] = new
+                    n += 1
+        if not dry:
+            open(f, "w", encoding="utf-8").write("\n".join(lines))
+    print(f"set/object keys renamed: {n}", file=sys.stderr)
+    return 0
+
+
+def mode_refs2(root, dry):
+    """Step 2b references in the workflow tests: labels and with-keys per workflow named in the chunk, fields and gate values everywhere."""
+    per = collections.defaultdict(lambda: collections.defaultdict(dict))  # stem -> kind -> old -> new
+    glob_f, glob_g = {}, {}
+    for r in tsv(os.path.join(root, "data", "rename-ids-2b.tsv")):
+        if r[0] == "*":
+            (glob_f if r[1] == "field" else glob_g)[r[2]] = r[3]
+        else:
+            per[r[0]][r[1]][r[2]] = r[3]
+    names = sorted(per)
+    stems_all = {os.path.basename(x)[:-5] for x in glob.glob(os.path.join(root, "workflows", "*.yaml"))}
+    gl = collections.defaultdict(set)
+    for n in names:
+        for o, nw in per[n]["label"].items():
+            gl[o].add(nw)
+    gl = {o: next(iter(v)) for o, v in gl.items() if len(v) == 1}
+    changed = 0
+    for pat in REF_GLOBS[:4] + ["crates/fs-release/tests/workflows*.rs", "crates/fs-release/tests/support/kaskade*.rs", "crates/fs-release/tests/support/workflows.rs"]:
+        for path in sorted(set(glob.glob(os.path.join(root, pat), recursive=True))):
+            if not path.endswith(".rs") or not os.path.isfile(path):
+                continue
+            text = open(path, encoding="utf-8").read()
+            filescope = [n for n in names if re.search(r"(?<![A-Za-z0-9_-])" + re.escape(n) + r"(?![A-Za-z0-9_-])", text)] or names
+            parts = re.split(r"(?m)^(?=(?:pub(?:\([a-z]+\))? )?(?:fn|const|static) |#\[test\])", text)
+            res = []
+            for c in parts:
+                sc = [n for n in names if re.search(r"(?<![A-Za-z0-9_-])" + re.escape(n) + r"(?![A-Za-z0-9_-])", c)] or filescope
+                maps = {}
+                for kind in ("label", "with"):
+                    cand = collections.defaultdict(set)
+                    for n in sc:
+                        for o, nw in per[n][kind].items():
+                            cand[o].add(nw)
+                    maps[kind] = {o: next(iter(v)) for o, v in cand.items() if len(v) == 1}
+                maps["label"] = {**gl, **maps["label"]}
+
+                def lit(m):
+                    body = m.group(0)[1:-1]
+                    if re.fullmatch(r"[A-Za-z0-9_-]+", body):
+                        if body in stems_all:
+                            return m.group(0)  # a workflow name
+                        for mp in (maps["label"], glob_g):
+                            if body in mp:
+                                return '"' + mp[body] + '"'
+                        return m.group(0)
+                    body = re.sub(r"(- )([A-Za-z0-9_-]+)(:)", lambda x: x.group(1) + maps["label"].get(x.group(2), x.group(2)) + x.group(3), body)
+                    body = re.sub(r"(?<![\w.-])()([a-z_]+)(: )", lambda x: maps["with"].get(x.group(2), glob_f.get(x.group(2), x.group(2))) + x.group(3), body) if False else body
+                    body = re.sub(r"(?<=[\w)\]])\.([a-z][a-z0-9_]*)\b", lambda x: "." + glob_f.get(x.group(1), x.group(1)), body)
+                    body = re.sub(r"(?<![\w.$-])([a-z][a-z0-9_]*)(: |\.[a-z]| // )", lambda x: glob_f.get(x.group(1), x.group(1)) + x.group(2), body)
+                    for g, n in glob_g.items():
+                        body = body.replace(g, n)
+                    return '"' + body + '"'
+                res.append(STRUCT_STR.sub(lit, c))
+            new = "".join(res)
+            if new != text:
+                changed += 1
+                if not dry:
+                    open(path, "w", encoding="utf-8").write(new)
+    print(f"files changed: {changed}", file=sys.stderr)
+    return 0
+
+
+def mode_names2c(root, dry):
+    """Field names quoted in the summaries and comments (`runde`, `befunde`, ...) follow the field map (the old words are German, so a whole-word replacement is safe)."""
+    fmap = {r[2]: r[3] for r in tsv(os.path.join(root, "data", "rename-ids-2b.tsv")) if r[1] == "field" and r[2] not in ("art", "ki")}
+    rx = re.compile(r"(?<![A-Za-z0-9_./$-])(" + "|".join(sorted(map(re.escape, fmap), key=len, reverse=True)) + r")(?![A-Za-z0-9_/-])")
+    n = 0
+    for f in sorted(glob.glob(os.path.join(root, "workflows", "*.yaml"))):
+        lines = open(f, encoding="utf-8").read().split("\n")
+        for i, ln in enumerate(lines):
+            if "freesynergy.net:summary:" in ln or ln.lstrip().startswith("#"):
+                new = rx.sub(lambda m: fmap[m.group(1)], ln)
+                if new != ln:
+                    lines[i] = new
+                    n += 1
+        if not dry:
+            open(f, "w", encoding="utf-8").write("\n".join(lines))
+    print(f"summary/comment lines changed: {n}", file=sys.stderr)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["workflows", "refs"])
+    ap.add_argument("mode", choices=["workflows", "refs", "names2", "names2b", "refs2", "names2c"])
     ap.add_argument("--root", default=".")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
-    sys.exit(mode_workflows(a.root, a.dry_run) if a.mode == "workflows" else mode_refs(a.root, a.dry_run))
+    sys.exit({"workflows": mode_workflows, "refs": mode_refs, "names2": mode_names2, "names2b": mode_names2b, "refs2": mode_refs2, "names2c": mode_names2c}[a.mode](a.root, a.dry_run))
 
 
 if __name__ == "__main__":

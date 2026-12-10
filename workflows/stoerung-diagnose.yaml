@@ -2,7 +2,7 @@
 # Order: `Workflow stoerung-diagnose, parameters symptom, repo, version, logs, area` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
 # Rules: [KEIN-ZUGRIFF-AUF-NUTZERSITZUNG] (no Wayland/X11 socket, D-Bus, compositor, window or process of the user account; measure only in the own environment, headless, temporary HOME and XDG folders) and
 # [KEIN-AGENT-AUF-SERVERN] (no SSH or root on a real server, no AI on servers; a human runs a script). If the fault cannot be reproduced in the own environment the run stops and the human gets a safe instruction.
-# NO FIX in the same run: the fix is its own run through `bugfix` (the strategy starts it from the report). Loops are counted: from the third round (`runde` >= 3) `escalation`.
+# NO FIX in the same run: the fix is its own run through `bugfix` (the strategy starts it from the report). Loops are counted: from the third round (`round` >= 3) `escalation`.
 # Lesson of the single-instance hang (BEFUND-einzelinstanz.md): symptom 'the second start of a program hangs or ends without a word'; the first hypothesis 'handed over to the running instance and ended' was REFUTED by the code
 # (there is no hand-over logic, the window waits for the server without a time limit); the cause was PROVEN by starting a second instance in the own directory with a temporary HOME and a dead server (the start hangs) and by the lines
 # of the code that wait without a deadline. The report named cause, proof and a proposal (a bounded wait plus a handshake test) - and changed no code.
@@ -18,7 +18,7 @@ do:
       call: take-symptom:0.0.18@fs
       with:
         symptom: ${ .input.symptom }
-        bereich: ${ .input.area }
+        area: ${ .input.area }
       export:
         as: '${ $context + { symptom: . } }'
       metadata:
@@ -82,13 +82,13 @@ do:
         freesynergy.net:bot-seat: stoerung-diagnose.hypothesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent writes the hypotheses, each with what would PROVE it and what would REFUTE it (the lesson of the single-instance hang: 'handed over and ended' was refuted by the code, not by feeling); in a later round it takes the result of the last reproduction into account. Result `hypotheses`, the most likely first, carrying `runde` (+1 for each jump back)."
+        freesynergy.net:summary: "The agent writes the hypotheses, each with what would PROVE it and what would REFUTE it (the lesson of the single-instance hang: 'handed over and ended' was refuted by the code, not by feeling); in a later round it takes the result of the last reproduction into account. Result `hypotheses`, the most likely first, carrying `round` (+1 for each jump back)."
   - reproduction:
       call: reproduce-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
         version: ${ .input.version }
-        hypothesen: ${ $context.hypotheses }
+        hypotheses: ${ $context.hypotheses }
       export:
         as: '${ $context + { repro: . } }'
       metadata:
@@ -97,29 +97,29 @@ do:
         freesynergy.net:bot-seat: stoerung-diagnose.reproduktion
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent reproduces the fault in its OWN directory (own worktree, temporary HOME and XDG, headless, own sockets; never a real server, never the session of the user account): it starts the program or a test exactly as the symptom says and measures (exit code, time to the hang, output). A bounded wait for every start. Commands one at a time ([BASH]), local commits only ([COMMIT]), no push. Result `repro` with `red` (true = NOT reproduced as described, or the run left leftovers) and `runde`."
+        freesynergy.net:summary: "The agent reproduces the fault in its OWN directory (own worktree, temporary HOME and XDG, headless, own sockets; never a real server, never the session of the user account): it starts the program or a test exactly as the symptom says and measures (exit code, time to the hang, output). A bounded wait for every start. Commands one at a time ([BASH]), local commits only ([COMMIT]), no push. Result `repro` with `red` (true = NOT reproduced as described, or the run left leftovers) and `round`."
   - reproduction-switch:
       switch:
         - runden:
-            when: '${ $context.repro.red != false and ($context.repro.runde // 0) >= 3 }'
+            when: '${ $context.repro.red != false and ($context.repro.round // 0) >= 3 }'
             then: escalation
         - nochmal:
             when: '${ $context.repro.red != false }'
             then: hypotheses
-        - weiter:
+        - next:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - not reproduced goes back to `hypotheses`, from the third round (`runde` >= 3) to `escalation` (the person decides, a safe instruction for a measurement on the person's side may follow); only `red == false` goes on."
+        freesynergy.net:summary: "Control flow - not reproduced goes back to `hypotheses`, from the third round (`round` >= 3) to `escalation` (the person decides, a safe instruction for a measurement on the person's side may follow); only `red == false` goes on."
   - cause-prove:
       call: prove-cause-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
         repro: ${ $context.repro }
-        hypothesen: ${ $context.hypotheses }
+        hypotheses: ${ $context.hypotheses }
       export:
         as: '${ $context + { cause: . } }'
       metadata:
@@ -128,23 +128,23 @@ do:
         freesynergy.net:bot-seat: stoerung-diagnose.ursache-belegen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent PROVES the cause: the same reproduction with and without the suspected cause (switch, patched copy in the own worktree that is NOT committed as a fix, or the code lines that wait without a deadline) gives different results. Fact, source (file and line, log line) and measured number are named. A cause without proof is `belegt: false`, never a guess in the report. Result `cause` with `belegt`, `beleg` and `runde`."
+        freesynergy.net:summary: "The agent PROVES the cause: the same reproduction with and without the suspected cause (switch, patched copy in the own worktree that is NOT committed as a fix, or the code lines that wait without a deadline) gives different results. Fact, source (file and line, log line) and measured number are named. A cause without proof is `proven: false`, never a guess in the report. Result `cause` with `proven`, `evidence` and `round`."
   - evidence-switch:
       switch:
         - runden:
-            when: '${ $context.cause.belegt != true and ($context.cause.runde // 0) >= 3 }'
+            when: '${ $context.cause.proven != true and ($context.cause.round // 0) >= 3 }'
             then: escalation
         - nochmal:
-            when: '${ $context.cause.belegt != true }'
+            when: '${ $context.cause.proven != true }'
             then: hypotheses
-        - belegt:
+        - proven:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a cause that is not proven (or a missing result) goes back to `hypotheses`, from the third round (`runde` >= 3) to `escalation`; only `belegt == true` goes on to the check that nothing was fixed."
+        freesynergy.net:summary: "Control flow - a cause that is not proven (or a missing result) goes back to `hypotheses`, from the third round (`round` >= 3) to `escalation`; only `proven == true` goes on to the check that nothing was fixed."
   - no-fix:
       call: no-fix-check:0.0.18@fs
       with:
@@ -160,7 +160,7 @@ do:
         freesynergy.net:summary: "Script - NO FIX in the diagnosis run: the diff of the own worktree against the version under test must contain no change in the product code (only reproduction files and the report folder). Result `fix` with `red` (true = product code was changed: the run is not a diagnosis)."
   - no-fix-switch:
       switch:
-        - geaendert:
+        - changed:
             when: '${ $context.fix.red != false }'
             then: escalation
         - sauber:
@@ -175,7 +175,7 @@ do:
       call: report-ai:0.0.18@fs
       with:
         symptom: ${ $context.symptom }
-        ursache: ${ $context.cause }
+        cause: ${ $context.cause }
       export:
         as: '${ $context + { report: . } }'
       metadata:
@@ -188,7 +188,7 @@ do:
   - handoff:
       call: hand-over:0.0.18@fs
       with:
-        bericht: ${ $context.report }
+        report: ${ $context.report }
       then: end
       metadata:
         freesynergy.net:actor: human
@@ -217,4 +217,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Escalation after the third round (`runde` >= 3) of the reproduction or the proof, or a changed product code: the person decides how to go on (more logs, a measurement on the person's side by instruction, or a `bugfix` run on the best hypothesis); nothing is fixed in this run. This flow ends."
+        freesynergy.net:summary: "Escalation after the third round (`round` >= 3) of the reproduction or the proof, or a changed product code: the person decides how to go on (more logs, a measurement on the person's side by instruction, or a `bugfix` run on the best hypothesis); nothing is fixed in this run. This flow ends."

@@ -52,13 +52,13 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
     // M2: `befunde` = failed points only, the evidence of every point is in `belege`; the gate reads red and befunde
     let step = step_body(&text, "preconditions");
     assert!(
-        step.contains("belege: [{ punkt, beleg }]")
+        step.contains("evidences: [{ punkt, beleg }]")
             && step.contains("ONLY the failed or unchecked points")
     );
     assert!(
-        weiche.contains("red // false) == true") && weiche.contains("befunde // [] | length) > 0")
+        weiche.contains("red // false) == true") && weiche.contains("findings // [] | length) > 0")
     );
-    assert!(weiche.contains("then: continue") && weiche.contains("ohne-ergebnis"));
+    assert!(weiche.contains("then: continue") && weiche.contains("without-result"));
     assert!(step_body(&text, "precondition-missing").contains("no picture is taken"));
 }
 
@@ -108,28 +108,28 @@ fn a_missing_or_incomplete_result_is_never_green() {
             &t,
             &ctx(format!(r#"{{"red":false,"befunde":[],"belege":{five}}}"#))
         ),
-        "gruen"
+        "green"
     );
-    assert_eq!(weiche_case(&t, "{}"), "ohne-ergebnis");
-    assert_eq!(weiche_case(&t, &ctx("null".into())), "ohne-ergebnis");
-    assert_eq!(weiche_case(&t, &ctx("{}".into())), "ohne-ergebnis");
+    assert_eq!(weiche_case(&t, "{}"), "without-result");
+    assert_eq!(weiche_case(&t, &ctx("null".into())), "without-result");
+    assert_eq!(weiche_case(&t, &ctx("{}".into())), "without-result");
     assert_eq!(
         weiche_case(&t, &ctx(r#"{"red":false,"befunde":[]}"#.into())),
-        "ohne-ergebnis"
+        "without-result"
     );
     assert_eq!(
         weiche_case(
             &t,
             &ctx(r#"{"red":false,"befunde":[],"belege":[{"punkt":1}]}"#.into())
         ),
-        "ohne-ergebnis"
+        "without-result"
     );
     assert_eq!(
         weiche_case(
             &t,
             &ctx(format!(r#"{{"red":true,"befunde":[],"belege":{five}}}"#))
         ),
-        "rot"
+        "red"
     );
     assert_eq!(
         weiche_case(
@@ -138,6 +138,6 @@ fn a_missing_or_incomplete_result_is_never_green() {
                 r#"{{"red":false,"befunde":[{{"punkt":2}}],"belege":{five}}}"#
             ))
         ),
-        "rot"
+        "red"
     );
 }

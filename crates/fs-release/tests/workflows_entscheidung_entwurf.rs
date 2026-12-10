@@ -24,7 +24,7 @@ fn ok(t: &str) -> bool {
         && step_body(t, "counter-check").contains("kind: objective")
         && step_body(t, "counter-check").contains("gate: none")
         && step_body(t, "counter-check").contains("Opus")
-        && step_body(t, "draft").contains("gate: strategie-ok")
+        && step_body(t, "draft").contains("gate: strategy-ok")
         && !step_body(t, "ask").contains("counter-check")
 }
 
@@ -58,8 +58,8 @@ fn a_gegenprobe_without_the_entwurf_condition_is_red() {
 #[test]
 fn a_gegenprobe_with_a_human_gate_is_red() {
     let t = read("entscheidung").replace(
-        "entscheidung.gegenprobe\n        freesynergy.net:gate: none",
-        "entscheidung.gegenprobe\n        freesynergy.net:gate: human",
+        "decision.gegenprobe\n        freesynergy.net:gate: none",
+        "decision.gegenprobe\n        freesynergy.net:gate: human",
     );
     assert!(!ok(&t));
 }

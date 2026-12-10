@@ -56,7 +56,7 @@ do:
         - eskaliert:
             when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
             then: escalation
-        - weiter:
+        - next:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -154,7 +154,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: release-flow.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Opus reviews the head and writes the approval file; a new head makes a JA invalid. Two kinds of verdict (docs/usage.md \"Reach and verdict\"): `runner` (default, proof of a review run; needed for everything public) and `session-unproven` (a review by a session: line 1 `JA am <sha>`, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`, kept as `/srv/FreeSynergy/.scratch/verdicts/<sha>.md`, shared reach at most). A session verdict proves nothing about who wrote it, and nothing may look as if it did."
   - tag:
@@ -162,7 +162,7 @@ do:
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Annotated tag v<version> on the approved head, locally. `fs-release tag` takes no `--run-id`: it halts `review` for the `runner` kind and takes a session verdict (`--verdict <file> --verdict-kind session-unproven`)."
   - push:
@@ -206,7 +206,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-ja) and the approval of the code, together with its merge; never before, never forced; the agent never pushes."
+        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-yes) and the approval of the code, together with its merge; never before, never forced; the agent never pushes."
   - release:
       listen:
         to:
@@ -246,7 +246,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Runs by itself as the follow-up of the published release (event net.freesynergy.release.published, see catalog-bump.yaml); the approval (opus-ja, picture OK) lay before, at the tag and push. Pull without token - fs-catalog reads the public releases on its 15-minute schedule; nobody starts it by hand.
+        freesynergy.net:summary: Runs by itself as the follow-up of the published release (event net.freesynergy.release.published, see catalog-bump.yaml); the approval (opus-yes, picture OK) lay before, at the tag and push. Pull without token - fs-catalog reads the public releases on its 15-minute schedule; nobody starts it by hand.
   - sign:
       listen:
         to:
@@ -281,24 +281,24 @@ do:
         freesynergy.net:bot-seat: release-flow.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow doku-aufraeumen.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_offen`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
+        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow doku-aufraeumen.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_open`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
   - cleanup-next:
       switch:
         - eskaliert:
             when: '${ $context.cleanup.eskaliert == true or $context.cleanup.status == "escalated" }'
             then: escalation
-        - weiter:
+        - next:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a tidy-up that ended `escalated` (red three times, mkdocs missing, a result missing) stops this flow (eskalation, the person decides). `green`, `nichts_zu_tun` and `befunde_offen` are normal ends (the findings go into the result), `skipped` is only reported with its `hinweis` (docs/topics.toml and a first mark are missing). The push of the tidy-up branch (`push_offen`) is NOT a step of this flow: the tidy-up runs as its own run, the result names the branch, and the person pushes it after the strategy's approval; so the release never hangs on the strategy."
+        freesynergy.net:summary: "Control flow - only a tidy-up that ended `escalated` (red three times, mkdocs missing, a result missing) stops this flow (eskalation, the person decides). `green`, `nichts_zu_tun` and `befunde_offen` are normal ends (the findings go into the result), `skipped` is only reported with its `notice` (docs/topics.toml and a first mark are missing). The push of the tidy-up branch (`push_open`) is NOT a step of this flow: the tidy-up runs as its own run, the result names the branch, and the person pushes it after the strategy's approval; so the release never hangs on the strategy."
   - done:
       set:
         status: released
-        aufraeumen: ${ $context.cleanup }
+        cleanup: ${ $context.cleanup }
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -322,4 +322,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The docs gate escalated (red three times or a check skipped): this flow ends before the review with `eskaliert: true`; the person decides."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), aufraeumen: ($context.result.aufraeumen // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), cleanup: ($context.result.cleanup // null) } }'

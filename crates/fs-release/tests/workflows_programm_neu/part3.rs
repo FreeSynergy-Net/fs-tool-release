@@ -6,7 +6,7 @@ fn the_red_loops_of_dossier_and_frontend_round_stop_where_they_have_a_counter() 
     // `gates`, `menue-vergleich` and `acceptance` have none yet (open point, see CHANGELOG), so they are named as skipped
     let dossier = read("dossier");
     assert!(red_loops_escalate(&dossier, "input-error", &[]));
-    let case = "        - runden:\n            when: '${ $context.building_blocks.red and ($context.building_blocks.runde // 0) >= 3 }'\n            then: input-error\n";
+    let case = "        - runden:\n            when: '${ $context.building_blocks.red and ($context.building_blocks.round // 0) >= 3 }'\n            then: input-error\n";
     assert!(dossier.contains(case));
     assert!(!red_loops_escalate(
         &dossier.replacen(case, "", 1),
@@ -26,7 +26,7 @@ fn the_red_loops_of_dossier_and_frontend_round_stop_where_they_have_a_counter() 
         "acceptance-again",
     ];
     assert!(red_loops_escalate(&round, "style-escalation", &open));
-    let case = "        - runden:\n            when: '${ $context.style.red and ($context.style.runde // 0) >= 3 }'\n            then: style-escalation\n";
+    let case = "        - runden:\n            when: '${ $context.style.red and ($context.style.round // 0) >= 3 }'\n            then: style-escalation\n";
     assert!(round.contains(case));
     assert!(!red_loops_escalate(
         &round.replacen(case, "", 1),

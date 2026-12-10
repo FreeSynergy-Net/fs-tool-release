@@ -59,7 +59,7 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: The plan of the dry run (crates, files, pins, catalog, docs) is looked at and accepted by the strategy before any file is changed; the approval event must carry the subject `<old>-><new>` (exactly this plan), an approval for anything else does not open the gate. The first run of a rename also needs the user's yes for the rename (ADR 0080 F1).
   - rebuild:
@@ -87,23 +87,23 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(Spezifikation, Skript folgt - the script step `lock-check` does not exist yet.) (L1) Runs `cargo metadata --locked` in the worktree branch after `rebuild` (the lock file must match the renamed crates without an update; `--locked` fails on any needed change). Reports `red`, `runde` (red rounds counted by the script in its state file, rc 3 from the third red round) and the lines of cargo. Build through `/srv/FreeSynergy/.scratch/build-slot.sh cargo metadata --locked` ([GATES]). Not a test of the program: it checks only the names and the lock."
+        freesynergy.net:summary: "(Spezifikation, Skript folgt - the script step `lock-check` does not exist yet.) (L1) Runs `cargo metadata --locked` in the worktree branch after `rebuild` (the lock file must match the renamed crates without an update; `--locked` fails on any needed change). Reports `red`, `round` (red rounds counted by the script in its state file, rc 3 from the third red round) and the lines of cargo. Build through `/srv/FreeSynergy/.scratch/build-slot.sh cargo metadata --locked` ([GATES]). Not a test of the program: it checks only the names and the lock."
   - lock-next:
       switch:
         - runden:
-            when: '${ $context.lock.red != false and ($context.lock.runde // 0) >= 3 }'
+            when: '${ $context.lock.red != false and ($context.lock.round // 0) >= 3 }'
             then: escalation
-        - rot:
+        - red:
             when: '${ $context.lock.red != false }'
             then: rebuild
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red lock check goes back to `rebuild` with the cargo lines (the write mode is run again on the same branch, the script is idempotent: names already renamed are a no-op); from the third red round (`runde`) the flow ends in `escalation`; only `red == false` goes on. A run without a result is not green."
+        freesynergy.net:summary: "Control flow - a red lock check goes back to `rebuild` with the cargo lines (the write mode is run again on the same branch, the script is idempotent: names already renamed are a no-op); from the third red round (`round`) the flow ends in `escalation`; only `red == false` goes on. A run without a result is not green."
   - lock-set:
       call: rename-retire:0.0.18@fs
       with:
@@ -145,7 +145,7 @@ do:
         - eskaliert:
             when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
             then: escalation
-        - weiter:
+        - next:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -171,11 +171,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/umbenennen after` - RED when the old name is still in a crate name, in `.github/`, in a pin or in the docs (outside the allowed history pages), when the catalog entry of the new name has no `replaces`, or when the old name is not on the retired list. (L2) Every `pattern` of `keep` still matches the tree as the dry run saw it; a kept name that changed or vanished is RED (the list of `keep` is the same format as in `dry-run`). The result carries `red` and `runde` (red rounds counted by the script in its state file, rc 3 from the third red round); the third red round goes to `escalation`."
+        freesynergy.net:summary: "Script `scripts/umbenennen after` - RED when the old name is still in a crate name, in `.github/`, in a pin or in the docs (outside the allowed history pages), when the catalog entry of the new name has no `replaces`, or when the old name is not on the retired list. (L2) Every `pattern` of `keep` still matches the tree as the dry run saw it; a kept name that changed or vanished is RED (the list of `keep` is the same format as in `dry-run`). The result carries `red` and `round` (red rounds counted by the script in its state file, rc 3 from the third red round); the third red round goes to `escalation`."
   - after-again:
       switch:
         - runden:
-            when: '${ ($context.after.red and ($context.after.runde // 0) >= 3) }'
+            when: '${ ($context.after.red and ($context.after.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.after.red == true }'
@@ -183,7 +183,7 @@ do:
         - green:
             when: '${ $context.after.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -204,7 +204,7 @@ do:
   - gates-again:
       switch:
         - runden:
-            when: '${ $context.gates.red and ($context.gates.runde // 0) >= 3 }'
+            when: '${ $context.gates.red and ($context.gates.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.gates.red }'
@@ -246,25 +246,25 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: umbenennen.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Sub-workflow review.yaml for exactly the head hash of step `head` (`$context.head_resolved.head`, resolved after the gates, never a branch name) - the JA is bound to this hash by `bind`; a new head makes it void.
   - review-again:
       switch:
         - rounds:
-            when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
+            when: '${ $context.review.verdict == "NEIN" and ($context.review.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.review.verdict != "JA" }'
             then: rebuild
-        - ja:
+        - yes:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a NO (or no clear JA) goes back to `rebuild` with the findings of BERICHT.md as the order and a new head after `gates`/`head`; from the third NO (`runde` of review.yaml) the flow ends in `escalation`. Only a JA for this head goes on to the approval.
+        freesynergy.net:summary: Control flow - a NO (or no clear JA) goes back to `rebuild` with the findings of BERICHT.md as the order and a new head after `gates`/`head`; from the third NO (`round` of review.yaml) the flow ends in `escalation`. Only a JA for this head goes on to the approval.
   - approval:
       listen:
         to:
@@ -275,7 +275,7 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: The approval gate before the GitHub rename - the strategy OK (approval file, event with the subject `$context.head_resolved.head`) for exactly this head (and this pair old -> new, bound by the plan approval); an approval of another head or subject does not open it; without it nothing is renamed, merged or pushed. The dry run (step `dry-run`) can be run alone at any time; it changes nothing and needs no approval.
   - merge:
@@ -296,7 +296,7 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: objective
         freesynergy.net:summary: The human or the coordinator renames the repo on GitHub (tags, releases, issues and the redirect stay) after the approval above and after the step `merge` (main is on the approved head); a placeholder repo of the new name is saved and removed or archived first (ADR 0080 F1, only with the user's yes). Agents never do this. (L5) The docs step below is only after this step (otherwise the links 404); the local remotes are switched in the own step `remotes` after the docs merge.
   - docs-publish:
@@ -310,7 +310,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-ja) and the approval of the code, together with its merge; never before, never forced; the agent never pushes. (L5) Doku-Merge erst NACH der GitHub-Umbenennung (`github-rename`): davor zeigen die Links auf github.com/FreeSynergy-Net/<new> und liefern 404 (mkdocs --strict prueft externe Links nicht). Reihenfolge nach dem Umbau (Strategie): Code-Merge (`merge`), GitHub-Umbenennung, Doku-Merge (hier), danach lokale Remotes umstellen (`remotes`), dann Katalog mit replaces (`katalog`, letzter Schritt)."
+        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-yes) and the approval of the code, together with its merge; never before, never forced; the agent never pushes. (L5) Doku-Merge erst NACH der GitHub-Umbenennung (`github-rename`): davor zeigen die Links auf github.com/FreeSynergy-Net/<new> und liefern 404 (mkdocs --strict prueft externe Links nicht). Reihenfolge nach dem Umbau (Strategie): Code-Merge (`merge`), GitHub-Umbenennung, Doku-Merge (hier), danach lokale Remotes umstellen (`remotes`), dann Katalog mit replaces (`katalog`, letzter Schritt)."
   - remotes:
       call: rename-remotes:0.0.18@fs
       with:

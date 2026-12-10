@@ -15,8 +15,8 @@ do:
   - generate:
       call: standalone-generate:0.0.18@fs
       with:
-        programm: ${ .input.program }
-        programm_repo: ${ .input.program_repo }
+        program: ${ .input.program }
+        program_repo: ${ .input.program_repo }
         bundle: ${ .input.bundle }
       export:
         as: '${ $context + { generate: . } }'
@@ -42,8 +42,8 @@ do:
   - check:
       call: standalone-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
-        programm_repo: ${ .input.program_repo }
+        program: ${ .input.program }
+        program_repo: ${ .input.program_repo }
         bundle: ${ .input.bundle }
       export:
         as: '${ $context + { check: . } }'
@@ -69,7 +69,7 @@ do:
   - local-build:
       call: standalone-build:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         bundle: ${ .input.bundle }
       export:
         as: '${ $context + { built: . } }'
@@ -99,7 +99,7 @@ do:
   - tag:
       call: standalone-tag:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         bundle: ${ .input.bundle }
         version: ${ .input.version }
       export:
@@ -113,7 +113,7 @@ do:
   - ci:
       call: standalone-ci:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
         version: ${ .input.version }
       export:
         as: '${ $context + { ci: . } }'

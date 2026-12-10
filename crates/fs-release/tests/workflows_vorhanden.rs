@@ -33,7 +33,7 @@ fn ok(t: &str, esc: &str, reader: &str) -> bool {
         && first.contains("MANDATORY FIRST STEP")
         && first.contains("INVENTUR-*.md")
         && first.contains("{ finding: . }")
-        && first.contains("`neu` only WITH a reason and proof")
+        && first.contains("`new` only WITH a reason and proof")
         && check.contains("call: finding-evidence:")
         && check.contains("without proof is RED")
         && again_ok(t, "existing-check-again", "existing-check", esc)

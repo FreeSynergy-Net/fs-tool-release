@@ -14,7 +14,7 @@ do:
   - stock:
       call: inventory-ai:0.0.18@fs
       with:
-        spur: ${ .input.track }
+        track: ${ .input.track }
         repo: ${ .input.repo }
       metadata:
         freesynergy.net:actor: ai
@@ -22,11 +22,11 @@ do:
         freesynergy.net:bot-seat: geruest-ausbau.bestand
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (read only) - inventory per track: what of E1, E2, E3 already exists (fs-blueprint, fs-starter, fs-interfaces schema, FEATURES-OFFEN section 2), as `vorhanden | fehlt` with file and line; existing parts are extended, never rebuilt (rule: existing first). Report only."
+        freesynergy.net:summary: "Haiku (read only) - inventory per track: what of E1, E2, E3 already exists (fs-blueprint, fs-starter, fs-interfaces schema, FEATURES-OFFEN section 2), as `existing | missing` with file and line; existing parts are extended, never rebuilt (rule: existing first). Report only."
   - e1-new-data:
       call: build-ai:0.0.18@fs
       with:
-        spur: e1
+        track: e1
         repo: ${ .input.repo }
         branch: unreviewed/scaffold-e1
       metadata:
@@ -39,7 +39,7 @@ do:
   - e3-contract-db:
       call: build-ai:0.0.18@fs
       with:
-        spur: e3
+        track: e3
         repo: ${ .input.repo }
         branch: unreviewed/scaffold-e3
       metadata:
@@ -52,7 +52,7 @@ do:
   - e2-host-mandatory:
       call: build-ai:0.0.18@fs
       with:
-        spur: e2
+        track: e2
         repo: ${ .input.repo }
         branch: unreviewed/scaffold-e2
       metadata:
@@ -65,7 +65,7 @@ do:
   - module-test:
       call: test-run-end:0.0.18@fs
       with:
-        spur: ${ .input.track }
+        track: ${ .input.track }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -85,7 +85,7 @@ do:
   - e4-switch:
       switch:
         - runden:
-            when: '${ $context.e4.red and ($context.e4.runde // 0) >= 4 }'
+            when: '${ $context.e4.red and ($context.e4.round // 0) >= 4 }'
             then: input-error
         - red:
             when: '${ $context.e4.red }'

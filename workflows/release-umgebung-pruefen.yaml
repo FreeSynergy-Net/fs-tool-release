@@ -1,7 +1,7 @@
 # Report on the GitHub environment `release-signing` in every repo that calls release.yml of fs-release (docs/usage.md, "Approval for the signing job").
 # Read only: `scripts/check_release_env.sh` makes GET calls of `gh api` and never changes anything; the environments are set up by the owner on GitHub (step `set-up`).
 # Order: `Workflow release-umgebung-pruefen for <repos>` (inputs repos, org, env, tag, sha, strict; docs/prompt-template.md). FS profile: see README.md.
-# Run it by the helper of the strategy (the agents do not call `gh`); rc 0 = report (WARN and FEHLT are the finding), rc 2 = call or gh error (401/403/5xx is never "fehlt").
+# Run it by the helper of the strategy (the agents do not call `gh`); rc 0 = report (WARN and FEHLT are the finding), rc 2 = call or gh error (401/403/5xx is never "missing").
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -25,7 +25,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Script `scripts/check_release_env.sh` (bash, GET calls of `gh api` only, a write flag is refused; self test `scripts/test_check_release_env.sh` with a mock gh and mutants) - one line per repo: environment exists (404 = fehlt), required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as environment secrets, the same names as repository secrets (hint: double holding), calls release.yml (info); result OK, WARN (no protection, secrets only in the repository), FEHLT (404 where release.yml is called or unknown) or nicht nötig (404, no release.yml call; not counted). Section fs-release: rulesets (only at status ok; 404/odd answer = Tag-Schutz unbekannt; empty = Tag-Schutz fehlt) and whether the tag points at the expected commit. rc 0 = report, rc 2 = call or gh error (401/403/5xx is not 404), with `strict` rc 1 if a repo is not OK (nicht nötig excluded) or the tag is a MISMATCH. Only names of secrets, never values."
+        freesynergy.net:summary: "Script `scripts/check_release_env.sh` (bash, GET calls of `gh api` only, a write flag is refused; self test `scripts/test_check_release_env.sh` with a mock gh and mutants) - one line per repo: environment exists (404 = missing), required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as environment secrets, the same names as repository secrets (hint: double holding), calls release.yml (info); result OK, WARN (no protection, secrets only in the repository), FEHLT (404 where release.yml is called or unknown) or nicht nötig (404, no release.yml call; not counted). Section fs-release: rulesets (only at status ok; 404/odd answer = Tag-Schutz unbekannt; empty = Tag-Schutz missing) and whether the tag points at the expected commit. rc 0 = report, rc 2 = call or gh error (401/403/5xx is not 404), with `strict` rc 1 if a repo is not OK (nicht nötig excluded) or the tag is a MISMATCH. Only names of secrets, never values."
   - report:
       call: report-to-strategy:0.0.18@fs
       with:

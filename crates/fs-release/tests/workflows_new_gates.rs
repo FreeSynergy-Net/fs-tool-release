@@ -23,9 +23,9 @@ fn sender_gate(t: &str) -> bool {
         &step_body(t, "sender-switch"),
         &[
             ".input.sender == \"bot\"",
-            "$context.first_contact.vorhanden != true",
+            "$context.first_contact.existing != true",
             ".input.upstream == \"kanidm\"",
-            "$context.target.ki == \"abgelehnt\"",
+            "$context.target.ai == \"abgelehnt\"",
             "$context.target.bot != \"erlaubt\"",
             "then: rejected",
         ],
@@ -37,7 +37,7 @@ fn sender_gate(t: &str) -> bool {
 fn preview_gate(t: &str) -> bool {
     has_all(
         &step_body(t, "preview-switch"),
-        &["$context.block.vorschau_ok != true", "then: rejected"],
+        &["$context.block.preview_ok != true", "then: rejected"],
     ) && position(t, "copy-block") < position(t, "preview-switch")
         && position(t, "preview-switch") < position(t, "approval")
         && position(t, "preview-switch") < position(t, "send")
@@ -65,7 +65,7 @@ fn ai_stance_gate(t: &str) -> bool {
             "then: ai-rejected",
         ],
     ) && !b.contains("nutzerwort_ki")
-        && !b.contains("$context.target.ki == \"abgelehnt\"")
+        && !b.contains("$context.target.ai == \"abgelehnt\"")
 }
 
 /// `send` is blocked by `if:` for Kanidm, targets that refuse AI and a human sender without the YES; `hand-text` takes over; the approval
@@ -76,14 +76,14 @@ fn send_only_by_a_human_where_refused(t: &str) -> bool {
         &[
             "if: '${ $context.channel != \"direct\"",
             ".input.upstream != \"kanidm\"",
-            "$context.target.ki != \"abgelehnt\"",
+            "$context.target.ai != \"abgelehnt\"",
             ".input.sender == \"bot\" or $context.approved.ja == true",
         ],
     ) && has_all(
         &step_body(t, "hand-text"),
         &[
             ".input.upstream == \"kanidm\"",
-            "$context.target.ki == \"abgelehnt\"",
+            "$context.target.ai == \"abgelehnt\"",
         ],
     ) && has_all(
         &step_body(t, "approval"),
@@ -137,7 +137,7 @@ fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
     let t = read("upstream-anfrage");
     assert!(!sender_gate(&mutant(
         &t,
-        "$context.first_contact.vorhanden != true",
+        "$context.first_contact.existing != true",
         "false"
     )));
     assert!(!sender_gate(&mutant(
@@ -152,7 +152,7 @@ fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
     )));
     assert!(!sender_gate(&mutant(
         &t,
-        "$context.target.ki == \"abgelehnt\" or $context.first_contact",
+        "$context.target.ai == \"abgelehnt\" or $context.first_contact",
         "$context.first_contact"
     )));
     assert!(!sender_gate(&swap(&t, "sender-switch", "draft")));
@@ -168,7 +168,7 @@ fn counter_upstream_anfrage_preview_gate_mutants_are_caught() {
     let t = read("upstream-anfrage");
     assert!(!preview_gate(&mutant(
         &t,
-        "$context.block.vorschau_ok != true",
+        "$context.block.preview_ok != true",
         "false"
     )));
     assert!(!preview_gate(&swap(&t, "preview-switch", "approval")));
@@ -223,7 +223,7 @@ fn counter_upstream_anfrage_ai_stance_gate_mutants_are_caught() {
     assert!(!ai_stance_gate(&mutant(
         &t,
         ") == null }'\n            then: ai-rejected",
-        ") == null or $context.target.ki == \"abgelehnt\" }'\n            then: ai-rejected"
+        ") == null or $context.target.ai == \"abgelehnt\" }'\n            then: ai-rejected"
     )));
     assert!(!ai_stance_gate(&swap(
         &t,
@@ -237,12 +237,12 @@ fn counter_upstream_anfrage_send_is_blocked_for_refusing_targets_and_unread_huma
     let t = read("upstream-anfrage");
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        " and .input.upstream != \"kanidm\" and $context.target.ki != \"abgelehnt\"",
+        " and .input.upstream != \"kanidm\" and $context.target.ai != \"abgelehnt\"",
         ""
     )));
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        " and $context.target.ki != \"abgelehnt\"",
+        " and $context.target.ai != \"abgelehnt\"",
         ""
     )));
     assert!(!send_only_by_a_human_where_refused(&mutant(
@@ -250,7 +250,7 @@ fn counter_upstream_anfrage_send_is_blocked_for_refusing_targets_and_unread_huma
         "(.input.sender == \"bot\" or $context.approved.ja == true)",
         "true"
     )));
-    assert!(!send_only_by_a_human_where_refused(&mutant(&t, " or .input.upstream == \"kanidm\" or $context.target.ki == \"abgelehnt\" or ($context.approved", " or ($context.approved")));
+    assert!(!send_only_by_a_human_where_refused(&mutant(&t, " or .input.upstream == \"kanidm\" or $context.target.ai == \"abgelehnt\" or ($context.approved", " or ($context.approved")));
     // Blinc with a human sender may not skip the approval (the old `upstream != blinc`)
     assert!(!send_only_by_a_human_where_refused(&t.replace(
         "(.input.upstream == \"blinc\" and .input.sender == \"bot\") | not",

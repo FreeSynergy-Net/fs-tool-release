@@ -69,7 +69,7 @@ fn route(d: &Value) -> R {
     let art = cases(d, "kind-switch");
     need(
         art.iter()
-            .any(|c| c.1.contains("kind.art == \"pr\"") && c.2 == "pr-after-answer"),
+            .any(|c| c.1.contains("kind.kind == \"pr\"") && c.2 == "pr-after-answer"),
         "art-weiche has no pr case",
     )?;
     need(
@@ -157,8 +157,8 @@ fn gates_and_attitude(d: &Value) -> R {
         "pr-mit-vermerk ignores ki_hinweis",
     )?;
     need(
-        with(d, "pr-text-gate", "ki_hinweis") == "${ $context.note.ki }",
-        "text gate does not use note.ki",
+        with(d, "pr-text-gate", "ki_hinweis") == "${ $context.note.ai }",
+        "text gate does not use note.ai",
     )?;
     need(
         with(d, "pr-text-gate", "draft") == "${ .input.pr_text }",
@@ -231,8 +231,8 @@ pub fn pr_ok(d: &Value) -> R {
 /// `cut` is connected with `ask` and `record`.
 pub fn cut_ok(d: &Value) -> R {
     need(
-        meta(d, "cut", "gate") == "strategie-ok",
-        "cut has no gate strategie-ok",
+        meta(d, "cut", "gate") == "strategy-ok",
+        "cut has no gate strategy-ok",
     )?;
     let ex = step(d, "cut").map_or_else(String::new, |s| s["export"]["as"].to_string());
     need(ex.contains("cut: ."), "cut does not write $context.cut")?;

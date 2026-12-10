@@ -15,8 +15,8 @@ do:
   - program-sheet-lift:
       call: program-sheet-lift-ai:0.0.18@fs
       with:
-        programm: ${ .input.program }
-        skeleton_neu: ${ .input.skeleton_new }
+        program: ${ .input.program }
+        skeleton_new: ${ .input.skeleton_new }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -27,7 +27,7 @@ do:
   - generate:
       call: fs-blueprint-generate:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -55,7 +55,7 @@ do:
   - check:
       call: fs-blueprint-check:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       export:
         as: '${ $context + { bauplancheck: . } }'
       metadata:
@@ -72,7 +72,7 @@ do:
         - green:
             when: '${ $context.bauplancheck.red == false }'
             then: end
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine

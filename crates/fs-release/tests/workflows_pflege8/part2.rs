@@ -70,7 +70,7 @@ pub(super) fn lanes(text: &str) -> bool {
             text,
             "sync-switch",
             &[
-                "($context.cards.runde // 0) >= 3",
+                "($context.cards.round // 0) >= 3",
                 "then: escalation",
                 "then: cards-sync",
             ],
@@ -79,7 +79,7 @@ pub(super) fn lanes(text: &str) -> bool {
             text,
             "slots-switch",
             &[
-                "($context.verteilung.runde // 0) >= 3",
+                "($context.verteilung.round // 0) >= 3",
                 "then: escalation",
                 "then: slots-check",
             ],
@@ -100,8 +100,8 @@ fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
             "the agent restarts the server",
         ),
         ("`git ls-remote`", "memory"),
-        ("($context.cards.runde // 0) >= 3", "false"),
-        ("($context.verteilung.runde // 0) >= 3", "false"),
+        ("($context.cards.round // 0) >= 3", "false"),
+        ("($context.verteilung.round // 0) >= 3", "false"),
         ("WORD FOR WORD", "roughly"),
         ("at most 2 builds at the same time (`maximum`)", "builds"),
     ] {
@@ -162,11 +162,11 @@ fn chain_rebase_hint_names_the_result_fields() {
 #[test]
 fn opus_conditions_hang_pretag_and_order() {
     let b = read("bahnen");
-    let hang = |t: &str| has(t, "stuck-switch", &["$context.board.haenger != false"]);
+    let hang = |t: &str| has(t, "stuck-switch", &["$context.board.stuck != false"]);
     assert!(hang(&b));
     assert!(!hang(&b.replace(
-        "$context.board.haenger != false",
-        "$context.board.haenger == true"
+        "$context.board.stuck != false",
+        "$context.board.stuck == true"
     )));
     let g = read("grundfassung");
     let pre = |t: &str| {
@@ -203,32 +203,43 @@ fn opus_conditions_hang_pretag_and_order() {
     assert!(!ord(&b.replace("reihenfolge: ${ .input.order }", "x")));
     assert!(!ord(&b.replace("2. Opus reviews", "2. x")));
     let one = |t: &str| {
-        t.matches("vorbild: ${ .input.reference }").count() == 1
+        t.matches("reference: ${ .input.reference }").count() == 1
             && has(
                 t,
                 "research",
-                &["vorbild: ${ .input.reference }", "never pick one yourself"],
+                &[
+                    "reference: ${ .input.reference }",
+                    "never pick one yourself",
+                ],
             )
             && has(
                 t,
                 "feature-list",
-                &["`features.vorbild` is the model of `.input.reference`"],
+                &["`features.reference` is the model of `.input.reference`"],
             )
-            && has(t, "picture-ok", &["model: ${ $context.features.vorbild }"])
-            && has(t, "main-view", &["vorbild: ${ $context.features.vorbild }"])
+            && has(
+                t,
+                "picture-ok",
+                &["model: ${ $context.features.reference }"],
+            )
+            && has(
+                t,
+                "main-view",
+                &["reference: ${ $context.features.reference }"],
+            )
             && has(
                 t,
                 "picture-pair",
-                &["vorbild: ${ $context.features.vorbild }"],
+                &["reference: ${ $context.features.reference }"],
             )
     };
     assert!(one(&g));
     assert!(!one(&g.replace(
-        "model: ${ $context.features.vorbild }",
+        "model: ${ $context.features.reference }",
         "model: ${ .input.reference }"
     )));
     assert!(!one(&g.replacen(
-        "        vorbild: ${ .input.reference }\n        dossier:",
+        "        reference: ${ .input.reference }\n        dossier:",
         "        dossier:",
         1
     )));

@@ -26,7 +26,7 @@
 # DAG[fs-interfaces]: fs-forms <- fs-interfaces, fs-rpc, fs-modules-planning
 # DAG[fs-interfaces]: fs-starter <- fs-interfaces, fs-rpc, fs-forms
 # CYCLE NOTE [fs-interfaces]: fs-starter <-> fs-forms stays broken: fs-starter (crate fs-starter-host) pins fs-forms-run, fs-forms pins the REPO fs-starter NOT (`kaskade-zyklen` must find no cycle; the comment at fs-forms-bin/Cargo.toml line 24 `fs-starter = git fs-rpc` is to be proven before the lift of fs-forms, step C0 of the plan, not guessed). fs-components is NOT a Glied of this run (fs-forms stays on v0.0.33; fs-components v0.0.34 and fs-forms v0.0.11 are a later run).
-# INPUTS for the run with the trigger fs-interfaces v0.0.30: `links` = [ {fs-interfaces, bibliothek, v0.0.30, allow, DONE}, {fs-rpc, bibliothek, v0.0.6}, {fs-modules-planning, bibliothek, v0.0.3}, {fs-forms, programm, v0.0.10}, {fs-starter, programm, v0.0.4} ] and `ab` = fs-rpc: fs-interfaces is given as the first Glied only so that `kaskade-plan` knows its owner repo; with `ab` it counts as done ONLY because its tag v0.0.30 exists on the remote (ls-remote); `plan.offen` is then exactly fs-rpc, fs-modules-planning, fs-forms, fs-starter in this order. `ausloeser-tag` stays a tag of fs-types (the scripts `kaskade-lage` and `kaskade-plan` know only the trigger repo fs-types: use the fs-types tag that all four repos already pin, no new fs-types). `workdir` / `worktrees` as usual (the worktree of a Glied is `<worktrees>/pk-<repo>`); `kaskade-zyklen` reads `root` = `worktrees` with `prefix: pk-` (`plan.offen` + every repo the pins mention that has a checkout there), so checkouts `pk-fs-rpc`, `pk-fs-modules-planning`, `pk-fs-forms`, `pk-fs-starter` must exist when the step runs, else the repo is an `ungelesen` node and the cycle fs-starter <-> fs-forms is NOT proven (the fs-starter checkout is the branch from `unreviewed/single-instance3`). The ordering rules of `plan-check` that name fs-jscalendar, fs-tasks or fs-people apply only to Glieder that are in the run.
+# INPUTS for the run with the trigger fs-interfaces v0.0.30: `links` = [ {fs-interfaces, bibliothek, v0.0.30, allow, DONE}, {fs-rpc, bibliothek, v0.0.6}, {fs-modules-planning, bibliothek, v0.0.3}, {fs-forms, programm, v0.0.10}, {fs-starter, programm, v0.0.4} ] and `ab` = fs-rpc: fs-interfaces is given as the first Glied only so that `kaskade-plan` knows its owner repo; with `ab` it counts as done ONLY because its tag v0.0.30 exists on the remote (ls-remote); `plan.open` is then exactly fs-rpc, fs-modules-planning, fs-forms, fs-starter in this order. `ausloeser-tag` stays a tag of fs-types (the scripts `kaskade-lage` and `kaskade-plan` know only the trigger repo fs-types: use the fs-types tag that all four repos already pin, no new fs-types). `workdir` / `worktrees` as usual (the worktree of a Glied is `<worktrees>/pk-<repo>`); `kaskade-zyklen` reads `root` = `worktrees` with `prefix: pk-` (`plan.open` + every repo the pins mention that has a checkout there), so checkouts `pk-fs-rpc`, `pk-fs-modules-planning`, `pk-fs-forms`, `pk-fs-starter` must exist when the step runs, else the repo is an `ungelesen` node and the cycle fs-starter <-> fs-forms is NOT proven (the fs-starter checkout is the branch from `unreviewed/single-instance3`). The ordering rules of `plan-check` that name fs-jscalendar, fs-tasks or fs-people apply only to Glieder that are in the run.
 # Notes to the table: `fs-conformance` is a crate of the REPO fs-types (the trigger tag carries it), pinned by `rev 339aa24f` in fs-rpc (fs-starter) and fs-components (fs-settings); `fs-calendars-app` (crate of the repo fs-calendars, main c543bcb7 read 17.11.2026) pins SIX crates of fs-components by `rev 9950b51` next to the tag pins of fs-calendars-simple: the step `rev-pins` lifts them onto the fs-components tag of the same Glied (so the DAG edge fs-calendars <- fs-components is real twice); the Blinc patch repos `FreeSynergy/blinc-app-fix` and `FreeSynergy/blinc-layout-fix` (rev) are KNOWN FOREIGN SOURCES (`kaskade-fremdquellen.txt`), neither lifted nor a finding, and `fs-people-directory` is a crate of the REPO fs-people, pinned by `rev 358a8145` in fs-tasks (testdata), so fs-people is a Glied BEFORE fs-tasks (the pilot of the programs; fs-tasks stands before the other programs, fs-people only because the pilot needs its tag). fs-tasks, fs-people and fs-calendars still take `fs-types` from the repo fs-interfaces (v0.0.22, `fs-types-frontend` v0.0.2): the lift moves it to FreeSynergy/fs-types (`--types`, `--move`), the step `fremde-pins` proves afterwards that no other source is left. fs-components does not depend on fs-rpc (and the reverse), so their relative order is free; the order of the list is the stable tie order.
 # Per Glied: pin in Cargo.toml and Cargo.lock by cargo (`lift`, never by hand), `strict` lock check with `FS_LOCK_STRICT=1` and `FS_LOCK_ONLY_FROM=1` (one source per library of `scripts/lock-sources.toml`: fs-types, fs-objects, fs-interfaces, fs-rpc, fs-jscalendar; fs-types ONLY from FreeSynergy/fs-types), the gates complete in both environments (CARGO_BUILD_JOBS=4, BUILD_PRIORITY=0 = scaffold core, [GATE-*] rules), branch CI at the exact head, Opus review at the head, ff and tag ONLY through `ff-und-tag` - THEN the next Glied.
 # START: the cascade starts only AFTER fs-release v0.0.11 (it holds `_windows-check.yml`): `kaskade-lage` proves the tag by ls-remote (red when missing). B4, NO exceptions: every Glied gets the caller `_windows-check.yml@v0.0.11` (file `.github/workflows/windows.yml` of the Glied repo, step `windows-caller`) BEFORE its tag, and its Windows CI is green at the head.
@@ -52,7 +52,7 @@
 #   Its rc is part of the result of the step `windows-caller` (red = rc != 0), never read from the log. Occasion: controller 4 - at `d4fe48cc` `check-pin-chain` was red and nobody noticed because the call was missing.
 # [PIN-INNEN-BIS-RELEASE] The INNER `@` references of the release workflows (`_release-linux.yml@...` builds `fs-blueprint` from `job.workflow_sha`) must stand at or above the fix commit that the release needs; a dry run builds from the PINNED sha, the RPM carries its `Requires`
 #   (gate `requires-from-pin`, since fs-release baae80b4; only referenced here, not rebuilt). Occasion: the tag run built from `d68860e`, which lay before the requires fix `13b680a` (module RPMs without `Requires`, see CHANGELOG).
-# Inputs: `ausloeser-tag` (tag of fs-types, e.g. v0.0.3), `links` (list of { repo, art, tag, allow, besonderes } in DAG order; optional per Glied, passed on to `ff-und-tag` (r1, S4): `pakete` (true = builds rpm and deb), `registry_crate` (true | false; not set = list in `ff-und-tag`: fs-types, fs-conformance, fs-records), `erstkette_ok`, `rot_freigabe` = { run_ids, workflows, grund, wort } (r3: `workflows` = list of the workflow names of exactly the red branch runs; without it `ff-und-tag` escalates, an order from before r2 must add it)), `ab` (optional resume: name of the Glied to start at), `workdir` (own folder for the fresh clones of `ff-und-tag`), `worktrees` (optional, default /srv/FreeSynergy/.scratch/api-runner/wt: the worktree of a Glied is `<worktrees>/pk-<repo>`).
+# Inputs: `ausloeser-tag` (tag of fs-types, e.g. v0.0.3), `links` (list of { repo, art, tag, allow, besonderes } in DAG order; optional per Glied, passed on to `ff-und-tag` (r1, S4): `packages` (true = builds rpm and deb), `registry_crate` (true | false; not set = list in `ff-und-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok`, `red_approval` = { run_ids, workflows, grund, wort } (r3: `workflows` = list of the workflow names of exactly the red branch runs; without it `ff-und-tag` escalates, an order from before r2 must add it)), `ab` (optional resume: name of the Glied to start at), `workdir` (own folder for the fresh clones of `ff-und-tag`), `worktrees` (optional, default /srv/FreeSynergy/.scratch/api-runner/wt: the worktree of a Glied is `<worktrees>/pk-<repo>`).
 # Loops: a red check step with repeats jumps back at most twice, the third red round goes to `escalation`; the Glied steps do NOT repeat: red = abort.
 document:
   dsl: 1.0.3
@@ -64,7 +64,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -73,11 +73,11 @@ do:
         freesynergy.net:bot-seat: pin-kaskade.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): before anything is built, look whether it exists and is only extended: the lift (`fs-release lift --repo NAME=vX.Y.Z`, flow `lift`), `scripts/gates-lock.sh`, `scripts/set_components_tag.py`, the flows `ff-und-tag`, `review`, `lift-v1plus`, an earlier cascade on `unreviewed/` branches and in `.scratch`. Result `finding` = { art: vorhanden | neu, verweis, beleg }; the cascade ONLY calls the existing flows, it builds no second pin, push or tag way."
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): before anything is built, look whether it exists and is only extended: the lift (`fs-release lift --repo NAME=vX.Y.Z`, flow `lift`), `scripts/gates-lock.sh`, `scripts/set_components_tag.py`, the flows `ff-und-tag`, `review`, `lift-v1plus`, an earlier cascade on `unreviewed/` branches and in `.scratch`. Result `finding` = { art: existing | neu, verweis, evidence }; the cascade ONLY calls the existing flows, it builds no second pin, push or tag way."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -89,7 +89,7 @@ do:
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -97,7 +97,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -109,7 +109,7 @@ do:
       call: board-card:0.0.18@fs
       with:
         workflow: pin-kaskade
-        ausloeser: ${ .input["ausloeser-tag"] }
+        trigger: ${ .input["ausloeser-tag"] }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -130,7 +130,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-lage` (read only) - proves by `git ls-remote --tags` (never from an old clone) that the trigger tag of fs-types exists (here v0.0.3) and that fs-release v0.0.11 (holds `_windows-check.yml`; the cascade starts only after it) exists (this is the FIRST tag that holds the file, a floor; the ref the callers pin may be a later tag or a full SHA of fs-release main that contains owner-neutral, see `address aufrufer`), and shows the head of every Glied; per Glied it also reports whether `.github/workflows/windows.yml` calls `_windows-check.yml` at a tag >= v0.0.11 (`windows[].aufrufer`, `ohne_aufrufer`: NOT red here, the step `windows-caller` creates it) and the Windows run of exactly that head (`windows_ci`, public REST API GET, no `gh`); with `ab` (resume input = the Glied that was red) the list starts there, and the Glieder BEFORE `ab` are read as done ONLY when their tag exists on the remote (ls-remote): result `state` = { ausloeser, glieder, ab, erledigt: [{ repo, tag, beleg }] } - the tags of the done Glieder are kept, so `libs` of the later Glieder are right after a resume."
+        freesynergy.net:summary: "Script `scripts/kaskade-lage` (read only) - proves by `git ls-remote --tags` (never from an old clone) that the trigger tag of fs-types exists (here v0.0.3) and that fs-release v0.0.11 (holds `_windows-check.yml`; the cascade starts only after it) exists (this is the FIRST tag that holds the file, a floor; the ref the callers pin may be a later tag or a full SHA of fs-release main that contains owner-neutral, see `address caller`), and shows the head of every Glied; per Glied it also reports whether `.github/workflows/windows.yml` calls `_windows-check.yml` at a tag >= v0.0.11 (`windows[].caller`, `ohne_aufrufer`: NOT red here, the step `windows-caller` creates it) and the Windows run of exactly that head (`windows_ci`, public REST API GET, no `gh`); with `ab` (resume input = the Glied that was red) the list starts there, and the Glieder BEFORE `ab` are read as done ONLY when their tag exists on the remote (ls-remote): result `state` = { ausloeser, glieder, ab, erledigt: [{ repo, tag, evidence }] } - the tags of the done Glieder are kept, so `libs` of the later Glieder are right after a resume."
   - plan:
       call: kaskade-plan:0.0.18@fs
       with:
@@ -142,7 +142,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-plan` - derives the order of the Glieder from the REAL dependencies (ADR 0092/0093), not from a fixed list: reads the Cargo.toml of main of every Glied repo (blobless clone, `git ls-remote` for the head), maps every FreeSynergy git dependency (`tag` AND `rev`) to its owner repo (the repo of the git URL; known foreign sources of `workflows/kaskade-fremdquellen.txt`, the Blinc patch repos, are an exception list and skipped), builds the edges and sorts topologically with the stable tie order of the `links` input; fs-jscalendar is a Glied of the same level as fs-interfaces (before fs-rpc and the programs). A dependency whose owner repo is not in `links`, a crate from a repo that is not its owner and that the lift cannot move (fs-types from the repo fs-interfaces is listed as `falsche_quellen`, the lift moves it) and a cycle are reported as `befunde` (the cascade goes to `escalation`, never silently on). Result `plan` = { offen: [Glied...], erledigt: `state.erledigt` (EMPTY only without `ab`; with `ab` the Glieder before it with their ls-remote tag), befunde: [] } where a Glied = { repo, art: bibliothek | programm, tag, allow, besonderes, rev_pins }; `offen[0]` is the next one; a Glied is built only after ALL Glieder it depends on are done (no parallel build of dependent Glieder). The table in the header of this file is the evidence for today's graph."
+        freesynergy.net:summary: "Script `scripts/kaskade-plan` - derives the order of the Glieder from the REAL dependencies (ADR 0092/0093), not from a fixed list: reads the Cargo.toml of main of every Glied repo (blobless clone, `git ls-remote` for the head), maps every FreeSynergy git dependency (`tag` AND `rev`) to its owner repo (the repo of the git URL; known foreign sources of `workflows/kaskade-fremdquellen.txt`, the Blinc patch repos, are an exception list and skipped), builds the edges and sorts topologically with the stable tie order of the `links` input; fs-jscalendar is a Glied of the same level as fs-interfaces (before fs-rpc and the programs). A dependency whose owner repo is not in `links`, a crate from a repo that is not its owner and that the lift cannot move (fs-types from the repo fs-interfaces is listed as `falsche_quellen`, the lift moves it) and a cycle are reported as `findings` (the cascade goes to `escalation`, never silently on). Result `plan` = { open: [Glied...], erledigt: `state.erledigt` (EMPTY only without `ab`; with `ab` the Glieder before it with their ls-remote tag), findings: [] } where a Glied = { repo, art: bibliothek | programm, tag, allow, besonderes, rev_pins }; `open[0]` is the next one; a Glied is built only after ALL Glieder it depends on are done (no parallel build of dependent Glieder). The table in the header of this file is the evidence for today's graph."
   - plan-check:
       call: cascade-plan-rules:0.0.18@fs
       with:
@@ -154,11 +154,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check: the order follows the DAG (no Glied before one it depends on; every edge of `plan` is checked against the Cargo.toml pins, also the `rev` ones), fs-jscalendar stands before fs-rpc and before every program, fs-tasks stands before the other programs (fs-people only before fs-tasks), every Glied has `tag` and `allow`, `befunde` is empty, `ab` names a Glied of the list."
+        freesynergy.net:summary: "Check: the order follows the DAG (no Glied before one it depends on; every edge of `plan` is checked against the Cargo.toml pins, also the `rev` ones), fs-jscalendar stands before fs-rpc and before every program, fs-tasks stands before the other programs (fs-people only before fs-tasks), every Glied has `tag` and `allow`, `findings` is empty, `ab` names a Glied of the list."
   - plan-again:
       switch:
         - runden:
-            when: '${ $context.plancheck.red == true and ($context.plancheck.runde // 0) >= 3 }'
+            when: '${ $context.plancheck.red == true and ($context.plancheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.plancheck.red == true }'
@@ -166,7 +166,7 @@ do:
         - green:
             when: '${ $context.plancheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -187,7 +187,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-zyklen` (read only, no network; Python, rc 0 no cycle / 1 cycle / 2 bad input): no repo pins a tag of a repo that (transitively) pins it back. Builds the directed graph repo -> repo from EVERY FreeSynergy git dependency (`tag` and `rev`) in every Cargo.toml of the checkouts of ALL repos of the cascade (the repos of `plan.offen` in the work folder (the work folder is `root` = `input.worktrees`, default /srv/FreeSynergy/.scratch/api-runner/wt, with `prefix` `pk-`: the checkout of repo R is `<root>/pk-R`, the same folders as the worktrees of the Glieder; the repo name in the graph is the pin's repo name) AND every repo the pins mention that has a checkout there; known foreign sources are no edge), not only the Glieder (so a cycle such as fs-starter <-> fs-forms is found even when one side is no Glied), and searches it for cycles (depth-first, strongly connected components of more than one repo, or a repo that pins itself). Result `cycles` = { red: true when at least one cycle exists, cycles: [[repo, ..., repo]], repos, edges, ungelesen }; red lists every cycle with its repos. Self test `scripts/test_kaskade_zyklen.sh` (2-cycle, 3-cycle, self edge, rev pin, bad input, mutants)."
+        freesynergy.net:summary: "Script `scripts/kaskade-zyklen` (read only, no network; Python, rc 0 no cycle / 1 cycle / 2 bad input): no repo pins a tag of a repo that (transitively) pins it back. Builds the directed graph repo -> repo from EVERY FreeSynergy git dependency (`tag` and `rev`) in every Cargo.toml of the checkouts of ALL repos of the cascade (the repos of `plan.open` in the work folder (the work folder is `root` = `input.worktrees`, default /srv/FreeSynergy/.scratch/api-runner/wt, with `prefix` `pk-`: the checkout of repo R is `<root>/pk-R`, the same folders as the worktrees of the Glieder; the repo name in the graph is the pin's repo name) AND every repo the pins mention that has a checkout there; known foreign sources are no edge), not only the Glieder (so a cycle such as fs-starter <-> fs-forms is found even when one side is no Glied), and searches it for cycles (depth-first, strongly connected components of more than one repo, or a repo that pins itself). Result `cycles` = { red: true when at least one cycle exists, cycles: [[repo, ..., repo]], repos, edges, ungelesen }; red lists every cycle with its repos. Self test `scripts/test_kaskade_zyklen.sh` (2-cycle, 3-cycle, self edge, rev pin, bad input, mutants)."
   - cycles-next:
       switch:
         - zyklus:
@@ -196,7 +196,7 @@ do:
         - green:
             when: '${ $context.cycles.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -206,29 +206,29 @@ do:
         freesynergy.net:summary: "Control flow - a dependency cycle between repos stops the cascade at once (`escalation`, no repeat: a cycle is not solved by planning again, the pins must be cut by a decision); only `red == false` goes on; a missing result goes to `escalation`."
   - link-switch:
       switch:
-        - fertig:
-            when: '${ ($context.plan.offen | length) == 0 }'
+        - done:
+            when: '${ ($context.plan.open | length) == 0 }'
             then: lock-end
         - schleife:
-            when: '${ ($context.plan.offen | length) > 0 and ($context.plan.offen | length) >= ($context.plan.offen_vorher // 1000000) }'
+            when: '${ ($context.plan.open | length) > 0 and ($context.plan.open | length) >= ($context.plan.open_before // 1000000) }'
             then: escalation
-        - weiter:
-            when: '${ ($context.plan.offen | length) > 0 and ($context.plan.offen | length) < ($context.plan.offen_vorher // 1000000) }'
+        - next:
+            when: '${ ($context.plan.open | length) > 0 and ($context.plan.open | length) < ($context.plan.open_before // 1000000) }'
             then: link-start
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow of the loop over the Glieder - an empty `plan.offen` goes to the final lock check; if the length of `plan.offen` is NOT smaller than before the last `next` (`plan.offen_vorher`, written by the script `kaskade-glied-fertig`: it did not shorten the list, the same Glied would be `offen[0]` again) it is a loop and goes to `escalation`; otherwise the next Glied; a missing plan goes to `escalation`."
+        freesynergy.net:summary: "Control flow of the loop over the Glieder - an empty `plan.open` goes to the final lock check; if the length of `plan.open` is NOT smaller than before the last `next` (`plan.open_before`, written by the script `kaskade-glied-fertig`: it did not shorten the list, the same Glied would be `open[0]` again) it is a loop and goes to `escalation`; otherwise the next Glied; a missing plan goes to `escalation`."
   - link-start:
       call: kaskade-glied:0.0.18@fs
       with:
         plan: ${ $context.plan }
         ausloeser: ${ .input["ausloeser-tag"] }
-        dir: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }/pk-${ $context.plan.offen[0].repo }
+        dir: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }/pk-${ $context.plan.open[0].repo }
       export:
         as: '${ $context + { link: . } }'
       metadata:
@@ -236,7 +236,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-glied` - ensures the tool file `.fs-lock-sources.toml` (`strict = true`, `only_from_enabled = true`) in the Glied worktree (missing: created; `strict = false` raised to true and shown in `hinweise`, so the commit of the Glied branch carries it), takes `plan.offen[0]` as the current Glied (`link` = { repo, art, tag, allow, besonderes, libs, tags }, `libs` = the trigger tag of fs-types plus the tags of the Glieder already done that this one depends on, as `NAME=vX.Y.Z` for the lift; `tags` = the same for every done Glied it depends on, as {repo: tag}; a dependency that is not done is red). One Glied at a time; BUILD_PRIORITY of every build step of a Glied is 0 (scaffold core, `build-slot.sh`)."
+        freesynergy.net:summary: "Script `scripts/kaskade-glied` - ensures the tool file `.fs-lock-sources.toml` (`strict = true`, `only_from_enabled = true`) in the Glied worktree (missing: created; `strict = false` raised to true and shown in `hinweise`, so the commit of the Glied branch carries it), takes `plan.open[0]` as the current Glied (`link` = { repo, art, tag, allow, besonderes, libs, tags }, `libs` = the trigger tag of fs-types plus the tags of the Glieder already done that this one depends on, as `NAME=vX.Y.Z` for the lift; `tags` = the same for every done Glied it depends on, as {repo: tag}; a dependency that is not done is red). One Glied at a time; BUILD_PRIORITY of every build step of a Glied is 0 (scaffold core, `build-slot.sh`)."
   - rev-pins:
       call: kaskade-fremde-pins:0.0.18@fs
       with:
@@ -249,16 +249,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-fremde-pins`, runs BEFORE the lift (the lift then makes Cargo.lock once, by cargo): lists every `rev` pin to a FreeSynergy repo in the Cargo.toml files of the Glied (today `fs-conformance` of the repo fs-types in fs-rpc and fs-components, rev 339aa24f; `fs-people-directory` of the repo fs-people in fs-tasks, rev 358a8145; six `fs-components` crates of `fs-calendars-app` in fs-calendars, rev 9950b51) and every crate that comes from a WRONG repo (fs-types from the repo fs-interfaces, `fs-types-frontend`); the `rev` pins are put on the TAG of the owner repo in the same Glied (fs-conformance -> the trigger tag of fs-types, which carries the crate; fs-people-directory -> the tag of the Glied fs-people, taken from `link.libs`), only Cargo.toml is edited, never Cargo.lock. The Blinc patch repos `blinc-app-fix` and `blinc-layout-fix` (known foreign sources, `workflows/kaskade-fremdquellen.txt`) keep their `rev`: they are listed in `revpins.fremdquellen`, not lifted and not a finding. A rev whose commit is not contained in any tag of the owner repo (`git merge-base --is-ancestor` against the tag, read only) is NOT lifted by guess: it goes as a finding into `revpins.befunde` and the next step `rev-pins-next` stops the cascade. Worktree only under .scratch/api-runner/wt ([WORKTREES-NIE-IM-HAUPT-CHECKOUT])."
+        freesynergy.net:summary: "Script `scripts/kaskade-fremde-pins`, runs BEFORE the lift (the lift then makes Cargo.lock once, by cargo): lists every `rev` pin to a FreeSynergy repo in the Cargo.toml files of the Glied (today `fs-conformance` of the repo fs-types in fs-rpc and fs-components, rev 339aa24f; `fs-people-directory` of the repo fs-people in fs-tasks, rev 358a8145; six `fs-components` crates of `fs-calendars-app` in fs-calendars, rev 9950b51) and every crate that comes from a WRONG repo (fs-types from the repo fs-interfaces, `fs-types-frontend`); the `rev` pins are put on the TAG of the owner repo in the same Glied (fs-conformance -> the trigger tag of fs-types, which carries the crate; fs-people-directory -> the tag of the Glied fs-people, taken from `link.libs`), only Cargo.toml is edited, never Cargo.lock. The Blinc patch repos `blinc-app-fix` and `blinc-layout-fix` (known foreign sources, `workflows/kaskade-fremdquellen.txt`) keep their `rev`: they are listed in `revpins.fremdquellen`, not lifted and not a finding. A rev whose commit is not contained in any tag of the owner repo (`git merge-base --is-ancestor` against the tag, read only) is NOT lifted by guess: it goes as a finding into `revpins.findings` and the next step `rev-pins-next` stops the cascade. Worktree only under .scratch/api-runner/wt ([WORKTREES-NIE-IM-HAUPT-CHECKOUT])."
   - rev-pins-next:
       switch:
-        - befund:
-            when: '${ ($context.revpins.befunde // [] | length) > 0 or ($context.revpins.red // false) == true }'
+        - finding:
+            when: '${ ($context.revpins.findings // [] | length) > 0 or ($context.revpins.red // false) == true }'
             then: escalation
-        - ohne-befund:
-            when: '${ ($context.revpins.befunde // [] | length) == 0 and ($context.revpins.red // false) == false }'
+        - without-finding:
+            when: '${ ($context.revpins.findings // [] | length) == 0 and ($context.revpins.red // false) == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -269,7 +269,7 @@ do:
   - neighbour-pins:
       call: cascade-neighbour-pins:0.0.18@fs
       with:
-        glied: ${ $context.link }
+        link: ${ $context.link }
         dir: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }/pk-${ $context.link.repo }
       export:
         as: '${ $context + { nachbarn: . } }'
@@ -278,16 +278,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check BEFORE the lift and BEFORE any build ([DEV-DEPS-ZUERST]; specification, no script yet; occasion 26.11. pin-11: fs-rpc `cde5b025` pulled fs-settings from an old fs-components, duplicate, fs-starter rc=101): reads (git ls-remote / `git show <tag>:Cargo.toml`, read only, no build) the Cargo.toml of every NEIGHBOUR the Glied pins (fs-rpc, fs-forms, fs-modules-planning, fs-modules-person, fs-settings, ...) at the exact tag or rev the Glied pins, and compares the fs-components and fs-interfaces (and fs-types, fs-objects) states they pin with the target state of this run (`link.libs` / `link.tags`). Result `nachbarn` = { red, befunde: [{ nachbar, pin, zieht, soll }] }; red when one neighbour pin stands on another state, also when a neighbour cannot be read. No fix by hand, no `[patch]`: a wave over the OWNER of the neighbour comes first."
+        freesynergy.net:summary: "Check BEFORE the lift and BEFORE any build ([DEV-DEPS-ZUERST]; specification, no script yet; occasion 26.11. pin-11: fs-rpc `cde5b025` pulled fs-settings from an old fs-components, duplicate, fs-starter rc=101): reads (git ls-remote / `git show <tag>:Cargo.toml`, read only, no build) the Cargo.toml of every NEIGHBOUR the Glied pins (fs-rpc, fs-forms, fs-modules-planning, fs-modules-person, fs-settings, ...) at the exact tag or rev the Glied pins, and compares the fs-components and fs-interfaces (and fs-types, fs-objects) states they pin with the target state of this run (`link.libs` / `link.tags`). Result `nachbarn` = { red, findings: [{ nachbar, pin, zieht, soll }] }; red when one neighbour pin stands on another state, also when a neighbour cannot be read. No fix by hand, no `[patch]`: a wave over the OWNER of the neighbour comes first."
   - neighbour-pins-next:
       switch:
-        - befund:
-            when: '${ ($context.nachbarn.befunde // [] | length) > 0 or ($context.nachbarn.red // false) == true }'
+        - finding:
+            when: '${ ($context.nachbarn.findings // [] | length) > 0 or ($context.nachbarn.red // false) == true }'
             then: escalation
-        - ohne-befund:
-            when: '${ ($context.nachbarn.befunde // [] | length) == 0 and ($context.nachbarn.red // false) == false }'
+        - without-finding:
+            when: '${ ($context.nachbarn.findings // [] | length) == 0 and ($context.nachbarn.red // false) == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -316,7 +316,7 @@ do:
   - one-version-per-crate:
       call: cascade-one-version-per-crate:0.0.18@fs
       with:
-        glied: ${ $context.link }
+        link: ${ $context.link }
         dir: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }/pk-${ $context.link.repo }
       export:
         as: '${ $context + { one_version: . } }'
@@ -325,16 +325,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (specification, no script yet; lesson 24.11.: `planning` and `person` as dev-dependencies of fs-starter pulled old fs-rpc states): DEV-DEPENDENCIES FIRST - in the Cargo.toml files of the Glied (also every member crate, `[dev-dependencies]` and `[build-dependencies]` as well as `[dependencies]`) every fs crate of `link.libs` / `link.tags` is on the new tag, the dev-dependency pins before the normal ones (a dev-dependency left behind pulls the old state of a lower crate into the graph); then, directly in the worktree and NOT through `build-slot.sh` (own target, `cargo tree -d --workspace --target all --edges normal,build,dev`, one run of `cargo` with the lock as the lift made it), the TARGET GRAPH has exactly ONE state (version and source/tag) per fs crate (`fs-types`, `fs-objects`, `fs-interfaces`, `fs-rpc`, `fs-conformance`, the modules, `fs-components`, `fs-forms`); a second state of an fs crate is RED with the crate, both states and the path that pulls the old one (`cargo tree -i <crate>@<old>`). [DEV-DEPS-ZUERST]: the command is exactly `cargo tree -d --workspace --target all`, run DIRECTLY in the worktree (not through `build-slot.sh`), and the proof is 0 root lines that name an fs crate. Result `one_version` = { red, befunde: [{ crate, staende, zieht }] }; red is also a `cargo tree` that fails or prints nothing. No fix by hand and no `[patch]`: the pin of the Glied that pulls the old state is raised first (back to `link-switch`/`escalation`, the strategy decides), Cargo.lock only by cargo."
+        freesynergy.net:summary: "Check (specification, no script yet; lesson 24.11.: `planning` and `person` as dev-dependencies of fs-starter pulled old fs-rpc states): DEV-DEPENDENCIES FIRST - in the Cargo.toml files of the Glied (also every member crate, `[dev-dependencies]` and `[build-dependencies]` as well as `[dependencies]`) every fs crate of `link.libs` / `link.tags` is on the new tag, the dev-dependency pins before the normal ones (a dev-dependency left behind pulls the old state of a lower crate into the graph); then, directly in the worktree and NOT through `build-slot.sh` (own target, `cargo tree -d --workspace --target all --edges normal,build,dev`, one run of `cargo` with the lock as the lift made it), the TARGET GRAPH has exactly ONE state (version and source/tag) per fs crate (`fs-types`, `fs-objects`, `fs-interfaces`, `fs-rpc`, `fs-conformance`, the modules, `fs-components`, `fs-forms`); a second state of an fs crate is RED with the crate, both states and the path that pulls the old one (`cargo tree -i <crate>@<old>`). [DEV-DEPS-ZUERST]: the command is exactly `cargo tree -d --workspace --target all`, run DIRECTLY in the worktree (not through `build-slot.sh`), and the proof is 0 root lines that name an fs crate. Result `one_version` = { red, findings: [{ crate, staende, zieht }] }; red is also a `cargo tree` that fails or prints nothing. No fix by hand and no `[patch]`: the pin of the Glied that pulls the old state is raised first (back to `link-switch`/`escalation`, the strategy decides), Cargo.lock only by cargo."
   - one-version-per-crate-next:
       switch:
-        - rot:
-            when: '${ ($context.one_version.red // false) == true or ($context.one_version.befunde // [] | length) > 0 }'
+        - red:
+            when: '${ ($context.one_version.red // false) == true or ($context.one_version.findings // [] | length) > 0 }'
             then: escalation
-        - gruen:
-            when: '${ $context.one_version.red == false and ($context.one_version.befunde // [] | length) == 0 }'
+        - green:
+            when: '${ $context.one_version.red == false and ($context.one_version.findings // [] | length) == 0 }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -345,7 +345,7 @@ do:
   - special:
       call: cascade-special-ai:0.0.18@fs
       with:
-        glied: ${ $context.link }
+        link: ${ $context.link }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -357,8 +357,8 @@ do:
       call: windows-caller:0.0.18@fs
       with:
         repo: ${ $context.link.repo }
-        aufrufer: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11
-        vorlage: examples/callers/windows.yml
+        caller: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11
+        template: examples/callers/windows.yml
       export:
         as: '${ $context + { windows: . } }'
       metadata:
@@ -366,16 +366,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "B4, NO exceptions: every Glied gets the caller `FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11` BEFORE its tag. Checks and, where it is missing or pinned lower, creates the file `.github/workflows/windows.yml` in the own worktree of the Glied repo (local commit with the identity FreeSynergy <support@freesynergy.net>, no push here; `scripts/pin-refs.sh --dir <repo> v0.0.11` raises an existing pin and never lowers one). Template: `examples/callers/windows.yml` of fs-release (branch `unreviewed/windows-check`, may not be on main yet: referenced, NOT a precondition of the cascade; the cascade itself starts only after fs-release v0.0.11). [PIN-REFS-DIR]: the call `scripts/pin-refs.sh --dir <repo> <sha>` is HARD (`FS_RELEASE_BIN` or `fs-release` on PATH; its rc != 0 makes `windows.red` true, `pinrefs_rc` is part of the result; occasion: at `d4fe48cc` `check-pin-chain` was red unnoticed); [PIN-INNEN-BIS-RELEASE]: the inner `@` references of the release workflows (`_release-linux.yml@...`) must stand at or above the fix commit, the dry run builds from the pinned sha (gate `requires-from-pin`, fs-release baae80b4). Result `windows` = { red, datei, pin, pinrefs_rc }; red when the file cannot be created, the pin is lower or `pinrefs_rc` is not 0. Specification, no script yet (`windows-caller`); `kaskade-lage` already reports the caller and the Windows run per head."
+        freesynergy.net:summary: "B4, NO exceptions: every Glied gets the caller `FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11` BEFORE its tag. Checks and, where it is missing or pinned lower, creates the file `.github/workflows/windows.yml` in the own worktree of the Glied repo (local commit with the identity FreeSynergy <support@freesynergy.net>, no push here; `scripts/pin-refs.sh --dir <repo> v0.0.11` raises an existing pin and never lowers one). Template: `examples/callers/windows.yml` of fs-release (branch `unreviewed/windows-check`, may not be on main yet: referenced, NOT a precondition of the cascade; the cascade itself starts only after fs-release v0.0.11). [PIN-REFS-DIR]: the call `scripts/pin-refs.sh --dir <repo> <sha>` is HARD (`FS_RELEASE_BIN` or `fs-release` on PATH; its rc != 0 makes `windows.red` true, `pinrefs_rc` is part of the result; occasion: at `d4fe48cc` `check-pin-chain` was red unnoticed); [PIN-INNEN-BIS-RELEASE]: the inner `@` references of the release workflows (`_release-linux.yml@...`) must stand at or above the fix commit, the dry run builds from the pinned sha (gate `requires-from-pin`, fs-release baae80b4). Result `windows` = { red, file, pin, pinrefs_rc }; red when the file cannot be created, the pin is lower or `pinrefs_rc` is not 0. Specification, no script yet (`windows-caller`); `kaskade-lage` already reports the caller and the Windows run per head."
   - windows-next:
       switch:
-        - rot:
+        - red:
             when: '${ $context.windows.red != false }'
             then: escalation
-        - gruen:
+        - green:
             when: '${ $context.windows.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -413,13 +413,13 @@ do:
         freesynergy.net:summary: "Script `scripts/gates-komplett` - `scripts/gates.sh` in BOTH environments (COMPLETE [GATES-KOMPLETT], never clippy alone; a toolchain deviation local against CI is named, the CI decides: [TOOLCHAIN-ABWEICHUNG]) (the strict CI one and the local one) through `/srv/FreeSynergy/.scratch/build-slot.sh` with CARGO_BUILD_JOBS=4 and BUILD_PRIORITY=0 (scaffold core); [BAU-ANMELDEN]: before EVERY build one line in nach-welle-1.md (time from `date -u`/`TZ=Europe/Berlin date`, repo/worktree, head, command, log path, agent); max. 2 build slots systemweit. [GATES-WAECHTER] / [GATE-NICHT-AENDERN]: while `gates.sh` runs nothing in the tree changes (head and tree are compared before and after, a change = red). [GATES] fmt, clippy pedantic, tests, rules check; [GATE-PIPEFAIL] `set -o pipefail` and one visible rc per gate, no output cut with `tail`/`head`; [GATE-GLEICH-CI] check scripts from the tag the CI of the repo pins. Rule [KEINE-KALTEN-FLACHPROBEN-BIS-AUFRAEUMEN]: no cold flat trial build in a fresh target while the clean-up is open (the flat run reuses its own target `.scratch/target/<repo>/flach`); the Glied builds in the OWN target of its worktree (`.scratch/target/<repo>/<worktree>`, [EIGENES-TARGET]); proof runs never in a target shared with other worktrees; an existing target of the same repo state is reused ([KEINE-KALTEN-FLACHPROBEN-BIS-AUFRAEUMEN]). [GATE-VOLLSTAENDIG-LAUFEN]: `cargo fmt --all` first, then `gates.sh` COMPLETE at the end head; [GATE-CI-UMGEBUNG]: both environments, the second with `CARGO_TERM_COLOR=always CI=true`; [GATE-FLACHER-KLON-OHNE-TAGS]: a counter-run in a shallow clone without tags (`git clone --depth 1 --no-tags`); [GATE-AUSGABE-NIE-KUERZEN]: no gate output cut with `tail`/`head`, the rc of every gate is visible."
   - gates-next:
       switch:
-        - rot:
+        - red:
             when: '${ $context.lockcheck.red != false or $context.built.red != false }'
             then: escalation
-        - gruen:
+        - green:
             when: '${ $context.lockcheck.red == false and $context.built.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -457,10 +457,10 @@ do:
         freesynergy.net:summary: "Reads the branch CI of ALL workflows for exactly this head (`scripts/check_job_status.py`, read only): `ci.status` green | red | hung. The workflow `windows` (the caller of `_windows-check.yml`, B4) MUST exist and be green at this head, a missing Windows run is not green. A green run for an older head does not count."
   - ci-next:
       switch:
-        - gruen:
+        - green:
             when: '${ $context.ci.status == "green" }'
             then: review
-        - rot-oder-unbekannt:
+        - red-or-unbekannt:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -487,15 +487,15 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: pin-kaskade.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The Opus review at exactly this head (sub-workflow `review`, read only) with the `delta` (`<main head of the Glied>..<branch head>`) and the `tests` of the Glied like every other caller: line 1 JA or NEIN. The one review of the Glied: `ff-und-tag` below only CHECKS the JA for this head, it asks for no second one."
   - review-next:
       switch:
-        - ja:
+        - yes:
             when: '${ $context.verdict.verdict == "JA" }'
             then: ff-tag
-        - nein-oder-offen:
+        - nein-or-open:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -516,10 +516,10 @@ do:
           tag: ${ $context.link.tag }
           allow: ${ $context.link.allow }
           workdir: ${ .input.workdir }
-          packages: ${ $context.link.pakete }
+          packages: ${ $context.link.packages }
           registry_crate: ${ $context.link.registry_crate }
-          first_chain_ok: ${ $context.link.erstkette_ok }
-          red_approval: ${ $context.link.rot_freigabe }
+          first_chain_ok: ${ $context.link.first_chain_ok }
+          red_approval: ${ $context.link.red_approval }
       export:
         as: '${ $context + { ff: . } }'
       metadata:
@@ -527,10 +527,10 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The existing sub-workflow `ff-und-tag` (r1: with its new inputs passed on from the Glied entry), the ONLY way to main and tag (no own push or tag way in this flow): derivation of the inputs, branch CI, signing entries, expected runs, fresh clone, identity, version, package names (only with `pakete: true`), approval for this head, CI of ALL workflows (red only with `rot_freigabe` for exactly the red runs), fresh reading of main, ff push (the push helper of the strategy, `gate: human`), CI on main, first-release knowledge (`erstkette_ok`), annotated tag, ls-remote proof, release watch, index line of a registry crate."
+        freesynergy.net:summary: "The existing sub-workflow `ff-und-tag` (r1: with its new inputs passed on from the Glied entry), the ONLY way to main and tag (no own push or tag way in this flow): derivation of the inputs, branch CI, signing entries, expected runs, fresh clone, identity, version, package names (only with `packages: true`), approval for this head, CI of ALL workflows (red only with `red_approval` for exactly the red runs), fresh reading of main, ff push (the push helper of the strategy, `gate: human`), CI on main, first-release knowledge (`first_chain_ok`), annotated tag, ls-remote proof, release watch, index line of a registry crate."
   - ff-next:
       switch:
-        - fertig:
+        - done:
             when: '${ $context.ff.status == "done" and ($context.ff.eskaliert // false) == false }'
             then: next
         - sonst:
@@ -546,7 +546,7 @@ do:
       with:
         plan: ${ $context.plan }
         glied: ${ $context.link }
-        beleg: ${ $context.ff.beleg }
+        beleg: ${ $context.ff.evidence }
       export:
         as: '${ $context + { plan: . } }'
       then: link-switch
@@ -555,7 +555,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-glied-fertig` - first proves by `git ls-remote --tags` that the tag of the Glied is on the remote (else red, the plan stays), then moves the Glied from `plan.offen` to `plan.erledigt` with its tag and the ls-remote proof, writes the old length of `offen` as `plan.offen_vorher` (loop guard of `link-switch`), adds a note to the board card, and returns to the loop: the NEXT Glied starts only now."
+        freesynergy.net:summary: "Script `scripts/kaskade-glied-fertig` - first proves by `git ls-remote --tags` that the tag of the Glied is on the remote (else red, the plan stays), then moves the Glied from `plan.open` to `plan.erledigt` with its tag and the ls-remote proof, writes the old length of `open` as `plan.open_before` (loop guard of `link-switch`), adds a note to the board card, and returns to the loop: the NEXT Glied starts only now."
   - lock-end:
       call: lock-gleich:0.0.18@fs
       with:
@@ -572,10 +572,10 @@ do:
         freesynergy.net:summary: "Script `scripts/lock-gleich` (read only), end check - in every Cargo.lock of the done Glieder (fresh blobless clones at the TAGS of the done Glieder; both switches of `env` are required, a weaker call is bad input) the SAME fs-types version (the trigger tag) and only ONE source per fs crate in the whole graph (`check_lock_sources.py` with `FS_LOCK_STRICT=1` and `FS_LOCK_ONLY_FROM=1`); EVERY crate of the repo fs-types stands on the trigger tag from the repo FreeSynergy-Net/fs-types, also `fs-conformance` (everywhere the same source and version, no `rev` pin to a FreeSynergy repo is left in any Cargo.toml: also `fs-people-directory`); one differing version, a second source or a left `rev` pin is red."
   - lock-end-next:
       switch:
-        - gruen:
+        - green:
             when: '${ $context.lockende.red == false }'
             then: report
-        - rot-oder-unbekannt:
+        - red-or-unbekannt:
             then: escalation
       metadata:
         freesynergy.net:actor: machine

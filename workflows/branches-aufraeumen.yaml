@@ -3,7 +3,7 @@
 # The delete commands exist ONLY as text inside the user script; no step of an agent or a machine runs one. The flow ends with `user-runs-out` (the user runs the script). `cleanup-targets` stays the flow for the build targets of finished runs.
 # Order: `Workflow branches-aufraeumen, parameters repos, roots, date` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
 # Proof of every remote statement: `git ls-remote <repo> <ref>` (never an old fetch) and `git merge-base --is-ancestor <head> origin/main`; podman: images and volumes are LISTED; anonymous volumes of other runs are never touched.
-# Loops are counted: from the third round (`runde` >= 3) `escalation`. Input: repos (the repos to look at), roots (the local roots: .scratch/review-*, wt/*, target folders), date (the date in the file name of the script).
+# Loops are counted: from the third round (`round` >= 3) `escalation`. Input: repos (the repos to look at), roots (the local roots: .scratch/review-*, wt/*, target folders), date (the date in the file name of the script).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -38,7 +38,7 @@ do:
   - local-lists:
       call: local-list:0.0.18@fs
       with:
-        wurzeln: ${ .input.roots }
+        roots: ${ .input.roots }
       export:
         as: '${ $context + { local: . } }'
       metadata:
@@ -61,7 +61,7 @@ do:
       call: sort-lists-ai:0.0.18@fs
       with:
         branches: ${ $context.branches }
-        lokal: ${ $context.local }
+        local: ${ $context.local }
         podman: ${ $context.podman }
       export:
         as: '${ $context + { lists: . } }'
@@ -71,11 +71,11 @@ do:
         freesynergy.net:bot-seat: branches-aufraeumen.bleibt-liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent sorts everything found into two lists: `weg` (a branch that is merged with proof, a clone or work tree of a finished run, a target folder without an owner, an image of a finished run) and `bleibt` (a branch that is not merged, an open review, a lane that still runs, anonymous volumes and everything of other runs, everything without a proof). Every entry has its proof and the reason; when in doubt it goes to `bleibt`. The agent changes and runs nothing here. Result `lists` carrying `runde` (+1 for each jump back from `lists-switch`)."
+        freesynergy.net:summary: "The agent sorts everything found into two lists: `weg` (a branch that is merged with proof, a clone or work tree of a finished run, a target folder without an owner, an image of a finished run) and `bleibt` (a branch that is not merged, an open review, a lane that still runs, anonymous volumes and everything of other runs, everything without a proof). Every entry has its proof and the reason; when in doubt it goes to `bleibt`. The agent changes and runs nothing here. Result `lists` carrying `round` (+1 for each jump back from `lists-switch`)."
   - lists-check:
       call: check-list:0.0.18@fs
       with:
-        listen: ${ $context.lists }
+        lists: ${ $context.lists }
       export:
         as: '${ $context + { list: . } }'
       metadata:
@@ -87,7 +87,7 @@ do:
   - lists-switch:
       switch:
         - runden:
-            when: '${ $context.list.red != false and ($context.lists.runde // 0) >= 3 }'
+            when: '${ $context.list.red != false and ($context.lists.round // 0) >= 3 }'
             then: escalation
         - nochmal:
             when: '${ $context.list.red != false }'
@@ -99,12 +99,12 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing check result goes back to `stays-list` (the failing entries go to `bleibt`), from the third round (`runde` >= 3) to `escalation`; only `red == false` goes on to the user script."
+        freesynergy.net:summary: "Control flow - a red or missing check result goes back to `stays-list` (the failing entries go to `bleibt`), from the third round (`round` >= 3) to `escalation`; only `red == false` goes on to the user script."
   - script-generate:
       call: user-script-ai:0.0.18@fs
       with:
-        listen: ${ $context.lists }
-        datum: ${ .input.date }
+        lists: ${ $context.lists }
+        date: ${ .input.date }
       export:
         as: '${ $context + { script: . } }'
       metadata:
@@ -117,8 +117,8 @@ do:
   - script-check:
       call: check-user-script:0.0.18@fs
       with:
-        skript: ${ $context.script }
-        listen: ${ $context.lists }
+        script: ${ $context.script }
+        lists: ${ $context.lists }
       export:
         as: '${ $context + { skriptcheck: . } }'
       metadata:
@@ -126,11 +126,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - checks the user script: shellcheck, the default is the dry run, no glob and no placeholder in a name, no `rm -rf` on an unchecked variable, every name is on the list `weg` and on no list `bleibt`; only AFTER this static check is green it runs the script ONLY with `--dry-run` (NEVER with the apply flag), and only in a SANDBOX (temporary HOME, no SSH agent, `GIT_TERMINAL_PROMPT=0`, a copy of the roots, no push remote); if the static check is red or the sandbox cannot be made the script does not run at all; it then compares the printed names with the list. Result `skriptcheck` with `red` and `runde` (+1 for each jump back from `script-switch`)."
+        freesynergy.net:summary: "Script - checks the user script: shellcheck, the default is the dry run, no glob and no placeholder in a name, no `rm -rf` on an unchecked variable, every name is on the list `weg` and on no list `bleibt`; only AFTER this static check is green it runs the script ONLY with `--dry-run` (NEVER with the apply flag), and only in a SANDBOX (temporary HOME, no SSH agent, `GIT_TERMINAL_PROMPT=0`, a copy of the roots, no push remote); if the static check is red or the sandbox cannot be made the script does not run at all; it then compares the printed names with the list. Result `skriptcheck` with `red` and `round` (+1 for each jump back from `script-switch`)."
   - script-switch:
       switch:
         - runden:
-            when: '${ $context.skriptcheck.red != false and ($context.skriptcheck.runde // 0) >= 3 }'
+            when: '${ $context.skriptcheck.red != false and ($context.skriptcheck.round // 0) >= 3 }'
             then: escalation
         - nochmal:
             when: '${ $context.skriptcheck.red != false }'
@@ -142,11 +142,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing script check goes back to `script-generate`, from the third round (`runde` >= 3) to `escalation`; only `red == false` goes on to the user."
+        freesynergy.net:summary: "Control flow - a red or missing script check goes back to `script-generate`, from the third round (`round` >= 3) to `escalation`; only `red == false` goes on to the user."
   - user-runs-out:
       call: user-runs:0.0.18@fs
       with:
-        skript: ${ $context.script }
+        script: ${ $context.script }
       then: end
       metadata:
         freesynergy.net:actor: human
@@ -164,4 +164,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Escalation after the third round (`runde` >= 3): the person decides which entries stay and which are named; nothing is removed by the agents. This flow ends."
+        freesynergy.net:summary: "Escalation after the third round (`round` >= 3): the person decides which entries stay and which are named; nothing is removed by the agents. This flow ends."

@@ -37,7 +37,7 @@ fn ci_proof(d: &Value, read_step: &str, after: &str) -> R {
     let gate = cases(d, "ci-evidence-switch");
     need(
         gate.iter()
-            .any(|c| c.0 == "ohne-lauf-id" && c.1 == WHEN && c.2 == "end"),
+            .any(|c| c.0 == "without-run-id" && c.1 == WHEN && c.2 == "end"),
         "no stop without run ID, conclusion or exact head",
     )?;
     need(
@@ -72,15 +72,15 @@ type Mut = (&'static str, fn(&mut Value));
 const MUTANTS: [Mut; 8] = [
     ("G1 no gate step", |d| drop_step(d, "ci-evidence-switch")),
     ("G2 stop case continues", |d| {
-        set_then(d, "ci-evidence-switch", "ohne-lauf-id", "continue");
+        set_then(d, "ci-evidence-switch", "without-run-id", "continue");
     }),
     ("G3 condition without the run ID", |d| {
         let w = WHEN.replace("select(.id == null or ", "select(");
-        set_when(d, "ci-evidence-switch", "ohne-lauf-id", &w);
+        set_when(d, "ci-evidence-switch", "without-run-id", &w);
     }),
     ("G4 condition without the head", |d| {
         let w = WHEN.replace(" or .headSha != $workflow.input.head", "");
-        set_when(d, "ci-evidence-switch", "ohne-lauf-id", &w);
+        set_when(d, "ci-evidence-switch", "without-run-id", &w);
     }),
     ("G5 CI of another head", |d| {
         for n in ["ci-evidence", "ci-read"] {
@@ -91,14 +91,14 @@ const MUTANTS: [Mut; 8] = [
     }),
     ("G7 empty conclusion counts as proof", |d| {
         let w = WHEN.replace(" or .conclusion == \"\"", "");
-        set_when(d, "ci-evidence-switch", "ohne-lauf-id", &w);
+        set_when(d, "ci-evidence-switch", "without-run-id", &w);
     }),
     ("G8 expected runs not checked", |d| {
         let i = WHEN.find(" or ([($workflow.input.expected_runs").unwrap();
         set_when(
             d,
             "ci-evidence-switch",
-            "ohne-lauf-id",
+            "without-run-id",
             &format!("{} }}", &WHEN[..i]),
         );
     }),

@@ -15,7 +15,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -24,11 +24,11 @@ do:
         freesynergy.net:bot-seat: geruest-heben.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -36,11 +36,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -48,7 +48,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -71,8 +71,8 @@ do:
       call: scaffold-state:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        quellen: ${ .input.sources }
-        befund: ${ $context.finding }
+        sources: ${ .input.sources }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { state: . } }'
       metadata:
@@ -84,7 +84,7 @@ do:
   - state-check:
       call: scaffold-state-rules:0.0.18@fs
       with:
-        lage: ${ $context.state }
+        state: ${ $context.state }
       export:
         as: '${ $context + { lagecheck: . } }'
       metadata:
@@ -96,7 +96,7 @@ do:
   - state-again:
       switch:
         - runden:
-            when: '${ $context.lagecheck.red == true and ($context.lagecheck.runde // 0) >= 3 }'
+            when: '${ $context.lagecheck.red == true and ($context.lagecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.lagecheck.red == true }'
@@ -104,7 +104,7 @@ do:
         - green:
             when: '${ $context.lagecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -116,8 +116,8 @@ do:
       call: trait-draft-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        trait_datei: ${ .input.trait_file }
-        lage: ${ $context.state }
+        trait_file: ${ .input.trait_file }
+        state: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -136,11 +136,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check: every public method has a default or the words \"eigene Regel\"; the crate depends only on crates of lower layers; the draft names the standard per method."
+        freesynergy.net:summary: "Check: every public method has a default or the words \"own Regel\"; the crate depends only on crates of lower layers; the draft names the standard per method."
   - trait-draft-again:
       switch:
         - runden:
-            when: '${ $context.traitcheck.red == true and ($context.traitcheck.runde // 0) >= 3 }'
+            when: '${ $context.traitcheck.red == true and ($context.traitcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.traitcheck.red == true }'
@@ -148,7 +148,7 @@ do:
         - green:
             when: '${ $context.traitcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -160,28 +160,28 @@ do:
       call: trait-review-opus:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        trait_datei: ${ .input.trait_file }
+        trait_file: ${ .input.trait_file }
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: geruest-heben.trait-review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own review step of Opus on `traits.md` (NOT the flow `trait-delta`: that one treats the data trait of one program, runs a compile probe and sets a lock): report, line 1 YES or NO for exactly this draft. Reads only; no build."
   - trait-review-again:
       switch:
         - runden:
-            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.verdict.verdict == "NEIN" }'
             then: trait-draft
-        - ja:
+        - yes:
             when: '${ $context.verdict.verdict == "JA" }'
             then: continue
-        - ohne-urteil:
+        - without-verdict:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -193,7 +193,7 @@ do:
       call: crate-scaffold-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        schicht: ${ .input.layer }
+        layer: ${ .input.layer }
         traits: ${ $context.verdict }
       metadata:
         freesynergy.net:actor: ai
@@ -217,7 +217,7 @@ do:
   - crate-scaffold-again:
       switch:
         - runden:
-            when: '${ $context.geruestcheck.red == true and ($context.geruestcheck.runde // 0) >= 3 }'
+            when: '${ $context.geruestcheck.red == true and ($context.geruestcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.geruestcheck.red == true }'
@@ -225,7 +225,7 @@ do:
         - green:
             when: '${ $context.geruestcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -236,8 +236,8 @@ do:
   - docs-help:
       call: docs-help-ai:0.0.18@fs
       with:
-        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
-        hilfe_marker: ${ .input.help_marker // "fs:help" }
+        program_page: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
+        help_marker: ${ .input.help_marker // "fs:help" }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -248,7 +248,7 @@ do:
   - docs-help-check:
       call: docs-help-rule:0.0.18@fs
       with:
-        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
+        program_page: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
       export:
         as: '${ $context + { hilfecheck: . } }'
       metadata:
@@ -260,7 +260,7 @@ do:
   - docs-help-again:
       switch:
         - runden:
-            when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.runde // 0) >= 3 }'
+            when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.hilfecheck.red == true }'
@@ -268,7 +268,7 @@ do:
         - green:
             when: '${ $context.hilfecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -280,7 +280,7 @@ do:
       call: sort-in-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        lage: ${ $context.state }
+        state: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -292,7 +292,7 @@ do:
       call: origin-rule:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        quellen: ${ .input.sources }
+        sources: ${ .input.sources }
       export:
         as: '${ $context + { origin: . } }'
       metadata:
@@ -304,7 +304,7 @@ do:
   - sort-in-again:
       switch:
         - runden:
-            when: '${ $context.origin.red == true and ($context.origin.runde // 0) >= 3 }'
+            when: '${ $context.origin.red == true and ($context.origin.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.origin.red == true }'
@@ -312,7 +312,7 @@ do:
         - green:
             when: '${ $context.origin.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -324,7 +324,7 @@ do:
       call: unclear-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        lage: ${ $context.state }
+        state: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -347,7 +347,7 @@ do:
   - unclear-list-again:
       switch:
         - runden:
-            when: '${ $context.unklarcheck.red == true and ($context.unklarcheck.runde // 0) >= 3 }'
+            when: '${ $context.unklarcheck.red == true and ($context.unklarcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.unklarcheck.red == true }'
@@ -355,7 +355,7 @@ do:
         - green:
             when: '${ $context.unklarcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -367,7 +367,7 @@ do:
       call: talk-prepare-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        liste: UNKLAR-${ .input.crate }.md
+        list: UNKLAR-${ .input.crate }.md
       export:
         as: '${ $context + { template: . } }'
       metadata:
@@ -380,7 +380,7 @@ do:
   - talk-prepare-check:
       call: template-rule:0.0.18@fs
       with:
-        vorlage: ${ $context.template }
+        template: ${ $context.template }
       export:
         as: '${ $context + { vorlagecheck: . } }'
       metadata:
@@ -392,7 +392,7 @@ do:
   - talk-prepare-again:
       switch:
         - runden:
-            when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.runde // 0) >= 3 }'
+            when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.vorlagecheck.red == true }'
@@ -400,7 +400,7 @@ do:
         - green:
             when: '${ $context.vorlagecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -412,7 +412,7 @@ do:
       call: talk:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        liste: UNKLAR-${ .input.crate }.md
+        list: UNKLAR-${ .input.crate }.md
       export:
         as: '${ $context + { talked: . } }'
       metadata:
@@ -424,15 +424,15 @@ do:
   - talk-again:
       switch:
         - runden:
-            when: '${ $context.talked.offen != null and ($context.talked.offen | length) > 0 and ($context.talked.runde // 0) >= 3 }'
+            when: '${ $context.talked.open != null and ($context.talked.open | length) > 0 and ($context.talked.round // 0) >= 3 }'
             then: escalation
-        - offen:
-            when: '${ $context.talked.offen != null and ($context.talked.offen | length) > 0 }'
+        - open:
+            when: '${ $context.talked.open != null and ($context.talked.open | length) > 0 }'
             then: talk
         - entschieden:
-            when: '${ $context.talked.offen != null and ($context.talked.offen | length) == 0 }'
+            when: '${ $context.talked.open != null and ($context.talked.open | length) == 0 }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -442,13 +442,13 @@ do:
         freesynergy.net:summary: "Control flow - an open case goes back to `talk` (at most two repeats); every case decided (insert / module / specialist module with `[[exception]]` and `talk` / delete) goes on; a missing result goes to `escalation`."
   - layer-switch:
       switch:
-        - fertig:
+        - done:
             when: '${ .input.layer_done == true }'
             then: build-bundle
-        - offen:
+        - open:
             when: '${ .input.layer_done == false }'
             then: report
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -460,7 +460,7 @@ do:
       call: gates-bundle:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        schicht: ${ .input.layer }
+        layer: ${ .input.layer }
       export:
         as: '${ $context + { built: . } }'
       metadata:
@@ -472,7 +472,7 @@ do:
   - build-again:
       switch:
         - runden:
-            when: '${ $context.built.red == true and ($context.built.runde // 0) >= 3 }'
+            when: '${ $context.built.red == true and ($context.built.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.built.red == true }'
@@ -480,7 +480,7 @@ do:
         - green:
             when: '${ $context.built.red == false }'
             then: report
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -491,7 +491,7 @@ do:
   - build-fix:
       call: build-fix-ai:0.0.18@fs
       with:
-        bau: ${ $context.built }
+        build: ${ $context.built }
       then: build-bundle
       metadata:
         freesynergy.net:actor: ai

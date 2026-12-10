@@ -39,8 +39,8 @@ do:
         freesynergy.net:summary: "`git ls-remote` of the branch: the old head is written down (it becomes the lease SHA later); the branch must be an own `unreviewed/*` branch, anything else (main, release-*, tags, a foreign branch) stops the flow here."
   - mode:
       switch:
-        - kette:
-            when: '${ $context.chain.modus == "kette" }'
+        - chain:
+            when: '${ $context.chain.mode == "kette" }'
             then: rebase
         - einzel:
             then: continue
@@ -121,10 +121,10 @@ do:
         freesynergy.net:summary: "Diff old head against new head (`git diff --name-only old..new`, then the content): for a pure identity rewrite the trees are EQUAL (`git diff --exit-code`); for a rebase only the allowed files differ (input allow: CHANGELOG, usage, README, the file counter); every other file is red."
   - check-red:
       switch:
-        - rot:
+        - red:
             when: '${ $context.identity.red == true or $context.wip.red == true or $context.inhalt.red == true }'
             then: escalation
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -198,12 +198,12 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: branch-neu-schreiben.neues-ja
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "A new head is a NEW head: the earlier JA is void and a new review (mode delta of `review`: only the diff old head to new head, the CI of the branch attached) decides; the new head is reported with its hash. The result is `pruefung` (`verdict`, `runde`)."
+        freesynergy.net:summary: "A new head is a NEW head: the earlier JA is void and a new review (mode delta of `review`: only the diff old head to new head, the CI of the branch attached) decides; the new head is reported with its hash. The result is `pruefung` (`verdict`, `round`)."
   - yes-next:
       switch:
-        - ja:
+        - yes:
             when: '${ $context.checked.verdict == "JA" }'
             then: continue
         - nein:
@@ -216,10 +216,10 @@ do:
         freesynergy.net:summary: "Control flow - ONLY a JA for the new head goes on (`chain-next`, the ff of the earlier branch); a NEIN or an unknown verdict escalates and never reaches the ff of the earlier branch or the next branch of the chain."
   - chain-next:
       switch:
-        - weiter:
+        - next:
             when: '${ $context.chain.rest > 0 }'
             then: predecessor-ff
-        - ende:
+        - end:
             then: done
       metadata:
         freesynergy.net:actor: machine

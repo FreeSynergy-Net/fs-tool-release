@@ -94,7 +94,7 @@ pub(super) fn decision_flow(text: &str) -> bool {
             .contains("if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }")
         && step_body(text, "record").contains("actor: ai")
         && step_body(text, "draft").contains("actor: ai")
-        && step_body(text, "draft").contains("gate: strategie-ok")
+        && step_body(text, "draft").contains("gate: strategy-ok")
         && step_body(text, "draft").contains("ENTWURF-<name>.md")
         && ask.contains("$context.draft.open")
 }
@@ -256,9 +256,8 @@ fn bad_input_of_the_block_check_goes_to_the_person_not_back_to_research() {
     let stop = step_body(&text, "input-error");
     assert!(stop.contains("actor: human") && stop.contains("then: end"));
     assert!(step_body(&text, "publish").contains("then: end"));
-    assert!(
-        step_body(&text, "building-block-assignment").contains("${ .input.dossier }/bausteine.md")
-    );
+    assert!(step_body(&text, "building-block-assignment")
+        .contains("${ .input.dossier }/building_blocks.md"));
 }
 
 /// The release of `frontend-round` is skipped by a `switch` step in front of it (case `release == false` goes to `end`), not by an `if` on the

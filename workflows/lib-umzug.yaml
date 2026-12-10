@@ -24,10 +24,10 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The decision for exactly this move (workflow `entscheidung`, file under .scratch) is named with path and risk class (HOCH | NORMAL); without it nothing starts. The rules: the code MOVES and is NOT rewritten; no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges. (Spezifikation, Werkzeug folgt)"
+        freesynergy.net:summary: "The decision for exactly this move (workflow `decision`, file under .scratch) is named with path and risk class (HOCH | NORMAL); without it nothing starts. The rules: the code MOVES and is NOT rewritten; no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges. (Spezifikation, Werkzeug folgt)"
   - decision-next:
       switch:
-        - ohne:
+        - without:
             when: '${ ($context.decided.found // false) != true }'
             then: escalation
         - da:
@@ -54,13 +54,13 @@ do:
         freesynergy.net:summary: "Looks first (existing first): does the target repo or a crate of this name already exist (local repos, `scripts/repos-abgleichen` state, GitHub), is a copy already somewhere (`git grep` of the crate names over all repos incl. unreviewed branches and .scratch), what do the ADRs say (`scripts/adr-search` for the names, ADR 0080 retired names, ADR 0087 generic names), are the names free on GitHub AND crates.io - each with the proof line (command and answer), not from memory. A name on the retired list or taken by others is red. (Spezifikation, Werkzeug folgt; `adr-search` is a real script)"
   - existing-next:
       switch:
-        - rot:
+        - red:
             when: '${ $context.existing.red == true }'
             then: escalation
-        - ohne-ergebnis:
+        - without-result:
             when: '${ $context.existing.red == null }'
             then: escalation
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -104,10 +104,10 @@ do:
         - verletzt:
             when: '${ $context.deps.violation == true }'
             then: escalation
-        - ohne-ergebnis:
+        - without-result:
             when: '${ $context.deps.violation == null }'
             then: escalation
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -160,10 +160,10 @@ do:
         freesynergy.net:summary: "Rebuilds locally the WHOLE test step of the CI (read it from `scripts/gates.sh`: `cargo test --workspace --all-features --locked --no-fail-fast`, plus clippy, fmt, deny, rust-rules) - never only own filtered tests (a filtered run let a red CI test through). Where a comparison exists, the proof \"output before = output after\" (same tests, same results as in the source repo). Builds through the build slot with an own target dir. The local toolchain may differ from the CI one (clippy): decisive is the branch CI at the exact head (step `branch-ci`). Result with rc per command."
   - gates-next:
       switch:
-        - rot:
+        - red:
             when: '${ $context.gates.red != false }'
             then: rename
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -210,7 +210,7 @@ do:
         freesynergy.net:summary: "Reads the branch CI of ALL workflows for exactly this head, also Windows (`scripts/check_job_status.py`, read only); red, hung or unknown is not green. A green result for an older head does not count. The local toolchain proves nothing against the CI toolchain."
   - ci-next:
       switch:
-        - gruen:
+        - green:
             when: '${ $context.ci.status == "green" }'
             then: continue
         - sonst:
@@ -238,12 +238,12 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: lib-umzug.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review by the risk class of the decision (HOCH: Opus with the full test; NORMAL: short). Rules: the verdict names the FULL 40-character SHA and the LAST line of the file is `VERDICT: JA am <sha>` (or NEIN); a verdict without a file does not exist. A worker ends only when ALL its own background runs (also a review it started) are finished and the verdict stands in a file."
   - review-next:
       switch:
-        - ja:
+        - yes:
             when: '${ $context.review.verdict == "JA" and $context.review.sha == $context.ci.head }'
             then: continue
         - sonst:

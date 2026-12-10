@@ -3,9 +3,9 @@
 # Rule [ARBEIT-IN-FS-TASKS] (b7, 17 Nov.): ALL agents lead their work in fs-tasks (account `agents`, CLI `timeout 15 fs-tasks ...`, NEVER without `timeout`: start-hang risk 0.0.8). Projects = lanes (`bahn1-komponenten` ... `bahn5-crates`), one card per run, the status is kept current
 # (`claim`, `status ... in-progress|done|failed --report <path>`, `note` of at most 500 bytes). Names: `koordinator`, `bahnN-bauer`, `opus-review`, `haiku-text`, `haiku-push`, `claude-strategie`. Agents NEVER change the ORDER of the cards (the order is the wish of the user), only status and notes.
 # If the CLI hangs (`timeout 15` fires): NEVER start a server yourself, report it to the strategy (the server runs at the user's). Remote states (heads, branches, tags) are PROVEN by `git ls-remote`, never taken from memory or from a report.
-# Slots: at most 2 builds at the same time (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines: fewer than 2, else wait); slot rule: WRITE code without a slot, BUILD only after the release of a slot. Loops are counted: from the third round (`runde >= 3`) `escalation`.
-# Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.letzte_pruefung` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card in `bahn5-crates` + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
-# Input: upstream (repo, letzte_pruefung, gemerkt, eigene), pipelines (the lane names), ids (the id list of the strategy: card ids per lane), order (ordered lane list of the strategy; without it the order of the cards), slots (maximum, default 2), night (true: night order, see `slots-spread`), docs (worktree of fs-documentation for the handoff note).
+# Slots: at most 2 builds at the same time (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines: fewer than 2, else wait); slot rule: WRITE code without a slot, BUILD only after the release of a slot. Loops are counted: from the third round (`round >= 3`) `escalation`.
+# Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.last_check` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card in `bahn5-crates` + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
+# Input: upstream (repo, last_check, remembered, own), pipelines (the lane names), ids (the id list of the strategy: card ids per lane), order (ordered lane list of the strategy; without it the order of the cards), slots (maximum, default 2), night (true: night order, see `slots-spread`), docs (worktree of fs-documentation for the handoff note).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -17,7 +17,7 @@ do:
       call: read-task-ids:0.0.18@fs
       with:
         ids: ${ .input.ids }
-        bahnen: ${ .input.pipelines }
+        pipelines: ${ .input.pipelines }
       export:
         as: '${ $context + { ids: . } }'
       metadata:
@@ -29,7 +29,7 @@ do:
   - board-read:
       call: tasks-board:0.0.18@fs
       with:
-        bahnen: ${ .input.pipelines }
+        pipelines: ${ .input.pipelines }
         ids: ${ $context.ids }
       export:
         as: '${ $context + { board: . } }'
@@ -38,11 +38,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Reads the board ONLY through `timeout 15 fs-tasks list ...` (one call per lane, account `agents`, never without `timeout`); the result `board` has the cards per lane (id, status, owner, report path) and `haenger` (true when one call ended by the timeout, rc 124). It never starts or restarts a server and never changes a card."
+        freesynergy.net:summary: "Reads the board ONLY through `timeout 15 fs-tasks list ...` (one call per lane, account `agents`, never without `timeout`); the result `board` has the cards per lane (id, status, owner, report path) and `stuck` (true when one call ended by the timeout, rc 124). It never starts or restarts a server and never changes a card."
   - stuck-switch:
       switch:
-        - haenger:
-            when: '${ $context.board.haenger != false }'
+        - stuck:
+            when: '${ $context.board.stuck != false }'
             then: stuck-report
         - ok:
             then: continue
@@ -78,23 +78,23 @@ do:
         freesynergy.net:bot-seat: bahnen.karten-abgleichen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Coordinator (Sonnet) - the board is made to match the real state: projects = lanes, ONE card per run, new orders become cards, the status is current (`timeout 15 fs-tasks claim <id> --as NAME`, `status <id> in-progress|done|failed --report <path>`, `note <id> \"<=500 B>\"`); a card says `done` only when `remote` proves the head. The ORDER of the cards is NEVER changed (the wish of the user), only status and notes. Result `cards` is `red` (a card contradicts the remote state or has no report) or not; carries red and runde (+1 for each jump back from `sync-switch`)."
+        freesynergy.net:summary: "Coordinator (Sonnet) - the board is made to match the real state: projects = lanes, ONE card per run, new orders become cards, the status is current (`timeout 15 fs-tasks claim <id> --as NAME`, `status <id> in-progress|done|failed --report <path>`, `note <id> \"<=500 B>\"`); a card says `done` only when `remote` proves the head. The ORDER of the cards is NEVER changed (the wish of the user), only status and notes. Result `cards` is `red` (a card contradicts the remote state or has no report) or not; carries red and round (+1 for each jump back from `sync-switch`)."
   - sync-switch:
       switch:
         - runden:
-            when: ${ $context.cards.red != false and ($context.cards.runde // 0) >= 3 }
+            when: ${ $context.cards.red != false and ($context.cards.round // 0) >= 3 }
             then: escalation
-        - rot:
+        - red:
             when: ${ $context.cards.red != false }
             then: cards-sync
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing `cards` result goes back to `cards-sync`, from the third round (`runde` >= 3) to `escalation` (the person decides); only `red == false` goes on to the slots."
+        freesynergy.net:summary: "Control flow - a red or missing `cards` result goes back to `cards-sync`, from the third round (`round` >= 3) to `escalation` (the person decides); only `red == false` goes on to the slots."
   - slots-check:
       run:
         workflow:
@@ -108,15 +108,15 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Runs `slot-check` (holders, processes, memory from the log): the result `slots` has the number of builds that run (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines) and `frei` (maximum 2 minus running). Orphans are reported, never killed by pattern."
+        freesynergy.net:summary: "Runs `slot-check` (holders, processes, memory from the log): the result `slots` has the number of builds that run (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines) and `free` (maximum 2 minus running). Orphans are reported, never killed by pattern."
   - slots-spread:
       call: spread-slots-ai:0.0.18@fs
       with:
         slots: ${ $context.slots }
-        karten: ${ $context.cards }
+        cards: ${ $context.cards }
         maximum: ${ .input.slots }
-        nacht: ${ .input.night }
-        reihenfolge: ${ .input.order }
+        night: ${ .input.night }
+        order: ${ .input.order }
       export:
         as: '${ $context + { verteilung: . } }'
       metadata:
@@ -125,11 +125,11 @@ do:
         freesynergy.net:bot-seat: bahnen.slots-verteilen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Coordinator (Sonnet) - at most 2 builds at the same time (`maximum`): the free slots (`slots.frei`) go to the cards that wait for a build, in the order of the cards; night order (`night == true`): all five lanes keep running; the ORDER of the work kind is: 1. finished states (ff / tag), 2. Opus reviews, 3. gates, then the lanes in the order of the input `order` (the lane order from the reports of the strategy; today as the default: finished states, reviews, gates, lane 3 (people), lane 1 (components), lane 4, lane 5, lane 2), without it the order of the cards. SLOT RULE: an agent WRITES code (and tests, documentation, picture sketches) without a slot and BUILDS only after the release of a slot; waiting for a slot is no idle time. Result `verteilung` has `ueberbucht` (more than `maximum` planned = true) and carries runde (+1 for each jump back from `slots-switch`)."
+        freesynergy.net:summary: "Coordinator (Sonnet) - at most 2 builds at the same time (`maximum`): the free slots (`slots.free`) go to the cards that wait for a build, in the order of the cards; night order (`night == true`): all five lanes keep running; the ORDER of the work kind is: 1. finished states (ff / tag), 2. Opus reviews, 3. gates, then the lanes in the order of the input `order` (the lane order from the reports of the strategy; today as the default: finished states, reviews, gates, lane 3 (people), lane 1 (components), lane 4, lane 5, lane 2), without it the order of the cards. SLOT RULE: an agent WRITES code (and tests, documentation, picture sketches) without a slot and BUILDS only after the release of a slot; waiting for a slot is no idle time. Result `verteilung` has `ueberbucht` (more than `maximum` planned = true) and carries round (+1 for each jump back from `slots-switch`)."
   - slots-switch:
       switch:
         - runden:
-            when: ${ $context.verteilung.ueberbucht != false and ($context.verteilung.runde // 0) >= 3 }
+            when: ${ $context.verteilung.ueberbucht != false and ($context.verteilung.round // 0) >= 3 }
             then: escalation
         - ueberbucht:
             when: ${ $context.verteilung.ueberbucht != false }
@@ -141,13 +141,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - more than 2 planned builds (or a missing result) go back to `slots-check`, from the third round (`runde` >= 3) to `escalation`; only `ueberbucht == false` goes on to the report."
+        freesynergy.net:summary: "Control flow - more than 2 planned builds (or a missing result) go back to `slots-check`, from the third round (`round` >= 3) to `escalation`; only `ueberbucht == false` goes on to the report."
   - upstream-start:
       set:
         repo: ${ .input.upstream.repo // "project-blinc/Blinc" }
-        letzte_pruefung: ${ .input.upstream.letzte_pruefung // null }
-        gemerkt: ${ .input.upstream.gemerkt // [] }
-        eigene: ${ (.input.upstream.eigene // []) | if length == 0 then ["FreeSynergy"] else . end }
+        last_check: ${ .input.upstream.letzte_pruefung // null }
+        remembered: ${ .input.upstream.gemerkt // [] }
+        own: ${ (.input.upstream.eigene // []) | if length == 0 then ["FreeSynergy"] else . end }
       export:
         as: '${ $context + { upstream: . } }'
       metadata:
@@ -158,8 +158,8 @@ do:
         freesynergy.net:summary: "Takes the watch state of the caller into the round: repo (default project-blinc/Blinc), the time of the last check (UTC, ISO 8601, or null), the remembered comment ids and our account names. A missing time stays null (= due), never a made-up fresh time."
   - upstream-due:
       switch:
-        - faellig:
-            when: '${ ($context.upstream.letzte_pruefung // null) == null or (now - ($context.upstream.letzte_pruefung | fromdateiso8601)) > 7200 }'
+        - due:
+            when: '${ ($context.upstream.last_check // null) == null or (now - ($context.upstream.last_check | fromdateiso8601)) > 7200 }'
             then: upstream-watch
         - sonst:
             then: message
@@ -168,7 +168,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the fixed watch step runs every 2 to 3 hours: when the last check `upstream.letzte_pruefung` (UTC, ISO 8601) is older than 2 hours (7200 s) or missing, it goes to `upstream-watch`, otherwise straight on. A missing time counts as due, never as fresh."
+        freesynergy.net:summary: "Control flow - the fixed watch step runs every 2 to 3 hours: when the last check `upstream.last_check` (UTC, ISO 8601) is older than 2 hours (7200 s) or missing, it goes to `upstream-watch`, otherwise straight on. A missing time counts as due, never as fresh."
   - upstream-watch:
       run:
         workflow:
@@ -177,9 +177,9 @@ do:
           version: 0.0.18
         input:
           repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
-          last_check: ${ $context.upstream.letzte_pruefung }
-          remembered: ${ $context.upstream.gemerkt }
-          own: ${ $context.upstream.eigene }
+          last_check: ${ $context.upstream.last_check }
+          remembered: ${ $context.upstream.remembered }
+          own: ${ $context.upstream.own }
           date: ${ now | strftime("%Y%m%d") }
           docs: katalog-plan/blinc-prs
       export:
@@ -189,11 +189,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Sub-workflow upstream-watch.yaml (the result is MERGED into the state, never replaces it: `gemerkt`, `letzte_pruefung`, `repo`, `eigene` stay after yellow; rule: always answer at the upstream): reads, with GET only, the comments, reviews and state of OUR open pull requests and issues at Blinc; for every new comment of another person a card in the board and a short answer draft (at most 5 sentences) for b7. Sent ONLY by the helper of b7 after the YES of the user (`freigabe-nutzer` before `senden`), never by this flow. No `gh`, no network or no answer ends YELLOW with `Upstream nicht erreichbar`, never silently green; the result `upstream` (status, letzte_pruefung, gemerkt) goes into the report."
+        freesynergy.net:summary: "Sub-workflow upstream-watch.yaml (the result is MERGED into the state, never replaces it: `remembered`, `last_check`, `repo`, `own` stay after yellow; rule: always answer at the upstream): reads, with GET only, the comments, reviews and state of OUR open pull requests and issues at Blinc; for every new comment of another person a card in the board and a short answer draft (at most 5 sentences) for b7. Sent ONLY by the helper of b7 after the YES of the user (`freigabe-nutzer` before `senden`), never by this flow. No `gh`, no network or no answer ends YELLOW with `Upstream nicht erreichbar`, never silently green; the result `upstream` (status, last_check, remembered) goes into the report."
   - message:
       call: lane-report-ai:0.0.18@fs
       with:
-        karten: ${ $context.cards }
+        cards: ${ $context.cards }
         remote: ${ $context.remote }
         verteilung: ${ $context.verteilung }
         upstream: ${ $context.upstream }

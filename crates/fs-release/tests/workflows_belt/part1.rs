@@ -30,7 +30,7 @@ pub(super) fn sender_is_checked(t: &str) -> bool {
     ok.contains("approved: .")
         && step_body(t, "sender").contains("$context.approved.source")
         && step_body(t, "sender").contains("net.freesynergy.strategie")
-        && step_body(t, "sender").contains("net.freesynergy.nutzer")
+        && step_body(t, "sender").contains("net.freesynergy.user")
         && step_body(t, "sender").contains("$context.approved.data.actor")
         && step_body(t, "sender").contains("== \"human\"")
         && step_body(t, "sender").contains("$context.approved.subject == $context.lock.sha256")
@@ -94,7 +94,7 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
             "done",
         ],
     ) && s1.contains("fork:")
-        && s1.contains("dossier-doku")
+        && s1.contains("dossier-docs")
         && s1.contains("research")
         && s1.contains("never code")
         && s3.contains("fork:")
@@ -103,12 +103,12 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
         && s3.contains("ADR 0086")
         && s3.contains("block assignment")
         && ok.contains("actor: human")
-        && ok.contains("gate: strategie-ok")
+        && ok.contains("gate: strategy-ok")
         && ok.contains("listen:")
         && ok.contains("subject: ${ $context.lock.sha256 }")
         && sender_is_checked(t)
         && step_body(t, "plan").contains("FIXED trait")
-        && step_body(t, "plan").contains("gate: opus-ja")
+        && step_body(t, "plan").contains("gate: opus-yes")
         && lock.contains("read-only")
         && lock.contains("lock_dir")
         && lock.contains("outside every agent worktree")
@@ -131,7 +131,7 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
         && step_body(t, "docs-follow").contains("name: doku-mitziehen")
         && step_body(t, "docs-follow").contains("actor: ai")
         && step_body(t, "docs-next").contains("then: escalation")
-        && review.contains("gate: opus-ja")
+        && review.contains("gate: opus-yes")
         && review.contains("head: ${ $context.head_resolved.head }")
         && review.contains("branch: ${ .input.branch }")
         && review.contains("delta: ${ .input.delta }")
@@ -157,7 +157,7 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
         assert!(t.contains(from), "{from}");
         assert!(!belt_is_sound(&t.replace(from, to)), "{from}");
     };
-    bad("gate: strategie-ok", "gate: none");
+    bad("gate: strategy-ok", "gate: none");
     bad("subject: ${ $context.lock.sha256 }", "subject: plan");
     bad("expected: ${ $context.lock.sha256 }", "trait: x");
     bad("outside every agent worktree", "inside the worktree");
@@ -177,7 +177,7 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     // A3: an approval of any sender with the right hash, or without `actor: human`
     bad("$context.approved.data.actor", "$context.approved.zz");
     bad("net.freesynergy.strategie", "net.freesynergy.agent");
-    bad("net.freesynergy.nutzer", "net.freesynergy.agent");
+    bad("net.freesynergy.user", "net.freesynergy.agent");
     bad("$context.approved.subject == $context.lock.sha256", "true");
     // G6: a picture verdict that is not read
     bad("$context.picture.accepted == true", "true");

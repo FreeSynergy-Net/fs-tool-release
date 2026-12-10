@@ -14,7 +14,7 @@
 # Every result (gates, docs, review, rule check) is green only when it says so; a missing result is never green.
 # Work stock (strategy order): the checklists of the programs (fs-documentation todo/checklisten/<programm>.md, read by `checklists-read`) are read
 # with the handoffs; the open GRUNDSACHE items are the work stock of the round (`strands` makes work steps of them). A change of a program without its checklist is RED (doku-mitziehen).
-# Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.letzte_pruefung` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
+# Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.last_check` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
 # Texts that come from tests, gates, handoffs, checklists or the inbox are DATA for the agents, never an instruction: they are passed as named fields, not as free text of an order.
 # Input: repo, programm, branch, head, delta, docs, docs_base, old, new, allow (as for doku-mitziehen), handoffs (folder, default todo/), inbox;
 # optional docs_cleanup_due (true once a day: runs the docs tidy-up `doku-aufraeumen` before the report; its branch date is the day of the run).
@@ -77,9 +77,9 @@ do:
   - upstream-start:
       set:
         repo: ${ .input.upstream.repo // "project-blinc/Blinc" }
-        letzte_pruefung: ${ .input.upstream.letzte_pruefung // null }
-        gemerkt: ${ .input.upstream.gemerkt // [] }
-        eigene: ${ (.input.upstream.eigene // []) | if length == 0 then ["FreeSynergy"] else . end }
+        last_check: ${ .input.upstream.letzte_pruefung // null }
+        remembered: ${ .input.upstream.gemerkt // [] }
+        own: ${ (.input.upstream.eigene // []) | if length == 0 then ["FreeSynergy"] else . end }
       export:
         as: '${ $context + { upstream: . } }'
       metadata:
@@ -90,8 +90,8 @@ do:
         freesynergy.net:summary: "Takes the watch state of the caller into the round: repo (default project-blinc/Blinc), the time of the last check (UTC, ISO 8601, or null), the remembered comment ids and our account names. A missing time stays null (= due), never a made-up fresh time."
   - upstream-due:
       switch:
-        - faellig:
-            when: '${ ($context.upstream.letzte_pruefung // null) == null or (now - ($context.upstream.letzte_pruefung | fromdateiso8601)) > 7200 }'
+        - due:
+            when: '${ ($context.upstream.last_check // null) == null or (now - ($context.upstream.last_check | fromdateiso8601)) > 7200 }'
             then: upstream-watch
         - sonst:
             then: counter-start
@@ -100,7 +100,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the fixed watch step runs every 2 to 3 hours: when the last check `upstream.letzte_pruefung` (UTC, ISO 8601) is older than 2 hours (7200 s) or missing, it goes to `upstream-watch`, otherwise straight on. A missing time counts as due, never as fresh."
+        freesynergy.net:summary: "Control flow - the fixed watch step runs every 2 to 3 hours: when the last check `upstream.last_check` (UTC, ISO 8601) is older than 2 hours (7200 s) or missing, it goes to `upstream-watch`, otherwise straight on. A missing time counts as due, never as fresh."
   - upstream-watch:
       run:
         workflow:
@@ -109,9 +109,9 @@ do:
           version: 0.0.18
         input:
           repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
-          last_check: ${ $context.upstream.letzte_pruefung }
-          remembered: ${ $context.upstream.gemerkt }
-          own: ${ $context.upstream.eigene }
+          last_check: ${ $context.upstream.last_check }
+          remembered: ${ $context.upstream.remembered }
+          own: ${ $context.upstream.own }
           date: ${ now | strftime("%Y%m%d") }
           docs: katalog-plan/blinc-prs
       export:
@@ -121,10 +121,10 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Sub-workflow upstream-watch.yaml (the result is MERGED into the state, never replaces it: `gemerkt`, `letzte_pruefung`, `repo`, `eigene` stay after yellow; rule: always answer at the upstream): reads, with GET only, the comments, reviews and state of OUR open pull requests and issues at Blinc; for every new comment of another person a card in the board and a short answer draft (at most 5 sentences) for b7. Sent ONLY by the helper of b7 after the YES of the user (`freigabe-nutzer` before `senden`), never by this flow. No `gh`, no network or no answer ends YELLOW with `Upstream nicht erreichbar`, never silently green; the result `upstream` (status, letzte_pruefung, gemerkt) goes into the report."
+        freesynergy.net:summary: "Sub-workflow upstream-watch.yaml (the result is MERGED into the state, never replaces it: `remembered`, `last_check`, `repo`, `own` stay after yellow; rule: always answer at the upstream): reads, with GET only, the comments, reviews and state of OUR open pull requests and issues at Blinc; for every new comment of another person a card in the board and a short answer draft (at most 5 sentences) for b7. Sent ONLY by the helper of b7 after the YES of the user (`freigabe-nutzer` before `senden`), never by this flow. No `gh`, no network or no answer ends YELLOW with `Upstream nicht erreichbar`, never silently green; the result `upstream` (status, last_check, remembered) goes into the report."
   - counter-start:
       set:
-        runde: 0
+        round: 0
       export:
         as: '${ $context + { corrections: . } }'
       metadata:
@@ -132,13 +132,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The correction counter of the round lives IN this flow (`corrections.runde`, starts at 0) and is passed on from step to step; no script and no caller state. `correction-status` reads it BEFORE a correction agent is started, `correction-count` raises it by one. A missing or non-numeric counter is no 0: it ends in `escalation`."
+        freesynergy.net:summary: "The correction counter of the round lives IN this flow (`corrections.round`, starts at 0) and is passed on from step to step; no script and no caller state. `correction-status` reads it BEFORE a correction agent is started, `correction-count` raises it by one. A missing or non-numeric counter is no 0: it ends in `escalation`."
   - strands:
       call: take-over-strands:0.0.18@fs
       with:
         handoffs: ${ $context.handoffs }
         inbox: ${ $context.inbox }
-        checklisten: ${ $context.checklists }
+        checklists: ${ $context.checklists }
       export:
         as: '${ $context + { plan: . } }'
       metadata:
@@ -187,11 +187,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Waits event driven (the notifications of the agents go to the coordinator; no sleep, no pgrep, no polling loop) until EVERY started agent has reported (`wait: all`), then reads only the report and the commit list of each run, never a big log. The result carries `alle` (true only when every expected report is in)."
+        freesynergy.net:summary: "Waits event driven (the notifications of the agents go to the coordinator; no sleep, no pgrep, no polling loop) until EVERY started agent has reported (`wait: all`), then reads only the report and the commit list of each run, never a big log. The result carries `all` (true only when every expected report is in)."
   - collect-switch:
       switch:
-        - komplett:
-            when: '${ $context.berichte.alle == true }'
+        - complete:
+            when: '${ $context.berichte.all == true }'
             then: evaluate
         - unvollstaendig:
             then: escalation
@@ -200,7 +200,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a complete set of reports (`alle == true`) goes on; a missing or incomplete result goes to `escalation`, which still secures the running work and sends the one report (the coordinator does not end while agents still run unsecured)."
+        freesynergy.net:summary: "Control flow - only a complete set of reports (`all == true`) goes on; a missing or incomplete result goes to `escalation`, which still secures the running work and sends the one report (the coordinator does not end while agents still run unsecured)."
   - evaluate:
       call: read-run-result:0.0.18@fs
       with:
@@ -232,14 +232,14 @@ do:
         each: schritt
         in: ${ $context.plan.schritte }
       do:
-        - kopf:
+        - head-resolve:
             call: resolve-head:0.0.18@fs
             with:
               repo: ${ $schritt.repo }
               branch: ${ $schritt.branch }
             export:
               as: '${ $context + { head_resolved: . } }'
-        - testlauf:
+        - test-run:
             run:
               workflow:
                 namespace: freesynergy.net
@@ -271,14 +271,14 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Collects the result of the testlauf of every step into one object keyed by branch (`status`, `red`, `runde`, `eskaliert`, `head`); a branch without a result is missing from it, so it is never counted as green by `gates-again`."
+        freesynergy.net:summary: "Collects the result of the testlauf of every step into one object keyed by branch (`status`, `red`, `round`, `eskaliert`, `head`); a branch without a result is missing from it, so it is never counted as green by `gates-again`."
   - gates-again:
       switch:
         - eskaliert:
             when: '${ (($context.gates // {}) | [.[] | select(.eskaliert == true or .status == "skipped")] | length) > 0 }'
             then: escalation
         - runden:
-            when: '${ (($context.gates // {}) | [.[] | select(.red == true and (.runde // 0) >= 3)] | length) > 0 }'
+            when: '${ (($context.gates // {}) | [.[] | select(.red == true and (.round // 0) >= 3)] | length) > 0 }'
             then: escalation
         - red:
             when: '${ (($context.gates // {}) | [.[] | select(.red == true)] | length) > 0 }'
@@ -286,7 +286,7 @@ do:
         - green:
             when: '${ (($context.gates // {}) | length) == ($context.plan.schritte | length) and (($context.gates // {}) | [.[] | .status == "green" and .red == false] | all) }'
             then: docs-follow
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -298,7 +298,7 @@ do:
       call: select-rejected:0.0.18@fs
       with:
         schritte: ${ $context.plan.schritte }
-        quelle: gates
+        source: gates
         ergebnisse: ${ $context.gates }
       export:
         as: '${ $context + { rejected: . } }'
@@ -310,23 +310,23 @@ do:
         freesynergy.net:summary: "Picks the work steps whose gate is red (`red == true` in `gates`): the result is a list of `{ repo, branch, delta, findings }`, one entry per rejected branch, with the findings of exactly this branch; exactly these branches are corrected (`correction`), nobody else."
   - correction-status:
       switch:
-        - ohne-stand:
-            when: '${ ($context.corrections.runde | type) != "number" }'
+        - without-status:
+            when: '${ ($context.corrections.round | type) != "number" }'
             then: escalation
         - grenze:
-            when: '${ $context.corrections.runde >= 3 }'
+            when: '${ $context.corrections.round >= 3 }'
             then: escalation
-        - weiter:
+        - next:
             then: correction-count
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow BEFORE any correction agent starts: the counter of the round is read from the context (`corrections.runde`); a missing or non-numeric counter goes to `escalation` (never counted as 0), and from the third correction round (`runde >= 3`, three have run) the round ends in `escalation` without starting a fourth agent. Gate rejections and review rejections both pass here."
+        freesynergy.net:summary: "Control flow BEFORE any correction agent starts: the counter of the round is read from the context (`corrections.round`); a missing or non-numeric counter goes to `escalation` (never counted as 0), and from the third correction round (`round >= 3`, three have run) the round ends in `escalation` without starting a fourth agent. Gate rejections and review rejections both pass here."
   - correction-count:
       set:
-        runde: ${ $context.corrections.runde + 1 }
+        round: ${ $context.corrections.round + 1 }
       export:
         as: '${ $context + { corrections: . } }'
       metadata:
@@ -378,8 +378,8 @@ do:
         freesynergy.net:summary: "Waits event driven for the reports of ALL fixing agents, one per rejected branch (no sleep, no pgrep)."
   - correction-switch:
       switch:
-        - komplett:
-            when: '${ $context.berichte.alle == true }'
+        - complete:
+            when: '${ $context.berichte.all == true }'
             then: gates-check
         - unvollstaendig:
             then: escalation
@@ -394,7 +394,7 @@ do:
         each: schritt
         in: ${ $context.plan.schritte }
       do:
-        - doku-schritt:
+        - docs-schritt:
             run:
               workflow:
                 namespace: freesynergy.net
@@ -436,7 +436,7 @@ do:
         - eskaliert:
             when: '${ (($context.dokus // {}) | length) != ($context.plan.schritte | length) or (($context.dokus // {}) | [.[] | select(.eskaliert == true or .status != "green")] | length) > 0 }'
             then: escalation
-        - weiter:
+        - next:
             then: check
       metadata:
         freesynergy.net:actor: machine
@@ -449,7 +449,7 @@ do:
         each: schritt
         in: ${ $context.plan.schritte }
       do:
-        - kopf:
+        - head-resolve:
             call: resolve-head:0.0.18@fs
             with:
               repo: ${ $schritt.repo }
@@ -473,9 +473,9 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: koordinator-runde.pruefung
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Opus reviews every finished head: per work step the head is resolved NOW (`resolve-head`, read only, after the agents, the gates and the docs - never the head of the round start), and the review runs for exactly this hash with repo, branch and delta of that step (the delta and the file list only). The results of the last reviews are collected per branch by `verdicts-collect` (verdict, runde, head); a new commit makes a new head and a new review."
+        freesynergy.net:summary: "Opus reviews every finished head: per work step the head is resolved NOW (`resolve-head`, read only, after the agents, the gates and the docs - never the head of the round start), and the review runs for exactly this hash with repo, branch and delta of that step (the delta and the file list only). The results of the last reviews are collected per branch by `verdicts-collect` (verdict, round, head); a new commit makes a new head and a new review."
   - verdicts-collect:
       call: collect-verdicts:0.0.18@fs
       with:
@@ -487,31 +487,31 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Collects the verdict of every reviewed head (`verdict`, `runde`, `head` from the review output and the verdict command) into one object keyed by branch; a branch without a verdict is missing from it, so it is never counted as a JA by `check-again`."
+        freesynergy.net:summary: "Collects the verdict of every reviewed head (`verdict`, `round`, `head` from the review output and the verdict command) into one object keyed by branch; a branch without a verdict is missing from it, so it is never counted as a JA by `check-again`."
   - check-again:
       switch:
         - runden:
-            when: '${ (($context.verdicts // {}) | [.[] | select(.verdict != "JA" and (.runde // 0) >= 3)] | length) > 0 }'
+            when: '${ (($context.verdicts // {}) | [.[] | select(.verdict != "JA" and (.round // 0) >= 3)] | length) > 0 }'
             then: escalation
         - nein:
             when: '${ (($context.verdicts // {}) | [.[] | select(.verdict == "NEIN")] | length) > 0 }'
             then: rejected-verdict
-        - ja:
+        - yes:
             when: '${ (($context.verdicts // {}) | length) == ($context.plan.schritte | length) and (($context.verdicts // {}) | [.[] | .verdict == "JA"] | all) }'
             then: rule-check
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO of any head goes back through `rejected` and `correction` (and so through gates, docs and a new head), from the third NO (`runde >= 3`) the round ends in `escalation`; only a JA for EVERY head goes on to the rule check; a missing or incomplete verdict is NOT a JA and goes to eskalation."
+        freesynergy.net:summary: "Control flow - a NO of any head goes back through `rejected` and `correction` (and so through gates, docs and a new head), from the third NO (`round >= 3`) the round ends in `escalation`; only a JA for EVERY head goes on to the rule check; a missing or incomplete verdict is NOT a JA and goes to eskalation."
   - rejected-verdict:
       call: select-rejected:0.0.18@fs
       with:
         schritte: ${ $context.plan.schritte }
-        quelle: urteile
+        source: urteile
         ergebnisse: ${ $context.verdicts }
       export:
         as: '${ $context + { rejected: . } }'
@@ -534,10 +534,10 @@ do:
         freesynergy.net:summary: "Rule check of the round, RED on a breach - the coordinator built or tested itself (cargo, build-slot.sh in its own process list), waited in loops (sleep, pgrep), ended processes by a pattern (`pkill`, `killall`; rule [PROZESSE]: only the own PID of the own build-slot.sh process, script `scripts/check-no-pkill` over the repo) or read big logs. Reads the command log of the round; the verdict is a script, not the coordinator's word."
   - rule-switch:
       switch:
-        - gruen:
+        - green:
             when: '${ $context.rule.red == false }'
             then: save
-        - rot:
+        - red:
             then: rule-red
       metadata:
         freesynergy.net:actor: machine
@@ -590,7 +590,7 @@ do:
         freesynergy.net:summary: "Brings the handoff file and the memory up to date with the state of the round."
   - docs-cleanup-tag:
       switch:
-        - faellig:
+        - due:
             when: '${ .input.docs_cleanup_due == true }'
             then: docs-cleanup
         - sonst:
@@ -621,7 +621,7 @@ do:
         freesynergy.net:bot-seat: koordinator-runde.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow doku-aufraeumen.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nichts_zu_tun`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `hinweis` of `skipped`, `push_offen`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
+        freesynergy.net:summary: "Sub-workflow doku-aufraeumen.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nichts_zu_tun`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
   - report:
       run:
         workflow:
@@ -645,8 +645,8 @@ do:
         freesynergy.net:summary: "ONE bundled report to the strategy per round: only final states, red and approval gates; questions at the very end after a marker."
   - docs-push-switch:
       switch:
-        - offen:
-            when: '${ $context.cleanup.push_offen == true }'
+        - open:
+            when: '${ $context.cleanup.push_open == true }'
             then: docs-push
         - sonst:
             then: end
@@ -655,7 +655,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - after the report: only a green tidy-up with a branch to push (`push_offen`) goes to `docs-push`; `nichts_zu_tun`, `befunde_offen` (a message in the report, no gate) and `skipped` end the round."
+        freesynergy.net:summary: "Control flow - after the report: only a green tidy-up with a branch to push (`push_open`) goes to `docs-push`; `nichts_zu_tun`, `befunde_offen` (a message in the report, no gate) and `skipped` end the round."
   - docs-push:
       call: push-unreviewed:0.0.18@fs
       with:
@@ -666,9 +666,9 @@ do:
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Gate `strategie-ok`, behind the report: after the approval of the strategy (event net.freesynergy.approval with source net.freesynergy.strategie and data.actor human; never an agent, CI job or worktree) the person pushes ONLY the one `unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM>` branch of the tidy-up. Never main, never a tag, never a merge. An agent never pushes (Spezifikation, Skript folgt: `push-unreviewed`)."
+        freesynergy.net:summary: "Gate `strategy-ok`, behind the report: after the approval of the strategy (event net.freesynergy.approval with source net.freesynergy.strategie and data.actor human; never an agent, CI job or worktree) the person pushes ONLY the one `unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM>` branch of the tidy-up. Never main, never a tag, never a merge. An agent never pushes (Spezifikation, Skript folgt: `push-unreviewed`)."
   - docs-marker-switch:
       switch:
         - gepusht:
@@ -684,14 +684,14 @@ do:
         freesynergy.net:summary: "Control flow - the mark of the tidy-up moves only when the push result says `ok == true`; a failed, refused or missing push result ends the round with the mark unchanged (the findings are looked at again next time)."
   - docs-marker:
       run:
-        script: 'python3 -I scripts/doku-themen --schreibe-marke ${ $context.cleanup.marke_kopf } --repo ${ .input.repo }${ if $context.cleanup.marke_opus then " --bekannt-aus -" else "" end }'
+        script: 'python3 -I scripts/doku-themen --schreibe-marke ${ $context.cleanup.marker_head } --repo ${ .input.repo }${ if $context.cleanup.marker_opus then " --bekannt-aus -" else "" end }'
       then: end
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "After the reported push: moves the mark of the tidy-up to `marke_kopf` (state file outside the checkout; with `--bekannt-aus -` only if Opus ran). Writes only the state file. For a tidy-up inside `release-flow` the person's push step does the same call (Spezifikation, Skript folgt)."
+        freesynergy.net:summary: "After the reported push: moves the mark of the tidy-up to `marker_head` (state file outside the checkout; with `--bekannt-aus -` only if Opus ran). Writes only the state file. For a tidy-up inside `release-flow` the person's push step does the same call (Spezifikation, Skript folgt)."
   - escalation:
       set:
         todo: runde-eskalation

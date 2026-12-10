@@ -23,7 +23,7 @@ fn ok(text: &str, anchor: &str) -> bool {
             anchor,
         ],
     ) && check.contains("frontend_crate: ${ .input.frontend_crate }")
-        && check.contains("freesynergy.net:gate: opus-ja")
+        && check.contains("freesynergy.net:gate: opus-yes")
         && check.contains("ONLY the plugging together")
         && check.contains("FINDING")
         && sw.contains("then: frontend-finding-talk")
@@ -59,7 +59,7 @@ fn counter_a_missing_step_a_wrong_order_a_skipped_talk_and_an_agent_talk_are_cau
         assert!(t3 != t && !passes(&t3, anchor), "{f} talk");
         let t4 = t.replace("then: frontend-finding-talk", "then: continue");
         assert!(t4 != t && !passes(&t4, anchor), "{f} skipped talk");
-        let t5 = t.replace("gate: opus-ja\n        freesynergy.net:kind: subjective\n        freesynergy.net:summary: \"Review template", "gate: none\n        freesynergy.net:kind: subjective\n        freesynergy.net:summary: \"Review template");
+        let t5 = t.replace("gate: opus-yes\n        freesynergy.net:kind: subjective\n        freesynergy.net:summary: \"Review template", "gate: none\n        freesynergy.net:kind: subjective\n        freesynergy.net:summary: \"Review template");
         assert!(t5 != t && !passes(&t5, anchor), "{f} gate");
     }
 }

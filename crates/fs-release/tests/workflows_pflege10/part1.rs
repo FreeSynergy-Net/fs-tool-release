@@ -212,7 +212,7 @@ pub(super) fn due_step(t: &str) -> bool {
             t,
             "upstream-due",
             &[
-                "upstream.letzte_pruefung",
+                "upstream.last_check",
                 "> 7200",
                 "== null",
                 "then: upstream-watch",

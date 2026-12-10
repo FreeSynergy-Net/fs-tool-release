@@ -216,7 +216,7 @@ fn the_graph_has_no_dead_step_and_the_back_jumps_land_on_workers() {
 fn every_red_loop_of_programm_neu_stops_in_the_third_red_round() {
     let text = read(FLOW);
     assert!(red_loops_escalate(&text, "escalation", &["findings"]));
-    let one = "        - runden:\n            when: '${ ($context.standards.red and ($context.standards.runde // 0) >= 3) }'\n            then: escalation\n";
+    let one = "        - runden:\n            when: '${ ($context.standards.red and ($context.standards.round // 0) >= 3) }'\n            then: escalation\n";
     assert!(text.contains(one));
     // counter-tests: the case removed, the threshold 99 or 30, the case after the jump back, the target not a human step
     assert!(!red_loops_escalate(

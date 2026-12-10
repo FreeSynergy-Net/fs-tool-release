@@ -36,7 +36,7 @@ pub(super) fn ff_no_fall_into_restart(text: &str) -> bool {
     let i = names.iter().position(|n| n == "ci-restart").unwrap_or(0);
     let wait = step_body(text, "ci-next");
     let green = wait
-        .split("- gruen:")
+        .split("- green:")
         .nth(1)
         .unwrap_or("")
         .split("- unbekannt:")

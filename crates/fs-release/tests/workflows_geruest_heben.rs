@@ -45,7 +45,7 @@ fn heben_ok(t: &str) -> bool {
             ],
         )
         && step_body(t, "trait-review").contains("call: trait-review-opus:")
-        && step_body(t, "trait-review").contains("freesynergy.net:gate: opus-ja")
+        && step_body(t, "trait-review").contains("freesynergy.net:gate: opus-yes")
         && !step_body(t, "trait-review").contains("name: trait-delta")
         && step_body(t, "layer-switch").contains(".input.layer_done")
         && step_body(t, "report").contains("freesynergy.net:actor: machine")

@@ -63,7 +63,7 @@ do:
         freesynergy.net:bot-seat: upstream-update.umgehungen-abgleichen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "HANDLAUF (no script; specification, CLAUDE.md section 10, card UMGEHUNGS-REGISTER). [UMGEHUNGS-REGISTER] Every workaround of a foreign bug lives in ONE TOML file per foreign library, `workarounds.toml`, in the WRAPPER repo of that library (suggestion; the wrapper/adapter is where we work around, never inside the foreign code). Shape - one table `[[umgehung]]` per entry: `id` (short, unique in the file), `ort` (place in our code: `path:line` or fn name), `grund` (one sentence: what is broken upstream), `upstream_issue` (URL, or `none` with the reason), `upstream_commit` (the commit or tag that fixes it, empty while unfixed), `weg_sobald` (one sentence, testable: `remove when <condition>`), `eingetragen` (date), `status` (`offen` | `behoben-upstream` | `entfernt`). Header table `[bibliothek]` with `name`, `upstream`, `pin`. Example: `[[umgehung]] id = \"scroll-offset\" ort = \"src/scroll.rs:88\" grund = \"offset ignored on resize\" upstream_issue = \"https://github.com/<org>/<repo>/issues/123\" upstream_commit = \"\" weg_sobald = \"remove when upstream release contains the resize fix\" eingetragen = \"2026-12-01\" status = \"offen\"`. At EVERY small step: take the file list of step `compare` (changed upstream files) and the commits/issues of the release text; for each `offen` entry check whether a changed file or commit touches the cause (`upstream_commit` now reachable from the new tag, issue closed, or the changed file is the cause). Result `workarounds` = list {id, befund: erledigt | weiter-noetig | unklar}. `erledigt` entries: remove the workaround in OUR wrapper code in the same branch (never in foreign code), set `status = entfernt` and delete the entry after the review; `unklar` is named in the report, never guessed as erledigt. A foreign library without a register file gets an empty one (`[bibliothek]` only) in this step. Missing register or not compared = reported as `not checked`, never as `no workarounds`. The register is read as TOML, never with a new script (Rust tool: card later)."
+        freesynergy.net:summary: "HANDLAUF (no script; specification, CLAUDE.md section 10, card UMGEHUNGS-REGISTER). [UMGEHUNGS-REGISTER] Every workaround of a foreign bug lives in ONE TOML file per foreign library, `workarounds.toml`, in the WRAPPER repo of that library (suggestion; the wrapper/adapter is where we work around, never inside the foreign code). Shape - one table `[[umgehung]]` per entry: `id` (short, unique in the file), `ort` (place in our code: `path:line` or fn name), `grund` (one sentence: what is broken upstream), `upstream_issue` (URL, or `none` with the reason), `upstream_commit` (the commit or tag that fixes it, empty while unfixed), `weg_sobald` (one sentence, testable: `remove when <condition>`), `eingetragen` (date), `status` (`open` | `behoben-upstream` | `entfernt`). Header table `[bibliothek]` with `name`, `upstream`, `pin`. Example: `[[umgehung]] id = \"scroll-offset\" ort = \"src/scroll.rs:88\" grund = \"offset ignored on resize\" upstream_issue = \"https://github.com/<org>/<repo>/issues/123\" upstream_commit = \"\" weg_sobald = \"remove when upstream release contains the resize fix\" eingetragen = \"2026-12-01\" status = \"open\"`. At EVERY small step: take the file list of step `compare` (changed upstream files) and the commits/issues of the release text; for each `open` entry check whether a changed file or commit touches the cause (`upstream_commit` now reachable from the new tag, issue closed, or the changed file is the cause). Result `workarounds` = list {id, befund: erledigt | weiter-noetig | unklar}. `erledigt` entries: remove the workaround in OUR wrapper code in the same branch (never in foreign code), set `status = entfernt` and delete the entry after the review; `unklar` is named in the report, never guessed as erledigt. A foreign library without a register file gets an empty one (`[bibliothek]` only) in this step. Missing register or not compared = reported as `not checked`, never as `no workarounds`. The register is read as TOML, never with a new script (Rust tool: card later)."
   - pin:
       call: pin-mirror:0.0.18@fs
       with:
@@ -115,7 +115,7 @@ do:
   - back-to-pin:
       switch:
         - rounds:
-            when: '${ $context.gates.red and ($context.gates.runde // 0) >= 3 }'
+            when: '${ $context.gates.red and ($context.gates.round // 0) >= 3 }'
             then: upstream-escalation
         - red:
             when: '${ $context.gates.red }'
@@ -127,7 +127,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a red gate goes back to pin with the findings as the order; the red rounds are counted (`runde`), from the third one the flow ends in `upstream-escalation`; green goes on to the review.
+        freesynergy.net:summary: Control flow - a red gate goes back to pin with the findings as the order; the red rounds are counted (`round`), from the third one the flow ends in `upstream-escalation`; green goes on to the review.
   - docs-follow:
       run:
         workflow:
@@ -157,7 +157,7 @@ do:
         - eskaliert:
             when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
             then: upstream-escalation
-        - weiter:
+        - next:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -195,25 +195,25 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: upstream-update.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Sub-workflow review.yaml (review-request, review, verdict, bind) for exactly the head hash of step `head` - Strategy (Opus) reviews the delta and answers YES or NO bound to this hash, the approval file is written for it. A security fix with severity high or critical is reviewed the same day. Without the YES nothing is tagged, pushed or published.
   - review-again:
       switch:
         - rounds:
-            when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
+            when: '${ $context.review.verdict == "NEIN" and ($context.review.round // 0) >= 3 }'
             then: upstream-escalation
         - nein:
             when: '${ $context.review.verdict == "NEIN" }'
             then: pin
-        - ja:
+        - yes:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a NO goes back to pin with the findings of BERICHT.md as the order; from the third NO (`runde`) the flow ends in `upstream-escalation`; a YES goes on to the tag.
+        freesynergy.net:summary: Control flow - a NO goes back to pin with the findings of BERICHT.md as the order; from the third NO (`round`) the flow ends in `upstream-escalation`; a YES goes on to the tag.
   - tag:
       call: tag:0.0.18@fs
       with:
@@ -221,7 +221,7 @@ do:
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: Annotated tag v<version> of the mirror on the approved head hash (the approval file of exactly this hash must exist, as in release-flow), locally.
   - push:
@@ -243,7 +243,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: upstream-update.mirror-gate
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "HANDLAUF (no script, no new Python; read commands only), BEFORE every dispatch of mirror.yml. Threat model, word for word - the gate protects against OVERSIGHT, not against someone who can change the workflow, the toolchain or the scripts. (1) The Opus YES of step review exists for exactly this head (the full 40-character hash of step head; a YES for an older hash does not count, a changed head means a new review). (2) CI at exactly this head, read yourself - gh api repos/<our mirror repo>/commits/<head>/check-runs --jq '.check_runs[] | [.name,.status,.conclusion]': check and secrets-scan are completed and success; red, missing or running = STOP (a run of an older hash does not count; a known false positive is no excuse, it is fixed in the repo first or decided by the person). (3) Only then dispatch (step start-build) with the REQUIRED input reviewed_head = this head; the dispatch is started on the ref of exactly this head. The gate job of mirror.yml is the first job (build needs gate) and aborts the run if reviewed_head is not exactly github.sha, and if check or secrets-scan at github.sha is not green (it reads gh api repos/<repo>/commits/<github.sha>/check-runs). There is NO field reviewed_head in mirror.toml (the commit that sets it would change the head, so it could never be equal). Publishing stays a step of its own (publish), by the person only; the draft is checked for pre-release state and head before it. Part 2 of the card (the same gate job in mirror.yml of fs-kanidm, fs-zentinel and fs-tuwunel, one wave, one review) is a separate order after the review of this step; until it is built the dispatch is NOT allowed to run without this hand check, written into the report with the output of point 2."
   - start-build:
@@ -261,7 +261,7 @@ do:
         freesynergy.net:summary: The coordinator starts the mirror build by hand (workflow_dispatch of mirror.yml with draft_release=true and the required input reviewed_head = the reviewed head, only after step mirror-gate); the build does not start by itself. It builds from source at the pinned commit (refuses if the tag no longer resolves to it), adds source tarball and SBOM, signs, and creates a DRAFT release only.
   - wait-build:
       try:
-        - warten:
+        - wait:
             listen:
               to:
                 one:
@@ -276,7 +276,7 @@ do:
           with:
             type: https://serverlessworkflow.io/spec/1.0.0/errors/timeout
         do:
-          - build-ohne-ergebnis:
+          - build-without-result:
               set:
                 timeout: true
               export:
@@ -290,10 +290,10 @@ do:
         freesynergy.net:summary: The flow waits for the CI result of exactly this run of mirror.yml (the event carries the head hash as subject; an event of another head is ignored). A red run sends no green event; the timeout of 2 hours is an error of the task and is caught here (`try`/`catch` on the timeout error, SW 1.0) - it sets `build.timeout`, and the next step `build-next` sends the flow to `upstream-escalation`; nothing is published.
   - build-next:
       switch:
-        - zeit:
+        - time:
             when: '${ $context.build.timeout == true }'
             then: upstream-escalation
-        - gruen:
+        - green:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -323,7 +323,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-ja) and the approval of the code, together with its merge; never before, never forced; the agent never pushes."
+        freesynergy.net:summary: "Sub-workflow publish-doc.yaml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-yes) and the approval of the code, together with its merge; never before, never forced; the agent never pushes."
   - catalog-entry:
       call: catalog-entry:0.0.18@fs
       with:
@@ -332,7 +332,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: upstream-update.catalog-entry
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Is the program in the catalog already? If not, the entry is created first (decision of strategy). fs-kanidm has had no release and no catalog entry so far - the first run creates both.
   - catalog-bump:
@@ -344,7 +344,7 @@ do:
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: Sub-workflow catalog-bump after the Pre-release is published, behind the approval, public reach only (as in release-flow).
   - catalog-check:

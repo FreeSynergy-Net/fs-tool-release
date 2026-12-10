@@ -56,10 +56,10 @@ do:
         freesynergy.net:summary: "The branch CI of ALL workflows for exactly this head (read only, via `branch-ci` (the script side delivering runs with id, name, headSha, conclusion is not built yet, specification only), also the Windows jobs) is attached to the file of the review as the finding of the branch CI (standing rule ZWEIG-CI): green, red with the failing job, or still running. Scripts and logs of this step only in the own TMPDIR under a unique name, never in the shared scratchpad ([EIGENES-SKRIPT-EIGENER-ORDNER]). The review does not run the CI again; a red or hanging CI is a finding, a JA never covers a head whose CI nobody read."
   - ci-evidence-switch:
       switch:
-        - ohne-lauf-id:
+        - without-run-id:
             when: '${ $context.ci == null or ($context.ci.runs // [] | length) == 0 or (($workflow.input.expected_runs // []) | length) == 0 or ([$context.ci.runs[] | select(.id == null or .conclusion == null or .conclusion == "" or .headSha != $workflow.input.head)] | length) > 0 or ([($workflow.input.expected_runs // [])[] as $n | select(([$context.ci.runs[].name] | index($n)) == null) | $n] | length) > 0 }'
             then: end
-        - belegt:
+        - proven:
             then: continue
       metadata:
         freesynergy.net:actor: machine
@@ -94,9 +94,9 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: review.verdict
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: Line 1 of the report is JA or NEIN ([BERICHT]) for the push of release-<version> and the tag after green CI; a JA names exactly one head and is void for any other, NEIN comes with findings. Delta mode - the report names the earlier head and the delta read, and what was NOT read again. The result of the step is `verdict` (JA | NEIN) and `runde` (the number of NEIN reports of this delta so far, counted by the verdict command in the reports of the delta); the workflow returns `verdict`, `runde` and `head` to the caller, which jumps back on NEIN and escalates from the third NEIN.
+        freesynergy.net:summary: Line 1 of the report is JA or NEIN ([BERICHT]) for the push of release-<version> and the tag after green CI; a JA names exactly one head and is void for any other, NEIN comes with findings. Delta mode - the report names the earlier head and the delta read, and what was NOT read again. The result of the step is `verdict` (JA | NEIN) and `round` (the number of NEIN reports of this delta so far, counted by the verdict command in the reports of the delta); the workflow returns `verdict`, `round` and `head` to the caller, which jumps back on NEIN and escalates from the third NEIN.
   - bind:
       call: approval:0.0.18@fs
       with:
@@ -104,8 +104,8 @@ do:
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Writes the approval file for the head of a JA only; a new head makes it invalid and the review starts again. Which kind (docs/usage.md \"Reach and verdict\"): a review run of the API runner is kind `runner`, its file is that run's report. A review by a session that goes through `fs-release tag` / `push` is kind `session-unproven`: ONE file per head, `/srv/FreeSynergy/.scratch/verdicts/<40 hex>.md`, line 1 `JA am <40 hex>`, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`; never changed or deleted once a record names it (the record keeps only its blob id, and `git gc` prunes the object). A line in a table of verdicts is no such file. It proves nothing about who wrote it, and nothing may look as if it did."
 output:
-  as: '${ { verdict: $context.review.verdict, runde: ($context.review.runde // 0), head: $workflow.input.head } }'
+  as: '${ { verdict: $context.review.verdict, round: ($context.review.round // 0), head: $workflow.input.head } }'

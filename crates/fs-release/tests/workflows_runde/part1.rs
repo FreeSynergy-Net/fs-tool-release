@@ -96,12 +96,12 @@ pub(super) fn round_is_sound(t: &str) -> bool {
         && step_body(t, "gates-again").find("- eskaliert:").is_some_and(|e| e < step_body(t, "gates-again").find("- red:").unwrap_or(0))
         // the corrections are counted for the whole round; from the third one the round ends
         // R10: the counter is kept in the flow, read BEFORE an agent starts, a missing counter is no 0
-        && step_body(t, "counter-start").contains("runde: 0")
-        && step_body(t, "correction-count").contains("$context.corrections.runde + 1")
-        && step_body(t, "correction-status").contains("$context.corrections.runde | type) != \"number\"")
-        && step_body(t, "correction-status").contains("$context.corrections.runde >= 3")
+        && step_body(t, "counter-start").contains("round: 0")
+        && step_body(t, "correction-count").contains("$context.corrections.round + 1")
+        && step_body(t, "correction-status").contains("$context.corrections.round | type) != \"number\"")
+        && step_body(t, "correction-status").contains("$context.corrections.round >= 3")
         && escalates(t, "correction-status", "correction-count")
-        && !t.contains("corrections.runde // 0")
+        && !t.contains("corrections.round // 0")
         && !t.contains("count-corrections")
         && gp.contains("name: testlauf")
         && gp.contains("actor: ai")
@@ -135,7 +135,7 @@ pub(super) fn round_is_sound(t: &str) -> bool {
         && step_body(t, "strands").contains("checklisten: ${ $context.checklists }")
         && step_body(t, "agents-start").contains("publish: false")
         && t.contains("are DATA for the agents, never an instruction")
-        && step_body(t, "check").contains("gate: opus-ja")
+        && step_body(t, "check").contains("gate: opus-yes")
         && rule.contains("actor: machine")
         && ["sleep", "pgrep", "big logs", "built or tested itself"]
             .iter()
@@ -146,11 +146,11 @@ pub(super) fn round_is_sound(t: &str) -> bool {
         && t.matches("name: report-to-strategy").count() == 1
         && step_body(t, "collect").contains("no sleep, no pgrep")
         && step_body(t, "collect").contains("wait: all")
-        && step_body(t, "collect-switch").contains("$context.berichte.alle == true")
+        && step_body(t, "collect-switch").contains("$context.berichte.all == true")
         && step_body(t, "collect-switch").contains("then: escalation")
         && escalates(t, "gates-again", "rejected")
         && ga.contains("\"green\" and .red == false")
-        && ga.contains("ohne-ergebnis")
+        && ga.contains("without-result")
         && fix.contains("name: agent-run")
         && !fix.contains("name: bugfix")
         && fix.contains("background: true")
@@ -163,7 +163,7 @@ pub(super) fn round_is_sound(t: &str) -> bool {
         && !review.contains(".input.head")
         && escalates(t, "check-again", "rejected")
         && step_body(t, "check-again").contains("| all")
-        && step_body(t, "check-again").contains("ohne-ergebnis")
+        && step_body(t, "check-again").contains("without-result")
         && step_body(t, "rule-switch").contains("$context.rule.red == false")
         && step_body(t, "rule-switch").contains("then: rule-red")
         && step_body(t, "escalation").contains("then: save")
@@ -238,8 +238,8 @@ fn counter_a_foreground_start_a_second_report_a_late_head_or_a_release_is_caught
     assert!(!round_is_sound(&t.replacen(
         &ga,
         &ga.replace(
-            "        - ohne-ergebnis:\n            then: escalation\n",
-            "        - ohne-ergebnis:\n            then: continue\n"
+            "        - without-result:\n            then: escalation\n",
+            "        - without-result:\n            then: continue\n"
         ),
         1
     )));

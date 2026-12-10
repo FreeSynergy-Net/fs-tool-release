@@ -1,5 +1,5 @@
 # The research dossier of a Frontend: files in R2 with sourced facts, check-docs, then the docs main branch.
-# Input: reference (the model program the dossier is about), repo, branch, stock (block inventory of the fs-components family), blinc (inventory of the Blinc widgets), dossier (folder of the dossier files, bausteine.md lies in it).
+# Input: reference (the model program the dossier is about), repo, branch, stock (block inventory of the fs-components family), blinc (inventory of the Blinc widgets), dossier (folder of the dossier files, building_blocks.md lies in it).
 # Order: `Workflow dossier, step research, parameters reference, repo, branch` (docs/prompt-template.md); the file list,
 # the source rule and the report form are in this file and rules.md [BERICHT], not in the order. FS profile: see README.md.
 document:
@@ -26,7 +26,7 @@ do:
   - license-upfront:
       call: licence-first-ai:0.0.18@fs
       with:
-        vorbild: ${ .input.reference }
+        reference: ${ .input.reference }
         repo: ${ .input.repo }
       metadata:
         freesynergy.net:actor: ai
@@ -34,11 +34,11 @@ do:
         freesynergy.net:bot-seat: dossier.lizenz-vorab
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "GATE, fail-closed (user rule 30.11.2026; cause 02.12.2026: Haiku lists on Decidim/Consul rested on read AGPL code, see .scratch/c5/SCHNITT-beteiligung.md section 8). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the inventory as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated exactly like AGPL (fail closed: documentation only). Permissive licences (MIT, Apache-2.0, BSD, MPL as a template for reading only) may be read, nothing is copied. A source without a licence line in the inventory is RED and no later step may cite it. Every later fact of such a source carries a documentation URL, never a code path. A statement that already rested on copyleft code is not reused but marked `gesperrt` and redone from documentation."
+        freesynergy.net:summary: "GATE, fail-closed (user rule 30.11.2026; cause 02.12.2026: Haiku lists on Decidim/Consul rested on read AGPL code, see .scratch/c5/SCHNITT-beteiligung.md section 8). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the inventory as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated exactly like AGPL (fail closed: documentation only). Permissive licences (MIT, Apache-2.0, BSD, MPL as a template for reading only) may be read, nothing is copied. A source without a licence line in the inventory is RED and no later step may cite it. Every later fact of such a source carries a documentation URL, never a code path. A statement that already rested on copyleft code is not reused but marked `locked` and redone from documentation."
   - research:
       call: research-ai:0.0.18@fs
       with:
-        vorbild: ${ .input.reference }
+        reference: ${ .input.reference }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         files: [states, dialogs, menus, context-menus, shortcuts, workflows, bausteine, acceptance, gaps]
@@ -48,7 +48,7 @@ do:
         freesynergy.net:bot-seat: dossier.research
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Writes one research file each for states, dialogs, menus and context menus, shortcuts, workflows, acceptance.md and gaps into R2; every fact has a source, what is not proven is marked [nicht belegt]; the dossier template has the REQUIRED sections `## Menübaum (vollständig)` (every main menu opened, entries, order, separators, submenus, check marks and radio groups, disabled entries, shortcuts), `## Kontextmenüs` (right click on an element and on empty space, per place), `## Werkzeugleiste` (buttons in order) and `## Tastenkürzel`; source official documentation screenshots or the real program in a container (concept only, no code, no graphics, ADR 0013; [FREMDBILDER-NIE-INS-REPO] pictures of the model program are taken ONLY into `.scratch/katalog-plan/bilder/<programm>/vorbild/`, never into a repo, the net or the docs, open source or not); what is not proven is written `nicht belegt`, never invented; a dossier without these sections makes `picture-acceptance` (step `menue-bilder`) red (`dossier-menue-fehlt`); the menus file carries a `## Menü-Inventar` list (nested bullets with optional shortcut and names, format in docs/menue-vergleich.md) and the dialogs file a table or `## Dialog-Inventar` list, because scripts/menue-vergleich reads them (docs/menue-vergleich.md); bausteine.md carries the `## Baustein-Zuordnung` table (every area of the model -> 'what is this?' -> block id, with the column `Quelle` in the order family block (familie), Blinc widget through an adapter (blinc), new block (neu, only with the reason why neither a family block nor a Blinc widget fits); format in docs/baustein-zuordnung.md; the order of a Frontend is block analysis, then look, then composition); the states file carries the table `Zustand | belegt | Quelle` (`ja` with a source, or `[offen]` marked `ohne Vorbild` as own version; scripts/dossier-gate checks it, decision 16.11.); every function list (every table with the header cell `Funktion` - states, dialogs, menus, workflows, gaps, and `building_blocks.md`) carries the REQUIRED column `unser Modul dafür` (user rule 30.11.2026, a function of the model is assigned to one of OUR modules instead of rebuilt, e.g. effect pipeline -> workflows, calendar chat -> messages, "virtual people" -> profiles (people) + tasks; if none fits write `[neu?]` plus the reason, or `[unklar]`, never invented); scripts/dossier-gate is red `dossier-modulspalte-fehlt` for a missing column or an empty cell (a second model marked as Zweitvorbild (Rolle line) only gives a hinweis); ADR 0013 - nothing is copied. Licence first (step `license-upfront` ran before) - the source code of a copyleft or licence-unclear model program (GPL, AGPL, ...) is NOT opened, only its documentation, specification, wiki and the running program as a black box (menus, dialogs) count as sources. Read-only on the Frontend, no network beyond the sources named in the order, commits per [COMMIT], report per [BERICHT]. Reading rule - the state read is origin/main of each repo with the head hash named (never a local checkout alone), and crates.io is queried with gh or curl plus jq only, never Python.
+        freesynergy.net:summary: Writes one research file each for states, dialogs, menus and context menus, shortcuts, workflows, acceptance.md and gaps into R2; every fact has a source, what is not proven is marked [nicht proven]; the dossier template has the REQUIRED sections `## Menübaum (vollständig)` (every main menu opened, entries, order, separators, submenus, check marks and radio groups, disabled entries, shortcuts), `## Kontextmenüs` (right click on an element and on empty space, per place), `## Werkzeugleiste` (buttons in order) and `## Tastenkürzel`; source official documentation screenshots or the real program in a container (concept only, no code, no graphics, ADR 0013; [FREMDBILDER-NIE-INS-REPO] pictures of the model program are taken ONLY into `.scratch/katalog-plan/bilder/<programm>/vorbild/`, never into a repo, the net or the docs, open source or not); what is not proven is written `nicht proven`, never invented; a dossier without these sections makes `picture-acceptance` (step `menue-bilder`) red (`dossier-menue-fehlt`); the menus file carries a `## Menü-Inventar` list (nested bullets with optional shortcut and names, format in docs/menue-vergleich.md) and the dialogs file a table or `## Dialog-Inventar` list, because scripts/menue-vergleich reads them (docs/menue-vergleich.md); building_blocks.md carries the `## Baustein-Zuordnung` table (every area of the model -> 'what is this?' -> block id, with the column `Quelle` in the order family block (familie), Blinc widget through an adapter (blinc), new block (neu, only with the reason why neither a family block nor a Blinc widget fits); format in docs/baustein-zuordnung.md; the order of a Frontend is block analysis, then look, then composition); the states file carries the table `Zustand | proven | Quelle` (`ja` with a source, or `[open]` marked `ohne Vorbild` as own version; scripts/dossier-gate checks it, decision 16.11.); every function list (every table with the header cell `Funktion` - states, dialogs, menus, workflows, gaps, and `building_blocks.md`) carries the REQUIRED column `unser Modul dafür` (user rule 30.11.2026, a function of the model is assigned to one of OUR modules instead of rebuilt, e.g. effect pipeline -> workflows, calendar chat -> messages, "virtual people" -> profiles (people) + tasks; if none fits write `[neu?]` plus the reason, or `[unklar]`, never invented); scripts/dossier-gate is red `dossier-modulspalte-fehlt` for a missing column or an empty cell (a second model marked as Zweitvorbild (Rolle line) only gives a notice); ADR 0013 - nothing is copied. Licence first (step `license-upfront` ran before) - the source code of a copyleft or licence-unclear model program (GPL, AGPL, ...) is NOT opened, only its documentation, specification, wiki and the running program as a black box (menus, dialogs) count as sources. Read-only on the Frontend, no network beyond the sources named in the order, commits per [COMMIT], report per [BERICHT]. Reading rule - the state read is origin/main of each repo with the head hash named (never a local checkout alone), and crates.io is queried with gh or curl plus jq only, never Python.
   - check-docs:
       call: check-docs:0.0.18@fs
       metadata:
@@ -70,14 +70,14 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: scripts/baustein-zuordnung (no network, no AI) reads `## Baustein-Zuordnung` of bausteine.md and the block inventory of fs-components; red (rc 1) when an area has no block id, an id is not in the inventory of its `Quelle`, a Blinc widget is used although the family has the block, a new block exists already or has no reason naming both family and Blinc; rc 2 = bad input (modelled explicitly, the function maps rc 0 to green, rc 1 and rc 3 to `red` true, rc 2 to `fehler` true with `red` false - it is not proven how a real `@fs` run maps rc, so the flow does not rely on rc alone). The script counts the red rounds itself in the state file `.baustein-zuordnung-runde` in the dossier folder (+1 on red, reset on green) and prints `runde=N` (also `runde` in the `--json` report; rc 3 from N >= 3); the function puts N into the result as `runde`. It reports the share per source (familie, blinc, neu). ADR 0074 (blocks with fixed names), 0084 (one block with modules, e.g. formulas as a module).
+        freesynergy.net:summary: scripts/baustein-zuordnung (no network, no AI) reads `## Baustein-Zuordnung` of building_blocks.md and the block inventory of fs-components; red (rc 1) when an area has no block id, an id is not in the inventory of its `Quelle`, a Blinc widget is used although the family has the block, a new block exists already or has no reason naming both family and Blinc; rc 2 = bad input (modelled explicitly, the function maps rc 0 to green, rc 1 and rc 3 to `red` true, rc 2 to `error` true with `red` false - it is not proven how a real `@fs` run maps rc, so the flow does not rely on rc alone). The script counts the red rounds itself in the state file `.baustein-zuordnung-runde` in the dossier folder (+1 on red, reset on green) and prints `round=N` (also `round` in the `--json` report; rc 3 from N >= 3); the function puts N into the result as `round`. It reports the share per source (familie, blinc, neu). ADR 0074 (blocks with fixed names), 0084 (one block with modules, e.g. formulas as a module).
   - building-block-assignment-again:
       switch:
-        - fehler:
+        - error:
             when: '${ $context.building_blocks.fehler }'
             then: input-error
         - runden:
-            when: '${ $context.building_blocks.red and ($context.building_blocks.runde // 0) >= 3 }'
+            when: '${ $context.building_blocks.red and ($context.building_blocks.round // 0) >= 3 }'
             then: input-error
         - red:
             when: '${ $context.building_blocks.red }'
@@ -89,7 +89,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - bad input (`fehler`, rc 2) and a third red round (`runde` >= 3, counted by `scripts/baustein-zuordnung` in its state file, rc 3) go to the person (`input-error`), they never jump back; a red assignment goes back to research (the agent fixes bausteine.md), green goes on to `foreign-pictures-check` and then to publish.
+        freesynergy.net:summary: Control flow - bad input (`error`, rc 2) and a third red round (`round` >= 3, counted by `scripts/baustein-zuordnung` in its state file, rc 3) go to the person (`input-error`), they never jump back; a red assignment goes back to research (the agent fixes building_blocks.md), green goes on to `foreign-pictures-check` and then to publish.
   - foreign-pictures-check:
       call: foreign-pictures-check:0.0.18@fs
       with:
@@ -102,14 +102,14 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[FREMDBILDER-NIE-INS-REPO] Before the publish (and before every commit/push). Input: `dossier`, `branch`. Command (data, no new script): EVERY commit of the range is checked, not only the net diff (a deleting commit would make the net diff clean while the picture still lies in the history on GitHub): `git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD` (every file ever added in the range), plus `git diff --name-only --diff-filter=AM $(git merge-base origin/main HEAD)..HEAD` filtered by the picture extension list (case-insensitive, so `Screenshot.PNG` counts too: png, jpg, jpeg, gif, webp, svg, bmp, tif, tiff, avif, heic, heif, jxl, ico, pdf; pdf because manuals and screenshots of foreign programs often come as PDF). Picture files may stand ONLY under ONE own picture folder of the dossier repo: `bilder/unser/`; a picture of a foreign program (model folder `vorbild/`, comparison sheet, anything from `.scratch/`) is a FINDING. Output `foreign_pictures` = { fremd: [paths], red, gepusht (bool), runde (int: the step counts itself in `${XDG_STATE_HOME:-$HOME/.local/state}/freesynergy/dossier/<dossier-name>.fremdbilder-runde` (OUTSIDE the docs checkout, never committed), +1 per call, file removed on green) }. Red = Taking the picture out means: REWRITE the local, not yet pushed commits so that the picture never was in any of them (for example `git rebase` with drop or edit; no force push, because nothing is pushed yet). NEVER a deleting commit (`git rm` plus a new commit): it keeps the picture in the history. If the branch is already pushed (output `gepusht` = true, read with `git branch -r --contains HEAD`), no repeat: `foreign-pictures-switch` goes to `input-error` at once (case `gepusht-red`); `foreign-pictures-switch` runs the check again; the third red round (at most two repeats) goes to `input-error`."
+        freesynergy.net:summary: "[FREMDBILDER-NIE-INS-REPO] Before the publish (and before every commit/push). Input: `dossier`, `branch`. Command (data, no new script): EVERY commit of the range is checked, not only the net diff (a deleting commit would make the net diff clean while the picture still lies in the history on GitHub): `git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD` (every file ever added in the range), plus `git diff --name-only --diff-filter=AM $(git merge-base origin/main HEAD)..HEAD` filtered by the picture extension list (case-insensitive, so `Screenshot.PNG` counts too: png, jpg, jpeg, gif, webp, svg, bmp, tif, tiff, avif, heic, heif, jxl, ico, pdf; pdf because manuals and screenshots of foreign programs often come as PDF). Picture files may stand ONLY under ONE own picture folder of the dossier repo: `bilder/unser/`; a picture of a foreign program (model folder `vorbild/`, comparison sheet, anything from `.scratch/`) is a FINDING. Output `foreign_pictures` = { fremd: [paths], red, gepusht (bool), round (int: the step counts itself in `${XDG_STATE_HOME:-$HOME/.local/state}/freesynergy/dossier/<dossier-name>.foreign_pictures-runde` (OUTSIDE the docs checkout, never committed), +1 per call, file removed on green) }. Red = Taking the picture out means: REWRITE the local, not yet pushed commits so that the picture never was in any of them (for example `git rebase` with drop or edit; no force push, because nothing is pushed yet). NEVER a deleting commit (`git rm` plus a new commit): it keeps the picture in the history. If the branch is already pushed (output `gepusht` = true, read with `git branch -r --contains HEAD`), no repeat: `foreign-pictures-switch` goes to `input-error` at once (case `gepusht-red`); `foreign-pictures-switch` runs the check again; the third red round (at most two repeats) goes to `input-error`."
   - foreign-pictures-switch:
       switch:
         - gepusht-red:
             when: '${ $context.foreign_pictures.red == true and $context.foreign_pictures.gepusht == true }'
             then: input-error
         - runden:
-            when: '${ $context.foreign_pictures.red == true and ($context.foreign_pictures.runde // 0) >= 3 }'
+            when: '${ $context.foreign_pictures.red == true and ($context.foreign_pictures.round // 0) >= 3 }'
             then: input-error
         - red:
             when: '${ $context.foreign_pictures.red == true }'
@@ -117,19 +117,19 @@ do:
         - green:
             when: '${ $context.foreign_pictures.red == false }'
             then: publish
-        - ohne-ergebnis:
+        - without-result:
             then: input-error
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - reads `foreign_pictures.red` and `foreign_pictures.runde` (set by `foreign-pictures-check`): red runs the check again, the third red round (at most two repeats) goes to `input-error`; green goes on to publish; a missing result goes to `input-error`, never to publish."
+        freesynergy.net:summary: "Control flow - reads `foreign_pictures.red` and `foreign_pictures.round` (set by `foreign-pictures-check`): red runs the check again, the third red round (at most two repeats) goes to `input-error`; green goes on to publish; a missing result goes to `input-error`, never to publish."
   - publish:
       call: docs-main:0.0.18@fs
       then: end
       with:
-        vorbild: ${ .input.reference }
+        reference: ${ .input.reference }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person

@@ -77,7 +77,7 @@ fn ok(t: &str) -> bool {
         && step_body(t, "gates-next").contains("then: escalation")
         && !step_body(t, "gates-next").contains("then: pin-lift")
         && to("next", "link-switch")
-        && step_body(t, "review").contains("gate: opus-ja")
+        && step_body(t, "review").contains("gate: opus-yes")
         && step_body(t, "escalation").contains("actor: human")
         && step_body(t, "escalation").contains("`ab`")
         && step_body(t, "lock-end").contains("SAME fs-types version")
@@ -116,8 +116,8 @@ fn ok(t: &str) -> bool {
         .iter()
         .all(|r| step_body(t, "gates").contains(r))
         && step_body(t, "escalation").contains("ab: ${ if $context.lockende != null then null")
-        && step_body(t, "link-switch").contains("plan.offen_vorher")
-        && step_body(t, "next").contains("plan.offen_vorher")
+        && step_body(t, "link-switch").contains("plan.open_before")
+        && step_body(t, "next").contains("plan.open_before")
         && step_body(t, "state").contains("erledigt")
         && t.contains(".input[\"ausloeser-tag\"]")
         && t.contains(".input.links")
@@ -139,7 +139,7 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     assert!(bad(t.replace("strict = true", "strict = false")));
     assert!(bad(t.replace("then: link-switch", "then: lock-end")));
     assert!(bad(t.replace("  - lock-strict:", "  - lock-x:")));
-    assert!(bad(t.replacen("gate: opus-ja", "gate: none", 1)));
+    assert!(bad(t.replacen("gate: opus-yes", "gate: none", 1)));
     assert!(bad(format!("{t}\n# tag-annotated\n")));
     // graph: jscalendar dropped, fs-rpc before fs-objects, fs-tasks before fs-people, a changed edge, the rev-pin step skipped
     let order = "# GLIEDER-ORDER: fs-interfaces, fs-objects, fs-jscalendar, fs-rpc, fs-components, fs-people, fs-tasks, fs-calendars";
@@ -219,7 +219,7 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
         "        ab: ${ if $context.lockende != null then null else",
         "        ab: ${ if false then null else"
     )));
-    assert!(bad(t.replace("plan.offen_vorher", "plan.x")));
+    assert!(bad(t.replace("plan.open_before", "plan.x")));
 }
 
 #[test]
@@ -272,10 +272,10 @@ fn ein_stand_weiter_reaches_the_green_way_and_stops_on_red_or_no_result() {
     let found = r#"{"one_version":{"red":false,"befunde":[{"crate":"fs-rpc"}]}}"#;
     let none = r"{}";
     // green: only `gruen` fires
-    assert!(!when_is(&t, "rot", green) && when_is(&t, "gruen", green));
+    assert!(!when_is(&t, "red", green) && when_is(&t, "green", green));
     // red, or a finding: `rot`, never `gruen`
-    assert!(when_is(&t, "rot", red) && !when_is(&t, "gruen", red));
-    assert!(when_is(&t, "rot", found) && !when_is(&t, "gruen", found));
+    assert!(when_is(&t, "red", red) && !when_is(&t, "green", red));
+    assert!(when_is(&t, "red", found) && !when_is(&t, "green", found));
     // no result: neither fires, so `ohne-ergebnis` (-> eskalation) decides
-    assert!(!when_is(&t, "rot", none) && !when_is(&t, "gruen", none));
+    assert!(!when_is(&t, "red", none) && !when_is(&t, "green", none));
 }

@@ -248,7 +248,7 @@ pub(super) fn ff_expected_runs(text: &str) -> bool {
     }
     let list = step_body(text, "expected-runs");
     let next = step_body(text, "runs-next");
-    let green = next.split("- gruen:").nth(1).unwrap_or("");
+    let green = next.split("- green:").nth(1).unwrap_or("");
     let unknown = next.split("- unbekannt:").nth(1).unwrap_or("");
     in_order(text, &["expected-runs", "runs-next", "tag"])
         && list.contains("gh run list --commit <head>")
@@ -264,7 +264,7 @@ pub(super) fn ff_expected_runs(text: &str) -> bool {
         && next.contains("then: escalation")
         && green.contains("when: '${ $context.runs.status == \"green\" }'")
         && unknown.contains("then: escalation")
-        && next.rfind("- unbekannt:") > next.rfind("- gruen:")
+        && next.rfind("- unbekannt:") > next.rfind("- green:")
 }
 
 #[test]

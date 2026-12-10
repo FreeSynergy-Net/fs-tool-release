@@ -3,7 +3,7 @@
 # Rule [KEINE-ZUSTIMMUNG-IM-NAMEN-DES-NUTZERS]: an agent NEVER agrees to anything in the name of a person (terms, privacy, licence, invitation, vote, role); every consent is given EXPLICITLY by the person themselves in a `human` step.
 # The way in follows the self-administration of the group: gatekeeper bot (no AI), vote, admin or open, with the min/max of the group; an AI takes part only by invitation and with the consent of all (STOP-AI), never as an account of a person.
 # The agent only prepares texts (invitation, welcome material, privacy note) and writes the report; it sends nothing, stores nothing about the person beyond the self-given data and starts no account. Missing data are asked for, never filled in or dropped without asking.
-# Loops are counted: from the third round (`runde` >= 3) `escalation`. Input: person (the reference to the person in people), role (the wished role), access (gatekeeper | vote | admin | open), group, channel (how the invitation reaches the person, chosen by them).
+# Loops are counted: from the third round (`round` >= 3) `escalation`. Input: person (the reference to the person in people), role (the wished role), access (gatekeeper | vote | admin | open), group, channel (how the invitation reaches the person, chosen by them).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -15,8 +15,8 @@ do:
       call: take-details:0.0.18@fs
       with:
         person: ${ .input.person }
-        rolle: ${ .input.role }
-        kanal: ${ .input.channel }
+        role: ${ .input.role }
+        channel: ${ .input.channel }
       export:
         as: '${ $context + { details: . } }'
       metadata:
@@ -24,11 +24,11 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The person (or the inviting person on their word) gives the data themselves: the name they want to be called, the way they want to be reached, the wished role. Only what is given; nothing is looked up about the person elsewhere, nothing is guessed, no field about other people. Result `details` carrying `runde` (+1 for each jump back from `details-switch`)."
+        freesynergy.net:summary: "The person (or the inviting person on their word) gives the data themselves: the name they want to be called, the way they want to be reached, the wished role. Only what is given; nothing is looked up about the person elsewhere, nothing is guessed, no field about other people. Result `details` carrying `round` (+1 for each jump back from `details-switch`)."
   - consent-data:
       call: data-consent:0.0.18@fs
       with:
-        angaben: ${ $context.details }
+        details: ${ $context.details }
       export:
         as: '${ $context + { consent: . } }'
       metadata:
@@ -53,7 +53,7 @@ do:
   - data-check:
       call: check-details:0.0.18@fs
       with:
-        angaben: ${ $context.details }
+        details: ${ $context.details }
       export:
         as: '${ $context + { data: . } }'
       metadata:
@@ -65,7 +65,7 @@ do:
   - details-switch:
       switch:
         - runden:
-            when: '${ $context.data.red != false and ($context.details.runde // 0) >= 3 }'
+            when: '${ $context.data.red != false and ($context.details.round // 0) >= 3 }'
             then: escalation
         - nochmal:
             when: '${ $context.data.red != false }'
@@ -77,12 +77,12 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing `data` result goes back to `details-admit` (the person is asked about the named fields), from the third round (`runde` >= 3) to `escalation`; only `red == false` goes on to the role."
+        freesynergy.net:summary: "Control flow - a red or missing `data` result goes back to `details-admit` (the person is asked about the named fields), from the third round (`round` >= 3) to `escalation`; only `red == false` goes on to the role."
   - role-clarify:
       call: settle-role:0.0.18@fs
       with:
-        gruppe: ${ .input.group }
-        rolle: ${ .input.role }
+        group: ${ .input.group }
+        role: ${ .input.role }
       export:
         as: '${ $context + { role: . } }'
       metadata:
@@ -94,8 +94,8 @@ do:
   - access-read:
       call: read-access-rules:0.0.18@fs
       with:
-        gruppe: ${ .input.group }
-        zugang: ${ .input.access }
+        group: ${ .input.group }
+        access: ${ .input.access }
       export:
         as: '${ $context + { access: . } }'
       metadata:
@@ -103,7 +103,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - reads the way in from the rules of the group: `gatekeeper` (the gatekeeper bot, no AI, checks the invitation link and the min/max), `vote` (the members vote), `admin` (an admin of the group frees the entry) or `open`. Result `access` with `art` and `red`; an unknown way is `red`, never guessed."
+        freesynergy.net:summary: "Script - reads the way in from the rules of the group: `gatekeeper` (the gatekeeper bot, no AI, checks the invitation link and the min/max), `vote` (the members vote), `admin` (an admin of the group frees the entry) or `open`. Result `access` with `kind` and `red`; an unknown way is `red`, never guessed."
   - access-switch:
       switch:
         - unbekannt:
@@ -120,60 +120,60 @@ do:
   - door:
       call: gatekeeper-bot:0.0.18@fs
       with:
-        gruppe: ${ .input.group }
+        group: ${ .input.group }
       export:
         as: '${ $context + { entry: . } }'
-      if: '${ $context.access.art == "gatekeeper" }'
+      if: '${ $context.access.kind == "gatekeeper" }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - the gatekeeper bot (no AI, never an account of a person) checks the invitation link, the min/max of the group and the valid time; it decides nothing about the person beyond the rule and writes the entry to the log of the group. Result `entry` with `frei` (true only when the way lets the person in)."
+        freesynergy.net:summary: "Script - the gatekeeper bot (no AI, never an account of a person) checks the invitation link, the min/max of the group and the valid time; it decides nothing about the person beyond the rule and writes the entry to the log of the group. Result `entry` with `free` (true only when the way lets the person in)."
   - vote:
       call: group-vote:0.0.18@fs
       with:
-        gruppe: ${ .input.group }
+        group: ${ .input.group }
       export:
         as: '${ $context + { entry: . } }'
-      if: '${ $context.access.art == "vote" }'
+      if: '${ $context.access.kind == "vote" }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The members of the group vote by their own rule; the result of the vote is the vote of the people, never of an agent. Only for the way `vote`. Result `entry` with `frei` (true only when the way lets the person in)."
+        freesynergy.net:summary: "The members of the group vote by their own rule; the result of the vote is the vote of the people, never of an agent. Only for the way `vote`. Result `entry` with `free` (true only when the way lets the person in)."
   - admin-approval:
       call: admin-release:0.0.18@fs
       with:
-        gruppe: ${ .input.group }
+        group: ${ .input.group }
       export:
         as: '${ $context + { entry: . } }'
-      if: '${ $context.access.art == "admin" }'
+      if: '${ $context.access.kind == "admin" }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "An admin of the group frees the entry, by their own decision. Only for the way `admin`. Result `entry` with `frei` (true only when the way lets the person in)."
+        freesynergy.net:summary: "An admin of the group frees the entry, by their own decision. Only for the way `admin`. Result `entry` with `free` (true only when the way lets the person in)."
   - entry-switch:
       switch:
-        - abgelehnt:
-            when: '${ $context.access.art != "open" and $context.entry.frei != true }'
+        - rejected:
+            when: '${ $context.access.kind != "open" and $context.entry.free != true }'
             then: without-access
-        - frei:
+        - free:
             then: continue
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a refused entry (the gatekeeper bot says no, the vote says no, the admin refuses) or a missing result of the way goes to `without-access`; only `frei == true` (or the way `open`) goes on to the welcome material."
+        freesynergy.net:summary: "Control flow - a refused entry (the gatekeeper bot says no, the vote says no, the admin refuses) or a missing result of the way goes to `without-access`; only `free == true` (or the way `open`) goes on to the welcome material."
   - welcome-prepare:
       call: welcome-ai:0.0.18@fs
       with:
-        angaben: ${ $context.details }
-        rolle: ${ $context.role }
+        details: ${ $context.details }
+        role: ${ $context.role }
       export:
         as: '${ $context + { welcome: . } }'
       metadata:
@@ -186,7 +186,7 @@ do:
   - assent-check:
       call: check-consents:0.0.18@fs
       with:
-        willkommen: ${ $context.welcome }
+        welcome: ${ $context.welcome }
       export:
         as: '${ $context + { assent: . } }'
       metadata:
@@ -194,11 +194,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - checks all records of this run: every consent (data, privacy, invitation, vote) has the PERSON themselves as the giver and `human` as the actor; a consent written by an agent or a machine, a pre-ticked box or a consent without a time is red. Result `assent` with `red` and `runde` (+1 for each jump back from `assent-switch`)."
+        freesynergy.net:summary: "Script - checks all records of this run: every consent (data, privacy, invitation, vote) has the PERSON themselves as the giver and `human` as the actor; a consent written by an agent or a machine, a pre-ticked box or a consent without a time is red. Result `assent` with `red` and `round` (+1 for each jump back from `assent-switch`)."
   - assent-switch:
       switch:
         - runden:
-            when: '${ $context.assent.red != false and ($context.assent.runde // 0) >= 3 }'
+            when: '${ $context.assent.red != false and ($context.assent.round // 0) >= 3 }'
             then: escalation
         - nochmal:
             when: '${ $context.assent.red != false }'
@@ -210,11 +210,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing consent check goes back to `welcome-prepare`, from the third round (`runde` >= 3) to `escalation`; only `red == false` goes on to the privacy note."
+        freesynergy.net:summary: "Control flow - a red or missing consent check goes back to `welcome-prepare`, from the third round (`round` >= 3) to `escalation`; only `red == false` goes on to the privacy note."
   - privacy-notice:
       call: privacy-note:0.0.18@fs
       with:
-        willkommen: ${ $context.welcome }
+        welcome: ${ $context.welcome }
       export:
         as: '${ $context + { notice: . } }'
       metadata:
@@ -239,8 +239,8 @@ do:
   - invitation-send:
       call: send-invitation:0.0.18@fs
       with:
-        willkommen: ${ $context.welcome }
-        kanal: ${ .input.channel }
+        welcome: ${ $context.welcome }
+        channel: ${ .input.channel }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -250,8 +250,8 @@ do:
   - intake-evidence:
       call: record-ai:0.0.18@fs
       with:
-        angaben: ${ $context.details }
-        rolle: ${ $context.role }
+        details: ${ $context.details }
+        role: ${ $context.role }
       then: end
       metadata:
         freesynergy.net:actor: ai
@@ -292,4 +292,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Escalation after the third round (`runde` >= 3) of the data check or the consent check: the person (or the admin of the group) decides how to go on; nothing is stored in the meantime. This flow ends."
+        freesynergy.net:summary: "Escalation after the third round (`round` >= 3) of the data check or the consent check: the person (or the admin of the group) decides how to go on; nothing is stored in the meantime. This flow ends."

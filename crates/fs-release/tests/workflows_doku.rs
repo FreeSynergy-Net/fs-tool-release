@@ -108,7 +108,7 @@ fn counter_a_gate_by_the_agent_or_without_escalation_is_caught() {
     assert!(!gate_is_sound(
         &t.replace("$context.docs_followed.status == \"green\"", "true")
     ));
-    assert!(!gate_is_sound(&t.replace("- skipped:", "- weiter:")));
+    assert!(!gate_is_sound(&t.replace("- skipped:", "- next:")));
     // B3: the publish step is not part of the sub-workflow
     let with_publish = t.replacen(
         "  - escalation:",

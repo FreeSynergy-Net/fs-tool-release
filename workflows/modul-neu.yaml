@@ -1,7 +1,7 @@
 # Create a module (plan baukasten section b2): only when nothing exists and enough programs need it; no module without a standard or an open specification of its own.
 # Order: `Workflow modul-neu, step <id>, parameters name, category, kind, user, standard, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
-# RULE [STANDARD-UMSETZEN] (workflow-pflege 24.11., user/strategy decision): an order "implement a standard for components / implement a cut" has NO flow of its own and is split: (a) design of the contracts as paper = `entscheidung`, step `entwurf` (Opus, ENTWURF-<name>.md); (b) every NEW module (data type, crate) of the draft = this flow `modul-neu` (the standard is the input `standard`, one run per module, Sonnet order of at most 60 min); (c) a new or extended form = `form-neu`; (d) the component that shows it = `frontend-umbau` (one run per block group); (e) scaffold parts = `geruest-ausbau` / `geruest-heben`. An agent that gets such an order without a draft starts with (a), not with (b).
+# RULE [STANDARD-UMSETZEN] (workflow-pflege 24.11., user/strategy decision): an order "implement a standard for components / implement a cut" has NO flow of its own and is split: (a) design of the contracts as paper = `decision`, step `entwurf` (Opus, ENTWURF-<name>.md); (b) every NEW module (data type, crate) of the draft = this flow `modul-neu` (the standard is the input `standard`, one run per module, Sonnet order of at most 60 min); (c) a new or extended form = `form-neu`; (d) the component that shows it = `frontend-umbau` (one run per block group); (e) scaffold parts = `geruest-ausbau` / `geruest-heben`. An agent that gets such an order without a draft starts with (a), not with (b).
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
 # Inputs: `name`, `category` (plan section b2.7), `kind` (konfiguration | agent | fachmodul), `user` (list of programs), `standard`, `program_page` (program page in fs-documentation en + de, for the help part), `help_marker` (optional).
@@ -30,7 +30,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -39,11 +39,11 @@ do:
         freesynergy.net:bot-seat: modul-neu.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -51,11 +51,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `new` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -63,7 +63,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -73,20 +73,20 @@ do:
         freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - existing-switch:
       switch:
-        - vorhanden:
-            when: '${ $context.finding.art == "vorhanden" }'
+        - existing:
+            when: '${ $context.finding.kind == "vorhanden" }'
             then: abort
-        - neu:
-            when: '${ $context.finding.art == "neu" }'
+        - new:
+            when: '${ $context.finding.kind == "neu" }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - `vorhanden` ends the run with the reference \"extend X\" (no new build); `neu` (with proof, checked above) goes on; a missing result goes to the escalation."
+        freesynergy.net:summary: "Control flow - `existing` ends the run with the reference \"extend X\" (no new build); `new` (with proof, checked above) goes on; a missing result goes to the escalation."
   - card:
       call: board-card:0.0.18@fs
       with:
@@ -101,9 +101,9 @@ do:
   - user-check:
       call: user-count:0.0.18@fs
       with:
-        art: ${ .input.kind }
-        nutzer: ${ .input.user }
-        befund: ${ $context.finding }
+        kind: ${ .input.kind }
+        user: ${ .input.user }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { user: . } }'
       metadata:
@@ -117,10 +117,10 @@ do:
         - genug:
             when: '${ $context.user.genug == true }'
             then: continue
-        - zu-wenige:
+        - to-wenige:
             when: '${ $context.user.genug == false }'
             then: abort
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -155,7 +155,7 @@ do:
   - standard-check-again:
       switch:
         - runden:
-            when: '${ $context.standardcheck.red == true and ($context.standardcheck.runde // 0) >= 3 }'
+            when: '${ $context.standardcheck.red == true and ($context.standardcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.standardcheck.red == true }'
@@ -163,7 +163,7 @@ do:
         - green:
             when: '${ $context.standardcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -175,7 +175,7 @@ do:
       call: module-place:0.0.18@fs
       with:
         name: ${ .input.name }
-        kategorie: ${ .input.category }
+        category: ${ .input.category }
       export:
         as: '${ $context + { place: . } }'
       metadata:
@@ -187,8 +187,8 @@ do:
   - communication:
       call: communication-ai:0.0.18@fs
       with:
-        nutzer: ${ .input.user }
-        ort: ${ $context.place }
+        user: ${ .input.user }
+        place: ${ $context.place }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -200,7 +200,7 @@ do:
       call: module-description-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        art: ${ .input.kind }
+        kind: ${ .input.kind }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -223,7 +223,7 @@ do:
   - description-again:
       switch:
         - runden:
-            when: '${ $context.duties.red == true and ($context.duties.runde // 0) >= 3 }'
+            when: '${ $context.duties.red == true and ($context.duties.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.duties.red == true }'
@@ -231,7 +231,7 @@ do:
         - green:
             when: '${ $context.duties.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -249,21 +249,21 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: modul-neu.trait-review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the description. Reads only; no build. [IOS-BAUBAR] A new violation of R1 to R5 (head of this file) is a NO. [KI-HELFER-EIGENER-NUTZER] So is a design against KI-1."
   - trait-review-again:
       switch:
         - runden:
-            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.verdict.verdict == "NEIN" }'
             then: description
-        - ja:
+        - yes:
             when: '${ $context.verdict.verdict == "JA" }'
             then: continue
-        - ohne-urteil:
+        - without-verdict:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -275,8 +275,8 @@ do:
       call: module-create-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        ort: ${ $context.place }
-        befund: ${ $context.finding }
+        place: ${ $context.place }
+        finding: ${ $context.finding }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -299,7 +299,7 @@ do:
   - create-again:
       switch:
         - runden:
-            when: '${ $context.manifest.red == true and ($context.manifest.runde // 0) >= 3 }'
+            when: '${ $context.manifest.red == true and ($context.manifest.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.manifest.red == true }'
@@ -307,7 +307,7 @@ do:
         - green:
             when: '${ $context.manifest.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -323,7 +323,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: modul-neu.katalog-vorschlag
-        freesynergy.net:gate: strategie-ok
+        freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Catalog proposal: an entry `kind = module` (ADR 0077) as a diff, not pushed; the strategy approves the entry."
   - catalog-proposal-check:
@@ -341,7 +341,7 @@ do:
   - catalog-proposal-again:
       switch:
         - runden:
-            when: '${ $context.catalog.red == true and ($context.catalog.runde // 0) >= 3 }'
+            when: '${ $context.catalog.red == true and ($context.catalog.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.catalog.red == true }'
@@ -349,7 +349,7 @@ do:
         - green:
             when: '${ $context.catalog.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -360,8 +360,8 @@ do:
   - docs-help:
       call: docs-help-ai:0.0.18@fs
       with:
-        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
-        hilfe_marker: ${ .input.help_marker // "fs:help" }
+        program_page: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
+        help_marker: ${ .input.help_marker // "fs:help" }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -372,7 +372,7 @@ do:
   - docs-help-check:
       call: docs-help-rule:0.0.18@fs
       with:
-        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
+        program_page: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
       export:
         as: '${ $context + { hilfecheck: . } }'
       metadata:
@@ -384,7 +384,7 @@ do:
   - docs-help-again:
       switch:
         - runden:
-            when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.runde // 0) >= 3 }'
+            when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.hilfecheck.red == true }'
@@ -392,7 +392,7 @@ do:
         - green:
             when: '${ $context.hilfecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -404,7 +404,7 @@ do:
       call: consumer-probe-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        nutzer: ${ .input.user }
+        user: ${ .input.user }
         standard: ${ .input.standard }
       export:
         as: '${ $context + { probe: . } }'
@@ -414,7 +414,7 @@ do:
         freesynergy.net:bot-seat: modul-neu.verbraucher-probe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Consumer probe BEFORE `report` (= before the module counts as finished; specification, no script yet; occasion 26.11. - modules were reported done and only the first real consumer found the gaps, e.g. planning without `person`): ONE program or frontend of `user` is run as a CONSUMER against the new module, with test data and without special rules (quality principle 5: no special case for the frontend or Forms): it reads the module only through its published contract (the form versions the module lists, the commands of the catalog), creates, reads, changes and deletes one record, and shows it in a form. Result `probe` = { red, verbraucher, befunde: [{ was, erwartet, war }] }; a missing attribute is not worked around in the consumer but goes to the module at once (a finding for step `create`); a special case found in the consumer becomes a `[ ]` card with the goal \"remove special case\". Without a consumer (`user` empty, only possible for a specialist module that has none yet) the step is `red` with the reason `kein-verbraucher`, the report names it."
+        freesynergy.net:summary: "Consumer probe BEFORE `report` (= before the module counts as finished; specification, no script yet; occasion 26.11. - modules were reported done and only the first real consumer found the gaps, e.g. planning without `person`): ONE program or frontend of `user` is run as a CONSUMER against the new module, with test data and without special rules (quality principle 5: no special case for the frontend or Forms): it reads the module only through its published contract (the form versions the module lists, the commands of the catalog), creates, reads, changes and deletes one record, and shows it in a form. Result `probe` = { red, verbraucher, findings: [{ was, erwartet, war }] }; a missing attribute is not worked around in the consumer but goes to the module at once (a finding for step `create`); a special case found in the consumer becomes a `[ ]` card with the goal \"remove special case\". Without a consumer (`user` empty, only possible for a specialist module that has none yet) the step is `red` with the reason `kein-verbraucher`, the report names it."
   - consumer-probe-check:
       call: consumer-probe-rule:0.0.18@fs
       export:
@@ -428,7 +428,7 @@ do:
   - consumer-probe-again:
       switch:
         - runden:
-            when: '${ $context.probecheck.red == true and ($context.probecheck.runde // 0) >= 3 }'
+            when: '${ $context.probecheck.red == true and ($context.probecheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.probecheck.red == true }'
@@ -436,7 +436,7 @@ do:
         - green:
             when: '${ $context.probecheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -447,7 +447,7 @@ do:
   - report:
       call: report-write:0.0.18@fs
       with:
-        lauf: ${ $context }
+        run: ${ $context }
       then: end
       metadata:
         freesynergy.net:actor: ai

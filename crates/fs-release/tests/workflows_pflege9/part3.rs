@@ -262,7 +262,7 @@ fn counter_onboarding_the_way_in_must_let_the_person_in() {
     assert!(!onboarding(&without(&t, "without-access")));
     assert!(!onboarding(&t.replacen("{ entry: . }", "{ x: . }", 1)));
     assert!(!onboarding(
-        &t.replace("$context.entry.frei != true", "false")
+        &t.replace("$context.entry.free != true", "false")
     ));
     assert!(!onboarding(&move_after(
         &t,

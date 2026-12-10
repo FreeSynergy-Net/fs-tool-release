@@ -26,7 +26,7 @@ fn form_flow_is_sound(text: &str) -> bool {
         && step_body(text, "existing-check").contains("origin/main")
         && step_body(text, "existing-check-again").contains("then: escalation")
         && step_body(text, "existing-check").contains("erweitern (bool")
-        && step_body(text, "existing-switch").contains("$context.finding.erweitern")
+        && step_body(text, "existing-switch").contains("$context.finding.extend")
         && step_body(text, "existing-switch")
             .contains("ohne-ergebnis:\n            then: escalation")
         && step_body(text, "forms-txt-change").contains("THREE-part")
@@ -36,7 +36,7 @@ fn form_flow_is_sound(text: &str) -> bool {
         && step_body(text, "version-and-changelog").contains("does NOT tag")
         && step_body(text, "version-and-changelog").contains("angehoben: false")
         && step_body(text, "counterpart").contains("forms =")
-        && step_body(text, "opus-bundle-review").contains("gate: opus-ja")
+        && step_body(text, "opus-bundle-review").contains("gate: opus-yes")
         && step_body(text, "opus-bundle-review-again").contains("then: escalation")
         && text.contains("[KOPIERBLOCK-OFFENE-SHELL]")
 }
@@ -61,9 +61,9 @@ fn form_neu_is_red_without_each_rule() {
         ),
         ("does NOT tag", "the flow may tag", ("does NOT tag", "tags")),
         (
-            "gate: opus-ja",
+            "gate: opus-yes",
             "no Opus review",
-            ("gate: opus-ja", "gate: none"),
+            ("gate: opus-yes", "gate: none"),
         ),
         (
             "erweitern",
@@ -71,7 +71,7 @@ fn form_neu_is_red_without_each_rule() {
             ("erweitern (bool", "erweitert (bool"),
         ),
         (
-            "ohne-ergebnis",
+            "without-result",
             "a missing result of the switch may go on",
             (
                 "ohne-ergebnis:\n            then: escalation\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",

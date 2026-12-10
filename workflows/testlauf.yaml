@@ -2,10 +2,10 @@
 # `changed`, `slot`, `targeted`, `fix`, `head-resolve` and the other names are a specification, and no SW 1.0 run exists.
 # Rule: while working only the changed parts are tested (`-p <crate>` and `--test <file>`); the full workspace run is only an end gate or CI,
 # runs in the background, is timed, and only its summary is read (never the whole log). All cargo calls go through build-slot.sh (at most 3 slots).
-# Input: repo, branch, head, delta, scope (`targeted` = only targeted, `end` = targeted, then the full run as end gate, `inspection` = ONE full run without fail-fast with the complete defect list before the review, `push` = the extra profile in rotation on a push of `unreviewed/*`; see [TUEV-DURCHGAENGIG] and [TESTPROFILE-REIHUM] below; output status can also be `maengel`).
-# Output (to the caller): `status` (green | escalated | skipped), `red`, `runde`, `eskaliert`, `timeout`, `head` (the head that was really tested last). Only `status == "green"` is green; a missing result is `skipped`.
+# Input: repo, branch, head, delta, scope (`targeted` = only targeted, `end` = targeted, then the full run as end gate, `inspection` = ONE full run without fail-fast with the complete defect list before the review, `push` = the extra profile in rotation on a push of `unreviewed/*`; see [TUEV-DURCHGAENGIG] and [TESTPROFILE-REIHUM] below; output status can also be `defects`).
+# Output (to the caller): `status` (green | escalated | skipped), `red`, `round`, `eskaliert`, `timeout`, `head` (the head that was really tested last). Only `status == "green"` is green; a missing result is `skipped`.
 # The full run is `scripts/workspace-test-background` (self test: scripts/test_workspace_test_background.sh): `start` returns at once, `wait` blocks on a lock (no
-# polling loop) with a timeout of 2 hours and returns the result file contract {head, red, runde, seconds, exit, summary}; a timeout, a failed wait or no result goes to `escalation`. A red head started again is run again and counted (`runde`), so a fix without a new commit ends in `runde` 3 and `escalation`.
+# polling loop) with a timeout of 2 hours and returns the result file contract {head, red, round, seconds, exit, summary}; a timeout, a failed wait or no result goes to `escalation`. A red head started again is run again and counted (`round`), so a fix without a new commit ends in `round` 3 and `escalation`.
 # Every full run is bound to the CURRENT head (resolved right before the run, after any `fix` commit), never to the head of the start.
 # [GATE-BELEG] (local gates run the same steps as CI from ONE source: RUST_VERSION + scripts/gates.sh): the worker runs `scripts/gates.sh --like-ci <repo>` (never single cargo commands in place of it) and the report
 # carries the `gates-beleg:` lines of that run: head, UTC time, tool versions, `CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg` (a local run NEVER says "ja"), `lokal gelaufen: <step=rc ...>`
@@ -47,7 +47,7 @@
 #     since the previous main (base = github.event.before, not origin/main) and their dependants; nothing changed = skipped with a line; no usable base or `full: true` = whole workspace; a profile the caller does not define = skipped with a line;
 #   tag: `release` (everything, CI only, hard limit 1). A caller without that profile is not red: `profile <name> not defined here ... running default` runs everything.
 #  [TUEV-DURCHGAENGIG] (user 30.11.2026, card TUEV DURCHGAENGIG; occasion 8e: clippy red, then Windows red, then a second and third review - the defects came one after the other) Pattern: Template Method - one fixed skeleton (full run, one list, fix all, one recheck), the profiles are the varying part.
-#   Scope `inspection` = BEFORE the review ONE full run WITHOUT fail-fast (`gates.sh --like-ci` all stages, then `cargo nextest ... --no-fail-fast`, clippy, fmt, rust-rules, semver, the Windows check incl.) that collects ALL defects as ONE list (`inspection.maengel`, each: stage, file:line, rc); a stage that did not run goes into the list as `nicht-gelaufen` (never green). The worker fixes the WHOLE list in one go, then ONE recheck; only then the order for the review is written. Reviewers likewise deliver the complete list (no stop at the first MUST; see `review`). Output status `maengel` (not green) while the list is not empty.
+#   Scope `inspection` = BEFORE the review ONE full run WITHOUT fail-fast (`gates.sh --like-ci` all stages, then `cargo nextest ... --no-fail-fast`, clippy, fmt, rust-rules, semver, the Windows check incl.) that collects ALL defects as ONE list (`inspection.defects`, each: stage, file:line, rc); a stage that did not run goes into the list as `nicht-gelaufen` (never green). The worker fixes the WHOLE list in one go, then ONE recheck; only then the order for the review is written. Reviewers likewise deliver the complete list (no stop at the first MUST; see `review`). Output status `defects` (not green) while the list is not empty.
 #  [TESTPROFILE-REIHUM] Scope `push` = a push on `unreviewed/*`: besides `quick` ONE other extra profile per push in rotation picture -> platform -> time -> picture ..., and `security` on EVERY push (step `test-security`, changed crates since the merge base; occasion rpc 48b58bbb: green on the branch, red on main) (never all at once); the next one is computed from the count alone, not from what ran green (counter n = number of the commits `origin/main..HEAD`, decision S2 of 1 Dec. 2026: the branch, not the push number, so a push without new commits runs the same profile; profile = list[(n - 1) mod 3], n = 0 = picture). Before the landing security and the three rotated profiles ran at least once for the head's changes (`profile_beleg`: the run ids), else no landing (review lists it under "not proven"). A profile the caller does not define is skipped with a line and counts as not run, not green.
 #   WIRING DONE (branch unreviewed/tuev-wire, 1 Dec. 2026): (1) `check.yml` step `rotation` on `unreviewed/**` computes the extra profile (input `profile_extra`: empty = rotation by n = commits `origin/main..HEAD`, a name forces it, `off` = none; main = security as before, tags nothing new) and passes it as `also-profile`; the log and the job summary carry `profile-reihum: <profile> n=<n>` and `profile-reihum-ergebnis` (`nicht-definiert` = not run, does not count); (2) `scripts/gates.sh --tuev` (implies `--like-ci`) runs all stages without fail-fast, runs quick/security/picture/platform/time as steps `test-<profile>` on the whole workspace and prints the defect list as ONE block `tuev-maengel:`; (3) the Windows check: `clippy-windows` is in `--like-ci`, a missing Windows target is `nicht-gelaufen` in the block, the proof stays the CI job `windows` at the exact head (hint line `tuev-hinweis`). Before the landing the reviewer checks `profile_beleg` (the `test-security` line of the head and the `profile-reihum` lines of the branch pushes); nothing builds it.
 #   NOT WIRED (only a plan): `picture`/`platform`/`security` on `unreviewed/*` branches "when the change fits" (there `quick`, `security` and one rotated profile run; the rotation above replaces "when the change fits"); `time` (minutes) runs on `unreviewed/**` only as the fourth profile of the rotation, else only through `release` on a tag;
@@ -58,7 +58,7 @@
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
 # [NICHT-GELAUFEN-NIE-GRUEN] (card 2) For ALL gates (gates.sh and every single gate in it, semver, check scripts, the tests of this flow): a gate that did not run, was skipped or cancelled, has no result, no `rc`
 #   or says `NotRun` is NEVER green; the report lists it as `lokal NICHT gelaufen: <what>` and the head is not green. Occasion: K-2-r2 M2 (a semver check with `NotRun` was counted GREEN).
-# [ENDE-GATES] (card 8) Stage `ende` of a module is only done when ALL of these ran for exactly this head (each with its own rc, [RC]); every missing one is `lokal NICHT gelaufen`:
+# [ENDE-GATES] (card 8) Stage `ende` of a module is only done when ALL of these ran for exactly this head (each with its own rc, [RC]); every missing one is `local NICHT gelaufen`:
 #   1. clippy: `cargo clippy --all-targets --all-features --locked -- -D warnings -W clippy::pedantic` (the exact options of gates.sh; fewer options = not the gate).
 #   2. `scripts/check_rust_rules.py` (files <= 300 lines, also test files; occasions: T1 rust-rules on a test file never run, pin-dag-r1 cli.rs 358 > 300) with the line `N errors` seen and N = 0.
 #   3. fs-components: `contract/layers.toml` is kept up to date when a crate is added, moved or its dependencies change (a new crate without a layer entry is red; modul-neu step `anlegen` writes it), and
@@ -85,7 +85,7 @@ do:
         freesynergy.net:summary: "Script without AI (`scripts/check-no-pkill`): RED when a script or workflow of the repo uses `pkill`, `killall` or a kill fed by a pgrep result. A test run never ends processes by a pattern; it ends only its own through the PID of its build-slot.sh process. The result is advisory data for the report; a red result stops nothing that runs, the fix is the removal of the pattern kill."
   - counter-start:
       set:
-        runde: 0
+        round: 0
       export:
         as: '${ $context + { fixrunden: . } }'
       metadata:
@@ -93,7 +93,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Starts the fix counter of the run at 0 (`fixrunden.runde`); `fix-count` raises it, `targeted-again` reads it. The loop goes back to `slot`, never to this step, so the counter is not reset by a fix."
+        freesynergy.net:summary: "Starts the fix counter of the run at 0 (`fixrunden.round`); `fix-count` raises it, `targeted-again` reads it. The loop goes back to `slot`, never to this step, so the counter is not reset by a fix."
   - only-check:
       set:
         waehrend_arbeit:
@@ -136,7 +136,7 @@ do:
       call: targeted-test:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        ziel: ${ $context.target }
+        target: ${ $context.target }
         via: build-slot.sh
       export:
         as: '${ $context + { targeted: . } }'
@@ -145,13 +145,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Runs for the changed parts only: build-slot.sh cargo test -p <crate> --test <file>; the time of each run is measured. Carries red, runde, seconds and `rc` (the exit code of the run, kept with `; echo rc=$?` or PIPESTATUS - never only counted log lines)."
+        freesynergy.net:summary: "Runs for the changed parts only: build-slot.sh cargo test -p <crate> --test <file>; the time of each run is measured. Carries red, round, seconds and `rc` (the exit code of the run, kept with `; echo rc=$?` or PIPESTATUS - never only counted log lines)."
   - theme-guard:
       call: theme-guard-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        ziel: ${ $context.target }
-        lauf: ${ $context.targeted }
+        target: ${ $context.target }
+        run: ${ $context.targeted }
       export:
         as: '${ $context + { guard: . } }'
       metadata:
@@ -159,13 +159,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard of picture tests with a pixel check: no shared theme state between the tests, every picture result carries the requested theme, a token colour at a fixed place must match that theme; a wrong theme is red. Result `red` (true | false); a run without picture tests has `red: false` and `bilder: 0`. A missing result is not green. Pictures of a run without a green guard do not count as evidence."
+        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard of picture tests with a pixel check: no shared theme state between the tests, every picture result carries the requested theme, a token colour at a fixed place must match that theme; a wrong theme is red. Result `red` (true | false); a run without picture tests has `red: false` and `pictures: 0`. A missing result is not green. Pictures of a run without a green guard do not count as evidence."
   - targeted-again:
       switch:
         - runden:
-            when: '${ ((($context.targeted.red == true) and (($context.targeted.runde // 0) >= 3)) or ((($context.targeted.red == true) or ($context.guard.red == true) or (($context.targeted.rc // 0) != 0)) and (($context.fixrunden.runde // 0) >= 3))) }'
+            when: '${ ((($context.targeted.red == true) and (($context.targeted.round // 0) >= 3)) or ((($context.targeted.red == true) or ($context.guard.red == true) or (($context.targeted.rc // 0) != 0)) and (($context.fixrunden.round // 0) >= 3))) }'
             then: escalation
-        - waechter-fehlt:
+        - guard-missing:
             when: '${ $context.guard.red == null }'
             then: escalation
         - theme:
@@ -177,14 +177,14 @@ do:
         - green:
             when: '${ $context.targeted.red == false and $context.targeted.rc == 0 }'
             then: head-resolve
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes to fix, from the third red round to eskalation (rounds are counted by the script (`targeted.runde`) AND by the flow itself in `fix-count` (`fixrunden.runde`), so a red guard, a missing exit code or `rc != 0` with `red == false` cannot circle fix <-> gezielt-again for ever); a MISSING guard result (`guard.red` null, today always: the guard has no script) is NOT a red test, it goes to eskalation, not to fix; only `red == false` goes on to `head-resolve` and `end-switch` (never on into `fix`), a missing result (null) is NOT green and goes to eskalation."
+        freesynergy.net:summary: "Control flow - red goes to fix, from the third red round to eskalation (rounds are counted by the script (`targeted.round`) AND by the flow itself in `fix-count` (`fixrunden.round`), so a red guard, a missing exit code or `rc != 0` with `red == false` cannot circle fix <-> gezielt-again for ever); a MISSING guard result (`guard.red` null, today always: the guard has no script) is NOT a red test, it goes to eskalation, not to fix; only `red == false` goes on to `head-resolve` and `end-switch` (never on into `fix`), a missing result (null) is NOT green and goes to eskalation."
   - fix:
       call: build-ai:0.0.18@fs
       with:
@@ -200,7 +200,7 @@ do:
         freesynergy.net:summary: "The agent fixes the red test in its own worktree and commits locally; then the slot is checked and the targeted tests run again."
   - fix-count:
       set:
-        runde: ${ ($context.fixrunden.runde // 0) + 1 }
+        round: ${ ($context.fixrunden.round // 0) + 1 }
       export:
         as: '${ $context + { fixrunden: . } }'
       then: slot
@@ -240,7 +240,7 @@ do:
         freesynergy.net:summary: "Rule for the stage `ende` (CLAUDE.md 4): a finished module gets exactly ONE end test, only for that module (`-p`); afterwards it counts as frozen (not rebuilt, not retested while it does not change). Order: the small/lower modules first, then the bigger ones above them, each module alone, never the whole workspace for one module (the full run below is the end gate of the whole chain or the CI). The checks of stage `ende` are those of the header rule [ENDE-GATES] (clippy pedantic with all options, rust-rules, layers.toml, `-p fs-components-catalog`, `cligen-fixtures` for a generator change); a gate of them that did not run is [NICHT-GELAUFEN-NIE-GRUEN]."
   - release-only-ci:
       switch:
-        - lokal:
+        - local:
             when: '${ (.input.release == true) and ((.input.binary_source // "") != "ci-tag") }'
             then: escalation
         - sonst:
@@ -253,7 +253,7 @@ do:
         freesynergy.net:summary: "Hard limit 1 (CLAUDE.md 4): a release is built ONLY by the CI, fresh from the tag, with its end test. When `release` is true and `binary_source` is not `ci-tag` (a locally built or cached binary) the flow goes to `escalation`; nothing local is ever delivered."
   - scope-switch:
       switch:
-        - tuev:
+        - inspection:
             when: '${ .input.scope == "tuev" }'
             then: inspection-run
         - push:
@@ -280,20 +280,20 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "RUNNABLE as `scripts/gates.sh --tuev <repo>` (implies --like-ci; self test tests/packaging/tuev.sh). [TUEV-DURCHGAENGIG] ONE run BEFORE the review: every gate stage and the tests run to the end (no fail-fast), the Windows check is part of it (branch CI job `windows`, read at the exact head; a local run never replaces it, see [GATE-BELEG]). Result `inspection` = {head, maengel: [{stage, ort, rc, art: rot | nicht-gelaufen}], rc}; `maengel` is the ONE list of all defects, printed by the script as ONE block `tuev-maengel:` (empty = `tuev-maengel: keine`, rc 1 when not empty). The profiles quick security picture platform time run as steps `test-<profile>` on the WHOLE workspace; a profile the repo does not define, a missing Windows target and a missing shellcheck or actionlint are `nicht-gelaufen`, never green. Rule [RC] and [NICHT-GELAUFEN-NIE-GRUEN] hold: a stage without rc is a defect `nicht-gelaufen`. The run goes through build-slot.sh and `ulimit -c 0` like every run."
+        freesynergy.net:summary: "RUNNABLE as `scripts/gates.sh --tuev <repo>` (implies --like-ci; self test tests/packaging/tuev.sh). [TUEV-DURCHGAENGIG] ONE run BEFORE the review: every gate stage and the tests run to the end (no fail-fast), the Windows check is part of it (branch CI job `windows`, read at the exact head; a local run never replaces it, see [GATE-BELEG]). Result `inspection` = {head, defects: [{stage, ort, rc, art: rot | nicht-gelaufen}], rc}; `defects` is the ONE list of all defects, printed by the script as ONE block `tuev-maengel:` (empty = `tuev-maengel: keine`, rc 1 when not empty). The profiles quick security picture platform time run as steps `test-<profile>` on the WHOLE workspace; a profile the repo does not define, a missing Windows target and a missing shellcheck or actionlint are `nicht-gelaufen`, never green. Rule [RC] and [NICHT-GELAUFEN-NIE-GRUEN] hold: a stage without rc is a defect `nicht-gelaufen`. The run goes through build-slot.sh and `ulimit -c 0` like every run."
   - inspection-switch:
       switch:
-        - mit-maengeln:
-            when: '${ ($context.inspection == null) or ((($context.inspection.maengel // [{}]) | length) > 0) or (($context.inspection.rc // 2) != 0) }'
+        - with-maengeln:
+            when: '${ ($context.inspection == null) or ((($context.inspection.defects // [{}]) | length) > 0) or (($context.inspection.rc // 2) != 0) }'
             then: defects-list
-        - ohne:
+        - without:
             then: green
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - an empty list AND rc 0 end green (`green`); a non empty list, a missing result or a missing rc go to `defects-list`: the worker fixes the WHOLE list, commits once, then ONE new `inspection` run as the recheck (counted in `runde`; from the third round `escalation` as everywhere)."
+        freesynergy.net:summary: "Control flow - an empty list AND rc 0 end green (`green`); a non empty list, a missing result or a missing rc go to `defects-list`: the worker fixes the WHOLE list, commits once, then ONE new `inspection` run as the recheck (counted in `round`; from the third round `escalation` as everywhere)."
   - profile-round-robin:
       call: rotation-profile:0.0.18@fs
       with:
@@ -310,10 +310,10 @@ do:
         freesynergy.net:summary: "WIRED in `.github/workflows/check.yml` (step `rotation`, input `profile_extra`; self test crates/fs-release/tests/check_yml_rotation.rs). [TESTPROFILE-REIHUM] On a push on `unreviewed/**` run `quick` (as before) and ONE extra profile of the rotation picture -> platform -> time (and `security` on EVERY push, step `test-security`), chosen by the number n of the commits `origin/main..HEAD` (the branch, not the push number; decision S2: profile = list[(n - 1) mod 3], n = 0 = picture); the step prints `profile-reihum: <profile> n=<n>` and the job summary adds `profile-reihum-ergebnis`; result `round_robin` = {profil, n, rc, run_id, gelaufen: [profiles that ran green for the changes of this branch so far]}. Before the landing `gelaufen` must hold `security` (at the head) and all three rotated ones (else the review lists the missing ones under not proven). The profile is NEVER skipped silently: a profile the caller does not define is reported as `nicht-definiert` and counts as not run."
   - profile-switch:
       switch:
-        - rot:
+        - red:
             when: '${ ($context.round_robin == null) or (($context.round_robin.rc // 2) != 0) }'
             then: defects-list
-        - ohne-fehler:
+        - without-error:
             then: green
       metadata:
         freesynergy.net:actor: machine
@@ -333,7 +333,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Not green, not an escalation: the flow ends with `status: maengel` and hands the COMPLETE list `inspection.maengel` (or the red profile of `round_robin`) to the caller. Only `green` counts as green."
+        freesynergy.net:summary: "Not green, not an escalation: the flow ends with `status: defects` and hands the COMPLETE list `inspection.defects` (or the red profile of `round_robin`) to the caller. Only `green` counts as green."
   - end-switch:
       switch:
         - end-gate:
@@ -364,7 +364,7 @@ do:
         freesynergy.net:summary: "Starts the full workspace run as an end gate: `scripts/workspace-test-background start --repo --head <current head>` runs build-slot.sh cargo test --workspace in the BACKGROUND (setsid, lock per head) and returns at once; refuses if the repo head is not this hash. Only the summary line and the exit code are ever read, never the whole log."
   - full-end:
       try:
-        - warten:
+        - wait:
             call: workspace-test-background:0.0.18@fs
             with:
               action: wait
@@ -378,7 +378,7 @@ do:
                 hours: 2
       catch:
         do:
-          - voll-ohne-ergebnis:
+          - full-without-result:
               set:
                 timeout: true
               export:
@@ -389,13 +389,13 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:timebox-exempt: "background job without an agent; the coordinator reports the state every 60 min"
-        freesynergy.net:summary: "Waits for the result file of the background run of exactly this head: `scripts/workspace-test-background wait` blocks on the lock of the run (no sleep loop, nobody polls) and prints {head, red, runde, seconds, exit, summary}. The wait has a timeout of 2 hours (task timeout and script rc 3). `catch` has NO error filter on purpose: EVERY error of the wait - the timeout, rc 3, rc 2 (run died without a result, head changed) - is caught; it sets `full.timeout` and `full-next` sends the flow to `escalation`. A result for another head does not count (`full-next`)."
+        freesynergy.net:summary: "Waits for the result file of the background run of exactly this head: `scripts/workspace-test-background wait` blocks on the lock of the run (no sleep loop, nobody polls) and prints {head, red, round, seconds, exit, summary}. The wait has a timeout of 2 hours (task timeout and script rc 3). `catch` has NO error filter on purpose: EVERY error of the wait - the timeout, rc 3, rc 2 (run died without a result, head changed) - is caught; it sets `full.timeout` and `full-next` sends the flow to `escalation`. A result for another head does not count (`full-next`)."
   - full-next:
       switch:
-        - zeit:
+        - time:
             when: '${ $context.full.timeout == true or ($context.full.head // "") != $context.head_resolved.head }'
             then: escalation
-        - ergebnis:
+        - result:
             then: time
       metadata:
         freesynergy.net:actor: machine
@@ -406,8 +406,8 @@ do:
   - time:
       call: record-timing:0.0.18@fs
       with:
-        voll: ${ $context.full }
-        gezielt: ${ $context.targeted }
+        full: ${ $context.full }
+        targeted: ${ $context.targeted }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -419,8 +419,8 @@ do:
       call: targeted-test:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        ziel: ${ $context.target }
-        profil: security
+        target: ${ $context.target }
+        profile: security
         via: build-slot.sh
       export:
         as: '${ $context + { security: . } }'
@@ -448,13 +448,13 @@ do:
         freesynergy.net:summary: "Hard limit 2, part 2 (CLAUDE.md 4), only when `security` is true: an Opus review of the security module before the release; the result carries `red`. Read-only for the code."
   - security-switch:
       switch:
-        - nicht-pflicht:
+        - nicht-mandatory:
             when: '${ .input.security != true }'
             then: full-again
-        - rot-oder-fehlt:
+        - red-or-missing:
             when: '${ ($context.security.red != false) or ($context.security.rc != 0) or ($context.security_review.red != false) }'
             then: escalation
-        - freigabe:
+        - approval:
             then: full-again
       metadata:
         freesynergy.net:actor: machine
@@ -465,7 +465,7 @@ do:
   - full-again:
       switch:
         - runden:
-            when: '${ ($context.full.red and ($context.full.runde // 0) >= 3) }'
+            when: '${ ($context.full.red and ($context.full.round // 0) >= 3) }'
             then: escalation
         - red:
             when: '${ $context.full.red == true }'
@@ -473,7 +473,7 @@ do:
         - green:
             when: '${ $context.full.red == false }'
             then: green
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -508,4 +508,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The tests were red for the third time, the full run timed out or a run gave no result: the flow stops and the person decides. The report names the last red lines. This flow ends with `eskaliert: true`; the caller stops there."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), red: (($context.result.status // "skipped") != "green"), runde: ($context.full.runde // $context.targeted.runde // 0), eskaliert: ($context.result.eskaliert // false), timeout: ($context.full.timeout // false), head: ($context.head_resolved.head // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), red: (($context.result.status // "skipped") != "green"), round: ($context.full.round // $context.targeted.round // 0), eskaliert: ($context.result.eskaliert // false), timeout: ($context.full.timeout // false), head: ($context.head_resolved.head // null) } }'

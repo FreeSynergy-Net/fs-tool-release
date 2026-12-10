@@ -1,5 +1,5 @@
 # Build in the components package (fs-components): draft -> builder -> gates -> review -> landing. Maps the real run of controller C4.
-# Order: `Workflow components-bau, step <id>, parameters target, auftrag, crate, card` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Order: `Workflow components-bau, step <id>, parameters target, order, crate, card` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main without the landing step, never tag, never force-push; output first on `unreviewed/<target>`.
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Rules. (1) Existing first (CLAUDE.md section 8): Blinc, own crates, crates.io before own code. (2) Pattern first (CLAUDE.md section 7a, ADR 0043): `Pattern: <Name> - <one sentence>` in the head, interface before program.
@@ -16,7 +16,7 @@ do:
   - existing-check:
       call: existing-check-ai:0.0.18@fs
       with:
-        suche: ${ .input }
+        search: ${ .input }
       export:
         as: '${ $context + { finding: . } }'
       metadata:
@@ -25,11 +25,11 @@ do:
         freesynergy.net:bot-seat: components-bau.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether it already exists - Blinc, own crates and modules, crates.io (a crate found is used first: pin plus own adapter), `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch`, inventories. Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof."
+        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether it already exists - Blinc, own crates and modules, crates.io (a crate found is used first: pin plus own adapter), `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch`, inventories. Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `neu` only WITH a reason and proof."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -41,7 +41,7 @@ do:
   - existing-check-again:
       switch:
         - runden:
-            when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
+            when: '${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
@@ -49,7 +49,7 @@ do:
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -59,26 +59,26 @@ do:
         freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; a missing result goes to `escalation`."
   - existing-switch:
       switch:
-        - vorhanden:
-            when: '${ $context.finding.art == "vorhanden" and ($context.finding.nur_nutzen // false) == true }'
+        - existing:
+            when: '${ $context.finding.kind == "vorhanden" and ($context.finding.only_use // false) == true }'
             then: abort
-        - weiter:
-            when: '${ $context.finding.art == "neu" or $context.finding.art == "vorhanden" }'
+        - next:
+            when: '${ $context.finding.kind == "neu" or $context.finding.kind == "vorhanden" }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - an existing crate that only has to be used ends the run with the reference; `vorhanden` with an extension or `neu` goes on; a missing result goes to `escalation`."
+        freesynergy.net:summary: "Control flow - an existing crate that only has to be used ends the run with the reference; `existing` with an extension or `neu` goes on; a missing result goes to `escalation`."
   - draft:
       call: build-ai:0.0.18@fs
       with:
         repo: fs-components
         task: "write the interface first - head line `Pattern: <Name> - <one sentence>` (closest pattern, deviation in one sentence), first doc line of every trait names its pattern (conventions/coding.md section 2), then the plan; the program runs against the interface"
-        befund: ${ $context.finding }
+        finding: ${ $context.finding }
       export:
         as: '${ $context + { draft: . } }'
       metadata:
@@ -91,7 +91,7 @@ do:
   - draft-check:
       call: pattern-evidence:0.0.18@fs
       with:
-        entwurf: ${ $context.draft }
+        draft: ${ $context.draft }
       export:
         as: '${ $context + { patterncheck: . } }'
       metadata:
@@ -103,7 +103,7 @@ do:
   - draft-again:
       switch:
         - runden:
-            when: '${ $context.patterncheck.red == true and ($context.patterncheck.runde // 0) >= 3 }'
+            when: '${ $context.patterncheck.red == true and ($context.patterncheck.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.patterncheck.red == true }'
@@ -111,7 +111,7 @@ do:
         - green:
             when: '${ $context.patterncheck.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -151,7 +151,7 @@ do:
         repo: fs-components
         branch: ${ $context.branch.branch }
         task: "build to the draft; only `cargo check -p <crate>` while working (no tests); builds only through build-slot.sh; generated files (contract/BLOCKS*.md) only through `contract/render`; commits as FreeSynergy; commit message ends with the Co-Authored-By line"
-        entwurf: ${ $context.draft }
+        draft: ${ $context.draft }
       export:
         as: '${ $context + { built: . } }'
       metadata:
@@ -202,7 +202,7 @@ do:
   - gates-again:
       switch:
         - runden:
-            when: '${ ($context.gates.red == true or $context.identity.red == true or $context.render.red == true) and ($context.gates.runde // 0) >= 3 }'
+            when: '${ ($context.gates.red == true or $context.identity.red == true or $context.render.red == true) and ($context.gates.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.gates.red == true or $context.identity.red == true or $context.render.red == true }'
@@ -210,7 +210,7 @@ do:
         - green:
             when: '${ $context.gates.red == false and $context.identity.red == false and $context.render.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -243,7 +243,7 @@ do:
   - test-run-again:
       switch:
         - runden:
-            when: '${ $context.test.red == true and ($context.test.runde // 0) >= 3 }'
+            when: '${ $context.test.red == true and ($context.test.round // 0) >= 3 }'
             then: escalation
         - red:
             when: '${ $context.test.red == true }'
@@ -251,7 +251,7 @@ do:
         - green:
             when: '${ $context.test.red == false }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -302,21 +302,21 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: components-bau.review
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE normal Opus review (building phase: no mutation tests, no Opus HIGH) for exactly this SHA, with the pattern check (head line and trait doc lines). Non-MUST findings become `[ ]` cards; a NO goes back to `build`."
   - review-again:
       switch:
         - runden:
-            when: '${ $context.verdict.ja == false and ($context.verdict.runde // 0) >= 3 }'
+            when: '${ $context.verdict.ja == false and ($context.verdict.round // 0) >= 3 }'
             then: escalation
         - nein:
             when: '${ $context.verdict.ja == false }'
             then: build
-        - ja:
+        - yes:
             when: '${ $context.verdict.ja == true and $context.verdict.sha == $context.head_resolved.sha }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -339,13 +339,13 @@ do:
         freesynergy.net:summary: "CI at exactly this SHA, read by the controller itself (`gh run list --commit <sha>`); a green run of another SHA does not count. Waiting: look again after 3-5 minutes, no long pauses (CLAUDE.md section 4a)."
   - ci-again:
       switch:
-        - rot:
+        - red:
             when: '${ $context.ci.red == true }'
             then: build
-        - gruen:
+        - green:
             when: '${ $context.ci.red == false and $context.ci.sha == $context.head_resolved.sha }'
             then: continue
-        - ohne-ergebnis:
+        - without-result:
             then: escalation
       metadata:
         freesynergy.net:actor: machine
@@ -365,7 +365,7 @@ do:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: components-bau.landen
-        freesynergy.net:gate: opus-ja
+        freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Landing by the controller: ff onto main ONLY after Opus YES for exactly this SHA and green CI at exactly this SHA; never force, never a tag; proof `git merge-base --is-ancestor <branch> origin/main`."
   - target-cleanup:
@@ -383,7 +383,7 @@ do:
       call: pin-record:0.0.18@fs
       with:
         sha: ${ $context.head_resolved.sha }
-        datei: .scratch/sonnet/PINS.md
+        file: .scratch/sonnet/PINS.md
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -394,8 +394,8 @@ do:
   - checklist:
       call: checklist-tick:0.0.18@fs
       with:
-        karte: ${ .input.card }
-        datei: .scratch/FEATURES-OFFEN.md
+        card: ${ .input.card }
+        file: .scratch/FEATURES-OFFEN.md
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service

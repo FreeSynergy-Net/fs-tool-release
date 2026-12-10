@@ -29,21 +29,21 @@ do:
   - license-upfront:
       call: licence-first-ai:0.0.18@fs
       with:
-        bestand: ${ $context.stock }
-        thema: ${ .input.topic }
+        stock: ${ $context.stock }
+        topic: ${ .input.topic }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: recherche.lizenz-vorab
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "GATE, fail-closed, same rule as `schnitt.license-upfront` (user rule 30.11.2026; cause 02.12.2026: lists on Decidim/Consul rested on read AGPL code). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the result as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated like AGPL (documentation only). A source without a licence line is RED and no later step may cite it. A statement that already rested on copyleft code is marked `gesperrt` and redone from documentation."
+        freesynergy.net:summary: "GATE, fail-closed, same rule as `schnitt.license-upfront` (user rule 30.11.2026; cause 02.12.2026: lists on Decidim/Consul rested on read AGPL code). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the result as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated like AGPL (documentation only). A source without a licence line is RED and no later step may cite it. A statement that already rested on copyleft code is marked `locked` and redone from documentation."
   - collect:
       call: facts-ai:0.0.18@fs
       with:
-        thema: ${ .input.topic }
-        fragen: ${ .input.questions }
-        bestand: ${ $context.stock }
+        topic: ${ .input.topic }
+        questions: ${ .input.questions }
+        stock: ${ $context.stock }
         out: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
@@ -51,11 +51,11 @@ do:
         freesynergy.net:bot-seat: recherche.sammeln
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (level 1) answers each question of `questions` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht belegt` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OFFEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
+        freesynergy.net:summary: "Haiku (level 1) answers each question of `questions` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht proven` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OFFEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
   - sources-check:
       call: sources-check:0.0.18@fs
       with:
-        ergebnis: ${ .input.result }
+        result: ${ .input.result }
       export:
         as: '${ $context + { sources_gate: . } }'
       metadata:
@@ -63,11 +63,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Specification (no script yet): every statement line of the result has a source or the mark `nicht belegt` / `Kopfwissen`; the licence line of every cited source exists; the first line is `Haiku, ungegengelesen`. A statement without a source: red (`sources_gate.red == true`), back to `collect` once; red again goes to the strategy with the list of the lines. Not proven: a run."
+        freesynergy.net:summary: "Specification (no script yet): every statement line of the result has a source or the mark `nicht proven` / `Kopfwissen`; the licence line of every cited source exists; the first line is `Haiku, ungegengelesen`. A statement without a source: red (`sources_gate.red == true`), back to `collect` once; red again goes to the strategy with the list of the lines. Not proven: a run."
   - cards:
       call: cards-ai:0.0.18@fs
       with:
-        ergebnis: ${ .input.result }
+        result: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -86,4 +86,4 @@ do:
         freesynergy.net:bot-seat: recherche.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "SHORT report (rules.md [BERICHT], proof lines, no narrative): absolute path of the result file, head hashes and dates read, number of statements with source / `nicht belegt` / `Kopfwissen`, licence lines, proposed cards. No recommendation beyond a one-line finding; valuation and decision are made by the level above (Sonnet for simple, Opus for hard decisions). At most 3 questions to the user, as a card in FRAGEN-NUTZER.md, never directly."
+        freesynergy.net:summary: "SHORT report (rules.md [BERICHT], proof lines, no narrative): absolute path of the result file, head hashes and dates read, number of statements with source / `nicht proven` / `Kopfwissen`, licence lines, proposed cards. No recommendation beyond a one-line finding; valuation and decision are made by the level above (Sonnet for simple, Opus for hard decisions). At most 3 questions to the user, as a card in FRAGEN-NUTZER.md, never directly."
