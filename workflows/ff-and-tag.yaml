@@ -861,4 +861,4 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Reached from `done` AND from `escalation`: removes the own work folder of the clone (exactly the named folder, never a pattern, never an empty or placeholder name) and the temp files of this run - ONLY a clone that `clone` made itself (`created`); an escalation before `clone` removes nothing; foreign folders and agent worktrees are never touched. The output keeps the proof lines."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), head: ($context.result.head // null), tag: ($context.result.tag // null), evidence: ($context.evidence // null), eingaben: ($context.inputs // null), release_art: ($context.release_kind // null), changelog: ($context.changelog // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), head: ($context.result.head // null), tag: ($context.result.tag // null), evidence: ($context.evidence // null), inputs: ($context.inputs // null), release_art: ($context.release_kind // null), changelog: ($context.changelog // null) } }'
