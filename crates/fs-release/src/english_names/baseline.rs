@@ -6,14 +6,14 @@ use super::words::{data_lines, split2};
 
 /// One German name of one kind (a line of the baseline: `kind<TAB>name`).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Entry {
-    pub kind: String,
-    pub name: String,
+pub(crate) struct Entry {
+    pub(crate) kind: String,
+    pub(crate) name: String,
 }
 
 impl Entry {
     #[must_use]
-    pub fn line(&self) -> String {
+    pub(crate) fn line(&self) -> String {
         format!("{}\t{}", self.kind, self.name)
     }
 }
@@ -25,7 +25,7 @@ pub struct Finding(pub String);
 /// The result of one run: the German names now present (with a place each) and the findings against the baseline.
 #[derive(Debug)]
 pub struct Report {
-    pub current: BTreeMap<Entry, String>,
+    pub(crate) current: BTreeMap<Entry, String>,
     pub findings: Vec<Finding>,
 }
 
