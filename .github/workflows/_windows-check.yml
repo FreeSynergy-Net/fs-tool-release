@@ -37,7 +37,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+      # [DATEN-MODUS] same rule as gates.sh (step daten-modus): a pure data repo (scaffold.toml, NO Cargo.toml in the root) has nothing for fmt, clippy and test. Said out loud, never silently green.
+      # A scaffold.toml without Cargo.toml but with ANY Cargo.toml, Cargo.lock or *.rs file (git ls-files) is RED (no dodging the gates by losing the manifest). What runs on Windows for data: the checkout
+      # and the check that every tracked path is a legal Windows name. The rust-rules and files gates of a data repo run in the Linux job `check` (check.yml, same data mode); they need no Windows runner.
+      - name: Data mode (scaffold.toml, no Cargo.toml) and legal Windows file names
+        id: datamode
+        run: |
+          set -euo pipefail
+          data=false
+          if [ ! -f Cargo.toml ] && [ -f scaffold.toml ]; then
+            found="$(git ls-files | grep -i -E '(^|/)(Cargo\.toml|Cargo\.lock)$|\.rs$' || true)"
+            if [ -n "$found" ]; then echo "::error::scaffold.toml without a root Cargo.toml, but Rust files are tracked (no data repo): $found"; exit 1; fi
+            data=true
+            echo "windows-skipped: fmt, clippy, test (data mode: no Cargo.toml, scaffold.toml present)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            bad="$(git ls-files | grep -i -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|/|$)' || true)"
+            if [ -n "$bad" ]; then echo "::error::tracked paths that are not legal Windows names: $bad"; exit 1; fi
+            echo "data mode: every tracked path is a legal Windows name"
+          fi
+          echo "data=$data" >> "$GITHUB_OUTPUT"
+      - if: steps.datamode.outputs.data != 'true'
+        uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -50,7 +69,8 @@ jobs:
           for v in "$PACKAGES" "$FEATURES" "$CLIPPY_EXTRA"; do
             [[ $v =~ ^[A-Za-z0-9_\ ,/=.:-]*$ ]] || { echo "::error::input with a character that is not allowed: $v"; exit 1; }
           done
-      - name: Lock rule (a library without a tracked Cargo.lock and without a binary target runs without --locked; same function as scripts/lock-mode.sh, compared by a self test)
+      - if: steps.datamode.outputs.data != 'true'
+        name: Lock rule (a library without a tracked Cargo.lock and without a binary target runs without --locked; same function as scripts/lock-mode.sh, compared by a self test)
         id: lockrule
         shell: bash
         run: |
@@ -74,10 +94,12 @@ jobs:
           # lock-mode-end
           fs_lock_flag . >> "$GITHUB_ENV"
       - name: fmt
+        if: steps.datamode.outputs.data != 'true'
         id: fmt
         continue-on-error: true
         run: cargo fmt --check
       - name: clippy
+        if: steps.datamode.outputs.data != 'true'
         id: clippy
         continue-on-error: true
         run: |
@@ -87,6 +109,7 @@ jobs:
           # shellcheck disable=SC2086
           cargo clippy "${sel[@]}" --all-targets $FEATURES $LOCK_FLAG -- -D warnings $CLIPPY_EXTRA
       - name: test
+        if: steps.datamode.outputs.data != 'true'
         id: test
         continue-on-error: true
         run: |

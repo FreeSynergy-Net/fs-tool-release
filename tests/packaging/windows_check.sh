@@ -64,3 +64,9 @@ mutant inputs-in-oneline-run 's#run: cargo fmt --check#run: cargo fmt --check ${
 mutant setup-rust-if-gone "/^    - if: inputs.cache != 'false'/d" sa
 mutant caller-no-cache 's#^      cache: \$\{\{.*$#      x: 1#' ex
 mutant caller-no-dispatch-input '/^      cache: \{ type: boolean/d' ex
+
+# data mode (scaffold.toml, no Cargo.toml): the step exists, and fmt/clippy/test/lock/setup-rust are skipped by it (never silently: the step says "windows-skipped")
+dm_ok() { local wf=$1; grep -q 'id: datamode' "$wf" && grep -q 'windows-skipped:' "$wf" && [ "$(grep -c "steps.datamode.outputs.data != 'true'" "$wf")" -ge 5 ]; }
+if dm_ok "$WF"; then pass "windows_check: data mode skips the Cargo steps, said out loud"; else fail "windows_check: data mode missing or incomplete"; fi
+sed -E "s/^( +)- if: steps\.datamode\.outputs\.data != 'true'/\1- if: true/" "$WF" > "$TW/no-skip.yml"
+if dm_ok "$TW/no-skip.yml"; then fail "windows_check: mutant 'data-no-skip' stays green"; else pass "windows_check: mutant 'data-no-skip' is red"; fi
