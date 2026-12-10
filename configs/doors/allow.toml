@@ -209,7 +209,7 @@ repo = "fs-module-packages"
 file = "crates/fs-package-service/src/desk.rs"
 path = "fs_interfaces::object::Command::stamped_by_connection"
 count = 1
-reason = "forwards a command to its in-process OS object under the context and time the door handed it (sent.who()/at, page reader); builds no context"
+reason = "forwards a command to its in-process OS object under the context the door handed it (Stamped::who, or the page reader's cx); time = sent.at() for commands, the service clock for the read-only package.state of a page; builds no context"
 removed-by = "card C-ITF-RELAY: fs-interfaces `Stamped::relay(command)` / forward under a handed context (additive), then desk.rs uses it"
 
 # below 0.3.0: v0.2.0 to v0.2.5 of fs-components have none of the four (they came with 1672ba98 / 45b4fbf2, version 0.3.0 with d8757b50); a use that does resolve is counted at every version
