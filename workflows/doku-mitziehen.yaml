@@ -9,14 +9,14 @@
 # and umbenennen. Agents never push, tag or merge. This flow does NOT publish: the push of the docs main branch (sub-workflow publish-doc, human) is a step
 # of the calling flow AFTER its review and approval (and after the merge of the code), never before.
 # Output: `status` (green | red | skipped) and `eskaliert` (true = the person decides; the caller must stop and not go on to its review).
-# Input: repo (the code repo), programm (name of the program = file todo/checklisten/<programm>.md of fs-documentation; default: the folder name of repo), branch (the branch of the agent's work in the code repo; without it `HEAD` of the folder of the repo, only for callers that run on the checked out branch), delta (`<old>..<new>`, the left part is the base of the code change), docs (clone or worktree of fs-documentation),
+# Input: repo (the code repo), program (name of the program = file todo/checklisten/<program>.md of fs-documentation; default: the folder name of repo), branch (the branch of the agent's work in the code repo; without it `HEAD` of the folder of the repo, only for callers that run on the checked out branch), delta (`<old>..<new>`, the left part is the base of the code change), docs (clone or worktree of fs-documentation),
 # docs_base (commit of the docs branch at the start of the run), old / new (lists of names that were given up / came in; may be empty), allow (globs of
 # docs files that may keep an old name: history, ADR text).
-# Checklist rule (strategy order): every program has a checklist in fs-documentation todo/checklisten/<programm>.md (`- [ ]` / `- [x]` with a proof, GRUNDSACHE / SPÄTER;
+# Checklist rule (strategy order): every program has a checklist in fs-documentation todo/checklisten/<program>.md (`- [ ]` / `- [x]` with a proof, GRUNDSACHE / SPÄTER;
 # form: README there). A change of the program whose checklist was not updated is RED (script `scripts/doku-mitziehen`, check 6). Done items stay.
-# Head binding: the gate measures the head of the AGENT's branch (`branch`, resolved to a commit by step `kopf`), never the checkout of the repo, and the docs at `docs_head` (default: the docs clone as it is).
+# Head binding: the gate measures the head of the AGENT's branch (`branch`, resolved to a commit by step `head-resolve`), never the checkout of the repo, and the docs at `docs_head` (default: the docs clone as it is).
 # The proof check of the checklist only looks at ticked lines that are new or changed against `docs_base`; old entries never block foreign work.
-# Order: `Workflow doku-mitziehen, step <id>, parameters repo, programm, delta, docs, docs_base, old, new, allow`. FS profile: see README.md.
+# Order: `Workflow doku-mitziehen, step <id>, parameters repo, program, delta, docs, docs_base, old, new, allow`. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -24,8 +24,8 @@ document:
   version: 0.0.18
   title: The documentation moves with every change of code, names, interfaces or behaviour
 do:
-  - suchen:
-      call: doku-search:0.0.18@fs
+  - search:
+      call: docs-search:0.0.18@fs
       with:
         docs: ${ .input.docs }
         old: ${ .input.old }
@@ -36,7 +36,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: grep (no AI) in docs/, conventions/, mkdocs.yml and README.md of the docs clone for every old and new name and for the links to the pages of the changed program; the list of hits is the work list of the next step. Nothing is changed here.
-  - schreiben:
+  - write:
       call: docs-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -59,13 +59,13 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: check-docs.sh on the changed docs files (sources, headings, language pairs); a red result is part of the gate below.
-  - kopf:
+  - head-resolve:
       call: resolve-head:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch // "HEAD" }
       export:
-        as: '${ $context + { kopf: . } }'
+        as: '${ $context + { head_resolved: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -78,47 +78,47 @@ do:
         docs: ${ .input.docs }
         docs_base: ${ .input.docs_base }
         code: ${ .input.repo }
-        head: ${ $context.kopf.head }
+        head: ${ $context.head_resolved.head }
         docs_head: ${ .input.docs_head }
         proof_base: ${ .input.docs_base }
-        program: ${ .input.programm // (.input.repo | split("/") | .[-1]) }
+        program: ${ .input.program // (.input.repo | split("/") | .[-1]) }
         code_base: ${ .input.delta | split("..") | .[0] }
         old: ${ .input.old }
         new: ${ .input.new }
         allow: ${ .input.allow }
       export:
-        as: '${ $context + { doku: . } }'
+        as: '${ $context + { docs_followed: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Script `scripts/doku-mitziehen` (Python, no network, no AI; `--head` = the resolved head of the branch, `--docs-head`, `--proof-base`) - RED when the code changed and the docs did not, when the checklist of the program (fs-documentation todo/checklisten/<programm>.md) is missing, was not updated, has a tick without a proof or lost a ticked item, when only one of docs/de and docs/en changed, when an old name is left in the docs, a new name is missing, a relative link is broken, or `mkdocs build --strict` fails. A skipped check (mkdocs missing) is never green (rc 2). The result carries `status` (green | red | skipped), `red` (true = back) and `runde` (red rounds counted by the script in its state file, per git worktree); the third red round goes to `eskalation`; `skipped` (rc 2) is never green. Self test `scripts/test_doku_mitziehen.sh`.
+        freesynergy.net:summary: Script `scripts/doku-mitziehen` (Python, no network, no AI; `--head` = the resolved head of the branch, `--docs-head`, `--proof-base`) - RED when the code changed and the docs did not, when the checklist of the program (fs-documentation todo/checklisten/<programm>.md) is missing, was not updated, has a tick without a proof or lost a ticked item, when only one of docs/de and docs/en changed, when an old name is left in the docs, a new name is missing, a relative link is broken, or `mkdocs build --strict` fails. A skipped check (mkdocs missing) is never green (rc 2). The result carries `status` (green | red | skipped), `red` (true = back) and `runde` (red rounds counted by the script in its state file, per git worktree); the third red round goes to `escalation`; `skipped` (rc 2) is never green. Self test `scripts/test_doku_mitziehen.sh`.
   - gate-again:
       switch:
         - runden:
-            when: '${ ($context.doku.red == true and ($context.doku.runde // 0) >= 3) }'
-            then: eskalation
+            when: '${ ($context.docs_followed.red == true and ($context.docs_followed.runde // 0) >= 3) }'
+            then: escalation
         - red:
-            when: '${ $context.doku.red == true }'
-            then: suchen
+            when: '${ $context.docs_followed.red == true }'
+            then: search
         - green:
-            when: '${ $context.doku.status == "green" }'
+            when: '${ $context.docs_followed.status == "green" }'
             then: end
         - skipped:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - red goes back to `suchen` (a fresh work list), from the third red round the flow ends in `eskalation` (the person decides); only `status == "green"` leaves the flow and the caller goes on; every other result (a skipped check such as mkdocs missing, bad input, no result at all) is NOT green and goes to `eskalation` too. There is no way past a red or skipped gate.
-  - eskalation:
+        freesynergy.net:summary: Control flow - red goes back to `search` (a fresh work list), from the third red round the flow ends in `escalation` (the person decides); only `status == "green"` leaves the flow and the caller goes on; every other result (a skipped check such as mkdocs missing, bad input, no result at all) is NOT green and goes to `escalation` too. There is no way past a red or skipped gate.
+  - escalation:
       set:
         todo: doku-eskalation
         eskaliert: true
       export:
-        as: '${ $context + { doku: . } }'
+        as: '${ $context + { docs_followed: . } }'
       then: end
       metadata:
         freesynergy.net:actor: human
@@ -127,4 +127,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The gate was red for the third time or a check did not run (skipped): the loop stops and the person decides (the change may need no docs, then the reason is written into the review; the gate is not switched off). The report names the last red lines. This flow ends with `eskaliert: true`; the caller stops there and does not go on to its review."
 output:
-  as: '${ { status: ($context.doku.status // "skipped"), eskaliert: ($context.doku.eskaliert // false) } }'
+  as: '${ { status: ($context.docs_followed.status // "skipped"), eskaliert: ($context.docs_followed.eskaliert // false) } }'

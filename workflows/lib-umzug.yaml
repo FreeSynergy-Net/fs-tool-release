@@ -1,6 +1,6 @@
 # lib-umzug: a library or contract moves out of a program repo into its own standalone repo (or into an existing library repo), so that all programs use the SAME crate and no copy stays in the program repo. The code MOVES (byte-equal import, then mechanical rename), it is not rewritten.
 # Order: `Workflow lib-umzug, step <id>, parameters decision, source_repo, source_ref, source_paths, target_repo, target_new, crates (old -> new), layer_rule, users, keep, copy_repos, tag, workdir` (docs/prompt-template.md).
-# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, grund}: old names that stay on purpose). Optional, passed on to `ff-und-tag` (r1, S4): `pakete` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-und-tag`: fs-types, fs-conformance, fs-records), `erstkette_ok` (the FIRST tag of a new repo needs it, otherwise `ff-und-tag` escalates before the tag: user knowledge), `rot_freigabe` (`{ run_ids, workflows, grund, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-und-tag` escalates, an order from before r2 must add it).
+# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, grund}: old names that stay on purpose). Optional, passed on to `ff-und-tag` (r1, S4): `packages` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-und-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok` (the FIRST tag of a new repo needs it, otherwise `ff-und-tag` escalates before the tag: user knowledge), `red_approval` (`{ run_ids, workflows, grund, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-und-tag` escalates, an order from before r2 must add it).
 # Rules: no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges (the helper pushes the branch, the person the main/tag); a licence is taken from the source; a new GitHub repo only after the name gate (ADR 0080).
 # Steps marked "(Spezifikation, Werkzeug folgt)" have no script yet (the @fs calls are specification, see README.md); they are listed as a gap in the report. No Python, no shell logic is added by this flow. Not this flow: new libraries without a source (nothing to import), Modul-Dienste (`modul-neu`), program rename (`umbenennen`), pin lifts (`lift`, `geruest-lift`, `pin-kaskade`).
 # Practice: .scratch/woche-11-23/texts/BERICHT-T5.md (fs-document: commits import byte-equal / rename / workspace / clippy / fmt). FS profile: see README.md.
@@ -11,25 +11,25 @@ document:
   version: 0.0.18
   title: Move a library or contract into its own repo - import, rename, check, repo, CI, review, tag, users pin, delete the copy
 do:
-  - entscheid:
+  - decide:
       call: decision-ref:0.0.18@fs
       with:
         decision: ${ .input.decision }
         source_repo: ${ .input.source_repo }
         crates: ${ .input.crates }
       export:
-        as: '${ $context + { entscheid: . } }'
+        as: '${ $context + { decided: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The decision for exactly this move (workflow `entscheidung`, file under .scratch) is named with path and risk class (HOCH | NORMAL); without it nothing starts. The rules: the code MOVES and is NOT rewritten; no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges. (Spezifikation, Werkzeug folgt)"
-  - entscheid-weiter:
+  - decision-next:
       switch:
         - ohne:
-            when: '${ ($context.entscheid.found // false) != true }'
-            then: eskalation
+            when: '${ ($context.decided.found // false) != true }'
+            then: escalation
         - da:
             then: continue
       metadata:
@@ -37,29 +37,29 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - no decision file means no start, the flow ends in `eskalation` (person); a missing result is not a decision."
-  - vorhanden:
+        freesynergy.net:summary: "Control flow - no decision file means no start, the flow ends in `escalation` (person); a missing result is not a decision."
+  - existing:
       call: lib-exists:0.0.18@fs
       with:
         target_repo: ${ .input.target_repo }
         crates: ${ .input.crates }
         source_repo: ${ .input.source_repo }
       export:
-        as: '${ $context + { vorhanden: . } }'
+        as: '${ $context + { existing: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Looks first (existing first): does the target repo or a crate of this name already exist (local repos, `scripts/repos-abgleichen` state, GitHub), is a copy already somewhere (`git grep` of the crate names over all repos incl. unreviewed branches and .scratch), what do the ADRs say (`scripts/adr-search` for the names, ADR 0080 retired names, ADR 0087 generic names), are the names free on GitHub AND crates.io - each with the proof line (command and answer), not from memory. A name on the retired list or taken by others is red. (Spezifikation, Werkzeug folgt; `adr-search` is a real script)"
-  - vorhanden-weiter:
+  - existing-next:
       switch:
         - rot:
-            when: '${ $context.vorhanden.red == true }'
-            then: eskalation
+            when: '${ $context.existing.red == true }'
+            then: escalation
         - ohne-ergebnis:
-            when: '${ $context.vorhanden.red == null }'
-            then: eskalation
+            when: '${ $context.existing.red == null }'
+            then: escalation
         - gruen:
             then: continue
       metadata:
@@ -67,7 +67,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a green, proven result goes on; red or missing goes to `eskalation`."
+        freesynergy.net:summary: "Control flow - only a green, proven result goes on; red or missing goes to `escalation`."
   - import:
       call: lib-import:0.0.18@fs
       with:
@@ -85,7 +85,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The worker copies the crate directories BYTE-EQUAL from the source ref into the new place (target branch `unreviewed/<name>`, own clone in its work area, never /srv/FreeSynergy/fs-*) and commits ONLY that: the commit message names source repo, ref, the full 40-character SHA and the paths; `git diff --no-index` of source and target is empty. No rewriting, no improving in this commit. Local commit only, no push."
-  - abhaengigkeiten:
+  - dependencies:
       call: lib-deps:0.0.18@fs
       with:
         target_repo: ${ .input.target_repo }
@@ -98,15 +98,15 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Lists the dependencies of each moved crate (`cargo metadata`): every dependency on another fs-* crate with its source. If the input `layer_rule` is true (the crate must have no fs dependencies, e.g. a base layer) and one is found: STOP to `eskalation` - the flow does NOT untangle the crate (that is a new task with its own decision). (Spezifikation, Werkzeug folgt)"
-  - abhaengigkeiten-weiter:
+        freesynergy.net:summary: "Lists the dependencies of each moved crate (`cargo metadata`): every dependency on another fs-* crate with its source. If the input `layer_rule` is true (the crate must have no fs dependencies, e.g. a base layer) and one is found: STOP to `escalation` - the flow does NOT untangle the crate (that is a new task with its own decision). (Spezifikation, Werkzeug folgt)"
+  - dependencies-next:
       switch:
         - verletzt:
             when: '${ $context.deps.violation == true }'
-            then: eskalation
+            then: escalation
         - ohne-ergebnis:
             when: '${ $context.deps.violation == null }'
-            then: eskalation
+            then: escalation
         - gruen:
             then: continue
       metadata:
@@ -114,7 +114,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a violated layer rule or a missing result stops at once (`eskalation`)."
+        freesynergy.net:summary: "Control flow - a violated layer rule or a missing result stops at once (`escalation`)."
   - rename:
       call: lib-rename:0.0.18@fs
       with:
@@ -146,7 +146,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Workspace of the new repo: crate metadata, licence AS IN THE SOURCE, the AI note \"Built with help from Claude (AI)\", README (de and en), `deny.toml`, the caller of the reusable CI workflows including the Windows job. Org and tag (or SHA) of the called workflows are PROVEN with `git ls-remote --tags <org>/fs-release` (command and answer in the report) - no assumption, no remembering. Commits split: workspace, then clippy/fmt fixes, each its own."
-  - gates-lokal:
+  - gates-local:
       call: repo-gates:0.0.18@fs
       with:
         target_repo: ${ .input.target_repo }
@@ -157,8 +157,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Rebuilds locally the WHOLE test step of the CI (read it from `scripts/gates.sh`: `cargo test --workspace --all-features --locked --no-fail-fast`, plus clippy, fmt, deny, rust-rules) - never only own filtered tests (a filtered run let a red CI test through). Where a comparison exists, the proof \"output before = output after\" (same tests, same results as in the source repo). Builds through the build slot with an own target dir. The local toolchain may differ from the CI one (clippy): decisive is the branch CI at the exact head (step `zweig-ci`). Result with rc per command."
-  - gates-weiter:
+        freesynergy.net:summary: "Rebuilds locally the WHOLE test step of the CI (read it from `scripts/gates.sh`: `cargo test --workspace --all-features --locked --no-fail-fast`, plus clippy, fmt, deny, rust-rules) - never only own filtered tests (a filtered run let a red CI test through). Where a comparison exists, the proof \"output before = output after\" (same tests, same results as in the source repo). Builds through the build slot with an own target dir. The local toolchain may differ from the CI one (clippy): decisive is the branch CI at the exact head (step `branch-ci`). Result with rc per command."
+  - gates-next:
       switch:
         - rot:
             when: '${ $context.gates.red != false }'
@@ -170,8 +170,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red (or no result) goes back to `rename`/`workspace` fixes, then again; the loop ends in `eskalation` after the round counter of `agent-run` (third red). Green goes on."
-  - namens-gate:
+        freesynergy.net:summary: "Control flow - red (or no result) goes back to `rename`/`workspace` fixes, then again; the loop ends in `escalation` after the round counter of `agent-run` (third red). Green goes on."
+  - name-gate:
       set:
         todo: lib-umzug-namens-freigabe
       if: ${ .input.target_new }
@@ -195,7 +195,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONLY a helper (never the worker): creates the new GitHub repo (after the name gate) or opens the branch in the existing repo, and pushes the branch `unreviewed/...` - the push is the helper's, the worker never pushes. Output: repo URL and the pushed head (full SHA). (Spezifikation, Werkzeug folgt)"
-  - zweig-ci:
+  - branch-ci:
       call: branch-ci:0.0.18@fs
       with:
         target_repo: ${ .input.target_repo }
@@ -208,19 +208,19 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Reads the branch CI of ALL workflows for exactly this head, also Windows (`scripts/check_job_status.py`, read only); red, hung or unknown is not green. A green result for an older head does not count. The local toolchain proves nothing against the CI toolchain."
-  - ci-weiter:
+  - ci-next:
       switch:
         - gruen:
             when: '${ $context.ci.status == "green" }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - ONLY `status == green` goes on; everything else (red, hung, running, unknown) goes to `eskalation` (rule ZWEIG-CI)."
+        freesynergy.net:summary: "Control flow - ONLY `status == green` goes on; everything else (red, hung, running, unknown) goes to `escalation` (rule ZWEIG-CI)."
   - review:
       run:
         workflow:
@@ -231,7 +231,7 @@ do:
           repo: ${ .input.target_repo }
           branch: ${ .input.branch }
           head: ${ .input.head }
-          scope: ${ $context.entscheid.risk_class }
+          scope: ${ $context.decided.risk_class }
       export:
         as: '${ $context + { review: . } }'
       metadata:
@@ -241,13 +241,13 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review by the risk class of the decision (HOCH: Opus with the full test; NORMAL: short). Rules: the verdict names the FULL 40-character SHA and the LAST line of the file is `VERDICT: JA am <sha>` (or NEIN); a verdict without a file does not exist. A worker ends only when ALL its own background runs (also a review it started) are finished and the verdict stands in a file."
-  - review-weiter:
+  - review-next:
       switch:
         - ja:
             when: '${ $context.review.verdict == "JA" and $context.review.sha == $context.ci.head }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -286,10 +286,10 @@ do:
           head: ${ .input.head }
           tag: ${ .input.tag }
           workdir: ${ .input.workdir }
-          pakete: ${ .input.pakete }
+          pakete: ${ .input.packages }
           registry_crate: ${ .input.registry_crate }
-          erstkette_ok: ${ .input.erstkette_ok }
-          rot_freigabe: ${ .input.rot_freigabe }
+          erstkette_ok: ${ .input.first_chain_ok }
+          rot_freigabe: ${ .input.red_approval }
       export:
         as: '${ $context + { tag: . } }'
       metadata:
@@ -298,7 +298,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ff to main and the FIRST tag through `ff-und-tag`, the person's; the tag only in the bundle (CLAUDE.md 4b, one Opus review per bundle); before the bundle the users pin `[patch]` on the local head. A release is built only by the CI fresh from the tag, never a local binary."
-  - nutzer-umstellen:
+  - user-switch-over:
       run:
         workflow:
           namespace: freesynergy.net
@@ -309,21 +309,21 @@ do:
           glieder: ${ .input.users }
           workdir: ${ .input.workdir }
       export:
-        as: '${ $context + { nutzer: . } }'
+        as: '${ $context + { user: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Every user repo (input `users`) pins the new crate and renames its imports (`rename` rules, `keep` respected), through `pin-kaskade`, from the bottom up (the order comes from the DAG, not from a list); each one with its own branch CI and review as in that flow. The old copy stays until this step is green."
-  - kopie-loeschen:
+  - copy-delete:
       call: lib-copy-delete:0.0.18@fs
       with:
         source_repo: ${ .input.source_repo }
         source_paths: ${ .input.source_paths }
         copy_repos: ${ .input.copy_repos }
       export:
-        as: '${ $context + { loeschen: . } }'
+        as: '${ $context + { delete: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -331,7 +331,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "ONLY after the green pin: deletes the old crate in the source repo and in EVERY repo that holds a copy (e.g. duplicate crates in two repos) - on a branch, the deletion is code (git rm), no data and no repo deleted. Check: the same type/trait comes from ONE source only (`cargo tree -d`, lock check `lock-check`, a grep over all Cargo.lock); a second source is RED. (Spezifikation, Werkzeug folgt)"
-  - nachher:
+  - afterwards:
       call: lib-after:0.0.18@fs
       with:
         source_repo: ${ .input.source_repo }
@@ -346,7 +346,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The machine checks: no copy is left anywhere (`git grep` over all repos), old branches of the move are marked \"never merge\", `keep` entries still justified, the checklist `.scratch/FEATURES-OFFEN.md` is pulled along (the EXISTING line is ticked `[ ]` -> `[x]` with a date, no new line). Red goes back to the step it names. (Spezifikation, Werkzeug folgt)"
-  - eskalation:
+  - escalation:
       set:
         todo: lib-umzug-eskalation
       then: end

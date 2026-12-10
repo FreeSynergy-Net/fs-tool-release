@@ -1,9 +1,9 @@
 # Create a data kit in fs-types (ADR 0098): described ONCE, storage and component are generated from it later (`fs-blueprint`).
-# Order: `Workflow bausatz-neu, step <id>, parameters name, felder, nutzer, medientyp` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
+# Order: `Workflow bausatz-neu, step <id>, parameters name, fields, user, media_type` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation` (the person). Only `red == false` goes on; a missing result goes to `eskalation`, never on.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
-# Inputs: `name`, `felder` (name, base type, standard URI), `nutzer` (at least 2 programs), `medientyp`.
+# Inputs: `name`, `fields` (name, base type, standard URI), `user` (at least 2 programs), `media_type`.
 # Rules. (1) Existing first: kits in fs-types and base types (`types.capnp`). (2) At least 2 programs need it, otherwise the field stays a field of the program. (3) A standard URI with a section per field. (4) Append only; no JSON or blob column; no duty beyond the form (a duty only in contracts). (5) Personal data need a release per kit group (ADR 0098 point 4.6).
 document:
   dsl: 1.0.3
@@ -12,23 +12,23 @@ document:
   version: 0.0.18
   title: Create a data kit (ADR 0098) - existing first, 2 users, standard per field, description, storage plan, release, trait review
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bausatz-neu.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `befund`; nothing is built without it."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -36,43 +36,43 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - vorhanden-weiche:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - existing-switch:
       switch:
         - vorhanden:
-            when: '${ $context.befund.art == "vorhanden" }'
-            then: abbruch
+            when: '${ $context.finding.art == "vorhanden" }'
+            then: abort
         - neu:
-            when: '${ $context.befund.art == "neu" }'
+            when: '${ $context.finding.art == "neu" }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - `vorhanden` ends the run with the reference \"extend X\" (no new build); `neu` (with proof, checked above) goes on; a missing result goes to the escalation."
-  - karte:
+  - card:
       call: board-card:0.0.18@fs
       with:
         workflow: bausatz-neu
@@ -83,40 +83,40 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the board card of this run in fs-tasks (project `bahn5-crates`; `timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`). Rule [ARBEIT-IN-FS-TASKS]."
-  - nutzer-pruefen:
-      call: nutzer-zaehlen:0.0.18@fs
+  - user-check:
+      call: user-count:0.0.18@fs
       with:
         art: bausatz
-        nutzer: ${ .input.nutzer }
-        befund: ${ $context.befund }
+        nutzer: ${ .input.user }
+        befund: ${ $context.finding }
       export:
-        as: '${ $context + { nutzer: . } }'
+        as: '${ $context + { user: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - at least 2 programs need the kit; otherwise abort (the field stays a field of the program). Result `{ zahl, genug }`."
-  - nutzer-weiche:
+  - user-switch:
       switch:
         - genug:
-            when: '${ $context.nutzer.genug == true }'
+            when: '${ $context.user.genug == true }'
             then: continue
         - zu-wenige:
-            when: '${ $context.nutzer.genug == false }'
-            then: abbruch
+            when: '${ $context.user.genug == false }'
+            then: abort
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - fewer than 2 users abort the run; a missing result goes to `eskalation`."
-  - standard-pruefen:
-      call: standard-belegen-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - fewer than 2 users abort the run; a missing result goes to `escalation`."
+  - standard-check:
+      call: standard-prove-ai:0.0.18@fs
       with:
-        felder: ${ .input.felder }
+        felder: ${ .input.fields }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -124,10 +124,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Prove a standard URI with a section for every field."
-  - standard-pruefen-check:
-      call: standard-belege:0.0.18@fs
+  - standard-check-check:
+      call: standard-evidence:0.0.18@fs
       with:
-        felder: ${ .input.felder }
+        felder: ${ .input.fields }
       export:
         as: '${ $context + { standardcheck: . } }'
       metadata:
@@ -136,31 +136,31 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: every field has a standard URI and a section; a missing proof is red."
-  - standard-pruefen-again:
+  - standard-check-again:
       switch:
         - runden:
             when: '${ $context.standardcheck.red == true and ($context.standardcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.standardcheck.red == true }'
-            then: standard-pruefen
+            then: standard-check
         - green:
             when: '${ $context.standardcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `standard-pruefen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - beschreibung:
-      call: bausatz-beschreibung-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `standard-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - description:
+      call: kit-description-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        medientyp: ${ .input.medientyp }
-        befund: ${ $context.befund }
+        medientyp: ${ .input.media_type }
+        befund: ${ $context.finding }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -168,8 +168,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Description of the kit in fs-types on the branch `unreviewed/bausatz-<name>` (local commit, no push): fields, form duty, media type; no duty beyond the form (a duty only in contracts)."
-  - beschreibung-check:
-      call: bausatz-form-regel:0.0.18@fs
+  - description-check:
+      call: kit-form-rule:0.0.18@fs
       with:
         name: ${ .input.name }
       export:
@@ -180,27 +180,27 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: description complete (fields, media type); no duty beyond the form."
-  - beschreibung-again:
+  - description-again:
       switch:
         - runden:
             when: '${ $context.formcheck.red == true and ($context.formcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.formcheck.red == true }'
-            then: beschreibung
+            then: description
         - green:
             when: '${ $context.formcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `beschreibung` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - erzeugen-plan:
-      call: erzeugen-plan-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `description` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - generate-plan:
+      call: generate-plan-ai:0.0.18@fs
       with:
         name: ${ .input.name }
       metadata:
@@ -210,8 +210,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Describe the storage form (1:1 column group, 1:n sub table), `accepts` and the `TypeCatalog` entry; the generation itself comes with `fs-blueprint`. Only append; no JSON or blob column."
-  - erzeugen-plan-check:
-      call: bausatz-speicher-regel:0.0.18@fs
+  - generate-plan-check:
+      call: kit-storage-rule:0.0.18@fs
       with:
         name: ${ .input.name }
       export:
@@ -222,30 +222,30 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: only appended; no JSON or blob column; every field has a typed column."
-  - erzeugen-plan-again:
+  - generate-plan-again:
       switch:
         - runden:
             when: '${ $context.plancheck.red == true and ($context.plancheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.plancheck.red == true }'
-            then: erzeugen-plan
+            then: generate-plan
         - green:
             when: '${ $context.plancheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `erzeugen-plan` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - freigabe-pruefen:
-      call: freigabe-pruefen-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `generate-plan` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - approval-check:
+      call: approval-check-ai:0.0.18@fs
       with:
         name: ${ .input.name }
-        felder: ${ .input.felder }
+        felder: ${ .input.fields }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -253,8 +253,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Personal data? Then a release per kit group is foreseen (ADR 0098 point 4.6); no personal data: say so."
-  - freigabe-pruefen-check:
-      call: bausatz-freigabe-regel:0.0.18@fs
+  - approval-check-check:
+      call: kit-approval-rule:0.0.18@fs
       with:
         name: ${ .input.name }
       export:
@@ -265,31 +265,31 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: a kit with personal data names its release per kit group; otherwise red."
-  - freigabe-pruefen-again:
+  - approval-check-again:
       switch:
         - runden:
             when: '${ $context.freigabecheck.red == true and ($context.freigabecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.freigabecheck.red == true }'
-            then: freigabe-pruefen
+            then: approval-check
         - green:
             when: '${ $context.freigabecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `freigabe-pruefen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
+        freesynergy.net:summary: "Control flow - red goes back to `approval-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - trait-review:
       call: trait-review-opus:0.0.18@fs
       with:
         name: ${ .input.name }
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -300,23 +300,23 @@ do:
   - trait-review-again:
       switch:
         - runden:
-            when: '${ $context.urteil.verdict == "NEIN" and ($context.urteil.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            then: escalation
         - nein:
-            when: '${ $context.urteil.verdict == "NEIN" }'
-            then: beschreibung
+            when: '${ $context.verdict.verdict == "NEIN" }'
+            then: description
         - ja:
-            when: '${ $context.urteil.verdict == "JA" }'
+            when: '${ $context.verdict.verdict == "JA" }'
             then: continue
         - ohne-urteil:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to `beschreibung` (at most two repeats), from the third NO to `eskalation`; only a JA goes on; a missing verdict goes to `eskalation`."
-  - bericht:
+        freesynergy.net:summary: "Control flow - a NO goes back to `description` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+  - report:
       call: report-write:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -328,7 +328,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: kit, fields with standard, users, storage form, release, verdict; what is not proven is named."
-  - abbruch:
+  - abort:
       set:
         todo: abbruch
       then: end
@@ -337,8 +337,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Abort with a reference (hit of `vorhanden-pruefen` or fewer than 2 users): no new kit; the report names the reference. The run ends here."
-  - eskalation:
+        freesynergy.net:summary: "Abort with a reference (hit of `existing-check` or fewer than 2 users): no new kit; the report names the reference. The run ends here."
+  - escalation:
       set:
         todo: eskalation
       then: end

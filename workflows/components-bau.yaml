@@ -1,7 +1,7 @@
 # Build in the components package (fs-components): draft -> builder -> gates -> review -> landing. Maps the real run of controller C4.
-# Order: `Workflow components-bau, step <id>, parameters ziel, auftrag, crate, karte` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
-# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main without the landing step, never tag, never force-push; output first on `unreviewed/<ziel>`.
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation`. Only `red == false` goes on; a missing result goes to `eskalation`, never on.
+# Order: `Workflow components-bau, step <id>, parameters target, auftrag, crate, card` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main without the landing step, never tag, never force-push; output first on `unreviewed/<target>`.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Rules. (1) Existing first (CLAUDE.md section 8): Blinc, own crates, crates.io before own code. (2) Pattern first (CLAUDE.md section 7a, ADR 0043): `Pattern: <Name> - <one sentence>` in the head, interface before program.
 # (3) Commit identity FreeSynergy <support@freesynergy.net> BEFORE the commit (lesson 25.11.: otherwise check/identity is red and the force-push is refused, new branch -r2). (4) While working only `cargo check -p <crate>`;
 # builds only through `build-slot.sh` (`--status` first, at most one build per controller). (5) Generated files (`contract/BLOCKS*.md`) only through `contract/render`, never by hand.
@@ -13,23 +13,23 @@ document:
   version: 0.0.18
   title: Build in fs-components - existing first, pattern, branch with identity, builder, gates, one testlauf, Opus review, CI, ff landing, pin, checklist
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: components-bau.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether it already exists - Blinc, own crates and modules, crates.io (a crate found is used first: pin plus own adapter), `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch`, inventories. Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether it already exists - Blinc, own crates and modules, crates.io (a crate found is used first: pin plus own adapter), `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch`, inventories. Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -37,50 +37,50 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to `eskalation`; a missing result goes to `eskalation`."
-  - vorhanden-weiche:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; a missing result goes to `escalation`."
+  - existing-switch:
       switch:
         - vorhanden:
-            when: '${ $context.befund.art == "vorhanden" and ($context.befund.nur_nutzen // false) == true }'
-            then: abbruch
+            when: '${ $context.finding.art == "vorhanden" and ($context.finding.nur_nutzen // false) == true }'
+            then: abort
         - weiter:
-            when: '${ $context.befund.art == "neu" or $context.befund.art == "vorhanden" }'
+            when: '${ $context.finding.art == "neu" or $context.finding.art == "vorhanden" }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - an existing crate that only has to be used ends the run with the reference; `vorhanden` with an extension or `neu` goes on; a missing result goes to `eskalation`."
-  - entwurf:
+        freesynergy.net:summary: "Control flow - an existing crate that only has to be used ends the run with the reference; `vorhanden` with an extension or `neu` goes on; a missing result goes to `escalation`."
+  - draft:
       call: build-ai:0.0.18@fs
       with:
         repo: fs-components
         task: "write the interface first - head line `Pattern: <Name> - <one sentence>` (closest pattern, deviation in one sentence), first doc line of every trait names its pattern (conventions/coding.md section 2), then the plan; the program runs against the interface"
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
-        as: '${ $context + { entwurf: . } }'
+        as: '${ $context + { draft: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -88,10 +88,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Draft (CLAUDE.md sections 7a, 8): pattern first, then the interface (trait), standard per method, as little own code as possible; the draft names pattern, standard and the crates reused."
-  - entwurf-check:
-      call: pattern-beleg:0.0.18@fs
+  - draft-check:
+      call: pattern-evidence:0.0.18@fs
       with:
-        entwurf: ${ $context.entwurf }
+        entwurf: ${ $context.draft }
       export:
         as: '${ $context + { patterncheck: . } }'
       metadata:
@@ -100,26 +100,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: the head line `Pattern: <Name> - ...` exists, every new trait names a pattern in its first doc line; missing is red."
-  - entwurf-again:
+  - draft-again:
       switch:
         - runden:
             when: '${ $context.patterncheck.red == true and ($context.patterncheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.patterncheck.red == true }'
-            then: entwurf
+            then: draft
         - green:
             when: '${ $context.patterncheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `entwurf` (at most two repeats), then `eskalation`; a missing result goes to `eskalation`."
-  - slot-pruefen:
+        freesynergy.net:summary: "Control flow - red goes back to `draft` (at most two repeats), then `escalation`; a missing result goes to `escalation`."
+  - slot-check:
       call: build-slot-status:0.0.18@fs
       export:
         as: '${ $context + { slot: . } }'
@@ -129,31 +129,31 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`bash .scratch/build-slot.sh --status` first; at most ONE build agent per controller (4 slots, 4 controllers); no free slot means: work without a build (reading, drafts, docs) and ask again later, never `/tmp` for builds."
-  - zweig:
+  - branch:
       call: branch-identity:0.0.18@fs
       with:
         repo: fs-components
-        branch: unreviewed/${ .input.ziel }
+        branch: unreviewed/${ .input.target }
         base: origin/main
         user_name: FreeSynergy
         user_email: support@freesynergy.net
       export:
-        as: '${ $context + { zweig: . } }'
+        as: '${ $context + { branch: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Worktree with branch `unreviewed/<ziel>` from `origin/main`; BEFORE the first commit `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` in this worktree (lesson 25.11.)."
-  - bauen:
+        freesynergy.net:summary: "Worktree with branch `unreviewed/<target>` from `origin/main`; BEFORE the first commit `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` in this worktree (lesson 25.11.)."
+  - build:
       call: build-ai:0.0.18@fs
       with:
         repo: fs-components
-        branch: ${ $context.zweig.branch }
+        branch: ${ $context.branch.branch }
         task: "build to the draft; only `cargo check -p <crate>` while working (no tests); builds only through build-slot.sh; generated files (contract/BLOCKS*.md) only through `contract/render`; commits as FreeSynergy; commit message ends with the Co-Authored-By line"
-        entwurf: ${ $context.entwurf }
+        entwurf: ${ $context.draft }
       export:
-        as: '${ $context + { bau: . } }'
+        as: '${ $context + { built: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -161,23 +161,23 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The builder (Sonnet) works in the worktree and commits locally ([COMMIT]); no push to main, no tag; report [BERICHT] with SHA, and in `_bericht/FEATURES.md` which existing checklist lines are done."
-  - identitaet-pruefen:
+  - identity-check:
       call: commit-identity:0.0.18@fs
       with:
-        repo: ${ $context.zweig.worktree }
+        repo: ${ $context.branch.worktree }
         expect: FreeSynergy <support@freesynergy.net> | FreeSynergy <support@freesynergy.net>
       export:
-        as: '${ $context + { identitaet: . } }'
+        as: '${ $context + { identity: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: `git log -1 --format='%an <%ae> | %cn <%ce>'` must read exactly `FreeSynergy <support@freesynergy.net> | FreeSynergy <support@freesynergy.net>` (script `scripts/identity-check`); red BEFORE the first push: amend or rebase locally; once pushed, a force-push is refused - then a new branch `-r2`, never force."
-  - render-pruefen:
+  - render-check:
       call: contract-render-check:0.0.18@fs
       with:
-        repo: ${ $context.zweig.worktree }
+        repo: ${ $context.branch.worktree }
       export:
         as: '${ $context + { render: . } }'
       metadata:
@@ -189,7 +189,7 @@ do:
   - gates:
       call: gates:0.0.18@fs
       with:
-        repo: ${ $context.zweig.worktree }
+        repo: ${ $context.branch.worktree }
         rustflags: -D warnings -W clippy::pedantic
       export:
         as: '${ $context + { gates: . } }'
@@ -202,23 +202,23 @@ do:
   - gates-again:
       switch:
         - runden:
-            when: '${ ($context.gates.red == true or $context.identitaet.red == true or $context.render.red == true) and ($context.gates.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ ($context.gates.red == true or $context.identity.red == true or $context.render.red == true) and ($context.gates.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.gates.red == true or $context.identitaet.red == true or $context.render.red == true }'
-            then: bauen
+            when: '${ $context.gates.red == true or $context.identity.red == true or $context.render.red == true }'
+            then: build
         - green:
-            when: '${ $context.gates.red == false and $context.identitaet.red == false and $context.render.red == false }'
+            when: '${ $context.gates.red == false and $context.identity.red == false and $context.render.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `bauen` (at most two repeats), the third red round to `eskalation`; only `red == false` everywhere goes on."
-  - testlauf:
+        freesynergy.net:summary: "Control flow - red goes back to `build` (at most two repeats), the third red round to `escalation`; only `red == false` everywhere goes on."
+  - test-run:
       run:
         workflow:
           namespace: freesynergy.net
@@ -226,8 +226,8 @@ do:
           version: 0.0.18
         input:
           repo: fs-components
-          branch: unreviewed/${ .input.ziel }
-          head: ${ $context.bau.sha // "HEAD" }
+          branch: unreviewed/${ .input.target }
+          head: ${ $context.built.sha // "HEAD" }
           delta: origin/main..HEAD
           scope: gezielt
           crate: ${ .input.crate }
@@ -240,29 +240,29 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "EXACTLY ONE `testlauf` (`scope: gezielt` = only the changed crates, never the full workspace run `end`), only this module (`-p <crate>`), profile quick (CLAUDE.md section 4); through `build-slot.sh`. Afterwards the module counts as frozen until it changes. Never the whole workspace."
-  - testlauf-again:
+  - test-run-again:
       switch:
         - runden:
             when: '${ $context.test.red == true and ($context.test.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.test.red == true }'
-            then: bauen
+            then: build
         - green:
             when: '${ $context.test.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red test goes back to `bauen` (at most two repeats; the gates run again), the third red round to `eskalation`."
+        freesynergy.net:summary: "Control flow - a red test goes back to `build` (at most two repeats; the gates run again), the third red round to `escalation`."
   - push:
       call: push-unreviewed:0.0.18@fs
       with:
-        branch: ${ $context.zweig.branch }
+        branch: ${ $context.branch.branch }
       export:
         as: '${ $context + { push: . } }'
       metadata:
@@ -271,13 +271,13 @@ do:
         freesynergy.net:bot-seat: components-bau.push
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "`git push origin unreviewed/<ziel>` - only `unreviewed/*`, never main, never a tag, never force; refused means a new branch `-r2`."
-  - kopf:
+        freesynergy.net:summary: "`git push origin unreviewed/<target>` - only `unreviewed/*`, never main, never a tag, never force; refused means a new branch `-r2`."
+  - head-resolve:
       call: resolve-head:0.0.18@fs
       with:
-        branch: ${ $context.zweig.branch }
+        branch: ${ $context.branch.branch }
       export:
-        as: '${ $context + { kopf: . } }'
+        as: '${ $context + { head_resolved: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -292,43 +292,43 @@ do:
           version: 0.0.18
         input:
           repo: fs-components
-          branch: unreviewed/${ .input.ziel }
-          head: ${ $context.kopf.sha }
-          delta: origin/main..${ $context.kopf.sha }
+          branch: unreviewed/${ .input.target }
+          head: ${ $context.head_resolved.sha }
+          delta: origin/main..${ $context.head_resolved.sha }
           scope: normal
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: components-bau.review
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "ONE normal Opus review (building phase: no mutation tests, no Opus HIGH) for exactly this SHA, with the pattern check (head line and trait doc lines). Non-MUST findings become `[ ]` cards; a NO goes back to `bauen`."
+        freesynergy.net:summary: "ONE normal Opus review (building phase: no mutation tests, no Opus HIGH) for exactly this SHA, with the pattern check (head line and trait doc lines). Non-MUST findings become `[ ]` cards; a NO goes back to `build`."
   - review-again:
       switch:
         - runden:
-            when: '${ $context.urteil.ja == false and ($context.urteil.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.verdict.ja == false and ($context.verdict.runde // 0) >= 3 }'
+            then: escalation
         - nein:
-            when: '${ $context.urteil.ja == false }'
-            then: bauen
+            when: '${ $context.verdict.ja == false }'
+            then: build
         - ja:
-            when: '${ $context.urteil.ja == true and $context.urteil.sha == $context.kopf.sha }'
+            when: '${ $context.verdict.ja == true and $context.verdict.sha == $context.head_resolved.sha }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a YES counts only for the SHA it names (equal to `kopf.sha`); a NO goes back to `bauen` (at most two repeats), then `eskalation`; a missing result or a YES for another SHA goes to `eskalation`."
+        freesynergy.net:summary: "Control flow - a YES counts only for the SHA it names (equal to `head-resolve.sha`); a NO goes back to `build` (at most two repeats), then `escalation`; a missing result or a YES for another SHA goes to `escalation`."
   - ci:
       call: ci-status:0.0.18@fs
       with:
         repo: fs-components
-        sha: ${ $context.kopf.sha }
+        sha: ${ $context.head_resolved.sha }
       export:
         as: '${ $context + { ci: . } }'
       metadata:
@@ -341,26 +341,26 @@ do:
       switch:
         - rot:
             when: '${ $context.ci.red == true }'
-            then: bauen
+            then: build
         - gruen:
-            when: '${ $context.ci.red == false and $context.ci.sha == $context.kopf.sha }'
+            when: '${ $context.ci.red == false and $context.ci.sha == $context.head_resolved.sha }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red CI goes back to `bauen` (a new SHA needs a new review); only green at exactly `kopf.sha` goes on."
-  - landen:
+        freesynergy.net:summary: "Control flow - red CI goes back to `build` (a new SHA needs a new review); only green at exactly `head-resolve.sha` goes on."
+  - land:
       call: merge-ff:0.0.18@fs
       with:
         into: main
-        branch: ${ $context.zweig.branch }
-        sha: ${ $context.kopf.sha }
+        branch: ${ $context.branch.branch }
+        sha: ${ $context.head_resolved.sha }
       export:
-        as: '${ $context + { landung: . } }'
+        as: '${ $context + { landing: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -368,11 +368,11 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Landing by the controller: ff onto main ONLY after Opus YES for exactly this SHA and green CI at exactly this SHA; never force, never a tag; proof `git merge-base --is-ancestor <branch> origin/main`."
-  - ziel-aufraeumen:
+  - target-cleanup:
       call: cleanup-targets:0.0.18@fs
       with:
         mode: worktree
-        target: ${ "fs-components/" + $context.zweig.worktree }
+        target: ${ "fs-components/" + $context.branch.worktree }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -380,9 +380,9 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "After landing: `cleanup-targets --worktree <repo>/<worktree>` deletes the build folder of the landed branch (only that folder, only when nothing runs there); the next build of the worktree starts from the shared compiler cache."
   - pin:
-      call: pin-eintragen:0.0.18@fs
+      call: pin-record:0.0.18@fs
       with:
-        sha: ${ $context.kopf.sha }
+        sha: ${ $context.head_resolved.sha }
         datei: .scratch/sonnet/PINS.md
       metadata:
         freesynergy.net:actor: ai
@@ -391,10 +391,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "A pin line in `.scratch/sonnet/PINS.md` (crate, SHA, what changed) and a message to everybody affected (other controllers directly, the pins also stay in PINS.md)."
-  - checkliste:
-      call: checkliste-abhaken:0.0.18@fs
+  - checklist:
+      call: checklist-tick:0.0.18@fs
       with:
-        karte: ${ .input.karte }
+        karte: ${ .input.card }
         datei: .scratch/FEATURES-OFFEN.md
       metadata:
         freesynergy.net:actor: ai
@@ -403,7 +403,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Tick the EXISTING line in `.scratch/FEATURES-OFFEN.md` (`[ ]` to `[x]` plus date), never a new `[x]` line; new things as `[ ]` in the right section; read before writing (lesson 24.11.). No report is final before this."
-  - bericht:
+  - report:
       call: report-to-strategy:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -415,7 +415,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report (one line per result with SHA in `sonnet/C<N>-BERICHT.md`): branch, head SHA, gate and test result, review verdict, CI, landing, pin; what is not proven is named."
-  - abbruch:
+  - abort:
       set:
         todo: abbruch
       then: end
@@ -425,7 +425,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Abort with a reference (the existing crate is only used): nothing new is built; the report names the reference. The run ends here."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

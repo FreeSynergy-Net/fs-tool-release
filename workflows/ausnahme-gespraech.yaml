@@ -1,10 +1,10 @@
 # Own code in a program is an exception and becomes a conversation (answer 128): the number of lines does not decide, the conversation does. This flow replaces `ausnahme-beleg`.
-# Order: `Workflow ausnahme-gespraech, step <id>, parameters programm, was, warum, kandidaten` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
+# Order: `Workflow ausnahme-gespraech, step <id>, parameters program, was, why, candidates` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation` (the person). Only `red == false` goes on; a missing result goes to `eskalation`, never on.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
-# Inputs: `programm`, `was` (the part), `warum` (draft of the reason), `kandidaten` (checked building blocks: modules, kits, rule sets, workflows, components).
-# Rules. (1) No agent decides an exception alone: the step `gespraech` is the user with Opus (gate `human`). (2) `[[exception]]` carries `what`, `why`, `checked`, `alternatives`, `talk`; without `talk` it is red. (3) The protocol `talk-<programm>-<thema>-<datum>.md` (place: ADR 0097 open 8) holds the decision.
+# Inputs: `program`, `was` (the part), `why` (draft of the reason), `candidates` (checked building blocks: modules, kits, rule sets, workflows, components).
+# Rules. (1) No agent decides an exception alone: the step `talk` is the user with Opus (gate `human`). (2) `[[exception]]` carries `what`, `why`, `checked`, `alternatives`, `talk`; without `talk` it is red. (3) The protocol `talk-<program>-<thema>-<datum>.md` (place: ADR 0097 open 8) holds the decision.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -12,26 +12,26 @@ document:
   version: 0.0.18
   title: Exception only after a conversation - prepare candidates and alternatives, conversation of the user and Opus, protocol, then enter
 do:
-  - karte:
+  - card:
       call: board-card:0.0.18@fs
       with:
         workflow: ausnahme-gespraech
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the board card of this run in fs-tasks (project `bahn5-crates`; `timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`). Rule [ARBEIT-IN-FS-TASKS]."
-  - vorbereiten:
-      call: gespraech-vorbereiten-ai:0.0.18@fs
+  - prepare:
+      call: talk-prepare-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         was: ${ .input.was }
-        warum: ${ .input.warum }
-        kandidaten: ${ .input.kandidaten }
+        warum: ${ .input.why }
+        kandidaten: ${ .input.candidates }
       export:
-        as: '${ $context + { vorlage: . } }'
+        as: '${ $context + { template: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -39,10 +39,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus checks the candidates (modules, kits, rule sets, workflows, components), formulates ALTERNATIVES and \"to what does it fit?\"; output `talk-vorlage.md`."
-  - vorbereiten-check:
-      call: vorlage-regel:0.0.18@fs
+  - prepare-check:
+      call: template-rule:0.0.18@fs
       with:
-        vorlage: ${ $context.vorlage }
+        vorlage: ${ $context.template }
       export:
         as: '${ $context + { vorlagecheck: . } }'
       metadata:
@@ -51,29 +51,29 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: at least 2 alternatives, or the template says why there is none; a missing reason is red."
-  - vorbereiten-again:
+  - prepare-again:
       switch:
         - runden:
             when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.vorlagecheck.red == true }'
-            then: vorbereiten
+            then: prepare
         - green:
             when: '${ $context.vorlagecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorbereiten` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - gespraech:
+        freesynergy.net:summary: "Control flow - red goes back to `prepare` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - talk:
       call: talk:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         vorlage: talk-vorlage.md
       export:
         as: '${ $context + { protokoll: . } }'
@@ -82,30 +82,30 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Conversation of the user and Opus: learn, compromise, another view; not the line count. Output the protocol `talk-<programm>-<thema>-<datum>.md`; the decision stands in the protocol."
-  - gespraech-weiche:
+        freesynergy.net:summary: "Conversation of the user and Opus: learn, compromise, another view; not the line count. Output the protocol `talk-<program>-<thema>-<datum>.md`; the decision stands in the protocol."
+  - talk-switch:
       switch:
         - offen:
             when: '${ $context.protokoll.entscheidung == null }'
-            then: eskalation
+            then: escalation
         - baustein:
             when: '${ $context.protokoll.entscheidung == "baustein" }'
-            then: eintragen
+            then: record
         - modul:
             when: '${ $context.protokoll.entscheidung == "modul" }'
-            then: modul-anlegen
+            then: module-create
         - ausnahme:
             when: '${ $context.protokoll.entscheidung == "ausnahme" }'
-            then: eintragen
+            then: record
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - no decision in the protocol goes to `eskalation` (nothing is entered); use a block goes to `eintragen`; a new module goes to `modul-anlegen`; an exception goes to `eintragen` with the protocol."
-  - modul-anlegen:
+        freesynergy.net:summary: "Control flow - no decision in the protocol goes to `escalation` (nothing is entered); use a block goes to `record`; a new module goes to `module-create`; an exception goes to `record` with the protocol."
+  - module-create:
       run:
         workflow:
           namespace: freesynergy.net
@@ -118,7 +118,7 @@ do:
           nutzer: ${ $context.protokoll.nutzer }
           standard: ${ $context.protokoll.standard }
       export:
-        as: '${ $context + { modul: . } }'
+        as: '${ $context + { module: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -126,10 +126,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sub-workflow `modul-neu` for the module the conversation decided on (existing first, users, standard)."
-  - eintragen:
-      call: ausnahme-eintragen-ai:0.0.18@fs
+  - record:
+      call: exception-record-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         talk: ${ $context.protokoll.pfad }
         entscheidung: ${ $context.protokoll.entscheidung }
       metadata:
@@ -138,11 +138,11 @@ do:
         freesynergy.net:bot-seat: ausnahme-gespraech.eintragen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "By the decision of the protocol: use the block, or the module from `modul-anlegen`, or `[[exception]]` with `what`, `why`, `checked`, `alternatives` and `talk` (path of the protocol). Output a diff of the plan (blueprint); local commit on `unreviewed/ausnahme-<programm>`, no push."
-  - eintragen-check:
-      call: ausnahme-regel:0.0.18@fs
+        freesynergy.net:summary: "By the decision of the protocol: use the block, or the module from `module-create`, or `[[exception]]` with `what`, `why`, `checked`, `alternatives` and `talk` (path of the protocol). Output a diff of the plan (blueprint); local commit on `unreviewed/ausnahme-<program>`, no push."
+  - record-check:
+      call: exception-rule:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       export:
         as: '${ $context + { ausnahmecheck: . } }'
       metadata:
@@ -151,26 +151,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: an `[[exception]]` without `talk` is red; `talk` points to an existing protocol; `what`, `why`, `checked` and `alternatives` are there."
-  - eintragen-again:
+  - record-again:
       switch:
         - runden:
             when: '${ $context.ausnahmecheck.red == true and ($context.ausnahmecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.ausnahmecheck.red == true }'
-            then: eintragen
+            then: record
         - green:
             when: '${ $context.ausnahmecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `eintragen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - bericht:
+        freesynergy.net:summary: "Control flow - red goes back to `record` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - report:
       call: report-write:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -182,7 +182,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: the decision, the protocol path, the diff of the plan; what is not proven is named."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

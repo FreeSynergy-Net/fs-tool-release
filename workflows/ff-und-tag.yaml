@@ -1,5 +1,5 @@
 # ff-und-tag: the push of a reviewed head to main and the annotated tag - what the push helper of the strategy does by hand today. The
-# order: `Workflow ff-und-tag, parameters repo, branch, head, tag, allow, workdir` (required) and, optional, `pakete` (true = the repo builds rpm and deb, then `paketname-gleich` runs; not set = skipped, named in the output), `registry_crate` (true | false; not set = taken from the list), `registry_crates` (list of repo names, default: the repos of the allow list `allowed-sources.txt` of FreeSynergy-Net/fs-crates, read by the step `allow-lesen`, W1), `erstkette_ok` (true = the user knows the FIRST release chain of this repo), `rot_freigabe` (`{ run_ids, workflows, grund, wort }`: RULE r3 (M1-r2): an order from before r2 that has only `{ run_ids, grund, wort }` is NOT a release - every caller (`pin-kaskade`, `lib-umzug`, orders by hand) must add `workflows`; `run_ids` = a LIST with the ids of EXACTLY the red BRANCH runs, `workflows` = a LIST with their workflow names, `grund` not empty; r2: the checks read this input itself, not an echo of a script; a string or a single number as `run_ids` is no release), `index_wait_wired`, `index_warten_minuten` (default 10), `main_ci_warten_minuten` (default 30) (docs/prompt-template.md). The calls with `with.chain`
+# order: `Workflow ff-und-tag, parameters repo, branch, head, tag, allow, workdir` (required) and, optional, `packages` (true = the repo builds rpm and deb, then `package-name-same` runs; not set = skipped, named in the output), `registry_crate` (true | false; not set = taken from the list), `registry_crates` (list of repo names, default: the repos of the allow list `allowed-sources.txt` of FreeSynergy-Net/fs-crates, read by the step `allow-read`, W1), `first_chain_ok` (true = the user knows the FIRST release chain of this repo), `red_approval` (`{ run_ids, workflows, grund, wort }`: RULE r3 (M1-r2): an order from before r2 that has only `{ run_ids, grund, wort }` is NOT a release - every caller (`pin-kaskade`, `lib-umzug`, orders by hand) must add `workflows`; `run_ids` = a LIST with the ids of EXACTLY the red BRANCH runs, `workflows` = a LIST with their workflow names, `grund` not empty; r2: the checks read this input itself, not an echo of a script; a string or a single number as `run_ids` is no release), `index_wait_wired`, `index_wait_minutes` (default 10), `main_ci_wait_minutes` (default 30) (docs/prompt-template.md). The calls with `with.chain`
 # (head-ff-check, identity-check, version-check, approval-check, all-workflows-green, push-ff, tag-annotated, ls-remote-proof) run as
 # commands of `fs-release-chain` (`chains/ff.chain.yaml`: ff only; `chains/ff-und-tag.chain.yaml`: ff and tag); the other @fs calls
 # are still specification (no script yet). It is the procedure behind the steps `tag`, `push`, `ci` and `main-ff` of
@@ -7,22 +7,22 @@
 # Order of the end (r1: erst-release stands directly before the tag, main-vor-push directly before the push): branch CI of ALL workflows (a hang of more than 30 minutes: cancel, ONE restart, then escalation), signing entries, the expected runs per repo (each one there and green for the head), fresh
 # clone, checklist, approval for exactly this head, push without force, annotated tag, ls-remote proof, watch the release, tidy up.
 # Agents never push or tag. FS profile: see README.md.
-# CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-art`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-beleg` (and `index-zeile` for a registry crate). The chain `ff-und-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
-# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-umgebung-pruefen` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `neue_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-sperre`).
+# CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-kind`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-evidence` (and `index-line` for a registry crate). The chain `ff-und-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
+# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-umgebung-pruefen` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-lock`).
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
-# [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `alle-workflows-gruen`).
-#   A deliberately red gate is allowed only with the explicit release of the strategy, named in the report with run id and reason (input `rot_freigabe`, with the run ids and the workflow NAMES of exactly the red branch runs; r2: on main the release holds by workflow NAME, because the runs on main get new ids at the push). Occasion: fs-types main 6f1ebcf0 landed with semver RED
+# [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `all-workflows-green`).
+#   A deliberately red gate is allowed only with the explicit release of the strategy, named in the report with run id and reason (input `red_approval`, with the run ids and the workflow NAMES of exactly the red branch runs; r2: on main the release holds by workflow NAME, because the runs on main get new ids at the push). Occasion: fs-types main 6f1ebcf0 landed with semver RED
 #   (run 45253040919) after an Opus JA, without asking the strategy - a JA covers the code, not a red workflow.
 # [NICHT-GELAUFEN-NIE-GRUEN] For ALL gates (gates.sh, semver, every check script): a gate that did not run, was skipped or cancelled, has no result or says `NotRun` is NEVER green; it is red or unknown and stops.
 #   Occasion: K-2-r2 M2 (a semver check that returned `NotRun` was counted GREEN). Written once here, repeated in `testlauf`, `review` and `pin-kaskade`.
 # [VERSION-GLEICH-TAG] BEFORE the tag, for EVERY repo (not only `kind: library`): version = tag (step `version`: Cargo.toml = Cargo.lock entry of the own crates = first CHANGELOG heading = tag `v<version>`),
-#   and the package name of rpm AND deb is the same (step `paketname-gleich`). Occasions: fs-types v0.0.6 carried Cargo version 0.0.5; condition on fs-starter 0.0.8 (package-probe checks both packages).
-# [INDEX-ZEILE] After the tag of a registry crate (every repo of the allow list `allowed-sources.txt` of fs-crates, read by `allow-lesen`; W1 replaced the fixed list fs-types, fs-conformance, fs-records) the index line in the repo fs-crates is checked (step `index-zeile`, by hand for now; later `fs-crate-index wait`, step `index-warten`).
-# [ERSTE-KETTE] The FIRST release of a repo (first tag, public pre-release) is user knowledge (step `erst-release`): secrets are only read for "set or not" (names, never values), a dry run comes first.
+#   and the package name of rpm AND deb is the same (step `package-name-same`). Occasions: fs-types v0.0.6 carried Cargo version 0.0.5; condition on fs-starter 0.0.8 (package-probe checks both packages).
+# [INDEX-ZEILE] After the tag of a registry crate (every repo of the allow list `allowed-sources.txt` of fs-crates, read by `allow-read`; W1 replaced the fixed list fs-types, fs-conformance, fs-records) the index line in the repo fs-crates is checked (step `index-line`, by hand for now; later `fs-crate-index wait`, step `index-wait`).
+# [ERSTE-KETTE] The FIRST release of a repo (first tag, public pre-release) is user knowledge (step `first-release`): secrets are only read for "set or not" (names, never values), a dry run comes first.
 #   Occasion: fs-capnpc v0.2.3 - first real release chain of that repo, GPG secrets not proven, decision to the user.
-# [KOPF-NEU-LESEN] Every review promise names "exactly this head"; right before a push `main` of the remote is read again (`git ls-remote`), because every new main costs one CI round (steps `kopf-und-ff` first reading, `main-vor-push` directly before `push-ff`; `ja-fuer-kopf`).
-# [BEDROHUNGSMODELL] (r1, K5) `rot_freigabe` and `erstkette_ok` open a gate and are TEXT in the order: whoever writes the order opens the gate (the strategy by the word of the user). Nothing more is claimed: no signature, no proof of the word; the check binds the release only to the run ids (branch) and workflow names (main) it names (`alle-weiter`, `main-ci-weiter`). Same known limit as `check-approval`.
-# [UMGEBUNG-VOR-ERSTEM-TAG] / [PIN-KETTE-VOR-TAG] (workflow-pflege W-pflege-4-karten, 01.12.): directly before `tag` two more mandatory checks - `release-umgebung-pruefen` before the FIRST tag of a repo, `check-pin-chain` before EVERY tag of a caller. Optional inputs: `aufrufer` (true = the repo calls workflows of fs-release; not set = pin chain step skipped and named), `org` (default FreeSynergy-Net).
+# [KOPF-NEU-LESEN] Every review promise names "exactly this head"; right before a push `main` of the remote is read again (`git ls-remote`), because every new main costs one CI round (steps `head-and-ff` first reading, `main-pre-push` directly before `push-ff`; `yes-for-head`).
+# [BEDROHUNGSMODELL] (r1, K5) `red_approval` and `first_chain_ok` open a gate and are TEXT in the order: whoever writes the order opens the gate (the strategy by the word of the user). Nothing more is claimed: no signature, no proof of the word; the check binds the release only to the run ids (branch) and workflow names (main) it names (`all-next`, `main-ci-next`). Same known limit as `check-approval`.
+# [UMGEBUNG-VOR-ERSTEM-TAG] / [PIN-KETTE-VOR-TAG] (workflow-pflege W-pflege-4-karten, 01.12.): directly before `tag` two more mandatory checks - `release-umgebung-pruefen` before the FIRST tag of a repo, `check-pin-chain` before EVERY tag of a caller. Optional inputs: `caller` (true = the repo calls workflows of fs-release; not set = pin chain step skipped and named), `org` (default FreeSynergy-Net).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -30,7 +30,7 @@ document:
   version: 0.0.18
   title: Fast-forward a reviewed head to main and tag it - checklist, proofs, release watch
 do:
-  - allow-lesen:
+  - allow-read:
       call: allowed-sources-read:0.0.18@fs
       with:
         index_repo: FreeSynergy-Net/fs-crates
@@ -42,61 +42,61 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "W1 (versions instead of rev pins; replaces the fixed list fs-types, fs-conformance, fs-records): reads the allow list `allowed-sources.txt` of the repo FreeSynergy-Net/fs-crates as `origin/main` WITH the head hash named (`gh api repos/FreeSynergy-Net/fs-crates/contents/allowed-sources.txt` or a fresh `git show origin/main:`; read only, never a stale clone) and parses it with the same rule as the tool (`fs-crate-index`, `allow.rs parse_allow`: `#` starts a comment, a line is `owner/repo first-version package...`). Result `allowed` = { head, repos: [repo name without owner, in file order], from: { repo: [major, minor, patch] of the first version of its line }, packages: { repo: [package...] } }; SPEC (missing: the call `allowed-sources-read` has no script yet, `fs-crate-index` has `parse_allow` in Rust but no subcommand that prints this result). The repo of this order is a registry crate exactly when its name is in `allowed.repos` AND the tag is not below `allowed.from[repo]` (a lower tag is never entered by the pull job: git case, no index line comes; step `eingaben-ableiten`); the file is the single source of truth, no second list in a flow. A file that cannot be read or parsed is red and goes to the person (never an empty list: an empty list would silently skip the index step). Specification like the other @fs calls (a Rust call in `fs-release` follows with the gates, part 2 of W1)."
-  - allow-weiter:
+        freesynergy.net:summary: "W1 (versions instead of rev pins; replaces the fixed list fs-types, fs-conformance, fs-records): reads the allow list `allowed-sources.txt` of the repo FreeSynergy-Net/fs-crates as `origin/main` WITH the head hash named (`gh api repos/FreeSynergy-Net/fs-crates/contents/allowed-sources.txt` or a fresh `git show origin/main:`; read only, never a stale clone) and parses it with the same rule as the tool (`fs-crate-index`, `allow.rs parse_allow`: `#` starts a comment, a line is `owner/repo first-version package...`). Result `allowed` = { head, repos: [repo name without owner, in file order], from: { repo: [major, minor, patch] of the first version of its line }, packages: { repo: [package...] } }; SPEC (missing: the call `allowed-sources-read` has no script yet, `fs-crate-index` has `parse_allow` in Rust but no subcommand that prints this result). The repo of this order is a registry crate exactly when its name is in `allowed.repos` AND the tag is not below `allowed.from[repo]` (a lower tag is never entered by the pull job: git case, no index line comes; step `inputs-derive`); the file is the single source of truth, no second list in a flow. A file that cannot be read or parsed is red and goes to the person (never an empty list: an empty list would silently skip the index step). Specification like the other @fs calls (a Rust call in `fs-release` follows with the gates, part 2 of W1)."
+  - allow-next:
       switch:
         - gruen:
             when: '${ $context.allowed != null and ($context.allowed.red // false) == false and ($context.allowed.repos | type) == "array" }'
-            then: eingaben-ableiten
+            then: inputs-derive
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (review M1) - a list that cannot be read or parsed, or no result, goes to `eskalation`: it is NEVER taken as `registry = false` (that would skip the index step silently). Only a readable list goes on to `eingaben-ableiten`."
-  - eingaben-ableiten:
+        freesynergy.net:summary: "Control flow (review M1) - a list that cannot be read or parsed, or no result, goes to `escalation`: it is NEVER taken as `registry = false` (that would skip the index step silently). Only a readable list goes on to `inputs-derive`."
+  - inputs-derive:
       set:
         registry: '${ (.input.repo | split("/") | last) as $r | if .input.registry_crate != null then (.input.registry_crate == true) else ((((.input.registry_crates // $context.allowed.repos) | index($r)) != null) and ((.input.registry_crates != null) or ((.input.tag | ltrimstr("v") | split(".") | map(tonumber)) >= ($context.allowed.from[$r] // [0,0,0])))) end }'
-        pakete: '${ .input.pakete == true }'
-        erstkette_ok: '${ .input.erstkette_ok == true }'
-        hinweise: '${ (.input.repo | split("/") | last) as $r | (if .input.registry_crate != null then (.input.registry_crate == true) else ((((.input.registry_crates // $context.allowed.repos) | index($r)) != null) and ((.input.registry_crates != null) or ((.input.tag | ltrimstr("v") | split(".") | map(tonumber)) >= ($context.allowed.from[$r] // [0,0,0])))) end) as $reg | [ (if .input.pakete == true then "paketname-gleich: runs" else "paketname-gleich: SKIPPED, input pakete is not true (a repo that builds rpm and deb sets pakete: true)" end), (if $reg then "index-zeile: runs (registry crate)" else "index-zeile: not applicable, the repo is not a registry crate or the tag is below the first version of its allow line (git case, no index line will come; input registry_crate or the list registry_crates)" end) ] }'
+        pakete: '${ .input.packages == true }'
+        erstkette_ok: '${ .input.first_chain_ok == true }'
+        hinweise: '${ (.input.repo | split("/") | last) as $r | (if .input.registry_crate != null then (.input.registry_crate == true) else ((((.input.registry_crates // $context.allowed.repos) | index($r)) != null) and ((.input.registry_crates != null) or ((.input.tag | ltrimstr("v") | split(".") | map(tonumber)) >= ($context.allowed.from[$r] // [0,0,0])))) end) as $reg | [ (if .input.packages == true then "paketname-gleich: runs" else "paketname-gleich: SKIPPED, input pakete is not true (a repo that builds rpm and deb sets pakete: true)" end), (if $reg then "index-zeile: runs (registry crate)" else "index-zeile: not applicable, the repo is not a registry crate or the tag is below the first version of its allow line (git case, no index line will come; input registry_crate or the list registry_crates)" end) ] }'
       export:
-        as: '${ $context + { eingaben: . } }'
+        as: '${ $context + { inputs: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control data (workflow-pflege-1 r1, M3/M4; specification like the rest). Decides ONCE, visibly, which checks apply: `registry` = true when the order says `registry_crate: true`, or when it says nothing and the repo name is in the list `registry_crates` (default: the repos of `allowed-sources.txt`, step `allow-lesen`); `registry_crate: false` in the order is respected. `pakete` = true only when the order says `pakete: true` (the repo builds rpm and deb); not set = the package name check is skipped. A skipped check is never silent: the lines in `hinweise` go into the `output` of the flow (`eingaben`). Callers pass `pakete` and `registry_crate` (pin-kaskade: from the Glied entry; lib-umzug: from the target repo)."
-  - release-art:
+        freesynergy.net:summary: "Control data (workflow-pflege-1 r1, M3/M4; specification like the rest). Decides ONCE, visibly, which checks apply: `registry` = true when the order says `registry_crate: true`, or when it says nothing and the repo name is in the list `registry_crates` (default: the repos of `allowed-sources.txt`, step `allow-read`); `registry_crate: false` in the order is respected. `packages` = true only when the order says `packages: true` (the repo builds rpm and deb); not set = the package name check is skipped. A skipped check is never silent: the lines in `hinweise` go into the `output` of the flow (`inputs`). Callers pass `packages` and `registry_crate` (pin-kaskade: from the Glied entry; lib-umzug: from the target repo)."
+  - release-kind:
       call: release-run-kind:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
       export:
-        as: '${ $context + { release_art: . } }'
+        as: '${ $context + { release_kind: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet; read by hand). What does a tag of this repo start? Read from `.github/workflows` AT THE HEAD (never from the repo name or a list): result `release_art` = { lauf, signiert, beleg }. `lauf` = true when a workflow triggers on the push of a tag `v*` and releases (the caller of `release.yml` of fs-tool-release), false when none does (fs-kernel-rpc: `check`, `semver`, `windows`; fs-tool-release itself); `signiert` = false for `lauf: false` and for `kind: library` (pre-release with notes, no files, no signature), true otherwise; `beleg` = the file names read. Unreadable = null."
-  - release-art-weiter:
+        freesynergy.net:summary: "SPECIFICATION (no script yet; read by hand). What does a tag of this repo start? Read from `.github/workflows` AT THE HEAD (never from the repo name or a list): result `release_kind` = { lauf, signiert, beleg }. `lauf` = true when a workflow triggers on the push of a tag `v*` and releases (the caller of `release.yml` of fs-tool-release), false when none does (fs-kernel-rpc: `check`, `semver`, `windows`; fs-tool-release itself); `signiert` = false for `lauf: false` and for `kind: library` (pre-release with notes, no files, no signature), true otherwise; `evidence` = the file names read. Unreadable = null."
+  - release-kind-next:
       switch:
         - klar:
-            when: '${ ($context.release_art.lauf == true) or (($context.release_art.lauf == false) and ($context.eingaben.pakete != true)) }'
-            then: zweig-ci
+            when: '${ ($context.release_kind.lauf == true) or (($context.release_kind.lauf == false) and ($context.inputs.pakete != true)) }'
+            then: branch-ci
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - unknown is never `no release run` (that would skip the release watch silently), and a repo that builds packages (`pakete: true`) without a release run is a finding: both escalate."
-  - zweig-ci:
+        freesynergy.net:summary: "Control flow - unknown is never `no release run` (that would skip the release watch silently), and a repo that builds packages (`packages: true`) without a release run is a finding: both escalate."
+  - branch-ci:
       call: branch-ci:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -110,35 +110,35 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Reads the branch CI of ALL workflows for exactly this head (also the Windows jobs, not only the one that is quick); `scripts/check_job_status.py`, read only. Result `ci` with `status` green | red | hung (no progress for more than 30 minutes) and `neustarts`. Green for an older head does not count (new head, new CI)."
-  - ci-weiter:
+  - ci-next:
       switch:
         - rot:
             when: '${ $context.ci.status == "red" }'
-            then: eskalation
+            then: escalation
         - haengt-erstmals:
             when: '${ $context.ci.status == "hung" and ($context.ci.neustarts // 0) == 0 }'
-            then: ci-neustart
+            then: ci-restart
         - haengt-wieder:
             when: '${ $context.ci.status == "hung" }'
-            then: eskalation
+            then: escalation
         - gruen:
             when: '${ $context.ci.status == "green" }'
-            then: secrets-pruefen
+            then: secrets-check
         - unbekannt:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes to the person (the cause comes from the log, `bugfix` or `agent-run` for exactly that run; lesson fs-packages typing-test: a hanging job is not a green one); a hang goes to ONE restart, a second hang escalates; ONLY `status == green` goes on, explicitly to `secrets-pruefen` (it never falls through to the restart step `ci-neustart`, which only `haengt-erstmals` reaches) - every other status (running, unknown, empty) escalates (standing rule ZWEIG-CI: red OR unknown = no ff)."
-  - ci-neustart:
+        freesynergy.net:summary: "Control flow - red goes to the person (the cause comes from the log, `bugfix` or `agent-run` for exactly that run; lesson fs-packages typing-test: a hanging job is not a green one); a hang goes to ONE restart, a second hang escalates; ONLY `status == green` goes on, explicitly to `secrets-check` (it never falls through to the restart step `ci-restart`, which only `haengt-erstmals` reaches) - every other status (running, unknown, empty) escalates (standing rule ZWEIG-CI: red OR unknown = no ff)."
+  - ci-restart:
       call: ci-restart:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
-      then: ci-weiter
+      then: ci-next
       export:
         as: '${ $context + { ci: . } }'
       metadata:
@@ -147,63 +147,63 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "A run without progress for more than 30 minutes is cancelled and started ONCE again (counted in `neustarts`), then the CI is read again; never a second restart, never a rerun that hides a red job."
-  - secrets-pruefen:
+  - secrets-check:
       call: secret-names:0.0.18@fs
       with:
         repo: ${ .input.repo }
         names: GPG_PRIVATE_KEY,GPG_PASSPHRASE
-      if: ${ $context.release_art.signiert == true and $context.eingaben.pakete != true }
+      if: ${ $context.release_kind.signiert == true and $context.inputs.pakete != true }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Before the push: the repository holds the signing entries GPG_PRIVATE_KEY and GPG_PASSPHRASE (read only: the NAMES from the list of repository entries, never a value, nothing is printed or copied). A missing name stops the flow before any push - an unsigned release cannot be repaired afterwards. Skipped when nothing is signed (`release_art.signiert` false) and for `pakete: true`: those repos hold the two entries in the ENVIRONMENT `release-signing` and not in the repository (read on 07.12. for the seven package repos of the rpc 0.5 chain), `release-umgebung-pruefen` checks them there before the tag."
-  - erwartete-laeufe:
+        freesynergy.net:summary: "Before the push: the repository holds the signing entries GPG_PRIVATE_KEY and GPG_PASSPHRASE (read only: the NAMES from the list of repository entries, never a value, nothing is printed or copied). A missing name stops the flow before any push - an unsigned release cannot be repaired afterwards. Skipped when nothing is signed (`release_kind.signiert` false) and for `packages: true`: those repos hold the two entries in the ENVIRONMENT `release-signing` and not in the repository (read on 07.12. for the seven package repos of the rpc 0.5 chain), `release-umgebung-pruefen` checks them there before the tag."
+  - expected-runs:
       call: expected-runs:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
         tag: ${ .input.tag }
       export:
-        as: '${ $context + { laeufe: . } }'
+        as: '${ $context + { runs: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "BEFORE the tag: lists per repo which runs are expected (`erwartet`, from the callers in `.github/workflows` of the repo; typical: `check` and `typing-test` or the repo-specific ones on the branch; `ci` and `msrv` on main after the ff; `release.yml` only at the tag) and checks with `gh run list --commit <head>` (called by the push helper of the strategy, NOT by an agent) that EVERY run expected on the branch exists and is green for exactly this head. Result `laeufe` with `status` green | red | unknown, `erwartet`, `gefunden`, `fehlend`: a missing run is RED (never green: no run = not checked; [NICHT-GELAUFEN-NIE-GRUEN]), also a run for an older commit, a cancelled, skipped or still running run. The runs after the push (`ci`, `msrv` on main for the head; `release.yml` for the tag) are listed too and checked in `release-beobachten` by the same rule (lesson fs-people, fs-messages: a tag without the complete branch CI). With `release_art.lauf == false` NO `release.yml` run is expected for the tag; the branch and main runs are expected as always."
-  - laeufe-weiter:
+        freesynergy.net:summary: "BEFORE the tag: lists per repo which runs are expected (`erwartet`, from the callers in `.github/workflows` of the repo; typical: `check` and `typing-test` or the repo-specific ones on the branch; `ci` and `msrv` on main after the ff; `release.yml` only at the tag) and checks with `gh run list --commit <head>` (called by the push helper of the strategy, NOT by an agent) that EVERY run expected on the branch exists and is green for exactly this head. Result `runs` with `status` green | red | unknown, `erwartet`, `gefunden`, `fehlend`: a missing run is RED (never green: no run = not checked; [NICHT-GELAUFEN-NIE-GRUEN]), also a run for an older commit, a cancelled, skipped or still running run. The runs after the push (`ci`, `msrv` on main for the head; `release.yml` for the tag) are listed too and checked in `release-watch` by the same rule (lesson fs-people, fs-messages: a tag without the complete branch CI). With `release_kind.lauf == false` NO `release.yml` run is expected for the tag; the branch and main runs are expected as always."
+  - runs-next:
       switch:
         - nicht-gruen:
-            when: '${ $context.laeufe.status != "green" or ($context.laeufe.fehlend // []) != [] }'
-            then: eskalation
+            when: '${ $context.runs.status != "green" or ($context.runs.fehlend // []) != [] }'
+            then: escalation
         - gruen:
-            when: '${ $context.laeufe.status == "green" }'
+            when: '${ $context.runs.status == "green" }'
             then: continue
         - unbekannt:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - ONLY `status == green` with an empty `fehlend` goes on to the clone and the tag; a missing, red or unknown run escalates (standing rule ZWEIG-CI: red OR unknown OR missing = no ff, no tag)."
-  - klon:
+  - clone:
       call: fresh-clone:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         dir: ${ .input.workdir }
       export:
-        as: '${ $context + { klon: . } }'
+        as: '${ $context + { clone: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Fresh blobless clone in the own work folder (with `user.name=FreeSynergy` and `user.email=support@freesynergy.net` set in the clone, FS_ALLOWED_IDENTITY, author and committer) (input workdir; no wildcard path, the folder is new and empty), so that no old state of an agent worktree flows into the check."
-  - kopf-und-ff:
+  - head-and-ff:
       call: head-ff-check:0.0.18@fs
       with:
         head: ${ .input.head }
@@ -213,8 +213,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The head of the clone equals the head of the order and of the approval; main of the remote (`git ls-remote`) is an ancestor of this head (`git merge-base --is-ancestor`), so the push is a pure fast-forward without a merge commit. [KOPF-NEU-LESEN] this is the FIRST reading; `main` is read AGAIN in the step `main-vor-push` directly before `push-ff` (a new main since the last read = new check of the ff and, as a rule, a new CI round for the head); the other agents of the same repo move main too, a stale reading is not a proof."
-  - identitaet:
+        freesynergy.net:summary: "The head of the clone equals the head of the order and of the approval; main of the remote (`git ls-remote`) is an ancestor of this head (`git merge-base --is-ancestor`), so the push is a pure fast-forward without a merge commit. [KOPF-NEU-LESEN] this is the FIRST reading; `main` is read AGAIN in the step `main-pre-push` directly before `push-ff` (a new main since the last read = new check of the ff and, as a rule, a new CI round for the head); the other agents of the same repo move main too, a stale reading is not a proof."
+  - identity:
       call: identity-check:0.0.18@fs
       with:
         range: main..HEAD
@@ -238,9 +238,9 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Version = crate version in Cargo.toml = Cargo.lock entry of the own crates = first heading of CHANGELOG.md (the Cargo.lock entry only where a lock is committed: a library, decision 8e, has none, then Cargo.toml = CHANGELOG heading = tag) (lesson fs-people v0.0.11: the lock check is mandatory, a lock with the old version is red); the tag is `v<version>`; `lock-pruefung` of release-flow runs on the clone too. [VERSION-GLEICH-TAG] MANDATORY BEFORE the tag for EVERY repo, not only `kind: library` (a program repo, a tool repo, an action repo too); a version that differs from the tag is red, nothing is tagged (occasion: fs-types Cargo.toml 0.0.5 at the tag v0.0.6, found only afterwards: the pin showed 0.0.5 for tag v0.0.6; ADR 0064 supplement 23.11.2026, no. 5)."
-  - paketname-gleich:
+  - package-name-same:
       call: package-name-check:0.0.18@fs
-      if: ${ $context.eingaben.pakete == true }
+      if: ${ $context.inputs.pakete == true }
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
@@ -250,8 +250,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet, and NO proof yet: the `package-probe.yml` lives in the repo fs-starter, not in fs-release; that it builds both formats is read there, that it COMPARES the names is NOT proven). [VERSION-GLEICH-TAG] part 2, before the tag, ONLY for a repo that builds packages (input `pakete: true`; not set = the step is skipped and the skip is named in `eingaben.hinweise` of the output - a library without rpm and deb is never red for this): the package NAME and VERSION are the same for rpm AND deb (and equal the crate name and the tag version); one of the two missing or different is red, no tag. Occasion: condition on fs-starter 0.0.8 (the name of the deb differed from the rpm)."
-  - changelog-laenge:
+        freesynergy.net:summary: "SPECIFICATION (no script yet, and NO proof yet: the `package-probe.yml` lives in the repo fs-starter, not in fs-release; that it builds both formats is read there, that it COMPARES the names is NOT proven). [VERSION-GLEICH-TAG] part 2, before the tag, ONLY for a repo that builds packages (input `packages: true`; not set = the step is skipped and the skip is named in `inputs.hinweise` of the output - a library without rpm and deb is never red for this): the package NAME and VERSION are the same for rpm AND deb (and equal the crate name and the tag version); one of the two missing or different is red, no tag. Occasion: condition on fs-starter 0.0.8 (the name of the deb differed from the rpm)."
+  - changelog-length:
       call: changelog-section-length:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -264,20 +264,20 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPECIFICATION (no script yet; by hand on the fresh clone: `awk` the section `## <version>` of CHANGELOG.md up to the next `## ` heading, count with `wc -m`). [CHANGELOG-LAENGE] Reports the characters of the section of this version, ALWAYS, in the output. Result `changelog` = { zeichen, gekuerzt }; `gekuerzt` = true only when the `library-release` action that the CALLER really pins (the `uses:` of its `release.yml`, then the action pin inside that commit) contains `NOTES_LIMIT` and so shortens the text itself. Only a library release takes its notes from the CHANGELOG (`actions/library-release`); a package release takes generated notes (`actions/draft-release/draft.sh`). Occasion: fs-kernel-forms v0.2.0, run 47834491489, HTTP 422 with 259000 characters."
-  - changelog-weiter:
+  - changelog-next:
       switch:
         - passt:
-            when: '${ ($context.changelog.zeichen != null) and (($context.changelog.zeichen <= 125000) or ($context.release_art.signiert == true) or ($context.release_art.lauf == false) or ($context.changelog.gekuerzt == true)) }'
+            when: '${ ($context.changelog.zeichen != null) and (($context.changelog.zeichen <= 125000) or ($context.release_kind.signiert == true) or ($context.release_kind.lauf == false) or ($context.changelog.gekuerzt == true)) }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - not counted = escalation; a library release over 125000 characters whose pinned action does not shorten would end red AFTER the tag: shorten the section or raise the caller pin first."
-  - tag-frei:
+  - tag-free:
       call: tag-free:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -288,7 +288,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git ls-remote --tags` shows no tag of this name (also no tag with another case), and the local clone has none; an existing tag is never moved."
-  - diff-pfade:
+  - diff-paths:
       call: diff-paths:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -299,8 +299,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git diff --name-only main..HEAD` lists only the paths of the order (input allow); an unexpected path is red (the head is not the one that was reviewed)."
-  - nachblick:
-      call: nachblick-read:0.0.18@fs
+  - post-check:
+      call: post-check-read:0.0.18@fs
       with:
         head: ${ .input.head }
         range: main..HEAD
@@ -311,7 +311,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Re-look template of the tag chain (pattern `REVIEW-tk1.md` / `REVIEW-tk2.md`, read only, nothing pushed), one line per point, a verdict `JA` or `NEIN` bound to the exact head: (1) head = branch head = head of the order; (2) diff against main only the expected paths; (3) pins, lock, version = Cargo = lock = first CHANGELOG heading, tag free; (4) main is an ancestor of the head; (5) IDENTITY: `scripts/identity-check <clone>` is green (`git log --format='%ae%x09%ce' origin/main..HEAD | sort -u` is exactly the one line FS_ALLOWED_IDENTITY), the commit named, never an address; (6) TREE EQUAL to the reviewed head: `git diff --exit-code <reviewed head> <this head>` has rc 0 (after an identity rewrite the new branch -rN carries the same tree as the reviewed one); (7) branch CI at the exact head: every expected run green. A single red point is NEIN; red identity goes to `branch-neu-schreiben` (new branch -rN, no force), then the re-look runs again for the new head."
-  - ja-fuer-kopf:
+  - yes-for-head:
       call: approval-check:0.0.18@fs
       with:
         head: ${ .input.head }
@@ -322,37 +322,37 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The Opus approval names exactly this head. A JA is void for every other head: new head, new JA (rule of `review`); no JA, no push. No tag as long as a delta or re-look result for this head has an open condition: line 1 of the Opus result file must be `JA` for EXACTLY this head; the JA also needs the runner proof (`fs-release check-approval <verdict file> --sha <head> --run-id <run id of the review run>`, rc 0): a cost-log row of a review run (rev-..., Opus, exit 0) and a run record whose BERICHT.md write is byte-equal to the verdict file; a hand-written verdict file has no run behind it and aborts the flow (known limit: the log has no MODE column, the runner files belong to the same user as the agents - the real wall is a separate user for verdicts, G6 no. 8-10); a later NEIN or condition blocks the tag (lesson fs-messages v0.0.3: a condition that came after the tag left an outdated sentence in the release). [ART-DES-URTEILS] This flow publishes to `main` and tags: kind `runner` only. With `--verdict-kind session-unproven` (a written statement that proves nothing about who wrote it) every publishing command of the chain halts `verdict-reach` (docs/usage.md \"Reach and verdict\"). [KOPF-NEU-LESEN] Every review promise names \"exactly this head\" (the full hash); a promise without the head, or for the head before a later commit, is no approval."
-  - alle-workflows-gruen:
+  - all-workflows-green:
       call: all-workflows-green:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
-        rot_freigabe: ${ .input.rot_freigabe // null }
+        rot_freigabe: ${ .input.red_approval // null }
         chain: "ff-und-tag:all-green"
       export:
-        as: '${ $context + { alle: . } }'
+        as: '${ $context + { all: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "REAL CALL (`fs-release-chain`, command `all-green`; reads `gh run list` for the exact head, read only; the same command runs again as `all-green-main` after the fast-forward, same commit). [LANDUNG-ALLE-GRUEN] BEFORE the push to main: EVERY workflow the repo runs for the exact head (not only `check` and `windows`: also `semver`, `lint`, and any other) exists and is green; the list comes from `laeufe.erwartet` PLUS `gh run list` of the head, so a workflow that nobody expected is seen too. Result `alle` with `status` green | red | unknown, `rote` (run id, workflow, conclusion) and `fehlend` (names of workflows that were expected or seen but have no run). r2 (S1): every workflow that is not green (missing, skipped, cancelled, queued, NotRun) stands in `rote` with its `conclusion` (a missing one with `run_id: null`, `conclusion: missing`) AND, if it has no run, in `fehlend`; the switch checks both (`rote` all `failure`, `fehlend` empty), so a missing workflow never passes a release. [NICHT-GELAUFEN-NIE-GRUEN]: skipped, cancelled, queued, NotRun or missing is not green. A deliberately red gate counts only with `rot_freigabe` (text of the strategy: `run_ids` and `workflows` of exactly the red runs + reason + the word of the strategy; see `alle-weiter`); the run ids and reason go into the report. Occasion: fs-types main 6f1ebcf0, semver run 45253040919 RED accepted without asking the strategy."
-  - alle-weiter:
+        freesynergy.net:summary: "REAL CALL (`fs-release-chain`, command `all-green`; reads `gh run list` for the exact head, read only; the same command runs again as `all-green-main` after the fast-forward, same commit). [LANDUNG-ALLE-GRUEN] BEFORE the push to main: EVERY workflow the repo runs for the exact head (not only `check` and `windows`: also `semver`, `lint`, and any other) exists and is green; the list comes from `runs.erwartet` PLUS `gh run list` of the head, so a workflow that nobody expected is seen too. Result `all` with `status` green | red | unknown, `rote` (run id, workflow, conclusion) and `fehlend` (names of workflows that were expected or seen but have no run). r2 (S1): every workflow that is not green (missing, skipped, cancelled, queued, NotRun) stands in `rote` with its `conclusion` (a missing one with `run_id: null`, `conclusion: missing`) AND, if it has no run, in `fehlend`; the switch checks both (`rote` all `failure`, `fehlend` empty), so a missing workflow never passes a release. [NICHT-GELAUFEN-NIE-GRUEN]: skipped, cancelled, queued, NotRun or missing is not green. A deliberately red gate counts only with `red_approval` (text of the strategy: `run_ids` and `workflows` of exactly the red runs + reason + the word of the strategy; see `all-next`); the run ids and reason go into the report. Occasion: fs-types main 6f1ebcf0, semver run 45253040919 RED accepted without asking the strategy."
+  - all-next:
       switch:
         - gruen:
-            when: '${ $context.alle.status == "green" }'
+            when: '${ $context.all.status == "green" }'
             then: continue
         - rot-mit-freigabe:
-            when: '${ (($context.alle.status == "red") and ((.input.rot_freigabe | type) == "object") and (($context.alle.fehlend // []) == []) and (($context.alle.rote // []) | length) > 0 and (($context.alle.rote // []) | all(.conclusion == "failure" and .run_id != null and .workflow != null)) and ((((.input.rot_freigabe.grund // null) | type) == "string") and ((.input.rot_freigabe.grund // "") | test("\\S"))) and ((.input.rot_freigabe.run_ids | type) == "array") and ((.input.rot_freigabe.workflows | type) == "array") and (((($context.alle.rote // []) | map(.run_id | tostring)) - (.input.rot_freigabe.run_ids | map(tostring))) | length) == 0 and (((($context.alle.rote // []) | map(.workflow)) - .input.rot_freigabe.workflows) | length) == 0) }'
+            when: '${ (($context.all.status == "red") and ((.input.red_approval | type) == "object") and (($context.all.fehlend // []) == []) and (($context.all.rote // []) | length) > 0 and (($context.all.rote // []) | all(.conclusion == "failure" and .run_id != null and .workflow != null)) and ((((.input.red_approval.grund // null) | type) == "string") and ((.input.red_approval.grund // "") | test("\\S"))) and ((.input.red_approval.run_ids | type) == "array") and ((.input.red_approval.workflows | type) == "array") and (((($context.all.rote // []) | map(.run_id | tostring)) - (.input.red_approval.run_ids | map(tostring))) | length) == 0 and (((($context.all.rote // []) | map(.workflow)) - .input.red_approval.workflows) | length) == 0) }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - ONLY all workflows green goes on to the push; a red one goes on ONLY with the release of the strategy that is bound to EXACTLY these runs: `rot_freigabe` = `{ run_ids: [...], workflows: [...], grund, wort }` (r3 M1-r2: `workflows` = the workflow NAMES of the red branch runs; an order from before r2 without `workflows` is NO release and escalates), `rot_freigabe` is read from the INPUT (not from an echo), `run_ids` and `workflows` must be lists, every run id in `alle.rote` must be named in `run_ids` and every workflow name of `alle.rote` in `workflows` (the release is a SUPERSET OF `alle.rote`), the reason is not empty, `alle.fehlend` is empty, and every red run has the conclusion `failure` (a second red run that the release does not name, a skipped, cancelled, queued or not-run workflow never passes; [LANDUNG-ALLE-GRUEN], [NICHT-GELAUFEN-NIE-GRUEN]); run ids and reason go into the report. THREAT MODEL (K5): `rot_freigabe` is text in the order; whoever writes the order opens this gate, no protection beyond that is claimed; every other result (unknown, missing, a not-run workflow, a release without run id or reason) escalates. No push to main with a red or unknown workflow."
+        freesynergy.net:summary: "Control flow - ONLY all workflows green goes on to the push; a red one goes on ONLY with the release of the strategy that is bound to EXACTLY these runs: `red_approval` = `{ run_ids: [...], workflows: [...], grund, wort }` (r3 M1-r2: `workflows` = the workflow NAMES of the red branch runs; an order from before r2 without `workflows` is NO release and escalates), `red_approval` is read from the INPUT (not from an echo), `run_ids` and `workflows` must be lists, every run id in `all.rote` must be named in `run_ids` and every workflow name of `all.rote` in `workflows` (the release is a SUPERSET OF `all.rote`), the reason is not empty, `all.fehlend` is empty, and every red run has the conclusion `failure` (a second red run that the release does not name, a skipped, cancelled, queued or not-run workflow never passes; [LANDUNG-ALLE-GRUEN], [NICHT-GELAUFEN-NIE-GRUEN]); run ids and reason go into the report. THREAT MODEL (K5): `red_approval` is text in the order; whoever writes the order opens this gate, no protection beyond that is claimed; every other result (unknown, missing, a not-run workflow, a release without run id or reason) escalates. No push to main with a red or unknown workflow."
   - push-start:
       set:
         n: 0
@@ -363,32 +363,32 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "r3 S1-r2: start value of the push counter (`push_versuche.n` 0). It stands BEFORE `main-vor-push`; the return of `push-weiter` goes to `main-vor-push`, so it is not reset."
-  - main-vor-push:
+        freesynergy.net:summary: "r3 S1-r2: start value of the push counter (`push_versuche.n` 0). It stands BEFORE `main-pre-push`; the return of `push-next` goes to `main-pre-push`, so it is not reset."
+  - main-pre-push:
       call: head-ff-check:0.0.18@fs
       with:
         head: ${ .input.head }
       export:
-        as: '${ $context + { vor_push: . } }'
+        as: '${ $context + { pre_push: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (workflow-pflege-1 r1, S5; same call as `kopf-und-ff`, no new call name). [KOPF-NEU-LESEN] DIRECTLY before `push-ff`: `main` of the remote is read again (`git ls-remote`); result `vor_push` with `ff` (true = main is still an ancestor of the head, the push stays a pure fast-forward). The reading in `kopf-und-ff` is many steps older (the CI of all workflows lies between); this one is the fresh one. A push that is rejected anyway is never forced (see `push-ff`)."
-  - vor-push-weiter:
+        freesynergy.net:summary: "SPECIFICATION (workflow-pflege-1 r1, S5; same call as `head-and-ff`, no new call name). [KOPF-NEU-LESEN] DIRECTLY before `push-ff`: `main` of the remote is read again (`git ls-remote`); result `pre_push` with `ff` (true = main is still an ancestor of the head, the push stays a pure fast-forward). The reading in `head-and-ff` is many steps older (the CI of all workflows lies between); this one is the fresh one. A push that is rejected anyway is never forced (see `push-ff`)."
+  - pre-push-next:
       switch:
         - ff:
-            when: '${ $context.vor_push.ff == true }'
+            when: '${ $context.pre_push.ff == true }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - main moved since the check (no longer an ancestor) or no result: `eskalation`, nothing is pushed; the new main needs a new check of the ff and, as a rule, a new CI round for the head (a new run of the flow), because the green CI was for the old base."
+        freesynergy.net:summary: "Control flow - main moved since the check (no longer an ancestor) or no result: `escalation`, nothing is pushed; the new main needs a new check of the ff and, as a rule, a new CI round for the head (a new run of the flow), because the green CI was for the old base."
   - push-ff:
       call: push-ff:0.0.18@fs
       with:
@@ -403,8 +403,8 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The person or the coordinator (the strategy's push helper) pushes the head to main as a pure fast-forward, WITHOUT force and without a merge commit; agents never push. A rejected push is never forced: it goes back to `main-vor-push` (r2 K4: step `push-weiter` below; result `push` with `rejected`, the step `push-zaehlen` counts in `push_versuche.n` (r3); the new main is read again, `vor-push-weiter` decides). Only after `alle-workflows-gruen` ([LANDUNG-ALLE-GRUEN]). [LAND-COVERED] Before the push: every commit in main..head is covered by a review line; a 'do not land' mark anywhere in the range stops the landing (tool: `bash scripts/land-covered.sh <repo> <full head sha>`, exit 0 only if all are covered)."
-  - push-zaehlen:
+        freesynergy.net:summary: "The person or the coordinator (the strategy's push helper) pushes the head to main as a pure fast-forward, WITHOUT force and without a merge commit; agents never push. A rejected push is never forced: it goes back to `main-pre-push` (r2 K4: step `push-next` below; result `push` with `rejected`, the step `push-count` counts in `push_versuche.n` (r3); the new main is read again, `pre-push-next` decides). Only after `all-workflows-green` ([LANDUNG-ALLE-GRUEN]). [LAND-COVERED] Before the push: every commit in main..head is covered by a review line; a 'do not land' mark anywhere in the range stops the landing (tool: `bash scripts/land-covered.sh <repo> <full head sha>`, exit 0 only if all are covered)."
+  - push-count:
       set:
         n: '${ (($context.push_versuche.n // 0) + 1) }'
       export:
@@ -415,14 +415,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "r3 S1-r2: the WORKFLOW counts the pushes itself (`push_versuche.n`, first push 1), it does not rely on the push result to report `versuch`. The counter has its own key, so the next `push` result cannot reset it."
-  - push-weiter:
+  - push-next:
       switch:
         - zurueck:
             when: '${ ($context.push.rejected == true) and ($context.push_versuche.n < 2) }'
-            then: main-vor-push
+            then: main-pre-push
         - abgelehnt:
             when: '${ $context.push.rejected == true }'
-            then: eskalation
+            then: escalation
         - gelandet:
             then: continue
       metadata:
@@ -430,16 +430,16 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (r2 K4; specification). A push that the remote rejected (`push.rejected == true`, e.g. main moved after the check) is never forced: the FIRST rejection goes back to `main-vor-push` (main is read again; `vor-push-weiter` goes on only while the head is still a pure fast-forward, else `eskalation`); a SECOND rejection (`push_versuche.n` 2) escalates. r3 S1-r2: the WORKFLOW counts itself (step `push-zaehlen`, `push_versuche.n` = previous + 1, first push 1), so the loop ends after the second push even if the push result does not report `versuch`; the loop cannot run on. No rejection: on to `main-ci-nach-landung`."
-  - main-ci-nach-landung:
+        freesynergy.net:summary: "Control flow (r2 K4; specification). A push that the remote rejected (`push.rejected == true`, e.g. main moved after the check) is never forced: the FIRST rejection goes back to `main-pre-push` (main is read again; `pre-push-next` goes on only while the head is still a pure fast-forward, else `escalation`); a SECOND rejection (`push_versuche.n` 2) escalates. r3 S1-r2: the WORKFLOW counts itself (step `push-count`, `push_versuche.n` = previous + 1, first push 1), so the loop ends after the second push even if the push result does not report `versuch`; the loop cannot run on. No rejection: on to `main-ci-after-landing`."
+  - main-ci-after-landing:
       call: all-workflows-green:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
         ref: main
         warten: true
-        warten_minuten: ${ .input.main_ci_warten_minuten // 30 }
-        rot_freigabe: ${ .input.rot_freigabe // null }
+        warten_minuten: ${ .input.main_ci_wait_minutes // 30 }
+        rot_freigabe: ${ .input.red_approval // null }
         chain: "ff-und-tag:all-green-main"
       export:
         as: '${ $context + { main_ci: . } }'
@@ -448,45 +448,45 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet). After the landing, BEFORE the tag: the runs that the push started on main (`ci`, `msrv`, `semver` ... all that `gh run list --commit <head>` shows) are read for the exact head and must be ALL green; running = wait (poll after 3-5 minutes, never a long pause) up to `main_ci_warten_minuten` (default 30); a run that is still running after that limit has status `hung` (no endless wait); not-run or missing = not green ([NICHT-GELAUFEN-NIE-GRUEN]). `rot_freigabe` is passed on (S2, r2 M2-neu). The runs on main get NEW ids at the push (the order is written before the push and cannot name them), so on main the release holds by workflow NAME, not by run id: see `main-ci-weiter`. Result `main_ci` with `status` (green | red | hung | unknown), `rote` (run id, workflow, conclusion; not green = in `rote` with its `conclusion`, S1) and `fehlend`. The tag is set ONLY after the landing with all workflows green (occasion: fs-types main 6f1ebcf0, semver red after the landing; the tag would have carried a red head)."
-  - main-ci-weiter:
+        freesynergy.net:summary: "SPECIFICATION (no script yet). After the landing, BEFORE the tag: the runs that the push started on main (`ci`, `msrv`, `semver` ... all that `gh run list --commit <head>` shows) are read for the exact head and must be ALL green; running = wait (poll after 3-5 minutes, never a long pause) up to `main_ci_wait_minutes` (default 30); a run that is still running after that limit has status `hung` (no endless wait); not-run or missing = not green ([NICHT-GELAUFEN-NIE-GRUEN]). `red_approval` is passed on (S2, r2 M2-neu). The runs on main get NEW ids at the push (the order is written before the push and cannot name them), so on main the release holds by workflow NAME, not by run id: see `main-ci-next`. Result `main_ci` with `status` (green | red | hung | unknown), `rote` (run id, workflow, conclusion; not green = in `rote` with its `conclusion`, S1) and `fehlend`. The tag is set ONLY after the landing with all workflows green (occasion: fs-types main 6f1ebcf0, semver red after the landing; the tag would have carried a red head)."
+  - main-ci-next:
       switch:
         - gruen:
             when: '${ $context.main_ci.status == "green" }'
             then: continue
         - rot-mit-freigabe:
-            when: '${ (($context.main_ci.status == "red") and ((.input.rot_freigabe | type) == "object") and (($context.main_ci.fehlend // []) == []) and (($context.main_ci.rote // []) | length) > 0 and (($context.main_ci.rote // []) | all(.conclusion == "failure" and .workflow != null)) and ((((.input.rot_freigabe.grund // null) | type) == "string") and ((.input.rot_freigabe.grund // "") | test("\\S"))) and ((.input.rot_freigabe.workflows | type) == "array") and (($context.alle.rote // []) | length) > 0 and (((($context.main_ci.rote // []) | map(.workflow)) - (($context.alle.rote // []) | map(.workflow))) | length) == 0 and (((($context.main_ci.rote // []) | map(.workflow)) - .input.rot_freigabe.workflows) | length) == 0) }'
+            when: '${ (($context.main_ci.status == "red") and ((.input.red_approval | type) == "object") and (($context.main_ci.fehlend // []) == []) and (($context.main_ci.rote // []) | length) > 0 and (($context.main_ci.rote // []) | all(.conclusion == "failure" and .workflow != null)) and ((((.input.red_approval.grund // null) | type) == "string") and ((.input.red_approval.grund // "") | test("\\S"))) and ((.input.red_approval.workflows | type) == "array") and (($context.all.rote // []) | length) > 0 and (((($context.main_ci.rote // []) | map(.workflow)) - (($context.all.rote // []) | map(.workflow))) | length) == 0 and (((($context.main_ci.rote // []) | map(.workflow)) - .input.red_approval.workflows) | length) == 0) }'
             then: continue
         - haengt:
             when: '${ $context.main_ci.status == "hung" }'
-            then: eskalation
+            then: escalation
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the tag only after the landing with ALL workflows green on main, or red ONLY under the release (r2 M2-neu: run ids of the branch runs cannot match the new runs on main, so the binding is by workflow NAME): a release was in force on the branch (`alle.rote` is not empty), every red workflow name on main is among the names of the released red branch runs (`alle.rote`) AND among `rot_freigabe.workflows`, every red main run is `failure`, `main_ci.fehlend` is empty, the reason is not empty; a new red workflow, a second one, a cancelled, skipped or missing one escalates (a not-run workflow never passes; S1). Without a release on the branch every red main run escalates; `hung` (still running after the limit, S3), red without a matching release, unknown or missing escalates (main stays as landed, nothing is forced, no tag)."
-  - erst-release:
+        freesynergy.net:summary: "Control flow - the tag only after the landing with ALL workflows green on main, or red ONLY under the release (r2 M2-neu: run ids of the branch runs cannot match the new runs on main, so the binding is by workflow NAME): a release was in force on the branch (`all.rote` is not empty), every red workflow name on main is among the names of the released red branch runs (`all.rote`) AND among `red_approval.workflows`, every red main run is `failure`, `main_ci.fehlend` is empty, the reason is not empty; a new red workflow, a second one, a cancelled, skipped or missing one escalates (a not-run workflow never passes; S1). Without a release on the branch every red main run escalates; `hung` (still running after the limit, S3), red without a matching release, unknown or missing escalates (main stays as landed, nothing is forced, no tag)."
+  - first-release:
       call: first-release-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
-        nutzerwissen: ${ .input.erstkette_ok // false }
+        nutzerwissen: ${ .input.first_chain_ok // false }
       export:
-        as: '${ $context + { erst: . } }'
+        as: '${ $context + { first: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet). [ERSTE-KETTE] Finds out by `git ls-remote --tags` and the release list whether this repo has a release at all (public pre-release or not). Result `erst` with `erstes` (true | false) and `ok`. For the FIRST release of a repo the whole release chain (release.yml caller, signing, attestation, packages) has never run: that is USER KNOWLEDGE - the flow goes on only with `erstkette_ok: true` in the order (the user or the strategy by the user's word), after a DRY RUN (every job of the chain on a branch or with `workflow_dispatch` as far as it exists, nothing published) and with the secrets read only for `set or not` (`secrets-pruefen`: names, never values). Otherwise it goes to `eskalation`. Occasion: fs-capnpc v0.2.3 (first release chain of that repo, GPG secrets not proven; the landing was done, the TAG waited for the user's decision). r1 (S1): this step stands DIRECTLY BEFORE `tag`, after the landing and the green main CI: the landing is NOT held back by the missing knowledge, only the TAG (the first tag of a repo is a public release). THREAT MODEL (K5): `erstkette_ok` is text in the order; whoever writes the order opens this gate; no protection beyond that is claimed (same known limit as `check-approval`)."
-  - erst-weiter:
+        freesynergy.net:summary: "SPECIFICATION (no script yet). [ERSTE-KETTE] Finds out by `git ls-remote --tags` and the release list whether this repo has a release at all (public pre-release or not). Result `first` with `erstes` (true | false) and `ok`. For the FIRST release of a repo the whole release chain (release.yml caller, signing, attestation, packages) has never run: that is USER KNOWLEDGE - the flow goes on only with `first_chain_ok: true` in the order (the user or the strategy by the user's word), after a DRY RUN (every job of the chain on a branch or with `workflow_dispatch` as far as it exists, nothing published) and with the secrets read only for `set or not` (`secrets-check`: names, never values). Otherwise it goes to `escalation`. Occasion: fs-capnpc v0.2.3 (first release chain of that repo, GPG secrets not proven; the landing was done, the TAG waited for the user's decision). r1 (S1): this step stands DIRECTLY BEFORE `tag`, after the landing and the green main CI: the landing is NOT held back by the missing knowledge, only the TAG (the first tag of a repo is a public release). THREAT MODEL (K5): `first_chain_ok` is text in the order; whoever writes the order opens this gate; no protection beyond that is claimed (same known limit as `check-approval`)."
+  - first-next:
       switch:
         - erstes-ohne-wissen:
-            when: '${ ($context.erst.erstes == null) or (($context.erst.erstes == true) and ($context.erst.ok != true)) }'
-            then: eskalation
+            when: '${ ($context.first.erstes == null) or (($context.first.erstes == true) and ($context.first.ok != true)) }'
+            then: escalation
         - sonst:
             then: continue
       metadata:
@@ -494,8 +494,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - directly before `tag`: the first release of a repo without the knowledge of the user (and a dry run) escalates (main stays as landed, no tag); every other repo goes on (a missing result of `erst` is `erstes` unknown and is NOT ok: it escalates too)."
-  - release-umgebung-pruefen:
+        freesynergy.net:summary: "Control flow - directly before `tag`: the first release of a repo without the knowledge of the user (and a dry run) escalates (main stays as landed, no tag); every other repo goes on (a missing result of `first` is `erstes` unknown and is NOT ok: it escalates too)."
+  - release-environment-check:
       run:
         workflow:
           namespace: freesynergy.net
@@ -506,20 +506,20 @@ do:
           org: ${ .input.org // "FreeSynergy-Net" }
           env: release-signing
           strict: true
-      if: ${ $context.erst.erstes == true or $context.eingaben.pakete == true }
+      if: ${ $context.first.erstes == true or $context.inputs.pakete == true }
       export:
-        as: '${ $context + { umgebung: . } }'
+        as: '${ $context + { environment: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[UMGEBUNG-VOR-ERSTEM-TAG] MANDATORY before the FIRST tag of a repo (`erst.erstes == true`), directly after `erst-weiter`: runs the existing read only workflow `release-umgebung-pruefen` (script `scripts/check_release_env.sh`, GET calls of `gh api` only; referenced, not copied) with `strict: true` for exactly this repo: environment `release-signing` exists, required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as ENVIRONMENT secrets (names only, never values). Result in `umgebung` (rc, line of the repo). Occasion: release of fs-module-event v0.0.1 red because the environment `release-signing` had no secrets (8e, 30.11.); `secrets-pruefen` only reads the repository entries and does not see this. [UMGEBUNG-VOR-PAKET-TAG] (07.12.) MANDATORY also before EVERY tag of a repo that builds packages (`pakete: true`): an environment that was right once can lose its reviewer, tag rule or secrets. Call: `scripts/check_release_env.sh --strict --repos <repo>`. Not needed for a repo without packages that already has a release (the weiche below lets it pass)."
-  - umgebung-weiter:
+        freesynergy.net:summary: "[UMGEBUNG-VOR-ERSTEM-TAG] MANDATORY before the FIRST tag of a repo (`first.erstes == true`), directly after `first-next`: runs the existing read only workflow `release-umgebung-pruefen` (script `scripts/check_release_env.sh`, GET calls of `gh api` only; referenced, not copied) with `strict: true` for exactly this repo: environment `release-signing` exists, required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as ENVIRONMENT secrets (names only, never values). Result in `environment` (rc, line of the repo). Occasion: release of fs-module-event v0.0.1 red because the environment `release-signing` had no secrets (8e, 30.11.); `secrets-check` only reads the repository entries and does not see this. [UMGEBUNG-VOR-PAKET-TAG] (07.12.) MANDATORY also before EVERY tag of a repo that builds packages (`packages: true`): an environment that was right once can lose its reviewer, tag rule or secrets. Call: `scripts/check_release_env.sh --strict --repos <repo>`. Not needed for a repo without packages that already has a release (the weiche below lets it pass)."
+  - environment-next:
       switch:
         - umgebung-nicht-ok:
-            when: '${ (($context.erst.erstes == true) or ($context.eingaben.pakete == true)) and (($context.umgebung == null) or (($context.umgebung.rc // 2) != 0)) }'
-            then: eskalation
+            when: '${ (($context.first.erstes == true) or ($context.inputs.pakete == true)) and (($context.environment == null) or (($context.environment.rc // 2) != 0)) }'
+            then: escalation
         - sonst:
             then: continue
       metadata:
@@ -528,12 +528,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - the first tag of a repo, and every tag of a package repo, without a green `release-umgebung-pruefen` (rc != 0, WARN or FEHLT of the repo with `strict`, missing result, rc 2 = call error) escalates: no tag; the owner repairs the environment (step `einrichten` of that workflow), then ff-und-tag runs again. A missing result is NOT ok (never-green rule NICHT-GELAUFEN-NIE-GRUEN). The environment itself is set up by the owner on GitHub, never by an agent."
-  - pin-kette-vor-tag:
+  - pin-chain-pre-tag:
       call: check-pin-chain:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
-      if: ${ .input.aufrufer == true }
+      if: ${ .input.caller == true }
       export:
         as: '${ $context + { pinkette: . } }'
       metadata:
@@ -541,12 +541,12 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[PIN-KETTE-VOR-TAG] (card K2 of C4, review pin-chain-r1, 01.12.) Before EVERY tag of a CALLER (a repo whose workflows call `release.yml`/`check.yml` of fs-release; input `aufrufer: true`, else skipped and named in the output): `fs-release check-pin-chain <fs-release head the caller pins>` (REAL command of the crate fs-release; rule [PIN-KETTE-GRUEN] of `pin-kaskade`) must be green (rc 0). Until now the rule held only mechanically at re-pinning (`scripts/pin-refs.sh --dir`), not at the tag. Occasion: fs-starter pin-21, `check-pin-chain 7659dcc1` was red (nested pins differed) and nobody saw it. Red or not run = no tag (`pin-kette-weiter`); fix in fs-release (`bash scripts/pin-refs.sh`, new head, check again), never loosen the check. The call uses the run of the CI where it exists; nothing is run by agents on foreign machines."
-  - pin-kette-weiter:
+        freesynergy.net:summary: "[PIN-KETTE-VOR-TAG] (card K2 of C4, review pin-chain-r1, 01.12.) Before EVERY tag of a CALLER (a repo whose workflows call `release.yml`/`check.yml` of fs-release; input `caller: true`, else skipped and named in the output): `fs-release check-pin-chain <fs-release head the caller pins>` (REAL command of the crate fs-release; rule [PIN-KETTE-GRUEN] of `pin-kaskade`) must be green (rc 0). Until now the rule held only mechanically at re-pinning (`scripts/pin-refs.sh --dir`), not at the tag. Occasion: fs-starter pin-21, `check-pin-chain 7659dcc1` was red (nested pins differed) and nobody saw it. Red or not run = no tag (`pin-chain-next`); fix in fs-release (`bash scripts/pin-refs.sh`, new head, check again), never loosen the check. The call uses the run of the CI where it exists; nothing is run by agents on foreign machines."
+  - pin-chain-next:
       switch:
         - pin-kette-rot:
-            when: '${ (.input.aufrufer == true) and (($context.pinkette == null) or (($context.pinkette.rc // 2) != 0)) }'
-            then: eskalation
+            when: '${ (.input.caller == true) and (($context.pinkette == null) or (($context.pinkette.rc // 2) != 0)) }'
+            then: escalation
         - sonst:
             then: continue
       metadata:
@@ -554,29 +554,29 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - directly before `tag`: a caller whose `check-pin-chain` is red, did not run or has no rc goes to `eskalation` (no tag); every non-caller passes (named as `aufrufer` not set in the output, never as green)."
-  - tag-sperre:
+        freesynergy.net:summary: "Control flow - directly before `tag`: a caller whose `check-pin-chain` is red, did not run or has no rc goes to `escalation` (no tag); every non-caller passes (named as `caller` not set in the output, never as green)."
+  - tag-lock:
       call: open-crate-window:0.0.18@fs
       with:
         index_repo: FreeSynergy-Net/fs-crates
         repo: ${ .input.repo }
         tag: ${ .input.tag }
-        neue_crate: ${ .input.neue_crate // null }
+        neue_crate: ${ .input.new_crate // null }
       export:
-        as: '${ $context + { sperre: . } }'
+        as: '${ $context + { lock: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet; by hand: `gh pr list -R FreeSynergy-Net/fs-crates --state open`, per PR on `allowed-sources.txt` the added line and `git ls-remote --tags` of its repo). [NEUE-CRATE] Before EVERY tag of EVERY repo: is there an open `allowed-sources` line whose tag already exists? Then a window is open and NOTHING is tagged until the user has merged it. Result `sperre` = { offen: [{ pr, repo, version }], pr_da }. When THIS order has `neue_crate`, `pr_da` is true only when the PR is already open at `neue_crate.pr_head`, changes only `allowed-sources.txt` and its line names exactly this repo, the tag version and the new crates (so the window is as short as possible)."
-  - sperre-weiter:
+        freesynergy.net:summary: "SPECIFICATION (no script yet; by hand: `gh pr list -R FreeSynergy-Net/fs-crates --state open`, per PR on `allowed-sources.txt` the added line and `git ls-remote --tags` of its repo). [NEUE-CRATE] Before EVERY tag of EVERY repo: is there an open `allowed-sources` line whose tag already exists? Then a window is open and NOTHING is tagged until the user has merged it. Result `lock` = { offen: [{ pr, repo, version }], pr_da }. When THIS order has `new_crate`, `pr_da` is true only when the PR is already open at `new_crate.pr_head`, changes only `allowed-sources.txt` and its line names exactly this repo, the tag version and the new crates (so the window is as short as possible)."
+  - lock-next:
       switch:
         - frei:
-            when: '${ ($context.sperre.offen == []) and ((.input.neue_crate == null) or ($context.sperre.pr_da == true)) }'
+            when: '${ ($context.lock.offen == []) and ((.input.new_crate == null) or ($context.lock.pr_da == true)) }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -589,8 +589,8 @@ do:
         dir: ${ .input.workdir }
         tag: ${ .input.tag }
         head: ${ .input.head }
-        neue_crate: ${ .input.neue_crate // null }
-      if: ${ ($context.eingaben.registry == true) or (.input.neue_crate != null) }
+        neue_crate: ${ .input.new_crate // null }
+      if: ${ ($context.inputs.registry == true) or (.input.new_crate != null) }
       export:
         as: '${ $context + { probe: . } }'
       metadata:
@@ -599,11 +599,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "[PACK-PROBE-VOR-TAG] CLEAN-RUNNER RULE (10.12.2026, capture 0.0.2: local dry run green, index run red on wayland-sys): a green dry run on a machine with dev libraries is not enough for a crate with native dependencies; the same dry run must also be green on the base image of the fs-crates index runner (ubuntu-24.04, no dev libraries), or the crate must be built without the native feature by default. Command (podman on the build machine, run it through build-slot.sh, in ADDITION to index-dryrun.sh, never instead of it): `bash <workroot>/build-slot.sh podman run --rm --security-opt label=disable -v <repo checkout>:/src:ro -e CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates docker.io/library/ubuntu:24.04 bash -c 'apt-get update -qq && apt-get install -y -qq curl ca-certificates gcc git && curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain <TC> && . ~/.cargo/env && cargo package --manifest-path /src/<crate dir>/Cargo.toml --locked --allow-dirty --target-dir /tmp/t'`. <TC> = the toolchain that the index.yml of fs-crates pins (read it there, do not take the latest stable). The registry index variable is needed because the container has no registry config: without it every crate with registry dependencies fails falsely. `--security-opt label=disable` is for Fedora/SELinux (not `:Z`, which would relabel the checkout). No -dev packages are installed on purpose. The docker image ubuntu:24.04 is STRICTER than the runner VM image (it has fewer packages), so a red here can be a false alarm: then name the missing package and decide, never switch the probe off. Also read the registry index for the versions that already exist before choosing the tag (a version or tag name may be taken: group-nesting v0.0.1 existed as an old tag). EXISTS (script, called by hand). MANDATORY before EVERY tag of a registry crate: `bash <workroot>/build-slot.sh bash scripts/index-dryrun.sh <clone of the repo> <tag> <head>` (fs-release at origin/main). It runs the REAL `fs-crate-index scan` (cargo package with verify of every crate of the allow list for this repo, under ALL its allow-list names, plus semver gate) and `apply` on throw-away copies; nothing is pushed. For a new crate set FS_ALLOW to the allow list of the PR head. Result `probe.rc`; only 0 with the line `index-dryrun GREEN` is green. A plain `cargo package` is NOT a substitute: it is green on fs-kernel-interfaces v0.5.5 (index run 47975937589 red: two allow-list names of one repo, the second packaged against the staged registry, where cargo does not see the siblings of the same call). Does not cover: the CI gate of the tag, pending tags of OTHER repos in the same real run, the toolchain and tool commit pinned in fs-crates."
-  - probe-weiter:
+  - probe-next:
       switch:
         - probe-rot:
-            when: '${ (($context.eingaben.registry == true) or (.input.neue_crate != null)) and (($context.probe == null) or (($context.probe.rc // 2) != 0)) }'
-            then: eskalation
+            when: '${ (($context.inputs.registry == true) or (.input.new_crate != null)) and (($context.probe == null) or (($context.probe.rc // 2) != 0)) }'
+            then: escalation
         - sonst:
             then: continue
       metadata:
@@ -611,7 +611,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a dry run that is red, did not run or has no rc: no tag. A repo that is no registry crate passes (named in `eingaben.hinweise`, never as green). Fix the cause (repo, allow list or index tool), then run again; never tag to find out."
+        freesynergy.net:summary: "Control flow - a dry run that is red, did not run or has no rc: no tag. A repo that is no registry crate passes (named in `inputs.hinweise`, never as green). Fix the cause (repo, allow list or index tool), then run again; never tag to find out."
   - tag:
       call: tag-annotated:0.0.18@fs
       with:
@@ -625,7 +625,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "ANNOTATED tag v<version> on the pushed head (`git tag -a`), written with the project identity (author and committer = FS_ALLOWED_IDENTITY), message = the first CHANGELOG heading; then the tag is pushed alone, never forced."
-  - ls-remote-beleg:
+  - ls-remote-evidence:
       call: ls-remote-proof:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -633,18 +633,18 @@ do:
         head: ${ .input.head }
         chain: "ff-und-tag:ls-remote-proof"
       export:
-        as: '${ $context + { beleg: . } }'
+        as: '${ $context + { evidence: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Proof by `git ls-remote`: refs/heads/main equals the head, refs/tags/<tag> exists and its peeled commit (`^{}`) equals the head; both lines are the result `beleg` (`zeilen`) and appear in the `output` of the flow."
-  - neue-crate-pr-pruefen:
+        freesynergy.net:summary: "Proof by `git ls-remote`: refs/heads/main equals the head, refs/tags/<tag> exists and its peeled commit (`^{}`) equals the head; both lines are the result `evidence` (`zeilen`) and appear in the `output` of the flow."
+  - new-crate-pr-check:
       call: check-index-lines:0.0.18@fs
-      if: ${ .input.neue_crate != null }
+      if: ${ .input.new_crate != null }
       with:
-        registry_head: ${ .input.neue_crate.pr_head }
+        registry_head: ${ .input.new_crate.pr_head }
       export:
         as: '${ $context + { indexzeilen: . } }'
       metadata:
@@ -652,56 +652,56 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "EXISTS: `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates at EXACTLY the PR head>`; result `indexzeilen.rc`. [NEUE-CRATE] step 2 (after the tag; step 1). HONEST: this command reads the index files and NOT `allowed-sources.txt` (`crates/fs-crate-index/src/yank.rs`, `check_lines`); rc 0 proves that no live index line is broken, not that the new line is right. The line itself is read in `tag-sperre` and proven by the index run. SPECIFICATION (missing, card): a mode of `fs-crate-index` that checks the NEW lines of an allow-list PR (repo, tag on main, the packages package) – until it exists NO local run proves a new line."
-  - neue-crate-pr-weiter:
+        freesynergy.net:summary: "EXISTS: `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates at EXACTLY the PR head>`; result `indexzeilen.rc`. [NEUE-CRATE] step 2 (after the tag; step 1). HONEST: this command reads the index files and NOT `allowed-sources.txt` (`crates/fs-crate-index/src/yank.rs`, `check_lines`); rc 0 proves that no live index line is broken, not that the new line is right. The line itself is read in `tag-lock` and proven by the index run. SPECIFICATION (missing, card): a mode of `fs-crate-index` that checks the NEW lines of an allow-list PR (repo, tag on main, the packages package) – until it exists NO local run proves a new line."
+  - new-crate-pr-next:
       switch:
         - nichts-neues:
-            when: '${ .input.neue_crate == null }'
+            when: '${ .input.new_crate == null }'
             then: continue
         - gruen:
             when: '${ $context.indexzeilen.rc == 0 }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - not rc 0 or not run: no merge; the tag stands, so the window stays open and the person decides."
-  - neue-crate-merge:
+  - new-crate-merge:
       call: floater-merges-allow-line:0.0.18@fs
-      if: ${ .input.neue_crate != null }
+      if: ${ .input.new_crate != null }
       with:
-        pr: ${ .input.neue_crate.pr }
-        head: ${ .input.neue_crate.pr_head }
+        pr: ${ .input.new_crate.pr }
+        head: ${ .input.new_crate.pr_head }
       export:
-        as: '${ $context + { zeile_merge: . } }'
+        as: '${ $context + { line_merge: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[NEUE-CRATE] step 3: after a review YES for exactly this PR head (the YES is a full Opus review by a session that did not write the line) the floater merges itself (user 08.12.2026, question 22), `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `zeile_merge.merged` read from `gh pr view`, not from a claim. If the permission check refuses the command: name it to the user as one ready command, never work around it. Step 4 is `index-zeile`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
-  - neue-crate-merge-weiter:
+        freesynergy.net:summary: "[NEUE-CRATE] step 3: after a review YES for exactly this PR head (the YES is a full Opus review by a session that did not write the line) the floater merges itself (user 08.12.2026, question 22), `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `line_merge.merged` read from `gh pr view`, not from a claim. If the permission check refuses the command: name it to the user as one ready command, never work around it. Step 4 is `index-line`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
+  - new-crate-merge-next:
       switch:
         - nichts-neues:
-            when: '${ .input.neue_crate == null }'
+            when: '${ .input.new_crate == null }'
             then: continue
         - gemerged:
-            when: '${ $context.zeile_merge.merged == true }'
+            when: '${ $context.line_merge.merged == true }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - not merged: the window stays open, no repo is tagged; red index runs of this window are named, not repaired by a new tag."
-  - release-beobachten:
+  - release-watch:
       call: release-watch:0.0.18@fs
-      if: ${ $context.release_art.lauf != false }
+      if: ${ $context.release_kind.lauf != false }
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
@@ -714,15 +714,15 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[NEVER-RERUN-A-TAG-RUN] A red run AT A TAG is never rerun, not even for a flaky test: the index refuses a rerun ('new tag needed') and no tag is ever moved, so the next version is the only way (interfaces v0.6.2, 08.12.). MANDATORY after EVERY tag (workflow-pflege 07.12.; occasion: the release of fs-tasks v0.0.15, run 47026583270, was red and nobody read it: this step named `scripts/check_job_status.py`, which lints workflow files and reads no run, and the chain ended at the tag proof). The run: command `release-read` of `fs-release-chain` (last line of `chains/ff-und-tag.chain.yaml`; alone: `fs-release-chain step release-read` with the same arguments), read only: the `release` run for EXACTLY this tag and commit is a success and the release is published with SHA256SUMS.txt(.asc) and at least one package (a `kind: library` release has no files); otherwise red, the run number and its first error line are reported. Also required, by hand: ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `laeufe.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-zeile` (the release run alone does not show it). THREE DAYS: the build artefacts live 3 days (`retention-days: 3`) from the BUILD job, not from the approval; ask for the approval within that time. Too late = `finalize` red with `Found 0 artifact(s)`: say so, then `gh run rerun <run>` (all jobs) and approve."
-  - release-weiter:
+        freesynergy.net:summary: "[NEVER-RERUN-A-TAG-RUN] A red run AT A TAG is never rerun, not even for a flaky test: the index refuses a rerun ('new tag needed') and no tag is ever moved, so the next version is the only way (interfaces v0.6.2, 08.12.). MANDATORY after EVERY tag (workflow-pflege 07.12.; occasion: the release of fs-tasks v0.0.15, run 47026583270, was red and nobody read it: this step named `scripts/check_job_status.py`, which lints workflow files and reads no run, and the chain ended at the tag proof). The run: command `release-read` of `fs-release-chain` (last line of `chains/ff-und-tag.chain.yaml`; alone: `fs-release-chain step release-read` with the same arguments), read only: the `release` run for EXACTLY this tag and commit is a success and the release is published with SHA256SUMS.txt(.asc) and at least one package (a `kind: library` release has no files); otherwise red, the run number and its first error line are reported. Also required, by hand: ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `runs.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-line` (the release run alone does not show it). THREE DAYS: the build artefacts live 3 days (`retention-days: 3`) from the BUILD job, not from the approval; ask for the approval within that time. Too late = `finalize` red with `Found 0 artifact(s)`: say so, then `gh run rerun <run>` (all jobs) and approve."
+  - release-next:
       switch:
         - ohne-release-lauf:
-            when: '${ $context.release_art.lauf == false }'
+            when: '${ $context.release_kind.lauf == false }'
             then: continue
         - rot:
             when: '${ $context.release.status != "green" }'
-            then: eskalation
+            then: escalation
         - gruen:
             then: continue
       metadata:
@@ -731,14 +731,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - a release that is not completely green (job red, draft, signature or attestation missing) escalates to the person; the catalog follows only after a green release (`katalog`)."
-  - index-zeile:
+  - index-line:
       call: crate-index-line-check:0.0.18@fs
-      if: ${ $context.eingaben.registry == true }
+      if: ${ $context.inputs.registry == true }
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         index_repo: FreeSynergy-Net/fs-crates
-        warten_minuten: ${ .input.index_warten_minuten // 10 }
+        warten_minuten: ${ .input.index_wait_minutes // 10 }
       export:
         as: '${ $context + { index: . } }'
       metadata:
@@ -746,14 +746,14 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[INDEX-ZEILE] MANDATORY STEP for the tag of a registry crate (decided in `eingaben-ableiten`: input `registry_crate`, or the list `registry_crates`, default the repos of `allowed-sources.txt`; a repo that is not one is named in `eingaben.hinweise`, never skipped silently): the index line of this version is checked in the repo fs-crates (the file of the crate in the index, `vers` = the tag version, `cksum` = the sum of the `.crate` of the tag, the repo of the tag). BY HAND for now (the push helper reads `gh api` / a clone of fs-crates; max. one read per 4-5 minutes because of the GitHub limit, up to `warten_minuten`). Result `index` with `status` green | missing | late, `zeile`. [INDEX-NUR-GRUENER-TAG] The pull job enters a version only if the workflow `check` of the source repo is green at the EXACT tag commit (`fs-crate-index scan --ci-gate check`: the run on the tag (`head_branch` = tag) must be success and attempt 1, a rerun = red, new tag needed; a failed or timed_out run of it on any ref at that sha blocks, a cancelled one does not; source `gh api repos/<repo>/actions/runs?head_sha=<tag commit>`); a red or missing run is LEFT OUT and named with its run number in the job summary (`SKIPPED (CI not green)`): a missing line with such a summary line is NOT a late job but a red tag, fix it with a new tag (never rerun until green, never a hand-written line). The index workflow in fs-crates is a PULL job (schedule + dispatch, no bot token): when the line is missing or late, the BLOCKER is named in the report - `Index workflow in fs-crates is disabled / late` - together with the ONE click of the user: Actions of fs-crates, `Enable workflow`, then `Run workflow`. Nobody works around it (no hand-written index line). Occasion: K-2 (PULL way chosen for the index), decision of the strategy 23.11.2026 06:50 (mandatory step in the run list). With `neue_crate` there must be a line for EVERY new crate too, not only for the old ones."
-  - index-warten:
+        freesynergy.net:summary: "[INDEX-ZEILE] MANDATORY STEP for the tag of a registry crate (decided in `inputs-derive`: input `registry_crate`, or the list `registry_crates`, default the repos of `allowed-sources.txt`; a repo that is not one is named in `inputs.hinweise`, never skipped silently): the index line of this version is checked in the repo fs-crates (the file of the crate in the index, `vers` = the tag version, `cksum` = the sum of the `.crate` of the tag, the repo of the tag). BY HAND for now (the push helper reads `gh api` / a clone of fs-crates; max. one read per 4-5 minutes because of the GitHub limit, up to `warten_minuten`). Result `index` with `status` green | missing | late, `zeile`. [INDEX-NUR-GRUENER-TAG] The pull job enters a version only if the workflow `check` of the source repo is green at the EXACT tag commit (`fs-crate-index scan --ci-gate check`: the run on the tag (`head_branch` = tag) must be success and attempt 1, a rerun = red, new tag needed; a failed or timed_out run of it on any ref at that sha blocks, a cancelled one does not; source `gh api repos/<repo>/actions/runs?head_sha=<tag commit>`); a red or missing run is LEFT OUT and named with its run number in the job summary (`SKIPPED (CI not green)`): a missing line with such a summary line is NOT a late job but a red tag, fix it with a new tag (never rerun until green, never a hand-written line). The index workflow in fs-crates is a PULL job (schedule + dispatch, no bot token): when the line is missing or late, the BLOCKER is named in the report - `Index workflow in fs-crates is disabled / late` - together with the ONE click of the user: Actions of fs-crates, `Enable workflow`, then `Run workflow`. Nobody works around it (no hand-written index line). Occasion: K-2 (PULL way chosen for the index), decision of the strategy 23.11.2026 06:50 (mandatory step in the run list). With `new_crate` there must be a line for EVERY new crate too, not only for the old ones."
+  - index-wait:
       call: fs-crate-index-wait:0.0.18@fs
-      if: ${ $context.eingaben.registry == true and .input.index_wait_wired == true }
+      if: ${ $context.inputs.registry == true and .input.index_wait_wired == true }
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
-        minuten: ${ .input.index_warten_minuten // 10 }
+        minuten: ${ .input.index_wait_minutes // 10 }
       export:
         as: '${ $context + { index: . } }'
       metadata:
@@ -761,39 +761,39 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION, NOT WIRED (named remainder of K-2: the command `fs-crate-index wait` exists in the crate-index tool, the CALL from the step `release-beobachten` / this flow is still missing; it is run only when the order says `index_wait_wired: true`, otherwise `index-zeile` by hand applies). Waits N minutes (default 10) for the index line of the tag and writes the same result `index` as `index-zeile`; on a missing or late line the same blocker `Index workflow in fs-crates is disabled / late` with the one user click (`Enable workflow` / `Run workflow`). When wired, `release-beobachten` calls it right after the release and `index-zeile` stays as the fallback."
-  - index-weiter:
+        freesynergy.net:summary: "SPECIFICATION, NOT WIRED (named remainder of K-2: the command `fs-crate-index wait` exists in the crate-index tool, the CALL from the step `release-watch` / this flow is still missing; it is run only when the order says `index_wait_wired: true`, otherwise `index-line` by hand applies). Waits N minutes (default 10) for the index line of the tag and writes the same result `index` as `index-line`; on a missing or late line the same blocker `Index workflow in fs-crates is disabled / late` with the one user click (`Enable workflow` / `Run workflow`). When wired, `release-watch` calls it right after the release and `index-line` stays as the fallback."
+  - index-next:
       switch:
         - nicht-registry:
-            when: '${ $context.eingaben.registry != true }'
+            when: '${ $context.inputs.registry != true }'
             then: continue
         - gruen:
             when: '${ $context.index.status == "green" }'
             then: continue
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a registry crate goes on only with the index line there (`index.status == green`); missing, late or no result escalates with the blocker text and the one user click; every other repo goes on (the reason is named in `eingaben.hinweise`)."
-  - kanal-beleg:
+        freesynergy.net:summary: "Control flow - a registry crate goes on only with the index line there (`index.status == green`); missing, late or no result escalates with the blocker text and the one user click; every other repo goes on (the reason is named in `inputs.hinweise`)."
+  - channel-evidence:
       call: channel-resolution-check:0.0.18@fs
-      if: ${ .input.pakete == true }
+      if: ${ .input.packages == true }
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         dnf_repo: https://freesynergy-net.github.io/Repository/rpm/stable
       export:
-        as: '${ $context + { kanal: . } }'
+        as: '${ $context + { channel: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5): `release green` means ONLY `the signed pre-release exists`. For a repo that builds packages (`pakete: true`) the report names the three states apart: (1) pre-release, (2) dnf repo `rpm/stable` (the workflow `publish` in FreeSynergy-Net/Repository builds it by hand, environment apt-signing; proof by `dnf repoquery` / `repoquery --repofrompath` against the stable URL, version and arch of the package), (3) Catalog (only programs; bump.yml). A state that is not there yet is named `[nicht belegt]` with what is missing (e.g. publish not started, one user click); never reported as green. Not proven: a run; the tool `channel-list` is not yet in fs-release/scripts (look there first, then build one small tool). A `publish` run itself is made ONLY by the steps `kanal-*` of `bruch-welle`; while a wave holds the channel frozen, no publish run for any reason."
-  - crates-pr-landung:
+        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5): `release green` means ONLY `the signed pre-release exists`. For a repo that builds packages (`packages: true`) the report names the three states apart: (1) pre-release, (2) dnf repo `rpm/stable` (the workflow `publish` in FreeSynergy-Net/Repository builds it by hand, environment apt-signing; proof by `dnf repoquery` / `repoquery --repofrompath` against the stable URL, version and arch of the package), (3) Catalog (only programs; bump.yml). A state that is not there yet is named `[nicht belegt]` with what is missing (e.g. publish not started, one user click); never reported as green. Not proven: a run; the tool `channel-list` is not yet in fs-release/scripts (look there first, then build one small tool). A `publish` run itself is made ONLY by the steps `kanal-*` of `bruch-welle`; while a wave holds the channel frozen, no publish run for any reason."
+  - crates-pr-landing:
       call: crates-pr-landing:0.0.18@fs
       if: ${ .input.repo == "fs-crates" }
       with:
@@ -807,58 +807,58 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5), case repo = fs-crates (PR that changes `allowed-sources.txt`). Merge rule: the PR changes ONLY `allowed-sources.txt`; the tag of the new line exists on main of the repo named in the line (line = repo + FIRST version, later tags are taken along); `fs-crate-index check-index-lines --registry-dir <checkout at EXACTLY the PR head>` returns rc 0 (until fs-crates runs it as a PR check in CI: today only `index.yml`, 0 checks at the PR head; the local run proves only that no live index line is broken, NOT the new line: the check of the new lines is SPECIFICATION, see [NEUE-CRATE] step 2); merge with `--match-head-commit <head>`; then the index run. `expected` is NEVER estimated by hand: it is read from the trial run (scan, `planned` list) on the MERGED main and compared with the real run; a difference is reported. Proofs of the rule: runs 46742648881 (0.4.1 + planning, green), 46744649413 (fs-group-directory 0.4.2, green). After a review YES for exactly this PR head (a full Opus review by a session that did not write the line) the floater merges itself (user 08.12.2026, question 22); no reviewer makes a merge by the user a condition."
-  - main-naechste-version:
+  - main-next-version:
       call: main-next-version:0.0.18@fs
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         head: ${ .input.head }
       export:
-        as: '${ $context + { naechste: . } }'
+        as: '${ $context + { next: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPECIFICATION (no script yet). After a release tag `main` is raised to the next version, for EVERY repo that has a semver check (`.github/workflows/semver.yml`; a repo without it is named `n/a`, never skipped silently). One PURE version commit on the tagged head: the versions in Cargo.toml including the requirements of internal path dependencies, the version inputs in `semver.yml`, Cargo.lock by `cargo update --workspace --offline`, CHANGELOG with an empty `## Unreleased` and the released entries under their version. Pushed as `unreviewed/version-<next>`, ALL workflows of that head green, then fast-forward of main WITHOUT force, NO tag. No review: the diff proves that the commit is mechanical (only these lines); anything else in the diff makes it an ordinary branch with review. Red or not run = the landing is reported as not finished. Why: otherwise the semver gate of every new branch compares against the version BEFORE the released one and stays red (07.12.2026, fs-kernel-interfaces after v0.5.4: re-export findings against 0.5.3)."
-  - fertig:
+  - done:
       set:
         status: done
         head: ${ .input.head }
         tag: ${ .input.tag }
-      then: aufraeumen
+      then: cleanup
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The flow reached its end: head on main, annotated tag, ls-remote proof, release green and published (or `release_art.lauf` false: no release run exists for this repo). Sets `status: done`, then the tidy-up."
-  - eskalation:
+        freesynergy.net:summary: "The flow reached its end: head on main, annotated tag, ls-remote proof, release green and published (or `release_kind.lauf` false: no release run exists for this repo). Sets `status: done`, then the tidy-up."
+  - escalation:
       set:
         status: escalated
         eskaliert: true
-      then: aufraeumen
+      then: cleanup
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The CI is red, hangs twice or has an unknown status, a check is red, a workflow on main is red or not run, the first release of a repo is not user knowledge, the index line of a registry crate is missing or late (blocker text + the one user click, see `index-zeile`) or the release is not green: the flow ends with `eskaliert: true` (after the tidy-up); the person decides. Nothing was forced."
-  - aufraeumen:
+        freesynergy.net:summary: "The CI is red, hangs twice or has an unknown status, a check is red, a workflow on main is red or not run, the first release of a repo is not user knowledge, the index line of a registry crate is missing or late (blocker text + the one user click, see `index-line`) or the release is not green: the flow ends with `eskaliert: true` (after the tidy-up); the person decides. Nothing was forced."
+  - cleanup:
       call: clean-workdir:0.0.18@fs
       with:
         dir: ${ .input.workdir }
-        created: ${ $context.klon != null }
+        created: ${ $context.clone != null }
       then: end
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Reached from `fertig` AND from `eskalation`: removes the own work folder of the clone (exactly the named folder, never a pattern, never an empty or placeholder name) and the temp files of this run - ONLY a clone that `klon` made itself (`created`); an escalation before `klon` removes nothing; foreign folders and agent worktrees are never touched. The output keeps the proof lines."
+        freesynergy.net:summary: "Reached from `done` AND from `escalation`: removes the own work folder of the clone (exactly the named folder, never a pattern, never an empty or placeholder name) and the temp files of this run - ONLY a clone that `clone` made itself (`created`); an escalation before `clone` removes nothing; foreign folders and agent worktrees are never touched. The output keeps the proof lines."
 output:
-  as: '${ { status: ($context.ergebnis.status // "skipped"), eskaliert: ($context.ergebnis.eskaliert // false), head: ($context.ergebnis.head // null), tag: ($context.ergebnis.tag // null), beleg: ($context.beleg // null), eingaben: ($context.eingaben // null), release_art: ($context.release_art // null), changelog: ($context.changelog // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), head: ($context.result.head // null), tag: ($context.result.tag // null), beleg: ($context.evidence // null), eingaben: ($context.inputs // null), release_art: ($context.release_kind // null), changelog: ($context.changelog // null) } }'

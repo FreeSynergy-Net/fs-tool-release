@@ -1,11 +1,11 @@
-# bahnen: the lanes round of the coordinator - lead the lanes (projects) and the board in fs-tasks, spread the build slots, report to the strategy bundled per lane.
-# Order: `Workflow bahnen, parameters bahnen, ids, reihenfolge, slots, nacht, docs` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. It does not replace `koordinator-runde` (the work round with agents, gates and review, a draft); `bahnen` is the book-keeping and slot part of every round. FS profile: see README.md.
+# pipelines: the lanes round of the coordinator - lead the lanes (projects) and the board in fs-tasks, spread the build slots, report to the strategy bundled per lane.
+# Order: `Workflow pipelines, parameters pipelines, ids, order, slots, night, docs` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. It does not replace `koordinator-runde` (the work round with agents, gates and review, a draft); `pipelines` is the book-keeping and slot part of every round. FS profile: see README.md.
 # Rule [ARBEIT-IN-FS-TASKS] (b7, 17 Nov.): ALL agents lead their work in fs-tasks (account `agents`, CLI `timeout 15 fs-tasks ...`, NEVER without `timeout`: start-hang risk 0.0.8). Projects = lanes (`bahn1-komponenten` ... `bahn5-crates`), one card per run, the status is kept current
 # (`claim`, `status ... in-progress|done|failed --report <path>`, `note` of at most 500 bytes). Names: `koordinator`, `bahnN-bauer`, `opus-review`, `haiku-text`, `haiku-push`, `claude-strategie`. Agents NEVER change the ORDER of the cards (the order is the wish of the user), only status and notes.
 # If the CLI hangs (`timeout 15` fires): NEVER start a server yourself, report it to the strategy (the server runs at the user's). Remote states (heads, branches, tags) are PROVEN by `git ls-remote`, never taken from memory or from a report.
-# Slots: at most 2 builds at the same time (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines: fewer than 2, else wait); slot rule: WRITE code without a slot, BUILD only after the release of a slot. Loops are counted: from the third round (`runde >= 3`) `eskalation`.
+# Slots: at most 2 builds at the same time (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines: fewer than 2, else wait); slot rule: WRITE code without a slot, BUILD only after the release of a slot. Loops are counted: from the third round (`runde >= 3`) `escalation`.
 # Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.letzte_pruefung` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card in `bahn5-crates` + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
-# Input: upstream (repo, letzte_pruefung, gemerkt, eigene), bahnen (the lane names), ids (the id list of the strategy: card ids per lane), reihenfolge (ordered lane list of the strategy; without it the order of the cards), slots (maximum, default 2), nacht (true: night order, see `slots-verteilen`), docs (worktree of fs-documentation for the handoff note).
+# Input: upstream (repo, letzte_pruefung, gemerkt, eigene), pipelines (the lane names), ids (the id list of the strategy: card ids per lane), order (ordered lane list of the strategy; without it the order of the cards), slots (maximum, default 2), night (true: night order, see `slots-spread`), docs (worktree of fs-documentation for the handoff note).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -13,11 +13,11 @@ document:
   version: 0.0.18
   title: "Lanes round - lead the lanes and the board in fs-tasks, spread the build slots, report to the strategy bundled per lane"
 do:
-  - ids-lesen:
+  - ids-read:
       call: read-task-ids:0.0.18@fs
       with:
         ids: ${ .input.ids }
-        bahnen: ${ .input.bahnen }
+        bahnen: ${ .input.pipelines }
       export:
         as: '${ $context + { ids: . } }'
       metadata:
@@ -26,10 +26,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Script (no AI): reads the id list of the strategy (one line per card: lane, card id, run) and returns `ids` per lane; a lane without a project in the list is named, never invented. The state changes to read, whatever the list says."
-  - board-lesen:
+  - board-read:
       call: tasks-board:0.0.18@fs
       with:
-        bahnen: ${ .input.bahnen }
+        bahnen: ${ .input.pipelines }
         ids: ${ $context.ids }
       export:
         as: '${ $context + { board: . } }'
@@ -39,11 +39,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Reads the board ONLY through `timeout 15 fs-tasks list ...` (one call per lane, account `agents`, never without `timeout`); the result `board` has the cards per lane (id, status, owner, report path) and `haenger` (true when one call ended by the timeout, rc 124). It never starts or restarts a server and never changes a card."
-  - haenger-weiche:
+  - stuck-switch:
       switch:
         - haenger:
             when: '${ $context.board.haenger != false }'
-            then: haenger-melden
+            then: stuck-report
         - ok:
             then: continue
       metadata:
@@ -51,8 +51,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a hanging CLI (the `timeout 15` fired) goes to `haenger-melden`, never on and never to a server restart; a missing `board` result is a hang too (a missing result is never green)."
-  - remote-lage:
+        freesynergy.net:summary: "Control flow - a hanging CLI (the `timeout 15` fired) goes to `stuck-report`, never on and never to a server restart; a missing `board` result is a hang too (a missing result is never green)."
+  - remote-state:
       call: ls-remote-state:0.0.18@fs
       with:
         board: ${ $context.board }
@@ -64,29 +64,29 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "`git ls-remote` per repo and branch of every card in work (`unreviewed/*` branch heads, `main`, tags): the result `remote` (repo, branch, head). A claim in a handoff or a report (\"pushed\", \"head X\") counts only when `git ls-remote` shows it; a branch that is not there is said as such. No `gh` call."
-  - karten-abgleichen:
+  - cards-sync:
       call: sync-cards-ai:0.0.18@fs
       with:
         board: ${ $context.board }
         remote: ${ $context.remote }
         ids: ${ $context.ids }
       export:
-        as: '${ $context + { karten: . } }'
+        as: '${ $context + { cards: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bahnen.karten-abgleichen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Coordinator (Sonnet) - the board is made to match the real state: projects = lanes, ONE card per run, new orders become cards, the status is current (`timeout 15 fs-tasks claim <id> --as NAME`, `status <id> in-progress|done|failed --report <path>`, `note <id> \"<=500 B>\"`); a card says `done` only when `remote` proves the head. The ORDER of the cards is NEVER changed (the wish of the user), only status and notes. Result `karten` is `red` (a card contradicts the remote state or has no report) or not; carries red and runde (+1 for each jump back from `abgleich-weiche`)."
-  - abgleich-weiche:
+        freesynergy.net:summary: "Coordinator (Sonnet) - the board is made to match the real state: projects = lanes, ONE card per run, new orders become cards, the status is current (`timeout 15 fs-tasks claim <id> --as NAME`, `status <id> in-progress|done|failed --report <path>`, `note <id> \"<=500 B>\"`); a card says `done` only when `remote` proves the head. The ORDER of the cards is NEVER changed (the wish of the user), only status and notes. Result `cards` is `red` (a card contradicts the remote state or has no report) or not; carries red and runde (+1 for each jump back from `sync-switch`)."
+  - sync-switch:
       switch:
         - runden:
-            when: ${ $context.karten.red != false and ($context.karten.runde // 0) >= 3 }
-            then: eskalation
+            when: ${ $context.cards.red != false and ($context.cards.runde // 0) >= 3 }
+            then: escalation
         - rot:
-            when: ${ $context.karten.red != false }
-            then: karten-abgleichen
+            when: ${ $context.cards.red != false }
+            then: cards-sync
         - gruen:
             then: continue
       metadata:
@@ -94,8 +94,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing `karten` result goes back to `karten-abgleichen`, from the third round (`runde` >= 3) to `eskalation` (the person decides); only `red == false` goes on to the slots."
-  - slots-pruefen:
+        freesynergy.net:summary: "Control flow - a red or missing `cards` result goes back to `cards-sync`, from the third round (`runde` >= 3) to `escalation` (the person decides); only `red == false` goes on to the slots."
+  - slots-check:
       run:
         workflow:
           namespace: freesynergy.net
@@ -109,14 +109,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Runs `slot-check` (holders, processes, memory from the log): the result `slots` has the number of builds that run (`pgrep -af 'build-slot.sh cargo'` without the timeout / bash -c lines) and `frei` (maximum 2 minus running). Orphans are reported, never killed by pattern."
-  - slots-verteilen:
+  - slots-spread:
       call: spread-slots-ai:0.0.18@fs
       with:
         slots: ${ $context.slots }
-        karten: ${ $context.karten }
+        karten: ${ $context.cards }
         maximum: ${ .input.slots }
-        nacht: ${ .input.nacht }
-        reihenfolge: ${ .input.reihenfolge }
+        nacht: ${ .input.night }
+        reihenfolge: ${ .input.order }
       export:
         as: '${ $context + { verteilung: . } }'
       metadata:
@@ -125,15 +125,15 @@ do:
         freesynergy.net:bot-seat: bahnen.slots-verteilen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Coordinator (Sonnet) - at most 2 builds at the same time (`maximum`): the free slots (`slots.frei`) go to the cards that wait for a build, in the order of the cards; night order (`nacht == true`): all five lanes keep running; the ORDER of the work kind is: 1. finished states (ff / tag), 2. Opus reviews, 3. gates, then the lanes in the order of the input `reihenfolge` (the lane order from the reports of the strategy; today as the default: finished states, reviews, gates, lane 3 (people), lane 1 (components), lane 4, lane 5, lane 2), without it the order of the cards. SLOT RULE: an agent WRITES code (and tests, documentation, picture sketches) without a slot and BUILDS only after the release of a slot; waiting for a slot is no idle time. Result `verteilung` has `ueberbucht` (more than `maximum` planned = true) and carries runde (+1 for each jump back from `slots-weiche`)."
-  - slots-weiche:
+        freesynergy.net:summary: "Coordinator (Sonnet) - at most 2 builds at the same time (`maximum`): the free slots (`slots.frei`) go to the cards that wait for a build, in the order of the cards; night order (`night == true`): all five lanes keep running; the ORDER of the work kind is: 1. finished states (ff / tag), 2. Opus reviews, 3. gates, then the lanes in the order of the input `order` (the lane order from the reports of the strategy; today as the default: finished states, reviews, gates, lane 3 (people), lane 1 (components), lane 4, lane 5, lane 2), without it the order of the cards. SLOT RULE: an agent WRITES code (and tests, documentation, picture sketches) without a slot and BUILDS only after the release of a slot; waiting for a slot is no idle time. Result `verteilung` has `ueberbucht` (more than `maximum` planned = true) and carries runde (+1 for each jump back from `slots-switch`)."
+  - slots-switch:
       switch:
         - runden:
             when: ${ $context.verteilung.ueberbucht != false and ($context.verteilung.runde // 0) >= 3 }
-            then: eskalation
+            then: escalation
         - ueberbucht:
             when: ${ $context.verteilung.ueberbucht != false }
-            then: slots-pruefen
+            then: slots-check
         - ok:
             then: continue
       metadata:
@@ -141,7 +141,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - more than 2 planned builds (or a missing result) go back to `slots-pruefen`, from the third round (`runde` >= 3) to `eskalation`; only `ueberbucht == false` goes on to the report."
+        freesynergy.net:summary: "Control flow - more than 2 planned builds (or a missing result) go back to `slots-check`, from the third round (`runde` >= 3) to `escalation`; only `ueberbucht == false` goes on to the report."
   - upstream-start:
       set:
         repo: ${ .input.upstream.repo // "project-blinc/Blinc" }
@@ -156,13 +156,13 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Takes the watch state of the caller into the round: repo (default project-blinc/Blinc), the time of the last check (UTC, ISO 8601, or null), the remembered comment ids and our account names. A missing time stays null (= due), never a made-up fresh time."
-  - upstream-faellig:
+  - upstream-due:
       switch:
         - faellig:
             when: '${ ($context.upstream.letzte_pruefung // null) == null or (now - ($context.upstream.letzte_pruefung | fromdateiso8601)) > 7200 }'
             then: upstream-watch
         - sonst:
-            then: meldung
+            then: message
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -190,16 +190,16 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Sub-workflow upstream-watch.yaml (the result is MERGED into the state, never replaces it: `gemerkt`, `letzte_pruefung`, `repo`, `eigene` stay after yellow; rule: always answer at the upstream): reads, with GET only, the comments, reviews and state of OUR open pull requests and issues at Blinc; for every new comment of another person a card in the board and a short answer draft (at most 5 sentences) for b7. Sent ONLY by the helper of b7 after the YES of the user (`freigabe-nutzer` before `senden`), never by this flow. No `gh`, no network or no answer ends YELLOW with `Upstream nicht erreichbar`, never silently green; the result `upstream` (status, letzte_pruefung, gemerkt) goes into the report."
-  - meldung:
+  - message:
       call: lane-report-ai:0.0.18@fs
       with:
-        karten: ${ $context.karten }
+        karten: ${ $context.cards }
         remote: ${ $context.remote }
         verteilung: ${ $context.verteilung }
         upstream: ${ $context.upstream }
       then: end
       export:
-        as: '${ $context + { meldung: . } }'
+        as: '${ $context + { message: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -207,7 +207,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Coordinator (Sonnet) - ONE bundled report to the strategy, ONE entry per lane: only final states and blockers (rule [BERICHT-GEBUENDELT]); per lane line 1 of the Opus review verdict WORD FOR WORD, the conditions (Auflagen) word for word, the file path of the report, the head proven by `git ls-remote` (`remote`), the slot distribution. Questions of the lanes come last, after a marker, numbered. The flow ends here."
-  - haenger-melden:
+  - stuck-report:
       set:
         todo: haenger-melden
         server_neu_starten: false
@@ -218,7 +218,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The `fs-tasks` CLI hung (`timeout 15` fired): the hang is REPORTED to the strategy / the user (the server runs at the user's); NO agent starts or restarts a server. The cards stay as they are, no card is changed from memory. This flow ends."
-  - eskalation:
+  - escalation:
       set:
         todo: bahnen-eskalation
         status: escalated

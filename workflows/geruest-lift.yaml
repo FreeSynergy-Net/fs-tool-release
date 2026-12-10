@@ -1,9 +1,9 @@
 # INACTIVE (only created, not to be run): lifts the `skeleton` version in the blueprint of a program, generates, runs the existing flow `lift` UNCHANGED and checks. Active only when `fs-blueprint` exists (plan section e, M4).
-# Order: `Workflow geruest-lift, step <id>, parameters programm, repo, skeleton_neu, libs` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
+# Order: `Workflow geruest-lift, step <id>, parameters program, repo, skeleton_new, libs` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation` (the person). Only `red == false` goes on; a missing result goes to `eskalation`, never on.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
-# Inputs: `programm`, `repo`, `skeleton_neu` (the new scaffold version), `libs` (tags of the libraries, as `lift` takes them).
+# Inputs: `program`, `repo`, `skeleton_new` (the new scaffold version), `libs` (tags of the libraries, as `lift` takes them).
 # `lift` and `lift-v1plus` stay as they are: `lift` lifts library tags per program, this flow lifts the `skeleton` of the blueprint and then CALLS `lift`. No step runs before `fs-blueprint` exists.
 document:
   dsl: 1.0.3
@@ -12,22 +12,22 @@ document:
   version: 0.0.18
   title: Lift the scaffold version of a program - INACTIVE, only created; active from fs-blueprint on (plan baukasten section c2)
 do:
-  - bauplan-anheben:
-      call: bauplan-anheben-ai:0.0.18@fs
+  - program-sheet-lift:
+      call: program-sheet-lift-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        skeleton_neu: ${ .input.skeleton_neu }
+        programm: ${ .input.program }
+        skeleton_neu: ${ .input.skeleton_new }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: geruest-lift.bauplan-anheben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "INACTIVE until `fs-blueprint` exists. Raise `skeleton` in the blueprint of the program to `skeleton_neu` (local commit on `unreviewed/geruest-lift-<programm>`, no push)."
-  - erzeugen:
+        freesynergy.net:summary: "INACTIVE until `fs-blueprint` exists. Raise `skeleton` in the blueprint of the program to `skeleton_new` (local commit on `unreviewed/geruest-lift-<program>`, no push)."
+  - generate:
       call: fs-blueprint-generate:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -55,7 +55,7 @@ do:
   - check:
       call: fs-blueprint-check:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       export:
         as: '${ $context + { bauplancheck: . } }'
       metadata:
@@ -68,19 +68,19 @@ do:
       switch:
         - red:
             when: '${ $context.bauplancheck.red == true }'
-            then: eskalation
+            then: escalation
         - green:
             when: '${ $context.bauplancheck.red == false }'
             then: end
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red or a missing result goes to `eskalation`; only `red == false` ends the flow."
-  - eskalation:
+        freesynergy.net:summary: "Control flow - red or a missing result goes to `escalation`; only `red == false` ends the flow."
+  - escalation:
       set:
         todo: eskalation
       then: end

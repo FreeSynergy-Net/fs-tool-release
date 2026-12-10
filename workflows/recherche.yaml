@@ -1,9 +1,9 @@
 # Read-only order "research": Haiku (level 1) looks things up on the net or in repos and writes a sourced result file. Nothing is built, nothing is decided.
-# Input: thema (what is researched, one sentence), fragen (list of concrete questions), quellen (list of repos / URLs / registries to read; FreeSynergy-Net repos as origin/main), ergebnis (fixed result file, e.g. .scratch/<bahn>/RECHERCHE-<thema>.md).
-# Order: `Workflow recherche, Schritt <id>, parameters thema, fragen, quellen, ergebnis`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Input: topic (what is researched, one sentence), questions (list of concrete questions), sources (list of repos / URLs / registries to read; FreeSynergy-Net repos as origin/main), result (fixed result file, e.g. .scratch/<bahn>/RECHERCHE-<topic>.md).
+# Order: `Workflow recherche, Schritt <id>, parameters topic, questions, sources, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Delimitation: `recherche` = pure lookup (licences, versions, upstream status, crates.io, issues, diff size, comparison of repos): ONE result file with a SOURCE per statement, no cut, no recommendation beyond a one-line finding.
 # `schnitt` = facts AND a cut proposal by Opus (module / calculator / view / runner). `dossier` = the research dossier of ONE Frontend model program in R2 (menus, dialogs, states).
-# If the result shows that a cut or a dossier is needed, that is listed as a card (step `karten`), not done here. Who decides on the finding is the strategy (level 3), never Haiku.
+# If the result shows that a cut or a dossier is needed, that is listed as a card (step `cards`), not done here. Who decides on the finding is the strategy (level 3), never Haiku.
 # Origin of the flow (user 17.11.2026, memory feedback-recherche-mit-haiku): reading research without code goes to Haiku with a check list and the duty to name sources; valuation and recommendation come afterwards from a higher level.
 document:
   dsl: 1.0.3
@@ -12,62 +12,62 @@ document:
   version: 0.0.18
   title: Research a topic read only (net, repos, registries) into one sourced result file, level 1
 do:
-  - lesen-bestand:
+  - read-stock:
       call: read-origin-main:0.0.18@fs
       with:
-        repos: ${ .input.quellen }
+        repos: ${ .input.sources }
         org: FreeSynergy-Net
-        out: ${ .input.ergebnis }
+        out: ${ .input.result }
       export:
-        as: '${ $context + { bestand: . } }'
+        as: '${ $context + { stock: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "GATE before any reading, same rule as `schnitt.lesen-bestand` (finding 30.11.2026: a source list read a working tree 11 days old instead of main). Every OWN repo is read as `origin/main` WITH the head hash named (`git ls-remote origin refs/heads/main` or `gh api repos/FreeSynergy-Net/<repo>/commits/main --jq .sha`, then a fresh `git fetch`, contents via `git show origin/main:<path>`), never the local working tree. A foreign repo or registry is read at its default branch or named version, with the date or hash. Read only: GET requests, no write, no push, no issue, no comment in a foreign repo (CLAUDE.md 10). The hashes go into the head of the result file."
-  - lizenz-vorab:
+        freesynergy.net:summary: "GATE before any reading, same rule as `schnitt.read-stock` (finding 30.11.2026: a source list read a working tree 11 days old instead of main). Every OWN repo is read as `origin/main` WITH the head hash named (`git ls-remote origin refs/heads/main` or `gh api repos/FreeSynergy-Net/<repo>/commits/main --jq .sha`, then a fresh `git fetch`, contents via `git show origin/main:<path>`), never the local working tree. A foreign repo or registry is read at its default branch or named version, with the date or hash. Read only: GET requests, no write, no push, no issue, no comment in a foreign repo (CLAUDE.md 10). The hashes go into the head of the result file."
+  - license-upfront:
       call: licence-first-ai:0.0.18@fs
       with:
-        bestand: ${ $context.bestand }
-        thema: ${ .input.thema }
+        bestand: ${ $context.stock }
+        thema: ${ .input.topic }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: recherche.lizenz-vorab
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "GATE, fail-closed, same rule as `schnitt.lizenz-vorab` (user rule 30.11.2026; cause 02.12.2026: lists on Decidim/Consul rested on read AGPL code). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the result as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated like AGPL (documentation only). A source without a licence line is RED and no later step may cite it. A statement that already rested on copyleft code is marked `gesperrt` and redone from documentation."
-  - sammeln:
+        freesynergy.net:summary: "GATE, fail-closed, same rule as `schnitt.license-upfront` (user rule 30.11.2026; cause 02.12.2026: lists on Decidim/Consul rested on read AGPL code). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the result as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated like AGPL (documentation only). A source without a licence line is RED and no later step may cite it. A statement that already rested on copyleft code is marked `gesperrt` and redone from documentation."
+  - collect:
       call: facts-ai:0.0.18@fs
       with:
-        thema: ${ .input.thema }
-        fragen: ${ .input.fragen }
-        bestand: ${ $context.bestand }
-        out: ${ .input.ergebnis }
+        thema: ${ .input.topic }
+        fragen: ${ .input.questions }
+        bestand: ${ $context.stock }
+        out: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: recherche.sammeln
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (level 1) answers each question of `fragen` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht belegt` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OFFEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
-  - quellen-pruefen:
+        freesynergy.net:summary: "Haiku (level 1) answers each question of `questions` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht belegt` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OFFEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
+  - sources-check:
       call: sources-check:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       export:
-        as: '${ $context + { quellen_gate: . } }'
+        as: '${ $context + { sources_gate: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Specification (no script yet): every statement line of the result has a source or the mark `nicht belegt` / `Kopfwissen`; the licence line of every cited source exists; the first line is `Haiku, ungegengelesen`. A statement without a source: red (`quellen_gate.red == true`), back to `sammeln` once; red again goes to the strategy with the list of the lines. Not proven: a run."
-  - karten:
+        freesynergy.net:summary: "Specification (no script yet): every statement line of the result has a source or the mark `nicht belegt` / `Kopfwissen`; the licence line of every cited source exists; the first line is `Haiku, ungegengelesen`. A statement without a source: red (`sources_gate.red == true`), back to `collect` once; red again goes to the strategy with the list of the lines. Not proven: a run."
+  - cards:
       call: cards-ai:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -75,10 +75,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Proposes lines for `.scratch/FEATURES-OFFEN.md` in the result file only (the controller enters them; Haiku does not write the checklist): `[ ]` lines for what is new (a needed `schnitt` or `dossier`, a needed upstream hint as a copy block for the user, a gap), and the quoted text of the EXISTING line that the result ticks (CLAUDE.md 6)."
-  - bericht:
+  - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       then: end
       metadata:
         freesynergy.net:actor: ai

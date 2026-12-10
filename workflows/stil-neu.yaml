@@ -1,16 +1,16 @@
 # New style in fs-components-styles (Glass plan .scratch/theme-glass/PLAN.md, section 5 and appendix; strategy 16.11.): dossier of the model, style contract,
 # tokens light/dark, every block on its own, then the gates (completeness, contrast, distance to every other style, theme guard, pictures), Opus review,
 # the picture OK of the user, release by the strategy. Agents never push, tag or merge; the tag is set by the strategy only.
-# Input: repo (fs-components), branch, tag, stil (name of the new style), vorbild (the model, name), dossier (folder of the model dossier), contract (contracts/THEME-CONTRACT.md),
-# blocks (folder blocks/*.toml), bilder (folder of the picture run), delta, docs, docs_base, old, new, allow (docs inputs for release-flow, empty lists unless names changed).
-# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `eskalation` (the person). The script carries `runde`;
+# Input: repo (fs-components), branch, tag, style (name of the new style), reference (the model, name), dossier (folder of the model dossier), contract (contracts/THEME-CONTRACT.md),
+# blocks (folder blocks/*.toml), pictures (folder of the picture run), delta, docs, docs_base, old, new, allow (docs inputs for release-flow, empty lists unless names changed).
+# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `runde`;
 # `runde` is NOT reset by a green result inside one loop, only when the flow leaves the phase.
-# Order: `Workflow stil-neu, step <id>, parameters repo, branch, tag, stil, vorbild, dossier, contract, blocks, bilder, delta` (docs/prompt-template.md). FS profile: see README.md.
-# TODO (not invented): the scripts `stil-vollstaendigkeit` and `zwei-stile` do NOT exist in fs-release (O12 report: only the wiring). The steps `vollstaendigkeit`
-# and `abstand` therefore run the Rust tests of fs-components (`block_tokens.rs`: one entry per style for ALL blocks, 16 block_tokens; `blocks_styles.rs`: distance r >= 0.25 to
-# every other style) through /srv/FreeSynergy/.scratch/build-slot.sh; the scripts follow as their own work, then the call names `stil-vollstaendigkeit` and `zwei-stile` replace the test run.
+# Order: `Workflow stil-neu, step <id>, parameters repo, branch, tag, style, reference, dossier, contract, blocks, pictures, delta` (docs/prompt-template.md). FS profile: see README.md.
+# TODO (not invented): the scripts `style-completeness` and `two-styles` do NOT exist in fs-release (O12 report: only the wiring). The steps `completeness`
+# and `distance` therefore run the Rust tests of fs-components (`block_tokens.rs`: one entry per style for ALL blocks, 16 block_tokens; `blocks_styles.rs`: distance r >= 0.25 to
+# every other style) through /srv/FreeSynergy/.scratch/build-slot.sh; the scripts follow as their own work, then the call names `style-completeness` and `two-styles` replace the test run.
 # The names `contrast-gate`, `theme-guard` and `picture-gate` are specifications, not runnable (see the status table in README.md).
-# Mandatory first step `vorhanden-pruefen` (rule of the user): look whether it exists or is only extended; the result `befund` (with proof) is read by the following steps.
+# Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -18,23 +18,23 @@ document:
   version: 0.0.18
   title: Create a new style in fs-components-styles - dossier, contract, tokens, blocks, gates, pictures, review, user OK, release
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: stil-neu.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `befund`; nothing is built without it."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -42,32 +42,32 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
   - dossier:
       call: dossier-ai:0.0.18@fs
       with:
-        befund: ${ $context.befund }
-        stil: ${ .input.stil }
-        vorbild: ${ .input.vorbild }
+        befund: ${ $context.finding }
+        stil: ${ .input.style }
+        vorbild: ${ .input.reference }
         dossier: ${ .input.dossier }
       metadata:
         freesynergy.net:actor: ai
@@ -92,7 +92,7 @@ do:
       switch:
         - runden:
             when: '${ $context.gate.red == true and ($context.gate.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.gate.red == true }'
             then: dossier
@@ -100,31 +100,31 @@ do:
             when: '${ $context.gate.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `dossier`, from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`."
-  - vertrag:
+        freesynergy.net:summary: "Control flow - red goes back to `dossier`, from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`."
+  - contract-set:
       call: style-contract-read:0.0.18@fs
       with:
         contract: ${ .input.contract }
         blocks: ${ .input.blocks }
       export:
-        as: '${ $context + { vertrag: . } }'
+        as: '${ $context + { contracted: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: stil-neu.vertrag
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent reads contracts/THEME-CONTRACT.md and blocks/*.toml and writes down the list of ALL blocks of the contract (result field `bausteine`). Rule `stil-vollstaendigkeit`: a new style has one entry for EVERY block and the 16 block_tokens, otherwise fs-components does not compile; a block missing in the list is a defect of this step."
+        freesynergy.net:summary: "The agent reads contracts/THEME-CONTRACT.md and blocks/*.toml and writes down the list of ALL blocks of the contract (result field `building-blocks`). Rule `style-completeness`: a new style has one entry for EVERY block and the 16 block_tokens, otherwise fs-components does not compile; a block missing in the list is a defect of this step."
   - tokens:
       call: style-tokens-ai:0.0.18@fs
       with:
-        stil: ${ .input.stil }
+        stil: ${ .input.style }
         dossier: ${ .input.dossier }
         branch: ${ .input.branch }
       metadata:
@@ -133,16 +133,16 @@ do:
         freesynergy.net:bot-seat: stil-neu.tokens
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The agent writes the colour and shape tokens of the style for light AND dark in fs-components-styles on the branch (own worktree, local commit, no push). The OLD styles are not touched; their pictures must stay byte-identical (step `bilder`)."
-  - bausteine:
+        freesynergy.net:summary: "The agent writes the colour and shape tokens of the style for light AND dark in fs-components-styles on the branch (own worktree, local commit, no push). The OLD styles are not touched; their pictures must stay byte-identical (step `pictures`)."
+  - building-blocks:
       for:
         each: baustein
-        in: ${ $context.vertrag.bausteine }
+        in: ${ $context.contracted.bausteine }
         do:
           - baustein:
               call: style-block-ai:0.0.18@fs
               with:
-                stil: ${ .input.stil }
+                stil: ${ .input.style }
                 baustein: ${ $baustein }
                 branch: ${ .input.branch }
       metadata:
@@ -152,53 +152,53 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Every block of the contract list on its own: one entry per block in blocks/*.toml with the 16 block_tokens, light and dark; no block is left out or copied from another style without a look (the distance gate below catches a copy)."
-  - vollstaendigkeit:
-      call: stil-vollstaendigkeit:0.0.18@fs
+  - completeness:
+      call: style-completeness:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        stil: ${ .input.stil }
+        stil: ${ .input.style }
         blocks: ${ .input.blocks }
       export:
-        as: '${ $context + { voll: . } }'
+        as: '${ $context + { full: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Rule `stil-vollstaendigkeit` (script follows, TODO - not invented, see the header): until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test block_tokens --locked` (one entry per style for ALL blocks, 16 block_tokens, a missing entry does not compile). Carries red and runde."
-  - kontrast:
+        freesynergy.net:summary: "Rule `style-completeness` (script follows, TODO - not invented, see the header): until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test block_tokens --locked` (one entry per style for ALL blocks, 16 block_tokens, a missing entry does not compile). Carries red and runde."
+  - contrast:
       call: contrast-gate:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        stil: ${ .input.stil }
+        stil: ${ .input.style }
       export:
-        as: '${ $context + { kontrast: . } }'
+        as: '${ $context + { contrast: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Contrast gate on the DRAWN colours (not on the tokens alone): text 4.5:1, edges and controls 3:1, light and dark. An exception is allowed only when it is written down with a reason in the contract exception list; an undocumented miss is red. Specification, no script yet. Carries red and runde."
-  - abstand:
-      call: zwei-stile:0.0.18@fs
+  - distance:
+      call: two-styles:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        stil: ${ .input.stil }
+        stil: ${ .input.style }
         r: 0.25
       export:
-        as: '${ $context + { abstand: . } }'
+        as: '${ $context + { distance: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Two-styles distance: r >= 0.25 against EVERY other style (a new style that is only a recolour of another is red). Script `zwei-stile` follows (TODO, not invented); until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test blocks_styles --locked`. Carries red and runde."
-  - waechter:
+        freesynergy.net:summary: "Two-styles distance: r >= 0.25 against EVERY other style (a new style that is only a recolour of another is red). Script `two-styles` follows (TODO, not invented); until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test blocks_styles --locked`. Carries red and runde."
+  - guard:
       call: theme-guard:0.0.18@fs
       with:
         repo: ${ .input.repo }
       export:
-        as: '${ $context + { waechter: . } }'
+        as: '${ $context + { guard: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -208,61 +208,61 @@ do:
   - checks-again:
       switch:
         - runden:
-            when: '${ ($context.voll.red == true or $context.kontrast.red == true or $context.abstand.red == true or $context.waechter.red == true) and (($context.voll.runde // 0) >= 3 or ($context.kontrast.runde // 0) >= 3 or ($context.abstand.runde // 0) >= 3 or ($context.waechter.runde // 0) >= 3) }'
-            then: eskalation
+            when: '${ ($context.full.red == true or $context.contrast.red == true or $context.distance.red == true or $context.guard.red == true) and (($context.full.runde // 0) >= 3 or ($context.contrast.runde // 0) >= 3 or ($context.distance.runde // 0) >= 3 or ($context.guard.runde // 0) >= 3) }'
+            then: escalation
         - red:
-            when: '${ $context.voll.red == true or $context.kontrast.red == true or $context.abstand.red == true or $context.waechter.red == true }'
+            when: '${ $context.full.red == true or $context.contrast.red == true or $context.distance.red == true or $context.guard.red == true }'
             then: tokens
         - green:
-            when: '${ $context.voll.red == false and $context.kontrast.red == false and $context.abstand.red == false and $context.waechter.red == false }'
+            when: '${ $context.full.red == false and $context.contrast.red == false and $context.distance.red == false and $context.guard.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `tokens`, from the third red round to `eskalation`; only all four `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - bilder:
+        freesynergy.net:summary: "Control flow - red goes back to `tokens`, from the third red round to `escalation`; only all four `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - pictures:
       call: picture-gate:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        stil: ${ .input.stil }
-        bilder: ${ .input.bilder }
+        stil: ${ .input.style }
+        bilder: ${ .input.pictures }
       export:
-        as: '${ $context + { bild: . } }'
+        as: '${ $context + { picture: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Picture gate: pictures of ALL blocks in light and dark in the new style, and the pictures of the OLD styles before and after the change are byte-identical (the new style must not move any other style). Specification, no script yet. Carries red and runde."
-  - bilder-again:
+  - pictures-again:
       switch:
         - runden:
-            when: '${ $context.bild.red == true and ($context.bild.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.picture.red == true and ($context.picture.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.bild.red == true }'
+            when: '${ $context.picture.red == true }'
             then: tokens
         - green:
-            when: '${ $context.bild.red == false }'
+            when: '${ $context.picture.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `tokens` (and through `checks-again` again), from the third red round to `eskalation`; a missing result goes to `eskalation`."
+        freesynergy.net:summary: "Control flow - red goes back to `tokens` (and through `checks-again` again), from the third red round to `escalation`; a missing result goes to `escalation`."
   - head:
       call: resolve-head:0.0.18@fs
       with:
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { kopf: . } }'
+        as: '${ $context + { head_resolved: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -278,7 +278,7 @@ do:
         input:
           repo: ${ .input.repo }
           branch: ${ .input.branch }
-          head: ${ $context.kopf.head }
+          head: ${ $context.head_resolved.head }
           delta: ${ .input.delta }
       export:
         as: '${ $context + { review: . } }'
@@ -293,7 +293,7 @@ do:
       switch:
         - rounds:
             when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - nein:
             when: '${ $context.review.verdict == "NEIN" }'
             then: tokens
@@ -301,52 +301,52 @@ do:
             when: '${ $context.review.verdict == "JA" }'
             then: continue
         - ohne-urteil:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to `tokens` (the gates run again, the head changes), from the third NO to `eskalation`; only a JA goes on; a missing verdict goes to `eskalation`."
-  - bild-ok:
+        freesynergy.net:summary: "Control flow - a NO goes back to `tokens` (the gates run again, the head changes), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+  - picture-ok:
       call: user-acceptance:0.0.18@fs
       with:
-        stil: ${ .input.stil }
-        bilder: ${ .input.bilder }
-        head: ${ $context.kopf.head }
+        stil: ${ .input.style }
+        bilder: ${ .input.pictures }
+        head: ${ $context.head_resolved.head }
       export:
-        as: '${ $context + { abnahme: . } }'
+        as: '${ $context + { acceptance: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The user looks at the pictures of all blocks in light and dark (side by side with the model; picture-acceptance helps) and says OK or what is wrong; result `befunde` (empty = accepted). Pictures first, then the strategy approval and the release."
-  - bild-ok-again:
+  - picture-ok-again:
       switch:
         - offen:
-            when: '${ $context.abnahme.befunde != null and ($context.abnahme.befunde | length) > 0 }'
+            when: '${ $context.acceptance.befunde != null and ($context.acceptance.befunde | length) > 0 }'
             then: tokens
         - angenommen:
-            when: '${ $context.abnahme.befunde != null and ($context.abnahme.befunde | length) == 0 }'
+            when: '${ $context.acceptance.befunde != null and ($context.acceptance.befunde | length) == 0 }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - findings of the user go back to `tokens` (new head, gates again); only an empty list (not a missing result) goes on; a missing result goes to `eskalation`, never to the release."
-  - freigabe:
+        freesynergy.net:summary: "Control flow - findings of the user go back to `tokens` (new head, gates again); only an empty list (not a missing result) goes on; a missing result goes to `escalation`, never to the release."
+  - approval:
       listen:
         to:
           one:
             with:
               type: net.freesynergy.approval
-              subject: ${ $context.kopf.head }
+              subject: ${ $context.head_resolved.head }
       export:
-        as: '${ $context + { freigabe: . } }'
+        as: '${ $context + { approved: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -374,7 +374,7 @@ do:
         freesynergy.net:gate: strategie-ok
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The tag is set through the strategy only (agents never push, tag or merge); release-flow.yaml holds CI, merge and release. The documentation moves along inside release-flow (step `doku`, rule doku-mitziehen)."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

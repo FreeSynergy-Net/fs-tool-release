@@ -29,14 +29,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Open questions come last, one per line, so that the strategy can answer them one by one.
-  - arbeitsliste:
+  - work-list:
       if: ${ ($context.report.goal_reached // false) | not }
       call: work-list:0.0.18@fs
       with:
         workflow: ${ .input.workflow }
         report: ${ $context.report }
       export:
-        as: '${ $context + { arbeitsliste: . } }'
+        as: '${ $context + { work_list: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service

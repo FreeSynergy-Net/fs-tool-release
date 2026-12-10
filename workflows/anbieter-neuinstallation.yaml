@@ -24,7 +24,7 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: 'The person writes the variable set (plain text, no secrets): HOSTNAME, IMAGE (exact file name from the images directory of the rescue system: Debian 13 or 12, Ubuntu), BOOT_MODE (uefi or bios, or taken from the inventory), DRIVE1 and DRIVE2 (or from the inventory), BOOT_SIZE_MIB, ESP_SIZE_MIB, SWAP_GIB, ROOT_GIB, FS_DATA (btrfs default, zfs optional, none). Way C only; the setup of our layer is the separate flow server-einrichtung (way A).'
   - inventory:
-      call: fs-server-bestand:0.0.18@fs
+      call: fs-server-stock:0.0.18@fs
       with:
         mode: read-only
         output: bestand-vorher.json
@@ -172,7 +172,7 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: 'GATE - the person types reboot in the rescue system (rescue is a one-time mode, the next start comes from the disk). Never automatic. Expected - the machine goes down and comes up with the new system. Emergency hint - if it does not return, Robot reset, then vKVM or the rescue again as a help; the flow then goes back to rescue.'
   - first-boot-check:
-      call: fs-server-bestand:0.0.18@fs
+      call: fs-server-stock:0.0.18@fs
       with:
         mode: read-only
         output: bestand-nachher.json
@@ -189,7 +189,7 @@ do:
       switch:
         - rounds:
             when: '${ ($context.after.red or $context.after.unreachable) and ($context.after.runde // 0) >= 3 }'
-            then: neuinstallation-eskalation
+            then: reinstall-escalation
         - differs:
             when: '${ $context.after.red or $context.after.unreachable }'
             then: rescue
@@ -239,7 +239,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: 'The person hands back the one log file with these files (the full log, appended only, secrets redacted). Agents read it, they never log in.'
-  - neuinstallation-eskalation:
+  - reinstall-escalation:
       set:
         todo: neuinstallation-eskalation
       then: end

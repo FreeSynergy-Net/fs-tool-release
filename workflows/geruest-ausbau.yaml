@@ -3,7 +3,7 @@
 # E2 host mandatory parts in fs-starter (settings, help, session, update, MCP), taken from blueprint/forms, never written by hand in a program. E4 = forms itself generated with `fs-blueprint new`, runs through fs-starter with settings, views and help; pictures.
 # While working ONLY `cargo check -p <crate>` (CLAUDE.md section 4); when a module is finished ONE `testlauf` stage `ende` for that module, bottom up. Agents never push, tag or merge (coordinator). Time box 60 min per order (section 4a).
 # Dependencies against local heads via [patch] (section 4b); tags only at the bundled release. Slots: three workers, one per track (E1, E3, E2) in own worktrees `unreviewed/scaffold-e1|e2|e3`; E4 is run by the coordinator when all three are green.
-# Order: `Workflow geruest-ausbau, step <id>, parameters spur, repo, branch` (docs/prompt-template.md). FS profile: see README.md. Every check is green only when it says so (`red == false`); a missing result is never green.
+# Order: `Workflow geruest-ausbau, step <id>, parameters track, repo, branch` (docs/prompt-template.md). FS profile: see README.md. Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -11,10 +11,10 @@ document:
   version: 0.0.18
   title: "Scaffold build-out E1-E3 until the E4 acceptance is green: data-package generator, contract and tables, host mandatory parts"
 do:
-  - bestand:
+  - stock:
       call: inventory-ai:0.0.18@fs
       with:
-        spur: ${ .input.spur }
+        spur: ${ .input.track }
         repo: ${ .input.repo }
       metadata:
         freesynergy.net:actor: ai
@@ -23,7 +23,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku (read only) - inventory per track: what of E1, E2, E3 already exists (fs-blueprint, fs-starter, fs-interfaces schema, FEATURES-OFFEN section 2), as `vorhanden | fehlt` with file and line; existing parts are extended, never rebuilt (rule: existing first). Report only."
-  - e1-new-daten:
+  - e1-new-data:
       call: build-ai:0.0.18@fs
       with:
         spur: e1
@@ -36,7 +36,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E1: `fs-blueprint new` writes ONLY a data package (types, no program code) plus a check CI; a rule check `code-in-program` is red when a program repo holds code that the blueprint should generate. Nothing is written on error. `cargo check -p fs-blueprint` while working."
-  - e3-vertrag-db:
+  - e3-contract-db:
       call: build-ai:0.0.18@fs
       with:
         spur: e3
@@ -49,7 +49,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E3: from the data types of a package generate the capnp structs of its own types (nested struct / List(...)) and the DB tables with typed columns (child table `<parent>_<field>` for nested types, link table for reference lists; no JSON or TOML as storage). The contract is NOT generated into the program: it lives in fs-interfaces and the package only names it (`provides` as reference, check `contract-unknown`). Same types give the same output (check: two runs, identical bytes; append-only guard for the contract numbers)."
-  - e2-host-pflicht:
+  - e2-host-mandatory:
       call: build-ai:0.0.18@fs
       with:
         spur: e2
@@ -62,17 +62,17 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E2: the host mandatory parts in fs-starter (settings, help, session, update, MCP) come from blueprint and forms descriptions; a program never writes them by hand. The host is fs-starter (v0.0.3 is tagged and released, ADR 0105 (a): one executable host started with the path of the data package, it calls fs-forms-run as a library); work against the tags, not against local heads."
-  - modul-test:
-      call: testlauf-ende:0.0.18@fs
+  - module-test:
+      call: test-run-end:0.0.18@fs
       with:
-        spur: ${ .input.spur }
+        spur: ${ .input.track }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - per finished module ONE `testlauf` stage `ende`, only that module (`-p`), bottom up; then the module is frozen. `cargo check -p` while working, no tests. A missing result is red."
-  - abnahme-e4:
+  - acceptance-e4:
       call: e4-check:0.0.18@fs
       export:
         as: '${ $context + { e4: . } }'
@@ -82,14 +82,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script and agent - E4 check: forms is generated with `fs-blueprint new` from its data package, builds, starts through fs-starter and shows settings, views and help; pictures are taken (`picture-acceptance`). Result `red` true or false with the list of what is missing per track `e1|e2|e3`."
-  - e4-weiche:
+  - e4-switch:
       switch:
         - runden:
             when: '${ $context.e4.red and ($context.e4.runde // 0) >= 4 }'
-            then: eingabe-fehler
+            then: input-error
         - red:
             when: '${ $context.e4.red }'
-            then: bestand
+            then: stock
         - green:
             then: end
       metadata:
@@ -97,8 +97,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - repeat until E4 is green: a red check goes back to `bestand` with the missing tracks (only those are worked again); from the 4th red round the person decides (`eingabe-fehler`); green ends the flow and reports pictures to the strategy."
-  - eingabe-fehler:
+        freesynergy.net:summary: "Control flow - repeat until E4 is green: a red check goes back to `stock` with the missing tracks (only those are worked again); from the 4th red round the person decides (`input-error`); green ends the flow and reports pictures to the strategy."
+  - input-error:
       set:
         todo: eingabe-fehler
       then: end

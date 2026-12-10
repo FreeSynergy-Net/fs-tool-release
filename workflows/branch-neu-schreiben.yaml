@@ -1,5 +1,5 @@
 # branch-neu-schreiben: correct the history of an own unreviewed branch (identity, WIP) or rebase several branches in a chain onto the new main.
-# Order: `Workflow branch-neu-schreiben, parameters repo, branch, kette, allow, scope, tests` (docs/prompt-template.md). Specification (the @fs calls have
+# Order: `Workflow branch-neu-schreiben, parameters repo, branch, chain, allow, scope, tests` (docs/prompt-template.md). Specification (the @fs calls have
 # no script yet). Rule: a forced push only with `--force-with-lease` on an own `unreviewed/*` branch (lease SHA = the old head); a new head
 # is a NEW head and needs a new JA. Mode chain: branches one after the other, each onto the main that holds the earlier one. FS profile: see README.md.
 document:
@@ -9,38 +9,38 @@ document:
   version: 0.0.18
   title: Rewrite an own branch (identity, WIP) or rebase a chain of branches - lease, equal content, new head, new JA
 do:
-  - ketten-plan:
+  - chains-plan:
       call: chain-plan:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branches: ${ .input.kette }
+        branches: ${ .input.chain }
         branch: ${ .input.branch }
         base: main
       export:
-        as: '${ $context + { kette: . } }'
+        as: '${ $context + { chain: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mode chain (input kette, a list; empty = a single branch): the ORDER of the branches is fixed here (the one that others build on first; CHANGELOG, usage and README conflict in the same lines, so never in parallel), the base is the CURRENT remote main (`git ls-remote`), not the one of the order's day. Result `kette` with `aktuell` (object `branch`, `head`; for a single branch the branch of the order), `rest` and `modus` (einzel | kette). From here EVERY step works on `$context.kette.aktuell.branch`, never on `.input.branch` (the chain goes on with the next branch)."
-  - alter-kopf:
+        freesynergy.net:summary: "Mode chain (input kette, a list; empty = a single branch): the ORDER of the branches is fixed here (the one that others build on first; CHANGELOG, usage and README conflict in the same lines, so never in parallel), the base is the CURRENT remote main (`git ls-remote`), not the one of the order's day. Result `chain` with `aktuell` (object `branch`, `head`; for a single branch the branch of the order), `rest` and `mode` (einzel | kette). From here EVERY step works on `$context.chain.aktuell.branch`, never on `.input.branch` (the chain goes on with the next branch)."
+  - old-head:
       call: ls-remote-head:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
+        branch: ${ $context.chain.aktuell.branch }
       export:
-        as: '${ $context + { alt: . } }'
+        as: '${ $context + { old: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git ls-remote` of the branch: the old head is written down (it becomes the lease SHA later); the branch must be an own `unreviewed/*` branch, anything else (main, release-*, tags, a foreign branch) stops the flow here."
-  - modus:
+  - mode:
       switch:
         - kette:
-            when: '${ $context.kette.modus == "kette" }'
+            when: '${ $context.chain.modus == "kette" }'
             then: rebase
         - einzel:
             then: continue
@@ -49,15 +49,15 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a chain rebases onto the new main (`rebase`), a single branch is rewritten in place (`neu-schreiben`)."
-  - neu-schreiben:
+        freesynergy.net:summary: "Control flow - a chain rebases onto the new main (`rebase`), a single branch is rewritten in place (`new-write`)."
+  - new-write:
       call: rewrite:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
+        branch: ${ $context.chain.aktuell.branch }
         base: main
         allowed_identity_key: FS_ALLOWED_IDENTITY
-      then: identitaet-nach
+      then: identity-after
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -69,8 +69,8 @@ do:
       call: chain-rebase:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
-        lease: ${ $context.alt.head }
+        branch: ${ $context.chain.aktuell.branch }
+        lease: ${ $context.old.head }
         base: main
         allowed_identity_key: FS_ALLOWED_IDENTITY
       metadata:
@@ -80,20 +80,20 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "One branch of the chain onto the current main. Conflicts: CHANGELOG - first ALL entries of main, then the entries of the branch under ONE `## Unreleased`; usage.md and README (de and en) - both sides kept, no sentence lost; the file counter (FILES in tests/support/workflows.rs and every number in the texts) is COUNTED again on the result, never added up by hand. A rebase can write the LOCAL agent name as committer: therefore `--reset-author` and `--exec` with the explicit identity (`git -c user.name -c user.email`); the identity check of the next step decides, not the belief. After the rebase the gates run once (step `gates`)."
-  - identitaet-nach:
+  - identity-after:
       call: identity-check:0.0.18@fs
       with:
         range: main..HEAD
         allowed_identity_key: FS_ALLOWED_IDENTITY
       export:
-        as: '${ $context + { identitaet: . } }'
+        as: '${ $context + { identity: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git log --format='%ae%x09%ce' main..HEAD | sort -u` is exactly ONE line, the identity FS_ALLOWED_IDENTITY (author and committer, also after a rebase); the check names the commit, never an address."
-  - wip-weg:
+  - wip-away:
       call: wip-check:0.0.18@fs
       with:
         range: main..HEAD
@@ -105,11 +105,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "No commit of the range has WIP, fixup or squash in its subject; no unfinished marker (conflict marks) in the files."
-  - inhaltsgleich:
+  - identical:
       call: content-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        old: ${ $context.alt.head }
+        old: ${ $context.old.head }
         allow: ${ .input.allow }
       export:
         as: '${ $context + { inhalt: . } }'
@@ -119,11 +119,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Diff old head against new head (`git diff --name-only old..new`, then the content): for a pure identity rewrite the trees are EQUAL (`git diff --exit-code`); for a rebase only the allowed files differ (input allow: CHANGELOG, usage, README, the file counter); every other file is red."
-  - pruefen-rot:
+  - check-red:
       switch:
         - rot:
-            when: '${ $context.identitaet.red == true or $context.wip.red == true or $context.inhalt.red == true }'
-            then: eskalation
+            when: '${ $context.identity.red == true or $context.wip.red == true or $context.inhalt.red == true }'
+            then: escalation
         - gruen:
             then: continue
       metadata:
@@ -142,44 +142,44 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "scripts/gates.sh on the NEW head (after a rebase the gates of the old head are worth nothing); a result for exactly this head is reused by the review."
-  - lease-pruefen:
+  - lease-check:
       call: lease-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
-        lease: ${ $context.alt.head }
+        branch: ${ $context.chain.aktuell.branch }
+        lease: ${ $context.old.head }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The push may be a forced one ONLY on an own `unreviewed/*` branch and ONLY with the lease: `--force-with-lease=<branch>:<old head>` with the old head of `alter-kopf` as the SHA; `--force` alone is refused; main, `release-*`, tags and foreign branches are refused (red)."
+        freesynergy.net:summary: "The push may be a forced one ONLY on an own `unreviewed/*` branch and ONLY with the lease: `--force-with-lease=<branch>:<old head>` with the old head of `old-head` as the SHA; `--force` alone is refused; main, `release-*`, tags and foreign branches are refused (red)."
   - push-lease:
       call: push-lease:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
-        lease: ${ $context.alt.head }
+        branch: ${ $context.chain.aktuell.branch }
+        lease: ${ $context.old.head }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The person or the coordinator pushes with `--force-with-lease` and the lease SHA; if the remote head is not the old head (somebody pushed in between) the push fails and nothing is overwritten. Agents never push."
-  - ls-remote-beleg:
+  - ls-remote-evidence:
       call: ls-remote-proof:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branch: ${ $context.kette.aktuell.branch }
+        branch: ${ $context.chain.aktuell.branch }
       export:
-        as: '${ $context + { neu: . } }'
+        as: '${ $context + { new: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git ls-remote` shows the new head on the branch; the old and the new head go into the report."
-  - neues-ja:
+  - new-yes:
       run:
         workflow:
           namespace: freesynergy.net
@@ -187,13 +187,13 @@ do:
           version: 0.0.18
         input:
           repo: ${ .input.repo }
-          branch: ${ $context.kette.aktuell.branch }
-          head: ${ $context.neu.head }
-          delta: ${ $context.alt.head }..${ $context.neu.head }
+          branch: ${ $context.chain.aktuell.branch }
+          head: ${ $context.new.head }
+          delta: ${ $context.old.head }..${ $context.new.head }
           scope: ${ .input.scope }
           tests: ${ .input.tests }
       export:
-        as: '${ $context + { pruefung: . } }'
+        as: '${ $context + { checked: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -201,78 +201,78 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "A new head is a NEW head: the earlier JA is void and a new review (mode delta of `review`: only the diff old head to new head, the CI of the branch attached) decides; the new head is reported with its hash. The result is `pruefung` (`verdict`, `runde`)."
-  - ja-weiter:
+  - yes-next:
       switch:
         - ja:
-            when: '${ $context.pruefung.verdict == "JA" }'
+            when: '${ $context.checked.verdict == "JA" }'
             then: continue
         - nein:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - ONLY a JA for the new head goes on (`kette-weiter`, the ff of the earlier branch); a NEIN or an unknown verdict escalates and never reaches the ff of the earlier branch or the next branch of the chain."
-  - kette-weiter:
+        freesynergy.net:summary: "Control flow - ONLY a JA for the new head goes on (`chain-next`, the ff of the earlier branch); a NEIN or an unknown verdict escalates and never reaches the ff of the earlier branch or the next branch of the chain."
+  - chain-next:
       switch:
         - weiter:
-            when: '${ $context.kette.rest > 0 }'
-            then: vorgaenger-ff
+            when: '${ $context.chain.rest > 0 }'
+            then: predecessor-ff
         - ende:
-            then: fertig
+            then: done
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - a chain goes on with the next branch only after the earlier one is on main; a single branch ends here."
-  - vorgaenger-ff:
+  - predecessor-ff:
       call: merge-ff:0.0.18@fs
       with:
         into: main
-        branch: ${ $context.kette.aktuell.branch }
-        head: ${ $context.neu.head }
+        branch: ${ $context.chain.aktuell.branch }
+        head: ${ $context.new.head }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The earlier branch of the chain is fast-forwarded into main (flow `ff-und-tag`, the person or the coordinator); only then the next branch is rebased onto this NEW main."
-  - ketten-naechster:
+  - chains-next:
       call: chain-next:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        branches: ${ .input.kette }
-      then: alter-kopf
+        branches: ${ .input.chain }
+      then: old-head
       export:
-        as: '${ $context + { kette: . } }'
+        as: '${ $context + { chain: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Takes the next branch of the chain (`kette.aktuell`, `rest` counted down) and reads the new remote main; then `alter-kopf` runs again for this branch and sets `alt` = the OLD head of this branch (`git ls-remote`), which is the lease SHA of its push and the old side of its delta review (the flow goes on at `modus`, `rebase`). From here on all steps (rebase, lease, push, proof, review) work on `kette.aktuell.branch` and this `alt`, never on the values of the first branch."
-  - fertig:
+        freesynergy.net:summary: "Takes the next branch of the chain (`chain.aktuell`, `rest` counted down) and reads the new remote main; then `old-head` runs again for this branch and sets `old` = the OLD head of this branch (`git ls-remote`), which is the lease SHA of its push and the old side of its delta review (the flow goes on at `mode`, `rebase`). From here on all steps (rebase, lease, push, proof, review) work on `chain.aktuell.branch` and this `old`, never on the values of the first branch."
+  - done:
       set:
         status: done
-        head: ${ $context.neu.head }
+        head: ${ $context.new.head }
       then: end
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The branch (or the whole chain) is rewritten, checked, pushed and reported with its new head. Sets `status: done`."
-  - eskalation:
+  - escalation:
       set:
         status: escalated
         eskaliert: true
       then: end
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -280,4 +280,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "A check of the rewrite is red (identity, WIP, content) or the review of the new head says NEIN: the flow ends with `eskaliert: true`; the person decides. Nothing was pushed after a red check."
 output:
-  as: '${ { status: ($context.ergebnis.status // "skipped"), eskaliert: ($context.ergebnis.eskaliert // false), head: ($context.ergebnis.head // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), head: ($context.result.head // null) } }'

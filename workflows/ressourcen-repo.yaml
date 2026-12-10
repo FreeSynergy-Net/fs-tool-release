@@ -1,16 +1,16 @@
 # Create a pure data / resource repo (example: `fs-themes`, one folder per theme with CSS + theme.toml; similar to fs-icons): structure, README with register, per-entry
 # license and origin check, readability check against the reader, one Opus review, hand-over to the push (8e). Agents never push, tag or merge; the repo is created and pushed by 8e.
-# Order: `Workflow ressourcen-repo, step <id>, parameters repo, art, eintraege, leser, tokenliste, branch` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
-# Inputs: `repo` (e.g. fs-themes), `art` (theme | icon | other), `eintraege` (folder or list of the entries, one folder each), `leser` (the code that reads the entries, e.g. the theme reader in
-# fs-components-styles `theme_tokens.rs`), `tokenliste` (the list of token names the reader knows and the required ones), `branch`, `head`.
+# Order: `Workflow ressourcen-repo, step <id>, parameters repo, kind, entries, reader, token_list, branch` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Inputs: `repo` (e.g. fs-themes), `kind` (theme | icon | other), `entries` (folder or list of the entries, one folder each), `reader` (the code that reads the entries, e.g. the theme reader in
+# fs-components-styles `theme_tokens.rs`), `token_list` (the list of token names the reader knows and the required ones), `branch`, `head`.
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven (the first run is `fs-themes`). Local commit on `unreviewed/<workflow>-<ziel>` only; no agent `gh` call (the private repo is created by 8e).
 # Rules of such a repo. (1) ONLY the data files of the kind (theme: CSS + `theme.toml`); NO foreign images, NO brand logos or brand names as entry names, NO fonts, NO icons (a theme is only CSS; the font family
 # is a hint in `theme.toml`, e.g. `font-hint`). (2) Facts only: numbers and names as facts, nothing invented, nothing copied from a model that is not free. (3) The use of AI is named openly in the README.
 # (4) An entry with a foreign source (AGPL, GPL, proprietary documentation) starts with `status = "prüfen"`; the decision is the reviewer's (per entry), never the worker's. (5) Existing first (ADR check, `fs-icons`, `fs-components-styles`).
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation` (the person). Only `red == false` goes on; a missing result goes to `eskalation`, never on.
-# Review path: `review.yaml` needs CI at the exact head and has no local mode, so 8e creates the repo PRIVATE and pushes the head first (`push-privat`), the repo goes public only after the human look (`freigabe-oeffentlich`).
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Review path: `review.yaml` needs CI at the exact head and has no local mode, so 8e creates the repo PRIVATE and pushes the head first (`push-private`), the repo goes public only after the human look (`approval-public`).
 # Hand run before this flow: `fs-themes` on 30.11.2026 (evidence `.scratch/sonnet/c4/REVIEW-fs-themes.md`, three rounds); "not proven" means this FLOW was not run, not that nothing was done.
-# Input `erwartete_laeufe` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<urteil.head>..<kopf.head>`, the mechanics are the coordinator's) also goes to the review. With `erwartete_laeufe` empty the flow stops before the push (`ci-weiche`).
+# Input `expected_runs` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<verdict.head>..<head-resolve.head>`, the mechanics are the coordinator's) also goes to the review. With `expected_runs` empty the flow stops before the push (`ci-switch`).
 # Follow-up (own order, not part of this flow): the package route and the catalog entry (`modul-neu` / `katalog`) after the repo exists.
 document:
   dsl: 1.0.3
@@ -19,23 +19,23 @@ document:
   version: 0.0.18
   title: Create a pure data / resource repo - structure, README with register, license and origin per entry, readability, Opus review, hand-over to the push
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: ressourcen-repo.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether the repo, a similar one (`fs-icons`) or the entries already exist and whether it is only extended (all repos, `unreviewed/` branches, `.scratch`, inventories). Result `befund` = { art: vorhanden | neu, verweis, beleg }; `neu` only WITH reason and proof."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP: look whether the repo, a similar one (`fs-icons`) or the entries already exist and whether it is only extended (all repos, `unreviewed/` branches, `.scratch`, inventories). Result `finding` = { art: vorhanden | neu, verweis, beleg }; `neu` only WITH reason and proof."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -43,43 +43,43 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - vorhanden-weiche:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - existing-switch:
       switch:
         - vorhanden:
-            when: '${ $context.befund.art == "vorhanden" }'
-            then: abbruch
+            when: '${ $context.finding.art == "vorhanden" }'
+            then: abort
         - neu:
-            when: '${ $context.befund.art == "neu" }'
+            when: '${ $context.finding.art == "neu" }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - `vorhanden` ends the run with the reference \"extend X\"; `neu` goes on; a missing result goes to `eskalation`."
-  - karte:
+        freesynergy.net:summary: "Control flow - `vorhanden` ends the run with the reference \"extend X\"; `neu` goes on; a missing result goes to `escalation`."
+  - card:
       call: board-card:0.0.18@fs
       with:
         workflow: ressourcen-repo
@@ -90,46 +90,46 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the board card of this run in fs-tasks (`timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`)."
-  - ausgenommen-start:
-      call: ausgenommen-start:0.0.18@fs
+  - excluded-start:
+      call: excluded-start:0.0.18@fs
       export:
-        as: '${ $context + { ausgenommen: . } }'
+        as: '${ $context + { excluded: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Starts the list `ausgenommen` of the run as empty (`[]`), so that every later read (`anlegen`, `regel-check`, `readme`, `karten-ausgenommen`) finds an exported value; `lizenz-umsetzen` replaces it with the entries left out by the license verdict. Specification, no script yet."
-  - lizenz-start:
-      call: lizenz-start:0.0.18@fs
+        freesynergy.net:summary: "Starts the list `excluded` of the run as empty (`[]`), so that every later read (`create`, `rule-check`, `readme`, `cards-excluded`) finds an exported value; `license-apply` replaces it with the entries left out by the license verdict. Specification, no script yet."
+  - license-start:
+      call: license-start:0.0.18@fs
       export:
-        as: '${ $context + { lizenz: . } }'
+        as: '${ $context + { license: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Starts the license verdict of the run as empty (`null`), so that `lizenz-einmal` finds an exported value on its first read (loop-carried read); `lizenz-herkunft` replaces it with the verdict per entry. Specification, no script yet."
-  - anlegen:
-      call: ressourcen-anlegen-ai:0.0.18@fs
+        freesynergy.net:summary: "Starts the license verdict of the run as empty (`null`), so that `license-once` finds an exported value on its first read (loop-carried read); `license-origin` replaces it with the verdict per entry. Specification, no script yet."
+  - create:
+      call: resources-create-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        art: ${ .input.art }
-        eintraege: ${ .input.eintraege }
-        ausgenommen: ${ $context.ausgenommen // [] }
+        art: ${ .input.kind }
+        eintraege: ${ .input.entries }
+        ausgenommen: ${ $context.excluded // [] }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: ressourcen-repo.anlegen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Create the structure locally (first round git init, branch, identity FreeSynergy <support@freesynergy.net>, one commit; in later rounds a NEW commit on top, never a force-push; no push by the agent). Entries in `ausgenommen` (left out by the license verdict) are NEVER created again: one folder per entry with the data files of the kind (theme: `<id>.css`, `<id>.light.css`, `<id>.dark.css`, `theme.toml` with id, series, based on, origin, license of the source, kind, status; facts only), head files after the model of `fs-icons` (README, LICENSE as `fs-icons` holds it for own content - looked up, not guessed, CLAUDE.md, deny.toml where it fits)."
-  - regel-check:
-      call: ressourcen-regeln:0.0.18@fs
+        freesynergy.net:summary: "Create the structure locally (first round git init, branch, identity FreeSynergy <support@freesynergy.net>, one commit; in later rounds a NEW commit on top, never a force-push; no push by the agent). Entries in `excluded` (left out by the license verdict) are NEVER created again: one folder per entry with the data files of the kind (theme: `<id>.css`, `<id>.light.css`, `<id>.dark.css`, `theme.toml` with id, series, based on, origin, license of the source, kind, status; facts only), head files after the model of `fs-icons` (README, LICENSE as `fs-icons` holds it for own content - looked up, not guessed, CLAUDE.md, deny.toml where it fits)."
+  - rule-check:
+      call: resources-rules:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        art: ${ .input.art }
-        ausgenommen: ${ $context.ausgenommen // [] }
+        art: ${ .input.kind }
+        ausgenommen: ${ $context.excluded // [] }
       export:
         as: '${ $context + { regelcheck: . } }'
       metadata:
@@ -137,41 +137,41 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): only the allowed file types of the kind (theme: `.css`, `.toml`, README, LICENSE, head files); no image, font or icon file; no font family and no icon line in an entry (theme: no `--fs-font-family`, no `--fs-icon-*`); no brand name as entry id; every entry has its data file(s) and `theme.toml`/manifest. Also in every public file: no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments; comment language as the repo CLAUDE.md says. A folder of an entry in `ausgenommen` that stands in the head is red. Any hit is red."
-  - regel-again:
+        freesynergy.net:summary: "Check (gate): only the allowed file types of the kind (theme: `.css`, `.toml`, README, LICENSE, head files); no image, font or icon file; no font family and no icon line in an entry (theme: no `--fs-font-family`, no `--fs-icon-*`); no brand name as entry id; every entry has its data file(s) and `theme.toml`/manifest. Also in every public file: no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments; comment language as the repo CLAUDE.md says. A folder of an entry in `excluded` that stands in the head is red. Any hit is red."
+  - rule-again:
       switch:
         - runden:
             when: '${ $context.regelcheck.red == true and ($context.regelcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.regelcheck.red == true }'
-            then: anlegen
+            then: create
         - green:
             when: '${ $context.regelcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `anlegen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
+        freesynergy.net:summary: "Control flow - red goes back to `create` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - readme:
-      call: ressourcen-readme-ai:0.0.18@fs
+      call: resources-readme-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        eintraege: ${ .input.eintraege }
-        ausgenommen: ${ $context.ausgenommen // [] }
+        eintraege: ${ .input.entries }
+        ausgenommen: ${ $context.excluded // [] }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: ressourcen-repo.readme
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "README with the register in OWN words (series, entry id, origin, honest license classification per entry, status), the rules of the repo, the note \"numbers are facts, no files, fonts, logos or icons of the models\", and the open note that AI worked on it (as in the own repos). Entries in `ausgenommen` are NEVER listed again in the register except by the one line \"left out, reason\". Unclear things are named as unclear, nothing is made nicer."
+        freesynergy.net:summary: "README with the register in OWN words (series, entry id, origin, honest license classification per entry, status), the rules of the repo, the note \"numbers are facts, no files, fonts, logos or icons of the models\", and the open note that AI worked on it (as in the own repos). Entries in `excluded` are NEVER listed again in the register except by the one line \"left out, reason\". Unclear things are named as unclear, nothing is made nicer."
   - readme-check:
-      call: ressourcen-readme-regel:0.0.18@fs
+      call: resources-readme-rule:0.0.18@fs
       with:
         repo: ${ .input.repo }
       export:
@@ -186,7 +186,7 @@ do:
       switch:
         - runden:
             when: '${ $context.readmecheck.red == true and ($context.readmecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.readmecheck.red == true }'
             then: readme
@@ -194,51 +194,51 @@ do:
             when: '${ $context.readmecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `readme` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - lesbarkeit:
-      call: ressourcen-lesbarkeit:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `readme` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - readability:
+      call: resources-readability:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        leser: ${ .input.leser }
-        tokenliste: ${ .input.tokenliste }
+        leser: ${ .input.reader }
+        tokenliste: ${ .input.token_list }
       export:
-        as: '${ $context + { lesbarkeit: . } }'
+        as: '${ $context + { readability: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Readability check AGAINST THE READER (read only, no build). The reader does NOT reject unknown names: `read_style` silently skips them (proven by the review of fs-themes), so an unknown name is a token that has NO effect yet. Per entry the step lists (1) the unknown names with the existing `unknown_tokens()` of fs-components-styles (existing first, no own list; it exists only on the branch theme-reader-r3 of fs-components, not yet on main: from the landing P0 on, until then by hand from the head lines of the reader) and (2) the missing required tokens, counted ONLY for an entry without `base` (an overlay with `base` inherits them). Result per entry `{ unbekannt, fehlend, wirkt_nicht }`. Red when a required token is missing (no `base`), or when unknown names exist and the README does not carry the note \"has no effect yet\" for that entry; with the note the step is green and the output contains one card per entry for the reader owner (\"reader should know X\"). Specification, no script yet; until then a worker reads the head lines of the reader and writes the table by hand."
-  - lesbarkeit-again:
+  - readability-again:
       switch:
         - runden:
-            when: '${ $context.lesbarkeit.red == true and ($context.lesbarkeit.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.readability.red == true and ($context.readability.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.lesbarkeit.red == true }'
-            then: anlegen
+            when: '${ $context.readability.red == true }'
+            then: create
         - green:
-            when: '${ $context.lesbarkeit.red == false }'
+            when: '${ $context.readability.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `anlegen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - lizenz-einmal:
+        freesynergy.net:summary: "Control flow - red goes back to `create` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - license-once:
       switch:
         - schon-geurteilt:
-            when: '${ $context.lizenz != null }'
-            then: kopf
+            when: '${ $context.license != null }'
+            then: head-resolve
         - noch-nicht:
             then: continue
       metadata:
@@ -246,14 +246,14 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (bound loop) - the per-entry license verdict is asked ONCE per run. After a leave-out (`lizenz-umsetzen`) or after a NO of the review the run goes straight on to `kopf`; the changed head is only looked at as a DELTA in `opus-review`, there is no new per-entry round and so no endless loop."
-  - lizenz-herkunft:
-      call: lizenz-herkunft-opus:0.0.18@fs
+        freesynergy.net:summary: "Control flow (bound loop) - the per-entry license verdict is asked ONCE per run. After a leave-out (`license-apply`) or after a NO of the review the run goes straight on to `head-resolve`; the changed head is only looked at as a DELTA in `opus-review`, there is no new per-entry round and so no endless loop."
+  - license-origin:
+      call: license-origin-opus:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        eintraege: ${ .input.eintraege }
+        eintraege: ${ .input.entries }
       export:
-        as: '${ $context + { lizenz: . } }'
+        as: '${ $context + { license: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -261,87 +261,87 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own Opus reviewer step, reads only: license and origin check PER ENTRY (not for the repo as a whole). Per entry the verdict is one of `ja` (public), `nein`, `vorerst-draussen` (stays out of the public repo for now), with the reason and the source line; entries with a foreign source (AGPL, GPL, proprietary documentation) are never `ja` without a reason in the report. The source license is proven by the reviewer from the source itself, not taken over from a draft; what is not proven stays `vorerst-draussen` or is marked \"not proven by ourselves\" in the README. Also checked: the license named per entry fits the LICENSE of the repo (e.g. no \"MIT OR Apache-2.0\" next to a LICENSE with MIT only). The verdict is taken as it is; the worker never sets it."
-  - lizenz-weiche:
+  - license-switch:
       switch:
         - ohne-urteil:
-            when: '${ $context.lizenz.eintraege == null }'
-            then: eskalation
+            when: '${ $context.license.eintraege == null }'
+            then: escalation
         - ausserhalb:
-            when: '${ [ $context.lizenz.eintraege[] | select(.verdict != "ja") ] | length > 0 }'
-            then: lizenz-umsetzen
+            when: '${ [ $context.license.eintraege[] | select(.verdict != "ja") ] | length > 0 }'
+            then: license-apply
         - alle-ja:
-            then: kopf
+            then: head-resolve
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - every entry with `nein` or `vorerst-draussen` goes to `lizenz-umsetzen`; all `ja` goes to `kopf`; a missing verdict goes to `eskalation`, never to green."
-  - lizenz-umsetzen:
-      call: ressourcen-eintraege-ausnehmen-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - every entry with `nein` or `vorerst-draussen` goes to `license-apply`; all `ja` goes to `head-resolve`; a missing verdict goes to `escalation`, never to green."
+  - license-apply:
+      call: resources-entries-exclude-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        urteil: ${ $context.lizenz }
+        urteil: ${ $context.license }
       export:
-        as: '${ $context + { ausgenommen: [ $context.lizenz.eintraege[] | select(.verdict != "ja") ] } }'
+        as: '${ $context + { excluded: [ $context.license.eintraege[] | select(.verdict != "ja") ] } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: ressourcen-repo.lizenz-umsetzen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Take every entry with `nein` or `vorerst-draussen` out of the repo head (folder and README row; the register keeps one line \"left out, reason\"); no entry is deleted from the sources outside the repo. The list `ausgenommen` stays in the context for the cards. Then back through `regel-check`, `readme-check` and `lesbarkeit` for the changed head; `lizenz-einmal` then jumps over the license round, the review reads the delta."
-      then: regel-check
-  - kopf:
+        freesynergy.net:summary: "Take every entry with `nein` or `vorerst-draussen` out of the repo head (folder and README row; the register keeps one line \"left out, reason\"); no entry is deleted from the sources outside the repo. The list `excluded` stays in the context for the cards. Then back through `rule-check`, `readme-check` and `readability` for the changed head; `license-once` then jumps over the license round, the review reads the delta."
+      then: rule-check
+  - head-resolve:
       call: resolve-head:0.0.18@fs
       with:
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { kopf: . } }'
+        as: '${ $context + { head_resolved: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Resolves the local branch to the full commit hash of its tip (git rev-parse, read only) after all gates; push, review and release are bound to exactly this hash, never to a branch name."
-  - ci-weiche:
+  - ci-switch:
       switch:
         - ohne-ci:
-            when: '${ ($workflow.input.erwartete_laeufe // []) | length == 0 }'
-            then: karte-ci-zuerst
+            when: '${ ($workflow.input.expected_runs // []) | length == 0 }'
+            then: card-ci-first
         - mit-ci:
-            then: push-privat
+            then: push-private
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (CI dead end of a new repo) - `erwartete_laeufe` empty means the repo has no CI workflow and the review could never end in a verdict. Then `karte-ci-zuerst` and `eskalation` with a clear message, no silent `ohne-urteil`. No CI workflow is invented in `anlegen`."
-  - karte-ci-zuerst:
+        freesynergy.net:summary: "Control flow (CI dead end of a new repo) - `expected_runs` empty means the repo has no CI workflow and the review could never end in a verdict. Then `card-ci-first` and `escalation` with a clear message, no silent `ohne-urteil`. No CI workflow is invented in `create`."
+  - card-ci-first:
       call: board-card:0.0.18@fs
       with:
         workflow: ressourcen-repo
         name: ${ .input.repo }-ci-zuerst
-      then: eskalation
+      then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Board card \"CI first\" for the repo (a check workflow must exist and its run names go into `erwartete_laeufe`); then the run stops in `eskalation` with the message \"no CI workflow in the repo, review impossible (rule CI-BELEG)\". The card is listed in the report of the person that takes the escalation. Specification, no script yet (`board-card`)."
-  - push-privat:
-      call: push-privat:0.0.18@fs
+        freesynergy.net:summary: "Board card \"CI first\" for the repo (a check workflow must exist and its run names go into `expected_runs`); then the run stops in `escalation` with the message \"no CI workflow in the repo, review impossible (rule CI-BELEG)\". The card is listed in the report of the person that takes the escalation. Specification, no script yet (`board-card`)."
+  - push-private:
+      call: push-private:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
-        head: ${ $context.kopf.head }
+        head: ${ $context.head_resolved.head }
         sichtbarkeit: privat
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Review path (decided, honest): the review of `review.yaml` needs CI runs at the exact head (rule CI-BELEG) and has NO local mode, so a repo that exists only locally cannot reach a JA. Therefore 8e creates the repo PRIVATE in FreeSynergy-Net and pushes exactly this head as `unreviewed/<name>`; then the CI runs, then the review reads. Agents never push. A repo without any CI workflow gets a minimal check workflow first (own card, the review cannot end in a verdict without `erwartete_laeufe`); a local review mode in `review.yaml` is NOT introduced here."
+        freesynergy.net:summary: "Review path (decided, honest): the review of `review.yaml` needs CI runs at the exact head (rule CI-BELEG) and has NO local mode, so a repo that exists only locally cannot reach a JA. Therefore 8e creates the repo PRIVATE in FreeSynergy-Net and pushes exactly this head as `unreviewed/<name>`; then the CI runs, then the review reads. Agents never push. A repo without any CI workflow gets a minimal check workflow first (own card, the review cannot end in a verdict without `expected_runs`); a local review mode in `review.yaml` is NOT introduced here."
   - opus-review:
       run:
         workflow:
@@ -351,73 +351,73 @@ do:
         input:
           repo: ${ .input.repo }
           branch: ${ .input.branch }
-          head: ${ $context.kopf.head }
+          head: ${ $context.head_resolved.head }
           delta: ${ .input.delta }
-          erwartete_laeufe: ${ .input.erwartete_laeufe }
+          erwartete_laeufe: ${ .input.expected_runs }
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: ressourcen-repo.opus-review
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "ONE Opus review of exactly the head hash of `kopf` (sub-workflow review.yaml with repo, branch, head, delta, erwartete_laeufe); line 1 YES or NO, JA bound to this head. After a leave-out or a NO the review reads only the DELTA. Check points named for the reviewer: structure, README honesty, rules, the per-entry verdicts taken over correctly, and the three error kinds of the fs-themes rounds - (a) no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments in public files; (b) no statement as done that is not proven, README, register and `theme.toml` do not contradict each other; (c) the license named per entry fits the LICENSE of the repo."
+        freesynergy.net:summary: "ONE Opus review of exactly the head hash of `head-resolve` (sub-workflow review.yaml with repo, branch, head, delta, erwartete_laeufe); line 1 YES or NO, JA bound to this head. After a leave-out or a NO the review reads only the DELTA. Check points named for the reviewer: structure, README honesty, rules, the per-entry verdicts taken over correctly, and the three error kinds of the fs-themes rounds - (a) no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments in public files; (b) no statement as done that is not proven, README, register and `theme.toml` do not contradict each other; (c) the license named per entry fits the LICENSE of the repo."
   - opus-review-again:
       switch:
         - runden:
-            when: '${ $context.urteil.verdict == "NEIN" and ($context.urteil.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            then: escalation
         - nein:
-            when: '${ $context.urteil.verdict == "NEIN" }'
-            then: anlegen
+            when: '${ $context.verdict.verdict == "NEIN" }'
+            then: create
         - ja:
-            when: '${ $context.urteil.verdict == "JA" }'
+            when: '${ $context.verdict.verdict == "JA" }'
             then: continue
         - ohne-urteil:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to `anlegen` (at most two repeats), from the third NO to `eskalation`; only a JA goes on; a missing verdict goes to `eskalation`."
-  - push-uebergabe:
-      call: push-uebergabe:0.0.18@fs
+        freesynergy.net:summary: "Control flow - a NO goes back to `create` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+  - push-handoff:
+      call: push-handoff:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        head: ${ $context.urteil.head }
+        head: ${ $context.verdict.head }
         sichtbarkeit: privat
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Hand-over after the JA (a \"no/later\" answer of the later `freigabe-oeffentlich` is written in the report as \"stays private\"): the head is taken from the review result (`urteil.head`), not from the input, because the head changes in the loops; 8e brings exactly this head to the main branch of the repo, visibility stays PRIVATE (\"private until the user has looked\"). Agents never push, tag or merge."
-  - freigabe-oeffentlich:
+        freesynergy.net:summary: "Hand-over after the JA (a \"no/later\" answer of the later `approval-public` is written in the report as \"stays private\"): the head is taken from the review result (`verdict.head`), not from the input, because the head changes in the loops; 8e brings exactly this head to the main branch of the repo, visibility stays PRIVATE (\"private until the user has looked\"). Agents never push, tag or merge."
+  - approval-public:
       call: ask:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        head: ${ $context.urteil.head }
+        head: ${ $context.verdict.head }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Human look (the user, own step): only after this look the repo is made public (at most one click per publication, after our own test); entries from GPL sources need this look in any case. Without it the repo stays private; the verdict is taken as it is."
-  - karten-ausgenommen:
+  - cards-excluded:
       call: board-card:0.0.18@fs
       with:
         workflow: ressourcen-repo
         name: ${ .input.repo }-ausgenommen
-        eintraege: ${ $context.ausgenommen // [] }
+        eintraege: ${ $context.excluded // [] }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "One board card per left-out entry (`nein` or `vorerst-draussen`): \"after human look / license clarification\" with the reason from the verdict, so the leave-out does not stay only a register line. No cards when nothing was left out. Specification, no script yet (`board-card`)."
-  - bericht:
+  - report:
       call: report-write:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -428,7 +428,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report ([BERICHT]): path, full SHA, verdict per entry, left-out entries with their cards, unknown tokens per entry, what is not proven is named. The checklist `.scratch/FEATURES-OFFEN.md` is updated in the same step (CLAUDE.md section 6: tick the existing line, new line only for something really new); no report counts as finished before."
-  - folgeauftrag:
+  - follow-up-order:
       call: board-card:0.0.18@fs
       with:
         workflow: ressourcen-repo
@@ -440,7 +440,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Follow-up order on the board (own flow, not done here): package route and catalog entry of the repo (`modul-neu` / `katalog`); until it exists, nothing is announced as installable."
-  - abbruch:
+  - abort:
       set:
         todo: abbruch
       then: end
@@ -449,8 +449,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Abort with a reference (hit of `vorhanden-pruefen`): no new repo; the report names the reference. The run ends here."
-  - eskalation:
+        freesynergy.net:summary: "Abort with a reference (hit of `existing-check`): no new repo; the report names the reference. The run ends here."
+  - escalation:
       set:
         todo: eskalation
       then: end

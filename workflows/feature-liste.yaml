@@ -1,10 +1,10 @@
 # Complete feature list of ONE program (rule [FEATURE-LISTE]): every function of the models, sorted, each marked `heute | als Nächstes | später`, filed in fs-documentation `todo/features/<x>.md`.
 # Own flow (plan katalog K3, step 1b): `grundfassung` calls it as step 1b, but it is also used WITHOUT `grundfassung` (bring the 5 existing lists up to the stage field, re-compare before the feature freeze, the programs marked "later").
-# Aim is the docs repo (branch `unreviewed/<docs-branch>`), not the program repo. Text only: no code, no slot. Agents never push, tag or merge; the fast-forward of the docs main branch is the human step `veroeffentlichen` (through the strategy's helper).
+# Aim is the docs repo (branch `unreviewed/<docs-branch>`), not the program repo. Text only: no code, no slot. Agents never push, tag or merge; the fast-forward of the docs main branch is the human step `publish` (through the strategy's helper).
 # Feature list != user documentation: the user documentation (docs/de and docs/en `programs/apps/<x>/index.md`) is short, with a picture, published; the feature list is complete, sorted, German only (ADR 0011), internal (`todo/`, not published, not checked by check-docs.sh).
 # The user documentation "what it can do today" and "what comes" are an EXCERPT of the stages `heute` and `als Nächstes` of the list, never an own enumeration; `später` stands only in the list. Both have ONE source: the dossier.
-# Inputs: programm (name after the naming rule, ADR 0087), dossier (path of the model dossier of the program, e.g. docs/de/programs/apps/<x>/frontends/*/latest/features.md; may be missing), repo (the program repo, read only), docs (worktree of fs-documentation), docs_branch (`unreviewed/...-features-<programm>`).
-# Order: `Workflow feature-liste, step <id>, parameters programm, dossier, repo, docs, docs_branch` (docs/prompt-template.md). FS profile: see README.md.
+# Inputs: program (name after the naming rule, ADR 0087), dossier (path of the model dossier of the program, e.g. docs/de/programs/apps/<x>/frontends/*/latest/features.md; may be missing), repo (the program repo, read only), docs (worktree of fs-documentation), docs_branch (`unreviewed/...-features-<program>`).
+# Order: `Workflow feature-liste, step <id>, parameters program, dossier, repo, docs, docs_branch` (docs/prompt-template.md). FS profile: see README.md.
 # Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3
@@ -13,64 +13,64 @@ document:
   version: 0.0.18
   title: Complete feature list of a program - model dossier, sorted list with stages, bridge table, Opus sample, docs branch, references
 do:
-  - name-pruefen:
+  - name-check:
       call: name-check:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the program name follows the naming rule (ADR 0087 and namensregel.md: programs plural, lower case, prefix fs-, e.g. fs-draw, fs-messages); the file is `todo/features/<name without fs->.md`; a retired or forbidden old form is red. No agent renames a name \"back\" or \"simpler\"."
-  - bestand:
+  - stock:
       call: research-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         org: FreeSynergy-Net
         repo: ${ .input.repo }
         docs: ${ .input.docs }
       export:
-        as: '${ $context + { bestand: . } }'
+        as: '${ $context + { stock: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: feature-liste.bestand
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (research, read only, GET only, never code; no new script, the `@fs` call is a hand run of git/gh read commands) - the STATE of the program is read from the repo heads, never from plans (a sample found 3 of 5 sheets wrong when the state was taken from plans; rewritten from the repo head still 2 of 5 needed small corrections). (1) Org repo list once: `gh api orgs/FreeSynergy-Net/repos --paginate -q '.[].name'` (only this org); look for predecessor and new names (`fs-module-x`, `fs-modules-x`, `fs-x`). (2) Per repo: default branch, main SHA with date, tags, licence (LICENSE file, Cargo.toml and the GitHub field, listed SEPARATELY), workspace crates, `schema/*.capnp`, number of `unreviewed/*` branches without a request (CLAUDE.md section 11). (3) fs-forms: `forms/<programm>/`; fs-interfaces: `forms.txt` (`planned` or landed). (4) Components: only against the CURRENT main SHA of fs-components, searched by module path `src/<name>`, not by crate name (e.g. not `fs-components-widgets`). (5) Plans only as `Plan, nicht gebaut` with the plan source, never as state. Result `bestand`: one line per fact with the place found (repo, SHA, path); `nicht belegt` is allowed, a number without a place is not. (6) MASS RULE (also binds `bauplan.yaml`, step `bestand`, which makes the same call for many programs; an existing mirror in `klon` is fetched (`git fetch`) before reading, never an old working clone): NEVER one `gh api` call per branch or per file; ONE local bare mirror per repo, `git clone --bare --filter=blob:none`, in a folder under /srv/FreeSynergy/.scratch (NEVER inside a repo folder), then read with `git ls-tree`, `git show`, `git for-each-ref`; only the org repo list and tags need the API; before EVERY API loop read `gh api rate_limit` and stop below a safe rest; a long run has ONE monitor and asks at most every 180 seconds. The check against the finished sheet is the step `bestand-pruefen` behind `bruecke`. Runs BEFORE `dossier-lage`; `liste` reads the result."
-  - dossier-lage:
+        freesynergy.net:summary: "Haiku (research, read only, GET only, never code; no new script, the `@fs` call is a hand run of git/gh read commands) - the STATE of the program is read from the repo heads, never from plans (a sample found 3 of 5 sheets wrong when the state was taken from plans; rewritten from the repo head still 2 of 5 needed small corrections). (1) Org repo list once: `gh api orgs/FreeSynergy-Net/repos --paginate -q '.[].name'` (only this org); look for predecessor and new names (`fs-module-x`, `fs-modules-x`, `fs-x`). (2) Per repo: default branch, main SHA with date, tags, licence (LICENSE file, Cargo.toml and the GitHub field, listed SEPARATELY), workspace crates, `schema/*.capnp`, number of `unreviewed/*` branches without a request (CLAUDE.md section 11). (3) fs-forms: `forms/<program>/`; fs-interfaces: `forms.txt` (`planned` or landed). (4) Components: only against the CURRENT main SHA of fs-components, searched by module path `src/<name>`, not by crate name (e.g. not `fs-components-widgets`). (5) Plans only as `Plan, nicht gebaut` with the plan source, never as state. Result `stock`: one line per fact with the place found (repo, SHA, path); `nicht belegt` is allowed, a number without a place is not. (6) MASS RULE (also binds `bauplan.yaml`, step `stock`, which makes the same call for many programs; an existing mirror in `klon` is fetched (`git fetch`) before reading, never an old working clone): NEVER one `gh api` call per branch or per file; ONE local bare mirror per repo, `git clone --bare --filter=blob:none`, in a folder under /srv/FreeSynergy/.scratch (NEVER inside a repo folder), then read with `git ls-tree`, `git show`, `git for-each-ref`; only the org repo list and tags need the API; before EVERY API loop read `gh api rate_limit` and stop below a safe rest; a long run has ONE monitor and asks at most every 180 seconds. The check against the finished sheet is the step `stock-check` behind `bridge`. Runs BEFORE `dossier-state`; `list` reads the result."
+  - dossier-state:
       call: dossier-present:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         dossier: ${ .input.dossier }
       export:
-        as: '${ $context + { lage: . } }'
+        as: '${ $context + { state: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script (no AI) - is the dossier path given and is there a file with at least one function? Result `fehlt` true or false. Known gap (plan K3): fs-forms, fs-resources, fs-activities and fs-registry have NO dossier; texts, calendars, draw, maps, messages, people, broadcast, files and tasks (en only) have one under docs/*/programs/apps/<x>/frontends/."
-  - dossier-weiche:
+  - dossier-switch:
       switch:
         - fehlt:
-            when: '${ $context.lage.fehlt }'
-            then: dossier-kurz
+            when: '${ $context.state.fehlt }'
+            then: dossier-short
         - da:
-            then: liste
+            then: list
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a missing dossier (`fehlt`) goes to `dossier-kurz`, an existing one goes on to `liste`."
-  - dossier-kurz:
+        freesynergy.net:summary: "Control flow - a missing dossier (`fehlt`) goes to `dossier-short`, an existing one goes on to `list`."
+  - dossier-short:
       call: research-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         dossier: ${ .input.dossier }
-      then: liste
+      then: list
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -78,26 +78,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku or Sonnet (research, reads and writes notes only, never code) - a SHORT model dossier for the program when none exists: the functions of the models, each with its official source (official documentation, release notes, manuals); what is not proven is marked [nicht belegt]; nothing is copied (ADR 0013: no code, no text, no logos taken over), no foreign pictures quoted, own words; Pictures first: pictures of the models are only referred to by source, the design of our frontend goes through reference pictures and the picture OK (`picture-acceptance`). The larger dossier with states, menus and workflows is the flow `dossier` and is not replaced by this. A short dossier has the same required sections as the large one (`Menübaum (vollständig)`, `Kontextmenüs`, `Werkzeugleiste`, `Tastenkürzel`; `nicht belegt` instead of inventing)."
-  - liste:
+  - list:
       call: feature-list-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         dossier: ${ .input.dossier }
         repo: ${ .input.repo }
         docs: ${ .input.docs }
         branch: ${ .input.docs_branch }
-        bestand: ${ $context.bestand }
+        bestand: ${ $context.stock }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: feature-liste.liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet (text only, no slot) - writes `todo/features/<x>.md` in the format of `todo/features/people.md` lines 7-8: header with date, order, models and legend; per area a list `- [x]` built or `- [ ]` planned/missing, each line `Feature - models - state with us - priority - benefit`, PLUS the NEW field `Stufe: heute | als Nächstes | später`. Sorted per area `heute`, then `als Nächstes`, then `später`. ALL functions of the models, none left out because they are small or niche. The state with us is read from `bestand` (the repo heads, with place found); `repo` (read only: core, trait fixpoint under `sperren/`, README \"What it can do today\") only for details, never guessed; a function that is only in the trait or in the plan is `[ ]` marked `geplant (Trait)` or `geplant (Plan §)`, not `[x]` (the assessment `bewertung.md` found 14 wrong assignments of exactly this kind). German only. The file is not published and not checked by check-docs.sh. Local commit ([COMMIT]), report per [BERICHT]. REQUIREMENT \"Menübaum je Vorbild\": the list has a section `## Menübaum je Vorbild` (per model: main menus, entries, context menus, toolbar, shortcuts, taken from the dossier sections `Menübaum (vollständig)`, `Kontextmenüs`, `Werkzeugleiste`, `Tastenkürzel`; each entry is a feature with a stage too); a dossier without these sections is sent back (`dossier-menue-fehlt`), nothing is invented."
-  - bruecke:
+        freesynergy.net:summary: "Sonnet (text only, no slot) - writes `todo/features/<x>.md` in the format of `todo/features/people.md` lines 7-8: header with date, order, models and legend; per area a list `- [x]` built or `- [ ]` planned/missing, each line `Feature - models - state with us - priority - benefit`, PLUS the NEW field `Stufe: heute | als Nächstes | später`. Sorted per area `heute`, then `als Nächstes`, then `später`. ALL functions of the models, none left out because they are small or niche. The state with us is read from `stock` (the repo heads, with place found); `repo` (read only: core, trait fixpoint under `sperren/`, README \"What it can do today\") only for details, never guessed; a function that is only in the trait or in the plan is `[ ]` marked `geplant (Trait)` or `geplant (Plan §)`, not `[x]` (the assessment `bewertung.md` found 14 wrong assignments of exactly this kind). German only. The file is not published and not checked by check-docs.sh. Local commit ([COMMIT]), report per [BERICHT]. REQUIREMENT \"Menübaum je Vorbild\": the list has a section `## Menübaum je Vorbild` (per model: main menus, entries, context menus, toolbar, shortcuts, taken from the dossier sections `Menübaum (vollständig)`, `Kontextmenüs`, `Werkzeugleiste`, `Tastenkürzel`; each entry is a feature with a stage too); a dossier without these sections is sent back (`dossier-menue-fehlt`), nothing is invented."
+  - bridge:
       call: bridge-table-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         repo: ${ .input.repo }
         docs: ${ .input.docs }
         branch: ${ .input.docs_branch }
@@ -108,28 +108,28 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet (text only) - rule [BRUECKE-BEIDE-SEITEN]: a section in the same file, per program a table `Standard | Vertrag | Was fehlt` (which standard applies, e.g. AS2, JSCalendar, JSContact; which contract exists: Rust trait with fixpoint `sperren/*.sha256`, capnp in fs-interfaces `schema/`, server and client crates; what is missing in the feature list or in the head). Missing capabilities (known at the time of the plan: data, workflows, paint, decisions in fs-interfaces) are named, not hidden. Nothing invented: an entry without a source in the repo or the dossier is marked [nicht belegt]."
-  - bestand-pruefen:
-      call: bestand-check:0.0.18@fs
+  - stock-check:
+      call: stock-check:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         docs: ${ .input.docs }
-        bestand: ${ $context.bestand }
+        bestand: ${ $context.stock }
       export:
-        as: '${ $context + { bestand_pruefung: . } }'
+        as: '${ $context + { stock_check: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (grep over `todo/features/<x>.md` and `bestand`) - rule: every `[x]` line and every `Vertrag` row of the bridge table needs a place found (repo@SHA:path) from `bestand`. A `[x]` line or `Vertrag` row without a place, or one that contradicts `bestand`, gives `red` true with the list of lines; `runde` counts the red rounds (+1 on red, reset on green); no result is never green."
-  - bestand-pruefen-again:
+        freesynergy.net:summary: "Script (grep over `todo/features/<x>.md` and `stock`) - rule: every `[x]` line and every `Vertrag` row of the bridge table needs a place found (repo@SHA:path) from `stock`. A `[x]` line or `Vertrag` row without a place, or one that contradicts `stock`, gives `red` true with the list of lines; `runde` counts the red rounds (+1 on red, reset on green); no result is never green."
+  - stock-check-again:
       switch:
         - runden:
-            when: '${ $context.bestand_pruefung.red and ($context.bestand_pruefung.runde // 0) >= 3 }'
-            then: eingabe-fehler
+            when: '${ $context.stock_check.red and ($context.stock_check.runde // 0) >= 3 }'
+            then: input-error
         - red:
-            when: '${ $context.bestand_pruefung.red }'
-            then: liste
+            when: '${ $context.stock_check.red }'
+            then: list
         - green:
             then: continue
       metadata:
@@ -137,11 +137,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3, counted +1 on red, reset on green) the person decides (`eingabe-fehler`: a line that `bestand` can never prove would loop `liste` forever); a red check goes back to `liste` (the agent adds the place found or corrects the line), green goes on."
+        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3, counted +1 on red, reset on green) the person decides (`input-error`: a line that `stock` can never prove would loop `list` forever); a red check goes back to `list` (the agent adds the place found or corrects the line), green goes on."
   - index:
       call: index-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         docs: ${ .input.docs }
         branch: ${ .input.docs_branch }
       metadata:
@@ -151,15 +151,15 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet (text only) - keeps the index `todo/features/README.md`: one line per list (`- [<x>](<x>.md)`), the reference to `bewertung.md` stays; the freeze rule there stays unchanged (only the user sets the feature freeze; the lists are input, not a decision)."
-  - stichprobe:
+  - sample:
       call: sample-opus:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         repo: ${ .input.repo }
         docs: ${ .input.docs }
         branch: ${ .input.docs_branch }
       export:
-        as: '${ $context + { stichprobe: . } }'
+        as: '${ $context + { sample: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -167,14 +167,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus SAMPLE per list (the assessment found 14 wrong assignments in 5 lists): at least 8 to 10 lines against code, trait fixpoint and plan (state with us, `[x]` against `[ ]`, stage), plus the bridge table against `fs-interfaces`; every line checked has a proof (file and line). Result `red` true when a wrong assignment is found, with the list of findings; `runde` counts the red rounds (+1 on red, reset on green). Opus reads and judges, never writes the list itself."
-  - stichprobe-again:
+  - sample-again:
       switch:
         - runden:
-            when: '${ $context.stichprobe.red and ($context.stichprobe.runde // 0) >= 3 }'
-            then: eingabe-fehler
+            when: '${ $context.sample.red and ($context.sample.runde // 0) >= 3 }'
+            then: input-error
         - red:
-            when: '${ $context.stichprobe.red }'
-            then: liste
+            when: '${ $context.sample.red }'
+            then: list
         - green:
             then: continue
       metadata:
@@ -182,11 +182,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3) the person decides (`eingabe-fehler`); a red sample goes back to `liste` (the agent fixes the lines found), green goes on."
-  - verweise:
+        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3) the person decides (`input-error`); a red sample goes back to `list` (the agent fixes the lines found), green goes on."
+  - refs:
       call: reference-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         docs: ${ .input.docs }
         branch: ${ .input.docs_branch }
       metadata:
@@ -196,13 +196,13 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet (text only) - short references: in the user documentation `programs/apps/<x>/index.md` (de and en) the sections \"what it can do today\" and \"what comes\" are an EXCERPT of the stages `heute` and `als Nächstes` of the list (no own enumeration, `später` is not named); and a DIFF for fs-catalog (description en and de where it changes, written as a patch file in the report, NOT pushed; the catalog change itself is `catalog-bump` after a release). The feature list itself is not linked from the published pages (`todo/` is outside `docs_dir`)."
-  - checkliste-abhaken:
+  - checklist-tick:
       call: checklist-tick:0.0.18@fs
       with:
         checklist: /srv/FreeSynergy/.scratch/FEATURES-OFFEN.md
         reports: ${ .input.docs }
       export:
-        as: '${ $context + { checkliste: . } }'
+        as: '${ $context + { checklist: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -223,7 +223,7 @@ do:
       switch:
         - red:
             when: ${ $context.gates.red }
-            then: verweise
+            then: refs
         - green:
             then: continue
       metadata:
@@ -231,8 +231,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red docs gate goes back to `verweise`, otherwise on to `veroeffentlichen`."
-  - veroeffentlichen:
+        freesynergy.net:summary: "Control flow - a red docs gate goes back to `refs`, otherwise on to `publish`."
+  - publish:
       call: docs-main:0.0.18@fs
       with:
         branch: ${ .input.docs_branch }
@@ -242,8 +242,8 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The human or the coordinator (through the strategy's helper, b7) brings the green branch `unreviewed/...-features-<programm>` into the docs main branch by fast-forward only, after the Opus sample and the green gate; the agent never pushes, tags or merges. The feature freeze stays untouched: only the user sets it."
-  - eingabe-fehler:
+        freesynergy.net:summary: "The human or the coordinator (through the strategy's helper, b7) brings the green branch `unreviewed/...-features-<program>` into the docs main branch by fast-forward only, after the Opus sample and the green gate; the agent never pushes, tags or merges. The feature freeze stays untouched: only the user sets it."
+  - input-error:
       set:
         todo: eingabe-fehler
       then: end
@@ -252,4 +252,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The sample was red three times or the input is bad; sending the agent back to `liste` cannot fix that, so the person looks at it (a missing source, a contradiction between dossier and code, an open question). This flow ends."
+        freesynergy.net:summary: "The sample was red three times or the input is bad; sending the agent back to `list` cannot fix that, so the person looks at it (a missing source, a contradiction between dossier and code, an open question). This flow ends."

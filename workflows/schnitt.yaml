@@ -1,9 +1,9 @@
 # Read-only order "collect facts -> draft a cut" (Schnitt): sourced facts first, then the cut into module / calculator / view / runner.
-# Input: thema (what is cut), repos (list of org repos to read, FreeSynergy-Net only), ergebnis (fixed result file, e.g. .scratch/<bahn>/SCHNITT-<thema>.md), fakten (fixed facts file next to it, FAKTEN-<thema>.md).
-# Order: `Workflow schnitt, Schritt <id>, parameters thema, repos, ergebnis`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Input: topic (what is cut), repos (list of org repos to read, FreeSynergy-Net only), result (fixed result file, e.g. .scratch/<bahn>/SCHNITT-<topic>.md), facts (fixed facts file next to it, FAKTEN-<topic>.md).
+# Order: `Workflow cut, Schritt <id>, parameters topic, repos, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Delimitation: `dossier` = the research dossier of ONE Frontend model program in R2 (menus, dialogs, states, bausteine; publishes to the docs).
-# `schnitt` = any read-only job that gathers facts about repos, standards or crates and drafts a cut; it publishes nothing and builds nothing.
-# A Frontend model dossier stays `dossier`; if a `schnitt` finds a model program that needs a dossier, it lists that as a card, it does not write the dossier.
+# `cut` = any read-only job that gathers facts about repos, standards or crates and drafts a cut; it publishes nothing and builds nothing.
+# A Frontend model dossier stays `dossier`; if a `cut` finds a model program that needs a dossier, it lists that as a card, it does not write the dossier.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -11,25 +11,25 @@ document:
   version: 0.0.18
   title: Collect facts from fresh sources, then draft a cut (module / calculator / view / runner), read only
 do:
-  - lesen-bestand:
+  - read-stock:
       call: read-origin-main:0.0.18@fs
       with:
         repos: ${ .input.repos }
         org: FreeSynergy-Net
-        out: ${ .input.fakten }
+        out: ${ .input.facts }
       export:
-        as: '${ $context + { bestand: . } }'
+        as: '${ $context + { stock: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "GATE before any reading (finding 30.11.2026: a Haiku source list read a working tree 11 days old (772b867) instead of main (b760029f) and produced wrong `kann nicht` statements). Every repo is read as `origin/main` WITH the head hash named: `gh api repos/FreeSynergy-Net/<repo>/commits/main --jq .sha` or `git ls-remote origin refs/heads/main`; file contents via `gh api` / `git show origin/main:<path>` after a fresh `git fetch`. NEVER the local working tree, never a checkout that was not fetched just now. The inventory (repo, head hash, date of the head commit, licence) is the first block of the facts file; a repo without a named head hash is RED and no later step may cite it. Only the org FreeSynergy-Net; other sources (crates.io, standards, foreign repos) are read through their public API and carry URL plus date. A missing network or `gh` is `skipped` and named in the report, never an inventory from the working tree."
-  - lizenz-vorab:
+  - license-upfront:
       call: licence-first-ai:0.0.18@fs
       with:
-        bestand: ${ $context.bestand }
-        thema: ${ .input.thema }
+        bestand: ${ $context.stock }
+        thema: ${ .input.topic }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -37,25 +37,25 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "GATE, fail-closed (user rule 30.11.2026; cause 02.12.2026: Haiku lists on Decidim/Consul rested on read AGPL code, see .scratch/c5/SCHNITT-beteiligung.md section 8). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the inventory as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated exactly like AGPL (fail closed: documentation only). Permissive licences (MIT, Apache-2.0, BSD, MPL as a template for reading only) may be read, nothing is copied. A source without a licence line in the inventory is RED and no later step may cite it. Every later fact of such a source carries a documentation URL, never a code path. A statement that already rested on copyleft code is not reused but marked `gesperrt` and redone from documentation."
-  - fakten:
+  - facts:
       call: facts-ai:0.0.18@fs
       with:
-        thema: ${ .input.thema }
-        bestand: ${ $context.bestand }
-        out: ${ .input.fakten }
+        thema: ${ .input.topic }
+        bestand: ${ $context.stock }
+        out: ${ .input.facts }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: schnitt.fakten
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku collects facts into the facts file. The whole result is marked in its first line `Haiku, ungegengelesen` (nobody has cross-read it). Every statement carries a SOURCE (URL or file:line) and the STATE (head hash of the inventory or date); a fact from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht belegt` is allowed and preferred to a guess. Licence rule (user 30.11.2026), checked BEFORE reading in step `lizenz-vorab`: GPL and AGPL code (and unclear licences) is NEVER opened or read as a template, only the licence and the public documentation or interface are noted; a source without a licence line in the inventory is not read; the licence of every source is named. No code is copied, nothing is built. Read only, no write outside the facts file."
-  - schnitt:
+        freesynergy.net:summary: "Haiku collects facts into the facts file. The whole result is marked in its first line `Haiku, ungegengelesen` (nobody has cross-read it). Every statement carries a SOURCE (URL or file:line) and the STATE (head hash of the inventory or date); a fact from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht belegt` is allowed and preferred to a guess. Licence rule (user 30.11.2026), checked BEFORE reading in step `license-upfront`: GPL and AGPL code (and unclear licences) is NEVER opened or read as a template, only the licence and the public documentation or interface are noted; a source without a licence line in the inventory is not read; the licence of every source is named. No code is copied, nothing is built. Read only, no write outside the facts file."
+  - cut:
       call: cut-ai:0.0.18@fs
       with:
-        thema: ${ .input.thema }
-        fakten: ${ .input.fakten }
-        out: ${ .input.ergebnis }
+        thema: ${ .input.topic }
+        fakten: ${ .input.facts }
+        out: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -63,11 +63,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Opus drafts the cut into Modul / Rechner / Sicht / Läufer (module = data type + standard, calculator = pure function over module data, view = Form for a module, runner = executes a description). PATTERN FIRST (CLAUDE.md 7a): the head of the result names `Pattern: <Name> – <one sentence>` (the nearest one with the deviation in one sentence if none fits exactly; catalog fs-documentation/conventions/coding.md section 2). REQUIRED column `unser Modul dafür` in every function table (a function is assigned to one of OUR modules; if none fits `[neu?]` with the reason or `[unklar]`, never invented). SAMPLE of the Haiku facts: licences, versions and states are checked by Opus against the source itself; each sampled fact gets the verdict `stimmt` or `stimmt nicht`, the number of checked facts of the total is named. READING DEPTH is disclosed (what was read completely, what only in excerpts, what not at all). Nothing is built, nothing is pinned, nothing is moved; an existing crate or module comes first (CLAUDE.md 8)."
-  - korrekturen-an-plaenen:
+  - corrections-to-plans:
       call: correct-plans-ai:0.0.18@fs
       with:
-        fakten: ${ .input.fakten }
-        ergebnis: ${ .input.ergebnis }
+        fakten: ${ .input.facts }
+        ergebnis: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -75,10 +75,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Every statement of the facts files (FAKTEN-*.md) or of GESAMTBILD that the sample showed as `stimmt nicht` is corrected in place; the corrected file gets the head line `KORREKTUR <date>: <what was wrong, source of the right value>`. Wrong statements are never silently overwritten and never left standing. If the sample found no error this is written as one line in the result (`keine Korrektur nötig, Stichprobe n von m`)."
-  - karten:
+  - cards:
       call: cards-ai:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -86,10 +86,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Proposes lines for .scratch/FEATURES-OFFEN.md as `[ ]` lines in the matching section, in the result file only (the client enters them; an agent of this flow does not write the checklist). An existing line is only ticked `[x]` plus date (CLAUDE.md 6), a new line only for something really new. Blockers are listed visibly."
-  - bericht:
+  - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       then: end
       metadata:
         freesynergy.net:actor: ai

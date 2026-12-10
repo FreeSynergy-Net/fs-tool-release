@@ -1,8 +1,8 @@
 # The release flow (`fs-release flow`, crates/fs-release/src/flow): lift, gates, review, tag, push, release, bump, sign.
 # A step marked with a gate halts until somebody else has acted; run again to go on. Nothing is published without the
-# approval of exactly this head. Between `lift` and `gates` the documentation moves along (`doku`, rule doku-mitziehen; inputs docs, docs_base,
-# old, new, allow besides repo and delta; an escalation of `doku` ends this flow before the review: `doku-weiter`); the docs main branch is pushed only after
-# the review, the approval and the merge of the code (`doku-veroeffentlichen`, human, after `main-ff`). The flow closes with the tidy-up of the whole docs repo
+# approval of exactly this head. Between `lift` and `gates` the documentation moves along (`docs-follow`, rule doku-mitziehen; inputs docs, docs_base,
+# old, new, allow besides repo and delta; an escalation of `docs-follow` ends this flow before the review: `docs-next`); the docs main branch is pushed only after
+# the review, the approval and the merge of the code (`docs-publish`, human, after `main-ff`). The flow closes with the tidy-up of the whole docs repo
 # (`doku-aufraeumen`, rule doku-aufraeumen; its push waits for the strategy). The hands-on side of `tag`, `push`, `ci` and `main-ff` with all
 # checks and proofs is the workflow `ff-und-tag` (the steps here stay, they follow the code). FS profile: see README.md.
 # [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-beleg:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
@@ -28,7 +28,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Sub-workflow lift.yaml with --commit; red here stops the flow before any review.
-  - doku:
+  - docs-follow:
       run:
         workflow:
           namespace: freesynergy.net
@@ -43,7 +43,7 @@ do:
           new: ${ .input.new }
           allow: ${ .input.allow }
       export:
-        as: '${ $context + { doku: . } }'
+        as: '${ $context + { docs_followed: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -51,11 +51,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow doku-mitziehen.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
-  - doku-weiter:
+  - docs-next:
       switch:
         - eskaliert:
-            when: '${ $context.doku.eskaliert == true or $context.doku.status != "green" }'
-            then: eskalation
+            when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
+            then: escalation
         - weiter:
             then: continue
       metadata:
@@ -63,8 +63,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the sub-workflow doku-mitziehen ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review (`eskalation` ends it with `eskaliert: true` for the caller). Only green goes on."
-  - pins-und-release-commit:
+        freesynergy.net:summary: "Control flow - the sub-workflow doku-mitziehen ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review (`escalation` ends it with `eskaliert: true` for the caller). Only green goes on."
+  - pins-and-release-commit:
       call: repo-release-commit:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -75,7 +75,7 @@ do:
         freesynergy.net:bot-seat: release-flow.pins-und-release-commit
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Release commit of ONE repo (own step; gap reported by two agents: nobody set the own version and the CHANGELOG section, so a wrong version or heading was only seen at the tag). It stands BEFORE `gates`, so that gates, lock check and review see the very state that is released. The pins are NOT touched here: the neighbour tags, the `uses:` lines of fs-release and the lock come from `lift` (already run, never lifted a second time; this step only reads them and sends a pin that is not lifted back to `lift`). In an own worktree, in this order: (1) set the version in Cargo.toml and the entries of the own crates in Cargo.lock (by cargo, not by hand) to <version>; (2) CHANGELOG.md: the heading is exactly `## <version>` WITHOUT a date (the date, if wanted, goes into the text below it), because the CI probe `actions/library-release/notes.py` (called by `plan` and `library-release`) matches the heading with the regex `^## (?:\\S+ )?{re.escape(version)}$` (line 44) and a heading like `## 0.1.0 (2026-11-24)` is red only at the tag; the section is not empty and `## Unreleased` does not stand in for it; (3) ONE release commit on the branch; no tag, no push (the later steps `tag` and `push` do that). `version-abgleich` checks the result again before the review."
+        freesynergy.net:summary: "Release commit of ONE repo (own step; gap reported by two agents: nobody set the own version and the CHANGELOG section, so a wrong version or heading was only seen at the tag). It stands BEFORE `gates`, so that gates, lock check and review see the very state that is released. The pins are NOT touched here: the neighbour tags, the `uses:` lines of fs-release and the lock come from `lift` (already run, never lifted a second time; this step only reads them and sends a pin that is not lifted back to `lift`). In an own worktree, in this order: (1) set the version in Cargo.toml and the entries of the own crates in Cargo.lock (by cargo, not by hand) to <version>; (2) CHANGELOG.md: the heading is exactly `## <version>` WITHOUT a date (the date, if wanted, goes into the text below it), because the CI probe `actions/library-release/notes.py` (called by `plan` and `library-release`) matches the heading with the regex `^## (?:\\S+ )?{re.escape(version)}$` (line 44) and a heading like `## 0.1.0 (2026-11-24)` is red only at the tag; the section is not empty and `## Unreleased` does not stand in for it; (3) ONE release commit on the branch; no tag, no push (the later steps `tag` and `push` do that). `version-sync` checks the result again before the review."
   - gates:
       call: gates:0.0.18@fs
       metadata:
@@ -84,7 +84,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: scripts/gates.sh on a fresh clone, the one definition of the checks.
-  - lock-pruefung:
+  - lock-check:
       call: lock-check:0.0.18@fs
       metadata:
         freesynergy.net:actor: machine
@@ -92,7 +92,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Lock check (ADR 0092 rule 2, ADR 0093 rule 3), script `scripts/check_lock_sources.py` (also run by scripts/gates.sh through `scripts/gates-lock.sh`): in every Cargo.lock of the repo each of fs-types, fs-objects, fs-interfaces, fs-rpc, fs-jscalendar (list: scripts/lock-sources.toml) appears in exactly ONE source; two sources are an error that names both sources and the packages that pull them. Introduction: warning first, error later - switch `strict` (default false: a WARNING, the gate stays green; true in the repo's own `.fs-lock-sources.toml` once the repo is lifted to V1+, or env FS_LOCK_STRICT=1). V1+ addition, switch `only_from_enabled` (default OFF, env FS_LOCK_ONLY_FROM=1): fs-types only from the repo FreeSynergy-Net/fs-types."
-  - version-abgleich:
+  - version-sync:
       call: version-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -102,8 +102,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Version comparison BEFORE the review request (specification, no script yet): the version in Cargo.toml, in the entries of the own crates in Cargo.lock and the first heading of CHANGELOG.md (exactly `## <version>`, no date in the heading, rule of `pins-und-release-commit`) are the SAME and the tag is v<version> (lesson fs-people v0.0.11: a lock with the old version was only seen at the tag); the `uses:` lines of fs-release in release.yml, ci.yml and check.yml are pinned to the NEWEST chain, today v0.0.10 (a tag, or a full SHA of fs-release main that contains owner-neutral; `fs-release address aufrufer` checks it; lesson fs-packages with v0.0.9: the old chain lacks later fixes); a pin is never lowered. Red goes back to the lift or the author before any review; the same check runs again on the fresh clone in `ff-und-tag`."
-  - adresse-pruefen:
+        freesynergy.net:summary: "Version comparison BEFORE the review request (specification, no script yet): the version in Cargo.toml, in the entries of the own crates in Cargo.lock and the first heading of CHANGELOG.md (exactly `## <version>`, no date in the heading, rule of `pins-and-release-commit`) are the SAME and the tag is v<version> (lesson fs-people v0.0.11: a lock with the old version was only seen at the tag); the `uses:` lines of fs-release in release.yml, ci.yml and check.yml are pinned to the NEWEST chain, today v0.0.10 (a tag, or a full SHA of fs-release main that contains owner-neutral; `fs-release address aufrufer` checks it; lesson fs-packages with v0.0.9: the old chain lacks later fixes); a pin is never lowered. Red goes back to the lift or the author before any review; the same check runs again on the fresh clone in `ff-und-tag`."
+  - address-check:
       call: identity-check:0.0.18@fs
       with:
         range: main..release-<version>
@@ -114,7 +114,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Identity check before the review (b7), run by `scripts/identity-check` (the same command is the gate `identity` of `scripts/gates.sh`, so the local gates and `branch-ci` of this repo are red the same way; the callers' `check.yml` runs `actions/gates@e596ed65` (v0.0.18) WITHOUT this gate and checks identity only after that pin is raised to a tag that has `scripts/identity-check` (follow-up after the next fs-release tag); base `origin/main`, `FS_IDENTITY_BASE` overrides): `git log --format='%h%x09%ae%x09%ce' main..HEAD` lists author and committer address of every commit of the range; only the identity in the key/config `FS_ALLOWED_IDENTITY` is allowed. Every other address as author or as committer is a hit (no exception, also no machine or bot address): red, the branch is rewritten first (author and committer = the allowed identity) and the check runs again. The check names the commit, never an address. It sits BEFORE the review because a rewrite makes a new head, and a JA is bound to exactly one head; after the review or after the tag a rewrite would void the JA or leave a public tag on the old commits."
-  - attestation-identitaet:
+  - attestation-identity:
       call: attestation-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -125,7 +125,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Attestation identity BEFORE the tag. (1) Chain gate, HARD: `fs-release check-pin-chain <head>` (Rust, crates/fs-release/src/pin_chain.rs; no marker file): the code reached through the self-pins of fs-release (release.yml -> _release-publish.yml -> actions/publish-release, and every other chain, all levels) equals the code at the head, except the pins themselves; behind EVERY action pin (not a workflow file) the WHOLE tree of the pin is compared (an action reaches the whole repository: `$GITHUB_ACTION_PATH/..` in any spelling, `cd ../..`, scripts/, RUST_VERSION, configs/, the signing key, neighbour actions), so any change on main outside the self-pins needs the pin rounds first. Root cause: a commit cannot contain its own hash, so fs-release pins itself one round behind and the caller pin of a round shows old code (depth 2 = two rounds). Red = `bash scripts/pin-refs.sh <sha of the head>`, commit, run again (at most 2 rounds); the same hard call runs before a re-pin wave of the callers. In lint the same check only REPORTS (`--melden`), otherwise main is red until the second round. (2) After the release job has built the DRAFT and BEFORE it is published (hand run): `gh attestation verify <asset> --repo <owner>/<repo> --signer-workflow <owner>/fs-release/.github/workflows/_release-finalize.yml --source-ref refs/tags/<tag>` on an asset of the draft (the same flags as actions/publish-release/publish.sh, not the looser `--signer-repo`). Red = do not publish, fix the chain first. Threat model: protects against OVERSIGHT, not against someone who can change workflow, toolchain or scripts. Never loosen the check."
-  - fix-im-release-weg:
+  - fix-in-release-away:
       call: attestation-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -195,7 +195,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: The human or the coordinator fast-forwards main to the green, approved head (no merge commit, never forced); agents never do.
-  - doku-veroeffentlichen:
+  - docs-publish:
       run:
         workflow:
           namespace: freesynergy.net
@@ -261,7 +261,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Waits for the sign and test runs of the catalog (see catalog-bump.yaml); the flow only describes this wait, it does not poll yet.
-  - doku-aufraeumen:
+  - docs-cleanup:
       run:
         workflow:
           namespace: freesynergy.net
@@ -274,7 +274,7 @@ do:
           datum: ${ now | strftime("%Y%m%d-%H%M") }
           allow: ${ .input.allow }
       export:
-        as: '${ $context + { aufraeumen: . } }'
+        as: '${ $context + { cleanup: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -282,11 +282,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow doku-aufraeumen.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_offen`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
-  - aufraeumen-weiter:
+  - cleanup-next:
       switch:
         - eskaliert:
-            when: '${ $context.aufraeumen.eskaliert == true or $context.aufraeumen.status == "escalated" }'
-            then: eskalation
+            when: '${ $context.cleanup.eskaliert == true or $context.cleanup.status == "escalated" }'
+            then: escalation
         - weiter:
             then: continue
       metadata:
@@ -295,12 +295,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - only a tidy-up that ended `escalated` (red three times, mkdocs missing, a result missing) stops this flow (eskalation, the person decides). `green`, `nichts_zu_tun` and `befunde_offen` are normal ends (the findings go into the result), `skipped` is only reported with its `hinweis` (docs/topics.toml and a first mark are missing). The push of the tidy-up branch (`push_offen`) is NOT a step of this flow: the tidy-up runs as its own run, the result names the branch, and the person pushes it after the strategy's approval; so the release never hangs on the strategy."
-  - fertig:
+  - done:
       set:
         status: released
-        aufraeumen: ${ $context.aufraeumen }
+        aufraeumen: ${ $context.cleanup }
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       then: end
       metadata:
         freesynergy.net:actor: machine
@@ -308,12 +308,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The flow reached its end (the sign and test events of the catalog are in); sets `status: released`."
-  - eskalation:
+  - escalation:
       set:
         status: escalated
         eskaliert: true
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       then: end
       metadata:
         freesynergy.net:actor: human
@@ -322,4 +322,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The docs gate escalated (red three times or a check skipped): this flow ends before the review with `eskaliert: true`; the person decides."
 output:
-  as: '${ { status: ($context.ergebnis.status // "skipped"), eskaliert: ($context.ergebnis.eskaliert // false), aufraeumen: ($context.ergebnis.aufraeumen // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), aufraeumen: ($context.result.aufraeumen // null) } }'

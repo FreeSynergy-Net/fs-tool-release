@@ -2,7 +2,7 @@
 # commit in any consumer (W1, versions instead of rev pins; question 85: library versions need no click after review YES and green CI). Consumers name a version range (`0.N`), Cargo unites compatible versions.
 # Pattern: Published Language (Versioned Interface) - own libraries are published as versions in ONE registry and taken by a SemVer range; deviation: the compatibility is also secured by a gate (cargo-semver-checks), not by the number alone.  Deviation (in one sentence): the flow is a checklist of steps over existing tools, not an interface type; the pattern names the published artefact (the version), not the code.
 # Release CI and package test: today only the pull job of fs-crates packages (verify build, no tests) and runs the semver gate; a package test in the release run is SPEC (see the steps).
-# Order: `Workflow bibliothek-fassung, parameters repo, branch, head, tag, allow, workdir` (docs/prompt-template.md); optional `rot_freigabe`, `erstkette_ok` (passed on to `ff-und-tag`). FS profile: see README.md. Time box 60 min.
+# Order: `Workflow bibliothek-fassung, parameters repo, branch, head, tag, allow, workdir` (docs/prompt-template.md); optional `red_approval`, `first_chain_ok` (passed on to `ff-und-tag`). FS profile: see README.md. Time box 60 min.
 # Numbers: libraries (also the library crates inside module repos) are 0.N.x: appending = x, a break = N (a break goes through `bruch-welle`, not through this flow). Version = tag (`v0.N.x`), Cargo.toml = CHANGELOG heading = tag.
 # Libraries commit NO Cargo.lock (only end products do; rule 8e: a repo WITH a binary target [kind bin, tests/examples/benches do not count] commits a lock, a repo WITHOUT one commits none, no publish switch); the gates know it: `scripts/gates.sh` runs in LIBRARY MODE when no `Cargo.lock` is tracked and there is no binary target (no `--locked`, no lock check, step `sources` = `fs-release check-sources --kind library --mode block` is mandatory; docs/usage.md "Library mode (repo without a tracked Cargo.lock)"); their CI resolves fresh against the registry and so tests against the newest version of every neighbour. Developing against an unpublished neighbour: a patch file OUTSIDE the repo
 # (`cargo --config <file>`), never committed (gate `kein-patch`). Agents never push to main and never tag; the tag is set by the person on request (full SHA + review file), as before.
@@ -18,20 +18,20 @@ document:
   version: 0.0.18
   title: Publish a library as a registry version - tag, release CI (package + test), pull job, index line, no click
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bibliothek-fassung.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): before anything is done, look whether this version already exists (index line in fs-crates, tag in the repo, an earlier run on `unreviewed/` branches) and whether the repo is only extended. Result `befund`; an existing index line for this version is never replaced (the index refuses it), the flow then ends with the finding."
-  - allow-lesen:
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): before anything is done, look whether this version already exists (index line in fs-crates, tag in the repo, an earlier run on `unreviewed/` branches) and whether the repo is only extended. Result `finding`; an existing index line for this version is never replaced (the index refuses it), the flow then ends with the finding."
+  - allow-read:
       call: allowed-sources-read:0.0.18@fs
       with:
         index_repo: FreeSynergy-Net/fs-crates
@@ -44,21 +44,21 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPEC (missing: the call `allowed-sources-read` has no script; `fs-crate-index` has `parse_allow` but no subcommand that prints the result). Reads `allowed-sources.txt` of fs-crates as origin/main WITH the head hash (same call as in `ff-und-tag`). The repo of this order must have a line, and the tag must not be older than the first version of that line (an older tag is never entered), and the packages of the line are the packages of this flow (`allowed.packages[repo]`). No line = red: a reviewed change of `allowed-sources.txt` in fs-crates comes first (pull request, owner reviews); nobody adds the repo here."
-  - allow-weiter:
+  - allow-next:
       switch:
         - gruen:
             when: '${ $context.allowed.repos | index(.input.repo) != null }'
-            then: nummer
+            then: number
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a repo with a line in the allow list goes on; every other result (no line, file not readable) goes to `eskalation`, never silently on."
-  - nummer:
-      call: version-gleich-tag:0.0.18@fs
+        freesynergy.net:summary: "Control flow - only a repo with a line in the allow list goes on; every other result (no line, file not readable) goes to `escalation`, never silently on."
+  - number:
+      call: version-same-tag:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
@@ -66,28 +66,28 @@ do:
         packages: ${ $context.allowed.packages[.input.repo] }
         schema: "0.N.x"
       export:
-        as: '${ $context + { nummer: . } }'
+        as: '${ $context + { number: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: the call `version-gleich-tag` has no script for the scheme 0.N.x; today version = tag is checked by hand in `ff-und-tag` step `version`, the rule `no Cargo.lock in a library` is checked by no tool, see card K7). Number gate [VERSION-GLEICH-TAG] plus the scheme 0.N.x: the tag is `v0.N.x` (major 0), Cargo.toml version of EVERY package of the allow line = tag = first CHANGELOG heading; appending to the interface raises x, a break raises N (a break is not done here: red, `bruch-welle`); the number is higher than every earlier tag; no `Cargo.lock` is committed in the library (only end products); before the first 0.1.0 `#[non_exhaustive]` stands on every enum and struct that will grow (risk R2, named in the review). Read only, in the fresh clone at exactly this head."
-  - quellen:
-      call: quellen-gates:0.0.18@fs
+        freesynergy.net:summary: "SPEC (missing: the call `version-same-tag` has no script for the scheme 0.N.x; today version = tag is checked by hand in `ff-und-tag` step `version`, the rule `no Cargo.lock in a library` is checked by no tool, see card K7). Number gate [VERSION-GLEICH-TAG] plus the scheme 0.N.x: the tag is `v0.N.x` (major 0), Cargo.toml version of EVERY package of the allow line = tag = first CHANGELOG heading; appending to the interface raises x, a break raises N (a break is not done here: red, `bruch-welle`); the number is higher than every earlier tag; no `Cargo.lock` is committed in the library (only end products); before the first 0.1.0 `#[non_exhaustive]` stands on every enum and struct that will grow (risk R2, named in the review). Read only, in the fresh clone at exactly this head."
+  - sources:
+      call: sources-gates:0.0.18@fs
       with:
         repo: ${ .input.repo }
         head: ${ .input.head }
         modus: bibliothek
       export:
-        as: '${ $context + { quellen: . } }'
+        as: '${ $context + { sources: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "EXISTS since this head: `fs-release check-sources <dir> --kind library --mode block` (Rust, crates cargo-lock and toml; in `lint.yml` only report-only with `--mode warn`); this step must call it with `--mode block`. SPEC (missing: no CI step runs it with `block` yet; the call name `quellen-gates` is this command). The three source gates of `fs-release check-sources` (Rust); `scripts/check_lock_sources.py` stays as it is: (1) one version and one source per own crate in the lock of the resolution, source = registry `freesynergy`; (2) no git dependency on an own repo in a library, also none in `build-dependencies`; (3) no committed `[patch]`, `[replace]` or `path =` onto a neighbour repo in any `Cargo.toml` or `.cargo/config.toml`. A registry crate with a git dependency cannot be packaged (ADR 0093), so (2) is red here, not only at the pull job. Not run = not green."
-  - bau:
+        freesynergy.net:summary: "EXISTS since this head: `fs-release check-sources <dir> --kind library --mode block` (Rust, crates cargo-lock and toml; in `lint.yml` only report-only with `--mode warn`); this step must call it with `--mode block`. SPEC (missing: no CI step runs it with `block` yet; the call name `sources-gates` is this command). The three source gates of `fs-release check-sources` (Rust); `scripts/check_lock_sources.py` stays as it is: (1) one version and one source per own crate in the lock of the resolution, source = registry `freesynergy`; (2) no git dependency on an own repo in a library, also none in `build-dependencies`; (3) no committed `[patch]`, `[replace]` or `path =` onto a neighbour repo in any `Cargo.toml` or `.cargo/config.toml`. A registry crate with a git dependency cannot be packaged (ADR 0093), so (2) is red here, not only at the pull job. Not run = not green."
+  - build:
       call: gates-komplett:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -95,29 +95,29 @@ do:
         prioritaet: 0
         dir: ${ .input.workdir }
       export:
-        as: '${ $context + { bau: . } }'
+        as: '${ $context + { built: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: the semver gate is NOT part of `scripts/gates.sh`; it runs only in the pull job of fs-crates (`actions/semver-baseline`, `cargo-semver-checks --baseline-root`, baseline = last `.crate`); a local run before the tag is not wired). [GATES-KOMPLETT] `scripts/gates.sh` complete (`--like-ci`) through the build slot, the own target of the worktree; the library is resolved FRESH against the registry (no lock), so the build also proves it works with the newest neighbours. The semver gate (`cargo-semver-checks` against the last `.crate` of the index; a break is green only with a fitting version step, `fs-crate-index semver` derives the release type) is REQUIRED before the tag but is NOT run by `gates.sh`: it must be run by hand or by the call named in the SPEC note above; no baseline (the first version) is named in the report, a gate that did not run is red ([NICHT-GELAUFEN-NIE-GRUEN]). SPEC (missing: manifest check) GATE [PFAD-DEPS-REGISTRY]: every workspace-internal path dependency carries `version` AND `registry = \"freesynergy\"`, and every such crate carries `publish = [\"freesynergy\"]` (without `publish`, cargo files the local overlay under crates.io when several crates are packaged in ONE package command (found with fs-rpc 0.2.0); no tool reads the manifests for this yet. EXISTS for the finished line: see step `index-zeile-pruefen` (`fs-crate-index publish` refuses a line with an own crate behind another registry, so the pull job stays red and nothing is entered)."
-  - gates-weiter:
+        freesynergy.net:summary: "SPEC (missing: the semver gate is NOT part of `scripts/gates.sh`; it runs only in the pull job of fs-crates (`actions/semver-baseline`, `cargo-semver-checks --baseline-root`, baseline = last `.crate`); a local run before the tag is not wired). [GATES-KOMPLETT] `scripts/gates.sh` complete (`--like-ci`) through the build slot, the own target of the worktree; the library is resolved FRESH against the registry (no lock), so the build also proves it works with the newest neighbours. The semver gate (`cargo-semver-checks` against the last `.crate` of the index; a break is green only with a fitting version step, `fs-crate-index semver` derives the release type) is REQUIRED before the tag but is NOT run by `gates.sh`: it must be run by hand or by the call named in the SPEC note above; no baseline (the first version) is named in the report, a gate that did not run is red ([NICHT-GELAUFEN-NIE-GRUEN]). SPEC (missing: manifest check) GATE [PFAD-DEPS-REGISTRY]: every workspace-internal path dependency carries `version` AND `registry = \"freesynergy\"`, and every such crate carries `publish = [\"freesynergy\"]` (without `publish`, cargo files the local overlay under crates.io when several crates are packaged in ONE package command (found with fs-rpc 0.2.0); no tool reads the manifests for this yet. EXISTS for the finished line: see step `index-line-check` (`fs-crate-index publish` refuses a line with an own crate behind another registry, so the pull job stays red and nothing is entered)."
+  - gates-next:
       switch:
         - rot:
-            when: '${ $context.nummer.red != false or $context.quellen.red != false or $context.bau.red != false }'
-            then: eskalation
+            when: '${ $context.number.red != false or $context.sources.red != false or $context.built.red != false }'
+            then: escalation
         - gruen:
-            when: '${ $context.nummer.red == false and $context.quellen.red == false and $context.bau.red == false }'
+            when: '${ $context.number.red == false and $context.sources.red == false and $context.built.red == false }'
             then: review
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - number, source gates or build red (or no result) stop the flow (`eskalation`); a semver red means a break without a fitting version step: the way is `bruch-welle` or a change that appends instead of changing."
+        freesynergy.net:summary: "Control flow - number, source gates or build red (or no result) stop the flow (`escalation`); a semver red means a break without a fitting version step: the way is `bruch-welle` or a change that appends instead of changing."
   - review:
       run:
         workflow:
@@ -131,7 +131,7 @@ do:
           scope: short
           tests: ${ .input.tests // "targeted tests of the library; semver gate; package test" }
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -139,19 +139,19 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review at exactly this head (sub-workflow `review`, read only; one review per bundle of steps, not per repo, CLAUDE.md 4b): line 1 JA or NEIN; it also looks at the pattern line, `#[non_exhaustive]` and the public interface that the version freezes."
-  - review-weiter:
+  - review-next:
       switch:
         - ja:
-            when: '${ $context.urteil.verdict == "JA" }'
+            when: '${ $context.verdict.verdict == "JA" }'
             then: ff-tag
         - nein-oder-offen:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a JA for this head goes on; NO, a condition or a missing verdict go to `eskalation`."
+        freesynergy.net:summary: "Control flow - only a JA for this head goes on; NO, a condition or a missing verdict go to `escalation`."
   - ff-tag:
       run:
         workflow:
@@ -167,8 +167,8 @@ do:
           workdir: ${ .input.workdir }
           registry_crate: true
           index_wait_wired: true
-          erstkette_ok: ${ .input.erstkette_ok }
-          rot_freigabe: ${ .input.rot_freigabe }
+          erstkette_ok: ${ .input.first_chain_ok }
+          rot_freigabe: ${ .input.red_approval }
       export:
         as: '${ $context + { ff: . } }'
       metadata:
@@ -177,25 +177,25 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPEC (missing: a release run of the tag with `cargo package` and a TEST in the unpacked package does not exist: `actions/library-release` only creates the pre-release; `cargo package --locked` with its verify build (compile, no tests) runs in the pull job of fs-crates). The existing sub-workflow `ff-und-tag`, unchanged, the ONLY way to main and tag (push without force, annotated tag set by the person on request: full SHA + review file). `registry_crate: true` and `index_wait_wired: true` are passed: the release run of the tag is the existing one (it creates the pre-release); the pull job in fs-crates runs `cargo package --locked` for all packages of the allow line in ONE call (verify build, no tests) (cron 15 min, or `workflow_dispatch`) checks the tag (annotated, on main, version = tag), runs the semver gate against the last `.crate` and enters the index line and the `.crate`."
-  - ff-weiter:
+  - ff-next:
       switch:
         - fertig:
             when: '${ $context.ff.status == "done" and ($context.ff.eskaliert // false) == false }'
-            then: index-warten
+            then: index-wait
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only `status == done` without escalation goes on; every other result goes to `eskalation`."
-  - index-warten:
+        freesynergy.net:summary: "Control flow - only `status == done` without escalation goes on; every other result goes to `escalation`."
+  - index-wait:
       call: fs-crate-index-wait:0.0.18@fs
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
-        minuten: ${ .input.index_warten_minuten // 20 }
+        minuten: ${ .input.index_wait_minutes // 20 }
       export:
         as: '${ $context + { index: . } }'
       metadata:
@@ -204,46 +204,46 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPEC (missing: this flow does not call it yet; the tool `fs-crate-index wait` exists and is tested, the call from `ff-und-tag` `release-beobachten` is not wired). `fs-crate-index wait --registry-url <fs-crates> --package <each package of the allow line> --version <v> --minutes 20` (a read, no right needed; max. one read per 4-5 minutes). Green = the index line of EVERY package of the line is there with `vers` = the tag version. Missing or late: the blocker `Index workflow in fs-crates is disabled / late` with the ONE click (Actions of fs-crates, `Enable workflow`, `Run workflow`); nobody writes an index line by hand. No click is needed in the normal case (question 85)."
-  - index-weiter:
+  - index-next:
       switch:
         - gruen:
             when: '${ $context.index.status == "green" }'
-            then: index-zeile-pruefen
+            then: index-line-check
         - sonst:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a green index goes to `fertig`; `missing`, `late` or no result go to `eskalation`."
-  - index-zeile-pruefen:
+        freesynergy.net:summary: "Control flow - only a green index goes to `done`; `missing`, `late` or no result go to `escalation`."
+  - index-line-check:
       call: fs-crate-index-check-lines:0.0.18@fs
       with:
         repo: FreeSynergy-Net/fs-crates
         packages: ${ $context.allowed.packages[.input.repo] }
       export:
-        as: '${ $context + { zeile: . } }'
+        as: '${ $context + { line: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "EXISTS (the tool; the call name is this command, not wired into the flow yet). `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates> [--crate <package>]` (Rust, one call, read only): no live (not yanked) index line has a dependency on an own crate (`fs-` or a crate that has its own index file) that names another registry (`registry` set, e.g. crates.io); cargo cannot resolve such a version, `cargo update` fails for every consumer (found at fs-rpc 0.2.0 and fs-settings-rpc 0.2.0). The SAME check runs earlier in `fs-crate-index publish` (job `enter` of the pull job): a bad line is never entered. Red = `zurueckziehen`."
-  - zeile-weiter:
+        freesynergy.net:summary: "EXISTS (the tool; the call name is this command, not wired into the flow yet). `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates> [--crate <package>]` (Rust, one call, read only): no live (not yanked) index line has a dependency on an own crate (`fs-` or a crate that has its own index file) that names another registry (`registry` set, e.g. crates.io); cargo cannot resolve such a version, `cargo update` fails for every consumer (found at fs-rpc 0.2.0 and fs-settings-rpc 0.2.0). The SAME check runs earlier in `fs-crate-index publish` (job `enter` of the pull job): a bad line is never entered. Red = `withdraw`."
+  - line-next:
       switch:
         - gruen:
-            when: '${ $context.zeile.red == false }'
-            then: fertig
+            when: '${ $context.line.red == false }'
+            then: done
         - sonst:
-            then: zurueckziehen
+            then: withdraw
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a green line check goes to `fertig`; a red one goes to `zurueckziehen`."
-  - fertig:
+        freesynergy.net:summary: "Control flow - a green line check goes to `done`; a red one goes to `withdraw`."
+  - done:
       call: report-write:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -256,7 +256,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Done: the version stands in the registry. NO pin commit in any consumer (a consumer with the range `0.N` takes it by `cargo update`; end products do that before their own release). Report: repo, tag, head (ls-remote), CI run ids, review head, gate results with their rc from the logs, index line (`vers`, `cksum`)."
-  - zurueckziehen:
+  - withdraw:
       call: fs-crate-index-yank:0.0.18@fs
       with:
         repo: FreeSynergy-Net/fs-crates
@@ -270,7 +270,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ESCALATION PATH (the way out of a faulty version; EXISTS: the tool `fs-crate-index yank <crate> <version> --reason <text>`; SPEC (missing: the `workflow_dispatch` inputs in fs-crates `index.yml`, proposal c3/VORSCHLAG-index-yml-yank.diff, and the pin of fs-crates on a fs-release commit that has the command)). An index line is never replaced, so a version that cargo cannot resolve is WITHDRAWN: `yanked: true` is set in its line (line and `.crate` stay, nothing is deleted, no un-yank; the reason stands in the commit message, the index format has no field for it). Cargo then does not pick the version for a NEW resolution; existing lockfiles stay valid. Then a FIXED higher version goes through this flow again (x+1); the semver baseline skips the yanked version (test `the_semver_baseline_skips_a_yanked_newest_version`). A second yank of the same version is RED and changes nothing. Done by `Run workflow` on main of fs-crates (crate, version, reason); the person starts it on the strategy's request, so the reason must be true."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end
@@ -279,4 +279,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "A gate is red, the review is NO, the allow list has no line, the tag or the index is not done: the flow STOPS, nothing is skipped and nothing is worked around (no hand-written index line, no pin, no patch in the repo). The strategy decides; the report names the step and the last red result. A semver red is a break: a decision between appending and `bruch-welle`. A version that is already in the index and cannot be resolved is not repaired: `zurueckziehen` (yank) and a fixed higher version."
+        freesynergy.net:summary: "A gate is red, the review is NO, the allow list has no line, the tag or the index is not done: the flow STOPS, nothing is skipped and nothing is worked around (no hand-written index line, no pin, no patch in the repo). The strategy decides; the report names the step and the last red result. A semver red is a break: a decision between appending and `bruch-welle`. A version that is already in the index and cannot be resolved is not repaired: `withdraw` (yank) and a fixed higher version."

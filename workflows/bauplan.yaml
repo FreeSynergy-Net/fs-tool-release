@@ -2,10 +2,10 @@
 # Inventory sheets "Bauplan" of the programs (order of the user 01.12.2026, card `workflow-pflege` in FEATURES-OFFEN "BAUPLAN je Programm"): per program ONE sheet `.scratch/bauplan/<programm>.md` (at most 60 lines), then ONE overview over all sheets.
 # The 8 sections (fixed, in this order): 1 Standard(s) of the module - 2 What exists with us (repo head) - 3 Candidate crates - 4 components: present / present-but-defect / missing - 5 Forms - 6 Basic version (the 5 to 8 functions without which it is no program) - 7 Dependencies on other modules - 8 Can the frontend be described NOW with sample data (yes/no, why).
 # Delimitation: `bauplan` = INVENTORY (what exists today, read only, nothing is built, nothing is decided). `schnitt` = DRAFT of one building project (module / calculator / view / runner). `feature-liste` = complete function list of ONE program for the docs repo. A `bauplan` sheet may feed a `schnitt`, it never replaces it.
-# Lesson of the first round (STICHPROBE-OPUS.md, -2.md): the sheets took the state from plans; the Opus sample found 3 of 5 sheets wrong, after rewriting section 2 from the repo head still 2 of 5 needed small corrections. Therefore: state ONLY from repo heads (step `bestand`), a gate between the sections (`widerspruch-pruefen`), a sample before the overview.
-# Reuse: the step `bestand` makes the SAME call `research-ai:0.0.18@fs` as the step `bestand` of `feature-liste.yaml` and its rules are the rules THERE (single source of truth, not copied). The format (Serverless Workflow 1.0) can call a whole workflow (`run: workflow`) but not one step of another, and `bestand` is one step of `feature-liste`; so the shared piece is the same call (own parameters: a list of programs plus `klon`). Changing the rules of `bestand` changes them for both workflows in ONE place.
-# Inputs: programme (list of program names after the naming rule, ADR 0087), ergebnis (folder for the sheets, fixed: /srv/FreeSynergy/.scratch/bauplan), uebersicht (fixed file `UEBERSICHT.md` there), klon (folder of the bare mirror, under /srv/FreeSynergy/.scratch, never inside a repo folder).
-# Order: `Workflow bauplan, Schritt <id>, parameters programme, ergebnis, uebersicht, klon`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a). Read only, GET only, nothing is pushed, nothing is deleted; foreign pictures never go into the net.
+# Lesson of the first round (STICHPROBE-OPUS.md, -2.md): the sheets took the state from plans; the Opus sample found 3 of 5 sheets wrong, after rewriting section 2 from the repo head still 2 of 5 needed small corrections. Therefore: state ONLY from repo heads (step `stock`), a gate between the sections (`contradiction-check`), a sample before the overview.
+# Reuse: the step `stock` makes the SAME call `research-ai:0.0.18@fs` as the step `stock` of `feature-liste.yaml` and its rules are the rules THERE (single source of truth, not copied). The format (Serverless Workflow 1.0) can call a whole workflow (`run: workflow`) but not one step of another, and `stock` is one step of `feature-liste`; so the shared piece is the same call (own parameters: a list of programs plus `clone`). Changing the rules of `stock` changes them for both workflows in ONE place.
+# Inputs: programs (list of program names after the naming rule, ADR 0087), result (folder for the sheets, fixed: /srv/FreeSynergy/.scratch/bauplan), overview (fixed file `UEBERSICHT.md` there), clone (folder of the bare mirror, under /srv/FreeSynergy/.scratch, never inside a repo folder).
+# Order: `Workflow bauplan, Schritt <id>, parameters programs, result, overview, clone`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a). Read only, GET only, nothing is pushed, nothing is deleted; foreign pictures never go into the net.
 # Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3
@@ -14,57 +14,57 @@ document:
   version: 0.0.18
   title: Inventory sheet per program with 8 fixed sections - state from repo heads, gate, overview, Opus sample
 do:
-  - bestand:
+  - stock:
       call: research-ai:0.0.18@fs
       with:
-        programme: ${ .input.programme }
+        programme: ${ .input.programs }
         org: FreeSynergy-Net
-        klon: ${ .input.klon }
+        klon: ${ .input.clone }
       export:
-        as: '${ $context + { bestand: . } }'
+        as: '${ $context + { stock: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bauplan.bestand
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (research, read only, GET only, never code) - the SAME step as `bestand` in `feature-liste.yaml`: its points (1) to (5) and the result format (one line per fact with repo, SHA, path; `nicht belegt` allowed; plans only as `Plan, nicht gebaut`) apply here unchanged, for ALL programs of `programme` in one run. The MASS RULE (point 6 there: one local bare mirror per repo under /srv/FreeSynergy/.scratch, never a `gh api` call per branch or file, `gh api rate_limit` before every API loop, ONE monitor, interval at least 180 seconds) is the rule of `feature-liste.yaml` and is not repeated here; `klon` is the folder for the mirrors. The result `bestand` is kept per program and is the ONLY source of section 2 of the sheet."
-  - blatt:
+        freesynergy.net:summary: "Haiku (research, read only, GET only, never code) - the SAME step as `stock` in `feature-liste.yaml`: its points (1) to (5) and the result format (one line per fact with repo, SHA, path; `nicht belegt` allowed; plans only as `Plan, nicht gebaut`) apply here unchanged, for ALL programs of `programs` in one run. The MASS RULE (point 6 there: one local bare mirror per repo under /srv/FreeSynergy/.scratch, never a `gh api` call per branch or file, `gh api rate_limit` before every API loop, ONE monitor, interval at least 180 seconds) is the rule of `feature-liste.yaml` and is not repeated here; `clone` is the folder for the mirrors. The result `stock` is kept per program and is the ONLY source of section 2 of the sheet."
+  - sheet:
       call: sheet-ai:0.0.18@fs
       with:
-        programme: ${ .input.programme }
-        bestand: ${ $context.bestand }
-        ergebnis: ${ .input.ergebnis }
+        programme: ${ .input.programs }
+        bestand: ${ $context.stock }
+        ergebnis: ${ .input.result }
       export:
-        as: '${ $context + { blatt: . } }'
+        as: '${ $context + { sheet: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bauplan.blatt
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku writes ONE sheet per program `<ergebnis>/<programm>.md`, German, technical words English (worker, reviewer, branch, head, commit, module, component, frontend, sample data), AT MOST 60 lines, exactly the 8 sections in the fixed order. Head line `Status: ungegengelesen (Haiku)`, last line `ungegengelesen (Haiku)` (nobody has cross-read it). EVERY fact carries a place found `Repo@SHA:path` (or URL plus head hash); what is only supposed is marked `ungeprueft`; `nicht belegt` is allowed and preferred to a guess. Section 2 is copied from `bestand` and from nothing else; what stands only in plans or the checklist is `Plan, nicht gebaut`. Sections 4 (components), 6 and 8 must not contradict section 2: components only against the CURRENT main SHA of fs-components and the module path, defects against `.scratch/sonnet/c2/COMPONENTS-MAENGEL.md`. Sources for 3 to 8 after section 2: GESAMTBILD, FEATURES-OFFEN, ideen, fs-documentation. Writes ONLY into `ergebnis`; an existing sheet is rewritten in section 2 and only in the sections that become wrong by it, the rest stays unchanged."
-  - widerspruch-pruefen:
+        freesynergy.net:summary: "Haiku writes ONE sheet per program `<result>/<programm>.md`, German, technical words English (worker, reviewer, branch, head, commit, module, component, frontend, sample data), AT MOST 60 lines, exactly the 8 sections in the fixed order. Head line `Status: ungegengelesen (Haiku)`, last line `ungegengelesen (Haiku)` (nobody has cross-read it). EVERY fact carries a place found `Repo@SHA:path` (or URL plus head hash); what is only supposed is marked `ungeprueft`; `nicht belegt` is allowed and preferred to a guess. Section 2 is copied from `stock` and from nothing else; what stands only in plans or the checklist is `Plan, nicht gebaut`. Sections 4 (components), 6 and 8 must not contradict section 2: components only against the CURRENT main SHA of fs-components and the module path, defects against `.scratch/sonnet/c2/COMPONENTS-MAENGEL.md`. Sources for 3 to 8 after section 2: GESAMTBILD, FEATURES-OFFEN, ideen, fs-documentation. Writes ONLY into `result`; an existing sheet is rewritten in section 2 and only in the sections that become wrong by it, the rest stays unchanged."
+  - contradiction-check:
       call: sheet-contradiction-check:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
-        bestand: ${ $context.bestand }
+        ergebnis: ${ .input.result }
+        bestand: ${ $context.stock }
       export:
-        as: '${ $context + { widerspruch: . } }'
+        as: '${ $context + { contradiction: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (grep over the sheets and `bestand`, no AI) - gate: sections 4, 6 and 8 of a sheet do not contradict section 2 (e.g. `fehlt` in section 4 or 8 for something section 2 lists as existing on the repo head; `Dienst nicht gebaut` against a crate named in section 2; `Datumswaehler fehlt` against a component found in the current fs-components head), every number and every `vorhanden` has a place `Repo@SHA:path`, a sheet is at most 60 lines, the first and the last line carry the Haiku mark. A violation gives `red` true with the list of sheets and lines; no result is never green."
-  - widerspruch-weiche:
+        freesynergy.net:summary: "Script (grep over the sheets and `stock`, no AI) - gate: sections 4, 6 and 8 of a sheet do not contradict section 2 (e.g. `fehlt` in section 4 or 8 for something section 2 lists as existing on the repo head; `Dienst nicht gebaut` against a crate named in section 2; `Datumswaehler fehlt` against a component found in the current fs-components head), every number and every `vorhanden` has a place `Repo@SHA:path`, a sheet is at most 60 lines, the first and the last line carry the Haiku mark. A violation gives `red` true with the list of sheets and lines; no result is never green."
+  - contradiction-switch:
       switch:
         - runden:
-            when: '${ $context.widerspruch.red and ($context.widerspruch.runde // 0) >= 3 }'
-            then: eingabe-fehler
+            when: '${ $context.contradiction.red and ($context.contradiction.runde // 0) >= 3 }'
+            then: input-error
         - red:
-            when: '${ $context.widerspruch.red }'
-            then: blatt
+            when: '${ $context.contradiction.red }'
+            then: sheet
         - green:
             then: continue
       metadata:
@@ -72,13 +72,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3, counted +1 on red, reset on green) the person decides (`eingabe-fehler`); a red gate goes back to `blatt` (the agent corrects the sheets named), green goes on."
-  - uebersicht:
+        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3, counted +1 on red, reset on green) the person decides (`input-error`); a red gate goes back to `sheet` (the agent corrects the sheets named), green goes on."
+  - overview:
       call: overview-ai:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
-        datei: ${ .input.uebersicht }
-        bestand: ${ $context.bestand }
+        ergebnis: ${ .input.result }
+        datei: ${ .input.overview }
+        bestand: ${ $context.stock }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -86,41 +86,41 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku writes `UEBERSICHT.md` from the sheets only: (a) a table program x module / forms / missing components / sample data now (yes/no) with one line per program; (b) a ranking of the MISSING components by the number of programs that need them (a component named in several sheets counts once per program, with the programs listed). Components are named only with the CURRENT main SHA of fs-components and the module path `src/<name>` (never the crate name); a component that a sheet lists as present in section 4 does not stand in the ranking of the missing ones (it may stand in a third list `vorhanden-aber-Mangel`). Head line `ungegengelesen (Haiku)`. Nothing in the overview that is not in a sheet."
-  - stichprobe:
+  - sample:
       call: sample-opus:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
-        datei: ${ .input.uebersicht }
-        klon: ${ .input.klon }
+        ergebnis: ${ .input.result }
+        datei: ${ .input.overview }
+        klon: ${ .input.clone }
       export:
-        as: '${ $context + { stichprobe: . } }'
+        as: '${ $context + { sample: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: bauplan.stichprobe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Opus SAMPLE (reads and judges, never writes the sheets): 5 sheets, picked by the reviewer, read against the repo head (the bare mirror, `gh api` GET only for what the mirror lacks): per sheet the facts of sections 2, 4 and 8 with a proof (file and line). Also the overview against the sheets. Result `red` true when a wrong statement is found, with the list of findings per sheet; `runde` counts the red rounds (+1 on red, reset on green). A finding in ONE sheet sends ALL sheets back to `blatt` (the same error pattern stands in the others, a sample found it in 3 of 5 sheets). Result file `STICHPROBE-OPUS-<n>.md`."
-  - stichprobe-again:
+        freesynergy.net:summary: "Opus SAMPLE (reads and judges, never writes the sheets): 5 sheets, picked by the reviewer, read against the repo head (the bare mirror, `gh api` GET only for what the mirror lacks): per sheet the facts of sections 2, 4 and 8 with a proof (file and line). Also the overview against the sheets. Result `red` true when a wrong statement is found, with the list of findings per sheet; `runde` counts the red rounds (+1 on red, reset on green). A finding in ONE sheet sends ALL sheets back to `sheet` (the same error pattern stands in the others, a sample found it in 3 of 5 sheets). Result file `STICHPROBE-OPUS-<n>.md`."
+  - sample-again:
       switch:
         - runden:
-            when: '${ $context.stichprobe.red and ($context.stichprobe.runde // 0) >= 3 }'
-            then: eingabe-fehler
+            when: '${ $context.sample.red and ($context.sample.runde // 0) >= 3 }'
+            then: input-error
         - red:
-            when: '${ $context.stichprobe.red }'
-            then: blatt
+            when: '${ $context.sample.red }'
+            then: sheet
         - green:
-            then: bericht
+            then: report
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3) the person decides (`eingabe-fehler`); a red sample goes back to `blatt` for ALL sheets (the section-2 data stays from `bestand` unless the sample names a wrong place found, then `bestand` is repeated by hand for that repo), green goes to `bericht`."
-  - bericht:
+        freesynergy.net:summary: "Control flow - from a third red round (`runde` >= 3) the person decides (`input-error`); a red sample goes back to `sheet` for ALL sheets (the section-2 data stays from `stock` unless the sample names a wrong place found, then `stock` is repeated by hand for that repo), green goes to `report`."
+  - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        ergebnis: ${ .input.ergebnis }
+        ergebnis: ${ .input.result }
       then: end
       metadata:
         freesynergy.net:actor: ai
@@ -129,7 +129,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Short report (rules.md [BERICHT]): sheet folder and overview (absolute paths), head SHAs read, rounds of the gate and of the sample, rate-limit state, proposed cards for FEATURES-OFFEN (as `[ ]` lines in the result file; an existing line is only ticked, CLAUDE.md 6). AT MOST 3 questions to the user, each with options plus a recommendation, as cards in FRAGEN-NUTZER.md."
-  - eingabe-fehler:
+  - input-error:
       set:
         todo: eingabe-fehler
       then: end
@@ -138,4 +138,4 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The gate or the sample was red three times or the input is bad; sending the agent back to `blatt` cannot fix that, so the person looks at it (a state that sources contradict, a repo that cannot be read, a plan against a repo head). This flow ends."
+        freesynergy.net:summary: "The gate or the sample was red three times or the input is bad; sending the agent back to `sheet` cannot fix that, so the person looks at it (a state that sources contradict, a repo that cannot be read, a plan against a repo head). This flow ends."

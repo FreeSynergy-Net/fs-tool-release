@@ -1,10 +1,10 @@
 # Sort existing code of the programs into the scaffold crates (plan baukasten section e, start S1 to S3): traits first, then the crate scaffold, then the code goes behind the traits, WITHOUT a build.
-# Order: `Workflow geruest-heben, step <id>, parameters crate, quellen, trait_datei, schicht, schicht_fertig, programmseite, hilfe_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
+# Order: `Workflow geruest-heben, step <id>, parameters crate, sources, trait_file, layer, layer_done, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
-# Loops: a red check jumps back at most twice; the third red round goes to `eskalation` (the person). Only `red == false` goes on; a missing result goes to `eskalation`, never on.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
-# Inputs: `crate` (name from plan section b1, binding order), `quellen` (list repo@head), `trait_datei` (`TRAIT-ENTWUERFE-geruest.md` or `traits.md` of the crate), `schicht` (layer repo of plan section b0), `schicht_fertig` (true when ALL crates of the layer are sorted in, each with its `talk` protocol; else no bundled build), `programmseite` (program page in fs-documentation en + de, for the help part), `hilfe_marker` (optional).
-# Rules. (1) Traits first: no crate without a trait draft the review has passed. (2) NO build in the sort-in steps (user, conversation 2: "noch nicht kompilieren"); the gates run only in the bundled step `bau-buendel`. (3) Origin: every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>` (line 2, after the pattern line); the programs stay unchanged until their lift. (4) Only sort in, never rewrite (N10); what does not fit goes to the unclear list, never silently dropped. (5) An exception is a conversation (answer 128): no `[[exception]]` without a protocol (`talk`).
+# Inputs: `crate` (name from plan section b1, binding order), `sources` (list repo@head), `trait_file` (`TRAIT-ENTWUERFE-geruest.md` or `traits.md` of the crate), `layer` (layer repo of plan section b0), `layer_done` (true when ALL crates of the layer are sorted in, each with its `talk` protocol; else no bundled build), `program_page` (program page in fs-documentation en + de, for the help part), `help_marker` (optional).
+# Rules. (1) Traits first: no crate without a trait draft the review has passed. (2) NO build in the sort-in steps (user, conversation 2: "noch nicht kompilieren"); the gates run only in the bundled step `build-bundle`. (3) Origin: every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>` (line 2, after the pattern line); the programs stay unchanged until their lift. (4) Only sort in, never rewrite (N10); what does not fit goes to the unclear list, never silently dropped. (5) An exception is a conversation (answer 128): no `[[exception]]` without a protocol (`talk`).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -12,23 +12,23 @@ document:
   version: 0.0.18
   title: Lift code from the programs into scaffold crates - trait draft, trait review, crate scaffold, sort in WITHOUT build, unclear list, talk, bundled build
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: geruest-heben.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `befund`; nothing is built without it."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -36,27 +36,27 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - karte:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - card:
       call: board-card:0.0.18@fs
       with:
         workflow: geruest-heben
@@ -67,24 +67,24 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the board card of this run in fs-tasks (project `bahn5-crates`; `timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`). Rule [ARBEIT-IN-FS-TASKS]."
-  - lage:
-      call: geruest-lage:0.0.18@fs
+  - state:
+      call: scaffold-state:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        quellen: ${ .input.quellen }
-        befund: ${ $context.befund }
+        quellen: ${ .input.sources }
+        befund: ${ $context.finding }
       export:
-        as: '${ $context + { lage: . } }'
+        as: '${ $context + { state: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script, read only - the heads of all sources are proven by `git ls-remote` (never from an old clone), and the inventory lines of the sources are fetched (`INVENTUR-programme.md`, key of the target crate). Result `lage.md` with `{ quellen, ziel }`."
-  - lage-check:
-      call: geruest-lage-regeln:0.0.18@fs
+        freesynergy.net:summary: "Script, read only - the heads of all sources are proven by `git ls-remote` (never from an old clone), and the inventory lines of the sources are fetched (`INVENTUR-programme.md`, key of the target crate). Result `state.md` with `{ sources, ziel }`."
+  - state-check:
+      call: scaffold-state-rules:0.0.18@fs
       with:
-        lage: ${ $context.lage }
+        lage: ${ $context.state }
       export:
         as: '${ $context + { lagecheck: . } }'
       metadata:
@@ -93,31 +93,31 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: every source has a head, and the target crate stands in plan section b1 (binding order); a missing head or an unknown crate is red."
-  - lage-again:
+  - state-again:
       switch:
         - runden:
             when: '${ $context.lagecheck.red == true and ($context.lagecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.lagecheck.red == true }'
-            then: lage
+            then: state
         - green:
             when: '${ $context.lagecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `lage` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - trait-entwurf:
+        freesynergy.net:summary: "Control flow - red goes back to `state` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - trait-draft:
       call: trait-draft-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        trait_datei: ${ .input.trait_datei }
-        lage: ${ $context.lage }
+        trait_datei: ${ .input.trait_file }
+        lage: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -125,8 +125,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus reads the trait draft of the crate and completes it: traits, types, errors, standard per method. Output `traits.md`. Only an own rule or a standard may stand behind a method; no dependency upward (plan section b0)."
-  - trait-entwurf-check:
-      call: trait-regeln:0.0.18@fs
+  - trait-draft-check:
+      call: trait-rules:0.0.18@fs
       with:
         crate: ${ .input.crate }
       export:
@@ -137,32 +137,32 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: every public method has a default or the words \"eigene Regel\"; the crate depends only on crates of lower layers; the draft names the standard per method."
-  - trait-entwurf-again:
+  - trait-draft-again:
       switch:
         - runden:
             when: '${ $context.traitcheck.red == true and ($context.traitcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.traitcheck.red == true }'
-            then: trait-entwurf
+            then: trait-draft
         - green:
             when: '${ $context.traitcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `trait-entwurf` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
+        freesynergy.net:summary: "Control flow - red goes back to `trait-draft` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - trait-review:
       call: trait-review-opus:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        trait_datei: ${ .input.trait_datei }
+        trait_datei: ${ .input.trait_file }
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -173,28 +173,28 @@ do:
   - trait-review-again:
       switch:
         - runden:
-            when: '${ $context.urteil.verdict == "NEIN" and ($context.urteil.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.verdict.verdict == "NEIN" and ($context.verdict.runde // 0) >= 3 }'
+            then: escalation
         - nein:
-            when: '${ $context.urteil.verdict == "NEIN" }'
-            then: trait-entwurf
+            when: '${ $context.verdict.verdict == "NEIN" }'
+            then: trait-draft
         - ja:
-            when: '${ $context.urteil.verdict == "JA" }'
+            when: '${ $context.verdict.verdict == "JA" }'
             then: continue
         - ohne-urteil:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to `trait-entwurf` (at most two repeats), from the third NO to `eskalation`; only a JA goes on; a missing verdict goes to `eskalation`."
-  - crate-geruest:
-      call: crate-geruest-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - a NO goes back to `trait-draft` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+  - crate-scaffold:
+      call: crate-scaffold-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        schicht: ${ .input.schicht }
-        traits: ${ $context.urteil }
+        schicht: ${ .input.layer }
+        traits: ${ $context.verdict }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -202,8 +202,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet creates the crate in the layer repo (plan section b0) on the branch `unreviewed/geruest-<crate>`: `Cargo.toml` (licence MIT OR Apache-2.0, Claude named), `lib.rs` with the traits of `traits.md`, README, CHANGELOG. Local commit, no push."
-  - crate-geruest-check:
-      call: geruest-regeln:0.0.18@fs
+  - crate-scaffold-check:
+      call: scaffold-rules:0.0.18@fs
       with:
         crate: ${ .input.crate }
       export:
@@ -214,41 +214,41 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: the crate hangs only on crates of lower layers; every file has at most 300 lines and the `//! Pattern:` line; licence and the Claude mention are there."
-  - crate-geruest-again:
+  - crate-scaffold-again:
       switch:
         - runden:
             when: '${ $context.geruestcheck.red == true and ($context.geruestcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.geruestcheck.red == true }'
-            then: crate-geruest
+            then: crate-scaffold
         - green:
             when: '${ $context.geruestcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `crate-geruest` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - doku-hilfe:
-      call: doku-hilfe-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `crate-scaffold` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - docs-help:
+      call: docs-help-ai:0.0.18@fs
       with:
-        programmseite: ${ .input.programmseite // ("programs/apps/" + (.input.programm // .input.name) + "/index.md") }
-        hilfe_marker: ${ .input.hilfe_marker // "fs:help" }
+        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
+        hilfe_marker: ${ .input.help_marker // "fs:help" }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: geruest-heben.doku-hilfe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `programmseite`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `hilfe_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
-  - doku-hilfe-check:
-      call: doku-hilfe-regel:0.0.18@fs
+        freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<program>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
+  - docs-help-check:
+      call: docs-help-rule:0.0.18@fs
       with:
-        programmseite: ${ .input.programmseite // ("programs/apps/" + (.input.programm // .input.name) + "/index.md") }
+        programmseite: ${ .input.program_page // ("programs/apps/" + (.input.program // .input.name) + "/index.md") }
       export:
         as: '${ $context + { hilfecheck: . } }'
       metadata:
@@ -257,74 +257,74 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: the marker is there in BOTH languages (en and de) and encloses a part; no help text in the program repo (a second source is red)."
-  - doku-hilfe-again:
+  - docs-help-again:
       switch:
         - runden:
             when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.hilfecheck.red == true }'
-            then: doku-hilfe
+            then: docs-help
         - green:
             when: '${ $context.hilfecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `doku-hilfe` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
-  - einsortieren:
-      call: einsortieren-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `docs-help` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
+  - sort-in:
+      call: sort-in-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        lage: ${ $context.lage }
+        lage: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: geruest-heben.einsortieren
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `bau-buendel`. Every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>`; the source repos stay unchanged."
-  - einsortieren-check:
-      call: herkunft-regel:0.0.18@fs
+        freesynergy.net:summary: "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `build-bundle`. Every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>`; the source repos stay unchanged."
+  - sort-in-check:
+      call: origin-rule:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        quellen: ${ .input.quellen }
+        quellen: ${ .input.sources }
       export:
-        as: '${ $context + { herkunft: . } }'
+        as: '${ $context + { origin: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: every copied file has the origin line (line 2); no source repo was changed (`git status` of the sources is clean)."
-  - einsortieren-again:
+  - sort-in-again:
       switch:
         - runden:
-            when: '${ $context.herkunft.red == true and ($context.herkunft.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.origin.red == true and ($context.origin.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.herkunft.red == true }'
-            then: einsortieren
+            when: '${ $context.origin.red == true }'
+            then: sort-in
         - green:
-            when: '${ $context.herkunft.red == false }'
+            when: '${ $context.origin.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `einsortieren` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - unklar-liste:
-      call: unklar-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `sort-in` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - unclear-list:
+      call: unclear-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        lage: ${ $context.lage }
+        lage: ${ $context.state }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -332,8 +332,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet writes `UNKLAR-<crate>.md`: every part that does not fit behind a trait, with reason and proposal (module / specialist module / delete / \"Schrott?\"). Nothing is dropped silently."
-  - unklar-liste-check:
-      call: unklar-regel:0.0.18@fs
+  - unclear-list-check:
+      call: unclear-rule:0.0.18@fs
       with:
         crate: ${ .input.crate }
       export:
@@ -343,33 +343,33 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check: every source file that was not taken over stands in `UNKLAR-<crate>.md` or in `lage.md` as \"passt\"."
-  - unklar-liste-again:
+        freesynergy.net:summary: "Check: every source file that was not taken over stands in `UNKLAR-<crate>.md` or in `state.md` as \"passt\"."
+  - unclear-list-again:
       switch:
         - runden:
             when: '${ $context.unklarcheck.red == true and ($context.unklarcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.unklarcheck.red == true }'
-            then: unklar-liste
+            then: unclear-list
         - green:
             when: '${ $context.unklarcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `unklar-liste` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
-  - talk-vorbereiten:
-      call: talk-vorbereiten-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes back to `unclear-list` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+  - talk-prepare:
+      call: talk-prepare-ai:0.0.18@fs
       with:
         crate: ${ .input.crate }
         liste: UNKLAR-${ .input.crate }.md
       export:
-        as: '${ $context + { vorlage: . } }'
+        as: '${ $context + { template: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -377,10 +377,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Per unclear case: alternatives and \"to what does it fit?\"; output `talk-vorlage-<crate>.md`. The conversation reads this template."
-  - talk-vorbereiten-check:
-      call: vorlage-regel:0.0.18@fs
+  - talk-prepare-check:
+      call: template-rule:0.0.18@fs
       with:
-        vorlage: ${ $context.vorlage }
+        vorlage: ${ $context.template }
       export:
         as: '${ $context + { vorlagecheck: . } }'
       metadata:
@@ -389,32 +389,32 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: every unclear case has at least 2 alternatives, or the template says why there is none."
-  - talk-vorbereiten-again:
+  - talk-prepare-again:
       switch:
         - runden:
             when: '${ $context.vorlagecheck.red == true and ($context.vorlagecheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.vorlagecheck.red == true }'
-            then: talk-vorbereiten
+            then: talk-prepare
         - green:
             when: '${ $context.vorlagecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `talk-vorbereiten` (at most two repeats), from the third red round to `eskalation`; only `red == false` goes on, a missing result goes to `eskalation`, never to green."
+        freesynergy.net:summary: "Control flow - red goes back to `talk-prepare` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
   - talk:
       call: talk:0.0.18@fs
       with:
         crate: ${ .input.crate }
         liste: UNKLAR-${ .input.crate }.md
       export:
-        as: '${ $context + { gespraech: . } }'
+        as: '${ $context + { talked: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -424,75 +424,75 @@ do:
   - talk-again:
       switch:
         - runden:
-            when: '${ $context.gespraech.offen != null and ($context.gespraech.offen | length) > 0 and ($context.gespraech.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.talked.offen != null and ($context.talked.offen | length) > 0 and ($context.talked.runde // 0) >= 3 }'
+            then: escalation
         - offen:
-            when: '${ $context.gespraech.offen != null and ($context.gespraech.offen | length) > 0 }'
+            when: '${ $context.talked.offen != null and ($context.talked.offen | length) > 0 }'
             then: talk
         - entschieden:
-            when: '${ $context.gespraech.offen != null and ($context.gespraech.offen | length) == 0 }'
+            when: '${ $context.talked.offen != null and ($context.talked.offen | length) == 0 }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - an open case goes back to `talk` (at most two repeats); every case decided (insert / module / specialist module with `[[exception]]` and `talk` / delete) goes on; a missing result goes to `eskalation`."
-  - schicht-weiche:
+        freesynergy.net:summary: "Control flow - an open case goes back to `talk` (at most two repeats); every case decided (insert / module / specialist module with `[[exception]]` and `talk` / delete) goes on; a missing result goes to `escalation`."
+  - layer-switch:
       switch:
         - fertig:
-            when: '${ .input.schicht_fertig == true }'
-            then: bau-buendel
+            when: '${ .input.layer_done == true }'
+            then: build-bundle
         - offen:
-            when: '${ .input.schicht_fertig == false }'
-            then: bericht
+            when: '${ .input.layer_done == false }'
+            then: report
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - the bundled build runs only when ALL crates of the layer are sorted in; otherwise the run reports without a build."
-  - bau-buendel:
-      call: gates-buendel:0.0.18@fs
+  - build-bundle:
+      call: gates-bundle:0.0.18@fs
       with:
         crate: ${ .input.crate }
-        schicht: ${ .input.schicht }
+        schicht: ${ .input.layer }
       export:
-        as: '${ $context + { bau: . } }'
+        as: '${ $context + { built: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the bundled build: [GATES] one after the other through `build-slot.sh` (test, clippy pedantic, rules check, shellcheck); `set -o pipefail`, rc per gate, no output cut with `tail`/`head` ([GATE-PIPEFAIL]); at most one build of this run."
-  - bau-again:
+  - build-again:
       switch:
         - runden:
-            when: '${ $context.bau.red == true and ($context.bau.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.built.red == true and ($context.built.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.bau.red == true }'
-            then: bau-fix
+            when: '${ $context.built.red == true }'
+            then: build-fix
         - green:
-            when: '${ $context.bau.red == false }'
-            then: bericht
+            when: '${ $context.built.red == false }'
+            then: report
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes to `bau-fix` and back to the build (at most two repeats), from the third red round to `eskalation`; only `red == false` goes to the report; a missing result goes to `eskalation`."
-  - bau-fix:
-      call: bau-fix-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - red goes to `build-fix` and back to the build (at most two repeats), from the third red round to `escalation`; only `red == false` goes to the report; a missing result goes to `escalation`."
+  - build-fix:
+      call: build-fix-ai:0.0.18@fs
       with:
-        bau: ${ $context.bau }
-      then: bau-buendel
+        bau: ${ $context.built }
+      then: build-bundle
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -500,7 +500,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet fixes ALL errors of the bundled build in one pass (local commit, no push), then the bundle runs again."
-  - bericht:
+  - report:
       call: report-write:0.0.18@fs
       with:
         crate: ${ .input.crate }
@@ -512,7 +512,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: lines before and after per program (script `inventur-classify.py`), state of the unclear list; the numbers come from the script, not from an estimate."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

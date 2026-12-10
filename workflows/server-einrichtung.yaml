@@ -37,7 +37,7 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: The person writes the variable set of this server - host, hostname, FQDN or domain (optional), network, services, data path, package source address. Plain text, no secrets (credentials stay in the vault). Without a domain the first run is local or LAN only; with one, ACME DNS-01 can be used without open ports. No Tailscale-like service.
   - inventory:
-      call: fs-server-bestand:0.0.18@fs
+      call: fs-server-stock:0.0.18@fs
       with:
         mode: read-only
         output: bestand.txt

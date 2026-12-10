@@ -1,13 +1,13 @@
 # Convert existing building blocks and Frontends to the layers of ADR 0074: theme contract with fixed block names, DTCG tokens, no fixed colors or spacings in blocks or Frontends, arrangement separate. Goal: new Frontends are built quickly from blocks.
 # The ADR is conventions/decisions/0074-stil-bausteine-bewegung-klang-menues.md in fs-documentation.
 # Gate before replacing painted copies by Blinc blocks: bruecke, alle-stile-erweitern, stil-vollstaendigkeit, zwei-stile (plan-theme-bruecke.md).
-# One run per block group = per crate (input.group); in it first the texts (`texte`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-umbau, step <id>, parameters contract, tag, repo,
+# One run per block group = per crate (input.group); in it first the texts (`texts-step`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-umbau, step <id>, parameters contract, tag, repo,
 # branch, head, delta, group, frontend_crate` (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
-# Further inputs: `block` (host-block), `dossier` (same-pictures), `alt_crate` (alt-entfernen). Host line (decision /srv/FreeSynergy/.scratch/entscheid-simple-2026-11-21.md): host-block before convert, same-pictures = picture comparison with verdict, alt-entfernen after the picture OK.
-# Review template frontend: step `frontend-nur-komponenten` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-befund-talk`).
+# Further inputs: `block` (host-block), `dossier` (same-pictures), `old_crate` (alt-entfernen). Host line (decision /srv/FreeSynergy/.scratch/entscheid-simple-2026-11-21.md): host-block before convert, same-pictures = picture comparison with verdict, alt-entfernen after the picture OK.
+# Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
 # RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `entscheidung` step `entwurf`, new modules = `modul-neu`, forms = `form-neu`; this flow converts only the block groups the draft names (one run per group).
-# Mandatory first step `vorhanden-pruefen` (rule of the user): look whether it exists or is only extended; the result `befund` (with proof) is read by the following steps.
+# Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -15,23 +15,23 @@ document:
   version: 0.0.18
   title: Convert one group of building blocks to the layers of ADR 0074
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-umbau.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `befund`; nothing is built without it."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -39,30 +39,30 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: umbau-eskalation
+            then: rebuild-escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: umbau-eskalation
+            then: rebuild-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
-  - texte:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
+  - texts-step:
       call: texts-convert-ai:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
         group: ${ .input.group }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -91,7 +91,7 @@ do:
       switch:
         - red:
             when: '${ $context.texts.red }'
-            then: texte
+            then: texts-step
         - done:
             then: continue
       metadata:
@@ -126,7 +126,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: The agent maps every counted value to a DTCG token and every block to its fixed contract name (WAI-ARIA, Open UI); a value without a fitting token is listed, not invented.
-  - bruecke:
+  - bridge:
       call: theme-bridge-ai:0.0.18@fs
       with:
         group: ${ .input.group }
@@ -142,7 +142,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Before a painted copy is replaced by a real Blinc block - the agent gives every Blinc block of the group its fixed contract name with parts and states (WAI-ARIA, Open UI) and the `blinc` entry (class and state selectors) and maps the DTCG tokens to the Blinc theme slots, the generated style sheet and the wrapper; nothing may stay in the Blinc default look (ADR 0074, one style for everything). Plan /srv/FreeSynergy/.scratch/plan-theme-bruecke.md. Own worktree, local commits, no push, no tag.
-  - alle-stile-erweitern:
+  - all-styles-extend:
       call: styles-extend-ai:0.0.18@fs
       with:
         group: ${ .input.group }
@@ -157,26 +157,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Fixed step of the flow that introduces a block, part or state - a new version of the theme contract, and EVERY existing style gets an explicit entry for it (mostly only assigning tokens; no silent gaps). Own worktree, local commits, no push, no tag.
-  - stil-vollstaendigkeit:
-      call: stil-vollstaendigkeit:0.0.18@fs
+  - style-completeness:
+      call: style-completeness:0.0.18@fs
       with:
         contract: ${ .input.contract }
       export:
-        as: '${ $context + { vollstaendig: . } }'
+        as: '${ $context + { complete: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: scripts/stil-vollstaendigkeit - theme contract times all styles, every block with all parts and states has an explicit entry in every style; a missing one is `red`, no release.
-  - vollstaendig-again:
+  - complete-again:
       switch:
         - runden:
-            when: '${ $context.vollstaendig.red and ($context.vollstaendig.runde // 0) >= 3 }'
-            then: umbau-eskalation
+            when: '${ $context.complete.red and ($context.complete.runde // 0) >= 3 }'
+            then: rebuild-escalation
         - red:
-            when: '${ $context.vollstaendig.red }'
-            then: alle-stile-erweitern
+            when: '${ $context.complete.red }'
+            then: all-styles-extend
         - green:
             then: continue
       metadata:
@@ -184,9 +184,9 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `runde` >= 3, to the person in `umbau-eskalation`), otherwise on to zwei-stile.
-  - zwei-stile:
-      call: zwei-stile:0.0.18@fs
+        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to zwei-stile.
+  - two-styles:
+      call: two-styles:0.0.18@fs
       with:
         group: ${ .input.group }
       export:
@@ -197,14 +197,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Script scripts/zwei-stile (no network, no AI) - the gate BEFORE the painted copies are replaced (convert) - every block of the contract names of the group that is already reached through an adapter (Blinc blocks; own blocks still carry fixed values before `convert` and are not drawn here) is drawn once in two styles (Craft and a second one, light and dark); a block whose picture does not change is RED (it does not hang on the style); the exception list only holds reasons of content (e.g. icons). Order - contract, stil-vollstaendigkeit, zwei-stile. Self test with counter-checks. Plan /srv/FreeSynergy/.scratch/plan-theme-bruecke.md section 4.
-  - zwei-stile-again:
+  - two-styles-again:
       switch:
         - runden:
             when: '${ $context.stile2.red and ($context.stile2.runde // 0) >= 3 }'
-            then: umbau-eskalation
+            then: rebuild-escalation
         - red:
             when: '${ $context.stile2.red }'
-            then: bruecke
+            then: bridge
         - green:
             then: continue
       metadata:
@@ -212,7 +212,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a block that does not follow the style goes back to bruecke (from the third red round, `runde` >= 3, to the person in `umbau-eskalation`), otherwise on to the images before the change and to convert.
+        freesynergy.net:summary: Control flow - a block that does not follow the style goes back to bruecke (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to the images before the change and to convert.
   - before:
       call: render-images:0.0.18@fs
       with:
@@ -229,7 +229,7 @@ do:
   - host-block:
       call: host-block-ai:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
         group: ${ .input.group }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -329,12 +329,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - fixed values left, red gates or a not accepted picture go back to convert, otherwise on to the release.
-  - frontend-nur-komponenten:
-      call: frontend-nur-komponenten:0.0.18@fs
+  - frontend-only-components:
+      call: frontend-only-components:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
       export:
-        as: '${ $context + { komponenten: . } }'
+        as: '${ $context + { components: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -342,42 +342,42 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `befunde`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
-  - frontend-nur-komponenten-weiche:
+  - frontend-only-components-switch:
       switch:
         - runden:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 and ($context.komponenten.runde // 0) >= 3 }'
-            then: umbau-eskalation
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 and ($context.components.runde // 0) >= 3 }'
+            then: rebuild-escalation
         - befund:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 }'
-            then: frontend-befund-talk
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 }'
+            then: frontend-finding-talk
         - sauber:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) == 0 }'
-            then: alt-entfernen
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) == 0 }'
+            then: old-remove
         - ohne-ergebnis:
-            then: umbau-eskalation
+            then: rebuild-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-befund-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on to `alt-entfernen`; a missing result goes to the escalation, never on."
-  - frontend-befund-talk:
+        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-finding-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on to `old-remove`; a missing result goes to the escalation, never on."
+  - frontend-finding-talk:
       call: talk:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
-        befunde: ${ $context.komponenten.befunde }
-      then: frontend-nur-komponenten
+        befunde: ${ $context.components.befunde }
+      then: frontend-only-components
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Conversation of the user and Opus about every finding (logic or widget in the frontend crate): move it into fs-components or into the program, or decide otherwise; the protocol `talk-<programm>-frontend-<datum>.md` holds the decision. No agent decides it alone. Then the check runs again."
-  - alt-entfernen:
+  - old-remove:
       call: old-crate-remove-ai:0.0.18@fs
       with:
-        alt_crate: ${ .input.alt_crate }
-        befund: ${ $context.befund }
+        alt_crate: ${ .input.old_crate }
+        befund: ${ $context.finding }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
@@ -388,7 +388,7 @@ do:
         freesynergy.net:bot-seat: frontend-umbau.alt-entfernen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `alt_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `testlauf` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [BERICHT]. Without a picture OK the step does not start."
+        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `old_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `testlauf` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [BERICHT]. Without a picture OK the step does not start."
   - release:
       then: end
       run:
@@ -412,7 +412,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-ja; NEIN goes back to convert with the findings as the order), then CI; the person merges and releases, agents never do. There is no second review here.
-  - umbau-eskalation:
+  - rebuild-escalation:
       set:
         todo: umbau-eskalation
       then: end

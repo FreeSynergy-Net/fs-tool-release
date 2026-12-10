@@ -1,18 +1,18 @@
 # Slim basics for a program: scaffold, window with name, icon and `was_kommt`, package metadata, user documentation stub, callers, gates, picture OK, catalog proposal.
 # Replaces nothing: `programm-grundgeruest` (draft, not runnable) stays for the feature work; `programm-neu` stays the entry for NEW programs with an interface decision.
 # The USER creates the repository; this flow prepares the scaffold in an own worktree and creates no repository. Agents never push, tag or merge; the tag goes through the strategy's helper after the review YES.
-# Order: `Workflow grundfassung, step <id>, parameters programm, bauplan, beschreibung, icon, frontend, art, repo, branch, head, delta, tag, vorbild, dossier, frontend_crate, programmseite, hilfe_marker, docs, docs_base, old, new, allow` (docs/prompt-template.md). FS profile: see README.md.
-# Help = docs after ADR 0072 [akz.] (manual in the wiki, blocks with purpose `help.<topic>`) (pflege 9, G2b): input `programmseite` (program page in fs-documentation en + de, default `programs/apps/<programm>/index.md`) and `hilfe_marker`; step `doku-hilfe` after `nutzer-doku`.
-# Inputs: programm (name after the naming rule, ADR 0087), bauplan (the path of `scaffold.toml`, ADR 0099; step `generieren` makes the program from it with `fs-blueprint new`), beschreibung (one sentence), icon (path; missing: the nearest existing icon of the catalog, marked "vorläufig" and in the gap list - no PNG placeholder), frontend (frontend id, ASCII lower case, e.g. `simple`; the display name e.g. Einfach is translated; not core, server, client, app, bin, cli, engine, testserver - ADR 0094 draft, item 6), repo (name; the user creates it), art (`grundfassung` or `feature`; decides at `release-sperre` whether the trait lock is needed).
-# Rules of 17 Nov. (b7): (a) NO PNG placeholder: a missing component is replaced by the nearest EXISTING component, honestly marked "vorläufig" (tooltip or hint) and listed in the gap list ("Lücken") of the program's DESIGN; the real component is built in the background (lane 1) and replaces it. (b) Versions may currently JUMP (e.g. the basics directly v0.0.2, even with gaps); later no longer (the user announces it); version = tag. (c) No picture OK of the user is needed: the STRATEGY looks at the pictures (step `picture-ok`); only `accepted == true` goes on to `katalog-vorschlag`, otherwise gap list or escalation, never on.
+# Order: `Workflow grundfassung, step <id>, parameters program, program_sheet, description, icon, frontend, kind, repo, branch, head, delta, tag, reference, dossier, frontend_crate, program_page, help_marker, docs, docs_base, old, new, allow` (docs/prompt-template.md). FS profile: see README.md.
+# Help = docs after ADR 0072 [akz.] (manual in the wiki, blocks with purpose `help.<topic>`) (pflege 9, G2b): input `program_page` (program page in fs-documentation en + de, default `programs/apps/<program>/index.md`) and `help_marker`; step `docs-help` after `user-docs`.
+# Inputs: program (name after the naming rule, ADR 0087), program_sheet (the path of `scaffold.toml`, ADR 0099; step `generate` makes the program from it with `fs-blueprint new`), description (one sentence), icon (path; missing: the nearest existing icon of the catalog, marked "vorläufig" and in the gap list - no PNG placeholder), frontend (frontend id, ASCII lower case, e.g. `simple`; the display name e.g. Einfach is translated; not core, server, client, app, bin, cli, engine, testserver - ADR 0094 draft, item 6), repo (name; the user creates it), kind (`grundfassung` or `feature`; decides at `release-lock` whether the trait lock is needed).
+# Rules of 17 Nov. (b7): (a) NO PNG placeholder: a missing component is replaced by the nearest EXISTING component, honestly marked "vorläufig" (tooltip or hint) and listed in the gap list ("Lücken") of the program's DESIGN; the real component is built in the background (lane 1) and replaces it. (b) Versions may currently JUMP (e.g. the basics directly v0.0.2, even with gaps); later no longer (the user announces it); version = tag. (c) No picture OK of the user is needed: the STRATEGY looks at the pictures (step `picture-ok`); only `accepted == true` goes on to `catalog-proposal`, otherwise gap list or escalation, never on.
 # (d) SLOT RULE (hint): WRITE code, tests, documentation and picture sketches without a build slot; BUILD only after the release of a slot (`build-slot.sh`, at most 2 builds at the same time); waiting for a slot is no idle time.
-# (e) LOOK AT ONCE (rule [AUSSEHEN-SOFORT], b7, 17 Nov.): a basics release shows more than "what comes" - step `hauptansicht` adds the first REAL main view in the look of the model (lessons [AUSSEHEN-LEHREN]); the pictures go as a PAIR model | ours with the SAME filter and state (step `bildpaar`); NO tag without the picture OK of the strategy (b7) (`vor-tag`).
-# (f) BUNDLE ([BUENDEL-RELEASE], b7, 17 Nov.): do not release every small change alone: step `buendel-frage` asks the strategy "bundle complete? otherwise keep collecting" before `release`; a single release only for a blocker (program does not start, data loss, security).
+# (e) LOOK AT ONCE (rule [AUSSEHEN-SOFORT], b7, 17 Nov.): a basics release shows more than "what comes" - step `main-view` adds the first REAL main view in the look of the model (lessons [AUSSEHEN-LEHREN]); the pictures go as a PAIR model | ours with the SAME filter and state (step `picture-pair`); NO tag without the picture OK of the strategy (b7) (`pre-tag`).
+# (f) BUNDLE ([BUENDEL-RELEASE], b7, 17 Nov.): do not release every small change alone: step `bundle-question` asks the strategy "bundle complete? otherwise keep collecting" before `release`; a single release only for a blocker (program does not start, data loss, security).
 # (g) MANDATORY test `server-unresponsive` ("hanging instance") in `binary-test`: a missing test = RED, never green.
-# Release lock by `art` (decision b7, 17 Nov.; it replaces condition 2 of the Opus NO on f5bfc276 for the basics): a BASICS release (window, "what comes" and documentation only; stores no data over the contract) MAY release as v0.0.x WITHOUT the trait lock; the contract is then visibly a DRAFT in README and catalog. The lock `release_frei` (`sperren/<programm>_v1.sha256`) is MANDATORY before the first FEATURE release (data over the contract). The Opus conditions 1, 3, 4, 5 are kept.
+# Release lock by `kind` (decision b7, 17 Nov.; it replaces condition 2 of the Opus NO on f5bfc276 for the basics): a BASICS release (window, "what comes" and documentation only; stores no data over the contract) MAY release as v0.0.x WITHOUT the trait lock; the contract is then visibly a DRAFT in README and catalog. The lock `release_frei` (`sperren/<program>_v1.sha256`) is MANDATORY before the first FEATURE release (data over the contract). The Opus conditions 1, 3, 4, 5 are kept.
 # Every check is green only when it says so (`red == false`); a missing result is never green.
-# Review template frontend: step `frontend-nur-komponenten` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-befund-talk`).
-# Mandatory first step `vorhanden-pruefen` (rule of the user): look whether it exists or is only extended; the result `befund` (with proof) is read by the following steps.
+# Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
+# Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -20,23 +20,23 @@ document:
   version: 0.0.18
   title: Basics of a program in short - scaffold, window, metadata, user documentation, callers, gates, picture OK, catalog proposal
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: grundfassung.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `befund` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `befund`; nothing is built without it."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: vorhanden | neu, verweis (\"extend X\"), beleg (what was searched, with paths and heads) }. `neu` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -44,38 +44,38 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): `befund` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `vorhanden` needs a reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: grundfassung-eskalation
+            then: base-version-escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: grundfassung-eskalation
+            then: base-version-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
-  - name-pruefen:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
+  - name-check:
       call: name-check:0.0.18@fs
       with:
-        befund: ${ $context.befund }
-        programm: ${ .input.programm }
+        befund: ${ $context.finding }
+        programm: ${ .input.program }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script - the program name follows the naming rule of 16.11. (ADR 0087, namensregel.md: programs plural, lower case, prefix fs-; the activity is a verb (draw, paint, broadcast); data repos singular, capitalised; single case registry); a retired or forbidden old form is red. No agent renames a name \"back\" or \"simpler\"."
-  - repo-lage:
+  - repo-state:
       call: ask:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -85,11 +85,11 @@ do:
         freesynergy.net:gate: repo-vom-nutzer
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The USER creates the repository (or says it exists); this flow creates no repository and makes no `gh` call. Only the scaffold is prepared in an own worktree and branch `unreviewed/<name>`."
-  - recherche:
+  - research:
       call: research-haiku:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        vorbild: ${ .input.vorbild }
+        programm: ${ .input.program }
+        vorbild: ${ .input.reference }
         dossier: ${ .input.dossier }
       metadata:
         freesynergy.net:actor: ai
@@ -97,12 +97,12 @@ do:
         freesynergy.net:bot-seat: grundfassung.recherche
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (reads and writes notes only, never code) - the model named in `.input.vorbild` (the choice of the strategy; missing: ask, never pick one yourself); a model dossier of at most one page for the FIRST frontend: states, menus, three workflows; existing dossiers under docs/*/programs/apps/<x>/frontends/ are used first. Foreign pictures are never quoted."
-  - feature-liste:
+        freesynergy.net:summary: "Haiku (reads and writes notes only, never code) - the model named in `.input.reference` (the choice of the strategy; missing: ask, never pick one yourself); a model dossier of at most one page for the FIRST frontend: states, menus, three workflows; existing dossiers under docs/*/programs/apps/<x>/frontends/ are used first. Foreign pictures are never quoted."
+  - feature-list:
       call: run-flow:0.0.18@fs
       with:
         workflow: feature-liste
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         dossier: ${ .input.dossier }
       export:
         as: '${ $context + { features: . } }'
@@ -112,26 +112,26 @@ do:
         freesynergy.net:bot-seat: grundfassung.feature-liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Runs the flow `feature-liste` (`workflows/feature-liste.yaml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<programm>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: offen (Nutzer)\"). `fenster` and `nutzer-doku` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `vorbild` (`features.vorbild` is the model of `.input.vorbild` from the `recherche` dossier, with its pictures) and `hauptansicht` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.vorbild`, `$context.features.hauptansicht`), read by `hauptansicht`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-liste` is in main."
-  - vertrag-standard:
+        freesynergy.net:summary: "Runs the flow `feature-liste` (`workflows/feature-liste.yaml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<program>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: offen (Nutzer)\"). `window` and `user-docs` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `reference` (`features.reference` is the model of `.input.reference` from the `recherche` dossier, with its pictures) and `main-view` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.reference`, `$context.features.main-view`), read by `main-view`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-liste` is in main."
+  - contract-standard:
       call: run-flow:0.0.18@fs
       with:
         workflow: trait-delta
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       export:
-        as: '${ $context + { vertrag: . } }'
+        as: '${ $context + { contracted: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: grundfassung.vertrag-standard
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Contract and standard per program, at the same time as the basics and the frontend ([BRUECKE-BEIDE-SEITEN]): the trait or capnp schema in fs-interfaces and the standard it follows. If the contract is missing, the flow `trait-delta` is started (`workflows/trait-delta.yaml`, in main). The basics may start with a MINIMAL contract; the release of a feature run only when the lock file `sperren/<programm>_v1.sha256` exists (fixed point, set by the strategy, never by an agent; a lock is no feature freeze); `release-sperre` checks it (`art: feature`: a missing lock is red, never green; `art: grundfassung`: draft contract, visibly marked). `trait-delta.yaml` is in main."
-  - generieren:
+        freesynergy.net:summary: "Contract and standard per program, at the same time as the basics and the frontend ([BRUECKE-BEIDE-SEITEN]): the trait or capnp schema in fs-interfaces and the standard it follows. If the contract is missing, the flow `trait-delta` is started (`workflows/trait-delta.yaml`, in main). The basics may start with a MINIMAL contract; the release of a feature run only when the lock file `sperren/<program>_v1.sha256` exists (fixed point, set by the strategy, never by an agent; a lock is no feature freeze); `release-lock` checks it (`kind: feature`: a missing lock is red, never green; `kind: grundfassung`: draft contract, visibly marked). `trait-delta.yaml` is in main."
+  - generate:
       call: fs-blueprint:0.0.18@fs
       with:
-        bauplan: ${ .input.bauplan }
-        programm: ${ .input.programm }
+        bauplan: ${ .input.program_sheet }
+        programm: ${ .input.program }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
       metadata:
@@ -143,7 +143,7 @@ do:
   - frontend-crate:
       call: frontend-crate-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         frontend: ${ .input.frontend }
         repo: ${ .input.repo }
         branch: ${ .input.branch }
@@ -153,22 +153,22 @@ do:
         freesynergy.net:bot-seat: grundfassung.frontend-crate
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet (ADR 0094 draft, items 6 and 9, stage 1) - creates the crate `crates/fs-<programm>-<frontend>` with `[[bin]] fs-<programm>-<frontend>`, depending only on the client `fs-<programm>-client` and fs-components (never on -core or -server); the manifest `packaging/frontends/<frontend>.metainfo.xml` (AppStream addon with `<extends>`, `<requires>`, `fs:frontend-id`, `fs:exec`, `fs:contract`); the starter in `fs-<programm>` (secure the server, start the frontend, fallback to the standard frontend with a visible message); a handshake test with a wrong contract version (exit code 3 and a message, never silent); a `cargo tree` check that no dependency leads to -core or -server. The frontend is its own process with a frontend manifest (program, contract and version, capabilities, start command); at least one frontend is mandatory. The manifest format is AppStream per the ADR draft 0094 (the review proposed TOML `~/.local/share/freesynergy/frontend/<programm>/<id>.toml` until the ADR gap is closed: open decision). Own package `fs-<programm>-<frontend>` in the same release (deb/rpm) (stage 1)."
-  - bild-start:
+        freesynergy.net:summary: "Sonnet (ADR 0094 draft, items 6 and 9, stage 1) - creates the crate `crates/fs-<program>-<frontend>` with `[[bin]] fs-<program>-<frontend>`, depending only on the client `fs-<program>-client` and fs-components (never on -core or -server); the manifest `packaging/frontends/<frontend>.metainfo.xml` (AppStream addon with `<extends>`, `<requires>`, `fs:frontend-id`, `fs:exec`, `fs:contract`); the starter in `fs-<program>` (secure the server, start the frontend, fallback to the standard frontend with a visible message); a handshake test with a wrong contract version (exit code 3 and a message, never silent); a `cargo tree` check that no dependency leads to -core or -server. The frontend is its own process with a frontend manifest (program, contract and version, capabilities, start command); at least one frontend is mandatory. The manifest format is AppStream per the ADR draft 0094 (the review proposed TOML `~/.local/share/freesynergy/frontend/<program>/<id>.toml` until the ADR gap is closed: open decision). Own package `fs-<program>-<frontend>` in the same release (deb/rpm) (stage 1)."
+  - picture-start:
       set:
         n: 0
       export:
-        as: '${ $context + { bild_runde: . } }'
+        as: '${ $context + { picture_round: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Starts the picture round counter `bild_runde.n` at 0 (read and raised by `bild-zaehlen`, never reset by the loop back to `fenster`)."
-  - fenster:
+        freesynergy.net:summary: "Starts the picture round counter `picture_round.n` at 0 (read and raised by `picture-count`, never reset by the loop back to `window`)."
+  - window:
       call: window-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         icon: ${ .input.icon }
         was_kommt: ${ $context.features.was_kommt }
         frontend: ${ .input.frontend }
@@ -178,11 +178,11 @@ do:
         freesynergy.net:bot-seat: grundfassung.fenster
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet - fills the crate `fs-<programm>-<frontend>` made by `frontend-crate` (no window compiled into the program) with fs-components (blocks first, none painted by hand): a window with the name, the icon and the list `was_kommt` (`$context.features.was_kommt`); PLACEHOLDER RULE (17 Nov.): a component or an icon that is missing is NOT replaced by a PNG placeholder but by the nearest EXISTING component (it may do less), honestly marked \"vorläufig\" (tooltip or hint in the window) and written into the gap list \"Lücken\" (DESIGN of the program) with the name of the missing real component (built in the background by lane 1, it replaces the stand-in later); elements that do not work yet are locked with \"kommt noch\" (ADR 0066), no grey window without a reason, STOP-KI wherever AI is used. Engine and frontend stay separate processes and crates."
-  - hauptansicht:
+        freesynergy.net:summary: "Sonnet - fills the crate `fs-<program>-<frontend>` made by `frontend-crate` (no window compiled into the program) with fs-components (blocks first, none painted by hand): a window with the name, the icon and the list `was_kommt` (`$context.features.was_kommt`); PLACEHOLDER RULE (17 Nov.): a component or an icon that is missing is NOT replaced by a PNG placeholder but by the nearest EXISTING component (it may do less), honestly marked \"vorläufig\" (tooltip or hint in the window) and written into the gap list \"Lücken\" (DESIGN of the program) with the name of the missing real component (built in the background by lane 1, it replaces the stand-in later); elements that do not work yet are locked with \"kommt noch\" (ADR 0066), no grey window without a reason, STOP-KI wherever AI is used. Engine and frontend stay separate processes and crates."
+  - main-view:
       call: main-view-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         frontend: ${ .input.frontend }
         vorbild: ${ $context.features.vorbild }
         ansicht: ${ $context.features.hauptansicht }
@@ -192,12 +192,12 @@ do:
         freesynergy.net:bot-seat: grundfassung.hauptansicht
         freesynergy.net:gate: bilder-gate
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet (rule AUSSEHEN-SOFORT, b7 17 Nov.; specification: the workflow `main-view-ai:0.0.18@fs` has no script yet) - adds the FIRST REAL main view in the look of the model to the crate `fs-<programm>-<frontend>` as start page next to `Start` and `Was kommt` (screen `main`, pictures `--picture --screen main|main-empty`). Plan table per program: draw = board with tool bar and canvas; messages = conversation list, history, input; resources = list and detail; forms = form list and editor view; activities = timeline; broadcast = dashboard; decisions, workflows, data, paint likewise from their model dossier. Built ONLY from existing fs-components blocks (placeholder rule: the nearest existing component, marked \"vorläufig\", gap list \"Lücken\" in DESIGN, no PNG). Example data ONLY in `fs-<programm>-<frontend>/src/preview.rs` (typed, ids with the prefix `preview:`, no real personal data, never in core, server or client, never stored, exported or sent over the contract); `mode(capabilities)` switches them off as soon as the capability to read the area is there (per area never mixed); every write action in the preview is locked with a reason. Preview marker EXACTLY ONCE: an Alert (Info, title \"Vorschau\" / \"Preview\") at the top plus the title addition; per row at most the example name. LESSONS [AUSSEHEN-LEHREN], built against the model PICTURE, not against the plan text: navigation as a LEFT bar with symbols (the title of the main area = the active filter); groups as LARGE headings; rows with type symbol left, sentence with the object name in bold, time right and NO coloured badges per row; readable font size like the model and generous white space; an empty state with symbol and explanatory text (`main-empty`). Gate (picture gate `bilder-gate`): the picture pair model | ours with the SAME filter and state, see `bildpaar`; without the pair and the picture OK of the strategy there is no tag."
+        freesynergy.net:summary: "Sonnet (rule AUSSEHEN-SOFORT, b7 17 Nov.; specification: the workflow `main-view-ai:0.0.18@fs` has no script yet) - adds the FIRST REAL main view in the look of the model to the crate `fs-<program>-<frontend>` as start page next to `Start` and `Was kommt` (screen `main`, pictures `--picture --screen main|main-empty`). Plan table per program: draw = board with tool bar and canvas; messages = conversation list, history, input; resources = list and detail; forms = form list and editor view; activities = timeline; broadcast = dashboard; decisions, workflows, data, paint likewise from their model dossier. Built ONLY from existing fs-components blocks (placeholder rule: the nearest existing component, marked \"vorläufig\", gap list \"Lücken\" in DESIGN, no PNG). Example data ONLY in `fs-<program>-<frontend>/src/preview.rs` (typed, ids with the prefix `preview:`, no real personal data, never in core, server or client, never stored, exported or sent over the contract); `mode(capabilities)` switches them off as soon as the capability to read the area is there (per area never mixed); every write action in the preview is locked with a reason. Preview marker EXACTLY ONCE: an Alert (Info, title \"Vorschau\" / \"Preview\") at the top plus the title addition; per row at most the example name. LESSONS [AUSSEHEN-LEHREN], built against the model PICTURE, not against the plan text: navigation as a LEFT bar with symbols (the title of the main area = the active filter); groups as LARGE headings; rows with type symbol left, sentence with the object name in bold, time right and NO coloured badges per row; readable font size like the model and generous white space; an empty state with symbol and explanatory text (`main-empty`). Gate (picture gate `bilder-gate`): the picture pair model | ours with the SAME filter and state, see `picture-pair`; without the pair and the picture OK of the strategy there is no tag."
   - manifest:
       call: manifest-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        beschreibung: ${ .input.beschreibung }
+        programm: ${ .input.program }
+        beschreibung: ${ .input.description }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -205,11 +205,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet - the package metadata in `Cargo.toml` (authors, description, license, repository, rust-version) and the AppStream metadata in schema 1 WITHOUT `<icon>` (the icon comes with fs-packages 0.0.19 and schema 2); no invented fields."
-  - nutzer-doku:
+  - user-docs:
       call: user-doc-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        beschreibung: ${ .input.beschreibung }
+        programm: ${ .input.program }
+        beschreibung: ${ .input.description }
         was_kommt: ${ $context.features.was_kommt }
         docs: ${ .input.docs }
       metadata:
@@ -219,22 +219,22 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet - the user documentation stub in fs-documentation, docs/de and docs/en `programs/apps/<x>/index.md`: what it is, what it can do today, what comes, picture. The picture is the real window (no PNG placeholder: what is missing in the window is a stand-in component marked \"vorläufig\" and listed under \"Lücken\" in DESIGN); own work only, no foreign logos."
-  - doku-hilfe:
-      call: doku-hilfe-ai:0.0.18@fs
+  - docs-help:
+      call: docs-help-ai:0.0.18@fs
       with:
-        programmseite: ${ .input.programmseite // ("programs/apps/" + .input.programm + "/index.md") }
-        hilfe_marker: ${ .input.hilfe_marker // "fs:help" }
+        programmseite: ${ .input.program_page // ("programs/apps/" + .input.program + "/index.md") }
+        hilfe_marker: ${ .input.help_marker // "fs:help" }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: grundfassung.doku-hilfe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `programmseite`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `hilfe_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
-  - doku-hilfe-check:
-      call: doku-hilfe-regel:0.0.18@fs
+        freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<program>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
+  - docs-help-check:
+      call: docs-help-rule:0.0.18@fs
       with:
-        programmseite: ${ .input.programmseite // ("programs/apps/" + .input.programm + "/index.md") }
+        programmseite: ${ .input.program_page // ("programs/apps/" + .input.program + "/index.md") }
       export:
         as: '${ $context + { hilfecheck: . } }'
       metadata:
@@ -243,26 +243,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check: the marker is there in BOTH languages (en and de) and encloses a part; no help text in the program repo (a second source is red)."
-  - doku-hilfe-again:
+  - docs-help-again:
       switch:
         - runden:
             when: '${ $context.hilfecheck.red == true and ($context.hilfecheck.runde // 0) >= 3 }'
-            then: grundfassung-eskalation
+            then: base-version-escalation
         - red:
             when: '${ $context.hilfecheck.red == true }'
-            then: doku-hilfe
+            then: docs-help
         - green:
             when: '${ $context.hilfecheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: grundfassung-eskalation
+            then: base-version-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `doku-hilfe` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
-  - aufrufer:
+        freesynergy.net:summary: "Control flow - red goes back to `docs-help` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
+  - caller:
       call: callers-ai:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -287,8 +287,8 @@ do:
   - changelog-readme:
       call: changelog-readme-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        beschreibung: ${ .input.beschreibung }
+        programm: ${ .input.program }
+        beschreibung: ${ .input.description }
         was_kommt: ${ $context.features.was_kommt }
       metadata:
         freesynergy.net:actor: ai
@@ -296,11 +296,11 @@ do:
         freesynergy.net:bot-seat: grundfassung.changelog-readme
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet - README (en, de) and CHANGELOG (en, de) of the new program: a first entry, what it is, what comes (`$context.features.was_kommt`); no promise beyond it. DESIGN gets \"The basics\" and the gap list \"Lücken\" (every stand-in component marked \"vorläufig\", see `fenster`). README and catalog say \"Contract: draft\" for `art: grundfassung`; the platforms are stated honestly: \"Linux (Windows/macOS follow)\". The version is the tag (versions may currently jump, e.g. the basics directly v0.0.2; later no longer, the user announces it)."
+        freesynergy.net:summary: "Sonnet - README (en, de) and CHANGELOG (en, de) of the new program: a first entry, what it is, what comes (`$context.features.was_kommt`); no promise beyond it. DESIGN gets \"The basics\" and the gap list \"Lücken\" (every stand-in component marked \"vorläufig\", see `window`). README and catalog say \"Contract: draft\" for `kind: grundfassung`; the platforms are stated honestly: \"Linux (Windows/macOS follow)\". The version is the tag (versions may currently jump, e.g. the basics directly v0.0.2; later no longer, the user announces it)."
   - binary-test:
       call: binary-smoke:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       export:
         as: '${ $context + { binary: . } }'
       metadata:
@@ -308,18 +308,18 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Binary test through build-slot.sh - `<programm> --version` and `fs-<programm>-<frontend> --version` exit 0 and the output contains the crate version, `--help` exits 0, an unknown option exits 2 with a message; MANDATORY test `server-unresponsive` (\"hanging instance\"): a server that does not answer ends the start in BOUNDED time with an error (code and parameters, MF2 key per ADR 0057), never a hang and never silent (pattern: fs-broadcast `a_hanging_instance_ends_the_start_with_an_error_in_bounded_time`); the result has `server_unresponsive` (test found and green); a missing test is RED (`red == true`), never green. The result is `red` or not. Carries red and runde (+1 for each jump back from `gates-again`). It mirrors the smoke test of the release flow (deb job, ubuntu:24.04 x86_64/aarch64)."
-  - lehren-pruefen:
+        freesynergy.net:summary: "Binary test through build-slot.sh - `<program> --version` and `fs-<program>-<frontend> --version` exit 0 and the output contains the crate version, `--help` exits 0, an unknown option exits 2 with a message; MANDATORY test `server-unresponsive` (\"hanging instance\"): a server that does not answer ends the start in BOUNDED time with an error (code and parameters, MF2 key per ADR 0057), never a hang and never silent (pattern: fs-broadcast `a_hanging_instance_ends_the_start_with_an_error_in_bounded_time`); the result has `server_unresponsive` (test found and green); a missing test is RED (`red == true`), never green. The result is `red` or not. Carries red and runde (+1 for each jump back from `gates-again`). It mirrors the smoke test of the release flow (deb job, ubuntu:24.04 x86_64/aarch64)."
+  - lessons-check:
       call: lessons-check-ai:0.0.18@fs
       export:
-        as: '${ $context + { lehren: . } }'
+        as: '${ $context + { lessons: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: grundfassung.lehren-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check points from the six basics (draw, messages, resources, forms, activities, tasks) - the result `lehren` is `red` or not, each point with evidence: (1) the `capabilities` result type of each contract (CapabilityList or flat) is read from fs-interfaces and the server answers with exactly that type; (2) `CONTRACT_VERSION` in the server when the core has none; (3) `release.yml`: ALL `uses` at `@v0.0.10` (or the newest chain); (4) `--version`, `-V`, `--help` answer BEFORE any window or socket, proven with `env -i`; (5) deb `depends = \"$auto, fs-<x>-simple (>= v)\"` (not the binary version) and the matching rpm requires; AppStream `compare=\"ge\"` in the metainfo; (6) tests: a Mutex around handshake tests (one server per process stops), ETXTBSY protection for stub starters (close and sync the file before exec); (7) Windows is said honestly (\"Linux (Windows/macOS follow)\"); (8) error texts: since the fs-rpc error codes the display uses `message_key()` and `params()` with MF2 de/en (ADR 0057), no English sentence from a library reaches the user; (9) the data folder is created only through `create_private` / `prepare_data_dir` (lesson fs-tasks: 0755); (10) the placeholder rule is kept (no PNG, stand-ins marked \"vorläufig\", gap list in DESIGN); (11) main view present (screen `main`), preview marker and `main-empty` picture exist, `mode()` test plus mutant, no real personal data in `preview.rs`, the lessons AUSSEHEN-LEHREN are met (left bar with symbols, large headings, rows without badges, readable font, empty state with symbol); (12) the test `server-unresponsive` exists and is green (missing = red); (13) the slot rule is kept (code written without a slot, built only after the release of a slot). Carries red and runde (+1 for each jump back from `gates-again`)."
+        freesynergy.net:summary: "Check points from the six basics (draw, messages, resources, forms, activities, tasks) - the result `lessons` is `red` or not, each point with evidence: (1) the `capabilities` result type of each contract (CapabilityList or flat) is read from fs-interfaces and the server answers with exactly that type; (2) `CONTRACT_VERSION` in the server when the core has none; (3) `release.yml`: ALL `uses` at `@v0.0.10` (or the newest chain); (4) `--version`, `-V`, `--help` answer BEFORE any window or socket, proven with `env -i`; (5) deb `depends = \"$auto, fs-<x>-simple (>= v)\"` (not the binary version) and the matching rpm requires; AppStream `compare=\"ge\"` in the metainfo; (6) tests: a Mutex around handshake tests (one server per process stops), ETXTBSY protection for stub starters (close and sync the file before exec); (7) Windows is said honestly (\"Linux (Windows/macOS follow)\"); (8) error texts: since the fs-rpc error codes the display uses `message_key()` and `params()` with MF2 de/en (ADR 0057), no English sentence from a library reaches the user; (9) the data folder is created only through `create_private` / `prepare_data_dir` (lesson fs-tasks: 0755); (10) the placeholder rule is kept (no PNG, stand-ins marked \"vorläufig\", gap list in DESIGN); (11) main view present (screen `main`), preview marker and `main-empty` picture exist, `mode()` test plus mutant, no real personal data in `preview.rs`, the lessons AUSSEHEN-LEHREN are met (left bar with symbols, large headings, rows without badges, readable font, empty state with symbol); (12) the test `server-unresponsive` exists and is green (missing = red); (13) the slot rule is kept (code written without a slot, built only after the release of a slot). Carries red and runde (+1 for each jump back from `gates-again`)."
   - gates:
       call: gates:0.0.18@fs
       export:
@@ -333,11 +333,11 @@ do:
   - gates-again:
       switch:
         - runden:
-            when: ${ ($context.gates.red or $context.binary.red or $context.lehren.red) and (($context.gates.runde // 0) >= 3 or ($context.binary.runde // 0) >= 3 or ($context.lehren.runde // 0) >= 3) }
-            then: grundfassung-eskalation
+            when: ${ ($context.gates.red or $context.binary.red or $context.lessons.red) and (($context.gates.runde // 0) >= 3 or ($context.binary.runde // 0) >= 3 or ($context.lessons.runde // 0) >= 3) }
+            then: base-version-escalation
         - red:
-            when: ${ $context.gates.red or $context.binary.red or $context.lehren.red }
-            then: generieren
+            when: ${ $context.gates.red or $context.binary.red or $context.lessons.red }
+            then: generate
         - green:
             then: continue
       metadata:
@@ -345,8 +345,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red gates, a red binary test or a red `lehren` check go back to generieren, from the third red round (`runde` >= 3) to `grundfassung-eskalation` (the person decides), otherwise on to the documentation gate."
-  - doku:
+        freesynergy.net:summary: "Control flow - red gates, a red binary test or a red `lessons` check go back to generieren, from the third red round (`runde` >= 3) to `base-version-escalation` (the person decides), otherwise on to the documentation gate."
+  - docs-follow:
       run:
         workflow:
           namespace: freesynergy.net
@@ -361,7 +361,7 @@ do:
           new: ${ .input.new }
           allow: ${ .input.allow }
       export:
-        as: '${ $context + { doku: . } }'
+        as: '${ $context + { docs_followed: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -369,10 +369,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Mandatory gate (rule doku-mitziehen) as a check AFTER nutzer-doku - sub-workflow doku-mitziehen.yaml checks only places and consistency; red stops before the picture."
-  - bild:
+  - picture:
       call: window-picture:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
       export:
         as: '${ $context + { images: . } }'
       metadata:
@@ -380,20 +380,20 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script/test run - a picture of the window (testlauf with the theme guard, [THEME-WAECHTER]: a picture without a green guard is no evidence) and the picture for the user documentation; where the guard script is missing the result is missing and the flow does not go on to the picture OK (see `waechter`)."
-  - waechter:
-      call: theme-waechter-check:0.0.18@fs
+        freesynergy.net:summary: "Script/test run - a picture of the window (testlauf with the theme guard, [THEME-WAECHTER]: a picture without a green guard is no evidence) and the picture for the user documentation; where the guard script is missing the result is missing and the flow does not go on to the picture OK (see `guard`)."
+  - guard:
+      call: theme-guard-check:0.0.18@fs
       with:
         images: ${ $context.images }
       export:
-        as: '${ $context + { waechter: . } }'
+        as: '${ $context + { guard: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[THEME-WAECHTER] - every picture carries the requested theme and a token colour at a fixed place must fit it; a wrong theme is RED. A picture of a run whose guard is missing or red is no evidence: the verdict is not asked for. Pictures `main` and `main-empty` of the main view (`hauptansicht`) are taken too. Specification: `theme-waechter-check` has no script yet, a missing result stops the flow before `picture-ok`, never green."
-  - bildpaar:
+        freesynergy.net:summary: "[THEME-WAECHTER] - every picture carries the requested theme and a token colour at a fixed place must fit it; a wrong theme is RED. A picture of a run whose guard is missing or red is no evidence: the verdict is not asked for. Pictures `main` and `main-empty` of the main view (`main-view`) are taken too. Specification: `theme-guard-check` has no script yet, a missing result stops the flow before `picture-ok`, never green."
+  - picture-pair:
       call: picture-pair-check:0.0.18@fs
       with:
         images: ${ $context.images }
@@ -402,18 +402,18 @@ do:
           - main
           - main-empty
       export:
-        as: '${ $context + { bildpaar: . } }'
+        as: '${ $context + { picture_pair: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: bilder-gate
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Picture gate of the main view (specification, no script yet): for `main` and `main-empty` (de and en) BOTH pictures exist - the model picture and ours - with the SAME filter and the SAME state (same active filter, language and theme); model pictures come from the model round (podman, local, no terms of service agreed; documentation pictures only from public pages), never from a run that agreed to a licence dialog. A missing model picture, a missing main view picture or a pair with a different state is RED (`red`), never green. HINT for the later script: the model comes from ONE source, `$context.features.vorbild` (`hauptansicht`, `bildpaar`, `picture-ok`); after `feature-liste` there is no second source. The picture OK of the strategy (b7) on these pairs is MANDATORY: no tag without it (`vor-tag`)."
-  - bildpaar-weiche:
+        freesynergy.net:summary: "Picture gate of the main view (specification, no script yet): for `main` and `main-empty` (de and en) BOTH pictures exist - the model picture and ours - with the SAME filter and the SAME state (same active filter, language and theme); model pictures come from the model round (podman, local, no terms of service agreed; documentation pictures only from public pages), never from a run that agreed to a licence dialog. A missing model picture, a missing main view picture or a pair with a different state is RED (`red`), never green. HINT for the later script: the model comes from ONE source, `$context.features.reference` (`main-view`, `picture-pair`, `picture-ok`); after `feature-liste` there is no second source. The picture OK of the strategy (b7) on these pairs is MANDATORY: no tag without it (`pre-tag`)."
+  - picture-pair-switch:
       switch:
         - rot:
-            when: ${ $context.bildpaar.red != false }
-            then: bild-eskalation
+            when: ${ $context.picture_pair.red != false }
+            then: picture-escalation
         - gruen:
             then: continue
       metadata:
@@ -421,13 +421,13 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red or missing picture pair goes to `bild-eskalation` (the person completes the model pictures), never on to the verdict; only `red == false` goes on to `picture-ok`."
-  - frontend-nur-komponenten:
-      call: frontend-nur-komponenten:0.0.18@fs
+        freesynergy.net:summary: "Control flow - a red or missing picture pair goes to `picture-escalation` (the person completes the model pictures), never on to the verdict; only `red == false` goes on to `picture-ok`."
+  - frontend-only-components:
+      call: frontend-only-components:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
       export:
-        as: '${ $context + { komponenten: . } }'
+        as: '${ $context + { components: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -435,37 +435,37 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `befunde`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
-  - frontend-nur-komponenten-weiche:
+  - frontend-only-components-switch:
       switch:
         - runden:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 and ($context.komponenten.runde // 0) >= 3 }'
-            then: grundfassung-eskalation
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 and ($context.components.runde // 0) >= 3 }'
+            then: base-version-escalation
         - befund:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 }'
-            then: frontend-befund-talk
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 }'
+            then: frontend-finding-talk
         - sauber:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) == 0 }'
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) == 0 }'
             then: picture-ok
         - ohne-ergebnis:
-            then: grundfassung-eskalation
+            then: base-version-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-befund-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on; a missing result goes to the escalation, never on."
-  - frontend-befund-talk:
+        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-finding-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on; a missing result goes to the escalation, never on."
+  - frontend-finding-talk:
       call: talk:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
-        befunde: ${ $context.komponenten.befunde }
-      then: frontend-nur-komponenten
+        befunde: ${ $context.components.befunde }
+      then: frontend-only-components
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Conversation of the user and Opus about every finding (logic or widget in the frontend crate): move it into fs-components or into the program, or decide otherwise; the protocol `talk-<programm>-frontend-<datum>.md` holds the decision. No agent decides it alone. Then the check runs again."
+        freesynergy.net:summary: "Conversation of the user and Opus about every finding (logic or widget in the frontend crate): move it into fs-components or into the program, or decide otherwise; the protocol `talk-<program>-frontend-<datum>.md` holds the decision. No agent decides it alone. Then the check runs again."
   - picture-ok:
       run:
         workflow:
@@ -477,8 +477,8 @@ do:
           dossier: ${ .input.dossier }
           model: ${ $context.features.vorbild }
           ours: ${ $context.images }
-          waechter: ${ $context.waechter }
-          paare: ${ $context.bildpaar }
+          waechter: ${ $context.guard }
+          paare: ${ $context.picture_pair }
           installiert: false
       export:
         as: '${ $context + { verdict: . } }'
@@ -488,42 +488,42 @@ do:
         freesynergy.net:bot-seat: grundfassung.picture-ok
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "No picture OK of the user is needed (decision b7, 17 Nov.): the STRATEGY looks at the pictures (window, main view and documentation picture, side by side with the model as a pair with the same filter and state, `bildpaar`, the `dossier` handed over like in `frontend-round`) and gives the verdict; the result is `accepted`. Pictures without a green `waechter` (`red == false`) are no evidence. Without a verdict the flow does not go on."
-  - bild-zaehlen:
+        freesynergy.net:summary: "No picture OK of the user is needed (decision b7, 17 Nov.): the STRATEGY looks at the pictures (window, main view and documentation picture, side by side with the model as a pair with the same filter and state, `picture-pair`, the `dossier` handed over like in `frontend-round`) and gives the verdict; the result is `accepted`. Pictures without a green `guard` (`red == false`) are no evidence. Without a verdict the flow does not go on."
+  - picture-count:
       set:
-        n: ${ ($context.bild_runde.n // 0) + 1 }
+        n: ${ ($context.picture_round.n // 0) + 1 }
       export:
-        as: '${ $context + { bild_runde: . } }'
+        as: '${ $context + { picture_round: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The flow counts the picture rounds itself (`picture-acceptance` delivers no `runde`): `bild_runde.n` in the context, +1 for each verdict; `bild-weiche` reads it."
-  - bild-weiche:
+        freesynergy.net:summary: "The flow counts the picture rounds itself (`picture-acceptance` delivers no `runde`): `picture_round.n` in the context, +1 for each verdict; `picture-switch` reads it."
+  - picture-switch:
       switch:
         - accepted:
             when: '${ $context.verdict.accepted == true }'
             then: continue
         - runden:
-            when: '${ $context.verdict.accepted == false and ($context.bild_runde.n // 0) >= 3 }'
-            then: grundfassung-eskalation
+            when: '${ $context.verdict.accepted == false and ($context.picture_round.n // 0) >= 3 }'
+            then: base-version-escalation
         - not-accepted:
             when: '${ $context.verdict.accepted == false }'
-            then: fenster
+            then: window
         - no-verdict:
-            then: bild-eskalation
+            then: picture-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - ONLY `accepted == true` goes on to `katalog-vorschlag`; `accepted == false` goes back to `fenster` (from the third round, `bild_runde` >= 3, to `grundfassung-eskalation`) with the words of the strategy as the order (gap list); anything else (no verdict, e.g. `dossier-menue-fehlt`, `menue-bild-fehlt`) goes to `bild-eskalation`, never on."
-  - katalog-vorschlag:
+        freesynergy.net:summary: "Control flow - ONLY `accepted == true` goes on to `catalog-proposal`; `accepted == false` goes back to `window` (from the third round, `picture_round` >= 3, to `base-version-escalation`) with the words of the strategy as the order (gap list); anything else (no verdict, e.g. `dossier-menue-fehlt`, `menue-bild-fehlt`) goes to `picture-escalation`, never on."
+  - catalog-proposal:
       call: catalog-proposal-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
-        beschreibung: ${ .input.beschreibung }
+        programm: ${ .input.program }
+        beschreibung: ${ .input.description }
         tag: ${ .input.tag }
       metadata:
         freesynergy.net:actor: ai
@@ -531,16 +531,16 @@ do:
         freesynergy.net:bot-seat: grundfassung.katalog-vorschlag
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet - a DIFF for fs-catalog (two entries, program and frontend; for `art: grundfassung` the description and the README say \"Contract: draft\"; with `kind = frontend` and `requires` = the capability; schema 1 until fs-packages 0.0.19, description en and de), written as a patch file in the report; it is NOT pushed. The catalog change itself is `catalog-bump` after the release."
-  - zusammenfassung:
+        freesynergy.net:summary: "Sonnet - a DIFF for fs-catalog (two entries, program and frontend; for `kind: grundfassung` the description and the README say \"Contract: draft\"; with `kind = frontend` and `requires` = the capability; schema 1 until fs-packages 0.0.19, description en and de), written as a patch file in the report; it is NOT pushed. The catalog change itself is `catalog-bump` after the release."
+  - summary:
       call: summary-ai:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         was_kommt: ${ $context.features.was_kommt }
-        art: ${ .input.art }
+        art: ${ .input.kind }
         tag: ${ .input.tag }
       export:
-        as: '${ $context + { zusammenfassung: . } }'
+        as: '${ $context + { summary: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -548,10 +548,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet - the result of the run: `was_kommt` (from `feature-liste`, `$context.features.was_kommt`, no own input), the gap list \"Lücken\" (every stand-in component marked \"vorläufig\" with the name of the missing real component; no PNG placeholder), the contract state (draft or locked), the version = tag (versions may currently jump, e.g. the basics directly v0.0.2; later no longer; the user announces it) and the verdict of the strategy, the state of the main view (preview marker, picture pairs `main` and `main-empty`) and the bundle answer. Honest: what is only a stand-in is said as such."
-  - release-sperre:
+  - release-lock:
       switch:
         - ohne-sperre:
-            when: ${ .input.art != "grundfassung" and $context.vertrag.sperre != true }
+            when: ${ .input.kind != "grundfassung" and $context.contracted.sperre != true }
             then: end
         - mit-sperre:
             then: continue
@@ -560,27 +560,27 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (decision of the strategy, aim: visibility) - input `art` is `grundfassung` or `feature`. A BASICS release (only window, \"what comes\" and documentation; stores and exchanges no data over the contract) may release as v0.0.x (e.g. v0.0.2) WITHOUT the lock: the contract is then a draft (`vertrag.status = entwurf`), marked visibly in the README (line \"Contract: draft\") and in the catalog description (`katalog-vorschlag`). A FEATURE release (stores or exchanges data over the contract) needs the lock file `sperren/<programm>_v1.sha256`; without it, or without a result, the flow ends (red, never green, the person decides). Reason: a lock before data flows over the contract protects nothing yet, while a visible first release is the aim."
-  - vor-tag:
+        freesynergy.net:summary: "Control flow (decision of the strategy, aim: visibility) - input `kind` is `grundfassung` or `feature`. A BASICS release (only window, \"what comes\" and documentation; stores and exchanges no data over the contract) may release as v0.0.x (e.g. v0.0.2) WITHOUT the lock: the contract is then a draft (`contracted.status = entwurf`), marked visibly in the README (line \"Contract: draft\") and in the catalog description (`catalog-proposal`). A FEATURE release (stores or exchanges data over the contract) needs the lock file `sperren/<program>_v1.sha256`; without it, or without a result, the flow ends (red, never green, the person decides). Reason: a lock before data flows over the contract protects nothing yet, while a visible first release is the aim."
+  - pre-tag:
       call: pre-tag-check:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         head: ${ .input.head }
         verdict: ${ $context.verdict }
-        bildpaar: ${ $context.bildpaar }
+        bildpaar: ${ $context.picture_pair }
       export:
-        as: '${ $context + { vor_tag: . } }'
+        as: '${ $context + { pre_tag: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Before ANY tag: (1) the branch CI of ALL workflows (also Windows where it exists) is green on exactly this head - checked, not assumed; (2) every condition of the Opus review (also of the Nachblick, delta look) is resolved: NO tag with an open condition (lesson messages v0.0.3); (3) for `art: feature` the lock `release_frei` is there; (4) the picture OK of the strategy (b7) on the picture pairs of the main view is there (`bildpaar`, `picture-ok`): no tag without it: this step is RED when `verdict.accepted != true` or `bildpaar.red != false` (both are handed over in `with`, not only named here). The result is `red` or not; a missing result is never green."
-  - vor-tag-weiche:
+        freesynergy.net:summary: "Before ANY tag: (1) the branch CI of ALL workflows (also Windows where it exists) is green on exactly this head - checked, not assumed; (2) every condition of the Opus review (also of the Nachblick, delta look) is resolved: NO tag with an open condition (lesson messages v0.0.3); (3) for `kind: feature` the lock `release_frei` is there; (4) the picture OK of the strategy (b7) on the picture pairs of the main view is there (`picture-pair`, `picture-ok`): no tag without it: this step is RED when `verdict.accepted != true` or `picture-pair.red != false` (both are handed over in `with`, not only named here). The result is `red` or not; a missing result is never green."
+  - pre-tag-switch:
       switch:
         - rot:
-            when: ${ $context.vor_tag.red != false }
+            when: ${ $context.pre_tag.red != false }
             then: end
         - gruen:
             then: continue
@@ -590,37 +590,37 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - `red` or a missing result ends the flow here (the person decides); only `red == false` goes on to the release."
-  - buendel-frage:
+  - bundle-question:
       call: ask:0.0.18@fs
       with:
-        programm: ${ .input.programm }
+        programm: ${ .input.program }
         tag: ${ .input.tag }
         frage: "Bundle complete? Otherwise keep collecting."
       export:
-        as: '${ $context + { buendel: . } }'
+        as: '${ $context + { bundle: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: grundfassung.buendel-frage
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Decision question to the STRATEGY before every release ([BUENDEL-RELEASE], b7 17 Nov.): \"Bundle complete? Otherwise keep collecting.\" The question names the content of the bundle - the functions, the fixes and the dependencies (pins) that go out with this tag; at most ONE release per program and day. The answer is `buendel` with `vollstaendig` (true/false) and `blocker` (true only for a blocker for the user: program does not start, data loss, security). Every release costs CI time and a signing release of the user. No answer is no yes."
-  - buendel-weiche:
+        freesynergy.net:summary: "Decision question to the STRATEGY before every release ([BUENDEL-RELEASE], b7 17 Nov.): \"Bundle complete? Otherwise keep collecting.\" The question names the content of the bundle - the functions, the fixes and the dependencies (pins) that go out with this tag; at most ONE release per program and day. The answer is `bundle` with `vollstaendig` (true/false) and `blocker` (true only for a blocker for the user: program does not start, data loss, security). Every release costs CI time and a signing release of the user. No answer is no yes."
+  - bundle-switch:
       switch:
         - blocker:
-            when: ${ $context.buendel.blocker == true }
+            when: ${ $context.bundle.blocker == true }
             then: continue
         - vollstaendig:
-            when: ${ $context.buendel.vollstaendig == true }
+            when: ${ $context.bundle.vollstaendig == true }
             then: continue
         - sammeln:
-            then: buendel-sammeln
+            then: bundle-collect
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a complete bundle or a blocker goes on to the release; everything else (bundle not complete, no answer) goes to `buendel-sammeln`: keep collecting, NO tag. A single release only for a blocker."
+        freesynergy.net:summary: "Control flow - a complete bundle or a blocker goes on to the release; everything else (bundle not complete, no answer) goes to `bundle-collect`: keep collecting, NO tag. A single release only for a blocker."
   - release:
       then: end
       run:
@@ -643,8 +643,8 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "release-flow.yaml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `art: feature` the trait lock `release_frei` must be there first (`vertrag-standard`, `release-sperre`); a basics release may go out with the draft contract; push and tag only through the flow `ff-und-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `vor-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
-  - buendel-sammeln:
+        freesynergy.net:summary: "release-flow.yaml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `kind: feature` the trait lock `release_frei` must be there first (`contract-standard`, `release-lock`); a basics release may go out with the draft contract; push and tag only through the flow `ff-und-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `pre-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
+  - bundle-collect:
       set:
         todo: buendel-sammeln
       then: end
@@ -653,8 +653,8 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The bundle is not complete (rule [BUENDEL-RELEASE]): the work stays on the collecting branch (branch chain), Opus reviews each part as before, nothing is tagged; the next functions and fixes are collected and the question `buendel-frage` is asked again at the next head. This flow ends."
-  - bild-eskalation:
+        freesynergy.net:summary: "The bundle is not complete (rule [BUENDEL-RELEASE]): the work stays on the collecting branch (branch chain), Opus reviews each part as before, nothing is tagged; the next functions and fixes are collected and the question `bundle-question` is asked again at the next head. This flow ends."
+  - picture-escalation:
       set:
         todo: bild-eskalation
       then: end
@@ -664,7 +664,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The strategy gave no verdict on the pictures (or the dossier menu tree or a picture pair is missing): the person completes the dossier or the missing pictures; nothing is released. This flow ends."
-  - grundfassung-eskalation:
+  - base-version-escalation:
       set:
         todo: grundfassung-eskalation
         status: escalated

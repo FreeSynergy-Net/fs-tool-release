@@ -1,5 +1,5 @@
 # An Opus review: read-only, the verdict goes into BERICHT.md, JA/NEIN, a JA is bound to exactly one head.
-# The order to the reviewer is compact: `Workflow review, step <id>, parameters repo, branch, head, delta, scope, tests, erwartete_laeufe`
+# The order to the reviewer is compact: `Workflow review, step <id>, parameters repo, branch, head, delta, scope, tests, expected_runs`
 # (docs/prompt-template.md); the check list below and rules.md [REVIEW] [BERICHT] are not repeated in the order. rules.md is the file
 # /srv/FreeSynergy/.scratch/api-runner/rules.md (the one that applies; there is no copy in the repo). FS profile: see README.md.
 # [BEDROHUNGSMODELL] (decision 9f): the identity gate protects against MISTAKES (wrong commit identity, forgotten setting, CI differs from local), NOT against someone who can change the workflow, the toolchain or the scripts of the repo; against that stand the review and the landing only after a JA (no pretend protection). The review checks AGAINST this model (docs/usage.md "Threat model of the gates"): a MUST is only what lets a mistake through or contradicts the documentation; "a malicious caller in the same job" is expressly outside.
@@ -40,7 +40,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Writes the file Opus reads (diff, gate output) for exactly the head ${ .input.head }. [VERGLEICHSBASIS] The diff is `git diff origin/main...<head>` (after `git fetch`) or against the SHA named in `delta`, never against the local `main`; the file names the base SHA it used."
-  - ci-lesen:
+  - ci-read:
       call: branch-ci:0.0.18@fs
       with:
         repo: ${ .input.repo }
@@ -54,10 +54,10 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The branch CI of ALL workflows for exactly this head (read only, via `branch-ci` (the script side delivering runs with id, name, headSha, conclusion is not built yet, specification only), also the Windows jobs) is attached to the file of the review as the finding of the branch CI (standing rule ZWEIG-CI): green, red with the failing job, or still running. Scripts and logs of this step only in the own TMPDIR under a unique name, never in the shared scratchpad ([EIGENES-SKRIPT-EIGENER-ORDNER]). The review does not run the CI again; a red or hanging CI is a finding, a JA never covers a head whose CI nobody read."
-  - ci-beleg-weiche:
+  - ci-evidence-switch:
       switch:
         - ohne-lauf-id:
-            when: '${ $context.ci == null or ($context.ci.runs // [] | length) == 0 or (($workflow.input.erwartete_laeufe // []) | length) == 0 or ([$context.ci.runs[] | select(.id == null or .conclusion == null or .conclusion == "" or .headSha != $workflow.input.head)] | length) > 0 or ([($workflow.input.erwartete_laeufe // [])[] as $n | select(([$context.ci.runs[].name] | index($n)) == null) | $n] | length) > 0 }'
+            when: '${ $context.ci == null or ($context.ci.runs // [] | length) == 0 or (($workflow.input.expected_runs // []) | length) == 0 or ([$context.ci.runs[] | select(.id == null or .conclusion == null or .conclusion == "" or .headSha != $workflow.input.head)] | length) > 0 or ([($workflow.input.expected_runs // [])[] as $n | select(([$context.ci.runs[].name] | index($n)) == null) | $n] | length) > 0 }'
             then: end
         - belegt:
             then: continue
@@ -66,7 +66,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (rule CI-BELEG) - the review reads the CI ITSELF at the exact head (`ci-lesen`, via `branch-ci`; its script side that delivers runs with id, name, headSha and conclusion is NOT built yet, specification only; an empty `conclusion` (empty string) of a running run and null both count as not proven; all runs named in the input `erwartete_laeufe` must be present at the head, without that list the gate stops), it does not take the word of the worker report. A `green` without a run ID, no run at the exact head, or a run of another head is NOT passed on to the review (the step ends here, the report is incomplete); a red run is passed on as a finding (ZWEIG-CI)."
+        freesynergy.net:summary: "Control flow (rule CI-BELEG) - the review reads the CI ITSELF at the exact head (`ci-read`, via `branch-ci`; its script side that delivers runs with id, name, headSha and conclusion is NOT built yet, specification only; an empty `conclusion` (empty string) of a running run and null both count as not proven; all runs named in the input `expected_runs` must be present at the head, without that list the gate stops), it does not take the word of the worker report. A `green` without a run ID, no run at the exact head, or a run of another head is NOT passed on to the review (the step ends here, the report is incomplete); a red run is passed on as a finding (ZWEIG-CI)."
   - read:
       call: review-ai:0.0.18@fs
       with:

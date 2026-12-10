@@ -38,7 +38,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: python3 -I scripts/check_workflows.py workflows; red goes back to write, skipped (no PyYAML) is not green.
-  - aufrufer-probe:
+  - caller-probe:
       call: caller-probe:0.0.18@fs
       with:
         head: ${ .input.branch }

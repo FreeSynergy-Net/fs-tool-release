@@ -1,31 +1,31 @@
 # frontend-beschreiben: the LAYOUT of a Frontend as DESCRIBING DATA (an fs-forms description), NOT as a crate, WITHOUT function and WITHOUT connection. Run through `workflow-pflege`.
-# Order: `Workflow frontend-beschreiben, step <id>, parameters programm, frontend, vorbild, dossier, model, bestand, blinc, repo, branch, workdir, beschreibung, host_version` (docs/prompt-template.md). FS profile: see README.md.
-# State of the order (user, 24.11.2026, via 9f): ONLY LAYOUT. No data source, no commands, no rights, no example-source duty; only placeholder values so that something can be seen. The BINDING part (source, commands, rights) is written LATER, when Scaffold AND Forms stand; then it is only ADDED, nothing is rebuilt. FORMAT (decision 9f 24.11.): what the host reads counts - the program repo with `scaffold.toml` and `forms/*.toml` (pattern: `fs-tasks/forms/board.toml`, `kind = "frontend"`, `schema = 1`). NO parallel tree `beschreibung/…`, NO new `frontends/` folder. The separation is expressed INSIDE this format: LAYOUT = `forms/<ansicht>.toml`; THEME = its own layer where ADR 0074 puts it (style choice `style = "<name>"` in the form file, tokens in the style layer, NEVER colours or sizes in the form file); BINDING = the `[[source]]`, map and command sections, which may be missing for now (the step `pruefbefehl` must PROVE that the host accepts a form without a source, otherwise it is a further gap L5 at C1; never fill it with a fake source). A program repo without `scaffold.toml` (e.g. fs-groups) gets one like fs-people (`schema = 2`) in the same branch. The steps `vorhanden-pruefen`, `bilder-holen`, `anordnung-lesen`, `layout-schreiben`, `theme-schreiben` and `fehlende-components-melden` NEED NO HOST and run before `host-holen`; `bild-nebeneinander` (step 5) waits for L5/SB-29.
-# Course (the six steps of the user): bilder-holen -> anordnung-lesen -> layout-schreiben -> theme-schreiben -> bild-nebeneinander -> fehlende-components-melden. Around them: vorhanden-pruefen first, the review `frontend-nur-komponenten`, the check command of the published host, the one SHEET per program (`bild-nebeneinander`) and the honest comparison by Haiku (`vergleich`). No verdict of the user per picture.
+# Order: `Workflow frontend-beschreiben, step <id>, parameters program, frontend, reference, dossier, model, stock, blinc, repo, branch, workdir, description, host_version` (docs/prompt-template.md). FS profile: see README.md.
+# State of the order (user, 24.11.2026, via 9f): ONLY LAYOUT. No data source, no commands, no rights, no example-source duty; only placeholder values so that something can be seen. The BINDING part (source, commands, rights) is written LATER, when Scaffold AND Forms stand; then it is only ADDED, nothing is rebuilt. FORMAT (decision 9f 24.11.): what the host reads counts - the program repo with `scaffold.toml` and `forms/*.toml` (pattern: `fs-tasks/forms/board.toml`, `kind = "frontend"`, `schema = 1`). NO parallel tree `description/…`, NO new `frontends/` folder. The separation is expressed INSIDE this format: LAYOUT = `forms/<ansicht>.toml`; THEME = its own layer where ADR 0074 puts it (style choice `style = "<name>"` in the form file, tokens in the style layer, NEVER colours or sizes in the form file); BINDING = the `[[source]]`, map and command sections, which may be missing for now (the step `check-command` must PROVE that the host accepts a form without a source, otherwise it is a further gap L5 at C1; never fill it with a fake source). A program repo without `scaffold.toml` (e.g. fs-groups) gets one like fs-people (`schema = 2`) in the same branch. The steps `existing-check`, `pictures-fetch`, `arrangement-read`, `layout-write`, `theme-write` and `missing-components-report` NEED NO HOST and run before `host-fetch`; `picture-side-by-side` (step 5) waits for L5/SB-29.
+# Course (the six steps of the user): bilder-holen -> anordnung-lesen -> layout-schreiben -> theme-schreiben -> bild-nebeneinander -> fehlende-components-melden. Around them: vorhanden-pruefen first, the review `frontend-only-components`, the check command of the published host, the one SHEET per program (`picture-side-by-side`) and the honest comparison by Haiku (`comparison`). No verdict of the user per picture.
 # The flow is ITSELF only data: every step is a command of one of our programs (published host `fs-starter --check|--description|--picture|--list-commands`, recorder module `fs-capture`, `gh` for reading) or a reading/writing step of an agent on DATA files. NO own script, NO Python, NOTHING compiled in the flow, NO new crate. The `@fs` calls are SPECIFICATION (see README.md, status table). Several programs may run in parallel (Haiku, no build slot: nothing is built).
-# Input: programm (name of the program), frontend (name of the Frontend description), vorbild (the model program), dossier (folder of the dossier; where the dossiers lie today: `.scratch/katalog-plan/bilder/<programm>/vorbild/` for the model pictures, `.../<programm>/unser/` for ours, text `.scratch/katalog-plan/DOSSIER-*.md`, checked with ls/grep 24.11. for people and groups), model (pictures of the model), bestand, blinc (inventories for the dossier), repo, branch (`unreviewed/frontend-<programm>`), workdir, beschreibung (the `forms/` folder of the program repo, only data files `forms/<ansicht>.toml`), auftrag (optional: the order of the last round, empty in the first round), host_version (tag of the published host `fs-starter`, e.g. `v0.0.4`).
-# Existing first (user rule 23.11.): the flow does NOT replace `frontend-round` for the old Frontend crates. It CALLS `dossier` and the review template `frontend-nur-komponenten` as they are (no second copy). Decision "new flow instead of rebuilding frontend-round": `frontend-round` builds a crate (`build-ai`, gates, `menue-vergleich`, release-flow, style steps) and is needed for the old crates until they are descriptions; a rebuild would put crate and description into one file and make its tests (`workflows_frontend_komponenten`, `workflows_aufrufer`) carry both. When the last Frontend crate is gone, `frontend-round` is removed in one step (a card in FEATURES-OFFEN.md).
+# Input: program (name of the program), frontend (name of the Frontend description), reference (the model program), dossier (folder of the dossier; where the dossiers lie today: `.scratch/katalog-plan/pictures/<program>/reference/` for the model pictures, `.../<program>/unser/` for ours, text `.scratch/katalog-plan/DOSSIER-*.md`, checked with ls/grep 24.11. for people and groups), model (pictures of the model), stock, blinc (inventories for the dossier), repo, branch (`unreviewed/frontend-<program>`), workdir, description (the `forms/` folder of the program repo, only data files `forms/<ansicht>.toml`), order (optional: the order of the last round, empty in the first round), host_version (tag of the published host `fs-starter`, e.g. `v0.0.4`).
+# Existing first (user rule 23.11.): the flow does NOT replace `frontend-round` for the old Frontend crates. It CALLS `dossier` and the review template `frontend-only-components` as they are (no second copy). Decision "new flow instead of rebuilding frontend-round": `frontend-round` builds a crate (`build-ai`, gates, `menue-vergleich`, release-flow, style steps) and is needed for the old crates until they are descriptions; a rebuild would put crate and description into one file and make its tests (`workflows_frontend_komponenten`, `workflows_aufrufer`) carry both. When the last Frontend crate is gone, `frontend-round` is removed in one step (a card in FEATURES-OFFEN.md).
 # GAPS (rule: where a step would today only work by a script, it is NOT built in; it is a card "Befehl fehlt in Modul X" to Scaffold/the modules, listed in the report and in FEATURES-OFFEN.md). State 24.11.2026:
-#   L1 `fs-starter --check`: reports only "description there or not" (rc 0/1/3); a LIST of the forms and components used and of what is missing is missing -> the step `anordnung-lesen` is an agent reading until then. Target lane: C1 (Scaffold/Host).
-#   L2 fs-components: no command "list the blocks with what they can do and their `forms = [...]`" (only reading `contract/blocks/*.toml`); needed by `fehlende-components-melden`. Target lane: C.
-#   L3 `fs-capture`: no command that sets a model picture and our picture side by side (`pair <vorbild.png> <unser.png> <out.png>`) and none that cuts a part out of a picture (`crop <png> <x> <y> <w> <h> <out.png>`); `picture-acceptance` step `menue-bilder` has no script either. Target lane: fs-capture.
-#   L4 `fs-starter --picture`: one picture of the screen; a picture of an OPENED main menu or context menu is not named in the words (`--screen` to be checked in `fs-starter --help` by the step `bild-nebeneinander`); if it cannot be done: card to fs-forms-run. Target lane: fs-capture (menu picture).
-#   L5 `fs-starter` with a description that has ONLY layout and theme (no `[[source]]`/map/command sections): whether the host draws it with placeholder values is to be shown by the step `pruefbefehl`; red there is a card to Scaffold/fs-forms ("layout without binding"), never a reason to write a binding into the layout. TO CLARIFY FIRST (before any further Frontend run): does the host draw a description with only layout and theme? If NOT: the card goes AT ONCE to C1 with PRECEDENCE (without it no picture exists). Target lane: C1.
+#   L1 `fs-starter --check`: reports only "description there or not" (rc 0/1/3); a LIST of the forms and components used and of what is missing is missing -> the step `arrangement-read` is an agent reading until then. Target lane: C1 (Scaffold/Host).
+#   L2 fs-components: no command "list the blocks with what they can do and their `forms = [...]`" (only reading `contract/blocks/*.toml`); needed by `missing-components-report`. Target lane: C.
+#   L3 `fs-capture`: no command that sets a model picture and our picture side by side (`pair <reference.png> <unser.png> <out.png>`) and none that cuts a part out of a picture (`crop <png> <x> <y> <w> <h> <out.png>`); `picture-acceptance` step `menue-bilder` has no script either. Target lane: fs-capture.
+#   L4 `fs-starter --picture`: one picture of the screen; a picture of an OPENED main menu or context menu is not named in the words (`--screen` to be checked in `fs-starter --help` by the step `picture-side-by-side`); if it cannot be done: card to fs-forms-run. Target lane: fs-capture (menu picture).
+#   L5 `fs-starter` with a description that has ONLY layout and theme (no `[[source]]`/map/command sections): whether the host draws it with placeholder values is to be shown by the step `check-command`; red there is a card to Scaffold/fs-forms ("layout without binding"), never a reason to write a binding into the layout. TO CLARIFY FIRST (before any further Frontend run): does the host draw a description with only layout and theme? If NOT: the card goes AT ONCE to C1 with PRECEDENCE (without it no picture exists). Target lane: C1.
 #   L6 Windows: the model pictures are mostly made on Windows (`fs-capture shot --title` there); our pictures are drawn on Linux and on `windows-latest` (WARP); one command that does both and names the host is missing. Target lane: C1.
 #   L7 Host/component state fetch: `gh release download` is NOT a command of our programs. For now ALLOWED (CI-built binary, never locally built, rule 5); the command of the Packages module "fetch host/component state" is missing. Target lane: C1.
-# Rules. (1) Existing first: `vorhanden-pruefen` is the mandatory first step: description, dossier, forms, components, blocks, `FEATURES-OFFEN.md` are read before a line is written; what exists is extended.
+# Rules. (1) Existing first: `existing-check` is the mandatory first step: description, dossier, forms, components, blocks, `FEATURES-OFFEN.md` are read before a line is written; what exists is extended.
 #   (2) LAYOUT ONLY: no data source, no command, no right, no logic in `forms/*.toml` and the style layer; placeholder values only (said so in the picture name and in the report: `layout-nur`). Binding is added later as `[[source]]`/map/command sections in the same form file.
 #   (3) A missing component or one that cannot do what the model shows is NEVER bypassed in the Frontend: the part stays out (`offen`) or the nearest existing component stands in marked `vorlaeufig`; a card WITH a picture crop goes to lane C (the user wants the components COMPLETE; the list steers the order in lane C). A missing form: lane F (workflow `form-neu`).
 #   (4) THEMING is its own layer: colours, fonts and spaces of the model go to the style layer as tokens (ADR 0074), never into `forms/*.toml`; a second theme must work without a change in the form files.
 #   (5) The host binary is the PUBLISHED one (release asset of FreeSynergy-Net/fs-starter at the tag `host_version`, checksum checked when the release has one), never a locally built or cached binary (CLAUDE.md section 4, hard limit 1).
-#   (6) The description holds only data: a file with code (`*.rs`, `Cargo.toml`, `*.py`, `*.sh`) in `beschreibung` is a FINDING (review template `frontend-nur-komponenten`).
-#   (7) Pictures first, NO verdict of the user per picture: the step `bild-nebeneinander` makes ONE SHEET per program (model left, our layout right, all views one below the other) under `bilder/layout/<programm>/`; the user looks at the sheets bundled whenever he wants. `picture-acceptance` stays for later (with the binding) and is NOT part of this flow. Until then Haiku compares itself (step `vergleich`) and lists the deviations honestly (`fehlt` / `anders` / `gleich`). Pictures count only with a green theme guard (`waechter.red == false`).
-#   (8) Size of the steps (for Haiku): ONE step does ONE thing and names `Input:` and `Output:` in its summary; a red check jumps back at most twice, the third red round goes to `eskalation`; a missing result goes to `eskalation`, never on.
-#   (9) Agents never push to main, tag or merge; output only on `unreviewed/frontend-<programm>`; no force push; identity `FreeSynergy <support@freesynergy.net>` only; tests only through `bash .scratch/build-slot.sh` (`--status` first).
+#   (6) The description holds only data: a file with code (`*.rs`, `Cargo.toml`, `*.py`, `*.sh`) in `description` is a FINDING (review template `frontend-only-components`).
+#   (7) Pictures first, NO verdict of the user per picture: the step `picture-side-by-side` makes ONE SHEET per program (model left, our layout right, all views one below the other) under `pictures/layout/<program>/`; the user looks at the sheets bundled whenever he wants. `picture-acceptance` stays for later (with the binding) and is NOT part of this flow. Until then Haiku compares itself (step `comparison`) and lists the deviations honestly (`fehlt` / `anders` / `gleich`). Pictures count only with a green theme guard (`guard.red == false`).
+#   (8) Size of the steps (for Haiku): ONE step does ONE thing and names `Input:` and `Output:` in its summary; a red check jumps back at most twice, the third red round goes to `escalation`; a missing result goes to `escalation`, never on.
+#   (9) Agents never push to main, tag or merge; output only on `unreviewed/frontend-<program>`; no force push; identity `FreeSynergy <support@freesynergy.net>` only; tests only through `bash .scratch/build-slot.sh` (`--status` first).
 #   (10) COPY BLOCKS FOR THE USER [KOPIERBLOCK-OFFENE-SHELL]: a copy block for the open shell of the user has NO `set -e`, NO `set -u`, NO `set -o pipefail` (`set -e` closes the user's shell on the first error; `set -u` and `pipefail` do not close it, but they stay switched ON in the user's shell and change every later command and prompt script). Error handling stands inside the block (`cmd || { echo "..."; }`) or the block is a file that is called as `bash <path>` (the options then live in the file, not in the user's shell).
 #   (11) REALITY INSTEAD OF TESTS (user 24.11.): the layout descriptions are the practical test of Forms, Components and the host; whatever stands out (a missing component, form or host command) becomes a card AT ONCE (lane C or F, or Scaffold: "Befehl fehlt in Modul X"), not at the end of the run; no mutant chains for this flow, a structure test is enough, one review per bundle.
-#   (12) [FREMDBILDER-NIE-INS-REPO] (user 24.11., HARD RULE, emphasised): pictures of OTHER programs (model pictures, dossier pictures, comparison sheets "model left, our layout right") NEVER go into a repo, the net, a release or a docs page - open source or not. Models are LOCAL reading material under `.scratch/` and stay there: model pictures under `.scratch/katalog-plan/bilder/<programm>/vorbild/`, sheets under `.scratch/katalog-plan/bilder/layout/<programm>/`. No step uploads, commits or pushes a foreign picture. Only OUR OWN pictures and descriptions in our own words may stand in branches, commits and PRs. The step `fremdbilder-pruefen` (data only: a git listing with a file-extension list, no new script) runs before every commit/push.
-#   (13) [MENUES-IMMER-MIT] (user 24.11., HARD RULE): at EVERY frontend the FULL menu tree of the model goes with it: main menu, context menus, tool bar (structure, names, order, shortcuts). Steps `menue-baum` (reads the menu tree into `menue`; `menus.md` is written from the model pictures when the dossier has none) and `menue-vollstaendig` (check: every entry of `menue` stands in the layout; red goes back to `layout-schreiben` at most twice, the third red round goes to `eskalation`) run after `anordnung-lesen` and after `layout-schreiben`. An unfinished entry STAYS in the menu (locked, reason in the tooltip, no extra line). Menu entries carry NO command and NO right (rule 2 and the binding comes later).
+#   (12) [FREMDBILDER-NIE-INS-REPO] (user 24.11., HARD RULE, emphasised): pictures of OTHER programs (model pictures, dossier pictures, comparison sheets "model left, our layout right") NEVER go into a repo, the net, a release or a docs page - open source or not. Models are LOCAL reading material under `.scratch/` and stay there: model pictures under `.scratch/katalog-plan/pictures/<program>/reference/`, sheets under `.scratch/katalog-plan/pictures/layout/<program>/`. No step uploads, commits or pushes a foreign picture. Only OUR OWN pictures and descriptions in our own words may stand in branches, commits and PRs. The step `foreign-pictures-check` (data only: a git listing with a file-extension list, no new script) runs before every commit/push.
+#   (13) [MENUES-IMMER-MIT] (user 24.11., HARD RULE): at EVERY frontend the FULL menu tree of the model goes with it: main menu, context menus, tool bar (structure, names, order, shortcuts). Steps `menu-tree` (reads the menu tree into `menu`; `menus.md` is written from the model pictures when the dossier has none) and `menu-complete` (check: every entry of `menu` stands in the layout; red goes back to `layout-write` at most twice, the third red round goes to `escalation`) run after `arrangement-read` and after `layout-write`. An unfinished entry STAYS in the menu (locked, reason in the tooltip, no extra line). Menu entries carry NO command and NO right (rule 2 and the binding comes later).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -33,23 +33,23 @@ document:
   version: 0.0.18
   title: Describe the layout of a Frontend as data - model pictures, arrangement, layout, theme, picture next to the model, missing components
 do:
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP. Input: `.input` (programm, frontend, vorbild, dossier). Read: the description of this Frontend in the data package (`beschreibung` = `forms/*.toml`, `scaffold.toml`), the dossier folder (`bausteine.md`, pictures), the components (fs-components `contract/blocks/*.toml`), the branches `unreviewed/*` of the program repo, `FEATURES-OFFEN.md`. Output `befund` = { art: vorhanden | neu, verweis (\"extend <frontend>\" or the reason for neu), erweitern (bool; only read for `vorhanden`), beleg (what was searched, paths, heads) }. `neu` needs a reason and proof. At the start of a run the step removes every `<workdir>/.*-runde` counter file (also the ones an `eskalation` or `l5` left standing), so a new run starts at round 0."
-  - vorhanden-pruefen-check:
-      call: befund-beleg:0.0.18@fs
+        freesynergy.net:summary: "MANDATORY FIRST STEP. Input: `.input` (programm, frontend, vorbild, dossier). Read: the description of this Frontend in the data package (`description` = `forms/*.toml`, `scaffold.toml`), the dossier folder (`bausteine.md`, pictures), the components (fs-components `contract/blocks/*.toml`), the branches `unreviewed/*` of the program repo, `FEATURES-OFFEN.md`. Output `finding` = { art: vorhanden | neu, verweis (\"extend <frontend>\" or the reason for neu), erweitern (bool; only read for `vorhanden`), beleg (what was searched, paths, heads) }. `neu` needs a reason and proof. At the start of a run the step removes every `<workdir>/.*-runde` counter file (also the ones an `escalation` or `l5` left standing), so a new run starts at round 0."
+  - existing-check-check:
+      call: finding-evidence:0.0.18@fs
       with:
-        befund: ${ $context.befund }
+        befund: ${ $context.finding }
       export:
         as: '${ $context + { belegcheck: . } }'
       metadata:
@@ -57,79 +57,79 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate). Input: `befund`. Output: `belegcheck` = { red, runde }. A `befund` without proof is RED: `neu` needs a reason and what was searched, `vorhanden` needs the reference \"extend X\"; a missing `befund` is red."
-  - vorhanden-pruefen-again:
+        freesynergy.net:summary: "Check (gate). Input: `finding`. Output: `belegcheck` = { red, runde }. A `finding` without proof is RED: `neu` needs a reason and what was searched, `vorhanden` needs the reference \"extend X\"; a missing `finding` is red."
+  - existing-check-again:
       switch:
         - runden:
             when: '${ $context.belegcheck.red == true and ($context.belegcheck.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.belegcheck.red == true }'
-            then: vorhanden-pruefen
+            then: existing-check
         - green:
             when: '${ $context.belegcheck.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `vorhanden-pruefen` (at most two repeats), the third red round goes to `eskalation`; a missing result goes to `eskalation`, never to green."
-  - vorhanden-weiche:
+        freesynergy.net:summary: "Control flow - red goes back to `existing-check` (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+  - existing-switch:
       switch:
         - vorhanden-ohne-aenderung:
-            when: '${ $context.befund.art == "vorhanden" and ($context.befund.erweitern // false) != true }'
-            then: abbruch
+            when: '${ $context.finding.art == "vorhanden" and ($context.finding.erweitern // false) != true }'
+            then: abort
         - vorhanden-erweitern:
-            when: '${ $context.befund.art == "vorhanden" }'
-            then: bilder-holen
+            when: '${ $context.finding.art == "vorhanden" }'
+            then: pictures-fetch
         - neu:
-            when: '${ $context.befund.art == "neu" }'
-            then: bilder-holen
+            when: '${ $context.finding.art == "neu" }'
+            then: pictures-fetch
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - `vorhanden` without a needed extension ends the run with the reference (no doubled Frontend); `vorhanden` with `erweitern` and `neu` go on; a missing result goes to `eskalation`."
-  - bilder-holen:
-      call: bilder-holen-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - `vorhanden` without a needed extension ends the run with the reference (no doubled Frontend); `vorhanden` with `erweitern` and `neu` go on; a missing result goes to `escalation`."
+  - pictures-fetch:
+      call: pictures-fetch-ai:0.0.18@fs
       with:
         workdir: ${ .input.workdir }
         dossier: ${ .input.dossier }
         model: ${ .input.model }
       export:
-        as: '${ $context + { vorbild: . } }'
+        as: '${ $context + { reference: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.bilder-holen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 1. Take the model pictures of the program that are already in the dossier. Input: `dossier` (`bausteine.md`, `menus.md`, `dialogs.md`, pictures), `model`. Output `vorbild` = { bilder: [ { name, pfad, bereich } ], bilder_fehlen (bool: a main view, dialog or menu of the dossier without a picture), fehlt: [names], runde (int: the step counts itself in `<workdir>/.bilder-holen-runde`, +1 per call, file removed on green) }. Where a person has the model program open (mostly Windows), the picture is taken with the recorder module: `fs-capture shot --title <window title>`, handed over with `fs-capture list` and `fs-capture zip <file.zip>`. Reads only the dossier; writes the picture list. [FREMDBILDER-NIE-INS-REPO] Writes ONLY to `.scratch` (model pictures `.scratch/katalog-plan/bilder/<programm>/vorbild/`, sheets `.scratch/katalog-plan/bilder/layout/<programm>/`); the step uploads no foreign picture to a repo, the net, a release or a docs page."
-  - bilder-weiche:
+        freesynergy.net:summary: "Step 1. Take the model pictures of the program that are already in the dossier. Input: `dossier` (`bausteine.md`, `menus.md`, `dialogs.md`, pictures), `model`. Output `reference` = { bilder: [ { name, pfad, bereich } ], bilder_fehlen (bool: a main view, dialog or menu of the dossier without a picture), fehlt: [names], runde (int: the step counts itself in `<workdir>/.bilder-holen-runde`, +1 per call, file removed on green) }. Where a person has the model program open (mostly Windows), the picture is taken with the recorder module: `fs-capture shot --title <window title>`, handed over with `fs-capture list` and `fs-capture zip <file.zip>`. Reads only the dossier; writes the picture list. [FREMDBILDER-NIE-INS-REPO] Writes ONLY to `.scratch` (model pictures `.scratch/katalog-plan/pictures/<program>/reference/`, sheets `.scratch/katalog-plan/pictures/layout/<program>/`); the step uploads no foreign picture to a repo, the net, a release or a docs page."
+  - pictures-switch:
       switch:
         - runden:
-            when: '${ $context.vorbild.bilder_fehlen == true and ($context.vorbild.runde // 0) >= 2 }'
-            then: eskalation
+            when: '${ $context.reference.bilder_fehlen == true and ($context.reference.runde // 0) >= 2 }'
+            then: escalation
         - fehlen:
-            when: '${ $context.vorbild.bilder_fehlen == true }'
+            when: '${ $context.reference.bilder_fehlen == true }'
             then: dossier
         - da:
-            when: '${ $context.vorbild.bilder_fehlen == false }'
-            then: anordnung-lesen
+            when: '${ $context.reference.bilder_fehlen == false }'
+            then: arrangement-read
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - missing pictures go FIRST to the sub-workflow `dossier` (get them), then back to `bilder-holen` (once); still missing the second time: `eskalation` (the person takes the picture or declares the area `ohne Vorbild`); a missing result goes to `eskalation`. Pictures first: no layout without them."
+        freesynergy.net:summary: "Control flow - missing pictures go FIRST to the sub-workflow `dossier` (get them), then back to `pictures-fetch` (once); still missing the second time: `escalation` (the person takes the picture or declares the area `ohne Vorbild`); a missing result goes to `escalation`. Pictures first: no layout without them."
   - dossier:
       run:
         workflow:
@@ -137,71 +137,71 @@ do:
           name: dossier
           version: 0.0.18
         input:
-          vorbild: ${ .input.vorbild }
-          bestand: ${ .input.bestand }
+          vorbild: ${ .input.reference }
+          bestand: ${ .input.stock }
           blinc: ${ .input.blinc }
           dossier: ${ .input.dossier }
           repo: ${ .input.repo }
           branch: ${ .input.branch }
-      then: bilder-holen
+      then: pictures-fetch
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow `dossier.yaml` as it is (research by the agent, check-docs by the machine, block analysis `bausteine.md`, human publish). Input: vorbild, bestand, blinc, dossier, repo, branch. Output: the dossier folder with the pictures. Then `bilder-holen` runs again."
-  - anordnung-lesen:
-      call: anordnung-lesen-ai:0.0.18@fs
+        freesynergy.net:summary: "Sub-workflow `dossier.yaml` as it is (research by the agent, check-docs by the machine, block analysis `bausteine.md`, human publish). Input: vorbild, bestand, blinc, dossier, repo, branch. Output: the dossier folder with the pictures. Then `pictures-fetch` runs again."
+  - arrangement-read:
+      call: arrangement-read-ai:0.0.18@fs
       with:
-        bilder: ${ $context.vorbild.bilder }
+        bilder: ${ $context.reference.bilder }
         dossier: ${ .input.dossier }
       export:
-        as: '${ $context + { anordnung: . } }'
+        as: '${ $context + { arrangement: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.anordnung-lesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 2. LOOK at every picture and write down the ARRANGEMENT of the components. Input: `vorbild.bilder`, the block table of `bausteine.md`. Output `anordnung` = { bilder: [ { name, baum: [ { component (block id of `bausteine.md`), wo (area: top, left, centre, ...), kinder (nesting), leisten (bars, columns, rows), abstaende (gaps in steps of the picture, not in pixels of a screen) } ], farben_schriften (what the picture shows about colour, font, space: goes to `theme-schreiben`, NOT into the tree) } ] }. A block id comes from the table (existing first); no id for a thing: write `unbekannt` with a crop name, the step `fehlende-components-melden` takes it. Reads only, writes nothing else."
-  - menue-baum:
-      call: menue-baum-ai:0.0.18@fs
+        freesynergy.net:summary: "Step 2. LOOK at every picture and write down the ARRANGEMENT of the components. Input: `reference.pictures`, the block table of `bausteine.md`. Output `arrangement` = { bilder: [ { name, baum: [ { component (block id of `bausteine.md`), wo (area: top, left, centre, ...), kinder (nesting), leisten (bars, columns, rows), abstaende (gaps in steps of the picture, not in pixels of a screen) } ], farben_schriften (what the picture shows about colour, font, space: goes to `theme-write`, NOT into the tree) } ] }. A block id comes from the table (existing first); no id for a thing: write `unbekannt` with a crop name, the step `missing-components-report` takes it. Reads only, writes nothing else."
+  - menu-tree:
+      call: menu-tree-ai:0.0.18@fs
       with:
         dossier: ${ .input.dossier }
-        bilder: ${ $context.vorbild.bilder }
-        anordnung: ${ $context.anordnung }
+        bilder: ${ $context.reference.bilder }
+        anordnung: ${ $context.arrangement }
       export:
-        as: '${ $context + { menue: . } }'
+        as: '${ $context + { menu: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.menue-baum
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 2b [MENUES-IMMER-MIT] (rule 13). The MENU TREE of the model as data, before the layout is written. Input: `dossier` (its `menus.md`, or the menu sections of the dossier), `bilder` (the pictures of opened menus), `anordnung`. When the dossier has NO `menus.md` (the case for tasks, people and groups today), the step reads the menu pictures and the dossier and writes `menus.md` into the dossier folder first, once, in our own words. Output `menue` = { eintraege: [ { ebene (haupt | kontext | werkzeug), menue (name of the menu, or the object kind of a context menu), name, reihenfolge (int), kuerzel (shortcut, empty when none), kinder (nesting by name) } ], quelle: [dossier paths and sections read], keine_quelle (bool: no menu section and no menu picture for this model) }. Every entry of the main menu, of each context menu and of the tool bar: structure, names, order, shortcuts. NO command, NO right, NO colour. Writes only the `menus.md` of the dossier (when missing) and the output. Menu pictures of other programs stay LOCAL under `.scratch` ([FREMDBILDER-NIE-INS-REPO])."
-  - menue-baum-weiche:
+        freesynergy.net:summary: "Step 2b [MENUES-IMMER-MIT] (rule 13). The MENU TREE of the model as data, before the layout is written. Input: `dossier` (its `menus.md`, or the menu sections of the dossier), `pictures` (the pictures of opened menus), `arrangement`. When the dossier has NO `menus.md` (the case for tasks, people and groups today), the step reads the menu pictures and the dossier and writes `menus.md` into the dossier folder first, once, in our own words. Output `menu` = { eintraege: [ { ebene (haupt | kontext | werkzeug), menue (name of the menu, or the object kind of a context menu), name, reihenfolge (int), kuerzel (shortcut, empty when none), kinder (nesting by name) } ], quelle: [dossier paths and sections read], keine_quelle (bool: no menu section and no menu picture for this model) }. Every entry of the main menu, of each context menu and of the tool bar: structure, names, order, shortcuts. NO command, NO right, NO colour. Writes only the `menus.md` of the dossier (when missing) and the output. Menu pictures of other programs stay LOCAL under `.scratch` ([FREMDBILDER-NIE-INS-REPO])."
+  - menu-tree-switch:
       switch:
         - ohne-menue:
-            when: '${ $context.menue.eintraege == null or ($context.menue.eintraege | length) == 0 }'
-            then: eskalation
+            when: '${ $context.menu.eintraege == null or ($context.menu.eintraege | length) == 0 }'
+            then: escalation
         - da:
-            when: '${ $context.menue.eintraege != null and ($context.menue.eintraege | length) > 0 }'
-            then: layout-schreiben
+            when: '${ $context.menu.eintraege != null and ($context.menu.eintraege | length) > 0 }'
+            then: layout-write
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow [MENUES-IMMER-MIT] - a menu tree with entries goes on to `layout-schreiben`; an empty or missing `menue.eintraege` (no menu of the model could be read) goes to `eskalation`, never on without a menu."
-  - layout-schreiben:
-      call: layout-schreiben-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow [MENUES-IMMER-MIT] - a menu tree with entries goes on to `layout-write`; an empty or missing `menu.eintraege` (no menu of the model could be read) goes to `escalation`, never on without a menu."
+  - layout-write:
+      call: layout-write-ai:0.0.18@fs
       with:
-        anordnung: ${ $context.anordnung }
-        menue: ${ $context.menue }
-        beschreibung: ${ .input.beschreibung }
-        auftrag: '${ [($context.menuepruef.auftrag // ""), ($context.pruef.stderr // ""), (.input.auftrag // "")] | map(select(. != "")) | (.[0] // "") }'
+        anordnung: ${ $context.arrangement }
+        menue: ${ $context.menu }
+        beschreibung: ${ .input.description }
+        auftrag: '${ [($context.menuepruef.auftrag // ""), ($context.check.stderr // ""), (.input.order // "")] | map(select(. != "")) | (.[0] // "") }'
       export:
         as: '${ $context + { layout: . } }'
       metadata:
@@ -210,11 +210,11 @@ do:
         freesynergy.net:bot-seat: frontend-beschreiben.layout-schreiben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 3. Write the LAYOUT part of the fs-forms description (data files `forms/<ansicht>.toml` of the program repo, the format the host reads; pattern `fs-tasks/forms/board.toml`, do not invent a format; a program repo without `scaffold.toml` first gets one like fs-people). Input: `anordnung.bilder[].baum`, `menue` (the menu tree of the model, rule 13), `auftrag` (input, empty in the first round; in a repeat the order is the list of missing menu entries of a red `menuepruef` (`menuepruef.auftrag`), else the stderr of the red `pruefbefehl`; after a red `bild-nebeneinander` (no stderr) the order stays the input one and the red `bilder` result is in the context). Output `layout` = { dateien: [paths], head (full SHA of the local commit on `unreviewed/frontend-<programm>`), vorlaeufig: [components that stand in], offen: [areas left out] }. Contents: which component where, nesting, bars, columns, gaps; the menu entries of `menue` as structure (names, order, shortcuts, placeholder state; an unfinished entry STAYS in the menu, locked, the reason in the tooltip, never an extra line); placeholder values only so that something can be seen. NOTHING else (rule 2): no data source, no command, no right, no example source, no logic, no colour or font value. The BINDING part is NOT written (no `[[source]]`, map or command section; never a fake source). Local commit, no push, no tag."
-  - menue-vollstaendig:
-      call: menue-vollstaendig-ai:0.0.18@fs
+        freesynergy.net:summary: "Step 3. Write the LAYOUT part of the fs-forms description (data files `forms/<ansicht>.toml` of the program repo, the format the host reads; pattern `fs-tasks/forms/board.toml`, do not invent a format; a program repo without `scaffold.toml` first gets one like fs-people). Input: `arrangement.pictures[].baum`, `menu` (the menu tree of the model, rule 13), `order` (input, empty in the first round; in a repeat the order is the list of missing menu entries of a red `menuepruef` (`menuepruef.order`), else the stderr of the red `check-command`; after a red `picture-side-by-side` (no stderr) the order stays the input one and the red `pictures` result is in the context). Output `layout` = { dateien: [paths], head (full SHA of the local commit on `unreviewed/frontend-<program>`), vorlaeufig: [components that stand in], offen: [areas left out] }. Contents: which component where, nesting, bars, columns, gaps; the menu entries of `menu` as structure (names, order, shortcuts, placeholder state; an unfinished entry STAYS in the menu, locked, the reason in the tooltip, never an extra line); placeholder values only so that something can be seen. NOTHING else (rule 2): no data source, no command, no right, no example source, no logic, no colour or font value. The BINDING part is NOT written (no `[[source]]`, map or command section; never a fake source). Local commit, no push, no tag."
+  - menu-complete:
+      call: menu-complete-ai:0.0.18@fs
       with:
-        menue: ${ $context.menue }
+        menue: ${ $context.menu }
         layout: ${ $context.layout }
         workdir: ${ .input.workdir }
       export:
@@ -225,31 +225,31 @@ do:
         freesynergy.net:bot-seat: frontend-beschreiben.menue-vollstaendig
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check [MENUES-IMMER-MIT] (rule 13). Pruefung `Menübaum des Vorbilds vollständig übernommen`: every entry of `menue.eintraege` stands in the layout files `layout.dateien` with structure, name, order and shortcut, LOCKED entries included (locked = marked in the tooltip, never a `*` or an extra line in the name). Input: `menue`, `layout`. Output `menuepruef` = { fehlt: [each missing entry as menu / name, with the file it should stand in], anzahl_dossier (int: entries of `menue`), anzahl_layout (int: entries found in the layout), auftrag (text: the list of `fehlt` as the order for `layout-schreiben`; empty when green), red (bool: `fehlt` not empty or `anzahl_layout < anzahl_dossier`), runde (int: the step counts itself in `<workdir>/.menue-vollstaendig-runde`, +1 per call, file removed on green) }. A missing result is never green: it goes to `eskalation` in `menue-vollstaendig-again`."
-  - menue-vollstaendig-again:
+        freesynergy.net:summary: "Check [MENUES-IMMER-MIT] (rule 13). Pruefung `Menübaum des Vorbilds vollständig übernommen`: every entry of `menu.eintraege` stands in the layout files `layout.dateien` with structure, name, order and shortcut, LOCKED entries included (locked = marked in the tooltip, never a `*` or an extra line in the name). Input: `menu`, `layout`. Output `menuepruef` = { fehlt: [each missing entry as menu / name, with the file it should stand in], anzahl_dossier (int: entries of `menu`), anzahl_layout (int: entries found in the layout), auftrag (text: the list of `fehlt` as the order for `layout-write`; empty when green), red (bool: `fehlt` not empty or `anzahl_layout < anzahl_dossier`), runde (int: the step counts itself in `<workdir>/.menue-vollstaendig-runde`, +1 per call, file removed on green) }. A missing result is never green: it goes to `escalation` in `menu-complete-again`."
+  - menu-complete-again:
       switch:
         - runden:
             when: '${ $context.menuepruef.red == true and ($context.menuepruef.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.menuepruef.red == true }'
-            then: layout-schreiben
+            then: layout-write
         - green:
             when: '${ $context.menuepruef.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow [MENUES-IMMER-MIT] - red goes back to `layout-schreiben` with the list of missing entries as the order (at most two repeats), the third red round goes to `eskalation`; a missing result goes to `eskalation`, never to green."
-  - theme-schreiben:
-      call: theme-schreiben-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow [MENUES-IMMER-MIT] - red goes back to `layout-write` with the list of missing entries as the order (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+  - theme-write:
+      call: theme-write-ai:0.0.18@fs
       with:
-        anordnung: ${ $context.anordnung }
-        beschreibung: ${ .input.beschreibung }
+        anordnung: ${ $context.arrangement }
+        beschreibung: ${ .input.description }
       export:
         as: '${ $context + { theme: . } }'
       metadata:
@@ -258,68 +258,68 @@ do:
         freesynergy.net:bot-seat: frontend-beschreiben.theme-schreiben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 4. THEMING as a layer of its own. Input: `anordnung.bilder[].farben_schriften`. Output `theme` = { dateien: [paths of the style layer of ADR 0074 (the form file only gets `style = <name>`)], head, namen: [theme names] }. Colours, fonts and spaces of the model as tokens (ADR 0074, DTCG), English theme name, fair reference to the model named (source and licence of the reference, nothing copied, ADR 0013). The layout does not name a colour or size; another theme is added later WITHOUT touching `forms/*.toml` (a second style in the style layer). Local commit, no push, no tag."
-  - frontend-nur-komponenten:
-      call: frontend-nur-komponenten:0.0.18@fs
+        freesynergy.net:summary: "Step 4. THEMING as a layer of its own. Input: `arrangement.pictures[].farben_schriften`. Output `theme` = { dateien: [paths of the style layer of ADR 0074 (the form file only gets `style = <name>`)], head, namen: [theme names] }. Colours, fonts and spaces of the model as tokens (ADR 0074, DTCG), English theme name, fair reference to the model named (source and licence of the reference, nothing copied, ADR 0013). The layout does not name a colour or size; another theme is added later WITHOUT touching `forms/*.toml` (a second style in the style layer). Local commit, no push, no tag."
+  - frontend-only-components:
+      call: frontend-only-components:0.0.18@fs
       with:
         workdir: ${ .input.workdir }
-        frontend_crate: ${ .input.beschreibung }
+        frontend_crate: ${ .input.description }
       export:
-        as: '${ $context + { komponenten: . } }'
+        as: '${ $context + { components: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.frontend-nur-komponenten
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3) as it is, the folder of the description stands in place of the crate (input `frontend_crate` = `beschreibung`): ONLY the plugging together of components plus theme, style, menu tree and texts; a file with code, logic, an own widget, a data source or a command inside `forms/*.toml` or the style layer, or a colour or size value inside `forms/*.toml` is a FINDING (result `komponenten` = { befunde: [each with file and line], runde (int: the counter in `<workdir>/.komponenten-runde` is counted by the flow, +1 per call, file removed when `befunde` is empty) }). Opus reads only and writes the findings; the counter file is kept by the flow (the caller of the step, input `workdir`), not by the reviewer."
-  - frontend-nur-komponenten-weiche:
+        freesynergy.net:summary: "Review template frontend (rule of the user, lane 3) as it is, the folder of the description stands in place of the crate (input `frontend_crate` = `description`): ONLY the plugging together of components plus theme, style, menu tree and texts; a file with code, logic, an own widget, a data source or a command inside `forms/*.toml` or the style layer, or a colour or size value inside `forms/*.toml` is a FINDING (result `components` = { befunde: [each with file and line], runde (int: the counter in `<workdir>/.komponenten-runde` is counted by the flow, +1 per call, file removed when `befunde` is empty) }). Opus reads only and writes the findings; the counter file is kept by the flow (the caller of the step, input `workdir`), not by the reviewer."
+  - frontend-only-components-switch:
       switch:
         - runden:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 and ($context.komponenten.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 and ($context.components.runde // 0) >= 3 }'
+            then: escalation
         - befund:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 }'
-            then: frontend-befund-talk
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 }'
+            then: frontend-finding-talk
         - sauber:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) == 0 }'
-            then: fehlende-components-melden
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) == 0 }'
+            then: missing-components-report
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-befund-talk` (at most two repeats, then `eskalation`); only an empty list (not a missing result) goes on; a missing result goes to `eskalation`, never on."
-  - frontend-befund-talk:
+        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-finding-talk` (at most two repeats, then `escalation`); only an empty list (not a missing result) goes on; a missing result goes to `escalation`, never on."
+  - frontend-finding-talk:
       call: talk:0.0.18@fs
       with:
-        frontend_crate: ${ .input.beschreibung }
-        befunde: ${ $context.komponenten.befunde }
-      then: frontend-nur-komponenten
+        frontend_crate: ${ .input.description }
+        befunde: ${ $context.components.befunde }
+      then: frontend-only-components
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Conversation of the user and Opus about every finding; the protocol `talk-<programm>-frontend-<datum>.md` holds the decision. No agent decides it alone. Then the check runs again."
-  - fehlende-components-melden:
-      call: components-melden-ai:0.0.18@fs
+        freesynergy.net:summary: "Conversation of the user and Opus about every finding; the protocol `talk-<program>-frontend-<datum>.md` holds the decision. No agent decides it alone. Then the check runs again."
+  - missing-components-report:
+      call: components-report-ai:0.0.18@fs
       with:
-        anordnung: ${ $context.anordnung }
+        anordnung: ${ $context.arrangement }
         layout: ${ $context.layout }
       export:
-        as: '${ $context + { fehlende: . } }'
+        as: '${ $context + { missing: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.fehlende-components-melden
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 6. Every component that the model shows and that is missing here, or that cannot do what the model shows, is a card WITH a picture crop to lane C (the user wants the components COMPLETE; this list steers the order in lane C). Input: `anordnung` (components with `unbekannt` or `vorlaeufig`), `layout.vorlaeufig`, `layout.offen`, the blocks of fs-components (gap L2). Output `fehlende` = { karten: [ { bahn: C | F, component, was_fehlt_oder_kann_nicht, bild (path of the model picture), ausschnitt (x y w h of the crop), wo_im_vorbild } ], zeilen: [the new `[ ]` lines] }. The crop is named (gap L3: `fs-capture crop`); until it exists the card names picture and area. In `FEATURES-OFFEN.md` ONLY new `[ ]` lines in the fitting section and only if the same card is not there yet (existing first), never a new `[x]` line; a missing FORM goes to lane F (workflow `form-neu`). Where a step of this run would only work by a script: the card \"Befehl fehlt in Modul X: <command> (<what for>)\" ((gaps L1 to L7 of the header that were really met, each with its target lane)), each once. In the worktree the lines go to `_bericht/FEATURES.md` (quote the existing line), the coordinator ticks."
-  - host-holen:
-      call: host-holen:0.0.18@fs
+        freesynergy.net:summary: "Step 6. Every component that the model shows and that is missing here, or that cannot do what the model shows, is a card WITH a picture crop to lane C (the user wants the components COMPLETE; this list steers the order in lane C). Input: `arrangement` (components with `unbekannt` or `vorlaeufig`), `layout.vorlaeufig`, `layout.offen`, the blocks of fs-components (gap L2). Output `missing` = { karten: [ { bahn: C | F, component, was_fehlt_oder_kann_nicht, bild (path of the model picture), ausschnitt (x y w h of the crop), wo_im_vorbild } ], zeilen: [the new `[ ]` lines] }. The crop is named (gap L3: `fs-capture crop`); until it exists the card names picture and area. In `FEATURES-OFFEN.md` ONLY new `[ ]` lines in the fitting section and only if the same card is not there yet (existing first), never a new `[x]` line; a missing FORM goes to lane F (workflow `form-neu`). Where a step of this run would only work by a script: the card \"Befehl fehlt in Modul X: <command> (<what for>)\" ((gaps L1 to L7 of the header that were really met, each with its target lane)), each once. In the worktree the lines go to `_bericht/FEATURES.md` (quote the existing line), the coordinator ticks."
+  - host-fetch:
+      call: host-fetch:0.0.18@fs
       with:
         host_version: ${ .input.host_version }
         workdir: ${ .input.workdir }
@@ -331,11 +331,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Fetch the PUBLISHED host binary (rule 5). Gap L7: `gh release download` is no command of our programs; allowed for now (CI-built binary, never locally built), the command of the Packages module is missing (card, target lane C1). Input: `host_version`, `workdir`. Command: `gh release download <host_version> --repo FreeSynergy-Net/fs-starter --pattern 'fs-starter-*' --dir <workdir>/host` and, when the release carries a checksum file, `sha256sum --check` on it (rc kept, output not cut). Output `host` = { pfad, tag, sha256, geprueft (bool: false = the release has no checksum, said in the report), red }. No release at that tag = red (never a locally built binary). `fs-starter --version` must print the tag."
-  - host-weiche:
+  - host-switch:
       switch:
         - red:
             when: '${ $context.host.red != false }'
-            then: fremdbilder-pruefen
+            then: foreign-pictures-check
         - green:
             when: '${ $context.host.red == false }'
             then: continue
@@ -344,141 +344,141 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - no published host (or no result) ends only the PICTURE part: the steps without a host (`vorhanden-pruefen` to `fehlende-components-melden`, cards) are already done and go into the report, the pictures wait (L5/SB-29, L7); the layout is never shown with a built or cached binary."
-  - pruefbefehl:
+        freesynergy.net:summary: "Control flow - no published host (or no result) ends only the PICTURE part: the steps without a host (`existing-check` to `missing-components-report`, cards) are already done and go into the report, the pictures wait (L5/SB-29, L7); the layout is never shown with a built or cached binary."
+  - check-command:
       call: fs-starter-check:0.0.18@fs
       with:
         workdir: ${ .input.workdir }
         host: ${ $context.host }
-        beschreibung: ${ .input.beschreibung }
+        beschreibung: ${ .input.description }
       export:
-        as: '${ $context + { pruef: . } }'
+        as: '${ $context + { check: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The check command of the published host. Input: `host.pfad`, `beschreibung`. Command: `<host.pfad> --check --description <beschreibung>`. Output `pruef` = { rc, red, stderr (whole, not cut), l5 (bool: for `--check` of host v0.0.8 always `false`: a form without `[[source]]` passes with rc 0; whether `--picture` accepts such a form is still open; rc 1 with `layout-error-source-unknown` in stderr is NOT L5 but an error of `layout-schreiben` (a block points to a source that does not exist): red, back to `layout-schreiben` with the stderr as the order), runde (int: the step counts itself in `<workdir>/.pruefbefehl-runde`, +1 per call, file removed on green) }. rc 0 = description there; rc 1 = failed; rc 3 = contract missing (fatal); anything else is red. A description with layout and theme only (gap L5): red because of a missing binding is NOT repaired by writing a binding into the layout, it is a card to Scaffold/fs-forms. Gap L1: the command does not list the components used. `pruef.l5 == true` = the host does not accept a form without a source: NOT repaired with a fake source; card to C1 with PRECEDENCE (gap L5), the run goes through `fremdbilder-pruefen` to the report."
-  - pruefbefehl-again:
+        freesynergy.net:summary: "The check command of the published host. Input: `host.pfad`, `description`. Command: `<host.pfad> --check --description <description>`. Output `check` = { rc, red, stderr (whole, not cut), l5 (bool: for `--check` of host v0.0.8 always `false`: a form without `[[source]]` passes with rc 0; whether `--picture` accepts such a form is still open; rc 1 with `layout-error-source-unknown` in stderr is NOT L5 but an error of `layout-write` (a block points to a source that does not exist): red, back to `layout-write` with the stderr as the order), runde (int: the step counts itself in `<workdir>/.pruefbefehl-runde`, +1 per call, file removed on green) }. rc 0 = description there; rc 1 = failed; rc 3 = contract missing (fatal); anything else is red. A description with layout and theme only (gap L5): red because of a missing binding is NOT repaired by writing a binding into the layout, it is a card to Scaffold/fs-forms. Gap L1: the command does not list the components used. `check.l5 == true` = the host does not accept a form without a source: NOT repaired with a fake source; card to C1 with PRECEDENCE (gap L5), the run goes through `foreign-pictures-check` to the report."
+  - check-command-again:
       switch:
         - l5-form-ohne-quelle:
-            when: '${ $context.pruef.l5 == true }'
-            then: fremdbilder-pruefen
+            when: '${ $context.check.l5 == true }'
+            then: foreign-pictures-check
         - runden:
-            when: '${ $context.pruef.red == true and ($context.pruef.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.check.red == true and ($context.check.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.pruef.red == true }'
-            then: layout-schreiben
+            when: '${ $context.check.red == true }'
+            then: layout-write
         - green:
-            when: '${ $context.pruef.red == false }'
+            when: '${ $context.check.red == false }'
             then: continue
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `layout-schreiben` with the stderr as the order (at most two repeats), the third red round goes to `eskalation`; a missing result goes to `eskalation`, never to green."
-  - bild-nebeneinander:
+        freesynergy.net:summary: "Control flow - red goes back to `layout-write` with the stderr as the order (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+  - picture-side-by-side:
       call: fs-starter-picture:0.0.18@fs
       with:
         host: ${ $context.host }
-        beschreibung: ${ .input.beschreibung }
-        programm: ${ .input.programm }
+        beschreibung: ${ .input.description }
+        programm: ${ .input.program }
         workdir: ${ .input.workdir }
       export:
-        as: '${ $context + { bilder: . } }'
+        as: '${ $context + { pictures: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step 5. Draw OUR picture of the layout with the published host and put ONE SHEET per program next to the model (model left, our layout right, all views one below the other) under `bilder/layout/<programm>/`. Input: `host.pfad`, `beschreibung`, `programm`, `workdir`. First `<host.pfad> --help` (take the words from there). Command per picture: `<host.pfad> --description <beschreibung> --picture <workdir>/bilder/unser/<programm>-<bereich>-layout-nur-unser.png` (placeholder values, so `layout-nur` stands in the name); names as in `picture-acceptance` where the host can draw an opened menu (gap L4). The sheet (pair model | ours, views below each other) is made by the step itself (gap L3: `fs-capture pair`); no verdict of the user per picture. Output `bilder` = { dateien: [paths], rc, red, runde (int: the step counts itself in `<workdir>/.bild-nebeneinander-runde`, +1 per call, file removed on green) }. Red = rc != 0 or a file that is missing or empty. [FREMDBILDER-NIE-INS-REPO] The sheet (model beside ours) stays LOCAL under `.scratch/katalog-plan/bilder/layout/<programm>/` and is never committed, pushed or uploaded; only our own pictures may leave the machine."
-  - bild-waechter:
-      call: theme-waechter-check:0.0.18@fs
+        freesynergy.net:summary: "Step 5. Draw OUR picture of the layout with the published host and put ONE SHEET per program next to the model (model left, our layout right, all views one below the other) under `pictures/layout/<program>/`. Input: `host.pfad`, `description`, `program`, `workdir`. First `<host.pfad> --help` (take the words from there). Command per picture: `<host.pfad> --description <description> --picture <workdir>/pictures/unser/<program>-<bereich>-layout-nur-unser.png` (placeholder values, so `layout-nur` stands in the name); names as in `picture-acceptance` where the host can draw an opened menu (gap L4). The sheet (pair model | ours, views below each other) is made by the step itself (gap L3: `fs-capture pair`); no verdict of the user per picture. Output `pictures` = { dateien: [paths], rc, red, runde (int: the step counts itself in `<workdir>/.bild-nebeneinander-runde`, +1 per call, file removed on green) }. Red = rc != 0 or a file that is missing or empty. [FREMDBILDER-NIE-INS-REPO] The sheet (model beside ours) stays LOCAL under `.scratch/katalog-plan/pictures/layout/<program>/` and is never committed, pushed or uploaded; only our own pictures may leave the machine."
+  - picture-guard:
+      call: theme-guard-check:0.0.18@fs
       with:
-        images: ${ $context.bilder }
+        images: ${ $context.pictures }
       export:
-        as: '${ $context + { waechter: . } }'
+        as: '${ $context + { guard: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet; same step as in `frontend-round`). Theme guard of the pictures (rule [THEME-WAECHTER] in testlauf): the result `waechter` goes to the comparison (`vergleich`); pictures without a green guard (`red == false`) do not count as evidence there."
-  - bild-again:
+        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet; same step as in `frontend-round`). Theme guard of the pictures (rule [THEME-WAECHTER] in testlauf): the result `guard` goes to the comparison (`comparison`); pictures without a green guard (`red == false`) do not count as evidence there."
+  - picture-again:
       switch:
         - runden:
-            when: '${ $context.bilder.red == true and ($context.bilder.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.pictures.red == true and ($context.pictures.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.bilder.red == true }'
-            then: layout-schreiben
+            when: '${ $context.pictures.red == true }'
+            then: layout-write
         - green:
-            when: '${ $context.bilder.red == false }'
-            then: vergleich
+            when: '${ $context.pictures.red == false }'
+            then: comparison
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a picture that was not drawn goes back to `layout-schreiben` (at most two repeats), the third red round goes to `eskalation`; only drawn pictures go to the comparison (`vergleich`); a missing result goes to `eskalation`."
-  - vergleich:
-      call: vergleich-ai:0.0.18@fs
+        freesynergy.net:summary: "Control flow - a picture that was not drawn goes back to `layout-write` (at most two repeats), the third red round goes to `escalation`; only drawn pictures go to the comparison (`comparison`); a missing result goes to `escalation`."
+  - comparison:
+      call: comparison-ai:0.0.18@fs
       with:
-        bilder: ${ $context.bilder }
+        bilder: ${ $context.pictures }
         model: ${ .input.model }
-        waechter: ${ $context.waechter }
+        waechter: ${ $context.guard }
       export:
-        as: '${ $context + { vergleich: . } }'
+        as: '${ $context + { comparison: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: frontend-beschreiben.vergleich
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku compares itself - NO verdict of the user per picture (`picture-acceptance` is for later, with the binding, and is not called here). Input: the sheets `bilder` (one per program under `bilder/layout/<programm>/`), the model pictures `model`. Per view of the sheet one line `fehlt | anders | gleich` with what exactly (area, component), honest and not softened; a view without a model picture is `fehlt` (model), never `gleich`. Every `fehlt`/`anders` caused by a missing component is added as a card in the same format as in `fehlende-components-melden` (once, existing first). Output `vergleich` = { blaetter: [paths], zeilen: [ { ansicht, urteil: fehlt | anders | gleich, was } ] }. The user looks at the sheets bundled whenever he wants."
-  - fremdbilder-pruefen:
-      call: fremdbilder-pruefen:0.0.18@fs
+        freesynergy.net:summary: "Haiku compares itself - NO verdict of the user per picture (`picture-acceptance` is for later, with the binding, and is not called here). Input: the sheets `pictures` (one per program under `pictures/layout/<program>/`), the model pictures `model`. Per view of the sheet one line `fehlt | anders | gleich` with what exactly (area, component), honest and not softened; a view without a model picture is `fehlt` (model), never `gleich`. Every `fehlt`/`anders` caused by a missing component is added as a card in the same format as in `missing-components-report` (once, existing first). Output `comparison` = { blaetter: [paths], zeilen: [ { ansicht, urteil: fehlt | anders | gleich, was } ] }. The user looks at the sheets bundled whenever he wants."
+  - foreign-pictures-check:
+      call: foreign-pictures-check:0.0.18@fs
       with:
         workdir: ${ .input.workdir }
-        beschreibung: ${ .input.beschreibung }
+        beschreibung: ${ .input.description }
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { fremdbilder: . } }'
+        as: '${ $context + { foreign_pictures: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[FREMDBILDER-NIE-INS-REPO] Before EVERY commit and push. Input: `beschreibung`, `branch`. Command (data, no new script): EVERY commit of the range is checked, not only the net diff (a deleting commit would make the net diff clean while the picture still lies in the history on GitHub): `git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD` (every file ever added in the range), plus `git diff --name-only --diff-filter=AM $(git merge-base origin/main HEAD)..HEAD` plus `git ls-files` of the description, filtered by the picture extension list (case-insensitive, so `Screenshot.PNG` counts too: png, jpg, jpeg, gif, webp, svg, bmp, tif, tiff, avif, heic, heif, jxl, ico, pdf; pdf because manuals and screenshots of foreign programs often come as PDF). Rule of paths: picture files may stand ONLY under ONE own picture folder of the description: `bilder/unser/`; a picture in a model folder (`vorbild/`), a comparison sheet or anything from `.scratch/` is a FINDING. Output `fremdbilder` = { bilder_im_diff: [paths], fremd: [paths], red, gepusht (bool), runde (int: the step counts itself in `<workdir>/.fremdbilder-runde`, +1 per call, file removed on green) }. Red = a picture of a foreign program in the diff; then NO push. Taking the picture out means: REWRITE the local, not yet pushed commits so that the picture never was in any of them (for example `git rebase` with drop or edit; no force push, because nothing is pushed yet). NEVER a deleting commit (`git rm` plus a new commit): it keeps the picture in the history. If the branch is already pushed (output `gepusht` = true, read with `git branch -r --contains HEAD`), no repeat: `fremdbilder-weiche` goes to `eskalation` at once (case `gepusht-red`); otherwise the control flow `fremdbilder-weiche` runs the check again; the third red round (at most two repeats) goes to `eskalation`. EVERY way to `bericht` runs through this step (also `host-weiche` red and `pruefbefehl-again` l5)."
-  - fremdbilder-weiche:
+        freesynergy.net:summary: "[FREMDBILDER-NIE-INS-REPO] Before EVERY commit and push. Input: `description`, `branch`. Command (data, no new script): EVERY commit of the range is checked, not only the net diff (a deleting commit would make the net diff clean while the picture still lies in the history on GitHub): `git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD` (every file ever added in the range), plus `git diff --name-only --diff-filter=AM $(git merge-base origin/main HEAD)..HEAD` plus `git ls-files` of the description, filtered by the picture extension list (case-insensitive, so `Screenshot.PNG` counts too: png, jpg, jpeg, gif, webp, svg, bmp, tif, tiff, avif, heic, heif, jxl, ico, pdf; pdf because manuals and screenshots of foreign programs often come as PDF). Rule of paths: picture files may stand ONLY under ONE own picture folder of the description: `pictures/unser/`; a picture in a model folder (`reference/`), a comparison sheet or anything from `.scratch/` is a FINDING. Output `foreign_pictures` = { bilder_im_diff: [paths], fremd: [paths], red, gepusht (bool), runde (int: the step counts itself in `<workdir>/.fremdbilder-runde`, +1 per call, file removed on green) }. Red = a picture of a foreign program in the diff; then NO push. Taking the picture out means: REWRITE the local, not yet pushed commits so that the picture never was in any of them (for example `git rebase` with drop or edit; no force push, because nothing is pushed yet). NEVER a deleting commit (`git rm` plus a new commit): it keeps the picture in the history. If the branch is already pushed (output `gepusht` = true, read with `git branch -r --contains HEAD`), no repeat: `foreign-pictures-switch` goes to `escalation` at once (case `gepusht-red`); otherwise the control flow `foreign-pictures-switch` runs the check again; the third red round (at most two repeats) goes to `escalation`. EVERY way to `report` runs through this step (also `host-switch` red and `check-command-again` l5)."
+  - foreign-pictures-switch:
       switch:
         - gepusht-red:
-            when: '${ $context.fremdbilder.red == true and $context.fremdbilder.gepusht == true }'
-            then: eskalation
+            when: '${ $context.foreign_pictures.red == true and $context.foreign_pictures.gepusht == true }'
+            then: escalation
         - runden:
-            when: '${ $context.fremdbilder.red == true and ($context.fremdbilder.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.foreign_pictures.red == true and ($context.foreign_pictures.runde // 0) >= 3 }'
+            then: escalation
         - red:
-            when: '${ $context.fremdbilder.red == true }'
-            then: fremdbilder-pruefen
+            when: '${ $context.foreign_pictures.red == true }'
+            then: foreign-pictures-check
         - green:
-            when: '${ $context.fremdbilder.red == false }'
-            then: bericht
+            when: '${ $context.foreign_pictures.red == false }'
+            then: report
         - ohne-ergebnis:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - reads `fremdbilder.red` and `fremdbilder.runde` (both set by `fremdbilder-pruefen`): red runs the check again, the third red round (at most two repeats) goes to `eskalation`; green goes to `bericht`; a missing result goes to `eskalation`, never to the report."
-  - bericht:
+        freesynergy.net:summary: "Control flow - reads `foreign_pictures.red` and `foreign_pictures.runde` (both set by `foreign-pictures-check`): red runs the check again, the third red round (at most two repeats) goes to `escalation`; green goes to `report`; a missing result goes to `escalation`, never to the report."
+  - report:
       call: report-write:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -489,8 +489,8 @@ do:
         freesynergy.net:bot-seat: frontend-beschreiben.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Report (PUSH only here, after `fremdbilder-weiche` green, never earlier; re-read `layout.head` and `theme.head` after the check, a rebase in a red round changes them): full SHAs, the host tag and checksum state, the sheets (paths, `layout-nur`), the comparison (`fehlt`/`anders`/`gleich`), the cards (components with crops, `Befehl fehlt in Modul X`), CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows; id, conclusion, headSha, read with `gh` at the exact head), the areas left out. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule 10."
-  - abbruch:
+        freesynergy.net:summary: "Report (PUSH only here, after `foreign-pictures-switch` green, never earlier; re-read `layout.head` and `theme.head` after the check, a rebase in a red round changes them): full SHAs, the host tag and checksum state, the sheets (paths, `layout-nur`), the comparison (`fehlt`/`anders`/`gleich`), the cards (components with crops, `Befehl fehlt in Modul X`), CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows; id, conclusion, headSha, read with `gh` at the exact head), the areas left out. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule 10."
+  - abort:
       set:
         todo: abbruch
       then: end
@@ -500,7 +500,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Abort with a reference: the layout is already described and needs no extension; the report names the reference."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

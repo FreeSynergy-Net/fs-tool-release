@@ -1,6 +1,6 @@
 # modul-erweitern: extend an EXISTING module by a reviewed cut (a new kind/extension of what exists, never a new module). Pattern: Template Method - the fixed order of modul-neu (leftovers, existing-check, trait first, build, test, review) with the creation steps replaced; only the DIFFERENCE to modul-neu is written here (CLAUDE.md 7a: define once, name only the difference).
-# Extends: modul-neu (steps vorhanden-pruefen, trait-review, verbraucher-probe keep their meaning; `anlegen` becomes `erweitern`; no `ort`, `kommunikation`, `katalog-vorschlag`: the module and its place exist). Uses by reference: testlauf, review, ff-und-tag. Delimitation: bugfix = a user finding; bruch-welle = a break rolled over the consumers; bausatz-neu/modul-neu = something new; this = an addition or change to a module that a cut (`.scratch/ideen/CUT-*.md`) with an Opus line (YES, bound to the cut) already describes.
-# Order: `Workflow modul-erweitern, step <id>, parameters repo, modul, schnitt (path of the cut), urteil (path of the Opus line/review), branch, head, delta, pakete (list of -p crates), tag, allow, workdir`. FS profile: see README.md. Agents never push, tag or merge on their own; ff and tag only through ff-und-tag after the YES for exactly this head.
+# Extends: modul-neu (steps vorhanden-pruefen, trait-review, verbraucher-probe keep their meaning; `anlegen` becomes `extend`; no `ort`, `kommunikation`, `katalog-vorschlag`: the module and its place exist). Uses by reference: testlauf, review, ff-und-tag. Delimitation: bugfix = a user finding; bruch-welle = a break rolled over the consumers; bausatz-neu/modul-neu = something new; this = an addition or change to a module that a cut (`.scratch/ideen/CUT-*.md`) with an Opus line (YES, bound to the cut) already describes.
+# Order: `Workflow modul-erweitern, step <id>, parameters repo, module, cut (path of the cut), verdict (path of the Opus line/review), branch, head, delta, packages (list of -p crates), tag, allow, workdir`. FS profile: see README.md. Agents never push, tag or merge on their own; ff and tag only through ff-und-tag after the YES for exactly this head.
 # Rules: only `cargo check -p <crate>` while working; `testlauf` stage `ende` once per changed module, in the order small/lower first; a security module also gets the full test and the Opus review before any release (CLAUDE.md 4); a break of the public trait is NOT done here, it goes to `bruch-welle`.
 document:
   dsl: 1.0.3
@@ -9,13 +9,13 @@ document:
   version: 0.0.18
   title: Extend an existing module by a reviewed cut - leftovers, read the cut, trait first, packages, test per module, review, land, tag
 do:
-  - reste-pruefen:
+  - leftovers-check:
       call: check-leftovers:0.0.18@fs
       with:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { reste: . } }'
+        as: '${ $context + { leftovers: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -23,14 +23,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md 11) MANDATORY FIRST step, read only: git status, untracked files, local branches without push, unreviewed/* without a request, begun reports in the repo of the order. What is found is finished or classified (card in FEATURES-OFFEN.md, outdated with reason) BEFORE the cut is touched; nothing is deleted or overwritten silently."
-  - schnitt-lesen:
+  - cut-read:
       call: cut-read:0.0.18@fs
       with:
-        schnitt: ${ .input.schnitt }
-        urteil: ${ .input.urteil }
-        modul: ${ .input.modul }
+        schnitt: ${ .input.cut }
+        urteil: ${ .input.verdict }
+        modul: ${ .input.module }
       export:
-        as: '${ $context + { schnitt: . } }'
+        as: '${ $context + { cut: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -38,26 +38,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Read the cut and its Opus line. Red (-> eskalation) if the line is not a YES, does not name this cut, or the cut changes the public trait in a breaking way (then workflow `bruch-welle`, not this one). Output: list of changes, per change the crate, the trait or contract touched, and what deliberately does NOT go in (one responsibility per module, no catch-all)."
-  - vorhanden-pruefen:
-      call: vorhanden-pruefen-ai:0.0.18@fs
+  - existing-check:
+      call: existing-check-ai:0.0.18@fs
       with:
         suche: ${ .input }
       export:
-        as: '${ $context + { befund: . } }'
+        as: '${ $context + { finding: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: modul-erweitern.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `vorhanden-pruefen-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `vorhanden` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
-  - vertrag-zuerst:
+        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `existing-check-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `vorhanden` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
+  - contract-first:
       call: trait-first-ai:0.0.18@fs
       with:
-        schnitt: ${ $context.schnitt }
+        schnitt: ${ $context.cut }
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { vertrag: . } }'
+        as: '${ $context + { contracted: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -65,15 +65,15 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Trait/contract first (7a): write the additive trait or default method and its conformance kit BEFORE any body; Pattern line in the header; logic lives in the object (Tell, don't ask); no bare primitive in a public signature; nothing hard-coded (data, not code); a new variant is a new object behind the trait, not a new match arm. Local commit on the branch, no push."
-  - erweitern:
-      call: modul-erweitern-ai:0.0.18@fs
+  - extend:
+      call: module-extend-ai:0.0.18@fs
       with:
-        schnitt: ${ $context.schnitt }
-        vertrag: ${ $context.vertrag }
-        pakete: ${ .input.pakete }
+        schnitt: ${ $context.cut }
+        vertrag: ${ $context.contracted }
+        pakete: ${ .input.packages }
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { bau: . } }'
+        as: '${ $context + { built: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -81,11 +81,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Build the bodies package by package (lowest first). After each package ONLY `cargo check -p <crate>` (no tests while working, CLAUDE.md 4). Local commits, one per responsibility; refactor-when-you-touch only the small kind. Result lists the changed packages and the head."
-  - erweitern-check:
+  - extend-check:
       call: gates:0.0.18@fs
       with:
         repo: ${ .input.repo }
-        pakete: ${ .input.pakete }
+        pakete: ${ .input.packages }
       export:
         as: '${ $context + { gates: . } }'
       metadata:
@@ -93,15 +93,15 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Check (gate): cargo check per package, pattern line, no bare primitive in a public signature, no code in a program repo, `befund`/cut covered. Only `red == false` goes on."
-  - erweitern-again:
+        freesynergy.net:summary: "Check (gate): cargo check per package, pattern line, no bare primitive in a public signature, no code in a program repo, `finding`/cut covered. Only `red == false` goes on."
+  - extend-again:
       switch:
         - runden:
             when: '${ $context.gates.red == true and ($context.gates.runde // 0) >= 3 }'
-            then: eskalation
+            then: escalation
         - red:
             when: '${ $context.gates.red == true }'
-            then: erweitern
+            then: extend
         - green:
             then: continue
       metadata:
@@ -109,8 +109,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `erweitern` (at most two repeats), the third red round goes to `eskalation`; a missing result goes to `eskalation`, never to green."
-  - testlauf:
+        freesynergy.net:summary: "Control flow - red goes back to `extend` (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+  - test-run:
       run:
         workflow:
           namespace: freesynergy.net
@@ -130,7 +130,7 @@ do:
         freesynergy.net:summary: "Workflow `testlauf`, stage `ende`, ONCE per changed module (-p), small/lower modules first; afterwards the module counts as frozen while it does not change. Only `status == green` goes on; a missing result is `skipped` = not green."
   - review:
       export:
-        as: '${ $context + { urteil: . } }'
+        as: '${ $context + { verdict: . } }'
       run:
         workflow:
           namespace: freesynergy.net
@@ -141,19 +141,19 @@ do:
           branch: ${ .input.branch }
           head: ${ .input.head }
           delta: ${ .input.delta }
-          scope: ${ .input.pakete }
+          scope: ${ .input.packages }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: modul-erweitern.review
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "ONE Opus review per bundle, line 1 JA/NEIN, bound to exactly this head; the reviewer checks against the cut (what goes in, what deliberately does not) and 7a (pattern, logic in the object, no new match chain). A NO goes back to `erweitern`; a security module also needs the full test before the release."
+        freesynergy.net:summary: "ONE Opus review per bundle, line 1 JA/NEIN, bound to exactly this head; the reviewer checks against the cut (what goes in, what deliberately does not) and 7a (pattern, logic in the object, no new match chain). A NO goes back to `extend`; a security module also needs the full test before the release."
   - review-again:
       switch:
         - nein:
-            when: '${ $context.urteil.verdict != "JA" }'
-            then: erweitern
+            when: '${ $context.verdict.verdict != "JA" }'
+            then: extend
         - ja:
             then: continue
       metadata:
@@ -161,8 +161,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a NO goes back to `erweitern` (a third NO is an `eskalation` by the person); only a JA goes on to landing."
-  - landen:
+        freesynergy.net:summary: "Control flow - a NO goes back to `extend` (a third NO is an `escalation` by the person); only a JA goes on to landing."
+  - land:
       run:
         workflow:
           namespace: freesynergy.net
@@ -181,7 +181,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Land (ff, CI green at exactly this head, read by oneself) and tag through the existing `ff-und-tag` only after the YES for this head and only when the tag is due (bundled release, CLAUDE.md 4b); releases are built by CI from the tag, never locally. Without tag: landing only, the report says so."
-  - checkliste:
+  - checklist:
       call: report-write:0.0.18@fs
       with:
         lauf: ${ $context }
@@ -193,7 +193,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: head, packages, test and review result, what is not proven; tick the EXISTING line in .scratch/FEATURES-OFFEN.md (CLAUDE.md 6) and write the pin line to PINS.md."
-  - eskalation:
+  - escalation:
       set:
         todo: eskalation
       then: end

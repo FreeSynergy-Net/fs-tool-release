@@ -2,9 +2,9 @@
 # review, tag and push, start the mirror build by hand, publish the draft as Pre-release, raise in the catalog. Security fixes (high, critical) go first.
 # Agents never push, tag or merge. The mirror build only makes a DRAFT; publishing is a step of its own. Before the dispatch the step mirror-gate: Opus YES at the exact head, check and secrets-scan green at that head, dispatch only with reviewed_head = head (protects against oversight, not against someone who can change workflow, toolchain or scripts).
 # HANDLAUF: the sub-workflows pin-lesen, check-upstream, compare-versions, pin-mirror, capabilities-check, docs-sync, repo-gates and resolve-head have NO script. Their `summary` is the described hand run (a checklist of read commands - gh api, git ls-remote, git rev-parse - and the existing gates of the repo: scripts/repo_tool.py check, secret scan); it is done by hand, every point with its output in the report, no new script (rule 7). Where a script is really needed the point says "Skript folgt (Rust)". A point not done is written as not done, never as green.
-# [FREMDER-CODE-NIE-UMBAUEN] (CLAUDE.md section 10, 30.11.2026) Foreign code is never rewritten, repackaged or carried as a fork with own commits; a change lives OUTSIDE it (wrapper, adapter, `[patch]` in our own workspace). Upstream is followed in SMALL steps at a fixed rhythm, never left on an old head. Every workaround of a foreign bug is in the register `umgehungen.toml` of that library (step `umgehungen-abgleichen`, compared at every step). A step or proposal that would change foreign code, postpone this update or open a fork with own commits is checked against section 10 BEFORE it is presented (violation: drop it, find the wrapper way); what is missing upstream goes there as a COPY BLOCK for the personal profile of the user (`upstream-anfrage`), never by `gh` or bot.
-# Order: `Workflow upstream-update, step pin-lesen, parameters upstream, repo, from, book, branch, delta, docs, docs_base, old, new, allow` (the last five feed `doku`; `head` only on re-entry at step `head` or `review`).
-# `head` is the commit hash of the mirror branch under review (never a branch name); it is created by `pin` and resolved by the step `head`; the input `head` exists only when the run re-enters at `head` or `review`. The YES of the review is bound to exactly this hash. An escalation of `doku` ends in `upstream-eskalation`; the docs main branch is pushed only after the approval (`doku-veroeffentlichen`). FS profile: see README.md.
+# [FREMDER-CODE-NIE-UMBAUEN] (CLAUDE.md section 10, 30.11.2026) Foreign code is never rewritten, repackaged or carried as a fork with own commits; a change lives OUTSIDE it (wrapper, adapter, `[patch]` in our own workspace). Upstream is followed in SMALL steps at a fixed rhythm, never left on an old head. Every workaround of a foreign bug is in the register `workarounds.toml` of that library (step `workarounds-sync`, compared at every step). A step or proposal that would change foreign code, postpone this update or open a fork with own commits is checked against section 10 BEFORE it is presented (violation: drop it, find the wrapper way); what is missing upstream goes there as a COPY BLOCK for the personal profile of the user (`upstream-anfrage`), never by `gh` or bot.
+# Order: `Workflow upstream-update, step pin-read, parameters upstream, repo, from, book, branch, delta, docs, docs_base, old, new, allow` (the last five feed `docs-follow`; `head` only on re-entry at step `head` or `review`).
+# `head` is the commit hash of the mirror branch under review (never a branch name); it is created by `pin` and resolved by the step `head`; the input `head` exists only when the run re-enters at `head` or `review`. The YES of the review is bound to exactly this hash. An escalation of `docs-follow` ends in `upstream-escalation`; the docs main branch is pushed only after the approval (`docs-publish`). FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -12,8 +12,8 @@ document:
   version: 0.0.18
   title: Take over a new upstream release into the mirror and the catalog, security fixes first
 do:
-  - pin-lesen:
-      call: pin-lesen:0.0.18@fs
+  - pin-read:
+      call: pin-read:0.0.18@fs
       export:
         as: '${ $context + { pin: . } }'
       metadata:
@@ -49,21 +49,21 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "HANDLAUF (no script; compare-versions@fs). gh api repos/<repo>/compare/<from>...<to> --jq '.files[].filename' (read only), then look at exactly these files and say changed or unchanged for each - rust-toolchain.toml (MSRV), Cargo.lock (list added, removed, bumped crates by gh api contents at both tags), the build profile and Cargo.toml [profile.*], the container and packaging files. The answer goes into the report and decides whether mirror.yml needs a change; an unchecked file is written as not checked, never as unchanged. If the compare is too large (truncated file list) say so and read both trees by tag. A real change of toolchain or lock is an open decision for the review, not a silent pass."
-  - umgehungen-abgleichen:
+  - workarounds-sync:
       call: workaround-register-sync:0.0.18@fs
       with:
         repo: ${ .input.repo }
         from: ${ .input.from }
         to: ${ $context.upstream.tag }
       export:
-        as: '${ $context + { umgehungen: . } }'
+        as: '${ $context + { workarounds: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: upstream-update.umgehungen-abgleichen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "HANDLAUF (no script; specification, CLAUDE.md section 10, card UMGEHUNGS-REGISTER). [UMGEHUNGS-REGISTER] Every workaround of a foreign bug lives in ONE TOML file per foreign library, `umgehungen.toml`, in the WRAPPER repo of that library (suggestion; the wrapper/adapter is where we work around, never inside the foreign code). Shape - one table `[[umgehung]]` per entry: `id` (short, unique in the file), `ort` (place in our code: `path:line` or fn name), `grund` (one sentence: what is broken upstream), `upstream_issue` (URL, or `none` with the reason), `upstream_commit` (the commit or tag that fixes it, empty while unfixed), `weg_sobald` (one sentence, testable: `remove when <condition>`), `eingetragen` (date), `status` (`offen` | `behoben-upstream` | `entfernt`). Header table `[bibliothek]` with `name`, `upstream`, `pin`. Example: `[[umgehung]] id = \"scroll-offset\" ort = \"src/scroll.rs:88\" grund = \"offset ignored on resize\" upstream_issue = \"https://github.com/<org>/<repo>/issues/123\" upstream_commit = \"\" weg_sobald = \"remove when upstream release contains the resize fix\" eingetragen = \"2026-12-01\" status = \"offen\"`. At EVERY small step: take the file list of step `compare` (changed upstream files) and the commits/issues of the release text; for each `offen` entry check whether a changed file or commit touches the cause (`upstream_commit` now reachable from the new tag, issue closed, or the changed file is the cause). Result `umgehungen` = list {id, befund: erledigt | weiter-noetig | unklar}. `erledigt` entries: remove the workaround in OUR wrapper code in the same branch (never in foreign code), set `status = entfernt` and delete the entry after the review; `unklar` is named in the report, never guessed as erledigt. A foreign library without a register file gets an empty one (`[bibliothek]` only) in this step. Missing register or not compared = reported as `not checked`, never as `no workarounds`. The register is read as TOML, never with a new script (Rust tool: card later)."
+        freesynergy.net:summary: "HANDLAUF (no script; specification, CLAUDE.md section 10, card UMGEHUNGS-REGISTER). [UMGEHUNGS-REGISTER] Every workaround of a foreign bug lives in ONE TOML file per foreign library, `workarounds.toml`, in the WRAPPER repo of that library (suggestion; the wrapper/adapter is where we work around, never inside the foreign code). Shape - one table `[[umgehung]]` per entry: `id` (short, unique in the file), `ort` (place in our code: `path:line` or fn name), `grund` (one sentence: what is broken upstream), `upstream_issue` (URL, or `none` with the reason), `upstream_commit` (the commit or tag that fixes it, empty while unfixed), `weg_sobald` (one sentence, testable: `remove when <condition>`), `eingetragen` (date), `status` (`offen` | `behoben-upstream` | `entfernt`). Header table `[bibliothek]` with `name`, `upstream`, `pin`. Example: `[[umgehung]] id = \"scroll-offset\" ort = \"src/scroll.rs:88\" grund = \"offset ignored on resize\" upstream_issue = \"https://github.com/<org>/<repo>/issues/123\" upstream_commit = \"\" weg_sobald = \"remove when upstream release contains the resize fix\" eingetragen = \"2026-12-01\" status = \"offen\"`. At EVERY small step: take the file list of step `compare` (changed upstream files) and the commits/issues of the release text; for each `offen` entry check whether a changed file or commit touches the cause (`upstream_commit` now reachable from the new tag, issue closed, or the changed file is the cause). Result `workarounds` = list {id, befund: erledigt | weiter-noetig | unklar}. `erledigt` entries: remove the workaround in OUR wrapper code in the same branch (never in foreign code), set `status = entfernt` and delete the entry after the review; `unklar` is named in the report, never guessed as erledigt. A foreign library without a register file gets an empty one (`[bibliothek]` only) in this step. Missing register or not compared = reported as `not checked`, never as `no workarounds`. The register is read as TOML, never with a new script (Rust tool: card later)."
   - pin:
       call: pin-mirror:0.0.18@fs
       with:
@@ -116,7 +116,7 @@ do:
       switch:
         - rounds:
             when: '${ $context.gates.red and ($context.gates.runde // 0) >= 3 }'
-            then: upstream-eskalation
+            then: upstream-escalation
         - red:
             when: '${ $context.gates.red }'
             then: pin
@@ -127,8 +127,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a red gate goes back to pin with the findings as the order; the red rounds are counted (`runde`), from the third one the flow ends in `upstream-eskalation`; green goes on to the review.
-  - doku:
+        freesynergy.net:summary: Control flow - a red gate goes back to pin with the findings as the order; the red rounds are counted (`runde`), from the third one the flow ends in `upstream-escalation`; green goes on to the review.
+  - docs-follow:
       run:
         workflow:
           namespace: freesynergy.net
@@ -144,7 +144,7 @@ do:
           new: ${ .input.new }
           allow: ${ .input.allow }
       export:
-        as: '${ $context + { doku: . } }'
+        as: '${ $context + { docs_followed: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -152,11 +152,11 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow doku-mitziehen.yaml after the local gates: mirror.md, capabilities.md and the pages that name the version are in step with the pin (de and en); without a matching docs change the gate is RED and the flow does not reach the review."
-  - doku-weiter:
+  - docs-next:
       switch:
         - eskaliert:
-            when: '${ $context.doku.eskaliert == true or $context.doku.status != "green" }'
-            then: upstream-eskalation
+            when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
+            then: upstream-escalation
         - weiter:
             then: continue
       metadata:
@@ -170,13 +170,13 @@ do:
       with:
         branch: ${ .input.branch }
       export:
-        as: '${ $context + { kopf: . } }'
+        as: '${ $context + { head_resolved: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "HANDLAUF (no script; resolve-head@fs). git rev-parse HEAD in the branch worktree gives the FULL 40-character hash of the tip (output object { head: <sha> }, kept as $context.kopf); then git ls-remote origin refs/heads/<branch> to prove the same hash is the one on the remote; read the CI at exactly this hash yourself - gh run list -R <repo> --commit <sha> --json workflowName,status,conclusion and gh run view for each run; a missing or red run at this hash is a finding, a run of an older hash does not count. In a run from step 1 there is no input `head` (the head is created by pin); on re-entry at head or review the input head is checked against the branch tip and a difference stops the run."
+        freesynergy.net:summary: "HANDLAUF (no script; resolve-head@fs). git rev-parse HEAD in the branch worktree gives the FULL 40-character hash of the tip (output object { head: <sha> }, kept as $context.head_resolved); then git ls-remote origin refs/heads/<branch> to prove the same hash is the one on the remote; read the CI at exactly this hash yourself - gh run list -R <repo> --commit <sha> --json workflowName,status,conclusion and gh run view for each run; a missing or red run at this hash is a finding, a run of an older hash does not count. In a run from step 1 there is no input `head` (the head is created by pin); on re-entry at head or review the input head is checked against the branch tip and a difference stops the run."
   - review:
       run:
         workflow:
@@ -186,7 +186,7 @@ do:
         input:
           repo: ${ .input.repo }
           branch: ${ .input.branch }
-          head: ${ $context.kopf.head }
+          head: ${ $context.head_resolved.head }
           delta: ${ .input.delta }
           scope: delta
       export:
@@ -202,7 +202,7 @@ do:
       switch:
         - rounds:
             when: '${ $context.review.verdict == "NEIN" and ($context.review.runde // 0) >= 3 }'
-            then: upstream-eskalation
+            then: upstream-escalation
         - nein:
             when: '${ $context.review.verdict == "NEIN" }'
             then: pin
@@ -213,11 +213,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a NO goes back to pin with the findings of BERICHT.md as the order; from the third NO (`runde`) the flow ends in `upstream-eskalation`; a YES goes on to the tag.
+        freesynergy.net:summary: Control flow - a NO goes back to pin with the findings of BERICHT.md as the order; from the third NO (`runde`) the flow ends in `upstream-escalation`; a YES goes on to the tag.
   - tag:
       call: tag:0.0.18@fs
       with:
-        head: ${ $context.kopf.head }
+        head: ${ $context.head_resolved.head }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -227,7 +227,7 @@ do:
   - push:
       call: push:0.0.18@fs
       with:
-        head: ${ $context.kopf.head }
+        head: ${ $context.head_resolved.head }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -237,7 +237,7 @@ do:
   - mirror-gate:
       call: mirror-gate:0.0.18@fs
       with:
-        head: ${ $context.kopf.head }
+        head: ${ $context.head_resolved.head }
         review: ${ $context.review.verdict }
       metadata:
         freesynergy.net:actor: ai
@@ -252,7 +252,7 @@ do:
         workflow: mirror.yml
         inputs:
           draft_release: true
-          reviewed_head: ${ $context.kopf.head }
+          reviewed_head: ${ $context.head_resolved.head }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -267,7 +267,7 @@ do:
                 one:
                   with:
                     type: net.freesynergy.ci.green
-                    subject: ${ $context.kopf.head }
+                    subject: ${ $context.head_resolved.head }
             timeout:
               after:
                 hours: 2
@@ -287,12 +287,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:timebox-exempt: "waiting for the CI of the mirror build without an agent; the coordinator reports the state every 60 min"
-        freesynergy.net:summary: The flow waits for the CI result of exactly this run of mirror.yml (the event carries the head hash as subject; an event of another head is ignored). A red run sends no green event; the timeout of 2 hours is an error of the task and is caught here (`try`/`catch` on the timeout error, SW 1.0) - it sets `build.timeout`, and the next step `build-weiter` sends the flow to `upstream-eskalation`; nothing is published.
-  - build-weiter:
+        freesynergy.net:summary: The flow waits for the CI result of exactly this run of mirror.yml (the event carries the head hash as subject; an event of another head is ignored). A red run sends no green event; the timeout of 2 hours is an error of the task and is caught here (`try`/`catch` on the timeout error, SW 1.0) - it sets `build.timeout`, and the next step `build-next` sends the flow to `upstream-escalation`; nothing is published.
+  - build-next:
       switch:
         - zeit:
             when: '${ $context.build.timeout == true }'
-            then: upstream-eskalation
+            then: upstream-escalation
         - gruen:
             then: continue
       metadata:
@@ -300,7 +300,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - no green CI event of this head within 2 hours means `upstream-eskalation` (the person decides); a green event goes on to the Pre-release.
+        freesynergy.net:summary: Control flow - no green CI event of this head within 2 hours means `upstream-escalation` (the person decides); a green event goes on to the Pre-release.
   - publish:
       call: publish-release:0.0.18@fs
       with:
@@ -312,7 +312,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: mirror.yml never publishes. The person or the coordinator turns the draft into a Pre-release, only with the YES of strategy or the user for exactly this head; this is a step of its own, not a pipeline behaviour.
-  - doku-veroeffentlichen:
+  - docs-publish:
       run:
         workflow:
           namespace: freesynergy.net
@@ -356,7 +356,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Looks at the catalog like a user - fresh clone, signature, the new version is in it and the old one is no longer offered as current.
-  - upstream-eskalation:
+  - upstream-escalation:
       set:
         todo: upstream-eskalation
       then: end

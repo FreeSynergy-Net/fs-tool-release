@@ -2,10 +2,10 @@
 # Fixed order for every Frontend (wave 1 included): (1) BLOCK ANALYSIS - every area of the model is assigned to a block family and id, existing blocks first
 # (dossier, bausteine.md, check baustein-zuordnung; source order family block, Blinc widget through an adapter, new block with reason); (2) LOOK - style analysis, tokens and style rules per block (ADR 0074; step stil-analyse);
 # (3) COMPOSITION - the arrangement in the Frontend (step build). Agents never push, tag or merge. FS profile: see README.md.
-# Input: frontend_crate (the frontend crate, for the review template frontend), contract (the theme contract file), tag (the release tag for release-flow), vorbild (the model program the dossier is about), frontend (OUR program that is built; gap list, style analysis, images and build are about it), bestand (family inventory), blinc (Blinc widget inventory), dossier (folder of the dossier), model (pictures of the model), dump, exceptions,
+# Input: frontend_crate (the frontend crate, for the review template frontend), contract (the theme contract file), tag (the release tag for release-flow), reference (the model program the dossier is about), frontend (OUR program that is built; gap list, style analysis, images and build are about it), stock (family inventory), blinc (Blinc widget inventory), dossier (folder of the dossier), model (pictures of the model), dump, exceptions,
 # repo, branch, head, delta, release (true or missing = the flow ends with release-flow; `false` = no release here, the caller releases later, e.g. programm-neu).
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
-# Review template frontend: step `frontend-nur-komponenten` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-befund-talk`).
+# Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -20,8 +20,8 @@ do:
           name: dossier
           version: 0.0.18
         input:
-          vorbild: ${ .input.vorbild }
-          bestand: ${ .input.bestand }
+          vorbild: ${ .input.reference }
+          bestand: ${ .input.stock }
           blinc: ${ .input.blinc }
           dossier: ${ .input.dossier }
           repo: ${ .input.repo }
@@ -44,8 +44,8 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Compares dossier (states, dialogs, menus, shortcuts, workflows, gaps) with our Frontend and writes the list of what is missing.
-  - stil-analyse:
-      call: stil-analyse:0.0.18@fs
+  - style-analysis:
+      call: style-analysis:0.0.18@fs
       with:
         frontend: ${ .input.frontend }
         dossier: ${ .input.dossier }
@@ -56,26 +56,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Step 2 of the fixed order (after the block analysis of the dossier, before the composition) - the style analysis of the model gives tokens and style rules per block id of bausteine.md (ADR 0074, DTCG tokens, rules per named part and state); no fixed colours or spaces in the block or the Frontend; repeat until every block id of the table has its rules.
-  - stil-check:
+  - style-check:
       call: style-check:0.0.18@fs
       with:
         dossier: ${ .input.dossier }
       export:
-        as: '${ $context + { stil: . } }'
+        as: '${ $context + { style: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Script (no network, no AI) - every block id of the `## Baustein-Zuordnung` table of bausteine.md has style rules and tokens (a rule per named part and state, DTCG tokens, ADR 0074) in the style files; no fixed colour or space in a rule. The result carries `red` (true = back) and `runde`; the red rounds are counted by the script, from the third one the flow ends in `stil-eskalation`.
-  - stil-again:
+        freesynergy.net:summary: Script (no network, no AI) - every block id of the `## Baustein-Zuordnung` table of bausteine.md has style rules and tokens (a rule per named part and state, DTCG tokens, ADR 0074) in the style files; no fixed colour or space in a rule. The result carries `red` (true = back) and `runde`; the red rounds are counted by the script, from the third one the flow ends in `style-escalation`.
+  - style-again:
       switch:
         - runden:
-            when: '${ $context.stil.red and ($context.stil.runde // 0) >= 3 }'
-            then: stil-eskalation
+            when: '${ $context.style.red and ($context.style.runde // 0) >= 3 }'
+            then: style-escalation
         - red:
-            when: '${ $context.stil.red }'
-            then: stil-analyse
+            when: '${ $context.style.red }'
+            then: style-analysis
         - green:
             then: continue
       metadata:
@@ -84,7 +84,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - a block id without rules goes back to stil-analyse (from the third red round to the person), green goes on to the images.
-  - stil-sichern:
+  - style-save:
       call: style-save-ai:0.0.18@fs
       with:
         frontend: ${ .input.frontend }
@@ -96,7 +96,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Every model that is rebuilt yields a style, saved as a style file (DTCG tokens plus the rule entries of the theme contract) when it does not exist yet, English name (Calm, Office, Craft ...), fair reference to the model named in the description (what it is based on), source and licence of the reference named, nothing copied (ADR 0013, ADR 0074 section 3). Own worktree, local commits, no push, no tag. Whenever a style exists or is added it styles EVERY block of the theme contract with all parts and states (an explicit entry each, no silent gaps).
-  - stil-sichern-check:
+  - style-save-check:
       call: style-save-check:0.0.18@fs
       with:
         frontend: ${ .input.frontend }
@@ -108,26 +108,26 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Script (no network, no AI) - the style file of the model exists (or the style already existed), the name is English, source and licence of the reference are named; result `red` and `runde`.
-  - stil-vollstaendigkeit:
-      call: stil-vollstaendigkeit:0.0.18@fs
+  - style-completeness:
+      call: style-completeness:0.0.18@fs
       with:
         contract: ${ .input.contract }
       export:
-        as: '${ $context + { vollstaendig: . } }'
+        as: '${ $context + { complete: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: scripts/stil-vollstaendigkeit (no network, no AI; self test with counter-checks like baustein-zuordnung) - theme contract times ALL styles - every style has an explicit entry for every block, part and state of the contract; a missing entry is `red`, no release (mandatory rule, draft of the addendum to ADR 0074, not yet in the ADR). Result `red` and `runde`. Order - contract, completeness, then zwei-stile.
-  - stil-sichern-again:
+  - style-save-again:
       switch:
         - runden:
-            when: '${ ($context.gesichert.red or $context.vollstaendig.red) and (($context.vollstaendig.runde // 0) >= 3 or ($context.gesichert.runde // 0) >= 3) }'
-            then: stil-eskalation
+            when: '${ ($context.gesichert.red or $context.complete.red) and (($context.complete.runde // 0) >= 3 or ($context.gesichert.runde // 0) >= 3) }'
+            then: style-escalation
         - red:
-            when: '${ $context.gesichert.red or $context.vollstaendig.red }'
-            then: stil-sichern
+            when: '${ $context.gesichert.red or $context.complete.red }'
+            then: style-save
         - green:
             then: continue
       metadata:
@@ -148,18 +148,18 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Renders the images of the gap list (old and new state) and shows them; whatever they look like, the state changes to shown.
-  - images-waechter:
-      call: theme-waechter-check:0.0.18@fs
+  - images-guard:
+      call: theme-guard-check:0.0.18@fs
       with:
         images: ${ $context.images }
       export:
-        as: '${ $context + { waechter: . } }'
+        as: '${ $context + { guard: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard of the pictures (rule [THEME-WAECHTER] in testlauf): the result `waechter` goes to the picture acceptance; pictures without a green guard (`red == false`) do not count as evidence there, whatever they look like."
+        freesynergy.net:summary: "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard of the pictures (rule [THEME-WAECHTER] in testlauf): the result `guard` goes to the picture acceptance; pictures without a green guard (`red == false`) do not count as evidence there, whatever they look like."
   - picture-verdict:
       run:
         workflow:
@@ -172,7 +172,7 @@ do:
           dossier: ${ .input.dossier }
           model: ${ .input.model }
           ours: ${ $context.images }
-          waechter: ${ $context.waechter }
+          waechter: ${ $context.guard }
           installiert: false
       export:
         as: '${ $context + { verdict: . } }'
@@ -191,13 +191,13 @@ do:
             when: '${ $context.verdict.accepted == false }'
             then: gap-list
         - no-verdict:
-            then: bild-eskalation
+            then: picture-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - only `accepted == true` goes on (to build); `accepted == false` goes back to gap-list with the user's words as the order (the images are rendered from the gap list); anything else (no verdict, e.g. picture-acceptance ended in `dossier-menue-fehlt` or `menue-bild-fehlt`) goes to `bild-eskalation`. Never to build without `accepted == true`.
+        freesynergy.net:summary: Control flow - only `accepted == true` goes on (to build); `accepted == false` goes back to gap-list with the user's words as the order (the images are rendered from the gap list); anything else (no verdict, e.g. picture-acceptance ended in `dossier-menue-fehlt` or `menue-bild-fehlt`) goes to `picture-escalation`. Never to build without `accepted == true`.
   - build:
       call: build-ai:0.0.18@fs
       with:
@@ -235,7 +235,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - red gates go back to build, green ones go on to the acceptance.
-  - menue-vergleich:
+  - menu-comparison:
       call: menue-vergleich:0.0.18@fs
       with:
         dossier: ${ .input.dossier }
@@ -249,7 +249,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: scripts/menue-vergleich (no network, no AI) compares the menu tree and the dialog list of the Frontend (dump of the program, schema fs-menu-dump/1) with the lists in the dossier (menus.md, dialogs.md; R2 - menus, dialogs and flows equal or similar to the model, extensions later). Deviations are listed as fehlt, zusaetzlich, anders-benannt, kuerzel; each is allowed only with a reason in the exception list of the Frontend, without it the result is `red` (rc 1; rc 2 = bad input). Applies to every Frontend of wave 1 (store, tasks, wiki, files, people, calendar, maps, groups). Format and dump - docs/menue-vergleich.md.
-  - menue-vergleich-again:
+  - menu-comparison-again:
       switch:
         - red:
             when: '${ $context.menus.red }'
@@ -262,12 +262,12 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - a deviation without a reason goes back to build (the step that builds the Frontend; the agent either builds the missing entry or writes the reason into the exception list), otherwise on to the acceptance.
-  - frontend-nur-komponenten:
-      call: frontend-nur-komponenten:0.0.18@fs
+  - frontend-only-components:
+      call: frontend-only-components:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
       export:
-        as: '${ $context + { komponenten: . } }'
+        as: '${ $context + { components: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -275,31 +275,31 @@ do:
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review template frontend (rule of the user, lane 3): the frontend crate (input `frontend_crate`) contains ONLY the plugging together of components from fs-components plus theme, style, menu tree and texts: no logic, no own widgets, no data conversion. A new widget or logic is a FINDING (result `befunde`, each with file and line): a missing component is built in fs-components (or the nearest existing component stands in, marked \"vorläufig\"), logic belongs into the program or the modules through the contract. Until the frontend is a description (manifest / forms kit, read at run time) the plug-together code is a transition. Opus reads only the crate and writes the findings; it changes nothing."
-  - frontend-nur-komponenten-weiche:
+  - frontend-only-components-switch:
       switch:
         - runden:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 and ($context.komponenten.runde // 0) >= 3 }'
-            then: bild-eskalation
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 and ($context.components.runde // 0) >= 3 }'
+            then: picture-escalation
         - befund:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) > 0 }'
-            then: frontend-befund-talk
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) > 0 }'
+            then: frontend-finding-talk
         - sauber:
-            when: '${ $context.komponenten.befunde != null and ($context.komponenten.befunde | length) == 0 }'
+            when: '${ $context.components.befunde != null and ($context.components.befunde | length) == 0 }'
             then: acceptance
         - ohne-ergebnis:
-            then: bild-eskalation
+            then: picture-escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-befund-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on; a missing result goes to the escalation, never on."
-  - frontend-befund-talk:
+        freesynergy.net:summary: "Control flow - a finding goes to the conversation `frontend-finding-talk` (at most two repeats, then the escalation); only an empty list (not a missing result) goes on; a missing result goes to the escalation, never on."
+  - frontend-finding-talk:
       call: talk:0.0.18@fs
       with:
         frontend_crate: ${ .input.frontend_crate }
-        befunde: ${ $context.komponenten.befunde }
-      then: frontend-nur-komponenten
+        befunde: ${ $context.components.befunde }
+      then: frontend-only-components
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -341,7 +341,7 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - a failed flow goes back to build with the order of acceptance-red, otherwise on to the release.
-  - release-weiche:
+  - release-switch:
       switch:
         - kein-release:
             when: '${ .input.release == false }'
@@ -353,7 +353,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - with the input `release` false this flow ends here (the caller releases after its later steps), otherwise it goes on to the release. A `switch` and not an `if` on the release step, because a skipped step would fall through to the next step (`stil-eskalation`) in Serverless Workflow 1.0.
+        freesynergy.net:summary: Control flow - with the input `release` false this flow ends here (the caller releases after its later steps), otherwise it goes on to the release. A `switch` and not an `if` on the release step, because a skipped step would fall through to the next step (`style-escalation`) in Serverless Workflow 1.0.
   - release:
       then: end
       run:
@@ -376,8 +376,8 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-ja), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge. Not reached when the input `release` is false (see `release-weiche`).
-  - stil-eskalation:
+        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-ja), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge. Not reached when the input `release` is false (see `release-switch`).
+  - style-escalation:
       set:
         todo: stil-eskalation
       then: end
@@ -387,7 +387,7 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: The style analysis was red three times (`runde` >= 3); the person decides what is wrong, the table or the rules. This flow ends.
-  - bild-eskalation:
+  - picture-escalation:
       set:
         todo: bild-eskalation
       then: end

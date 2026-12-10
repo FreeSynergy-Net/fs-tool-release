@@ -1,9 +1,9 @@
 # katalog: bring a program into the catalog, raise its tag, or take it out - by hand, as a run of the strategy (the entry is edited in packages.toml).
-# Order: `Workflow katalog, parameters modus (neu | heben | entfernen), program, tag, branches, branch, head, delta, scope, tests` (docs/prompt-template.md).
+# Order: `Workflow katalog, parameters mode (neu | heben | entfernen), program, tag, branches, branch, head, delta, scope, tests` (docs/prompt-template.md).
 # Relation to `catalog-bump`: that one is the EVENT path after a release (bump, sign, test, started by net.freesynergy.release.published and the
 # 15-minute net); `katalog` is the run for entries that nobody raised by event (new, removed, hand-raised) and the proofs; it does NOT call
-# `catalog-bump`. Specification (the @fs calls have no script yet). Agents never merge. Chain mode: EVERY step works on the current chain entry (`kette.aktuell`) (branch, program, tag, head of the entry in work), never on the
-# order's single values; the head after a rebase is the NEW head. Loops are counted (red generator checks: at most 3 rounds, raw cache: ONE restart), then `eskalation`. FS profile: see README.md.
+# `catalog-bump`. Specification (the @fs calls have no script yet). Agents never merge. Chain mode: EVERY step works on the current chain entry (`chain.aktuell`) (branch, program, tag, head of the entry in work), never on the
+# order's single values; the head after a rebase is the NEW head. Loops are counted (red generator checks: at most 3 rounds, raw cache: ONE restart), then `escalation`. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -11,7 +11,7 @@ document:
   version: 0.0.18
   title: Catalog entry new, raised or removed - asset and release checks, fresh review, signed catalog.xml as proof
 do:
-  - ketten-plan:
+  - chains-plan:
       call: chain-plan:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
@@ -19,74 +19,74 @@ do:
         head: ${ .input.head }
         base: main
       export:
-        as: '${ $context + { kette: . } }'
+        as: '${ $context + { chain: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Several catalog branches go one after the other, never in parallel: the order is fixed, the base is the CURRENT remote main (`git ls-remote`). Result `kette` with `aktuell` (object: `branch`, `program`, `tag`, `head` of the entry in work; the first one carries the head of the order), `erster` (true for the first entry) and `rest`."
-  - zaehler-start:
+        freesynergy.net:summary: "Several catalog branches go one after the other, never in parallel: the order is fixed, the base is the CURRENT remote main (`git ls-remote`). Result `chain` with `aktuell` (object: `branch`, `program`, `tag`, `head` of the entry in work; the first one carries the head of the order), `erster` (true for the first entry) and `rest`."
+  - counter-start:
       set:
         gen: 0
         sign: 0
       export:
-        as: '${ $context + { zaehler: . } }'
+        as: '${ $context + { counter: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The counters of the two loops start at 0 for each branch of the chain (`zaehler.gen`: red generator rounds, at most 3 restarts; `zaehler.sign`: sign restarts, at most 1)."
-  - alt-kopf:
+        freesynergy.net:summary: "The counters of the two loops start at 0 for each branch of the chain (`counter.gen`: red generator rounds, at most 3 restarts; `counter.sign`: sign restarts, at most 1)."
+  - old-head:
       call: ls-remote-head:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
-        branch: ${ $context.kette.aktuell.branch }
+        branch: ${ $context.chain.aktuell.branch }
       export:
-        as: '${ $context + { alt: . } }'
+        as: '${ $context + { old: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "`git ls-remote` of the branch of `kette.aktuell`: the old head is `alt` (lease of a rewrite, old side of the delta of a new review); an own `unreviewed/*` branch only."
-  - kette-weiche:
+        freesynergy.net:summary: "`git ls-remote` of the branch of `chain.aktuell`: the old head is `old` (lease of a rewrite, old side of the delta of a new review); an own `unreviewed/*` branch only."
+  - chain-switch:
       switch:
         - erster:
-            when: '${ $context.kette.erster == true }'
-            then: eintrag
+            when: '${ $context.chain.erster == true }'
+            then: entry
         - spaeterer:
-            then: kette-rebase
+            then: chain-rebase
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow in chain mode - the FIRST entry of the chain (`kette.erster`, set by `ketten-plan`; `ketten-naechster` sets it to false) goes to `eintrag`; EVERY later entry goes to `kette-rebase` (lease `$context.alt.head`, onto the new main) and from there with the NEW head through `asset-pruefen` ... `frische-pruefung`, so that the ff by the strategy is a real ff and the new head is reviewed."
-  - eintrag:
+        freesynergy.net:summary: "Control flow in chain mode - the FIRST entry of the chain (`chain.erster`, set by `chains-plan`; `chains-next` sets it to false) goes to `entry`; EVERY later entry goes to `chain-rebase` (lease `$context.old.head`, onto the new main) and from there with the NEW head through `asset-check` ... `fresh-check`, so that the ff by the strategy is a real ff and the new head is reviewed."
+  - entry:
       call: catalog-entry:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
-        branch: ${ $context.kette.aktuell.branch }
-        modus: ${ .input.modus }
-        program: ${ $context.kette.aktuell.program }
-        tag: ${ $context.kette.aktuell.tag }
+        branch: ${ $context.chain.aktuell.branch }
+        modus: ${ .input.mode }
+        program: ${ $context.chain.aktuell.program }
+        tag: ${ $context.chain.aktuell.tag }
       export:
-        as: '${ $context + { kette: ($context.kette + { aktuell: ($context.kette.aktuell + { head: .head }) }) } }'
+        as: '${ $context + { chain: ($context.chain + { aktuell: ($context.chain.aktuell + { head: .head }) }) } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: katalog.eintrag
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "In an own worktree of fs-catalog, branch `unreviewed/catalog-<program>` (the branch of `kette.aktuell`; the result carries the NEW head, a changed entry is a new head and needs a new JA): mode `neu` adds the entry in packages.toml, `heben` raises the tag of an existing entry, `entfernen` removes the entry (with its `replaces` or retired-name note if the order says so). Only packages.toml and the docs of the repo change; the CHANGELOG gets one entry."
-  - asset-pruefen:
+        freesynergy.net:summary: "In an own worktree of fs-catalog, branch `unreviewed/catalog-<program>` (the branch of `chain.aktuell`; the result carries the NEW head, a changed entry is a new head and needs a new JA): mode `neu` adds the entry in packages.toml, `heben` raises the tag of an existing entry, `entfernen` removes the entry (with its `replaces` or retired-name note if the order says so). Only packages.toml and the docs of the repo change; the CHANGELOG gets one entry."
+  - asset-check:
       call: asset-check:0.0.18@fs
       with:
-        repo: ${ $context.kette.aktuell.program }
-        tag: ${ $context.kette.aktuell.tag }
-      if: ${ .input.modus != "entfernen" }
+        repo: ${ $context.chain.aktuell.program }
+        tag: ${ $context.chain.aktuell.tag }
+      if: ${ .input.mode != "entfernen" }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -103,14 +103,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`python3 -I scripts/gen_catalog.py --check` (catalog.xml equals what packages.toml says), the `unittest` of the repo and `python3 -m py_compile scripts/*.py`; all three green."
-  - gen-rot:
+  - gen-red:
       switch:
         - rot-dritte:
-            when: '${ $context.gen.red == true and $context.zaehler.gen >= 3 }'
-            then: eskalation
+            when: '${ $context.gen.red == true and $context.counter.gen >= 3 }'
+            then: escalation
         - rot:
             when: '${ $context.gen.red == true }'
-            then: gen-zaehlen
+            then: gen-count
         - gruen:
             then: continue
       metadata:
@@ -118,8 +118,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - red goes back to `eintrag` over the counter `gen-zaehlen` (at most 3 restarts: with `zaehler.gen` >= 3 the red check goes to `eskalation`); green goes on."
-  - frische-pruefung:
+        freesynergy.net:summary: "Control flow - red goes back to `entry` over the counter `gen-count` (at most 3 restarts: with `counter.gen` >= 3 the red check goes to `escalation`); green goes on."
+  - fresh-check:
       run:
         workflow:
           namespace: freesynergy.net
@@ -127,52 +127,52 @@ do:
           version: 0.0.18
         input:
           repo: FreeSynergy-Net/Catalog
-          branch: ${ $context.kette.aktuell.branch }
-          head: ${ $context.kette.aktuell.head }
-          delta: '${ if $context.alt then ($context.alt.head + ".." + $context.kette.aktuell.head) else .input.delta end }'
+          branch: ${ $context.chain.aktuell.branch }
+          head: ${ $context.chain.aktuell.head }
+          delta: '${ if $context.old then ($context.old.head + ".." + $context.chain.aktuell.head) else .input.delta end }'
           scope: ${ .input.scope }
           tests: ${ .input.tests }
       export:
-        as: '${ $context + { pruefung: . } }'
+        as: '${ $context + { checked: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: katalog.frische-pruefung
         freesynergy.net:gate: opus-ja
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`kette.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `pruefung` (`verdict`, `runde`)."
-  - pruefung-weiter:
+        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`chain.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `pruefung` (`verdict`, `runde`)."
+  - check-next:
       switch:
         - ja:
-            when: '${ $context.pruefung.verdict == "JA" }'
+            when: '${ $context.checked.verdict == "JA" }'
             then: continue
         - nein-dritte:
-            when: '${ $context.pruefung.verdict == "NEIN" and ($context.pruefung.runde // 0) >= 3 }'
-            then: eskalation
+            when: '${ $context.checked.verdict == "NEIN" and ($context.checked.runde // 0) >= 3 }'
+            then: escalation
         - nein:
-            when: '${ $context.pruefung.verdict == "NEIN" }'
-            then: eintrag
+            when: '${ $context.checked.verdict == "NEIN" }'
+            then: entry
         - unbekannt:
-            then: eskalation
+            then: escalation
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - ONLY a JA goes on to the ff; a NEIN goes back to `eintrag` (the third NEIN of the delta escalates), an unknown verdict escalates; a NEIN never reaches the ff by the strategy or the next chain entry."
-  - ff-ueber-strategie:
+        freesynergy.net:summary: "Control flow - ONLY a JA goes on to the ff; a NEIN goes back to `entry` (the third NEIN of the delta escalates), an unknown verdict escalates; a NEIN never reaches the ff by the strategy or the next chain entry."
+  - ff-via-strategy:
       call: merge-ff:0.0.18@fs
       with:
         into: main
-        branch: ${ $context.kette.aktuell.branch }
-        head: ${ $context.kette.aktuell.head }
+        branch: ${ $context.chain.aktuell.branch }
+        head: ${ $context.chain.aktuell.head }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The fast-forward into main of fs-catalog goes through the strategy (the person or the coordinator, never forced, no merge commit); agents never merge."
-  - sign-abwarten:
+  - sign-await:
       call: sign-run:0.0.18@fs
       with:
         workflow: sign.yml
@@ -183,15 +183,15 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The sign run: the path filter of sign.yml starts it ONLY for a change of packages.toml or scripts/*.py; every other change waits for the cron, or the run is started by `workflow_dispatch`. Waits for the end of the run for exactly this main head; red goes to `bugfix` for that run."
-  - catalog-beleg:
+  - catalog-evidence:
       call: catalog-proof:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
-        program: ${ $context.kette.aktuell.program }
-        tag: ${ $context.kette.aktuell.tag }
-        modus: ${ .input.modus }
+        program: ${ $context.chain.aktuell.program }
+        tag: ${ $context.chain.aktuell.tag }
+        modus: ${ .input.mode }
       export:
-        as: '${ $context + { beleg: . } }'
+        as: '${ $context + { evidence: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -201,14 +201,14 @@ do:
   - raw-cache:
       switch:
         - veraltet-wieder:
-            when: '${ ($context.beleg.fehler // "") | contains("does not match the given sha256") and $context.zaehler.sign >= 1 }'
-            then: eskalation
+            when: '${ ($context.evidence.fehler // "") | contains("does not match the given sha256") and $context.counter.sign >= 1 }'
+            then: escalation
         - veraltet:
-            when: '${ ($context.beleg.fehler // "") | contains("does not match the given sha256") }'
-            then: sign-zaehlen
+            when: '${ ($context.evidence.fehler // "") | contains("does not match the given sha256") }'
+            then: sign-count
         - beleg-rot:
-            when: '${ ($context.beleg.fehler // "") != "" }'
-            then: eskalation
+            when: '${ ($context.evidence.fehler // "") != "" }'
+            then: escalation
         - gleich:
             then: continue
       metadata:
@@ -216,110 +216,110 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the message `does not match the given sha256` means the raw cache of GitHub still serves the old file: wait 5 minutes (`sign-zaehlen`, then `sign-neu`), ONE restart only (counter `zaehler.sign`: the second stale proof escalates); any OTHER error of the proof escalates too; never edit the catalog by hand."
-  - kette-weiter:
+        freesynergy.net:summary: "Control flow - the message `does not match the given sha256` means the raw cache of GitHub still serves the old file: wait 5 minutes (`sign-count`, then `sign-new`), ONE restart only (counter `counter.sign`: the second stale proof escalates); any OTHER error of the proof escalates too; never edit the catalog by hand."
+  - chain-next:
       switch:
         - weiter:
-            when: '${ $context.kette.rest > 0 }'
-            then: ketten-naechster
+            when: '${ $context.chain.rest > 0 }'
+            then: chains-next
         - ende:
-            then: fertig
+            then: done
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - the next catalog branch goes on only after the proof of the earlier one (and only after a JA: a NEIN never gets here)."
-  - ketten-naechster:
+  - chains-next:
       call: chain-next:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
         branches: ${ .input.branches }
-      then: zaehler-start
+      then: counter-start
       export:
-        as: '${ $context + { kette: . } }'
+        as: '${ $context + { chain: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Takes the next catalog branch of the chain: `kette.aktuell` (branch, program, tag, head = the OLD head of that branch), `erster: false`, `rest` counted down; then `zaehler-start` (counters at 0) and `alt-kopf` (`alt` = old head = lease) run again for this branch."
-  - kette-rebase:
+        freesynergy.net:summary: "Takes the next catalog branch of the chain: `chain.aktuell` (branch, program, tag, head = the OLD head of that branch), `erster: false`, `rest` counted down; then `counter-start` (counters at 0) and `old-head` (`old` = old head = lease) run again for this branch."
+  - chain-rebase:
       call: chain-rebase:0.0.18@fs
       with:
         repo: FreeSynergy-Net/Catalog
-        branch: ${ $context.kette.aktuell.branch }
-        lease: ${ $context.alt.head }
+        branch: ${ $context.chain.aktuell.branch }
+        lease: ${ $context.old.head }
         base: main
-      then: asset-pruefen
+      then: asset-check
       export:
-        as: '${ $context + { kette: . } }'
+        as: '${ $context + { chain: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The next catalog branch (`kette.aktuell.branch`) is rebased onto the new main. The result carries the NEW head in `kette.aktuell.head`: the review, the ff and the proof use exactly that head, never `.input.head` and never the old one. The top of the CHANGELOG ALWAYS conflicts: keep BOTH `## Unreleased (...)` sections, the new one on top; packages.toml: both entries kept; identity checked after the rebase (flow `branch-neu-schreiben`, step `identitaet-nach`); a new head needs a new review. HINT for the later script `chain-rebase` (Opus review pflege-1c): the result is exported as `{ kette: . }`, so the script MUST return `aktuell` (with the NEW head), `rest` and `erster` (false for a later branch); a missing field must never silently count as `erster`."
-  - gen-zaehlen:
+        freesynergy.net:summary: "The next catalog branch (`chain.aktuell.branch`) is rebased onto the new main. The result carries the NEW head in `chain.aktuell.head`: the review, the ff and the proof use exactly that head, never `.input.head` and never the old one. The top of the CHANGELOG ALWAYS conflicts: keep BOTH `## Unreleased (...)` sections, the new one on top; packages.toml: both entries kept; identity checked after the rebase (flow `branch-neu-schreiben`, step `identitaet-nach`); a new head needs a new review. HINT for the later script `chain-rebase` (Opus review pflege-1c): the result is exported as `{ chain: . }`, so the script MUST return `aktuell` (with the NEW head), `rest` and `erster` (false for a later branch); a missing field must never silently count as `erster`."
+  - gen-count:
       set:
-        gen: ${ $context.zaehler.gen + 1 }
-        sign: ${ $context.zaehler.sign }
-      then: eintrag
+        gen: ${ $context.counter.gen + 1 }
+        sign: ${ $context.counter.sign }
+      then: entry
       export:
-        as: '${ $context + { zaehler: . } }'
+        as: '${ $context + { counter: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Counter of the red generator rounds: `zaehler.gen` +1, then back to `eintrag`; `gen-rot` escalates when it has reached 3."
-  - sign-zaehlen:
+        freesynergy.net:summary: "Counter of the red generator rounds: `counter.gen` +1, then back to `entry`; `gen-red` escalates when it has reached 3."
+  - sign-count:
       set:
-        gen: ${ $context.zaehler.gen }
-        sign: ${ $context.zaehler.sign + 1 }
-      then: sign-neu
+        gen: ${ $context.counter.gen }
+        sign: ${ $context.counter.sign + 1 }
+      then: sign-new
       export:
-        as: '${ $context + { zaehler: . } }'
+        as: '${ $context + { counter: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Counter of the sign restarts (the raw cache rule): `zaehler.sign` +1, at most ONE; `raw-cache` escalates the second time."
-  - sign-neu:
+        freesynergy.net:summary: "Counter of the sign restarts (the raw cache rule): `counter.sign` +1, at most ONE; `raw-cache` escalates the second time."
+  - sign-new:
       call: sign-run:0.0.18@fs
       with:
         workflow: sign.yml
         repo: FreeSynergy-Net/Catalog
         wait: 5m
         dispatch: true
-      then: catalog-beleg
+      then: catalog-evidence
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "After 5 minutes the sign run is started by `workflow_dispatch` once more, then the proof is read again."
-  - fertig:
+  - done:
       set:
         status: done
-        beleg: ${ $context.beleg }
+        beleg: ${ $context.evidence }
       then: end
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The catalog is signed and shows the entry (or no entry after a removal). Sets `status: done`."
-  - eskalation:
+  - escalation:
       set:
         status: escalated
         eskaliert: true
       then: end
       export:
-        as: '${ $context + { ergebnis: . } }'
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -327,4 +327,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The generator check is red for the third time, the sign proof is stale a second time or red, or a review says NEIN for the third time (or an unknown verdict): the flow ends with `eskaliert: true`; the person decides. Nothing was merged or edited by hand."
 output:
-  as: '${ { status: ($context.ergebnis.status // "skipped"), eskaliert: ($context.ergebnis.eskaliert // false), beleg: ($context.ergebnis.beleg // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), beleg: ($context.result.beleg // null) } }'

@@ -6,17 +6,17 @@ document:
   version: 0.0.18
   title: A new strategy or controller session takes over from the handoff
 do:
-  - reste-pruefen:
+  - leftovers-check:
       call: check-leftovers:0.0.18@fs
       export:
-        as: '${ $context + { reste: . } }'
+        as: '${ $context + { leftovers: . } }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: restart-handoff.reste-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md section 11) MANDATORY FIRST step, also before the handoff is written or taken over: `git status`, untracked files, local branches without push, `unreviewed/*` without request, begun reports in every repo/worktree the session touched. Each find is finished, carded in `.scratch/FEATURES-OFFEN.md`, or noted obsolete with a reason; nothing silent, nothing deleted. The result `reste` goes into the handoff. After the week boundary (Sunday 18:00) or any hard end of a session: first read what was last done on the branch (log, diff, report, handoff)."
+        freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md section 11) MANDATORY FIRST step, also before the handoff is written or taken over: `git status`, untracked files, local branches without push, `unreviewed/*` without request, begun reports in every repo/worktree the session touched. Each find is finished, carded in `.scratch/FEATURES-OFFEN.md`, or noted obsolete with a reason; nothing silent, nothing deleted. The result `leftovers` goes into the handoff. After the week boundary (Sunday 18:00) or any hard end of a session: first read what was last done on the branch (log, diff, report, handoff)."
   - handoff-size:
       run:
         shell:

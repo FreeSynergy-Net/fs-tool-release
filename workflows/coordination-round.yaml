@@ -6,7 +6,7 @@ document:
   version: 0.0.18
   title: The coordinator checks the runs, evaluates finished ones, starts reviews
 do:
-  - rot-pruefen:
+  - red-check:
       call: red-check:0.0.18@fs
       metadata:
         freesynergy.net:actor: machine
