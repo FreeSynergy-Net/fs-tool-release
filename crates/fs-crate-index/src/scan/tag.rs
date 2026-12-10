@@ -209,7 +209,6 @@ fn checkout_tag(a: &ScanArgs, repo: &str, t: &TagInfo, commit: &str) -> Result<P
 /// The semver gate for one package of the checkout (with the `semver-skip` lines: only here, the index path); a gate that did not run is an error.
 fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outcome> {
     let version = &u.tag.version;
-    let summary = std::env::var_os("GITHUB_STEP_SUMMARY").map(PathBuf::from);
     let api = Gh {
         cmd: a.ci_cmd.clone(),
     };
@@ -219,7 +218,7 @@ fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outc
         repo: &u.repo,
         tag: &u.tag.name,
         commit: &u.commit,
-        summary: summary.as_deref(),
+        summary: a.step_summary.as_deref(),
     };
     let o = gate_skipping(
         &SemverArgs {
