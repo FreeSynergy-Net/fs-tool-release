@@ -246,6 +246,13 @@ fn a_workflow_that_cannot_be_read_is_an_error_not_skipped() {
     let p = d.path().join("workflows/bad.yaml");
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(&p, [0xff_u8, 0xfe, 0x00]).unwrap();
+    let s = d.path().join("scripts/bin-tool");
+    fs::create_dir_all(s.parent().unwrap()).unwrap();
+    fs::write(&s, [0xff_u8, 0xfe, 0x00]).unwrap();
+    let e = fs_release::english_names::ScriptLiterals
+        .names(d.path())
+        .unwrap_err();
+    assert!(e.contains("scripts/bin-tool"), "{e}");
     for kind in [&WithKeys as &dyn NameKind, &StepIds] {
         let e = kind.names(d.path()).unwrap_err();
         assert!(e.contains("workflows/bad.yaml"), "{e}");
