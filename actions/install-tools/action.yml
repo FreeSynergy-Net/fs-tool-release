@@ -5,6 +5,9 @@ inputs:
 runs:
   using: composite
   steps:
+    # taiki-e/install-action unpacks cargo-binstall with `unzip`, which the Windows runner (Git-Bash) may lack: stand-in first
+    - shell: bash
+      run: '"$GITHUB_ACTION_PATH/../ensure-unzip/ensure-unzip.sh"'
     - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
       with:
         tool: cargo-binstall@1.28.0
