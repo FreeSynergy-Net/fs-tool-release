@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn counter_a_missing_expected_runs_step_is_caught() {
-    let text = read("ff-und-tag");
+    let text = read("ff-and-tag");
     // Mutant 1: the step is struck (both steps removed).
     let mut gone = text.clone();
     for s in ["expected-runs", "runs-next"] {
@@ -59,12 +59,12 @@ pub(super) fn ff_no_fall_into_restart(text: &str) -> bool {
 
 #[test]
 fn ff_und_tag_green_ci_never_falls_into_the_restart() {
-    assert!(ff_no_fall_into_restart(&read("ff-und-tag")));
+    assert!(ff_no_fall_into_restart(&read("ff-and-tag")));
 }
 
 #[test]
 fn counter_a_green_that_falls_through_is_caught() {
-    let text = read("ff-und-tag");
+    let text = read("ff-and-tag");
     let open = text.replace(
         "            when: '${ $context.ci.status == \"green\" }'\n            then: secrets-check\n",
         "            when: '${ $context.ci.status == \"green\" }'\n            then: continue\n",

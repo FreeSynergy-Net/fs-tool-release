@@ -43,7 +43,7 @@ def git(repo, *args):
 def zustandsordner():
     """$XDG_STATE_HOME/freesynergy/doku-aufraeumen (Standard ~/.local/state); wird beim Schreiben angelegt."""
     basis = os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state")
-    return os.path.join(basis, "freesynergy", "doku-aufraeumen")
+    return os.path.join(basis, "freesynergy", "docs-cleanup")
 
 
 def standard_marke(repo):

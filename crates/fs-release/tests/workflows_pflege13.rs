@@ -1,5 +1,5 @@
 //! Pattern: none (test). The pull request path of `upstream-anfrage` (same gates as an issue, attitude switch for Blinc, only the human sends) and
-//! the cut of `entscheidung` (connected with `ask` and `record`), checked on the PARSED workflow (steps, switch cases, calls, `if`, `then`), not by text search.
+//! the cut of `decision` (connected with `ask` and `record`), checked on the PARSED workflow (steps, switch cases, calls, `if`, `then`), not by text search.
 //! The real file is green; every mutant (a change of the parsed tree) is red.
 
 #[path = "workflows_pflege13/jumps.rs"]
@@ -23,7 +23,7 @@ fn the_real_pull_request_path_is_green() {
 
 #[test]
 fn the_real_cut_is_connected_and_green() {
-    assert_eq!(cut_ok(&load("entscheidung")), Ok(()));
+    assert_eq!(cut_ok(&load("decision")), Ok(()));
 }
 
 const PR_MUTANTS: [Mut; 33] = [
@@ -192,7 +192,7 @@ fn remove_key_in_with(d: &mut Value, n: &str, k: &str) {
 
 #[test]
 fn every_cut_mutant_is_red() {
-    let orig = load("entscheidung");
+    let orig = load("decision");
     for (name, m) in CUT_MUTANTS {
         let mut d = orig.clone();
         m(&mut d);

@@ -1,17 +1,17 @@
 # Convert existing building blocks and Frontends to the layers of ADR 0074: theme contract with fixed block names, DTCG tokens, no fixed colors or spacings in blocks or Frontends, arrangement separate. Goal: new Frontends are built quickly from blocks.
 # The ADR is conventions/decisions/0074-stil-bausteine-bewegung-klang-menues.md in fs-documentation.
 # Gate before replacing painted copies by Blinc blocks: bruecke, alle-stile-erweitern, style-completeness, two-styles (plan-theme-bruecke.md).
-# One run per block group = per crate (input.group); in it first the texts (`texts-step`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-umbau, step <id>, parameters contract, tag, repo,
+# One run per block group = per crate (input.group); in it first the texts (`texts-step`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-rebuild, step <id>, parameters contract, tag, repo,
 # branch, head, delta, group, frontend_crate` (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
 # Further inputs: `block` (host-block), `dossier` (same-pictures), `old_crate` (alt-entfernen). Host line (decision /srv/FreeSynergy/.scratch/entscheid-simple-2026-11-21.md): host-block before convert, same-pictures = picture comparison with verdict, alt-entfernen after the picture OK.
 # Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
-# RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `decision` step `entwurf`, new modules = `modul-neu`, forms = `form-neu`; this flow converts only the block groups the draft names (one run per group).
+# RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `decision` step `entwurf`, new modules = `modul-neu`, forms = `form-new`; this flow converts only the block groups the draft names (one run per group).
 # Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: frontend-umbau
+  name: frontend-rebuild
   version: 0.0.18
   title: Convert one group of building blocks to the layers of ADR 0074
 do:

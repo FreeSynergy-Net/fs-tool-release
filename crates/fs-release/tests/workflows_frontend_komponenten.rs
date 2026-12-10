@@ -1,5 +1,5 @@
 //! Pattern: none (test). Review template frontend: the step `frontend-nur-komponenten` (only component calls; logic or a widget is a finding that
-//! goes to a conversation) stands in `grundfassung`, `frontend-round` and `frontend-umbau` before the picture acceptance. Counter-tests on changed copies.
+//! goes to a conversation) stands in `grundfassung`, `frontend-round` and `frontend-rebuild` before the picture acceptance. Counter-tests on changed copies.
 
 mod support;
 use support::workflows::{in_order, read, step_body};
@@ -7,7 +7,7 @@ use support::workflows::{in_order, read, step_body};
 const WHERE: [(&str, &str); 3] = [
     ("grundfassung", "picture-ok"),
     ("frontend-round", "acceptance"),
-    ("frontend-umbau", "old-remove"),
+    ("frontend-rebuild", "old-remove"),
 ];
 
 fn ok(text: &str, anchor: &str) -> bool {

@@ -1,4 +1,4 @@
-//! Pattern: none (test). The rule doku-mitziehen: the documentation moves with every change (sub-workflow `doku-mitziehen`, a mandatory step in
+//! Pattern: none (test). The rule doku-mitziehen: the documentation moves with every change (sub-workflow `docs-follow`, a mandatory step in
 //! `release-flow`, `programm-neu`, `upstream-update`, `umbenennen`) and the flow `umbenennen` (dry run without AI, approval before the GitHub
 //! rename, name lock). Each rule has a counter-test on a changed copy; the two scripts run their own self tests.
 
@@ -7,7 +7,7 @@ use support::workflows::{in_order, pos, read, step_body, step_names};
 
 fn calls_doku_before(text: &str, later: &str) -> bool {
     let body = step_body(text, "docs-follow");
-    body.contains("name: doku-mitziehen")
+    body.contains("name: docs-follow")
         && body.contains("actor: ai")
         && body.contains("kind: objective")
         && body.contains("docs_followed: .")
@@ -68,12 +68,12 @@ fn gate_is_sound(text: &str) -> bool {
 
 #[test]
 fn the_sub_workflow_has_the_checks_a_red_loop_and_a_human_publish() {
-    assert!(gate_is_sound(&read("doku-mitziehen")));
+    assert!(gate_is_sound(&read("docs-follow")));
 }
 
 #[test]
 fn counter_a_gate_by_the_agent_or_without_escalation_is_caught() {
-    let t = read("doku-mitziehen");
+    let t = read("docs-follow");
     let by_ai = t.replacen(
         "call: doku-mitziehen:0.0.18@fs",
         "call: docs-ai:0.0.18@fs",
@@ -131,7 +131,7 @@ fn the_mandatory_step_is_in_every_release_workflow_before_the_review() {
     );
     assert!(calls_doku_before(&read("upstream-update"), "head"));
     assert!(calls_doku_before(&read("upstream-update"), "review"));
-    assert!(read("lift").contains("doku-mitziehen"));
+    assert!(read("lift").contains("docs-follow"));
 }
 
 #[test]
@@ -192,9 +192,9 @@ fn upstream_update_has_a_resolved_head_a_caught_timeout_and_a_review_with_a_verd
 #[test]
 fn counter_a_caller_without_the_step_or_after_the_review_is_caught() {
     let flow = read("release-flow");
-    let without = flow.replacen("name: doku-mitziehen", "name: other", 1);
+    let without = flow.replacen("name: docs-follow", "name: other", 1);
     assert!(!calls_doku_before(&without, "gates"));
     let up = read("upstream-update");
-    let renamed = up.replacen("name: doku-mitziehen", "name: other", 1);
+    let renamed = up.replacen("name: docs-follow", "name: other", 1);
     assert!(!calls_doku_before(&renamed, "head"));
 }

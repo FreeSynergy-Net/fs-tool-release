@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pattern: none (short caller). Step `index-probe` of workflows/ff-und-tag.yaml: the REAL `fs-crate-index scan` + `apply` of the index run, for a tag that does not exist yet, on throw-away copies. Nothing is pushed.
+# Pattern: none (short caller). Step `index-probe` of workflows/ff-and-tag.yaml: the REAL `fs-crate-index scan` + `apply` of the index run, for a tag that does not exist yet, on throw-away copies. Nothing is pushed.
 #   bash /srv/FreeSynergy/.scratch/build-slot.sh bash scripts/index-dryrun.sh <repo checkout> <vX.Y.Z> <commit>
 # Why not a plain `cargo package -p ...`: it is GREEN on fs-kernel-interfaces v0.5.5, whose index run 47975937589 was red (two allow-list names of one repo, the second packaged against the staged registry).
 # Env (all optional): FS_DRYRUN_DIR (work root; never /tmp), FS_NAMES (allow-list names of this repo; default: asked from GitHub, a renamed repo has two), FS_ALLOW (allow list; default: of the registry; for a new

@@ -1,4 +1,4 @@
-//! Pattern: none (test). Wiring of `doku-aufraeumen` and its callers: the mark lies outside the checkout, the branch name carries date and time,
+//! Pattern: none (test). Wiring of `docs-cleanup` and its callers: the mark lies outside the checkout, the branch name carries date and time,
 //! `bestand` gets the retired list, no push inside the tidy-up, only `escalated` stops the callers, `befunde_offen` is a message, the push gate comes after the report.
 
 mod support;
@@ -46,7 +46,7 @@ fn callers_are_sound(release: &str, runde: &str) -> bool {
 
 #[test]
 fn the_tidy_up_keeps_the_mark_outside_and_does_not_push() {
-    assert!(tidy_is_sound(&read("doku-aufraeumen")));
+    assert!(tidy_is_sound(&read("docs-cleanup")));
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn the_callers_only_stop_on_escalated_and_push_behind_the_report() {
 #[test]
 fn counter_a_mark_in_the_checkout_a_push_step_a_human_message_or_a_missing_retired_list_is_caught()
 {
-    let t = read("doku-aufraeumen");
+    let t = read("docs-cleanup");
     assert!(!tidy_is_sound(
         &t.replace("freesynergy/doku-aufraeumen/<repo>.marke", ".fs/x")
     ));

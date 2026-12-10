@@ -238,7 +238,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The earlier branch of the chain is fast-forwarded into main (flow `ff-und-tag`, the person or the coordinator); only then the next branch is rebased onto this NEW main."
+        freesynergy.net:summary: "The earlier branch of the chain is fast-forwarded into main (flow `ff-and-tag`, the person or the coordinator); only then the next branch is rebased onto this NEW main."
   - chains-next:
       call: chain-next:0.0.18@fs
       with:

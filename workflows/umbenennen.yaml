@@ -120,7 +120,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-mitziehen
+          name: docs-follow
           version: 0.0.18
         input:
           repo: ${ .input.repos[0] }
@@ -139,7 +139,7 @@ do:
         freesynergy.net:bot-seat: umbenennen.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Sub-workflow doku-mitziehen.yaml - the docs in fs-documentation (de and en, links, pages, ADR status lines; ADR texts are not rewritten, `allow` names the history pages) move in the same run, grep for the old name, `mkdocs build --strict`, check-docs; a rename without the docs is RED.
+        freesynergy.net:summary: Sub-workflow docs-follow.yaml - the docs in fs-documentation (de and en, links, pages, ADR status lines; ADR texts are not rewritten, `allow` names the history pages) move in the same run, grep for the old name, `mkdocs build --strict`, check-docs; a rename without the docs is RED.
   - docs-next:
       switch:
         - eskaliert:

@@ -40,7 +40,7 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
     assert!(w.contains("then: menu-pictures"));
     for f in [
         "frontend-round",
-        "frontend-umbau",
+        "frontend-rebuild",
         "programm-grundgeruest",
         "grundfassung",
     ] {

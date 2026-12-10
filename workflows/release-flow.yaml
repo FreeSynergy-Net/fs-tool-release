@@ -3,8 +3,8 @@
 # approval of exactly this head. Between `lift` and `gates` the documentation moves along (`docs-follow`, rule doku-mitziehen; inputs docs, docs_base,
 # old, new, allow besides repo and delta; an escalation of `docs-follow` ends this flow before the review: `docs-next`); the docs main branch is pushed only after
 # the review, the approval and the merge of the code (`docs-publish`, human, after `main-ff`). The flow closes with the tidy-up of the whole docs repo
-# (`doku-aufraeumen`, rule doku-aufraeumen; its push waits for the strategy). The hands-on side of `tag`, `push`, `ci` and `main-ff` with all
-# checks and proofs is the workflow `ff-und-tag` (the steps here stay, they follow the code). FS profile: see README.md.
+# (`docs-cleanup`, rule doku-aufraeumen; its push waits for the strategy). The hands-on side of `tag`, `push`, `ci` and `main-ff` with all
+# checks and proofs is the workflow `ff-and-tag` (the steps here stay, they follow the code). FS profile: see README.md.
 # [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-beleg:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
 # [WINDOWS-MSI] (step W3 of ENTWURF-windows-weg, WH6) Windows packages per kind: `app` = MSI into the anchor `C:\Program Files\FreeSynergy\` (template of `fs-blueprint package msi app`, not `\fs-starter\bin`),
 #   `module` = ONE MSI `fs-module-<name>-<version>-windows-x86_64.msi` (`...\modules\<name>\service.exe`), `data` = ONE MSI (`...\programs\<name>\`); a fixed UpgradeCode per kind and name; no own rights (inherited from Program Files).
@@ -32,7 +32,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-mitziehen
+          name: docs-follow
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -50,7 +50,7 @@ do:
         freesynergy.net:bot-seat: release-flow.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow doku-mitziehen.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
+        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow docs-follow.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
   - docs-next:
       switch:
         - eskaliert:
@@ -102,7 +102,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Version comparison BEFORE the review request (specification, no script yet): the version in Cargo.toml, in the entries of the own crates in Cargo.lock and the first heading of CHANGELOG.md (exactly `## <version>`, no date in the heading, rule of `pins-and-release-commit`) are the SAME and the tag is v<version> (lesson fs-people v0.0.11: a lock with the old version was only seen at the tag); the `uses:` lines of fs-release in release.yml, ci.yml and check.yml are pinned to the NEWEST chain, today v0.0.10 (a tag, or a full SHA of fs-release main that contains owner-neutral; `fs-release address aufrufer` checks it; lesson fs-packages with v0.0.9: the old chain lacks later fixes); a pin is never lowered. Red goes back to the lift or the author before any review; the same check runs again on the fresh clone in `ff-und-tag`."
+        freesynergy.net:summary: "Version comparison BEFORE the review request (specification, no script yet): the version in Cargo.toml, in the entries of the own crates in Cargo.lock and the first heading of CHANGELOG.md (exactly `## <version>`, no date in the heading, rule of `pins-and-release-commit`) are the SAME and the tag is v<version> (lesson fs-people v0.0.11: a lock with the old version was only seen at the tag); the `uses:` lines of fs-release in release.yml, ci.yml and check.yml are pinned to the NEWEST chain, today v0.0.10 (a tag, or a full SHA of fs-release main that contains owner-neutral; `fs-release address aufrufer` checks it; lesson fs-packages with v0.0.9: the old chain lacks later fixes); a pin is never lowered. Red goes back to the lift or the author before any review; the same check runs again on the fresh clone in `ff-and-tag`."
   - address-check:
       call: identity-check:0.0.18@fs
       with:
@@ -218,7 +218,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "After the pushed tag the release run is READ, never assumed (workflow-pflege 07.12.): `fs-release-chain step release-read` (as `ff-und-tag` step `release-beobachten`): run green for exactly this tag, release published with its files; otherwise red and reported with the run number. release.yml builds the artefacts and publishes the Pre-release; the flow waits (halt release). Before any build the job `signing-check` fails a tag run with a clear message when the signing secrets do not arrive (environment `release-signing` of THAT repo with reviewer and secrets: docs/usage.md); a red `publish` is repaired by \"Re-run all jobs\" (the draft is replaced, no new tag). MANDATORY after the merge into main of a program or of fs-release itself: the SHA of `<owner>/fs-release/...@<sha>` in release.yml, ci.yml and check.yml is raised to the merge commit in a second reviewed commit (scripts/pin-refs.sh; a commit cannot contain its own SHA), otherwise the signing job still runs the refs of the older commit (docs/usage.md)."
+        freesynergy.net:summary: "After the pushed tag the release run is READ, never assumed (workflow-pflege 07.12.): `fs-release-chain step release-read` (as `ff-and-tag` step `release-beobachten`): run green for exactly this tag, release published with its files; otherwise red and reported with the run number. release.yml builds the artefacts and publishes the Pre-release; the flow waits (halt release). Before any build the job `signing-check` fails a tag run with a clear message when the signing secrets do not arrive (environment `release-signing` of THAT repo with reviewer and secrets: docs/usage.md); a red `publish` is repaired by \"Re-run all jobs\" (the draft is replaced, no new tag). MANDATORY after the merge into main of a program or of fs-release itself: the SHA of `<owner>/fs-release/...@<sha>` in release.yml, ci.yml and check.yml is raised to the merge commit in a second reviewed commit (scripts/pin-refs.sh; a commit cannot contain its own SHA), otherwise the signing job still runs the refs of the older commit (docs/usage.md)."
   - announce:
       emit:
         event:
@@ -265,7 +265,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-aufraeumen
+          name: docs-cleanup
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -281,7 +281,7 @@ do:
         freesynergy.net:bot-seat: release-flow.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow doku-aufraeumen.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_open`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
+        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow docs-cleanup.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_open`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
   - cleanup-next:
       switch:
         - eskaliert:

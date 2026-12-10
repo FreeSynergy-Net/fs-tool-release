@@ -58,7 +58,7 @@ pub(super) const ORDER: [&str; 33] = [
 pub(super) fn doku_is_per_step(d: &str) -> bool {
     d.contains("for:")
         && d.contains("in: ${ $context.plan.schritte }")
-        && d.contains("name: doku-mitziehen")
+        && d.contains("name: docs-follow")
         && d.contains("actor: ai")
         && [
             ("repo", "repo"),
@@ -82,7 +82,7 @@ pub(super) fn round_is_sound(t: &str) -> bool {
     let gp = step_body(t, "gates-check");
     in_order(t, &ORDER[..32])
         && starts_in_background(t)
-        && step_body(t, "docs-follow").contains("name: doku-mitziehen")
+        && step_body(t, "docs-follow").contains("name: docs-follow")
         && step_body(t, "docs-follow").contains("actor: ai")
         && step_body(t, "docs-next").contains("then: escalation")
         && step_body(t, "docs-next").contains("$context.dokus")
@@ -201,7 +201,7 @@ fn counter_a_foreground_start_a_second_report_a_late_head_or_a_release_is_caught
     };
     bad("background: true", "background: false");
     bad("report_to: coordinator", "report_to: strategy");
-    bad("name: doku-mitziehen", "name: x");
+    bad("name: docs-follow", "name: x");
     bad("name: testlauf", "name: slot-check");
     bad("sleep", "wait");
     bad(">= 3", ">= 99");

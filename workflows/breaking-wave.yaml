@@ -301,7 +301,7 @@ do:
         freesynergy.net:bot-seat: bruch-welle.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The Opus review at exactly this head (sub-workflow `review`, read only) with the `delta`: line 1 JA or NEIN. ONE review per bundle (CLAUDE.md 4b): the wave may be reviewed as one bundle; `ff-und-tag` only CHECKS the JA for this head."
+        freesynergy.net:summary: "The Opus review at exactly this head (sub-workflow `review`, read only) with the `delta`: line 1 JA or NEIN. ONE review per bundle (CLAUDE.md 4b): the wave may be reviewed as one bundle; `ff-and-tag` only CHECKS the JA for this head."
   - review-next:
       switch:
         - yes:
@@ -319,7 +319,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: ff-und-tag
+          name: ff-and-tag
           version: 0.0.18
         input:
           repo: ${ $context.link.repo }
@@ -342,7 +342,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The existing sub-workflow `ff-und-tag`, the ONLY way to main and tag. A library Glied ends with its index line (it is then a version the next Glied can take; `library-version` describes that tail); an end product ends with its release. Before the next Glied starts, the index line of this one is there. A library Glied with `bezug: git-tag` has no index line: it ends with its tag (and its release run if it has one, see `release-art` of `ff-und-tag`)."
+        freesynergy.net:summary: "The existing sub-workflow `ff-and-tag`, the ONLY way to main and tag. A library Glied ends with its index line (it is then a version the next Glied can take; `library-version` describes that tail); an end product ends with its release. Before the next Glied starts, the index line of this one is there. A library Glied with `bezug: git-tag` has no index line: it ends with its tag (and its release run if it has one, see `release-art` of `ff-and-tag`)."
   - ff-next:
       switch:
         - done:

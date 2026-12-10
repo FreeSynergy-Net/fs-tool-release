@@ -128,7 +128,7 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
             "$context.storage.red == false and $context.run.red == false",
         )
         && step_body(t, "storage-check").contains("except `original`")
-        && step_body(t, "docs-follow").contains("name: doku-mitziehen")
+        && step_body(t, "docs-follow").contains("name: docs-follow")
         && step_body(t, "docs-follow").contains("actor: ai")
         && step_body(t, "docs-next").contains("then: escalation")
         && review.contains("gate: opus-yes")
@@ -173,7 +173,7 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     );
     bad("except `original`", "");
     bad(">= 3", ">= 99");
-    bad("name: doku-mitziehen", "name: x");
+    bad("name: docs-follow", "name: x");
     // A3: an approval of any sender with the right hash, or without `actor: human`
     bad("$context.approved.data.actor", "$context.approved.zz");
     bad("net.freesynergy.strategie", "net.freesynergy.agent");

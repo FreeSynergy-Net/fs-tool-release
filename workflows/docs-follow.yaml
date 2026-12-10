@@ -2,7 +2,7 @@
 # clone (it is often behind origin/main and lacks scripts and pages; the script marks such a clone `skipped`, never green). `mkdocs build --strict` runs WITHOUT the quiet flag; red = rc != 0
 # or any output line starting with WARNING or ERROR (script check `scripts/check-mkdocs-quiet` finds a quiet call). mkdocs missing (PATH, $FS_MKDOCS, .venv of fs-documentation) = `skipped`, never green.
 # A broken link is RED in docs/, conventions/ and README.md and for a missing target file (counter-checks in `scripts/test_doku_mitziehen.sh`).
-# This flow is the gate of ONE change. The sweep of the whole docs repo (orphans, dead links, doubles, old names, stale branches) is `doku-aufraeumen` (daily in koordinator-runde, closing step of release-flow).
+# This flow is the gate of ONE change. The sweep of the whole docs repo (orphans, dead links, doubles, old names, stale branches) is `docs-cleanup` (daily in koordinator-runde, closing step of release-flow).
 # Rule: every change of code, names, interfaces or behaviour pulls the documentation in fs-documentation along in the SAME run
 # (official docs are always current, DE and EN together). A change without a matching docs change turns the gate RED.
 # Used as a sub-workflow (`run: workflow`) by programm-neu, release-flow (so also by lift, frontend-round, frontend-umbau), upstream-update
@@ -16,11 +16,11 @@
 # form: README there). A change of the program whose checklist was not updated is RED (script `scripts/doku-mitziehen`, check 6). Done items stay.
 # Head binding: the gate measures the head of the AGENT's branch (`branch`, resolved to a commit by step `head-resolve`), never the checkout of the repo, and the docs at `docs_head` (default: the docs clone as it is).
 # The proof check of the checklist only looks at ticked lines that are new or changed against `docs_base`; old entries never block foreign work.
-# Order: `Workflow doku-mitziehen, step <id>, parameters repo, program, delta, docs, docs_base, old, new, allow`. FS profile: see README.md.
+# Order: `Workflow docs-follow, step <id>, parameters repo, program, delta, docs, docs_base, old, new, allow`. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: doku-mitziehen
+  name: docs-follow
   version: 0.0.18
   title: The documentation moves with every change of code, names, interfaces or behaviour
 do:

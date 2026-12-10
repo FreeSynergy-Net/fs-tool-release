@@ -338,7 +338,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-mitziehen
+          name: docs-follow
           version: 0.0.18
         input:
           repo: ${ .input.repo }

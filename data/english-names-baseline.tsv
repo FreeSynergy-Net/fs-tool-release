@@ -110,14 +110,6 @@ file	scripts/umbenennen_lib/rename.py
 file	scripts/umbenennen_lib/scan.py
 file	scripts/umbenennen_lib/state.py
 file	tests/packaging/tuev.sh
-file	workflows/doku-aufraeumen.yaml
-file	workflows/doku-mitziehen.yaml
-file	workflows/entscheidung.yaml
-file	workflows/feature-liste.yaml
-file	workflows/ff-und-tag.yaml
-file	workflows/frontend-beschreiben.yaml
-file	workflows/frontend-umbau.yaml
-file	workflows/geruest-ausbau.yaml
 file	workflows/geruest-heben.yaml
 file	workflows/geruest-lift.yaml
 file	workflows/grundfassung.yaml

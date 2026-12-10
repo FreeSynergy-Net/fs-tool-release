@@ -1,4 +1,4 @@
-//! Pattern: none (test). The step `gegenprobe` of `entscheidung` (a reader checks the draft `entwurf` against the real code): its place
+//! Pattern: none (test). The step `gegenprobe` of `decision` (a reader checks the draft `entwurf` against the real code): its place
 //! (after `entwurf`, before `ask` and `record`), its gate and kind, its `if` and its model hint, checked on the real text and on mutants.
 //! The real file is green; every mutant (a removed step, a changed `if`, a changed gate, a moved step) is red.
 
@@ -40,24 +40,24 @@ fn cut_block(t: &str) -> (String, String) {
 
 #[test]
 fn the_real_gegenprobe_is_connected_and_green() {
-    assert!(ok(&read("entscheidung")));
+    assert!(ok(&read("decision")));
 }
 
 #[test]
 fn a_removed_gegenprobe_is_red() {
-    let (rest, _) = cut_block(&read("entscheidung"));
+    let (rest, _) = cut_block(&read("decision"));
     assert!(!ok(&rest));
 }
 
 #[test]
 fn a_gegenprobe_without_the_entwurf_condition_is_red() {
-    let t = read("entscheidung").replace("${ $context.draft != null }", "${ true }");
+    let t = read("decision").replace("${ $context.draft != null }", "${ true }");
     assert!(!ok(&t));
 }
 
 #[test]
 fn a_gegenprobe_with_a_human_gate_is_red() {
-    let t = read("entscheidung").replace(
+    let t = read("decision").replace(
         "entscheidung.gegenprobe\n        freesynergy.net:gate: none",
         "entscheidung.gegenprobe\n        freesynergy.net:gate: human",
     );
@@ -66,7 +66,7 @@ fn a_gegenprobe_with_a_human_gate_is_red() {
 
 #[test]
 fn a_gegenprobe_before_the_draft_is_red() {
-    let (rest, block) = cut_block(&read("entscheidung"));
+    let (rest, block) = cut_block(&read("decision"));
     let t = rest.replacen("  - draft:\n", &format!("{block}  - draft:\n"), 1);
     assert!(!ok(&t));
 }

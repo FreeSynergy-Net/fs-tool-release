@@ -1,17 +1,17 @@
 # form-neu: a NEW or EXTENDED form in the form catalog `schema/forms.txt` of FreeSynergy-Net/fs-interfaces (a form = a named, versioned list of channels that a module fills and a component shows; "one module, one standard, many views").
-# Order: `Workflow form-neu, step <id>, parameters form (name), version (x.y.z), sources (draft + decision files), kanaele (name | art | required | count), standard (per channel: URI + section), user (modules), components (components that say `forms = ...`), repo (fs-interfaces), branch (unreviewed/form-<name>), workdir` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Order: `Workflow form-new, step <id>, parameters form (name), version (x.y.z), sources (draft + decision files), kanaele (name | art | required | count), standard (per channel: URI + section), user (modules), components (components that say `forms = ...`), repo (fs-interfaces), branch (unreviewed/form-<name>), workdir` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
 # SPECIFICATION: the `@fs` calls of this flow have no script yet (see README.md, status table); the real reader/test of the catalog is the Rust crate `fs-interfaces` (`fs_interfaces::forms`, tests `forms.rs`, `forms_count.rs`, `write_forms.rs`). Agents never push to main, tag or merge; output only on `unreviewed/form-<name>`; no force push; no Python; identity `FreeSynergy <support@freesynergy.net>` only.
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Rules. (1) Existing first (user rule 23.11.): `forms.txt` on main AND the `unreviewed/` branches AND the drafts (`.scratch/woche-*/form/formkatalog/`) are read before a line is written; a form that exists is EXTENDED (new minor version with an optional channel), never doubled.
 #   (2) Notation (state 24.11.2026, reader `fs_interfaces::forms` since 0.0.32/V-2): the catalog writes a form as THREE-part `name@x.y.z` (e.g. `tiles@1.0.0`), a need of a component or frontend as `name@<req>` (e.g. `tiles@^1.0.0`); `name@1` and `name@1.0` are refused by the reader (`parse_version`). Older drafts with `@1.0` / `@1` are outdated.
 #   (3) Versions: Minor = an optional channel comes; Major = a channel goes or changes meaning; Patch = text only, never raised. Only append, never rename or remove a form line. A required channel added to a form that somebody already pins is a MAJOR (new line `@2.0.0`); on a form that is still `planned` and pinned by nobody the entry may be set finally (say so in the comment).
 #   (4) Every form names the standard of its channels in the comment lines under it (URI and section: for example times RFC 3339, relations RFC 9253); no invented standard; where there is none, write "own, open" and say so.
-#   (5) The version of the fs-interfaces tag and the CHANGELOG are NOT decided here: the flow names the line that is needed (`version-and-changelog`); the tag is never set by the agent (`ff-und-tag`, strategy).
+#   (5) The version of the fs-interfaces tag and the CHANGELOG are NOT decided here: the flow names the line that is needed (`version-and-changelog`); the tag is never set by the agent (`ff-and-tag`, strategy).
 #   (6) COPY BLOCKS FOR THE USER [KOPIERBLOCK-OFFENE-SHELL]: a copy block for the open shell of the user has NO `set -e`, NO `set -u`, NO `set -o pipefail` (`set -e` closes the user's shell on the first error; `set -u` and `pipefail` do not close it, but they stay switched ON in the user's shell and change every later command and prompt script). Error handling stands inside the block (`cmd || { echo "..."; }`) or the block is a file that is called as `bash <path>` (the options then live in the file, not in the user's shell).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: form-neu
+  name: form-new
   version: 0.0.18
   title: New or extended form in forms.txt - existing first, draft, catalog lines, version and changelog, counterpart component, Opus review
 do:

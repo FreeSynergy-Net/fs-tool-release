@@ -1,4 +1,4 @@
-//! Pattern: none (test). The style gate of the theme bridge: in `frontend-umbau` the order is contract (`bruecke`, `alle-stile-erweitern`),
+//! Pattern: none (test). The style gate of the theme bridge: in `frontend-rebuild` the order is contract (`bruecke`, `alle-stile-erweitern`),
 //! completeness, then `zwei-stile`, all before `convert` (the replacement of painted copies); `frontend-round` saves a style
 //! (`stil-sichern`) and checks completeness. Each rule has a counter-test on a changed copy.
 
@@ -45,12 +45,12 @@ fn gate_before_convert(text: &str) -> bool {
 
 #[test]
 fn frontend_umbau_has_the_style_gate_before_the_replacement() {
-    assert!(gate_before_convert(&read("frontend-umbau")));
+    assert!(gate_before_convert(&read("frontend-rebuild")));
 }
 
 #[test]
 fn counter_gate_after_convert_or_by_the_agent_is_caught() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     assert!(!gate_before_convert(&swapped(
         &text,
         "two-styles",
@@ -72,7 +72,7 @@ fn counter_gate_after_convert_or_by_the_agent_is_caught() {
 
 #[test]
 fn the_jumps_back_of_the_style_gate_are_switch_with_then() {
-    let u = read("frontend-umbau");
+    let u = read("frontend-rebuild");
     for (step, target) in [
         ("complete-again", "then: all-styles-extend"),
         ("two-styles-again", "then: bridge"),
@@ -87,7 +87,7 @@ fn the_jumps_back_of_the_style_gate_are_switch_with_then() {
 
 #[test]
 fn counter_a_jump_of_the_style_gate_to_a_missing_step_is_red() {
-    assert_red("frontend-umbau", "no step of this flow", |t| {
+    assert_red("frontend-rebuild", "no step of this flow", |t| {
         t.replacen("then: all-styles-extend", "then: alle-stile", 1)
     });
     assert_red("frontend-round", "no step of this flow", |t| {

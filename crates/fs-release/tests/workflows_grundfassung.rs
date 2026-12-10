@@ -1,5 +1,5 @@
 //! Pattern: none (test). Structure of `grundfassung.yaml` (rules of 17 Nov.): placeholder rule, version rule, picture verdict by the
-//! strategy with the `accepted` gate before the catalog proposal, `was_kommt` from `feature-liste`, release lock by `art`, lessons
+//! strategy with the `accepted` gate before the catalog proposal, `was_kommt` from `feature-list`, release lock by `art`, lessons
 //! and pre-tag check. Each rule has a counter-test.
 
 mod support;
@@ -88,7 +88,7 @@ fn release_lock_by_art_and_pre_tag() {
         "pre-tag",
         &["ALL workflows", "NO tag with an open condition"]
     ));
-    assert!(has(&t, "release", &["ff-und-tag", "release_free"]));
+    assert!(has(&t, "release", &["ff-and-tag", "release_free"]));
     let weak = t.replace("NO tag with an open condition", "a tag");
     assert!(!has(&weak, "pre-tag", &["NO tag with an open condition"]));
 }

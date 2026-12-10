@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flow `frontend-beschreiben` (the LAYOUT of a Frontend as describing data, no function, no connection): existing first, the six steps in order, layout and theme apart, binding not written,
+//! Pattern: none (test). The flow `frontend-describe` (the LAYOUT of a Frontend as describing data, no function, no connection): existing first, the six steps in order, layout and theme apart, binding not written,
 //! the check command of the PUBLISHED host, missing components as cards with a crop, the gaps as cards (no script, no Python in the flow), the sheet per program with the honest comparison (no verdict per picture), gaps L1 to L7 with target lanes, the copy block rule. Structure test only (user's depth of checking 24.11.: no mutant chains).
 
 mod support;
@@ -122,7 +122,7 @@ fn flow_is_sound(text: &str) -> bool {
 /// [MENUES-IMMER-MIT] mutants: each one must make `flow_is_sound` red (a panic counts as red too).
 #[test]
 fn menue_mutants_are_all_red() {
-    let base = read("frontend-beschreiben");
+    let base = read("frontend-describe");
     assert!(flow_is_sound(&base));
     let red = |t: &str| !std::panic::catch_unwind(|| flow_is_sound(t)).unwrap_or(false);
     let mutants = [
@@ -151,12 +151,12 @@ fn menue_mutants_are_all_red() {
 
 #[test]
 fn frontend_beschreiben_is_layout_only_data_with_the_published_host_and_cards_for_the_gaps() {
-    assert!(flow_is_sound(&read("frontend-beschreiben")));
+    assert!(flow_is_sound(&read("frontend-describe")));
 }
 
 #[test]
 fn the_flow_calls_no_script_and_no_python_and_names_the_commands_of_our_programs() {
-    let t = read("frontend-beschreiben");
+    let t = read("frontend-describe");
     assert!(!t.contains("python") && !t.contains(".py\"") && !t.contains("run:\n        shell"));
     assert!(step_body(&t, "check-command").contains("--check"));
     assert!(t.contains("NO `set -e`, NO `set -u`, NO `set -o pipefail`"));
@@ -164,7 +164,7 @@ fn the_flow_calls_no_script_and_no_python_and_names_the_commands_of_our_programs
 
 #[test]
 fn foreign_picture_check_looks_at_every_commit_and_never_uses_a_deleting_commit() {
-    for file in ["frontend-beschreiben", "dossier"] {
+    for file in ["frontend-describe", "dossier"] {
         let body = step_body(&read(file), "foreign-pictures-check");
         assert!(body.contains("git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD"));
         assert!(body.contains("EVERY commit of the range"));
@@ -207,7 +207,7 @@ fn has_word(body: &str, w: &str) -> bool {
 /// (the same error as form-neu M1: a field nobody sets makes the branch dead).
 #[test]
 fn every_switch_reads_only_fields_the_producing_step_fixes() {
-    for file in ["frontend-beschreiben", "dossier"] {
+    for file in ["frontend-describe", "dossier"] {
         let text = read(file);
         let mut producer = std::collections::HashMap::new();
         for step in step_names(&text) {

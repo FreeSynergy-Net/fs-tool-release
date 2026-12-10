@@ -166,7 +166,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: ff-und-tag
+          name: ff-and-tag
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -180,7 +180,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Land (ff, CI green at exactly this head, read by oneself) and tag through the existing `ff-und-tag` only after the YES for this head and only when the tag is due (bundled release, CLAUDE.md 4b); releases are built by CI from the tag, never locally. Without tag: landing only, the report says so."
+        freesynergy.net:summary: "Land (ff, CI green at exactly this head, read by oneself) and tag through the existing `ff-and-tag` only after the YES for this head and only when the tag is due (bundled release, CLAUDE.md 4b); releases are built by CI from the tag, never locally. Without tag: landing only, the report says so."
   - checklist:
       call: report-write:0.0.18@fs
       with:

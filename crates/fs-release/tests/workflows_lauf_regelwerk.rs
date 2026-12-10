@@ -114,7 +114,7 @@ fn a_run_in_wartet_needs_a_reason_out_of_the_list() {
     for (state, reason, needle) in [
         ("wartet", None, "needs a reason"),
         ("wartet", Some("weil"), "is not one of"),
-        ("wartet", Some("entscheidung"), "is not one of"),
+        ("wartet", Some("decision"), "is not one of"),
         ("läuft", Some("auf-anfrage"), "has no reason"),
         ("blubb", None, "unknown state"),
     ] {

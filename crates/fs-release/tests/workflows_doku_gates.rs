@@ -149,7 +149,7 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
     }
 }
 
-/// [FRISCH] / [RC]: `doku-mitziehen` checks a fresh state (`docs_head` and the resolved `head` are passed to the gate), `check-docs` names the rule, `testlauf` keeps
+/// [FRISCH] / [RC]: `docs-follow` checks a fresh state (`docs_head` and the resolved `head` are passed to the gate), `check-docs` names the rule, `testlauf` keeps
 /// the exit code (`rc` in the result, green only with `rc == 0`). Counter-checks on changed copies.
 fn fresh_and_rc_are_wired(doku: &str, adr: &str, testlauf: &str) -> bool {
     let gate = step_body(doku, "gate");
@@ -167,7 +167,7 @@ fn fresh_and_rc_are_wired(doku: &str, adr: &str, testlauf: &str) -> bool {
 
 #[test]
 fn the_fresh_worktree_and_the_exit_code_rules_are_wired() {
-    let (d, a, t) = (read("doku-mitziehen"), read("adr-write"), read("testlauf"));
+    let (d, a, t) = (read("docs-follow"), read("adr-write"), read("testlauf"));
     assert!(fresh_and_rc_are_wired(&d, &a, &t));
     let cases = [
         (

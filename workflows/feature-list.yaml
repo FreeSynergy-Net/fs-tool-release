@@ -4,12 +4,12 @@
 # Feature list != user documentation: the user documentation (docs/de and docs/en `programs/apps/<x>/index.md`) is short, with a picture, published; the feature list is complete, sorted, German only (ADR 0011), internal (`todo/`, not published, not checked by check-docs.sh).
 # The user documentation "what it can do today" and "what comes" are an EXCERPT of the stages `heute` and `als Nächstes` of the list, never an own enumeration; `später` stands only in the list. Both have ONE source: the dossier.
 # Inputs: program (name after the naming rule, ADR 0087), dossier (path of the model dossier of the program, e.g. docs/de/programs/apps/<x>/frontends/*/latest/features.md; may be missing), repo (the program repo, read only), docs (worktree of fs-documentation), docs_branch (`unreviewed/...-features-<program>`).
-# Order: `Workflow feature-liste, step <id>, parameters program, dossier, repo, docs, docs_branch` (docs/prompt-template.md). FS profile: see README.md.
+# Order: `Workflow feature-list, step <id>, parameters program, dossier, repo, docs, docs_branch` (docs/prompt-template.md). FS profile: see README.md.
 # Every check is green only when it says so (`red == false`); a missing result is never green.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: feature-liste
+  name: feature-list
   version: 0.0.18
   title: Complete feature list of a program - model dossier, sorted list with stages, bridge table, Opus sample, docs branch, references
 do:

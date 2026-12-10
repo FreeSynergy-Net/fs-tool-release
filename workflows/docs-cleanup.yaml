@@ -29,7 +29,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: doku-aufraeumen
+  name: docs-cleanup
   version: 0.0.18
   title: The documentation tidy-up - incremental, machine first, AI only for changed topics, push by the strategy only
 do:

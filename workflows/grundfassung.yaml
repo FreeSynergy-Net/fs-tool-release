@@ -101,7 +101,7 @@ do:
   - feature-list:
       call: run-flow:0.0.18@fs
       with:
-        workflow: feature-liste
+        workflow: feature-list
         program: ${ .input.program }
         dossier: ${ .input.dossier }
       export:
@@ -112,7 +112,7 @@ do:
         freesynergy.net:bot-seat: grundfassung.feature-liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Runs the flow `feature-liste` (`workflows/feature-liste.yaml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<programm>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: open (Nutzer)\"). `window` and `user-docs` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `reference` (`features.reference` is the model of `.input.reference` from the `recherche` dossier, with its pictures) and `main-view` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.reference`, `$context.features.main_view`), read by `main-view`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-liste` is in main."
+        freesynergy.net:summary: "Runs the flow `feature-list` (`workflows/feature-list.yaml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<programm>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: open (Nutzer)\"). `window` and `user-docs` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `reference` (`features.reference` is the model of `.input.reference` from the `recherche` dossier, with its pictures) and `main-view` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.reference`, `$context.features.main_view`), read by `main-view`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-list` is in main."
   - contract-standard:
       call: run-flow:0.0.18@fs
       with:
@@ -350,7 +350,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-mitziehen
+          name: docs-follow
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -368,7 +368,7 @@ do:
         freesynergy.net:bot-seat: grundfassung.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory gate (rule doku-mitziehen) as a check AFTER nutzer-doku - sub-workflow doku-mitziehen.yaml checks only places and consistency; red stops before the picture."
+        freesynergy.net:summary: "Mandatory gate (rule doku-mitziehen) as a check AFTER nutzer-doku - sub-workflow docs-follow.yaml checks only places and consistency; red stops before the picture."
   - picture:
       call: window-picture:0.0.18@fs
       with:
@@ -408,7 +408,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: pictures-gate
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Picture gate of the main view (specification, no script yet): for `main` and `main-empty` (de and en) BOTH pictures exist - the model picture and ours - with the SAME filter and the SAME state (same active filter, language and theme); model pictures come from the model round (podman, local, no terms of service agreed; documentation pictures only from public pages), never from a run that agreed to a licence dialog. A missing model picture, a missing main view picture or a pair with a different state is RED (`red`), never green. HINT for the later script: the model comes from ONE source, `$context.features.reference` (`main-view`, `picture-pair`, `picture-ok`); after `feature-liste` there is no second source. The picture OK of the strategy (b7) on these pairs is MANDATORY: no tag without it (`pre-tag`)."
+        freesynergy.net:summary: "Picture gate of the main view (specification, no script yet): for `main` and `main-empty` (de and en) BOTH pictures exist - the model picture and ours - with the SAME filter and the SAME state (same active filter, language and theme); model pictures come from the model round (podman, local, no terms of service agreed; documentation pictures only from public pages), never from a run that agreed to a licence dialog. A missing model picture, a missing main view picture or a pair with a different state is RED (`red`), never green. HINT for the later script: the model comes from ONE source, `$context.features.reference` (`main-view`, `picture-pair`, `picture-ok`); after `feature-list` there is no second source. The picture OK of the strategy (b7) on these pairs is MANDATORY: no tag without it (`pre-tag`)."
   - picture-pair-switch:
       switch:
         - red:
@@ -547,7 +547,7 @@ do:
         freesynergy.net:bot-seat: grundfassung.zusammenfassung
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet - the result of the run: `was_kommt` (from `feature-liste`, `$context.features.was_kommt`, no own input), the gap list \"Lücken\" (every stand-in component marked \"vorläufig\" with the name of the missing real component; no PNG placeholder), the contract state (draft or locked), the version = tag (versions may currently jump, e.g. the basics directly v0.0.2; later no longer; the user announces it) and the verdict of the strategy, the state of the main view (preview marker, picture pairs `main` and `main-empty`) and the bundle answer. Honest: what is only a stand-in is said as such."
+        freesynergy.net:summary: "Sonnet - the result of the run: `was_kommt` (from `feature-list`, `$context.features.was_kommt`, no own input), the gap list \"Lücken\" (every stand-in component marked \"vorläufig\" with the name of the missing real component; no PNG placeholder), the contract state (draft or locked), the version = tag (versions may currently jump, e.g. the basics directly v0.0.2; later no longer; the user announces it) and the verdict of the strategy, the state of the main view (preview marker, picture pairs `main` and `main-empty`) and the bundle answer. Honest: what is only a stand-in is said as such."
   - release-lock:
       switch:
         - without-lock:
@@ -643,7 +643,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "release-flow.yaml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `kind: feature` the trait lock `release_free` must be there first (`contract-standard`, `release-lock`); a basics release may go out with the draft contract; push and tag only through the flow `ff-und-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `pre-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
+        freesynergy.net:summary: "release-flow.yaml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `kind: feature` the trait lock `release_free` must be there first (`contract-standard`, `release-lock`); a basics release may go out with the draft contract; push and tag only through the flow `ff-and-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `pre-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
   - bundle-collect:
       set:
         todo: buendel-sammeln

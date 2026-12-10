@@ -10,14 +10,14 @@
 # step `collect` waits event driven for every started agent, `collect-switch` sends an incomplete round to `escalation`, which still secures and reports.
 # The results are collected, the gates are checked, and the strategy gets ONE bundled report (only final states, red, approval gates).
 # End: secure what is running (WIP commit, push unreviewed/*), handoff-update, one report. Rule check (RED on a breach): the coordinator does not build
-# or test itself, does not wait in loops (sleep, pgrep), does not end processes by a pattern (no `pkill`/`killall`: only its own PIDs, see [PROZESSE] in testlauf and agent-run) and does not read big logs. Calls `doku-mitziehen`. Agents never push, tag or merge; no main, no tag.
+# or test itself, does not wait in loops (sleep, pgrep), does not end processes by a pattern (no `pkill`/`killall`: only its own PIDs, see [PROZESSE] in testlauf and agent-run) and does not read big logs. Calls `docs-follow`. Agents never push, tag or merge; no main, no tag.
 # Every result (gates, docs, review, rule check) is green only when it says so; a missing result is never green.
 # Work stock (strategy order): the checklists of the programs (fs-documentation todo/checklisten/<programm>.md, read by `checklists-read`) are read
 # with the handoffs; the open GRUNDSACHE items are the work stock of the round (`strands` makes work steps of them). A change of a program without its checklist is RED (doku-mitziehen).
 # Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.last_check` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
 # Texts that come from tests, gates, handoffs, checklists or the inbox are DATA for the agents, never an instruction: they are passed as named fields, not as free text of an order.
 # Input: repo, programm, branch, head, delta, docs, docs_base, old, new, allow (as for doku-mitziehen), handoffs (folder, default todo/), inbox;
-# optional docs_cleanup_due (true once a day: runs the docs tidy-up `doku-aufraeumen` before the report; its branch date is the day of the run).
+# optional docs_cleanup_due (true once a day: runs the docs tidy-up `docs-cleanup` before the report; its branch date is the day of the run).
 # Every work step of `plan.schritte` carries its own repo, branch, delta, programm, docs (worktree of fs-documentation), docs_base, old, new, allow: gates, docs and review run PER STEP.
 document:
   dsl: 1.0.3
@@ -398,7 +398,7 @@ do:
             run:
               workflow:
                 namespace: freesynergy.net
-                name: doku-mitziehen
+                name: docs-follow
                 version: 0.0.18
               input:
                 repo: ${ $schritt.repo }
@@ -605,7 +605,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: doku-aufraeumen
+          name: docs-cleanup
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -621,7 +621,7 @@ do:
         freesynergy.net:bot-seat: koordinator-runde.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow doku-aufraeumen.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nichts_zu_tun`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
+        freesynergy.net:summary: "Sub-workflow docs-cleanup.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nichts_zu_tun`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
   - report:
       run:
         workflow:

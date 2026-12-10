@@ -7,7 +7,7 @@ use support::workflows::{read, FILES};
 const NEW_INPUTS: [&str; 2] = ["frontend_crate", "layer_done"];
 const CALLEES: [&str; 7] = [
     "frontend-round",
-    "frontend-umbau",
+    "frontend-rebuild",
     "stil-neu",
     "grundfassung",
     "geruest-heben",

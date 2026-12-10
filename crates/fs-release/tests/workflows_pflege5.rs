@@ -21,7 +21,7 @@ fn single_review(text: &str) -> bool {
 #[test]
 fn flows_that_release_have_no_second_review() {
     for f in [
-        "frontend-umbau",
+        "frontend-rebuild",
         "wrapper-einbindung",
         "bugfix",
         "frontend-round",
@@ -33,7 +33,7 @@ fn flows_that_release_have_no_second_review() {
 
 #[test]
 fn counter_an_own_review_step_before_the_release_is_caught() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     let doubled = text.replacen(
         "  - release:",
         "  - review:\n      call: review-ai:0.0.18@fs\n  - release:",
@@ -82,7 +82,7 @@ fn task_outputs_are_exported_before_they_are_read() {
 
 #[test]
 fn counter_a_read_without_export_is_caught() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     assert!(!data_flow_resolvable(
         &text.replace("{ assign: . }", "{ other: . }")
     ));
@@ -100,7 +100,7 @@ fn counter_a_read_without_export_is_caught() {
 #[test]
 fn the_loops_back_are_switch_with_then() {
     for (f, step, target) in [
-        ("frontend-umbau", "repeat", "then: convert"),
+        ("frontend-rebuild", "repeat", "then: convert"),
         ("wrapper-einbindung", "repeat", "then: wrapper"),
         ("upstream-anfrage", "back-to-draft", "then: draft"),
     ] {
@@ -115,7 +115,7 @@ fn the_loops_back_are_switch_with_then() {
 
 #[test]
 fn counter_a_loop_to_a_missing_step_is_red() {
-    support::workflows::assert_red("frontend-umbau", "no step of this flow", |t| {
+    support::workflows::assert_red("frontend-rebuild", "no step of this flow", |t| {
         t.replacen("then: convert", "then: nowhere", 1)
     });
     support::workflows::assert_red("upstream-anfrage", "no step of this flow", |t| {
@@ -196,8 +196,8 @@ fn counter_a_license_compare_by_the_agent_is_caught() {
 #[test]
 fn frontend_umbau_names_the_adr_file() {
     let name = "conventions/decisions/0074-stil-bausteine-bewegung-klang-menues.md";
-    assert!(read("frontend-umbau").contains(name));
-    assert!(!read("frontend-umbau")
+    assert!(read("frontend-rebuild").contains(name));
+    assert!(!read("frontend-rebuild")
         .replace(name, "")
         .contains("0074-stil"));
 }
@@ -217,7 +217,7 @@ fn the_flows_for_agents_name_the_template_and_the_rules_blocks() {
         "bugfix",
         "review",
         "frontend-round",
-        "frontend-umbau",
+        "frontend-rebuild",
         "dossier",
     ] {
         assert!(compact_order(&read(f)), "{f}");

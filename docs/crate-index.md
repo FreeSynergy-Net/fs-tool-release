@@ -61,7 +61,7 @@ No live (not yanked) index line may have a dependency on an own crate (a name st
 
 ### What the release flow waits for
 
-`ff-und-tag` / `release-watch` waits for the index line (a read, no right needed): `fs-crate-index wait --registry-url <fs-crates> --package fs-types --version <v> --minutes 20`. After the time it prints the blocker: "BLOCKED: ... The index workflow in fs-crates is switched off or late (GitHub switches scheduled workflows off after 60 days without activity in the repo; cron can be late). One click: open <workflow page>, press `Enable workflow` if it is off, then `Run workflow`." The tool exists and is tested. NOT YET DONE: the call in `workflows/ff-und-tag.yaml` step `release-watch` (summary line 223 ff.) and its Rust helper `release-watch`; that is a separate order (workflow-pflege) because it changes a workflow other flows depend on.
+`ff-und-tag` / `release-watch` waits for the index line (a read, no right needed): `fs-crate-index wait --registry-url <fs-crates> --package fs-types --version <v> --minutes 20`. After the time it prints the blocker: "BLOCKED: ... The index workflow in fs-crates is switched off or late (GitHub switches scheduled workflows off after 60 days without activity in the repo; cron can be late). One click: open <workflow page>, press `Enable workflow` if it is off, then `Run workflow`." The tool exists and is tested. NOT YET DONE: the call in `workflows/ff-and-tag.yaml` step `release-watch` (summary line 223 ff.) and its Rust helper `release-watch`; that is a separate order (workflow-pflege) because it changes a workflow other flows depend on.
 
 ## Consumer
 

@@ -1,6 +1,6 @@
 # lib-umzug: a library or contract moves out of a program repo into its own standalone repo (or into an existing library repo), so that all programs use the SAME crate and no copy stays in the program repo. The code MOVES (byte-equal import, then mechanical rename), it is not rewritten.
 # Order: `Workflow lib-umzug, step <id>, parameters decision, source_repo, source_ref, source_paths, target_repo, target_new, crates (old -> new), layer_rule, users, keep, copy_repos, tag, workdir` (docs/prompt-template.md).
-# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, grund}: old names that stay on purpose). Optional, passed on to `ff-und-tag` (r1, S4): `packages` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-und-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok` (the FIRST tag of a new repo needs it, otherwise `ff-und-tag` escalates before the tag: user knowledge), `red_approval` (`{ run_ids, workflows, grund, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-und-tag` escalates, an order from before r2 must add it).
+# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, grund}: old names that stay on purpose). Optional, passed on to `ff-and-tag` (r1, S4): `packages` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-and-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok` (the FIRST tag of a new repo needs it, otherwise `ff-and-tag` escalates before the tag: user knowledge), `red_approval` (`{ run_ids, workflows, grund, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-and-tag` escalates, an order from before r2 must add it).
 # Rules: no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges (the helper pushes the branch, the person the main/tag); a licence is taken from the source; a new GitHub repo only after the name gate (ADR 0080).
 # Steps marked "(Spezifikation, Werkzeug folgt)" have no script yet (the @fs calls are specification, see README.md); they are listed as a gap in the report. No Python, no shell logic is added by this flow. Not this flow: new libraries without a source (nothing to import), Modul-Dienste (`modul-neu`), program rename (`umbenennen`), pin lifts (`lift`, `geruest-lift`, `pin-kaskade`).
 # Practice: .scratch/woche-11-23/texts/BERICHT-T5.md (fs-document: commits import byte-equal / rename / workspace / clippy / fmt). FS profile: see README.md.
@@ -278,7 +278,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: ff-und-tag
+          name: ff-and-tag
           version: 0.0.18
         input:
           repo: ${ .input.target_repo }
@@ -297,7 +297,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "ff to main and the FIRST tag through `ff-und-tag`, the person's; the tag only in the bundle (CLAUDE.md 4b, one Opus review per bundle); before the bundle the users pin `[patch]` on the local head. A release is built only by the CI fresh from the tag, never a local binary."
+        freesynergy.net:summary: "ff to main and the FIRST tag through `ff-and-tag`, the person's; the tag only in the bundle (CLAUDE.md 4b, one Opus review per bundle); before the bundle the users pin `[patch]` on the local head. A release is built only by the CI fresh from the tag, never a local binary."
   - user-switch-over:
       run:
         workflow:

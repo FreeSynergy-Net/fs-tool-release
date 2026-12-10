@@ -101,7 +101,7 @@ pub(super) fn decision_flow(text: &str) -> bool {
 
 #[test]
 fn entscheidung_searches_the_adrs_before_it_asks() {
-    assert!(decision_flow(&read("entscheidung")));
+    assert!(decision_flow(&read("decision")));
     let first = &step_names(&read("user-decision"))[0];
     assert_eq!(first, "adr-search");
     assert!(step_body(&read("user-decision"), first).contains("actor: machine"));
@@ -109,7 +109,7 @@ fn entscheidung_searches_the_adrs_before_it_asks() {
 
 #[test]
 fn counter_asking_first_or_a_search_by_the_agent_is_caught() {
-    let text = read("entscheidung");
+    let text = read("decision");
     assert!(!decision_flow(&swapped(&text, "adr-search", "ask")));
     assert!(!decision_flow(&text.replacen(
         "actor: machine\n        freesynergy.net:actor-type: Service",
@@ -143,12 +143,12 @@ pub(super) fn texts_before_tokens(text: &str) -> bool {
 
 #[test]
 fn frontend_umbau_converts_the_texts_before_the_tokens() {
-    assert!(texts_before_tokens(&read("frontend-umbau")));
+    assert!(texts_before_tokens(&read("frontend-rebuild")));
 }
 
 #[test]
 fn counter_texts_after_tokens_or_without_the_gate_are_caught() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     assert!(!texts_before_tokens(&swapped(&text, "texts-step", "count")));
     assert!(!texts_before_tokens(&text.replace("MF2", "Fluent")));
     assert!(!texts_before_tokens(
@@ -169,7 +169,7 @@ fn the_jumps_back_that_were_only_in_the_summary_are_switch_with_then() {
         ),
         ("frontend-round", "acceptance-again", "then: build"),
         ("bugfix", "red-back", "then: fix"),
-        ("frontend-umbau", "texts-again", "then: texts-step"),
+        ("frontend-rebuild", "texts-again", "then: texts-step"),
     ] {
         let body = step_body(&read(f), step);
         assert!(

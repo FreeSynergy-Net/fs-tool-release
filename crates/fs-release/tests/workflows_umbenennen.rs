@@ -30,7 +30,7 @@ fn rename_is_sound(text: &str) -> bool {
         && step_body(text, "dry-run").contains("scripts/umbenennen dry-run")
         && step_body(text, "afterwards").contains("scripts/umbenennen after")
         && step_body(text, "lock-set").contains("retired-names.txt")
-        && step_body(text, "docs-follow").contains("name: doku-mitziehen")
+        && step_body(text, "docs-follow").contains("name: docs-follow")
         && step_body(text, "approval").contains("gate: strategy-ok")
         && step_body(text, "approval").contains("net.freesynergy.approval")
         && github.contains("actor: human")

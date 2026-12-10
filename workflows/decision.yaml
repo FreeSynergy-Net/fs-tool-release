@@ -3,7 +3,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: entscheidung
+  name: decision
   version: 0.0.18
   title: Check the existing ADRs, ask the user only where needed, record the result
 do:

@@ -12,7 +12,7 @@ fn counter_a_bare_force_in_any_workflow_is_caught() {
         bare_force_hits("`--force-with-lease=b:sha`, `--force` alone is refused, never --force"),
         [] as [std::string::String; 0]
     );
-    let ff = read("ff-und-tag");
+    let ff = read("ff-and-tag");
     let mutant = ff.replacen("WITHOUT force", "git push --force", 1);
     assert_ne!(bare_force_hits(&mutant), [] as [std::string::String; 0]);
 }
@@ -269,5 +269,5 @@ pub(super) fn ff_expected_runs(text: &str) -> bool {
 
 #[test]
 fn ff_und_tag_checks_every_expected_run_before_the_tag() {
-    assert!(ff_expected_runs(&read("ff-und-tag")));
+    assert!(ff_expected_runs(&read("ff-and-tag")));
 }

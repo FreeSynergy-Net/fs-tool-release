@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flow `form-neu` (new or extended form in `forms.txt`): order of the steps, existing first, the reader check with the mutant, the version
+//! Pattern: none (test). The flow `form-new` (new or extended form in `forms.txt`): order of the steps, existing first, the reader check with the mutant, the version
 //! only NAMED (no tag), the Opus review per bundle, the notation `name@x.y.z`, and the copy block rule. Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -43,7 +43,7 @@ fn form_flow_is_sound(text: &str) -> bool {
 
 #[test]
 fn form_neu_checks_existing_first_the_reader_and_names_the_version_without_a_tag() {
-    assert!(form_flow_is_sound(&read("form-neu")));
+    assert!(form_flow_is_sound(&read("form-new")));
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn form_neu_is_red_without_each_rule() {
             ("[KOPIERBLOCK-OFFENE-SHELL]", "[X]"),
         ),
     ] {
-        let t = read("form-neu").replace(edit.0, edit.1);
+        let t = read("form-new").replace(edit.0, edit.1);
         assert!(!form_flow_is_sound(&t), "{needle}: {what}");
     }
 }
@@ -92,6 +92,6 @@ fn form_neu_is_red_without_each_rule() {
 #[test]
 fn copy_block_rule_stands_in_the_flows_that_write_copy_blocks() {
     let rule = "NO `set -e`, NO `set -u`, NO `set -o pipefail`";
-    assert!(read("form-neu").contains(rule));
+    assert!(read("form-new").contains(rule));
     assert!(read("upstream-anfrage").contains(rule));
 }

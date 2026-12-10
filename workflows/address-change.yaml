@@ -74,7 +74,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Read only: the head of main of fs-release AFTER the landing of the owner-neutral branch (the coordinator's ff; the result `head_resolved.head` (the loop below overwrites `head_resolved` per repo, so L is checked against the input before it) is the full 40-hex SHA L; `caller-switch-over` takes `fs_release_ref` (the input) and the step `caller-check` (`address aufrufer --neutral fs_release_neutral`) turns red when L is not on origin/main or does not contain the neutral commit; L must equal `head_resolved.head`). NO tag: a tag needs the version round 0.0.18 and two pin-refs rounds and `ff-und-tag` does not fit fs-release yet (known gap, see `ff-und-tag`); G6 no. 4 and check-ci-tools want a full SHA for `uses:` anyway. The callers pin `FreeSynergy-Net/fs-release/...@<L>`; `scripts/gates-komplett` takes the scripts of that SHA (`git archive <sha>`)."
+        freesynergy.net:summary: "Read only: the head of main of fs-release AFTER the landing of the owner-neutral branch (the coordinator's ff; the result `head_resolved.head` (the loop below overwrites `head_resolved` per repo, so L is checked against the input before it) is the full 40-hex SHA L; `caller-switch-over` takes `fs_release_ref` (the input) and the step `caller-check` (`address aufrufer --neutral fs_release_neutral`) turns red when L is not on origin/main or does not contain the neutral commit; L must equal `head_resolved.head`). NO tag: a tag needs the version round 0.0.18 and two pin-refs rounds and `ff-and-tag` does not fit fs-release yet (known gap, see `ff-and-tag`); G6 no. 4 and check-ci-tools want a full SHA for `uses:` anyway. The callers pin `FreeSynergy-Net/fs-release/...@<L>`; `scripts/gates-komplett` takes the scripts of that SHA (`git archive <sha>`)."
   - caller-switch-over:
       call: caller-switch:0.0.18@fs
       with:
@@ -149,7 +149,7 @@ do:
                 freesynergy.net:actor-type: Service
                 freesynergy.net:gate: none
                 freesynergy.net:kind: objective
-                freesynergy.net:summary: "The branch CI of ALL workflows for exactly `head` of this repo (also Windows), read only (`scripts/check_job_status.py`, as in `ff-und-tag` step `zweig-ci`). Red goes back to `tausch` of this repo (a new head), the third red round ends in `escalation` (counter and `then` are not spelled out here: same style as the other specification flows)."
+                freesynergy.net:summary: "The branch CI of ALL workflows for exactly `head` of this repo (also Windows), read only (`scripts/check_job_status.py`, as in `ff-and-tag` step `zweig-ci`). Red goes back to `tausch` of this repo (a new head), the third red round ends in `escalation` (counter and `then` are not spelled out here: same style as the other specification flows)."
           - review:
               run:
                 workflow:
@@ -183,7 +183,7 @@ do:
                 freesynergy.net:actor-type: Person
                 freesynergy.net:gate: human
                 freesynergy.net:kind: objective
-                freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-pflege` `to-main` and `umbenennen` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-und-tag`: that flow always tags. The worker never pushes or merges."
+                freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-pflege` `to-main` and `umbenennen` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-and-tag`: that flow always tags. The worker never pushes or merges."
       if: ${ .input.part == 1 }
       metadata:
         freesynergy.net:actor: ai

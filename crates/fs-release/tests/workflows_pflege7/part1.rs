@@ -37,12 +37,12 @@ pub(super) fn ff_flow(text: &str) -> bool {
 
 #[test]
 fn ff_und_tag_follows_the_checklist_and_the_person_pushes() {
-    assert!(ff_flow(&read("ff-und-tag")));
+    assert!(ff_flow(&read("ff-and-tag")));
 }
 
 #[test]
 fn counter_ff_und_tag_rule_breaks_are_caught() {
-    let text = read("ff-und-tag");
+    let text = read("ff-and-tag");
     assert!(!ff_flow(&swapped(&text, "clone", "push-ff")));
     assert!(!ff_flow(&swapped(&text, "yes-for-head", "tag")));
     assert!(!ff_flow(&text.replace("WITHOUT force", "")));
@@ -114,12 +114,12 @@ pub(super) fn ff_escalation_tidies(text: &str) -> bool {
 
 #[test]
 fn ff_und_tag_has_the_hang_rule_and_the_lessons() {
-    assert!(ff_rules(&read("ff-und-tag")));
+    assert!(ff_rules(&read("ff-and-tag")));
 }
 
 #[test]
 fn counter_a_missing_ff_rule_is_caught() {
-    let text = read("ff-und-tag");
+    let text = read("ff-and-tag");
     for phrase in [
         "haengt-erstmals",
         "30 minutes",

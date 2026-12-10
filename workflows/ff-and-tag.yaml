@@ -1,5 +1,5 @@
 # ff-und-tag: the push of a reviewed head to main and the annotated tag - what the push helper of the strategy does by hand today. The
-# order: `Workflow ff-und-tag, parameters repo, branch, head, tag, allow, workdir` (required) and, optional, `packages` (true = the repo builds rpm and deb, then `package-name-same` runs; not set = skipped, named in the output), `registry_crate` (true | false; not set = taken from the list), `registry_crates` (list of repo names, default: the repos of the allow list `allowed-sources.txt` of FreeSynergy-Net/fs-crates, read by the step `allow-read`, W1), `first_chain_ok` (true = the user knows the FIRST release chain of this repo), `red_approval` (`{ run_ids, workflows, grund, wort }`: RULE r3 (M1-r2): an order from before r2 that has only `{ run_ids, grund, wort }` is NOT a release - every caller (`pin-kaskade`, `lib-umzug`, orders by hand) must add `workflows`; `run_ids` = a LIST with the ids of EXACTLY the red BRANCH runs, `workflows` = a LIST with their workflow names, `grund` not empty; r2: the checks read this input itself, not an echo of a script; a string or a single number as `run_ids` is no release), `index_wait_wired`, `index_wait_minutes` (default 10), `main_ci_wait_minutes` (default 30) (docs/prompt-template.md). The calls with `with.chain`
+# order: `Workflow ff-and-tag, parameters repo, branch, head, tag, allow, workdir` (required) and, optional, `packages` (true = the repo builds rpm and deb, then `package-name-same` runs; not set = skipped, named in the output), `registry_crate` (true | false; not set = taken from the list), `registry_crates` (list of repo names, default: the repos of the allow list `allowed-sources.txt` of FreeSynergy-Net/fs-crates, read by the step `allow-read`, W1), `first_chain_ok` (true = the user knows the FIRST release chain of this repo), `red_approval` (`{ run_ids, workflows, grund, wort }`: RULE r3 (M1-r2): an order from before r2 that has only `{ run_ids, grund, wort }` is NOT a release - every caller (`pin-kaskade`, `lib-umzug`, orders by hand) must add `workflows`; `run_ids` = a LIST with the ids of EXACTLY the red BRANCH runs, `workflows` = a LIST with their workflow names, `grund` not empty; r2: the checks read this input itself, not an echo of a script; a string or a single number as `run_ids` is no release), `index_wait_wired`, `index_wait_minutes` (default 10), `main_ci_wait_minutes` (default 30) (docs/prompt-template.md). The calls with `with.chain`
 # (head-ff-check, identity-check, version-check, approval-check, all-workflows-green, push-ff, tag-annotated, ls-remote-proof) run as
 # commands of `fs-release-chain` (`chains/ff.chain.yaml`: ff only; `chains/ff-und-tag.chain.yaml`: ff and tag); the other @fs calls
 # are still specification (no script yet). It is the procedure behind the steps `tag`, `push`, `ci` and `main-ff` of
@@ -26,7 +26,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: ff-und-tag
+  name: ff-and-tag
   version: 0.0.18
   title: Fast-forward a reviewed head to main and tag it - checklist, proofs, release watch
 do:

@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flows `frontend-umbau`, `upstream-anfrage`, `wrapper-einbindung`: who does which step, the order of
+//! Pattern: none (test). The flows `frontend-rebuild`, `upstream-anfrage`, `wrapper-einbindung`: who does which step, the order of
 //! the steps, and that every sub-workflow a flow runs exists at the crate version. Each rule has a counter-test on a changed copy.
 //! The 0.0.5 rules (one review, data flow, control flow, channel, license) are in `workflows_pflege5.rs`.
 
@@ -65,7 +65,7 @@ fn counter_upstream_anfrage_an_agent_approval_or_a_swapped_order_is_caught() {
 
 #[test]
 fn frontend_umbau_counts_and_compares_by_script() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     assert!(counts_are_scripts(&text));
     let release = step_body(&text, "release");
     assert!(release.contains("actor: human") && release.contains("gate: human"));
@@ -75,7 +75,7 @@ fn frontend_umbau_counts_and_compares_by_script() {
 
 #[test]
 fn counter_frontend_umbau_a_count_by_the_agent_is_caught() {
-    let text = read("frontend-umbau");
+    let text = read("frontend-rebuild");
     let changed = text.replacen(
         "  - recount:\n      call: count-fixed-values:0.0.18@fs\n      with:\n        group: ${ .input.group }\n      export:\n        as: '${ $context + { recount: . } }'\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service",
         "  - recount:\n      call: count-fixed-values:0.0.18@fs\n      with:\n        group: ${ .input.group }\n      export:\n        as: '${ $context + { recount: . } }'\n      metadata:\n        freesynergy.net:actor: ai\n        freesynergy.net:actor-type: Application",

@@ -1,4 +1,4 @@
-//! The rules the pull request path of `upstream-anfrage` and the cut of `entscheidung` must keep, checked on the parsed tree.
+//! The rules the pull request path of `upstream-anfrage` and the cut of `decision` must keep, checked on the parsed tree.
 //! `Err` names the first rule that is broken.
 
 use super::jumps::{exact_cut_ok, exact_ok, jumps_ok};
