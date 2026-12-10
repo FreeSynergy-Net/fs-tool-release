@@ -10,7 +10,7 @@ const CALLEES: [&str; 7] = [
     "frontend-rebuild",
     "style-new",
     "base-version",
-    "scaffold-raise",
+    "scaffold-extract",
     "module-new",
     "kit-new",
 ];
@@ -84,7 +84,7 @@ fn every_caller_passes_the_new_inputs_of_its_callee() {
         .iter()
         .any(|(c, _)| c == "module-new"));
     assert!(required("frontend-round").contains(&"frontend_crate"));
-    assert!(required("scaffold-raise").contains(&"layer_done"));
+    assert!(required("scaffold-extract").contains(&"layer_done"));
 }
 
 #[test]

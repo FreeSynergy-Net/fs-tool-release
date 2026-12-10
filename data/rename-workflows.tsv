@@ -20,8 +20,8 @@ form-neu	form-new
 frontend-beschreiben	frontend-describe
 frontend-umbau	frontend-rebuild
 geruest-ausbau	scaffold-expand
-geruest-heben	scaffold-raise
-geruest-lift	scaffold-lift
+geruest-heben	scaffold-extract
+geruest-lift	scaffold-version-lift
 grundfassung	base-version
 katalog	catalog
 koordinator-runde	coordinator-round

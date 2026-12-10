@@ -1,5 +1,5 @@
 # Sort existing code of the programs into the scaffold crates (plan baukasten section e, start S1 to S3): traits first, then the crate scaffold, then the code goes behind the traits, WITHOUT a build.
-# Order: `Workflow scaffold-raise, step <id>, parameters crate, sources, trait_file, layer, layer_done, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
+# Order: `Workflow scaffold-extract, step <id>, parameters crate, sources, trait_file, layer, layer_done, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
@@ -8,7 +8,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: scaffold-raise
+  name: scaffold-extract
   version: 0.0.18
   title: Lift code from the programs into scaffold crates - trait draft, trait review, crate scaffold, sort in WITHOUT build, unclear list, talk, bundled build
 do:
@@ -21,7 +21,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.vorhanden-pruefen
+        freesynergy.net:bot-seat: scaffold-extract.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
@@ -59,7 +59,7 @@ do:
   - card:
       call: board-card:0.0.18@fs
       with:
-        workflow: scaffold-raise
+        workflow: scaffold-extract
         crate: ${ .input.crate }
       metadata:
         freesynergy.net:actor: machine
@@ -121,7 +121,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.trait-entwurf
+        freesynergy.net:bot-seat: scaffold-extract.trait-entwurf
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus reads the trait draft of the crate and completes it: traits, types, errors, standard per method. Output `traits.md`. Only an own rule or a standard may stand behind a method; no dependency upward (plan section b0)."
@@ -166,7 +166,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.trait-review
+        freesynergy.net:bot-seat: scaffold-extract.trait-review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own review step of Opus on `traits.md` (NOT the flow `trait-delta`: that one treats the data trait of one program, runs a compile probe and sets a lock): report, line 1 YES or NO for exactly this draft. Reads only; no build."
@@ -198,7 +198,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.crate-geruest
+        freesynergy.net:bot-seat: scaffold-extract.crate-geruest
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet creates the crate in the layer repo (plan section b0) on the branch `unreviewed/geruest-<crate>`: `Cargo.toml` (licence MIT OR Apache-2.0, Claude named), `lib.rs` with the traits of `traits.md`, README, CHANGELOG. Local commit, no push."
@@ -241,7 +241,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.doku-hilfe
+        freesynergy.net:bot-seat: scaffold-extract.doku-hilfe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
@@ -284,7 +284,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.einsortieren
+        freesynergy.net:bot-seat: scaffold-extract.einsortieren
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `build-bundle`. Every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>`; the source repos stay unchanged."
@@ -328,7 +328,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.unklar-liste
+        freesynergy.net:bot-seat: scaffold-extract.unklar-liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet writes `UNKLAR-<crate>.md`: every part that does not fit behind a trait, with reason and proposal (module / specialist module / delete / \"Schrott?\"). Nothing is dropped silently."
@@ -373,7 +373,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.talk-vorbereiten
+        freesynergy.net:bot-seat: scaffold-extract.talk-vorbereiten
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Per unclear case: alternatives and \"to what does it fit?\"; output `talk-vorlage-<crate>.md`. The conversation reads this template."
@@ -496,7 +496,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: scaffold-raise.bau-fix
+        freesynergy.net:bot-seat: scaffold-extract.bau-fix
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet fixes ALL errors of the bundled build in one pass (local commit, no push), then the bundle runs again."

@@ -1,4 +1,4 @@
-//! Pattern: none (test). Workflow maintenance run 9: the flow `scaffold-raise`: order, check steps, no build before the unclear list, `talk` is a human step with gate user.
+//! Pattern: none (test). Workflow maintenance run 9: the flow `scaffold-extract`: order, check steps, no build before the unclear list, `talk` is a human step with gate user.
 //! Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -67,13 +67,13 @@ fn heben_ok(t: &str) -> bool {
 
 #[test]
 fn geruest_heben_is_sound() {
-    assert!(heben_ok(&read("scaffold-raise")));
+    assert!(heben_ok(&read("scaffold-extract")));
 }
 
 #[test]
 fn counter_geruest_heben_a_build_before_the_unclear_list_a_machine_talk_or_a_skipped_check_are_caught(
 ) {
-    let t = read("scaffold-raise");
+    let t = read("scaffold-extract");
     assert!(broken(
         heben_ok,
         &t.replace(

@@ -439,17 +439,17 @@ Rule [GATES-WAECHTER] (technical enforcement of [GATE-NICHT-AENDERN]: nobody cha
 
 Branch CI = `lint` + `branch-ci`: a push to `unreviewed/**` runs the Rust gates of fs-release itself (`.github/workflows/branch-ci.yml`, calls `scripts/gates.sh`; the reusable `ci.yml` / `check.yml` are unchanged). Before a tag, read both runs at the exact head.
 
-## Scaffold of the kit (`scaffold-raise`, `module-new`, `kit-new`, `exception-talk`)
+## Scaffold of the kit (`scaffold-extract`, `module-new`, `kit-new`, `exception-talk`)
 
 Run 9, specification (the `@fs` calls have no script yet, a real run is not proven; source `katalog-plan/PFLEGE9-AUFTRAG-workflows.md`, plan section c2).
-`workflows/scaffold-raise.yaml` sorts code of the programs into scaffold crates: state (heads by `git ls-remote`), trait draft, review through the own Opus step `trait-review` (not `trait-delta`),
+`workflows/scaffold-extract.yaml` sorts code of the programs into scaffold crates: state (heads by `git ls-remote`), trait draft, review through the own Opus step `trait-review` (not `trait-delta`),
 crate scaffold, help part, then the sort-in step WITHOUT a build ("Zunächst NICHT kompilieren (spart Slots)"; every copied file starts with `//! Herkunft: <repo>@<kopf>:<pfad>`, the programs stay unchanged),
 the unclear list `UNKLAR-<crate>.md`, `talk-prepare`, the conversation `talk` (user and Opus, gate `human`) and only then, when the input `layer_done` is true, the bundled build through `build-slot.sh`
 (`set -o pipefail`, rc per gate, no output cut with `tail`/`head`). `module-new` and `kit-new` create a module or a data kit only when nothing exists (existing first),
 enough programs need it (module 2, specialist module 1, kit 2) and every field has a standard. `exception-talk` (replaces `ausnahme-beleg`): an `[[exception]]` exists only with `talk`,
 the protocol of a conversation of the user and Opus; no agent decides it alone. Every check step is `<step>-check` plus `<step>-again` (at most two repeats, then `eskalation`).
-The step `docs-help` (help = docs) proves a marked help part of the program page in fs-documentation (en and de, input `program_page`); it stands in `module-new`, `scaffold-raise` and `base-version`.
-`lift` and `lift-v1plus` stay as they are (they raise library tags; `scaffold-raise` is the sorting in). `scaffold-lift` is created INACTIVE (until `fs-blueprint` exists): it raises `skeleton`, generates, calls `lift` unchanged and checks.
+The step `docs-help` (help = docs) proves a marked help part of the program page in fs-documentation (en and de, input `program_page`); it stands in `module-new`, `scaffold-extract` and `base-version`.
+`lift` and `lift-v1plus` stay as they are (they raise library tags; `scaffold-extract` is the sorting in). `scaffold-version-lift` is created INACTIVE (until `fs-blueprint` exists): it raises `skeleton`, generates, calls `lift` unchanged and checks.
 
 ## Pin cascade (`pin-cascade`)
 
@@ -465,7 +465,7 @@ Review template frontend (rule of the user, lane 3): a frontend holds ONLY the p
 
 ## Look first (`existing-check`)
 
-Mandatory first step `existing-check` (rule of the user: before anything is built, look whether it already exists and whether it is only extended): the first step in `scaffold-raise`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`; it searches all repos, `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`); output `finding` = `vorhanden` ("extend X") or `neu` WITH a reason and proof; a `finding` without proof is red (`existing-check-check`, at most two repeats); the next step reads `finding`. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. `docs-help` follows ADR 0072 [akz.] (manual in the wiki, block with purpose `help.<topic>`, one source).
+Mandatory first step `existing-check` (rule of the user: before anything is built, look whether it already exists and whether it is only extended): the first step in `scaffold-extract`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`; it searches all repos, `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`); output `finding` = `vorhanden` ("extend X") or `neu` WITH a reason and proof; a `finding` without proof is red (`existing-check-check`, at most two repeats); the next step reads `finding`. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. `docs-help` follows ADR 0072 [akz.] (manual in the wiki, block with purpose `help.<topic>`, one source).
 
 ## Trait delta (`trait-delta`)
 

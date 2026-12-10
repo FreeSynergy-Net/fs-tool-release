@@ -1,5 +1,5 @@
 //! Pattern: none (test). Rule of the user: before anything is built, look whether it exists or is only extended. The step `vorhanden-pruefen` is the FIRST
-//! step of `scaffold-raise`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`, its result `befund` needs a proof (gate) and is read by the next
+//! step of `scaffold-extract`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`, its result `befund` needs a proof (gate) and is read by the next
 //! step. Counter-tests on changed copies (not first, no proof check, `befund` not read).
 
 mod support;
@@ -8,7 +8,7 @@ use support::workflows::{in_order, read, step_body, step_names};
 
 /// (flow, escalation, the step that reads `befund`).
 const FLOWS: [(&str, &str, &str); 6] = [
-    ("scaffold-raise", "escalation", "state"),
+    ("scaffold-extract", "escalation", "state"),
     ("module-new", "escalation", "user-check"),
     ("kit-new", "escalation", "user-check"),
     ("base-version", "base-version-escalation", "name-check"),

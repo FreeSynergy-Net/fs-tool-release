@@ -83,7 +83,7 @@ fn help_ok(t: &str) -> bool {
 
 #[test]
 fn doku_hilfe_stands_in_modul_neu_geruest_heben_and_grundfassung_after_its_anchor() {
-    for f in ["module-new", "scaffold-raise", "base-version"] {
+    for f in ["module-new", "scaffold-extract", "base-version"] {
         assert!(help_ok(&read(f)), "{f}");
     }
     assert!(in_order(
@@ -95,7 +95,7 @@ fn doku_hilfe_stands_in_modul_neu_geruest_heben_and_grundfassung_after_its_ancho
         &["catalog-proposal-again", "docs-help", "report"]
     ));
     assert!(in_order(
-        &read("scaffold-raise"),
+        &read("scaffold-extract"),
         &["crate-scaffold-again", "docs-help", "sort-in"]
     ));
 }
