@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           toolchain: pinned
           targets: ${{ matrix.triple }}
@@ -31,7 +31,7 @@ jobs:
           cache: ${{ fromJSON(inputs.plan).kind == 'data' && 'false' || 'true' }} # kind data has no Cargo.toml: nothing for rust-cache to read
       # kind app/cli/daemon: cargo-wix builds the MSI. kind module/data: candle + light from the WiX 3 of the runner image (no cargo-wix).
       - if: contains(fromJSON(inputs.plan).windows_formats, 'msi') && matrix.arch == 'x86_64' && !contains(fromJSON('["module","data"]'), fromJSON(inputs.plan).kind)
-        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+        uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           tools: cargo-wix@0.3.9
       # `fs-blueprint package msi` makes the WiX source (file list of the RPM, UpgradeCode); built from the commit of THIS workflow file (as _release-linux.yml does; a full SHA, never a name)
@@ -45,7 +45,7 @@ jobs:
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
           CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
           echo "$RUNNER_TEMP/fsbp/bin" >> "$GITHUB_PATH"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/package-windows@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+      - uses: FreeSynergy-Net/fs-tool-release/actions/package-windows@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           plan: ${{ inputs.plan }}
           arch: ${{ matrix.arch }}
@@ -76,19 +76,19 @@ jobs:
           name: dist-windows-${{ matrix.arch }}
           path: dist
       - if: contains(fromJSON(inputs.plan).windows_formats, 'zip')
-        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           plan: ${{ inputs.plan }}
           format: zip
           args: ${{ inputs.smoke-args }}
       - if: contains(fromJSON(inputs.plan).windows_formats, 'msi') && matrix.arch == 'x86_64'
-        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           plan: ${{ inputs.plan }}
           format: msi
           args: ${{ inputs.smoke-args }}
       - if: contains(fromJSON(inputs.plan).windows_formats, 'exe') && matrix.arch == 'x86_64'
-        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@ab2f9778715d93dd3c2f550ddf8aff2d8eeb89d5
+        uses: FreeSynergy-Net/fs-tool-release/actions/smoke@6b48d2aedd4d2eabeecb4d768019f95d08a6e278
         with:
           plan: ${{ inputs.plan }}
           format: exe
