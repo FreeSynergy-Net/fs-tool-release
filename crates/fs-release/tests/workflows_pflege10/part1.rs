@@ -72,7 +72,7 @@ pub(super) fn fixed_calls(t: &str) -> bool {
         })
 }
 
-pub(super) fn watch(t: &str) -> bool {
+fn watch_first(t: &str) -> bool {
     in_order(
         t,
         &[
@@ -159,7 +159,10 @@ pub(super) fn watch(t: &str) -> bool {
                 "sends nothing",
             ],
         )
-        && has(t, "draft-check", &["NO AI words", "at most 5 sentences"])
+}
+
+fn watch_rest(t: &str) -> bool {
+    has(t, "draft-check", &["NO AI words", "at most 5 sentences"])
         && has(
             t,
             "draft-switch",
@@ -197,6 +200,10 @@ pub(super) fn watch(t: &str) -> bool {
         && ends(t, "escalation")
         && read_only(t)
         && fixed_calls(t)
+}
+
+pub(super) fn watch(t: &str) -> bool {
+    watch_first(t) && watch_rest(t)
 }
 
 pub(super) fn due_step(t: &str) -> bool {
