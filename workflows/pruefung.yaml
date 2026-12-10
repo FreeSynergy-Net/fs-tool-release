@@ -75,7 +75,7 @@ do:
           - { id: D6, name: daten-wege, frage: "Is there no way to data or rights that the order did not ask for (a count over metadata alone is a card, not a blocker)?", pruefung: "read the diff for reads and writes outside the contract ([NICHT-PARANOID-REVIEW])", auto: lesen }
         Datenpaket:
           - { id: P1, name: kein-code, frage: "Does the package hold only data (blueprint, schema, forms, layout) - no Cargo.toml, no hand-written .rs without a named exception?", pruefung: "`fs-blueprint check` (finding `code-in-program`) and a file list of the diff", auto: script }
-          - { id: P2, name: bauplan, frage: "Is the blueprint canonical and free of drift (`fs-blueprint fmt --check`, `check --drift`), and is the contract text append-only?", pruefung: "the two commands with rc shown; `contract-append-only` finding", auto: script }
+          - { id: P2, name: program-sheet, frage: "Is the blueprint canonical and free of drift (`fs-blueprint fmt --check`, `check --drift`), and is the contract text append-only?", pruefung: "the two commands with rc shown; `contract-append-only` finding", auto: script }
           - { id: P3, name: layout, frage: "Does the package carry a forms description that the one host can open (layout file inside `forms/`, valid, not only a comment)?", pruefung: "`scaffold.toml` `[[frontend]] layout` (each one) read, the file read; `fs-starter --check <package>` once the host exists", auto: lesen }
           - { id: P4, name: veroeffentlichung, frage: "Is it stated how the data package is published (no binary), and does the README/CHANGELOG name only workspace members that exist?", pruefung: "read README, CHANGELOG and the CI files of the package against the workspace members", auto: lesen }
         component:

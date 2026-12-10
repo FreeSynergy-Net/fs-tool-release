@@ -9,7 +9,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: bahnen
+  name: pipelines
   version: 0.0.18
   title: "Lanes round - lead the lanes and the board in fs-tasks, spread the build slots, report to the strategy bundled per lane"
 do:

@@ -1,5 +1,5 @@
 //! Pattern: none (test). Rule of the user: before anything is built, look whether it exists or is only extended. The step `vorhanden-pruefen` is the FIRST
-//! step of `geruest-heben`, `modul-neu`, `bausatz-neu`, `grundfassung`, `frontend-umbau` and `stil-neu`, its result `befund` needs a proof (gate) and is read by the next
+//! step of `geruest-heben`, `modul-neu`, `kit-new`, `grundfassung`, `frontend-umbau` and `stil-neu`, its result `befund` needs a proof (gate) and is read by the next
 //! step. Counter-tests on changed copies (not first, no proof check, `befund` not read).
 
 mod support;
@@ -10,7 +10,7 @@ use support::workflows::{in_order, read, step_body, step_names};
 const FLOWS: [(&str, &str, &str); 6] = [
     ("geruest-heben", "escalation", "state"),
     ("modul-neu", "escalation", "user-check"),
-    ("bausatz-neu", "escalation", "user-check"),
+    ("kit-new", "escalation", "user-check"),
     ("grundfassung", "base-version-escalation", "name-check"),
     ("frontend-umbau", "rebuild-escalation", "texts-step"),
     ("stil-neu", "escalation", "dossier"),
@@ -95,7 +95,7 @@ fn counter_the_round_limit_must_be_exactly_three() {
             assert!(bad != t && !passes(&bad, esc, reader), "{f} {wrong}");
         }
     }
-    let t = read("bausatz-neu");
+    let t = read("kit-new");
     let again = step_body(&t, "standard-check-again");
     let bad = t.replace(&again, &again.replace(">= 3 }", ">= 30 }"));
     assert!(

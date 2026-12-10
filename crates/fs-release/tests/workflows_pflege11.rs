@@ -55,7 +55,7 @@ fn the_default_of_eigene_is_our_own_account() {
         &w,
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         assert!(eigene_default(&read(f), &["upstream-start"]), "{f}");
     }
     assert!(w.contains("accounts ending on `[bot]` are never new"));
@@ -76,7 +76,7 @@ fn counter_a_default_that_is_empty_again_is_caught() {
         ),
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         let old = format!("{{ (.input.upstream.own // []) | {ELSE_DEFAULT} }}");
         assert!(t.contains(&old), "{f}");
@@ -94,7 +94,7 @@ fn counter_a_default_that_is_empty_again_is_caught() {
 fn the_whole_state_is_carried_on_after_yellow_and_escalation_and_the_parents_merge() {
     let w = read("upstream-watch");
     assert!(state_carried(&w));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         assert!(parent_merges(&read(f)), "{f}");
     }
 }
@@ -121,7 +121,7 @@ fn counter_a_replaced_state_is_caught() {
         "`remembered` (= `new.remembered`",
         "`remembered` (= nothing"
     )));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         assert!(
             !parent_merges(&t.replace("{ upstream: ($context.upstream + .) }", "{ upstream: . }")),

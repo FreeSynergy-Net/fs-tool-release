@@ -1,4 +1,4 @@
-//! Pattern: none (module list of the owner-swap tool `fs-release address`, workflow `adresse-wechseln`).
+//! Pattern: none (module list of the owner-swap tool `fs-release address`, workflow `address-change`).
 //!
 //! One duty per file: `mention` (what counts as an owner mention), `class` (class of a path), `allow` (what may stay),
 //! `scan` (git grep on a ref), `replace` (work-tree rewrite), `aufrufer` (caller rule), `cmd` (the commands).

@@ -202,12 +202,12 @@ pub(super) fn chain_on_current(text: &str) -> bool {
 
 #[test]
 fn branch_neu_schreiben_pushes_only_with_the_lease() {
-    assert!(rewrite_flow(&read("branch-neu-schreiben")));
+    assert!(rewrite_flow(&read("branch-rewrite")));
 }
 
 #[test]
 fn counter_branch_neu_schreiben_rule_breaks_are_caught() {
-    let text = read("branch-neu-schreiben");
+    let text = read("branch-rewrite");
     assert!(!rewrite_flow(&swapped(&text, "lease-check", "push-lease")));
     for phrase in [
         "--force-with-lease",

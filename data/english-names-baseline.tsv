@@ -110,16 +110,6 @@ file	scripts/umbenennen_lib/rename.py
 file	scripts/umbenennen_lib/scan.py
 file	scripts/umbenennen_lib/state.py
 file	tests/packaging/tuev.sh
-file	workflows/adresse-wechseln.yaml
-file	workflows/anbieter-neuinstallation.yaml
-file	workflows/ausnahme-gespraech.yaml
-file	workflows/bahnen.yaml
-file	workflows/bauplan.yaml
-file	workflows/bausatz-neu.yaml
-file	workflows/bibliothek-fassung.yaml
-file	workflows/branch-neu-schreiben.yaml
-file	workflows/branches-aufraeumen.yaml
-file	workflows/bruch-welle.yaml
 file	workflows/doku-aufraeumen.yaml
 file	workflows/doku-mitziehen.yaml
 file	workflows/entscheidung.yaml

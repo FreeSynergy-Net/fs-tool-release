@@ -1,5 +1,5 @@
 //! Pattern: none (test). Workflow maintenance run 3: `grundfassung` (step `hauptansicht`, picture pair gate, test `server-unresponsive`,
-//! bundle switch before `release`, head rules), the new flow `bahnen` (lanes round in fs-tasks) and the `chain-rebase` hint in `katalog`.
+//! bundle switch before `release`, head rules), the new flow `pipelines` (lanes round in fs-tasks) and the `chain-rebase` hint in `katalog`.
 //! Every rule has a counter-test (step struck, in the wrong place, or the key phrase changed: red).
 
 mod support;

@@ -1,5 +1,5 @@
 # adresse-wechseln: swap the GitHub owner in all addresses of our repos (old `FreeSynergy`, new `FreeSynergy-Net`; the old address redirects, but is replaced everywhere).
-# Order: `Workflow adresse-wechseln, step <id>, parameters old_owner, new_owner, repos, allow, branch, part, fs_release_ref, fs_release_neutral, fs_release_dir` (docs/prompt-template.md). FS profile: see README.md.
+# Order: `Workflow address-change, step <id>, parameters old_owner, new_owner, repos, allow, branch, part, fs_release_ref, fs_release_neutral, fs_release_dir` (docs/prompt-template.md). FS profile: see README.md.
 # Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy). The machine steps `stock`, `ersetzen`, `afterwards`, `caller-check` are the Rust commands `fs-release address bestand|ersetzen|afterwards|aufrufer` (crates/fs-release/src/address/, tests in crates/fs-release/tests/address.rs); `scripts/adresse-wechseln` is only a short caller. No Python. The `@fs` calls of the gates are the usual ones and have no script of their own.
 # Classes (as in the stock list `.scratch/adress-welle/BESTAND-vorher.md`): a Cargo git pin and every other file that decides a Cargo source, b Cargo.lock, c CI `uses:`, d scripts ORG=/OWNER=, e catalog data, f docs, g workflow YAML, h rest.
 # The tool finds mentions BROADLY (every `Owner/<name>` and every bare owner value behind a host or key: `github.com/`, `repos/`, `uses:`, `ORG=`, `repo =`, `repository:`, `-R`, `--repo`, any case) and replaces only the SAFE forms (behind a host or key). `afterwards` uses the broad finder, not the replace forms: what `ersetzen` cannot replace (bare `"FreeSynergy/fs-x"` strings in TOML/YAML/Rust/Python, `.fs/preapproved.toml`, `workflows/*.yaml` `repo:` values in code) stays red until it is done by hand or named in `allow` with a reason. XDG paths (`~/.config/freesynergy/..`, `/srv/FreeSynergy`) and npm scopes (`@freesynergy/..`) are no owner mention for the finder (a mention right after `/` counts only behind a known host; lower case without host or key does not count). `ghcr.io/<owner>/` is reported as its own line `<repo> ghcr <n>`, never replaced and not part of the after-check (own decision).
@@ -10,7 +10,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: adresse-wechseln
+  name: address-change
   version: 0.0.18
   title: Swap the GitHub owner in all addresses - stock, plan gate, fs-release first, replace without Cargo per repo with gates, review and ff, catalog last, after-check; Cargo pins later bottom-up
 do:

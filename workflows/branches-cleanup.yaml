@@ -1,13 +1,13 @@
 # branches-aufraeumen: the clean-up LIST of branches, clones and build folders - the agents DELETE NOTHING (rule of the user: mass deletion is run by the user with a script; a refusal is never worked around through own agents).
 # The flow only READS and WRITES a list and a user script: an entry in `fuer-nutzer.md` plus a script whose default is `--dry-run`, with single names (no placeholder, no glob) and no `rm -rf` on a variable without a check.
 # The delete commands exist ONLY as text inside the user script; no step of an agent or a machine runs one. The flow ends with `user-runs-out` (the user runs the script). `cleanup-targets` stays the flow for the build targets of finished runs.
-# Order: `Workflow branches-aufraeumen, parameters repos, roots, date` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
+# Order: `Workflow branches-cleanup, parameters repos, roots, date` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
 # Proof of every remote statement: `git ls-remote <repo> <ref>` (never an old fetch) and `git merge-base --is-ancestor <head> origin/main`; podman: images and volumes are LISTED; anonymous volumes of other runs are never touched.
 # Loops are counted: from the third round (`round` >= 3) `escalation`. Input: repos (the repos to look at), roots (the local roots: .scratch/review-*, wt/*, target folders), date (the date in the file name of the script).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: branches-aufraeumen
+  name: branches-cleanup
   version: 0.0.18
   title: "Branch, clone and target clean-up list with a user script - agents delete nothing, the user runs it"
 do:

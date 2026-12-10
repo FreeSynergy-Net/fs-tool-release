@@ -224,7 +224,7 @@ fn counter_upstream_request_mutants_are_caught() {
 fn every_new_flow_keeps_the_escalation_after_three_rounds() {
     for f in [
         "stoerung-diagnose",
-        "branches-aufraeumen",
+        "branches-cleanup",
         "menschen-aufnahme",
         "upstream-anfrage",
     ] {
@@ -241,7 +241,7 @@ fn every_new_flow_keeps_the_escalation_after_three_rounds() {
 
 #[test]
 fn counter_cleanup_dry_run_only_after_the_static_check_in_a_sandbox() {
-    let t = read("branches-aufraeumen");
+    let t = read("branches-cleanup");
     assert!(cleanup(&t));
     for (a, b) in [
         ("SANDBOX", "folder"),

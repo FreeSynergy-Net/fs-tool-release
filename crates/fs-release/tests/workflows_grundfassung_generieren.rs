@@ -9,7 +9,7 @@ fn step_text(text: &str, step: &str) -> Option<String> {
     Some(body.split("\n  - ").next()?.to_string())
 }
 
-/// The step `generieren` makes the program from the blueprint with the command `fs-blueprint new` (no AI scaffold step), hands over `bauplan`, is a machine step, and
+/// The step `generieren` makes the program from the blueprint with the command `fs-blueprint new` (no AI scaffold step), hands over `program-sheet`, is a machine step, and
 /// sits between the contract and the frontend crate; no step named `geruest` and no jump to it is left.
 fn generates_from_the_blueprint(text: &str) -> bool {
     let names = step_names(text);

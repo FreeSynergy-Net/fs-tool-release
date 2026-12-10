@@ -1,4 +1,4 @@
-//! Pattern: none (test). Workflow maintenance run 9: the flows `modul-neu` and `bausatz-neu`: existing first, user count, standard, checks with at most two repeats.
+//! Pattern: none (test). Workflow maintenance run 9: the flows `modul-neu` and `kit-new`: existing first, user count, standard, checks with at most two repeats.
 //! Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -125,12 +125,12 @@ fn kit_ok(t: &str) -> bool {
 
 #[test]
 fn bausatz_neu_is_sound() {
-    assert!(kit_ok(&read("bausatz-neu")));
+    assert!(kit_ok(&read("kit-new")));
 }
 
 #[test]
 fn counter_bausatz_neu_one_user_enough_or_a_blob_column_allowed_is_caught() {
-    let t = read("bausatz-neu");
+    let t = read("kit-new");
     assert!(broken(
         kit_ok,
         &t.replace("at least 2 programs", "one program")

@@ -1,5 +1,5 @@
 //! Pattern: none (test). Workflow maintenance run 2: the new flows `stoerung-diagnose` (read-only diagnosis, no fix in the same run),
-//! `branches-aufraeumen` (list and user script, the agents delete nothing), `menschen-aufnahme` (consent only by the person) and the
+//! `branches-cleanup` (list and user script, the agents delete nothing), `menschen-aufnahme` (consent only by the person) and the
 //! extended `upstream-anfrage` (proof, duplicates, English text without AI words, git-bug id, no pull request, no comment).
 //! Every rule has a counter-test on the real file (step struck, in the wrong place, actor changed or the key phrase changed: red).
 

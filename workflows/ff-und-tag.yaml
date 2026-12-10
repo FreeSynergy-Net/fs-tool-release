@@ -225,7 +225,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Step `adresse-pruefen` of release-flow on the fresh clone: run by `scripts/identity-check` (gate `identity`); only the identity in FS_ALLOWED_IDENTITY is author and committer in the range (`git log --format='%ae%x09%ce' main..HEAD | sort -u` shows exactly one line); every other address is a hit, the check names the commit and never an address; red goes to `branch-neu-schreiben`."
+        freesynergy.net:summary: "Step `adresse-pruefen` of release-flow on the fresh clone: run by `scripts/identity-check` (gate `identity`); only the identity in FS_ALLOWED_IDENTITY is author and committer in the range (`git log --format='%ae%x09%ce' main..HEAD | sort -u` shows exactly one line); every other address is a hit, the check names the commit and never an address; red goes to `branch-rewrite`."
   - version:
       call: version-check:0.0.18@fs
       with:
@@ -310,7 +310,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Re-look template of the tag chain (pattern `REVIEW-tk1.md` / `REVIEW-tk2.md`, read only, nothing pushed), one line per point, a verdict `JA` or `NEIN` bound to the exact head: (1) head = branch head = head of the order; (2) diff against main only the expected paths; (3) pins, lock, version = Cargo = lock = first CHANGELOG heading, tag free; (4) main is an ancestor of the head; (5) IDENTITY: `scripts/identity-check <clone>` is green (`git log --format='%ae%x09%ce' origin/main..HEAD | sort -u` is exactly the one line FS_ALLOWED_IDENTITY), the commit named, never an address; (6) TREE EQUAL to the reviewed head: `git diff --exit-code <reviewed head> <this head>` has rc 0 (after an identity rewrite the new branch -rN carries the same tree as the reviewed one); (7) branch CI at the exact head: every expected run green. A single red point is NEIN; red identity goes to `branch-neu-schreiben` (new branch -rN, no force), then the re-look runs again for the new head."
+        freesynergy.net:summary: "Re-look template of the tag chain (pattern `REVIEW-tk1.md` / `REVIEW-tk2.md`, read only, nothing pushed), one line per point, a verdict `JA` or `NEIN` bound to the exact head: (1) head = branch head = head of the order; (2) diff against main only the expected paths; (3) pins, lock, version = Cargo = lock = first CHANGELOG heading, tag free; (4) main is an ancestor of the head; (5) IDENTITY: `scripts/identity-check <clone>` is green (`git log --format='%ae%x09%ce' origin/main..HEAD | sort -u` is exactly the one line FS_ALLOWED_IDENTITY), the commit named, never an address; (6) TREE EQUAL to the reviewed head: `git diff --exit-code <reviewed head> <this head>` has rc 0 (after an identity rewrite the new branch -rN carries the same tree as the reviewed one); (7) branch CI at the exact head: every expected run green. A single red point is NEIN; red identity goes to `branch-rewrite` (new branch -rN, no force), then the re-look runs again for the new head."
   - yes-for-head:
       call: approval-check:0.0.18@fs
       with:
@@ -792,7 +792,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5): `release green` means ONLY `the signed pre-release exists`. For a repo that builds packages (`packages: true`) the report names the three states apart: (1) pre-release, (2) dnf repo `rpm/stable` (the workflow `publish` in FreeSynergy-Net/Repository builds it by hand, environment apt-signing; proof by `dnf repoquery` / `repoquery --repofrompath` against the stable URL, version and arch of the package), (3) Catalog (only programs; bump.yml). A state that is not there yet is named `[nicht proven]` with what is missing (e.g. publish not started, one user click); never reported as green. Not proven: a run; the tool `channel-list` is not yet in fs-release/scripts (look there first, then build one small tool). A `publish` run itself is made ONLY by the steps `kanal-*` of `bruch-welle`; while a wave holds the channel frozen, no publish run for any reason."
+        freesynergy.net:summary: "SPECIFICATION (cards 02.12., 8e/C5): `release green` means ONLY `the signed pre-release exists`. For a repo that builds packages (`packages: true`) the report names the three states apart: (1) pre-release, (2) dnf repo `rpm/stable` (the workflow `publish` in FreeSynergy-Net/Repository builds it by hand, environment apt-signing; proof by `dnf repoquery` / `repoquery --repofrompath` against the stable URL, version and arch of the package), (3) Catalog (only programs; bump.yml). A state that is not there yet is named `[nicht proven]` with what is missing (e.g. publish not started, one user click); never reported as green. Not proven: a run; the tool `channel-list` is not yet in fs-release/scripts (look there first, then build one small tool). A `publish` run itself is made ONLY by the steps `kanal-*` of `breaking-wave`; while a wave holds the channel frozen, no publish run for any reason."
   - crates-pr-landing:
       call: crates-pr-landing:0.0.18@fs
       if: ${ .input.repo == "fs-crates" }

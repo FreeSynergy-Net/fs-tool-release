@@ -1,11 +1,11 @@
 # branch-neu-schreiben: correct the history of an own unreviewed branch (identity, WIP) or rebase several branches in a chain onto the new main.
-# Order: `Workflow branch-neu-schreiben, parameters repo, branch, chain, allow, scope, tests` (docs/prompt-template.md). Specification (the @fs calls have
+# Order: `Workflow branch-rewrite, parameters repo, branch, chain, allow, scope, tests` (docs/prompt-template.md). Specification (the @fs calls have
 # no script yet). Rule: a forced push only with `--force-with-lease` on an own `unreviewed/*` branch (lease SHA = the old head); a new head
 # is a NEW head and needs a new JA. Mode chain: branches one after the other, each onto the main that holds the earlier one. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: branch-neu-schreiben
+  name: branch-rewrite
   version: 0.0.18
   title: Rewrite an own branch (identity, WIP) or rebase a chain of branches - lease, equal content, new head, new JA
 do:

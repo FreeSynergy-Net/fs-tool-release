@@ -80,7 +80,7 @@ pub(super) fn cleanup(t: &str) -> bool {
 
 #[test]
 fn cleanup_makes_a_list_and_a_user_script_and_the_agents_delete_nothing() {
-    let t = read("branches-aufraeumen");
+    let t = read("branches-cleanup");
     assert!(cleanup(&t));
     assert!(no_removal_by_agents(&t));
     assert!(t.contains("DELETE NOTHING") && t.contains("never worked around"));
@@ -88,7 +88,7 @@ fn cleanup_makes_a_list_and_a_user_script_and_the_agents_delete_nothing() {
 
 #[test]
 fn counter_cleanup_mutants_are_caught() {
-    let t = read("branches-aufraeumen");
+    let t = read("branches-cleanup");
     // a removal action of an agent or a machine anywhere in the flow
     for (step, add) in [
         (
@@ -128,7 +128,7 @@ fn counter_cleanup_mutants_are_caught() {
         &t.replace("no placeholder, no glob", "short names")
     ));
     assert!(!cleanup(&t.replacen("      then: end\n", "", 1)));
-    assert_red("branches-aufraeumen", "no step of this flow", |x| {
+    assert_red("branches-cleanup", "no step of this flow", |x| {
         x.replacen("then: stays-list", "then: nirgends", 1)
     });
 }

@@ -1,4 +1,4 @@
-//! Pattern: none (test). Workflow maintenance run 9: the flow `ausnahme-gespraech` (no agent decides an exception alone, no `[[exception]]` without `talk`), the step `doku-hilfe`
+//! Pattern: none (test). Workflow maintenance run 9: the flow `exception-talk` (no agent decides an exception alone, no `[[exception]]` without `talk`), the step `doku-hilfe`
 //! (a `lift` rename is NOT part of it). Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -36,12 +36,12 @@ fn exception_ok(t: &str) -> bool {
 
 #[test]
 fn ausnahme_gespraech_is_sound_and_no_agent_decides_alone() {
-    assert!(exception_ok(&read("ausnahme-gespraech")));
+    assert!(exception_ok(&read("exception-talk")));
 }
 
 #[test]
 fn counter_ausnahme_gespraech_agent_talk_missing_talk_and_decision_less_run_are_caught() {
-    let t = read("ausnahme-gespraech");
+    let t = read("exception-talk");
     let talk = step_body(&t, "talk");
     assert!(broken(
         exception_ok,

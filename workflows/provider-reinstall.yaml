@@ -2,13 +2,13 @@
 # Not here (own workflows): A server-einrichtung (our layer, the hand-over target), B kexec, D disk rebuild. Provider adapter, optional (ADR 0079, addenda).
 # Every step runs WITHOUT an AI: deterministic scripts, plan, log. No agent gets SSH or root on a real server; the PERSON runs rescue and
 # installimage (Monday, own decision 2026-11-14). The generator scripts/installimage-config and its self test scripts/test_installimage_config.sh run locally.
-# Order: `Workflow anbieter-neuinstallation, step <id>, parameters hostname, image, boot_mode, drives, root_gib, fs_data`. FS profile: see README.md.
+# Order: `Workflow provider-reinstall, step <id>, parameters hostname, image, boot_mode, drives, root_gib, fs_data`. FS profile: see README.md.
 # Evidence: only DRIVEn, SWRAID, SWRAIDLEVEL, HOSTNAME and the unit/all sizes are on the docs.hetzner.com page; PART/esp/BOOTLOADER/IMAGE rules come from the
 # installimage scripts (GitHub). [nicht proven]: the installimage call line, image file names, btrfs data inside installimage, see docs/anbieter-neuinstallation.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: anbieter-neuinstallation
+  name: provider-reinstall
   version: 0.0.18
   title: Reinstall a server from the provider rescue system (way C, Hetzner installimage) - config, check, data-loss gate, rescue, install, reboot, check, hand-over
 do:

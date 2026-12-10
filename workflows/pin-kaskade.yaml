@@ -1,4 +1,4 @@
-# REPLACED BY `bibliothek-fassung` / `bruch-welle` (W1, 30 Nov. 2026): an append (x+1) of a library is a version in the registry and needs no wave; only a break (N+1) is a wave (`bruch-welle`, same DAG step). This file stays for repos that are not yet in W1 (rev pins) and is not deleted; no new use for registry libraries.
+# REPLACED BY `library-version` / `breaking-wave` (W1, 30 Nov. 2026): an append (x+1) of a library is a version in the registry and needs no wave; only a break (N+1) is a wave (`breaking-wave`, same DAG step). This file stays for repos that are not yet in W1 (rev pins) and is not deleted; no new use for registry libraries.
 # pin-kaskade: ONE cascade of the pins after a new tag of fs-types (trigger, here v0.0.3), in the order of the DAG (ADR 0092/0093; plan
 # `katalog-plan/PLAN-baukasten-architektur.md`, user priority "Grundsystem fertig"). Order: `Workflow pin-kaskade, parameters ausloeser-tag, links, ab, workdir` (docs/prompt-template.md). FS profile: see README.md.
 # Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy).

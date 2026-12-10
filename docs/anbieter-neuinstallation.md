@@ -1,6 +1,6 @@
 # Anbieter-Neuinstallation (Weg C) / Provider reinstall (way C)
 
-Workflow: `workflows/anbieter-neuinstallation.yaml`. Werkzeug / tool: `scripts/installimage-config` (Python 3, ohne KI, ohne Netz).
+Workflow: `workflows/provider-reinstall.yaml`. Werkzeug / tool: `scripts/installimage-config` (Python 3, ohne KI, ohne Netz).
 Selbsttest / self test: `scripts/test_installimage_config.sh`.
 
 ## DE - Montagsablauf (Hetzner)

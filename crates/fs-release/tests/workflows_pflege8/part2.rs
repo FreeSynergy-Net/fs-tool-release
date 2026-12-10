@@ -1,6 +1,6 @@
 use super::*;
 
-/// The lanes round `bahnen`: fs-tasks only with `timeout 15`, never change the order of cards, hang reported, remote by `ls-remote`, max 2 builds.
+/// The lanes round `pipelines`: fs-tasks only with `timeout 15`, never change the order of cards, hang reported, remote by `ls-remote`, max 2 builds.
 pub(super) fn lanes(text: &str) -> bool {
     order(
         text,
@@ -90,7 +90,7 @@ pub(super) fn lanes(text: &str) -> bool {
 
 #[test]
 fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
-    let t = read("bahnen");
+    let t = read("pipelines");
     assert!(lanes(&t));
     for (from, to) in [
         ("`timeout 15 fs-tasks list", "`fs-tasks list"),
@@ -119,9 +119,9 @@ fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
 
 #[test]
 fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
-    assert!(read("bahnen").contains("name: bahnen"));
+    assert!(read("pipelines").contains("name: pipelines"));
     // a `then` that names no step is red in the schema check
-    assert_red("bahnen", "no step of this flow", |t| {
+    assert_red("pipelines", "no step of this flow", |t| {
         t.replacen("then: stuck-report", "then: nirgends", 1)
     });
     assert_red("grundfassung", "no step of this flow", |t| {
@@ -161,7 +161,7 @@ fn chain_rebase_hint_names_the_result_fields() {
 
 #[test]
 fn opus_conditions_hang_pretag_and_order() {
-    let b = read("bahnen");
+    let b = read("pipelines");
     let hang = |t: &str| has(t, "stuck-switch", &["$context.board.stuck != false"]);
     assert!(hang(&b));
     assert!(!hang(&b.replace(
