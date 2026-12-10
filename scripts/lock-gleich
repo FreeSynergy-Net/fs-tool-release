@@ -44,7 +44,7 @@ def fetch(repo, tag, dest, fremd):
         with open(os.path.join(dest, f), "w", encoding="utf-8") as fh:
             fh.write(text)
         if base == "Cargo.toml":
-            pins += [{"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "datei": f} for d in kcargo.git_deps(text)
+            pins += [{"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "file": f} for d in kcargo.git_deps(text)
                      if d["rev"] and d["owner"].lower() == kcargo.ORG.lower() and not kcargo.is_fremd(d, fremd)]
     return pins
 
@@ -101,7 +101,7 @@ def main(argv):
                 if sw.get("strict") is not True or sw.get("only_from_enabled") is not True:
                     befunde.append(f"{e['repo']} {e['tag']}: .fs-lock-sources.toml is missing or not strict = true and only_from_enabled = true")
                 if pins:
-                    befunde.append(f"{e['repo']} {e['tag']}: rev pin(s) to a FreeSynergy repo left: " + ", ".join(f"{x['crate']}@{x['rev']} ({x['datei']})" for x in pins))
+                    befunde.append(f"{e['repo']} {e['tag']}: rev pin(s) to a FreeSynergy repo left: " + ", ".join(f"{x['crate']}@{x['rev']} ({x['file']})" for x in pins))
     except (RuntimeError, ValueError, OSError, tomllib.TOMLDecodeError) as e:
         return kio.skipped(str(e))
     kio.emit({"status": "ok", "red": bool(befunde), "ausloeser": a.trigger, "glieder": out, "befunde": befunde})

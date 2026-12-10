@@ -10,7 +10,7 @@ Glied for the others): ONLY Cargo.toml is edited, NEVER Cargo.lock (the lift mak
 blobless clone, read only) is NOT lifted by guess: it is a `befund`. A pin that cannot be edited on its line is a `befund` too (nothing is changed silently). KNOWN FOREIGN SOURCES
 (workflows/cascade-foreign-sources.txt, e.g. FreeSynergy/blinc-app-fix, blinc-layout-fix) are listed in `fremdquellen` and left alone: they are an exception list, not findings.
 `falsche_quellen` = a crate that comes from a repo that is not its owner (fs-types from the repo fs-interfaces, `fs-types-frontend`): the lift moves `fs-types`, any other crate is a `befund`.
-Result JSON: {status, red, rev_pins:[{crate, repo, rev, tag, datei, angehoben}], falsche_quellen, fremdquellen, geaendert, befunde}. rc 0 / 1 befunde / 2 bad input or no remote.
+Result JSON: {status, red, rev_pins:[{crate, repo, rev, tag, file, angehoben}], falsche_quellen, fremdquellen, geaendert, befunde}. rc 0 / 1 befunde / 2 bad input or no remote.
 """
 import argparse
 import os
@@ -66,13 +66,13 @@ def main(argv):
                         continue
                     owner = kcargo.owner_of_crate(d["crate"])
                     if owner and owner != d["repo"]:
-                        wrong.append({"crate": d["crate"], "repo": d["repo"], "gehoert_zu": owner, "datei": rel, "verschiebbar": d["crate"] == "fs-types"})
+                        wrong.append({"crate": d["crate"], "repo": d["repo"], "gehoert_zu": owner, "file": rel, "verschiebbar": d["crate"] == "fs-types"})
                         if d["crate"] != "fs-types":
                             befunde.append(f"{rel}: crate {d['crate']} comes from the repo {d['repo']}, its owner is {owner}; the lift cannot move it")
                     if not d["rev"]:
                         continue
                     tag = tags.get(d["repo"])
-                    pin = {"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "tag": tag, "datei": rel, "angehoben": False}
+                    pin = {"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "tag": tag, "file": rel, "angehoben": False}
                     pins.append(pin)
                     if not tag:
                         befunde.append(f"{rel}: {d['crate']} rev {d['rev']} of the repo {d['repo']}: no tag of that repo is known (glied.tags): tag the owner repo first")

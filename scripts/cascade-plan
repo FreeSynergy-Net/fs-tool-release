@@ -38,7 +38,7 @@ def scan(repo, fremd):
             if f != "Cargo.toml" and not f.endswith("/Cargo.toml"):
                 continue
             for dep in kcargo.git_deps(kgit.show(d, "HEAD", f) or ""):
-                dep["datei"] = f
+                dep["file"] = f
                 if kcargo.is_fremd(dep, fremd):
                     fdeps.append(dep)
                 elif dep["owner"].lower() in kcargo.ORGS:
@@ -86,15 +86,15 @@ def main(argv):
                     continue
                 owner = kcargo.owner_of_crate(d["crate"])
                 if owner and owner != d["repo"]:
-                    wrong.append({"crate": d["crate"], "repo": d["repo"], "gehoert_zu": owner, "datei": d["datei"], "verschiebbar": d["crate"] in MOVABLE})
+                    wrong.append({"crate": d["crate"], "repo": d["repo"], "gehoert_zu": owner, "file": d["file"], "verschiebbar": d["crate"] in MOVABLE})
                     if d["crate"] not in MOVABLE:
-                        befunde.append(f"{g['repo']}: crate {d['crate']} comes from the repo {d['repo']}, its owner is {owner} and the lift cannot move it ({d['datei']})")
+                        befunde.append(f"{g['repo']}: crate {d['crate']} comes from the repo {d['repo']}, its owner is {owner} and the lift cannot move it ({d['file']})")
                 if d["repo"] not in names and d["repo"] != TRIGGER_REPO:
-                    befunde.append(f"{g['repo']}: dependency {d['crate']} on the repo {d['repo']} ({d['datei']}): not a Glied, not fs-types, not a known foreign source")
+                    befunde.append(f"{g['repo']}: dependency {d['crate']} on the repo {d['repo']} ({d['file']}): not a Glied, not fs-types, not a known foreign source")
                 elif d["repo"] not in edges:
                     edges.append(d["repo"])
                 if d["rev"]:
-                    pins.append({"crate": d["crate"], "key": d["key"], "repo": d["repo"], "rev": d["rev"], "datei": d["datei"]})
+                    pins.append({"crate": d["crate"], "key": d["key"], "repo": d["repo"], "rev": d["rev"], "file": d["file"]})
             kanten[g["repo"]] = sorted(edges, key=lambda x: (x != TRIGGER_REPO, names.index(x) if x in names else 0))
             info[g["repo"]] = {"rev_pins": pins, "falsche_quellen": wrong,
                                "fremdquellen": sorted({f"{d['owner']}/{d['repo']}" for d in fdeps})}

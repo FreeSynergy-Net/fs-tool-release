@@ -61,7 +61,7 @@ def find_old_names(docs, mdfiles, names, allow):
                 continue
             for n, line in enumerate(read(os.path.join(docs, rel)).splitlines(), 1):
                 if pat.search(line):
-                    hits.append({"name": name, "datei": rel, "zeile": n})
+                    hits.append({"name": name, "file": rel, "line": n})
     return hits
 
 

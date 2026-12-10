@@ -72,11 +72,11 @@ def pruefe_links(docs, mdfiles, nav_text):
                 continue
             if not os.path.exists(os.path.join(docs, tgt)):
                 if not (ist_generiert(tgt) or ist_platzhalter(tgt)):
-                    dead.append({"datei": rel, "ziel": m.group(1)})
+                    dead.append({"file": rel, "ziel": m.group(1)})
                 continue
             incoming[tgt] = incoming.get(tgt, 0) + 1
             if m.group(2) and tgt.endswith(".md") and m.group(2) not in headings(read(os.path.join(docs, tgt))):
-                anker.append({"datei": rel, "ziel": m.group(1), "anker": m.group(2)})
+                anker.append({"file": rel, "ziel": m.group(1), "anker": m.group(2)})
     orphans = []
     for rel in mdfiles:
         if not rel.startswith("docs" + os.sep) or os.path.basename(rel) == "index.md":
