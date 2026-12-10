@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use semver::{Version, VersionReq};
 
-use super::order::dependencies_first;
+use super::order::{dependencies_first, Need};
 use crate::allow::TagInfo;
 
 /// A dependency of a pending package on a crate of an own (alternative) registry.
@@ -71,14 +71,18 @@ impl Unit {
 
     /// Orders the pending packages so that a package follows its siblings of the same tag.
     fn order_packages(&mut self) -> Result<()> {
-        let needs: Vec<Vec<usize>> = self
+        let needs: Vec<Vec<Need>> = self
             .pending
             .iter()
             .map(|p| {
                 self.deps
                     .iter()
                     .filter(|d| &d.package == p && &d.name != p && self.offers(d))
-                    .filter_map(|d| self.pending.iter().position(|n| n == &d.name))
+                    .filter_map(|d| {
+                        let on = self.pending.iter().position(|n| n == &d.name)?;
+                        let why = format!("{p} requires {} {} of the same tag", d.name, d.req);
+                        Some(Need { on, why })
+                    })
                     .collect()
             })
             .collect();
@@ -106,15 +110,29 @@ fn provider(units: &[Unit], at: usize, d: &Dep) -> Option<usize> {
 pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Vec<Unit>> {
     let mut needs = Vec::with_capacity(units.len());
     for at in 0..units.len() {
-        let mut n: Vec<usize> = (0..at)
+        let mut n: Vec<Need> = (0..at)
             .rev()
             .find(|&i| units[i].repo == units[at].repo)
             .into_iter()
+            .map(|on| Need {
+                on,
+                why: "the tags of one repo are entered oldest first".into(),
+            })
             .collect();
         let mut from_run = Vec::new();
         for d in &units[at].deps {
             if let Some(i) = provider(&units, at, d) {
-                n.push(i);
+                n.push(Need {
+                    on: i,
+                    why: format!(
+                        "{} requires {} {} (registry {}), which {} brings",
+                        d.package,
+                        d.name,
+                        d.req,
+                        d.registry,
+                        units[i].label()
+                    ),
+                });
                 from_run.push(d.registry.clone());
             }
         }

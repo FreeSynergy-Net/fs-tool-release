@@ -1120,7 +1120,7 @@ checksum = "bf4470fcb206e4af05c2195145df7fdfe9b570d4e472a2c8b616e56d3c3a1f31"
 
 [[package]]
 name = "fs-crate-index"
-version = "0.0.17"
+version = "0.0.18"
 dependencies = [
  "anyhow",
  "clap",

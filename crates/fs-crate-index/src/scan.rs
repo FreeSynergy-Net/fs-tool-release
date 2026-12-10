@@ -3,6 +3,7 @@
 //! The allow list lives in the registry repo itself (`allowed-sources.txt`): one line per source repo, `owner/repo <first-version> <package>...`;
 //! the order of lines and packages does not matter for dependencies (`scan` orders them). A change of that file needs a review (CODEOWNERS, docs/crate-index.md).
 
+mod dead;
 mod order;
 mod staging;
 mod tag;
@@ -12,8 +13,9 @@ use std::path::PathBuf;
 
 use anyhow::{ensure, Context, Result};
 
-use crate::allow::{list_tags, parse_allow_file, url_of, Allow, Source};
+use crate::allow::{list_tags, parse_allow_file, url_of, Allow};
 use crate::plan::fold;
+use dead::without_dead;
 use staging::Staging;
 use tag::{build, prepare};
 use unit::{order_units, Unit};
@@ -57,6 +59,8 @@ pub struct ScanArgs {
 #[derive(Debug)]
 pub struct ScanReport {
     pub entries: usize,
+    /// How many `dead-tag` lines of the allow file were used in this run.
+    pub dead_tags_used: usize,
     pub notes: Vec<String>,
     pub error: Option<String>,
 }
@@ -77,10 +81,11 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
     }
     let mut report = ScanReport {
         entries: 0,
+        dead_tags_used: 0,
         notes: Vec::new(),
         error: None,
     };
-    let (units, stopped) = collect(a, &allow.sources, &mut report);
+    let (units, stopped) = collect(a, &allow, &mut report);
     let mut plan = String::new();
     report.error = stopped;
     if let Err(e) = build_all(a, units, &allow, &mut plan, &mut report) {
@@ -96,14 +101,12 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
 }
 
 /// The checked checkouts of the run (allow-list order, tags oldest first) and the first problem, at which the collecting stops.
-fn collect(
-    a: &ScanArgs,
-    sources: &[Source],
-    report: &mut ScanReport,
-) -> (Vec<Unit>, Option<String>) {
+fn collect(a: &ScanArgs, allow: &Allow, report: &mut ScanReport) -> (Vec<Unit>, Option<String>) {
     let mut units = Vec::new();
-    for s in &fold(sources) {
-        let tags = match list_tags(&url_of(&a.source_base, &s.repo)) {
+    for s in &fold(&allow.sources) {
+        let listed = list_tags(&url_of(&a.source_base, &s.repo))
+            .and_then(|t| without_dead(&a.registry_dir, s, &allow.dead, t, report));
+        let tags = match listed {
             Ok(t) => t,
             Err(e) => return (units, Some(format!("{e:#}"))),
         };

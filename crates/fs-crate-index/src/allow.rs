@@ -1,10 +1,11 @@
-//! Pattern: none (the allow list of the registry repo and the tags of a source repo). Two line kinds: source lines and `semver-skip` lines ([`crate::skip`]).
+//! Pattern: none (the allow list of the registry repo and the tags of a source repo). Three line kinds: source lines, `semver-skip` lines ([`crate::skip`]) and `dead-tag` lines ([`crate::dead`]).
 
 use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
 use semver::Version;
 
+use crate::dead::DeadTag;
 use crate::guard::version_of_ref;
 use crate::skip::SemverSkip;
 
@@ -31,6 +32,7 @@ pub struct TagInfo {
 pub struct Allow {
     pub sources: Vec<Source>,
     pub skips: Vec<SemverSkip>,
+    pub dead: Vec<DeadTag>,
 }
 
 /// A name of an owner, repo, package, feature, workflow or job: no spaces, no slash.
@@ -55,6 +57,7 @@ pub fn parse_allow(text: &str) -> Result<Vec<Source>> {
 pub fn parse_allow_file(text: &str) -> Result<Allow> {
     let mut out = Vec::new();
     let mut skips: Vec<SemverSkip> = Vec::new();
+    let mut dead: Vec<DeadTag> = Vec::new();
     for (n, raw) in text.lines().enumerate() {
         let line = raw.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
@@ -73,6 +76,18 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
                 skip.feature
             );
             skips.push(skip);
+            continue;
+        }
+        if words[0] == DeadTag::KEYWORD {
+            let d = DeadTag::parse(&words).with_context(|| format!("line {}", n + 1))?;
+            ensure!(
+                !dead
+                    .iter()
+                    .any(|x| x.repo == d.repo && x.version == d.version),
+                "line {}: duplicate {d}",
+                n + 1
+            );
+            dead.push(d);
             continue;
         }
         let mut it = words.into_iter();
@@ -105,9 +120,16 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
             s.feature
         );
     }
+    for d in &dead {
+        ensure!(
+            out.iter().any(|l| l.repo == d.repo),
+            "{d}: the repo is on no source line"
+        );
+    }
     Ok(Allow {
         sources: out,
         skips,
+        dead,
     })
 }
 

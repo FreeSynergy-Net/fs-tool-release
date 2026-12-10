@@ -84,6 +84,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
                     println!("note {n}");
                 }
                 println!("entries={}", r.entries);
+                println!("dead-tags-used={}", r.dead_tags_used);
                 if let Some(e) = r.error {
                     println!("RED crate-index scan: {e}");
                     1

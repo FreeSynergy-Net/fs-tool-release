@@ -17,12 +17,12 @@ use crate::semver::{gate_skipping, work_for, Outcome, SemverArgs};
 use crate::skip_run::SkipRun;
 use crate::waiver;
 
-fn in_index(reg: &Path, name: &str, version: &Version) -> Result<bool> {
+pub(super) fn in_index(reg: &Path, name: &str, version: &Version) -> Result<bool> {
     Ok(!reg_index::list(reg, name, Some(&format!("={version}")))?.is_empty())
 }
 
 /// The commit a tag had when it was entered (from the commit messages of the registry), if any.
-fn recorded_commit(reg: &Path, repo: &str, tag: &str) -> Result<Option<String>> {
+pub(super) fn recorded_commit(reg: &Path, repo: &str, tag: &str) -> Result<Option<String>> {
     let log = git_out(reg, &["log", "--format=%B"])?;
     let key = format!("source: {repo} {tag} commit ");
     Ok(log

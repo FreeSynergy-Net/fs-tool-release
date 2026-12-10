@@ -20,7 +20,7 @@ if [ -z "$names" ]; then
   for n in $(awk '/^[^#]/ && NF {print $1}' "$allow" | sort -u); do full=$(gh api "repos/$n" --jq .full_name); [ "$full" = "$me" ] && names="$names $n"; done
 fi
 [ -n "$names" ] || { echo "index-dryrun RED: no allow-list line for this repo (new crate: FS_ALLOW=<allow list of the PR head>)"; exit 1; }
-awk -v n=" $names " '/^[^#]/ && index(n, " " $1 " ")' "$allow" > "$w/allow.txt"
+awk -v n=" $names " '/^[^#]/ && (index(n, " " $1 " ") || ($1 == "dead-tag" && index(n, " " $2 " ")))' "$allow" > "$w/allow.txt"
 for n in $names; do
   b=$w/src/$n.git; git clone -q --bare "$origin" "$b"; git -C "$b" fetch -q "$repo" "$commit"; git -C "$b" update-ref refs/heads/main "$commit"
   git -C "$b" rev-parse -q --verify "refs/tags/$tag" >/dev/null || GIT_COMMITTER_NAME=FreeSynergy GIT_COMMITTER_EMAIL=support@freesynergy.net git -C "$b" tag -a -m dryrun "$tag" "$commit"
