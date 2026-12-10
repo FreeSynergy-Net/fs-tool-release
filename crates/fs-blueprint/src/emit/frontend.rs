@@ -13,6 +13,10 @@ use serde::Serialize;
 /// The program that runs every forms description: the frontend is data, this is its host.
 pub const HOST: &str = "fs-forms-run";
 
+/// The format of the package `layout` file. 1 was the first, unnumbered shape under a Cargo-shaped `[package]` table; 2 is the `[layout]` table with a `format` key.
+/// A reader takes 2, and takes 1 (a `[package]` table) for one release with a visible note; the old shape goes in the next release.
+pub const LAYOUT_FORMAT: u32 = 2;
+
 /// Text for an XML element or attribute value.
 fn xml(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -88,7 +92,8 @@ fn manifest(f: &ModelFrontend, values: &Values) -> Artifact {
 fn layout_package(bp: &Blueprint, values: &Values) -> Result<Artifact, Coded> {
     let name = format!("{}-layout", values.get(Slot::Kebab));
     let package = LayoutPackage {
-        package: PackageHead {
+        layout: LayoutHead {
+            format: LAYOUT_FORMAT,
             name: &name,
             program: values.get(Slot::Program),
             version: values.get(Slot::Version),
@@ -115,7 +120,8 @@ fn layout_package(bp: &Blueprint, values: &Values) -> Result<Artifact, Coded> {
 }
 
 #[derive(Serialize)]
-struct PackageHead<'a> {
+struct LayoutHead<'a> {
+    format: u32,
     name: &'a str,
     program: &'a str,
     version: &'a str,
@@ -133,7 +139,7 @@ struct ExchangeFile<'a> {
 /// The package `layout` as it is written (the order of the fields is the order of the file).
 #[derive(Serialize)]
 struct LayoutPackage<'a> {
-    package: PackageHead<'a>,
+    layout: LayoutHead<'a>,
     file: Vec<ExchangeFile<'a>>,
 }
 

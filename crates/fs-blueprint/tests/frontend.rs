@@ -35,12 +35,17 @@ fn the_manifest_is_an_appstream_addon_run_by_the_forms_host_and_names_layout_cov
 #[test]
 fn the_package_layout_carries_the_exchange_file_and_what_it_covers() {
     let a = out(TASKS);
-    let want = "[package]\nname = \"fs-tasks-layout\"\nprogram = \"tasks\"\nversion = \"0.0.1\"\nhost = \"fs-forms-run\"\n\n[[file]]\nrole = \"exchange\"\nfrontend = \"board\"\n\
+    let want = "[layout]\nformat = 2\nname = \"fs-tasks-layout\"\nprogram = \"tasks\"\nversion = \"0.0.1\"\nhost = \"fs-forms-run\"\n\n[[file]]\nrole = \"exchange\"\nfrontend = \"board\"\n\
                 path = \"forms/board.toml\"\n\
                 covers = \"Items.list,Items.query,Items.create,Items.editIf,Items.readiness\"\n";
     let text = body(&a, "packaging/layout/fs-tasks-layout.toml");
     assert_eq!(text, want);
     let t: toml::Table = toml::from_str(text).unwrap();
+    assert!(
+        !t.contains_key("package"),
+        "a layout file is not Cargo-shaped"
+    );
+    assert_eq!(t["layout"]["format"].as_integer(), Some(2));
     assert_eq!(t["file"][0]["path"].as_str(), Some("forms/board.toml"));
 }
 
@@ -70,12 +75,12 @@ fn the_package_layout_read_back_as_toml_holds_exactly_the_values_of_the_blueprin
         let name = &bp.program.name;
         let text = body(&list, &format!("packaging/layout/fs-{name}-layout.toml"));
         let t: toml::Table = toml::from_str(text).unwrap_or_else(|e| panic!("{name}: {e}"));
-        assert_eq!(t["package"]["program"].as_str(), Some(name.as_str()));
+        assert_eq!(t["layout"]["program"].as_str(), Some(name.as_str()));
         assert_eq!(
-            t["package"]["version"].as_str(),
+            t["layout"]["version"].as_str(),
             Some(bp.program.version.as_str())
         );
-        assert_eq!(t["package"]["host"].as_str(), Some("fs-forms-run"));
+        assert_eq!(t["layout"]["host"].as_str(), Some("fs-forms-run"));
         assert_eq!(
             t["file"][0]["path"].as_str(),
             Some(bp.frontend[0].layout.as_str())
