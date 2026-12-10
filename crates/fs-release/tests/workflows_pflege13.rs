@@ -46,7 +46,7 @@ const PR_MUTANTS: [Mut; 33] = [
         set_with(
             d,
             "pr-after-answer",
-            "frist_tage",
+            "deadline_days",
             "${ .input.deadline_days // 140 }",
         );
     }),
@@ -79,10 +79,10 @@ const PR_MUTANTS: [Mut; 33] = [
         move_step_to_end(d, "pr-text-gate");
     }),
     ("M19 AI note always on", |d| {
-        set_with(d, "pr-text-gate", "ki_hinweis", "true");
+        set_with(d, "pr-text-gate", "ai_notice", "true");
     }),
     ("M20 Blinc keeps the note", |d| {
-        edit(d, "pr-without-note", |s| s["set"]["ki"] = true.into());
+        edit(d, "pr-without-note", |s| s["set"]["ai"] = true.into());
     }),
     ("M21 approval by the machine", |d| {
         set_meta(d, "pr-approval", "actor", "machine");

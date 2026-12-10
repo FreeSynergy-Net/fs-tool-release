@@ -37,7 +37,7 @@ fn rules_ok(t: &str) -> bool {
             .all(|r| step_body(t, "gates").contains(r))
         && head.contains("AFTER fs-release v0.0.11")
         && step_body(t, "state").contains("fs-release-tag: v0.0.11")
-        && step_body(t, "windows-caller").contains("        aufrufer: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11\n")
+        && step_body(t, "windows-caller").contains("        caller: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11\n")
         && step_body(t, "windows-caller").contains("NO exceptions")
         && step_body(t, "windows-next").contains("then: escalation")
         && step_body(t, "windows-caller").contains("examples/callers/windows.yml")

@@ -52,7 +52,7 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
     // M2: `befunde` = failed points only, the evidence of every point is in `belege`; the gate reads red and befunde
     let step = step_body(&text, "preconditions");
     assert!(
-        step.contains("evidences: [{ punkt, beleg }]")
+        step.contains("evidences: [{ punkt, evidence }]")
             && step.contains("ONLY the failed or unchecked points")
     );
     assert!(
@@ -106,7 +106,9 @@ fn a_missing_or_incomplete_result_is_never_green() {
     assert_eq!(
         weiche_case(
             &t,
-            &ctx(format!(r#"{{"red":false,"befunde":[],"belege":{five}}}"#))
+            &ctx(format!(
+                r#"{{"red":false,"findings":[],"evidences":{five}}}"#
+            ))
         ),
         "green"
     );
@@ -114,20 +116,22 @@ fn a_missing_or_incomplete_result_is_never_green() {
     assert_eq!(weiche_case(&t, &ctx("null".into())), "without-result");
     assert_eq!(weiche_case(&t, &ctx("{}".into())), "without-result");
     assert_eq!(
-        weiche_case(&t, &ctx(r#"{"red":false,"befunde":[]}"#.into())),
+        weiche_case(&t, &ctx(r#"{"red":false,"findings":[]}"#.into())),
         "without-result"
     );
     assert_eq!(
         weiche_case(
             &t,
-            &ctx(r#"{"red":false,"befunde":[],"belege":[{"punkt":1}]}"#.into())
+            &ctx(r#"{"red":false,"findings":[],"evidences":[{"punkt":1}]}"#.into())
         ),
         "without-result"
     );
     assert_eq!(
         weiche_case(
             &t,
-            &ctx(format!(r#"{{"red":true,"befunde":[],"belege":{five}}}"#))
+            &ctx(format!(
+                r#"{{"red":true,"findings":[],"evidences":{five}}}"#
+            ))
         ),
         "red"
     );
@@ -135,7 +139,7 @@ fn a_missing_or_incomplete_result_is_never_green() {
         weiche_case(
             &t,
             &ctx(format!(
-                r#"{{"red":false,"befunde":[{{"punkt":2}}],"belege":{five}}}"#
+                r#"{{"red":false,"findings":[{{"punkt":2}}],"evidences":{five}}}"#
             ))
         ),
         "red"

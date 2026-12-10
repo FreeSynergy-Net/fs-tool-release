@@ -54,7 +54,7 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
         &t.replace("read-checklists", "read-nothing")
     ));
     assert!(!round_is_sound(
-        &t.replace("checklisten: ${ $context.checklists }", "x: 1")
+        &t.replace("checklists: ${ $context.checklists }", "x: 1")
     ));
 }
 

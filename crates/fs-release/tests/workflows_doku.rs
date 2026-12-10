@@ -183,7 +183,7 @@ fn upstream_update_has_a_resolved_head_a_caught_timeout_and_a_review_with_a_verd
     assert!(
         rv.contains("\noutput:\n")
             && rv.contains("verdict: $context.review.verdict")
-            && rv.contains("runde:")
+            && rv.contains("round:")
     );
     assert!(step_body(&rv, "verdict").contains("export:"));
     assert!(step_body(&up, "review-again").contains("$context.review.verdict"));

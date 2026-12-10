@@ -77,7 +77,7 @@ fn route(d: &Value) -> R {
         "pr-nach-antwort is not pr-gate",
     )?;
     need(
-        with(d, "pr-after-answer", "frist_tage") == "${ .input.deadline_days // 14 }",
+        with(d, "pr-after-answer", "deadline_days") == "${ .input.deadline_days // 14 }",
         "time limit is not 14 days",
     )?;
     let red = case_to(d, "pr-switch", "pr-red").ok_or("pr-weiche never goes to pr-rot")?;
@@ -139,7 +139,7 @@ fn gates_and_attitude(d: &Value) -> R {
         "pr-mit-vermerk falls into pr-ohne-vermerk",
     )?;
     need(
-        step(d, "pr-without-note").is_some_and(|s| s["set"]["ki"] == false),
+        step(d, "pr-without-note").is_some_and(|s| s["set"]["ai"] == false),
         "pr-ohne-vermerk does not set false",
     )?;
     let ex = |n: &str| step(d, n).map_or_else(String::new, |s| s["export"]["as"].to_string());
@@ -151,13 +151,13 @@ fn gates_and_attitude(d: &Value) -> R {
         ex("pr-with-note").contains("note: ."),
         "pr-mit-vermerk exports no vermerk",
     )?;
-    let mit = step(d, "pr-with-note").map_or_else(String::new, |s| s["set"]["ki"].to_string());
+    let mit = step(d, "pr-with-note").map_or_else(String::new, |s| s["set"]["ai"].to_string());
     need(
         mit.contains("$context.ai_notice == true"),
         "pr-mit-vermerk ignores ki_hinweis",
     )?;
     need(
-        with(d, "pr-text-gate", "ki_hinweis") == "${ $context.note.ai }",
+        with(d, "pr-text-gate", "ai_notice") == "${ $context.note.ai }",
         "text gate does not use note.ai",
     )?;
     need(
@@ -169,7 +169,7 @@ fn gates_and_attitude(d: &Value) -> R {
         "copy block of another text",
     )?;
     need(
-        with(d, "pr-rules", "ziel") == "${ $context.target }",
+        with(d, "pr-rules", "target") == "${ $context.target }",
         "pr-regeln without the rules of the target",
     )
 }

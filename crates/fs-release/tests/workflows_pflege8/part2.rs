@@ -175,7 +175,7 @@ fn opus_conditions_hang_pretag_and_order() {
             "pre-tag",
             &[
                 "verdict: ${ $context.verdict }",
-                "bildpaar: ${ $context.picture_pair }",
+                "picture_pair: ${ $context.picture_pair }",
                 "verdict.accepted != true",
                 "picture_pair.red != false",
             ],
@@ -185,22 +185,23 @@ fn opus_conditions_hang_pretag_and_order() {
     assert!(!pre(
         &g.replace("verdict: ${ $context.verdict }", "verdict: x")
     ));
-    assert!(!pre(
-        &g.replace("bildpaar: ${ $context.picture_pair }", "bildpaar: x")
-    ));
+    assert!(!pre(&g.replace(
+        "picture_pair: ${ $context.picture_pair }",
+        "picture_pair: x"
+    )));
     assert!(!pre(&g.replace("verdict.accepted != true", "x")));
     let ord = |t: &str| {
         has(
             t,
             "slots-spread",
             &[
-                "reihenfolge: ${ .input.order }",
+                "order: ${ .input.order }",
                 "1. finished states (ff / tag), 2. Opus reviews, 3. gates",
             ],
         ) && t.contains("order (ordered lane list")
     };
     assert!(ord(&b));
-    assert!(!ord(&b.replace("reihenfolge: ${ .input.order }", "x")));
+    assert!(!ord(&b.replace("order: ${ .input.order }", "x")));
     assert!(!ord(&b.replace("2. Opus reviews", "2. x")));
     let one = |t: &str| {
         t.matches("reference: ${ .input.reference }").count() == 1

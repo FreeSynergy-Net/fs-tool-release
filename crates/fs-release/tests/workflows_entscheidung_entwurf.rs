@@ -58,8 +58,8 @@ fn a_gegenprobe_without_the_entwurf_condition_is_red() {
 #[test]
 fn a_gegenprobe_with_a_human_gate_is_red() {
     let t = read("entscheidung").replace(
-        "decision.gegenprobe\n        freesynergy.net:gate: none",
-        "decision.gegenprobe\n        freesynergy.net:gate: human",
+        "entscheidung.gegenprobe\n        freesynergy.net:gate: none",
+        "entscheidung.gegenprobe\n        freesynergy.net:gate: human",
     );
     assert!(!ok(&t));
 }

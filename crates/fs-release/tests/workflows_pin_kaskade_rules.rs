@@ -48,8 +48,8 @@ fn counter_lock_env_foreign_sources_build_rules_and_windows_caller_are_caught() 
     assert!(bad(t.replace("  - windows-caller:", "  - windows-x:")));
     assert!(bad(t.replace("  - windows-next:", "  - windows-x:")));
     assert!(bad(t.replace(
-        "_windows-check.yml@v0.0.11\n        vorlage",
-        "_windows-check.yml@main\n        vorlage"
+        "_windows-check.yml@v0.0.11\n        template",
+        "_windows-check.yml@main\n        template"
     )));
     assert!(bad(t.replace("        fs-release-tag: v0.0.11\n", "")));
     assert!(bad(t.replace("The workflow `windows`", "The workflow `x`")));

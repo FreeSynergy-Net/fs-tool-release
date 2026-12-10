@@ -77,9 +77,9 @@ do:
   - upstream-start:
       set:
         repo: ${ .input.upstream.repo // "project-blinc/Blinc" }
-        last_check: ${ .input.upstream.letzte_pruefung // null }
-        remembered: ${ .input.upstream.gemerkt // [] }
-        own: ${ (.input.upstream.eigene // []) | if length == 0 then ["FreeSynergy"] else . end }
+        last_check: ${ .input.upstream.last_check // null }
+        remembered: ${ .input.upstream.remembered // [] }
+        own: ${ (.input.upstream.own // []) | if length == 0 then ["FreeSynergy"] else . end }
       export:
         as: '${ $context + { upstream: . } }'
       metadata:

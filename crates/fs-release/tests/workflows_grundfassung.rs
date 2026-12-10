@@ -77,7 +77,7 @@ fn was_kommt_comes_from_the_feature_list_only() {
 #[test]
 fn release_lock_by_art_and_pre_tag() {
     let t = read("grundfassung");
-    assert!(t.contains("release_frei") && t.contains("draft contract"));
+    assert!(t.contains("release_free") && t.contains("draft contract"));
     assert!(has(&t, "release-lock", &["kind", "grundfassung"]));
     assert!(in_order(
         &t,
@@ -88,7 +88,7 @@ fn release_lock_by_art_and_pre_tag() {
         "pre-tag",
         &["ALL workflows", "NO tag with an open condition"]
     ));
-    assert!(has(&t, "release", &["ff-und-tag", "release_frei"]));
+    assert!(has(&t, "release", &["ff-und-tag", "release_free"]));
     let weak = t.replace("NO tag with an open condition", "a tag");
     assert!(!has(&weak, "pre-tag", &["NO tag with an open condition"]));
 }

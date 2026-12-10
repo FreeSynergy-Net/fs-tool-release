@@ -230,7 +230,7 @@ fn every_new_flow_keeps_the_escalation_after_three_rounds() {
     ] {
         let t = read(f);
         assert!(has_step(&t, "escalation"), "{f}");
-        assert!(t.contains(">= 3") && t.contains("runde"), "{f}");
+        assert!(t.contains(">= 3") && t.contains("round"), "{f}");
         assert_eq!(
             step_names(&t).iter().filter(|n| *n == "escalation").count(),
             1,

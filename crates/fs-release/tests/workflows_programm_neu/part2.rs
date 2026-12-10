@@ -45,7 +45,7 @@ pub(super) fn red_loops_escalate(text: &str, escalate: &str, skip: &[&str]) -> b
         // the case that counts: `when` with `runde` and `>= 3`, directly followed by `then: <escalate>`
         let Some(k) = lines
             .iter()
-            .position(|l| l.contains("runde") && threshold_is_3(l))
+            .position(|l| l.contains("round") && threshold_is_3(l))
         else {
             return false;
         };

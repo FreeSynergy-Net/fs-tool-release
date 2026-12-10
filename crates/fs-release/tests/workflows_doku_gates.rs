@@ -119,7 +119,7 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
         (
             "pictures skip the guard",
             t.clone(),
-            b.replace("then: pictures\n        - rot", "then: done\n        - rot"),
+            b.replace("then: pictures\n        - red", "then: done\n        - red"),
             a.clone(),
         ),
         (
@@ -221,7 +221,7 @@ fn the_quiet_mkdocs_check_passes_its_self_test() {
 /// `fixrunden.runde`) and the round limit looks at the guard and the exit code too, so no loop fix <-> gezielt-again runs without end.
 fn guard_loop_is_closed(t: &str) -> bool {
     let again = step_body(t, "targeted-again");
-    let missing = again.find("waechter-fehlt:");
+    let missing = again.find("guard-missing:");
     let red = again.find("- theme:");
     let limit = again.find("- runden:");
     matches!((limit, missing, red), (Some(a), Some(b), Some(c)) if a < b && b < c)
@@ -251,7 +251,7 @@ fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
         ),
         (
             "missing guard rule removed",
-            t.replace("waechter-fehlt:", "waechter-egal:"),
+            t.replace("guard-missing:", "waechter-egal:"),
         ),
         (
             "fix counter not called",

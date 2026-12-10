@@ -165,7 +165,7 @@ fn umbenennen_lessons_l1_l2_l5_are_wired() {
 fn counter_a_lock_check_that_does_not_go_back_or_a_docs_step_before_the_rename_is_caught() {
     let t = read("umbenennen");
     assert!(!lessons_are_wired(&t.replace(
-        "then: rebuild\n        - gruen",
+        "then: rebuild\n        - green",
         "then: continue\n        - gruen"
     )));
     assert!(!lessons_are_wired(
@@ -197,7 +197,7 @@ fn counter_order_rounds_json_and_spec_marks_of_the_corrected_lessons_are_caught(
         .replacen("  - zz:", "  - remotes:", 1);
     assert!(!lessons_are_wired(&swapped));
     // the lock loop without the round counter or the escalation
-    assert!(!lessons_are_wired(&t.replace("lock.round", "lock.rounds")));
+    assert!(!lessons_are_wired(&t.replace("lock.round", "lock.x")));
     let no_esc = step_body(&t, "lock-next").replace("then: escalation", "then: rebuild");
     assert!(!lessons_are_wired(&t.replacen(
         &step_body(&t, "lock-next"),

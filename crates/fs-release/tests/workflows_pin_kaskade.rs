@@ -267,9 +267,9 @@ fn when_is(t: &str, case: &str, ctx: &str) -> bool {
 #[test]
 fn ein_stand_weiter_reaches_the_green_way_and_stops_on_red_or_no_result() {
     let t = read("pin-kaskade");
-    let green = r#"{"one_version":{"red":false,"befunde":[]}}"#;
-    let red = r#"{"one_version":{"red":true,"befunde":[]}}"#;
-    let found = r#"{"one_version":{"red":false,"befunde":[{"crate":"fs-rpc"}]}}"#;
+    let green = r#"{"one_version":{"red":false,"findings":[]}}"#;
+    let red = r#"{"one_version":{"red":true,"findings":[]}}"#;
+    let found = r#"{"one_version":{"red":false,"findings":[{"crate":"fs-rpc"}]}}"#;
     let none = r"{}";
     // green: only `gruen` fires
     assert!(!when_is(&t, "red", green) && when_is(&t, "green", green));
