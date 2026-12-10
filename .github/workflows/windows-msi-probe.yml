@@ -43,6 +43,13 @@ jobs:
           toolchain: pinned
           targets: x86_64-pc-windows-msvc
           cache-key: windows-msi-probe
+      - name: probe only - hide unzip like the newer runner image (20261207) so the shim has to work
+        if: matrix.kind == 'app'
+        shell: bash
+        run: |
+          for d in /usr/bin /mingw64/bin; do [ -f "$d/unzip.exe" ] && mv "$d/unzip.exe" "$d/unzip.exe.hidden"; done
+          if command -v unzip; then echo "::error::unzip still visible"; exit 1; fi
+          echo "probe: unzip hidden"
       - if: matrix.kind == 'app'
         uses: ./actions/install-tools
         with:
