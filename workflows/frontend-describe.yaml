@@ -149,7 +149,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow `dossier.yaml` as it is (research by the agent, check-docs by the machine, block analysis `building_blocks.md`, human publish). Input: reference, bestand, blinc, dossier, repo, branch. Output: the dossier folder with the pictures. Then `pictures-fetch` runs again."
+        freesynergy.net:summary: "Sub-workflow `dossier.yaml` as it is (research by the agent, check-docs by the machine, block analysis `building_blocks.md`, human publish). Input: reference, stock, blinc, dossier, repo, branch. Output: the dossier folder with the pictures. Then `pictures-fetch` runs again."
   - arrangement-read:
       call: arrangement-read-ai:0.0.18@fs
       with:

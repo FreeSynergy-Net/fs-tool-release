@@ -1,5 +1,5 @@
 //! Pattern: none (test). Wiring of `docs-cleanup` and its callers: the mark lies outside the checkout, the branch name carries date and time,
-//! `bestand` gets the retired list, no push inside the tidy-up, only `escalated` stops the callers, `befunde_offen` is a message, the push gate comes after the report.
+//! `stock` gets the retired list, no push inside the tidy-up, only `escalated` stops the callers, `befunde_offen` is a message, the push gate comes after the report.
 
 mod support;
 use support::workflows::{in_order, read, step_body, step_names};
