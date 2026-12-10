@@ -81,18 +81,18 @@ const MIX: &[(&str, &str)] = &[
 fn address_error_is_red_not_zero_hits() {
     let r = repo(MIX);
     assert_eq!(
-        addr(&["afterwards", "--ref", "origin/doesnotexist"], r.path()),
+        addr(&["nachher", "--ref", "origin/doesnotexist"], r.path()),
         2,
         "missing ref"
     );
     assert_eq!(
-        addr(&["stock", "--ref", "origin/main"], r.path()),
+        addr(&["bestand", "--ref", "origin/main"], r.path()),
         2,
         "repo without origin/main"
     );
     let plain = tempfile::tempdir().unwrap();
     assert_eq!(
-        addr(&["stock", "--ref", "HEAD"], plain.path()),
+        addr(&["bestand", "--ref", "HEAD"], plain.path()),
         2,
         "not a repo"
     );
@@ -100,7 +100,7 @@ fn address_error_is_red_not_zero_hits() {
     fs::write(&bad, "[{ not json").unwrap();
     assert_eq!(
         addr(
-            &["stock", "--ref", "HEAD", "--allow", bad.to_str().unwrap()],
+            &["bestand", "--ref", "HEAD", "--allow", bad.to_str().unwrap()],
             r.path()
         ),
         2,
@@ -109,7 +109,7 @@ fn address_error_is_red_not_zero_hits() {
     assert_eq!(
         addr(
             &[
-                "stock",
+                "bestand",
                 "--ref",
                 "HEAD",
                 "--allow",
@@ -138,7 +138,7 @@ fn address_nachher_finds_what_ersetzen_left() {
         "list.toml must be found"
     );
     assert_eq!(
-        addr(&["afterwards", "--ref", "HEAD"], r.path()),
+        addr(&["nachher", "--ref", "HEAD"], r.path()),
         1,
         "RED while list.toml still names the old owner"
     );
@@ -151,7 +151,7 @@ fn address_nachher_finds_what_ersetzen_left() {
     assert_eq!(
         addr(
             &[
-                "afterwards",
+                "nachher",
                 "--ref",
                 "HEAD",
                 "--allow",
@@ -165,7 +165,7 @@ fn address_nachher_finds_what_ersetzen_left() {
     assert_eq!(
         addr(
             &[
-                "afterwards",
+                "nachher",
                 "--all-classes",
                 "--ref",
                 "HEAD",
@@ -215,7 +215,7 @@ fn address_stale_allow_entry_is_red() {
     assert_eq!(
         addr(
             &[
-                "stock",
+                "bestand",
                 "--ref",
                 "HEAD",
                 "--allow",
@@ -229,7 +229,7 @@ fn address_stale_allow_entry_is_red() {
     assert_eq!(
         addr(
             &[
-                "stock",
+                "bestand",
                 "--ref",
                 "HEAD",
                 "--allow",

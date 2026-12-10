@@ -21,7 +21,7 @@ fn docs() -> tempfile::TempDir {
             "conventions/decisions/0058-stil.md",
             "# 0058\nStil in Tokens.\n",
         ),
-        ("todo/list.md", "- Fluent pruefen\n"),
+        ("todo/liste.md", "- Fluent pruefen\n"),
         (
             "README.md",
             "MF2 steht auch hier, aber ausserhalb der Ordner.\n",
@@ -63,7 +63,7 @@ fn the_todo_list_counts_and_any_term_matches() {
     let dir = docs();
     let (_, out) = search(dir.path(), &["fluent", "tokens"]);
     assert!(
-        out.contains("todo todo/list.md:1: - Fluent pruefen"),
+        out.contains("todo todo/liste.md:1: - Fluent pruefen"),
         "{out}"
     );
     assert!(

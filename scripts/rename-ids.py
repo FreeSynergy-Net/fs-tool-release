@@ -215,7 +215,7 @@ def mode_workflows(root, dry):
     return 1 if bad else 0
 
 
-REF_GLOBS = ["crates/fs-release/tests/**/*.rs", "scripts/check_workflows.py", "scripts/check_chk_shape.py", "scripts/check_run_rules.py", "docs/**/*.md", "workflows/README.md", "workflows/STATES.md"]
+REF_GLOBS = ["crates/fs-release/tests/workflows*.rs", "crates/fs-release/tests/workflows_*/**/*.rs", "crates/fs-release/tests/support/flowcheck.rs", "crates/fs-release/tests/support/flow.rs", "crates/fs-release/tests/support/kaskade*.rs", "crates/fs-release/tests/support/workflows.rs", "scripts/check_workflows.py", "scripts/check_chk_shape.py", "scripts/check_run_rules.py", "docs/**/*.md", "workflows/README.md", "workflows/STATES.md"]
 QUOTED = re.compile(r'("[^"\n]*"|`[^`\n]*`|\'[^\'\n]*\')')
 
 

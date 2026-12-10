@@ -61,13 +61,13 @@ fn address_global_allow_entry_does_not_make_a_run_for_one_repo_red() {
     let al = allow.to_str().unwrap();
     // only repo b: the global entry matches nothing there, which is no proof that it is stale.
     assert_eq!(
-        addr(&["afterwards", "--ref", "HEAD", "--allow", al], &[b.path()]),
+        addr(&["nachher", "--ref", "HEAD", "--allow", al], &[b.path()]),
         0
     );
     // both repos: the entry is used in a, green.
     assert_eq!(
         addr(
-            &["afterwards", "--ref", "HEAD", "--allow", al],
+            &["nachher", "--ref", "HEAD", "--allow", al],
             &[a.path(), b.path()]
         ),
         0
@@ -80,7 +80,7 @@ fn address_global_allow_entry_does_not_make_a_run_for_one_repo_red() {
     .unwrap();
     assert_eq!(
         addr(
-            &["afterwards", "--ref", "HEAD", "--allow", al],
+            &["nachher", "--ref", "HEAD", "--allow", al],
             &[a.path(), b.path()]
         ),
         1
@@ -93,11 +93,11 @@ fn address_global_allow_entry_does_not_make_a_run_for_one_repo_red() {
     )
     .unwrap();
     assert_eq!(
-        addr(&["stock", "--ref", "HEAD", "--allow", al], &[a.path()]),
+        addr(&["bestand", "--ref", "HEAD", "--allow", al], &[a.path()]),
         0
     );
     assert_eq!(
-        addr(&["stock", "--ref", "HEAD", "--allow", al], &[b.path()]),
+        addr(&["bestand", "--ref", "HEAD", "--allow", al], &[b.path()]),
         1
     );
 }
@@ -110,7 +110,7 @@ fn address_too_broad_unscoped_allow_entry_is_refused() {
         fs::write(&allow, json).unwrap();
         addr(
             &[
-                "afterwards",
+                "nachher",
                 "--ref",
                 "HEAD",
                 "--allow",

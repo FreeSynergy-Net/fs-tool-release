@@ -40,7 +40,7 @@ fn findings(root: &Path, baseline: &str) -> Vec<String> {
 
 #[test]
 fn tokens_split_on_separators_and_camel_case() {
-    assert_eq!(tokens("modul-neu_lesen"), ["module", "new", "read"]);
+    assert_eq!(tokens("modul-neu_lesen"), ["modul", "neu", "lesen"]);
     assert_eq!(tokens("checkPruefung2"), ["check", "pruefung2"]);
     assert_eq!(tokens("workflows/a.yaml"), ["workflows", "a", "yaml"]);
 }
@@ -48,15 +48,15 @@ fn tokens_split_on_separators_and_camel_case() {
 #[test]
 fn file_names_red_for_german_green_for_english() {
     let d = tempfile::tempdir().unwrap();
-    put(d.path(), "docs/checked.md", "x");
+    put(d.path(), "docs/pruefung.md", "x");
     put(d.path(), "docs/check.md", "x");
     assert_eq!(
         names(&FileNames, d.path()),
-        ["docs/check.md", "docs/checked.md"]
+        ["docs/check.md", "docs/pruefung.md"]
     );
     let f = findings(d.path(), "");
     assert_eq!(f.len(), 1, "{f:?}");
-    assert!(f[0].contains("docs/checked.md"), "{f:?}");
+    assert!(f[0].contains("docs/pruefung.md"), "{f:?}");
 }
 
 #[test]
@@ -65,13 +65,13 @@ fn step_ids_red_for_german_green_for_english() {
     put(
         d.path(),
         "workflows/a.yaml",
-        "do:\n  - approval:\n      call: x:1@fs\n  - release:\n      call: y:1@fs\n",
+        "do:\n  - freigabe:\n      call: x:1@fs\n  - release:\n      call: y:1@fs\n",
     );
-    assert_eq!(names(&StepIds, d.path()), ["approval", "release"]);
+    assert_eq!(names(&StepIds, d.path()), ["freigabe", "release"]);
     let f = findings(d.path(), "");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(
-        f[0].contains("(step) `approval`") && f[0].contains("workflows/a.yaml:2"),
+        f[0].contains("(step) `freigabe`") && f[0].contains("workflows/a.yaml:2"),
         "{f:?}"
     );
 }
@@ -114,7 +114,7 @@ fn rust_items_red_for_german_green_for_english() {
 #[test]
 fn allow_list_takes_an_english_look_alike_out() {
     let d = tempfile::tempdir().unwrap();
-    put(d.path(), "core.txt", "x");
+    put(d.path(), "kern.txt", "x");
     assert_eq!(findings(d.path(), ""), Vec::<String>::new());
 }
 
@@ -127,24 +127,24 @@ fn allow_entry_without_stem_or_reason_is_an_error() {
 #[test]
 fn baseline_holds_the_old_stock_and_flags_new_and_stale() {
     let d = tempfile::tempdir().unwrap();
-    put(d.path(), "checked.md", "x");
+    put(d.path(), "pruefung.md", "x");
     // green: the German name is on the list
     assert_eq!(
         findings(d.path(), "file\tpruefung.md\n"),
         Vec::<String>::new()
     );
     // red: a second German name that is not on the list
-    put(d.path(), "approved.md", "x");
+    put(d.path(), "freigabe.md", "x");
     let f = findings(d.path(), "file\tpruefung.md\n");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(f[0].starts_with("new German name"), "{f:?}");
     // red: a listed name that is gone (renamed) must leave the list
-    fs::remove_file(d.path().join("approved.md")).unwrap();
+    fs::remove_file(d.path().join("freigabe.md")).unwrap();
     let f = findings(d.path(), "file\tfreigabe.md\nfile\tpruefung.md\n");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(f[0].contains("remove it from the baseline"), "{f:?}");
     // red: not sorted
-    put(d.path(), "approved.md", "x");
+    put(d.path(), "freigabe.md", "x");
     let f = findings(d.path(), "file\tpruefung.md\nfile\tfreigabe.md\n");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(f[0].contains("not sorted"), "{f:?}");

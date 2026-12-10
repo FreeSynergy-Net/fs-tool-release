@@ -63,7 +63,7 @@ fn aufrufer_error_is_two_never_green() {
     let ok = [u(NEW, &f.l)];
     assert_eq!(
         main_with(
-            ["fs-release", "address", "caller", "x"]
+            ["fs-release", "address", "aufrufer", "x"]
                 .map(String::from)
                 .to_vec()
         ),
@@ -77,7 +77,7 @@ fn aufrufer_error_is_two_never_green() {
         [
             "fs-release",
             "address",
-            "caller",
+            "aufrufer",
             "--neutral",
             &f.neutral,
             "--fs-release",
@@ -153,7 +153,7 @@ fn aufrufer_nachher_runs_the_rule_on_the_same_repos() {
     let f = fixture();
     let bad = caller(&[u(NEW, "main")]);
     let run = |extra: &[&str]| {
-        let mut a: Vec<String> = ["fs-release", "address", "afterwards", "--ref", "HEAD"]
+        let mut a: Vec<String> = ["fs-release", "address", "nachher", "--ref", "HEAD"]
             .map(String::from)
             .to_vec();
         a.extend(extra.iter().map(ToString::to_string));

@@ -121,7 +121,7 @@ fn cli_with(f: &Fix, dir: &Path, neutral: &str) -> i32 {
         [
             "fs-release",
             "address",
-            "caller",
+            "aufrufer",
             "--neutral",
             neutral,
             "--fs-release",
