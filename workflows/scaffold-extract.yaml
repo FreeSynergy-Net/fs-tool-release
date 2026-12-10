@@ -4,7 +4,7 @@
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
 # Inputs: `crate` (name from plan section b1, binding order), `sources` (list repo@head), `trait_file` (`TRAIT-ENTWUERFE-geruest.md` or `traits.md` of the crate), `layer` (layer repo of plan section b0), `layer_done` (true when ALL crates of the layer are sorted in, each with its `talk` protocol; else no bundled build), `program_page` (program page in fs-documentation en + de, for the help part), `help_marker` (optional).
-# Rules. (1) Traits first: no crate without a trait draft the review has passed. (2) NO build in the sort-in steps (user, conversation 2: "noch nicht kompilieren"); the gates run only in the bundled step `build-bundle`. (3) Origin: every copied file starts with `//! Herkunft: <repo>@<kopf>:<path>` (line 2, after the pattern line); the programs stay unchanged until their lift. (4) Only sort in, never rewrite (N10); what does not fit goes to the unclear list, never silently dropped. (5) An exception is a conversation (answer 128): no `[[exception]]` without a protocol (`talk`).
+# Rules. (1) Traits first: no crate without a trait draft the review has passed. (2) NO build in the sort-in steps (user, conversation 2: "noch nicht kompilieren"); the gates run only in the bundled step `build-bundle`. (3) Origin: every copied file starts with `//! Herkunft: <repo>@<head>:<path>` (line 2, after the pattern line); the programs stay unchanged until their lift. (4) Only sort in, never rewrite (N10); what does not fit goes to the unclear list, never silently dropped. (5) An exception is a conversation (answer 128): no `[[exception]]` without a protocol (`talk`).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -287,7 +287,7 @@ do:
         freesynergy.net:bot-seat: scaffold-extract.einsortieren
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `build-bundle`. Every copied file starts with `//! Herkunft: <repo>@<kopf>:<path>`; the source repos stay unchanged."
+        freesynergy.net:summary: "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `build-bundle`. Every copied file starts with `//! Herkunft: <repo>@<head>:<path>`; the source repos stay unchanged."
   - sort-in-check:
       call: origin-rule:0.0.18@fs
       with:

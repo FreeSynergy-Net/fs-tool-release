@@ -138,7 +138,7 @@ do:
         freesynergy.net:summary: The human or the coordinator brings the green dossier into the docs main branch; the agent never does. [FREMDBILDER-NIE-INS-REPO] Only the TEXT of the dossier and our own pictures go to the docs; no picture of a foreign program (model pictures stay local under `.scratch/`).
   - input-error:
       set:
-        todo: eingabe-fehler
+        todo: input-error
       then: end
       metadata:
         freesynergy.net:actor: human

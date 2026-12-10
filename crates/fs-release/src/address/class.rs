@@ -16,7 +16,7 @@ pub enum Class {
 /// Files that decide which git source cargo or the lock gate sees: part 2, never touched by the replace step.
 const CARGO_SOURCE_FILES: &[&str] = &[
     "scripts/lock-sources.toml",
-    "scripts/lock-gleich",
+    "scripts/lock-equal",
     "scripts/check_rust_rules.py",
 ];
 

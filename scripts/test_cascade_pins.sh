@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of scripts/cascade-foreign-pins and scripts/lock-gleich (workflow pin-cascade) on local bare repos (scripts/cascade_fixture.sh), no network:
+# Self test of scripts/cascade-foreign-pins and scripts/lock-equal (workflow pin-cascade) on local bare repos (scripts/cascade_fixture.sh), no network:
 # a `rev` pin is put on the owner tag only when its commit is on that tag, only Cargo.toml changes (never Cargo.lock), a known foreign source is left alone and listed;
 # the end check is red for a second fs-types version, a left rev pin and a source from the wrong repo, and refuses a weakened --env. One or two mutants per script.
 #   bash scripts/test_cascade_pins.sh
@@ -58,7 +58,7 @@ mutate "$here/cascade-foreign-pins" 'fdeps.add(f"{d['"'"'owner'"'"']}/{d['"'"'re
 wt f "$rev_a"; py "$tmp/mut/cascade-foreign-pins" --link "$link" --dir "$tmp/f" >/dev/null; rc=$?
 chk "mutant pins (foreign source not left alone) is caught by the green case" [ "$rc" -ne 0 ]
 
-# ---- lock-gleich ----
+# ---- lock-equal ----
 # fs-interfaces v0.0.2: lock on fs-types v0.0.3 from FreeSynergy/fs-types (green). fs-objects v0.0.2: lock on fs-types v0.0.2 (a second version). fs-tasks v0.0.9: a left rev pin and fs-types from the repo fs-interfaces.
 lock fs-objects "git+${GH}-Net/fs-types?tag=v0.0.2#cccccccccccccccccccccccccccccccccccccccc" >"$tmp/work/fs-objects/Cargo.lock"
 printf "strict = true\nonly_from_enabled = true\n" >"$tmp/work/fs-objects/.fs-lock-sources.toml"
@@ -66,39 +66,39 @@ commit_push fs-objects lock; tag_push fs-objects v0.0.2
 tag_push fs-tasks v0.0.9
 plan() { printf '{"done":[%s]}' "$1"; }
 e_ifc='{"repo":"fs-interfaces","tag":"v0.0.2","evidence":"b"}'; e_obj='{"repo":"fs-objects","tag":"v0.0.2","evidence":"b"}'; e_tsk='{"repo":"fs-tasks","tag":"v0.0.9","evidence":"b"}'
-py "$here/lock-gleich" --plan "$(plan "$e_ifc")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: one Glied on the trigger tag from FreeSynergy/fs-types is green (rc 0)" [ "$rc" -eq 0 ] && chk "lock-gleich: one Glied on the trigger tag from FreeSynergy/fs-types is green (rc 0) [part 2]" [ "$(q "$tmp/o.json" 'd["links"][0]["fs_types_tags"]')" = "['v0.0.3']" ]
-py "$here/lock-gleich" --plan "$(plan "$e_ifc,$e_obj")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a Glied whose lock has another fs-types tag is red (rc 1)" [ "$rc" -eq 1 ] && chk "lock-gleich: a Glied whose lock has another fs-types tag is red (rc 1) [part 2]" [ "$(q "$tmp/o.json" '"v0.0.2" in d["findings"][0]')" = True ]
-py "$here/lock-gleich" --plan "$(plan "$e_tsk")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a left rev pin and fs-types from the repo fs-interfaces are red" [ "$rc" -eq 1 ] && chk "lock-gleich: a left rev pin and fs-types from the repo fs-interfaces are red [part 2]" [ "$(q "$tmp/o.json" 'any("rev pin" in b for b in d["findings"]) and d["links"][0]["lock_rc"] != 0')" = True ]
-py "$here/lock-gleich" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_ONLY_FROM=1" >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a weakened --env (no FS_LOCK_STRICT=1) is refused (rc 2)" [ "$rc" -eq 2 ]
-py "$here/lock-gleich" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_STRICT=1" >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a weakened --env (no FS_LOCK_ONLY_FROM=1) is refused (rc 2)" [ "$rc" -eq 2 ]
-py "$here/lock-gleich" --plan '{"done":[]}' --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: no done Glied is never green (rc 2)" [ "$rc" -eq 2 ]
-py "$here/lock-gleich" --plan "$(plan '{"repo":"fs-interfaces","tag":"v9.9.9","evidence":"b"}')" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a tag that is not on the remote is no green (rc 2)" [ "$rc" -eq 2 ]
+py "$here/lock-equal" --plan "$(plan "$e_ifc")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: one Glied on the trigger tag from FreeSynergy/fs-types is green (rc 0)" [ "$rc" -eq 0 ] && chk "lock-equal: one Glied on the trigger tag from FreeSynergy/fs-types is green (rc 0) [part 2]" [ "$(q "$tmp/o.json" 'd["links"][0]["fs_types_tags"]')" = "['v0.0.3']" ]
+py "$here/lock-equal" --plan "$(plan "$e_ifc,$e_obj")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: a Glied whose lock has another fs-types tag is red (rc 1)" [ "$rc" -eq 1 ] && chk "lock-equal: a Glied whose lock has another fs-types tag is red (rc 1) [part 2]" [ "$(q "$tmp/o.json" '"v0.0.2" in d["findings"][0]')" = True ]
+py "$here/lock-equal" --plan "$(plan "$e_tsk")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: a left rev pin and fs-types from the repo fs-interfaces are red" [ "$rc" -eq 1 ] && chk "lock-equal: a left rev pin and fs-types from the repo fs-interfaces are red [part 2]" [ "$(q "$tmp/o.json" 'any("rev pin" in b for b in d["findings"]) and d["links"][0]["lock_rc"] != 0')" = True ]
+py "$here/lock-equal" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_ONLY_FROM=1" >"$tmp/o.json"; rc=$?
+chk "lock-equal: a weakened --env (no FS_LOCK_STRICT=1) is refused (rc 2)" [ "$rc" -eq 2 ]
+py "$here/lock-equal" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_STRICT=1" >"$tmp/o.json"; rc=$?
+chk "lock-equal: a weakened --env (no FS_LOCK_ONLY_FROM=1) is refused (rc 2)" [ "$rc" -eq 2 ]
+py "$here/lock-equal" --plan '{"done":[]}' --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: no done Glied is never green (rc 2)" [ "$rc" -eq 2 ]
+py "$here/lock-equal" --plan "$(plan '{"repo":"fs-interfaces","tag":"v9.9.9","evidence":"b"}')" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: a tag that is not on the remote is no green (rc 2)" [ "$rc" -eq 2 ]
 # a Glied at a tag without the strict tool file is red even when the lock itself is fine
 newrepo fs-nolock; printf '[package]\nname = "x"\n' >"$tmp/work/fs-nolock/Cargo.toml"; lock fs-nolock "git+${GH}-Net/fs-types?tag=v0.0.3#dddddddddddddddddddddddddddddddddddddddd" >"$tmp/work/fs-nolock/Cargo.lock"
 commit_push fs-nolock one; tag_push fs-nolock v0.0.1
 nl='{"repo":"fs-nolock","tag":"v0.0.1","evidence":"b"}'
-py "$here/lock-gleich" --plan "$(plan "$nl")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
-chk "lock-gleich: a Glied without .fs-lock-sources.toml (strict, only_from) is red (rc 1)" [ "$rc" -eq 1 ] && chk "lock-gleich: a Glied without .fs-lock-sources.toml (strict, only_from) is red (rc 1) [part 2]" [ "$(q "$tmp/o.json" 'any("fs-lock-sources" in b for b in d["findings"])')" = True ]
-cp "$here/lock-gleich" "$tmp/mut/"
-mutate "$here/lock-gleich" 'if sw.get("strict") is not True or' 'if False and' "$tmp/mut/lock-gleich" || bad "mutant lock 4 not applied"
-py "$tmp/mut/lock-gleich" --plan "$(plan "$nl")" --trigger v0.0.3 >/dev/null; rc=$?
-chk "mutant lock-gleich (tool file not checked) is caught by the missing-file case" [ "$rc" -ne 1 ]
-mutate "$here/lock-gleich" 'if found - {a.trigger} or bad:' 'if False:' "$tmp/mut/lock-gleich" || bad "mutant lock 1 not applied"
-py "$tmp/mut/lock-gleich" --plan "$(plan "$e_obj")" --trigger v0.0.3 >/dev/null; rc=$?
-chk "mutant lock-gleich (version check removed) is caught by the other-version case" [ "$rc" -ne 1 ]
-mutate "$here/lock-gleich" 'not all(r in env_pairs for r in REQUIRED)' 'False' "$tmp/mut/lock-gleich" || bad "mutant lock 2 not applied"
-py "$tmp/mut/lock-gleich" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_ONLY_FROM=1" >/dev/null; rc=$?
-chk "mutant lock-gleich (required switches not enforced) is caught by the weakened-env case" [ "$rc" -ne 2 ]
-mutate "$here/lock-gleich" 'if pins:' 'if False:' "$tmp/mut/lock-gleich" || bad "mutant lock 3 not applied"
-py "$tmp/mut/lock-gleich" --plan "$(plan "$e_tsk")" --trigger v0.0.3 | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any("rev pin" in b for b in d["findings"]) else 1)'; rc=$?
-chk "mutant lock-gleich (rev pin check removed) is caught by the left-rev-pin case" [ "$rc" -ne 0 ]
+py "$here/lock-equal" --plan "$(plan "$nl")" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
+chk "lock-equal: a Glied without .fs-lock-sources.toml (strict, only_from) is red (rc 1)" [ "$rc" -eq 1 ] && chk "lock-equal: a Glied without .fs-lock-sources.toml (strict, only_from) is red (rc 1) [part 2]" [ "$(q "$tmp/o.json" 'any("fs-lock-sources" in b for b in d["findings"])')" = True ]
+cp "$here/lock-equal" "$tmp/mut/"
+mutate "$here/lock-equal" 'if sw.get("strict") is not True or' 'if False and' "$tmp/mut/lock-equal" || bad "mutant lock 4 not applied"
+py "$tmp/mut/lock-equal" --plan "$(plan "$nl")" --trigger v0.0.3 >/dev/null; rc=$?
+chk "mutant lock-equal (tool file not checked) is caught by the missing-file case" [ "$rc" -ne 1 ]
+mutate "$here/lock-equal" 'if found - {a.trigger} or bad:' 'if False:' "$tmp/mut/lock-equal" || bad "mutant lock 1 not applied"
+py "$tmp/mut/lock-equal" --plan "$(plan "$e_obj")" --trigger v0.0.3 >/dev/null; rc=$?
+chk "mutant lock-equal (version check removed) is caught by the other-version case" [ "$rc" -ne 1 ]
+mutate "$here/lock-equal" 'not all(r in env_pairs for r in REQUIRED)' 'False' "$tmp/mut/lock-equal" || bad "mutant lock 2 not applied"
+py "$tmp/mut/lock-equal" --plan "$(plan "$e_ifc")" --trigger v0.0.3 --env "FS_LOCK_ONLY_FROM=1" >/dev/null; rc=$?
+chk "mutant lock-equal (required switches not enforced) is caught by the weakened-env case" [ "$rc" -ne 2 ]
+mutate "$here/lock-equal" 'if pins:' 'if False:' "$tmp/mut/lock-equal" || bad "mutant lock 3 not applied"
+py "$tmp/mut/lock-equal" --plan "$(plan "$e_tsk")" --trigger v0.0.3 | python3 -I -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any("rev pin" in b for b in d["findings"]) else 1)'; rc=$?
+chk "mutant lock-equal (rev pin check removed) is caught by the left-rev-pin case" [ "$rc" -ne 0 ]
 # the failure counter of THIS script, tested in every form and with six mutants (shared test scripts/test_cascade_counter.sh)
 # shellcheck source=scripts/test_cascade_counter.sh
 source "$here/test_cascade_counter.sh"; counter_selftest "${BASH_SOURCE[0]}"

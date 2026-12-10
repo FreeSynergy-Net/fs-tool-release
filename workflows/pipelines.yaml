@@ -203,7 +203,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: pipelines.meldung
+        freesynergy.net:bot-seat: pipelines.message
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Coordinator (Sonnet) - ONE bundled report to the strategy, ONE entry per lane: only final states and blockers (rule [BERICHT-GEBUENDELT]); per lane line 1 of the Opus review verdict WORD FOR WORD, the conditions (Auflagen) word for word, the file path of the report, the head proven by `git ls-remote` (`remote`), the slot distribution. Questions of the lanes come last, after a marker, numbered. The flow ends here."

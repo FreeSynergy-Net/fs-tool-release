@@ -63,7 +63,7 @@ pub struct Target {
     pub runner_dir: PathBuf,
     /// The commit the caller says is to be released (`--head`); `head-ff` demands the clone is at it.
     pub head: Option<String>,
-    /// `--erstkette-ok`: the person knows that this is the FIRST release chain of the repo (the first tag is never set on a guess).
+    /// `--first-chain-ok`: the person knows that this is the FIRST release chain of the repo (the first tag is never set on a guess).
     pub first_chain_ok: bool,
     /// Now as unix seconds.
     pub now_secs: i64,

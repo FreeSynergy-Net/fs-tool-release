@@ -100,7 +100,7 @@ do:
         freesynergy.net:summary: "Control flow - repeat until E4 is green: a red check goes back to `stock` with the missing tracks (only those are worked again); from the 4th red round the person decides (`input-error`); green ends the flow and reports pictures to the strategy."
   - input-error:
       set:
-        todo: eingabe-fehler
+        todo: input-error
       then: end
       metadata:
         freesynergy.net:actor: human
