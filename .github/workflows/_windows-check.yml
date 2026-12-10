@@ -46,11 +46,11 @@ jobs:
           set -euo pipefail
           data=false
           if [ ! -f Cargo.toml ] && [ -f scaffold.toml ]; then
-            found="$(git ls-files | grep -i -E '(^|/)(Cargo\.toml|Cargo\.lock)$|\.rs$' || true)"
+            found="$(git -c core.quotePath=false ls-files | grep -i -E '(^|/)(Cargo\.toml|Cargo\.lock)$|\.rs$' || true)"
             if [ -n "$found" ]; then echo "::error::scaffold.toml without a root Cargo.toml, but Rust files are tracked (no data repo): $found"; exit 1; fi
             data=true
             echo "windows-skipped: fmt, clippy, test (data mode: no Cargo.toml, scaffold.toml present)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-            bad="$(git ls-files | grep -i -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|/|$)' || true)"
+            bad="$(git -c core.quotePath=false ls-files | grep -i -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|/|$)' || true)"
             if [ -n "$bad" ]; then echo "::error::tracked paths that are not legal Windows names: $bad"; exit 1; fi
             echo "data mode: every tracked path is a legal Windows name"
           fi
