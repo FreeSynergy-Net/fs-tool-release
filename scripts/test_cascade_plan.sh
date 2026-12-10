@@ -27,7 +27,7 @@ chk "lage: fs-release v0.0.11 proven" [ "$(q "$tmp/lage.json" 'len(d["fs_release
 chk "lage: the Glied input is kept (art, allow, besonderes) for the plan" [ "$(q "$tmp/lage.json" '[g for g in d["glieder"] if g["repo"]=="fs-interfaces"][0]["besonderes"]')" = capnp ]
 chk "lage: the head of main is the ls-remote head" [ "$(q "$tmp/lage.json" '[g for g in d["glieder"] if g["repo"]=="fs-interfaces"][0]["kopf"]')" = "$ifc_head" ]
 chk "lage: Windows caller found at a tag >= v0.0.11" [ "$(q "$tmp/lage.json" '[w for w in d["windows"] if w["repo"]=="fs-interfaces"][0]["pin_ok"]')" = True ]
-chk "lage: a Glied without caller is listed, not red" [ "$(q "$tmp/lage.json" 'sorted(d["ohne_aufrufer"])')" = "['fs-objects', 'fs-people', 'fs-tasks']" ]
+chk "lage: a Glied without caller is listed, not red" [ "$(q "$tmp/lage.json" 'sorted(d["without_caller"])')" = "['fs-objects', 'fs-people', 'fs-tasks']" ]
 py "$here/cascade-state" --trigger v9.9.9 --links "$tmp/glieder.json" --ohne-ci >"$tmp/o.json"; rc=$?
 chk "lage: a missing trigger tag is red (rc 1)" [ "$rc" -eq 1 ]
 py "$here/cascade-state" --trigger v0.0.3 --links "$tmp/glieder.json" --ohne-ci --fs-release-tag v0.0.12 >"$tmp/o.json"; rc=$?
@@ -96,7 +96,7 @@ for w in win-old:v0.0.10 win-main:main win-new:v0.0.12 win-eq:v0.0.11; do
 done
 printf '[{"repo":"win-old","art":"bibliothek","tag":"v0.0.1","allow":"x"},{"repo":"win-main","art":"bibliothek","tag":"v0.0.1","allow":"x"},{"repo":"win-new","art":"bibliothek","tag":"v0.0.1","allow":"x"},{"repo":"win-eq","art":"bibliothek","tag":"v0.0.1","allow":"x"}]' >"$tmp/g5.json"
 py "$here/cascade-state" --trigger v0.0.3 --links "$tmp/g5.json" --ohne-ci >"$tmp/lage5.json"
-chk "lage: a Windows caller at v0.0.10 (< v0.0.11) and at @main are pin_ok false and in ohne_aufrufer" [ "$(q "$tmp/lage5.json" 'sorted(d["ohne_aufrufer"])')" = "['win-main', 'win-old']" ] && chk "lage: a Windows caller at v0.0.10 (< v0.0.11) and at @main are pin_ok false and in ohne_aufrufer [part 2]" [ "$(q "$tmp/lage5.json" '[(w["repo"], w["aufrufer"], w["pin_ok"]) for w in d["windows"]]')" = "[('win-old', True, False), ('win-main', True, False), ('win-new', True, True), ('win-eq', True, True)]" ]
+chk "lage: a Windows caller at v0.0.10 (< v0.0.11) and at @main are pin_ok false and in without_caller" [ "$(q "$tmp/lage5.json" 'sorted(d["without_caller"])')" = "['win-main', 'win-old']" ] && chk "lage: a Windows caller at v0.0.10 (< v0.0.11) and at @main are pin_ok false and in without_caller [part 2]" [ "$(q "$tmp/lage5.json" '[(w["repo"], w["caller"], w["pin_ok"]) for w in d["windows"]]')" = "[('win-old', True, False), ('win-main', True, False), ('win-new', True, True), ('win-eq', True, True)]" ]
 
 # ---- cascade-link ----
 py "$here/cascade-link" --plan "$tmp/plan.json" --trigger v0.0.3 >"$tmp/o.json"; rc=$?
@@ -161,7 +161,7 @@ chk "mutant plan (foreign sources never recognised) is caught by the Blinc/fs-ca
 cp "$here"/cascade_lib/kcargo.py "$tmp/mut/cascade_lib/"
 mutate "$here/cascade_lib/kwindows.py" 'return True, ref, bool(k and lo and k >= lo)' 'return True, ref, True' "$tmp/mut/cascade_lib/kwindows.py" || bad "mutant kwindows not applied"
 py "$tmp/mut/cascade-state" --trigger v0.0.3 --links "$tmp/g5.json" --ohne-ci >"$tmp/o.json"
-chk "mutant lage (every Windows pin accepted, MD) is caught by the too-old and @main case" [ "$(q "$tmp/o.json" 'sorted(d["ohne_aufrufer"])')" != "['win-main', 'win-old']" ]
+chk "mutant lage (every Windows pin accepted, MD) is caught by the too-old and @main case" [ "$(q "$tmp/o.json" 'sorted(d["without_caller"])')" != "['win-main', 'win-old']" ]
 cp "$here"/cascade_lib/kwindows.py "$tmp/mut/cascade_lib/"
 # ---- shape gate against a relapse of K2 (Opus N1/N3): in `chk "name" cmd` only cmd is checked, so nothing unchecked may be chained to a chk (&&, ||, ;, indented, continued line) ----
 shape="$here/check_chk_shape.py"; mkdir -p "$tmp/shape"

@@ -7,10 +7,10 @@
 Proves (never from an old clone): the trigger tag of fs-types exists; the tag of fs-release that holds `_windows-check.yml` exists (the cascade starts only after it,
 rule B4); the head of main of every Glied. With `--ab` (resume) the list starts there and the Glieder BEFORE it count as done ONLY when their tag exists on the
 remote. Rule B4 (no exception): per Glied it reports whether `.github/workflows/windows.yml` calls `_windows-check.yml` at a tag >= the fs-release tag
-(`windows[].aufrufer`) and the Windows run of exactly that head (`windows_ci`: gruen | rot | laeuft | keiner | unbekannt: ..., older heads never count). A missing caller is
-NOT red here (the step `windows-aufrufer` of every Glied creates it before the tag); a Glied without caller is listed in `ohne_aufrufer`.
+(`windows[].caller`) and the Windows run of exactly that head (`windows_ci`: gruen | rot | laeuft | keiner | unbekannt: ..., older heads never count). A missing caller is
+NOT red here (the step `windows-aufrufer` of every Glied creates it before the tag); a Glied without caller is listed in `without_caller`.
 Output JSON: {status, red, ausloeser:{tag, beleg}, fs_release:{tag, beleg}, glieder:[{repo, art, tag, allow, besonderes, kopf, tag_vorhanden}] (the input, kept for `cascade-plan`), ab, erledigt:[{repo, tag, beleg}],
-windows:[{repo, kopf, aufrufer, pin, pin_ok, windows_ci}], ohne_aufrufer:[repo], befunde:[text]}. rc 0 = ok, 1 = red (befunde), 2 = bad input or no remote.
+windows:[{repo, kopf, caller, pin, pin_ok, windows_ci}], without_caller:[repo], befunde:[text]}. rc 0 = ok, 1 = red (befunde), 2 = bad input or no remote.
 """
 import argparse
 import os
@@ -24,12 +24,12 @@ import kwindows  # noqa: E402
 
 
 def windows_of(repo, kopf, minimum, ci):
-    res = {"repo": repo, "kopf": kopf, "aufrufer": False, "pin": None, "pin_ok": False, "windows_ci": "nicht gelesen"}
+    res = {"repo": repo, "kopf": kopf, "caller": False, "pin": None, "pin_ok": False, "windows_ci": "nicht gelesen"}
     with tempfile.TemporaryDirectory(prefix="kaskade-lage-") as tmp:
         d = os.path.join(tmp, repo)
         kgit.clone(repo, d)
         text = kgit.show(d, "HEAD", kwindows.CALLER)
-    res["aufrufer"], res["pin"], res["pin_ok"] = kwindows.caller(text, minimum)
+    res["caller"], res["pin"], res["pin_ok"] = kwindows.caller(text, minimum)
     if ci and kopf:
         res["windows_ci"] = kwindows.runs_state(repo, kopf)
     return res
@@ -81,7 +81,7 @@ def main(argv):
     out = {"status": "ok", "red": bool(befunde), "ausloeser": {"tag": a.trigger, "beleg": trigger},
            "fs_release": {"tag": a.fs_release_tag, "beleg": frtag}, "ab": a.ab,
            "glieder": [{**g, "kopf": kopf[g["repo"]], "tag_vorhanden": g["tag"] in rtags[g["repo"]]} for g in glieder],
-           "erledigt": erledigt, "windows": windows, "ohne_aufrufer": [w["repo"] for w in windows if not w["pin_ok"]], "befunde": befunde}
+           "erledigt": erledigt, "windows": windows, "without_caller": [w["repo"] for w in windows if not w["pin_ok"]], "befunde": befunde}
     kio.emit(out)
     return 1 if befunde else 0
 
