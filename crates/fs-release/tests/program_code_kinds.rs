@@ -148,15 +148,14 @@ fn a_text_that_starts_with_mz_is_not_a_binary() {
     );
 }
 
+const LAYOUT_NEW: &str = "[layout]\nformat = 2\nname = \"fs-x-layout\"\nprogram = \"x\"\nversion = \"0.0.1\"\nhost = \"fs-forms-run\"\n\n[[file]]\nrole = \"exchange\"\n";
+const LAYOUT_OLD: &str = "[package]\nname = \"fs-x-layout\"\nprogram = \"x\"\nversion = \"0.0.1\"\nhost = \"fs-forms-run\"\n\n[[file]]\nrole = \"exchange\"\n";
+const LAYOUT_PATH: &str = "packaging/layout/fs-x-layout.toml";
+
 #[test]
 fn a_layout_table_file_is_clean_and_a_package_shaped_layout_file_is_red() {
-    let layout = "[layout]\nformat = 2\nname = \"fs-x-layout\"\nprogram = \"x\"\nversion = \"0.0.1\"\nhost = \"fs-forms-run\"\n\n[[file]]\nrole = \"exchange\"\n";
-    let ok = red_of(&with(&[("packaging/layout/fs-x-layout.toml", layout)]));
+    let ok = red_of(&with(&[(LAYOUT_PATH, LAYOUT_NEW)]));
     assert_eq!(ok, Vec::<String>::new());
-    let old = layout.replace("[layout]\nformat = 2\n", "[package]\n");
-    let red = red_of(&with(&[(
-        "packaging/layout/fs-x-layout.toml",
-        old.as_str(),
-    )]));
+    let red = red_of(&with(&[(LAYOUT_PATH, LAYOUT_OLD)]));
     assert_eq!(red.len(), 1, "{red:?}");
 }
