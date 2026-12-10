@@ -66,7 +66,7 @@ do:
           - { id: A17, name: installierbar, frage: "R4: Is what the catalog may install data of the build, so that code packages can be absent?", pruefung: "read the diff for package kinds or backends fixed in the code instead of handed in by the build; a NEW violation is NO, an existing one is a card", auto: lesen }
           - { id: A18, name: ohne-logik, frage: "R5: Does no description carry logic that is executed (no script, no WASM)?", pruefung: "read the new or changed descriptions and what interprets them; a NEW violation is NO, an existing one is a card", auto: lesen }
           - { id: A19, name: ki-eigener-nutzer, frage: "KI-1: Does every AI or bot helper that is its own process run as a separate OS user or in a sandbox, never as the person's OS user?", pruefung: "read the design of how the helper is started; a design where such a process shares the person's OS user AND a secret is said to be safe from it is NO (.scratch/ideen/RISK-vault.md, decisions)", auto: lesen }
-        daten:
+        data:
           - { id: D1, name: quelle, frage: "Is there ONE source of truth and no JSON or blob column except `original`?", pruefung: "speicher-check of programm-grundgeruest, or read the storage code", auto: script }
           - { id: D2, name: vertrag, frage: "Is the contract (capnp schema, trait) only appended - ordinals unchanged, file id unchanged, generated file equal to the official one?", pruefung: "the test `generated_matches_official` and the diff of the schema; the fixpoint hash is moved only by the strategy", auto: script }
           - { id: D3, name: standard, frage: "Is the mapping to the standard (AS2, JSCalendar, JSContact and so on) present, and does a round trip keep the data?", pruefung: "read the mapping and its test; a missing part is named in the report (bridge on both sides, [BRUECKE-BEIDE-SEITEN])", auto: lesen }
@@ -105,7 +105,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The standard lists as data: `gemeinsam` for every kind, plus `daten`, `Datenpaket`, `component`, `host` or `security`. Every item has an `id`, a short `name`, a yes or no question (`frage`), how it is verified (`module-check`) and `auto` (script | script-spaeter | lesen = what is automatable later). The questions are asked so that YES is the good answer; an item that cannot be checked is answered `nicht pruefbar` and counts as NO, never as yes."
+        freesynergy.net:summary: "The standard lists as data: `gemeinsam` for every kind, plus `data`, `Datenpaket`, `component`, `host` or `security`. Every item has an `id`, a short `name`, a yes or no question (`frage`), how it is verified (`module-check`) and `auto` (script | script-spaeter | lesen = what is automatable later). The questions are asked so that YES is the good answer; an item that cannot be checked is answered `nicht pruefbar` and counts as NO, never as yes."
   - selection:
       call: select-checks:0.0.18@fs
       with:
