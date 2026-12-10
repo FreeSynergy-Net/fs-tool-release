@@ -17,18 +17,34 @@ allow=${FS_ALLOW:-$w/registry/allowed-sources.txt}
 names=${FS_NAMES:-}
 if [ -z "$names" ]; then
   me=$(gh api "repos/$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')" --jq .full_name)
-  for n in $(awk '/^[^#]/ && NF {print $1}' "$allow" | sort -u); do full=$(gh api "repos/$n" --jq .full_name); [ "$full" = "$me" ] && names="$names $n"; done
+  for n in $(awk '/^[^#]/ && NF && $1!="semver-skip" {print $1}' "$allow" | sort -u); do full=$(gh api "repos/$n" --jq .full_name); [ "$full" = "$me" ] && names="$names $n"; done
 fi
 [ -n "$names" ] || { echo "index-dryrun RED: no allow-list line for this repo (new crate: FS_ALLOW=<allow list of the PR head>)"; exit 1; }
-awk -v n=" $names " '/^[^#]/ && index(n, " " $1 " ")' "$allow" > "$w/allow.txt"
+# source lines of this repo's names, plus the `semver-skip` lines whose checked-in= job lives in THIS repo (a skip line names the CI job that checks the feature; others belong to other repos)
+self=$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
+awk -v n=" $names " -v self="$self/" '/^[^#]/ && (index(n, " " $1 " ") || ($1=="semver-skip" && index($0, "checked-in=" self)))' "$allow" > "$w/allow.txt"
 for n in $names; do
   b=$w/src/$n.git; git clone -q --bare "$origin" "$b"; git -C "$b" fetch -q "$repo" "$commit"; git -C "$b" update-ref refs/heads/main "$commit"
   git -C "$b" rev-parse -q --verify "refs/tags/$tag" >/dev/null || GIT_COMMITTER_NAME=FreeSynergy GIT_COMMITTER_EMAIL=support@freesynergy.net git -C "$b" tag -a -m dryrun "$tag" "$commit"
   [ "$(git -C "$b" rev-parse "$tag^{commit}")" = "$commit" ] || { echo "index-dryrun RED: tag $tag exists on another commit"; exit 1; }
 done
-# the CI gate is faked green ONLY for the commit of the target tag (its run does not exist yet); every other tag asks the real `gh`, as the real index run does (a rerun = dead tag is then skipped there too)
-jq -n --arg t "$tag" '{total_count:1,workflow_runs:[{name:"check",head_branch:$t,status:"completed",conclusion:"success",id:1}]}' > "$w/runs.json"
-printf '#!/bin/sh\ncase "$*" in *"head_sha=%s&"*) cat "%s" ;; *) exec gh "$@" ;; esac\n' "$commit" "$w/runs.json" > "$w/gh-green"; chmod +x "$w/gh-green"
+# the CI answers are faked green ONLY for the commit of the target tag (its run does not exist yet); every other call asks the real `gh`, as the real index run does (a rerun = dead tag is then skipped there too).
+# Fake: the run `check` of the tag, plus one run per workflow that a `semver-skip ... checked-in=<owner/repo>/<workflow>/<job>` line of this repo names, each with its job (K3 of the skip rule is faked green here and said so below).
+echo "index-dryrun: CI answers are FAKED green for tag $tag at commit $commit only (the real run reads the real CI; K3 jobs of semver-skip lines are faked, not proven here)"
+fakes=$w/fake; mkdir -p "$fakes"; n=1
+jq -n --arg t "$tag" --arg c "$commit" '{name:"check",head_branch:$t,head_sha:$c,status:"completed",conclusion:"success",id:1}' > "$fakes/run-1.json"
+for cj in $(awk '$1=="semver-skip"{for(i=1;i<=NF;i++) if($i ~ /^checked-in=/){sub(/^checked-in=/,"",$i); print $i}}' "$w/allow.txt" | sort -u); do
+  wf=$(cut -d/ -f3 <<<"$cj"); job=$(cut -d/ -f4 <<<"$cj")
+  if [ "$wf" = check ]; then id=1; else   # the workflow `check` IS the run 1 above (one run per workflow name, else the real gh would be asked for the other one)
+    id=$(sed -n "s/^$wf //p" "$fakes/ids" 2>/dev/null | head -1)
+    if [ -z "$id" ]; then n=$((n+1)); id=$n; echo "$wf $id" >> "$fakes/ids"
+      jq -n --arg t "$tag" --arg c "$commit" --arg w "$wf" --argjson id "$id" '{name:$w,head_branch:$t,head_sha:$c,status:"completed",conclusion:"success",id:$id}' > "$fakes/run-$id.json"; fi
+  fi
+  [ -f "$fakes/jobs-$id.json" ] || echo '{"jobs":[]}' > "$fakes/jobs-$id.json"
+  jq --arg j "$job" '.jobs += [{name:$j,status:"completed",conclusion:"success"}] | .total_count = (.jobs|length)' "$fakes/jobs-$id.json" > "$fakes/j.tmp" && mv "$fakes/j.tmp" "$fakes/jobs-$id.json"
+done
+jq -s '{total_count:length,workflow_runs:.}' "$fakes"/run-*.json > "$w/runs.json"
+printf '#!/bin/sh\ncase "$*" in\n *"head_sha=%s&"*) cat "%s" ;;\n *"/actions/runs/"*"/jobs?"*) f="%s/jobs-$(echo "$*" | sed -E "s#.*/actions/runs/([0-9]+)/jobs.*#\\1#").json"; if [ -f "$f" ]; then cat "$f"; else exec gh "$@"; fi ;;\n *) exec gh "$@" ;;\nesac\n' "$commit" "$w/runs.json" "$fakes" > "$w/gh-green"; chmod +x "$w/gh-green"
 unset CARGO_TARGET_DIR
 "$tool" scan --allow "$w/allow.txt" --registry-dir "$w/registry" --source-base "file://$w/src" --work-dir "$w/work" --out "$w/out" --semver-checks "$semver" --sources-gate "$gate" --ci-gate check --ci-cmd "$w/gh-green" | tee "$w/scan.log"
 grep -qE "$(printf '\t')${tag//./\\.}$(printf '\t')" "$w/out/plan.txt" || { echo "index-dryrun RED: the scan planned nothing for $tag (version already in the index, or tag != package version)"; exit 1; }
