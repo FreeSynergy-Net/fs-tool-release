@@ -19,7 +19,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: geruest-ausbau.bestand
+        freesynergy.net:bot-seat: scaffold-expand.bestand
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku (read only) - inventory per track: what of E1, E2, E3 already exists (fs-blueprint, fs-starter, fs-interfaces schema, FEATURES-OFFEN section 2), as `existing | missing` with file and line; existing parts are extended, never rebuilt (rule: existing first). Report only."
@@ -32,7 +32,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: geruest-ausbau.e1-new-daten
+        freesynergy.net:bot-seat: scaffold-expand.e1-new-daten
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E1: `fs-blueprint new` writes ONLY a data package (types, no program code) plus a check CI; a rule check `code-in-program` is red when a program repo holds code that the blueprint should generate. Nothing is written on error. `cargo check -p fs-blueprint` while working."
@@ -45,7 +45,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: geruest-ausbau.e3-vertrag-db
+        freesynergy.net:bot-seat: scaffold-expand.e3-vertrag-db
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E3: from the data types of a package generate the capnp structs of its own types (nested struct / List(...)) and the DB tables with typed columns (child table `<parent>_<field>` for nested types, link table for reference lists; no JSON or TOML as storage). The contract is NOT generated into the program: it lives in fs-interfaces and the package only names it (`provides` as reference, check `contract-unknown`). Same types give the same output (check: two runs, identical bytes; append-only guard for the contract numbers)."
@@ -58,7 +58,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: geruest-ausbau.e2-host-pflicht
+        freesynergy.net:bot-seat: scaffold-expand.e2-host-pflicht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Sonnet worker - track E2: the host mandatory parts in fs-starter (settings, help, session, update, MCP) come from blueprint and forms descriptions; a program never writes them by hand. The host is fs-starter (v0.0.3 is tagged and released, ADR 0105 (a): one executable host started with the path of the data package, it calls fs-forms-run as a library); work against the tags, not against local heads."

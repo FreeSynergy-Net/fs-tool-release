@@ -151,7 +151,7 @@ jobs:
       - name: kind module, step "package rpm" for real (plan.py, package.sh, fs-blueprint package module, rpm -qp)
         run: bash tests/module-probe/run.sh
 
-  # The release path dry run (workflow pin-kaskade, step "fix im Release-Weg"): fs-blueprint is built from EXACTLY the commit release.yml pins for _release-linux.yml (what the tag run builds
+  # The release path dry run (workflow pin-cascade, step "fix im Release-Weg"): fs-blueprint is built from EXACTLY the commit release.yml pins for _release-linux.yml (what the tag run builds
   # from job.workflow_sha), packages a module that requires `person`, and `rpm -qp --requires` in a CONTAINER must show fs-module-person (13b680a was missing there).
   requires-from-pin:
     runs-on: ubuntu-24.04

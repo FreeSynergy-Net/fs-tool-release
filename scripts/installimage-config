@@ -185,7 +185,7 @@ def post_steps(v, raid):
     else:
         out.append("zpool create -o ashift=12 data " + ("mirror " if raid else "") + " ".join(dev)
                    + "   # FS_DATA=zfs [nicht belegt] (zfs-dkms is in contrib)")
-    out.append("mount to /srv/freesynergy; note UUID in /etc/fstab  # next: workflow server-einrichtung")
+    out.append("mount to /srv/freesynergy; note UUID in /etc/fstab  # next: workflow server-setup")
     return out
 
 

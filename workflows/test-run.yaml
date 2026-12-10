@@ -194,7 +194,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: testlauf.fix
+        freesynergy.net:bot-seat: test-run.fix
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The agent fixes the red test in its own worktree and commits locally; then the slot is checked and the targeted tests run again."
@@ -442,7 +442,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: testlauf.sicherheit-review
+        freesynergy.net:bot-seat: test-run.sicherheit-review
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Hard limit 2, part 2 (CLAUDE.md 4), only when `security` is true: an Opus review of the security module before the release; the result carries `red`. Read-only for the code."

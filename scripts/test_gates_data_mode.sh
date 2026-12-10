@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of the data mode of scripts/gates.sh (workflow workflow-pflege + bausatz-neu, order CI data mode): a pure data repo (scaffold.toml, NO Cargo.toml) runs identity, rust-rules, lock and files,
+# Self test of the data mode of scripts/gates.sh (workflow workflow-maintenance + bausatz-neu, order CI data mode): a pure data repo (scaffold.toml, NO Cargo.toml) runs identity, rust-rules, lock and files,
 # the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo-Gates entfallen (kind data)", `gates-beleg: lokal NICHT gelaufen`): never silently green. A STUB cargo
 # logs every call: in data mode it is never called. Regression: a repo WITH Cargo.toml runs all Cargo gates as before. A scaffold.toml repo that has Cargo.lock/crates/src but lost its Cargo.toml is red.
 # Mutants of gates.sh must each turn a case red.

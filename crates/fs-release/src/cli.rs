@@ -56,9 +56,9 @@ enum Sub {
     CheckEnglishNames(crate::english_names::EnglishNamesArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
     Gate(crate::gate::GateArgs),
-    /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow modul-neu; the same command locally and in CI).
+    /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
     PackTexts(crate::texts_pack::TextsPackArgs),
-    /// Owner swap in GitHub addresses: bestand, ersetzen, nachher (workflow adresse-wechseln).
+    /// Owner swap in GitHub addresses: bestand, ersetzen, nachher (workflow address-change).
     Address(crate::address::cmd::AddressArgs),
     /// lift --commit, review-request, tag, push, bump in one run; halts until the approval and the Pre-release exist, run again to go on.
     Flow {

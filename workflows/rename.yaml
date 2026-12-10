@@ -72,7 +72,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: umbenennen.umbau
+        freesynergy.net:bot-seat: rename.umbau
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "In the worktree branch of the program (not in main). First `scripts/umbenennen rename --table <table>` (the write mode): it writes ONLY `[package] name`, dependency keys, `package =` and Rust crate paths, never a `[[bin]]` name, a folder, a command word, a CHANGELOG or the lock; it is RED when a binary is named only by its package (add `[[bin]]` first), honours `--keep` and `--allow`, refuses a dirty tree and leaves pin URLs until step `pins`. Then the agent works through the printed hand list of each repository, line by line: CI files (release, typing-test, windows), release chain allowlist, package names, features, clippy.toml, documents; binary names and history stay; the catalog entry of the new name with `replaces = [old]` (ADR 0080, schema 2) in a branch of fs-catalog; pins in other repos only on the new tag (a later run, never a path dependency). Only what the plan lists. Own worktree, local commits ([COMMIT]), no push, no tag, no rename of a GitHub repo; gates one at a time ([GATES], [BASH]); report per [BERICHT]. (L1) The write mode never touches Cargo.lock: after the rename let cargo rewrite it once (`cargo metadata` WITHOUT `--locked`, through the build slot), look at the lock diff (only the renamed packages) and commit it, step `lock` then checks it; the FS_<X>_* environment variables are not written (Spezifikation, Skript folgt). (L5) CI comments that name the old program are renamed too (they are in the hand list); a branch with open work in the repo is brought to main first (a human step, not this one)."
@@ -136,7 +136,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: umbenennen.doku
+        freesynergy.net:bot-seat: rename.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: Sub-workflow docs-follow.yaml - the docs in fs-documentation (de and en, links, pages, ADR status lines; ADR texts are not rewritten, `allow` names the history pages) move in the same run, grep for the old name, `mkdocs build --strict`, check-docs; a rename without the docs is RED.
@@ -152,7 +152,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the sub-workflow doku-mitziehen ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review. Only green goes on."
+        freesynergy.net:summary: "Control flow - the sub-workflow docs-follow ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review. Only green goes on."
   - afterwards:
       call: rename-after:0.0.18@fs
       with:
@@ -245,7 +245,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: umbenennen.review
+        freesynergy.net:bot-seat: rename.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Sub-workflow review.yaml for exactly the head hash of step `head` (`$context.head_resolved.head`, resolved after the gates, never a branch name) - the JA is bound to this hash by `bind`; a new head makes it void.

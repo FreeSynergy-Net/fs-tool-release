@@ -36,7 +36,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.vorhanden-pruefen
+        freesynergy.net:bot-seat: module-new.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
@@ -136,7 +136,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.standard-pruefen
+        freesynergy.net:bot-seat: module-new.standard-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Prove the standard per method or field (URI and section) or write an own open specification; nothing is invented."
@@ -192,7 +192,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.kommunikation
+        freesynergy.net:bot-seat: module-new.kommunikation
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The way by closeness (plan section b2.0): near = WebAssembly, without a program = Cap'n Proto, far away = Cap'n Proto, JSON or gRPC. The process model is named as well (supplement G2b point 4). Way, process model and reason go into the manifest."
@@ -204,7 +204,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.beschreibung
+        freesynergy.net:bot-seat: module-new.beschreibung
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Module description: contract part, kits, `accepts`, duties (plan section b2.3: data of others only through a contract, own data with export, import, share, delete, media type, version). [IOS-BAUBAR] The description names the `linked` way (R1), takes person and time zone from the caller and places from ONE object (R2, R3), and carries no executed logic (R5)."
@@ -248,7 +248,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.trait-review
+        freesynergy.net:bot-seat: module-new.trait-review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the description. Reads only; no build. [IOS-BAUBAR] A new violation of R1 to R5 (head of this file) is a NO. [KI-HELFER-EIGENER-NUTZER] So is a design against KI-1."
@@ -280,7 +280,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.anlegen
+        freesynergy.net:bot-seat: module-new.anlegen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Create the crate in the target repo and the manifest (AppStream `addon`, `extends`, `fs:requires`) on a branch `unreviewed/modul-<name>`; local commit, no push. Parameter `place` (the result of step `place`): an existing repo path (as before), or `lokal-neu <repo>` = NEW repo, local only: `git init` under `/srv/FreeSynergy/.scratch/<repo>/` (path as in the result of `place`), birth commit on `main` (README with the AI note, licences, workspace, CHANGELOG), then the crate and manifest on `unreviewed/modul-<name>` (instead of the branch named above), NO push, NO remote (the person adds it later; no `gh repo create`). [LAYERS-PFLEGEN] In fs-components the same commit adds the entry in `contract/layers.toml`. [IOS-BAUBAR] The code keeps R1 to R5 (head of this file): the core is a library with a `linked` way, no spawn is needed, no `process::exit`, no static stop flag, no process-global state, no absolute path or environment variable; what the catalog may install is handed in by the build."
@@ -322,7 +322,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.katalog-vorschlag
+        freesynergy.net:bot-seat: module-new.katalog-vorschlag
         freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Catalog proposal: an entry `kind = module` (ADR 0077) as a diff, not pushed; the strategy approves the entry."
@@ -365,7 +365,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.doku-hilfe
+        freesynergy.net:bot-seat: module-new.doku-hilfe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
@@ -411,7 +411,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.verbraucher-probe
+        freesynergy.net:bot-seat: module-new.verbraucher-probe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Consumer probe BEFORE `report` (= before the module counts as finished; specification, no script yet; occasion 26.11. - modules were reported done and only the first real consumer found the gaps, e.g. planning without `person`): ONE program or frontend of `user` is run as a CONSUMER against the new module, with test data and without special rules (quality principle 5: no special case for the frontend or Forms): it reads the module only through its published contract (the form versions the module lists, the commands of the catalog), creates, reads, changes and deletes one record, and shows it in a form. Result `probe` = { red, verbraucher, findings: [{ was, erwartet, war }] }; a missing attribute is not worked around in the consumer but goes to the module at once (a finding for step `create`); a special case found in the consumer becomes a `[ ]` card with the goal \"remove special case\". Without a consumer (`user` empty, only possible for a specialist module that has none yet) the step is `red` with the reason `kein-verbraucher`, the report names it."
@@ -452,7 +452,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-neu.bericht
+        freesynergy.net:bot-seat: module-new.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: place (crates.io candidate or group repo), way, users, standard, the branch and the catalog diff; what is not proven is named."

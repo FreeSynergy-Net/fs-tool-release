@@ -26,7 +26,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.vorhanden-pruefen
+        freesynergy.net:bot-seat: breaking-wave.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): is the break really needed, or can it APPEND instead (like capnp: add, never change; then `library-version` and no wave)? Look at the lift, `library-version`, an earlier wave on `unreviewed/` branches and in `.scratch`. Result `finding`; if the change can be an append, the flow ends here with that finding."
@@ -141,7 +141,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.kanal-sperre
+        freesynergy.net:bot-seat: breaking-wave.kanal-sperre
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "CHANNEL FREEZE: tell the strategy and every controller in one line that from the tag of `channel.sperre_ab` until the step `channel-publish` of this wave there is NO run of `publish.yml` in FreeSynergy-Net/Repository, for any reason (a run takes the 3 newest releases of every listed repo, pre-releases included, so it would publish half a set). Result `lock_channel` = { seit: time of the announcement, letzter_lauf: id of the newest publish run at that time }."
@@ -249,7 +249,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.push-zweig
+        freesynergy.net:bot-seat: breaking-wave.push-zweig
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Ordinary push of the local commit to a NEW branch `unreviewed/bruch-welle-<repo>-<n>` ONLY (`n` = the first number not on the remote by `git ls-remote`, so a rebase gets a new name and never needs a force push; never main, never a tag). Result `branch` = { branch, head, basis }."
@@ -298,7 +298,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.review
+        freesynergy.net:bot-seat: breaking-wave.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The Opus review at exactly this head (sub-workflow `review`, read only) with the `delta`: line 1 JA or NEIN. ONE review per bundle (CLAUDE.md 4b): the wave may be reviewed as one bundle; `ff-and-tag` only CHECKS the JA for this head."
@@ -447,7 +447,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.kanal-vorab-abnahme
+        freesynergy.net:bot-seat: breaking-wave.kanal-vorab-abnahme
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "BEFORE the channel, in a container, with the signed RPMs from the GitHub RELEASES (not from the channel): (1) fresh install, (2) upgrade from the present channel state, (3) `dnf upgrade` of ONE package only (old beside new): either they talk to each other or `Requires`/`Conflicts` (generated from the manifest) refuse it. Then per program of `channel.programs` the click path: `fs-starter --check-system --program <p>` red=0, every visible control works or is gone, pictures shown by `picture-acceptance` (`installiert: false`: its entry measure asks for the channel and does not apply yet). Result `upfront` = { red, evidences }; a case or program not tried = red."
@@ -554,7 +554,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bruch-welle.kanal-abnahme
+        freesynergy.net:bot-seat: breaking-wave.kanal-abnahme
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Install from the CHANNEL in a fresh container and click: per program of `channel.programs` the workflow `picture-acceptance` with `installiert: true`. Result `acceptance` = { red, evidences }. This ends the freeze; the report says so."

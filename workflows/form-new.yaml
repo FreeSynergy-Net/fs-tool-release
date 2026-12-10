@@ -24,7 +24,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.vorhanden-pruefen
+        freesynergy.net:bot-seat: form-new.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OFFEN.md`. Result `finding` = { art: existing | neu, verweis (\"extend <name>@<version>\"), extend (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `existing`, `new` sets `false`), evidence (what was searched, paths, heads) }. `existing` = the form is extended by a minor line (`extend: true`) or nothing is done (`extend: false`); `new` needs a reason and proof."
@@ -88,7 +88,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.entwurf-lesen
+        freesynergy.net:bot-seat: form-new.entwurf-lesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Read the draft: the form catalog draft (`.scratch/woche-11-23/form/formkatalog/{forms.txt,README.md}`), the decision of the user of the form (for example `kalender/ENTSCHEID-schnitt.md` section d) and the sources of the channels (fields of the modules). Result `draft` = { kanaele: [name, art, required, count, quelle (file:line)], open: [...] }. A channel without a source is listed under `open`, not guessed. Reads only, writes nothing."
@@ -103,7 +103,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.forms-txt-aendern
+        freesynergy.net:bot-seat: form-new.forms-txt-aendern
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Edit `schema/forms.txt` (fs-interfaces, branch `unreviewed/form-<name>`, local commit, no push): form line `name@x.y.z | Display name | planned | description` (THREE-part, rule (2)), then one channel line per channel `> name | kind | ! or - | count` (art one of the seven `records text number flag time reference command` or a set `text|number|time|flag`; count `1`, `0..1`, `0..4`, `0..n`, `1..n`, never `?`). Name the CHANNELS in a comment and give each its standard reference (rule (4)); an extension is appended as a new form line, the old line stays. Needed command channels carry `writes` (5th field) only on the channels of the same form with room for one field."
@@ -149,7 +149,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.version-und-changelog
+        freesynergy.net:bot-seat: form-new.version-und-changelog
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Read `CHANGELOG.md`, `DESIGN.md` and the docs of fs-interfaces (state AND the last tag: `gh api repos/FreeSynergy-Net/fs-interfaces/tags`) and NAME which version line is needed: all crates of the workspace carry ONE version (= the tag); `forms.txt` changes are appended only; the barrier of `settings.capnp` (a change of the schema that is only allowed together with the version named by the strategy) is respected. The agent does NOT decide the version number and does NOT raise it and does NOT tag; the result `version` = { zeile (the CHANGELOG line needed, German and English as in the file), grund, schranke (what blocks), angehoben: false }. A catalog comment or an appended form line is no version change by itself (`SW-1` style: \"NOT a version bump, no tag\")."
@@ -163,7 +163,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.gegenstueck
+        freesynergy.net:bot-seat: form-new.gegenstueck
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The counterpart: which component says `forms = [\"<name>@^x.y.z\"]` (fs-components `contract/blocks/*.toml`, key `forms`, next to `accepts`) and which module delivers the map field to channel (`[[form]] name=... map={...}`)? Result `counterpart` = { komponenten: [block, file:zeile, forms-heute], module: [...], luecke: [...] }. Only NAMED and proposed as a diff in the report; fs-components and the modules are NOT changed by this flow (no picture, no component in this order). A form without any component is listed (conformance `form-no-component`: yellow, fallback ADR 0098 E5)."
@@ -177,7 +177,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.opus-buendel-review
+        freesynergy.net:bot-seat: form-new.opus-buendel-review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review per BUNDLE of forms (not per branch), at the full SHA of the head: channels against the sources, standards named and read (not recalled), notation three-part, version/CHANGELOG line only NAMED, tests pin the required channels, mutant red. Report line 1 JA or NEIN with findings by file and line. Reads only."
@@ -208,7 +208,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: form-neu.bericht
+        freesynergy.net:bot-seat: form-new.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: full SHAs, CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows, as named by the caller; id, conclusion, headSha, read with `gh` at the exact head), the named version line (not decided), the counterpart gaps, the open points. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule (6)."

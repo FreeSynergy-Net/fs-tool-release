@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of scripts/gates-komplett (workflow pin-kaskade) with a FAKE build slot and a fake gates.sh (no cargo): the scripts come from the highest fs-release tag the repo's CI pins
+# Self test of scripts/gates-komplett (workflow pin-cascade) with a FAKE build slot and a fake gates.sh (no cargo): the scripts come from the highest fs-release tag the repo's CI pins
 # (not main), the three runs (local, CI=true, flat clone without tags) go one after the other through the build slot with CARGO_BUILD_JOBS/BUILD_PRIORITY, a red run stops the rest
 # and is red with its rc, the NAMED EXCEPTION (fs-release, flat run, one test) is applied only there and always visible, the rc lines and error lines are listed whole, a fmt that changes files is red. Mutants: the rc ignored, the oldest tag taken.
 #   bash scripts/test_kaskade_gates.sh

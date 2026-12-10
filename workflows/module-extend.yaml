@@ -19,7 +19,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.reste-pruefen
+        freesynergy.net:bot-seat: module-extend.reste-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md 11) MANDATORY FIRST step, read only: git status, untracked files, local branches without push, unreviewed/* without a request, begun reports in the repo of the order. What is found is finished or classified (card in FEATURES-OFFEN.md, outdated with reason) BEFORE the cut is touched; nothing is deleted or overwritten silently."
@@ -34,7 +34,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.schnitt-lesen
+        freesynergy.net:bot-seat: module-extend.schnitt-lesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Read the cut and its Opus line. Red (-> eskalation) if the line is not a YES, does not name this cut, or the cut changes the public trait in a breaking way (then workflow `breaking-wave`, not this one). Output: list of changes, per change the crate, the trait or contract touched, and what deliberately does NOT go in (one responsibility per module, no catch-all)."
@@ -47,7 +47,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.vorhanden-pruefen
+        freesynergy.net:bot-seat: module-extend.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `existing-check-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `existing` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
@@ -61,7 +61,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.vertrag-zuerst
+        freesynergy.net:bot-seat: module-extend.vertrag-zuerst
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Trait/contract first (7a): write the additive trait or default method and its conformance kit BEFORE any body; Pattern line in the header; logic lives in the object (Tell, don't ask); no bare primitive in a public signature; nothing hard-coded (data, not code); a new variant is a new object behind the trait, not a new match arm. Local commit on the branch, no push."
@@ -77,7 +77,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.erweitern
+        freesynergy.net:bot-seat: module-extend.erweitern
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Build the bodies package by package (lowest first). After each package ONLY `cargo check -p <crate>` (no tests while working, CLAUDE.md 4). Local commits, one per responsibility; refactor-when-you-touch only the small kind. Result lists the changed packages and the head."
@@ -145,7 +145,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.review
+        freesynergy.net:bot-seat: module-extend.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review per bundle, line 1 JA/NEIN, bound to exactly this head; the reviewer checks against the cut (what goes in, what deliberately does not) and 7a (pattern, logic in the object, no new match chain). A NO goes back to `extend`; a security module also needs the full test before the release."
@@ -189,7 +189,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: modul-erweitern.bericht
+        freesynergy.net:bot-seat: module-extend.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report: head, packages, test and review result, what is not proven; tick the EXISTING line in .scratch/FEATURES-OFFEN.md (CLAUDE.md 6) and write the pin line to PINS.md."

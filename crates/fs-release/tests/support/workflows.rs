@@ -90,7 +90,20 @@ pub fn script() -> PathBuf {
     root().join("scripts/check_workflows.py")
 }
 
+/// The hidden alias table of the English-names bundle (`data/workflow-aliases.tsv`, old name -> new name; removable after one release).
+pub fn alias_of(name: &str) -> Option<String> {
+    let table = fs::read_to_string(root().join("data/workflow-aliases.tsv")).unwrap_or_default();
+    table
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split_once('\t'))
+        .find(|(old, _)| *old == name)
+        .map(|(_, new)| new.to_string())
+}
+
+/// Reads a workflow by its name; an old (German) name is looked up through the alias table.
 pub fn read(name: &str) -> String {
+    let name = alias_of(name).unwrap_or_else(|| name.to_string());
     fs::read_to_string(root().join("workflows").join(format!("{name}.yaml"))).unwrap()
 }
 

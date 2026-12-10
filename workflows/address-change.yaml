@@ -57,7 +57,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: adresse-wechseln.fs-release-zuerst
+        freesynergy.net:bot-seat: address-change.fs-release-zuerst
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "(Spezifikation, Folgeauftrag) FIRST work step after the plan gate, in fs-release itself: make every owner comparison owner-neutral - the owner comes from the run (`github.repository_owner`) or old AND new owner are accepted (the rule is written down in the order; no hard-coded owner stays). Work list of the places (from the review of the first draft, plus grep): `.github/workflows/check.yml` (plan probe `startswith(\"FreeSynergy/fs-release/.github/workflows/release.yml@\")`, `workflow_repository ==`), `actions/publish-release/publish.sh` (`--signer-workflow`), `crates/fs-release-chain/src/preapproved.rs` and `.fs/preapproved.toml` (security module: full test + Opus review), `scripts/pin-refs.sh`, `scripts/gates-komplett`, `scripts/kaskade_lib/kwindows.py`, `scripts/check_release_env.sh`, `.github/workflows/lint.yml` (guard against `@ref` in composite actions), `crates/fs-release/src/cli.rs`, `crates/fs-release/src/flow/target.rs`, `workflows/catalog.yaml`, `workflows/catalog-bump.yaml`, Blueprint templates (`repository: FreeSynergy-Net/fs-documentation`). Risk class HIGH: Opus review, a security module (`preapproved`) gets the full test before release. Own branch per repo head, no push."
@@ -86,7 +86,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: adresse-wechseln.aufrufer-umstellen
+        freesynergy.net:bot-seat: address-change.aufrufer-umstellen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "(Spezifikation, Werkzeug folgt: `pin-refs`/`lift` raise the fs-release ref in the `uses:` lines; the owner part is the `ersetzen` run below) The callers move to the new owner TOGETHER with the full SHA L of fs-release main (`fs-release-ref`), never the owner alone with an old tag or `@main`. This is done inside the per-repo step `replace-without-cargo` (class c: owner by `ersetzen`, ref by `pin-refs --dir . <L>`); the proof is the sub-step `caller-check` (`fs-release address aufrufer`, rc 0 BEFORE the push); this step names the rule for the order."
@@ -106,7 +106,7 @@ do:
               metadata:
                 freesynergy.net:actor: ai
                 freesynergy.net:actor-type: Service
-                freesynergy.net:bot-seat: adresse-wechseln.ersetzen-ohne-cargo
+                freesynergy.net:bot-seat: address-change.ersetzen-ohne-cargo
                 freesynergy.net:gate: none
                 freesynergy.net:kind: objective
                 freesynergy.net:summary: "Per repo, worker (Sonnet), one branch `unreviewed/<branch>`: `fs-release address ersetzen <dir>` (safe forms only; never Cargo sources, `Cargo.lock`, `scripts/lock-sources.toml`, catalog data; the repo Catalog is refused), then the HAND LIST of this repo from the approved plan, then the fresh check `fs-release address nachher --ref HEAD` on the branch. Local commit only, no push. A repo without hits is `0 Dateien`, not an error."
@@ -168,7 +168,7 @@ do:
               metadata:
                 freesynergy.net:actor: ai
                 freesynergy.net:actor-type: Service
-                freesynergy.net:bot-seat: adresse-wechseln.review
+                freesynergy.net:bot-seat: address-change.review
                 freesynergy.net:gate: opus-yes
                 freesynergy.net:kind: subjective
                 freesynergy.net:summary: "`review.yaml` for exactly the `head` of this repo (parameters repo, branch, head, delta `origin/main..<head>`, scope, tests), per repo. Risk class NORMAL, fs-release and Catalog HIGH with Opus. The JA is bound to this hash by `bind`; NEIN goes back to `tausch` of this repo."
@@ -188,7 +188,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: adresse-wechseln.ersetzen-ohne-cargo
+        freesynergy.net:bot-seat: address-change.ersetzen-ohne-cargo
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "PART 1, per repo (order of the repos free AFTER `fs-release-ref`, Catalog excluded): `tausch` (classes c, d, f, g, h; owner and the fs-release ref L together in the `uses:` lines), `caller-check`, `head`, `gates`, `review`, `ff` - all bound to the head of that repo. Repos without main are an error of `stock` and are not edited."
@@ -239,7 +239,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: adresse-wechseln.cargo-pins
+        freesynergy.net:bot-seat: address-change.cargo-pins
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "(Spezifikation, Werkzeug folgt: `pin-cascade` takes `ausloeser-tag, glieder, ab, workdir` and lifts versions with `lift --repo NAME=vX.Y.Z`; it knows no URL swap yet, and an owner-swap mode has to be added by `workflow-maintenance` before the first part-2 run.) PART 2, own later run (`part` = 2): classes a + b and every Cargo-source file (`scripts/lock-sources.toml`, `scripts/lock-gleich`, `scripts/check_rust_rules.py`, `.cargo/config*`, `deny.toml`, `[patch]`), bottom-up along the dependency edges (section `Abhaengigkeits-Reihenfolge` of the stock list), a new tag per repo, only in the bundled release (CLAUDE.md 4b). Releases are built by the CI from the tag only."

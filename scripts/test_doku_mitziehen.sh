@@ -275,7 +275,7 @@ if [ -z "$(find "$tmp" -maxdepth 1 -name 'doku-mitziehen-*' 2>/dev/null)" ] && !
 mkdir -p "$tmp/chk" && (cd "$d/docs" && python3 -I - "$here" "$DH" "$tmp/chk" <<'PY'
 import importlib.machinery, importlib.util, os, sys
 here, dh, dest = sys.argv[1:4]
-loader = importlib.machinery.SourceFileLoader("dm", os.path.join(here, "docs-follow"))
+loader = importlib.machinery.SourceFileLoader("dm", os.path.join(here, "doku-mitziehen"))
 spec = importlib.util.spec_from_loader("dm", loader)
 m = importlib.util.module_from_spec(spec)
 loader.exec_module(m)

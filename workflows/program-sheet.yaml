@@ -25,7 +25,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bauplan.bestand
+        freesynergy.net:bot-seat: program-sheet.bestand
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku (research, read only, GET only, never code) - the SAME step as `stock` in `feature-list.yaml`: its points (1) to (5) and the result format (one line per fact with repo, SHA, path; `nicht proven` allowed; plans only as `Plan, nicht gebaut`) apply here unchanged, for ALL programs of `programs` in one run. The MASS RULE (point 6 there: one local bare mirror per repo under /srv/FreeSynergy/.scratch, never a `gh api` call per branch or file, `gh api rate_limit` before every API loop, ONE monitor, interval at least 180 seconds) is the rule of `feature-list.yaml` and is not repeated here; `clone` is the folder for the mirrors. The result `stock` is kept per program and is the ONLY source of section 2 of the sheet."
@@ -40,7 +40,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bauplan.blatt
+        freesynergy.net:bot-seat: program-sheet.blatt
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku writes ONE sheet per program `<ergebnis>/<programm>.md`, German, technical words English (worker, reviewer, branch, head, commit, module, component, frontend, sample data), AT MOST 60 lines, exactly the 8 sections in the fixed order. Head line `Status: ungegengelesen (Haiku)`, last line `ungegengelesen (Haiku)` (nobody has cross-read it). EVERY fact carries a place found `Repo@SHA:path` (or URL plus head hash); what is only supposed is marked `ungeprueft`; `nicht proven` is allowed and preferred to a guess. Section 2 is copied from `stock` and from nothing else; what stands only in plans or the checklist is `Plan, nicht gebaut`. Sections 4 (components), 6 and 8 must not contradict section 2: components only against the CURRENT main SHA of fs-components and the module path, defects against `.scratch/sonnet/c2/COMPONENTS-MAENGEL.md`. Sources for 3 to 8 after section 2: GESAMTBILD, FEATURES-OFFEN, ideen, fs-documentation. Writes ONLY into `result`; an existing sheet is rewritten in section 2 and only in the sections that become wrong by it, the rest stays unchanged."
@@ -82,7 +82,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bauplan.uebersicht
+        freesynergy.net:bot-seat: program-sheet.uebersicht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku writes `UEBERSICHT.md` from the sheets only: (a) a table program x module / forms / missing components / sample data now (yes/no) with one line per program; (b) a ranking of the MISSING components by the number of programs that need them (a component named in several sheets counts once per program, with the programs listed). Components are named only with the CURRENT main SHA of fs-components and the module path `src/<name>` (never the crate name); a component that a sheet lists as present in section 4 does not stand in the ranking of the missing ones (it may stand in a third list `vorhanden-aber-Mangel`). Head line `ungegengelesen (Haiku)`. Nothing in the overview that is not in a sheet."
@@ -97,7 +97,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bauplan.stichprobe
+        freesynergy.net:bot-seat: program-sheet.stichprobe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Opus SAMPLE (reads and judges, never writes the sheets): 5 sheets, picked by the reviewer, read against the repo head (the bare mirror, `gh api` GET only for what the mirror lacks): per sheet the facts of sections 2, 4 and 8 with a proof (file and line). Also the overview against the sheets. Result `red` true when a wrong statement is found, with the list of findings per sheet; `round` counts the red rounds (+1 on red, reset on green). A finding in ONE sheet sends ALL sheets back to `sheet` (the same error pattern stands in the others, a sample found it in 3 of 5 sheets). Result file `STICHPROBE-OPUS-<n>.md`."
@@ -125,7 +125,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bauplan.bericht
+        freesynergy.net:bot-seat: program-sheet.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Short report (rules.md [BERICHT]): sheet folder and overview (absolute paths), head SHAs read, rounds of the gate and of the sample, rate-limit state, proposed cards for FEATURES-OFFEN (as `[ ]` lines in the result file; an existing line is only ticked, CLAUDE.md 6). AT MOST 3 questions to the user, each with options plus a recommendation, as cards in FRAGEN-NUTZER.md."

@@ -66,6 +66,9 @@ def patterns(old, new):
         ("sq", re.compile("'" + o + "'"), "'" + new + "'"),
         ("call", re.compile(r"(?m)^(\s*(?:- )?workflow:\s*)" + o + r"[ \t]*$"), r"\g<1>" + new),
         ("order", re.compile(r"(?<=Workflow )" + o + r"(?=,)"), new),
+        ("botseat", re.compile(r"(?<=bot-seat: )" + o + r"(?=\.)"), new),
+        ("inlist", re.compile(r"(?<=[\[,] )" + o + r"(?=[\],])"), new),
+        ("prose", re.compile(r"(?<=[Ww]orkflow )" + o + r"(?![\w-])"), new),
         ("namekey", re.compile(r"(?<=name: )" + o + r"(?![\w-])"), new),
     ]
 
@@ -91,6 +94,7 @@ def main():
     ap.add_argument("--root", default=".")
     ap.add_argument("--group")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--refs-only", action="store_true", help="the files are moved already: only the reference forms (a second pass after a form was added)")
     a = ap.parse_args()
     root = a.root
     triples = load_pairs(root, a.group)
@@ -102,7 +106,7 @@ def main():
     for o, n in pairs:
         ofile = o if "." in o else o + ".yaml"
         nfile = n if "." in n else n + ".yaml"
-        if ofile not in on_disk:
+        if not a.refs_only and ofile not in on_disk:
             print(f"AMBIGUITY: {ofile} is not on disk (already renamed?)")
         if nfile in on_disk:
             print(f"AMBIGUITY: target {nfile} exists already")
@@ -115,7 +119,7 @@ def main():
         new_text = text
         for o, n, pats in compiled:
             for form, rx, rep in pats:
-                if form in ("tick", "dq", "sq") and f.startswith(keep_bare[o]):
+                if form in ("tick", "dq", "sq", "prose", "inlist") and f.startswith(keep_bare[o]):
                     continue
                 new_text, k = rx.subn(rep, new_text)
                 if k:
@@ -130,16 +134,19 @@ def main():
     for o, n in pairs:
         ofile = o if "." in o else o + ".yaml"
         nfile = n if "." in n else n + ".yaml"
-        sh(root, "git", "mv", f"workflows/{ofile}", f"workflows/{nfile}")
+        if not a.refs_only:
+            sh(root, "git", "mv", f"workflows/{ofile}", f"workflows/{nfile}")
     for f, t in changed.items():
         # a renamed file keeps its content: write to the new path when the file itself was moved
         rel = f
         for o, n in pairs:
             ofile = o if "." in o else o + ".yaml"
             nfile = n if "." in n else n + ".yaml"
-            if f == f"workflows/{ofile}":
+            if not a.refs_only and f == f"workflows/{ofile}":
                 rel = f"workflows/{nfile}"
         open(os.path.join(root, rel), "w", encoding="utf-8").write(t)
+    if a.refs_only:
+        return 0
     # FILES list of the test support
     stems = sorted(x[:-5] for x in os.listdir(wf) if x.endswith(".yaml"))
     p = os.path.join(root, FILES_RS)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of scripts/kaskade-lage, kaskade-plan, kaskade-glied and kaskade-glied-fertig (workflow pin-kaskade) on local bare repos (scripts/kaskade_fixture.sh), no network:
+# Self test of scripts/kaskade-lage, kaskade-plan, kaskade-glied and kaskade-glied-fertig (workflow pin-cascade) on local bare repos (scripts/kaskade_fixture.sh), no network:
 # lage proves trigger and fs-release tag and the Windows caller per Glied, plan derives the order from the REAL pins (input order wrong on purpose), finds rev pins, wrong
 # sources, known foreign sources and a cycle, glied takes the libs, glied-fertig needs the tag on the remote. One mutant per script must turn a case red.
 #   bash scripts/test_kaskade_plan.sh

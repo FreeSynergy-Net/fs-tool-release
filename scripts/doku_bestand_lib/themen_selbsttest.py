@@ -95,7 +95,7 @@ def selbsttest():
             schreibe_marke(pfad, marke_a)
             sauber = subprocess.run(["git", "-C", code, "status", "--porcelain"], capture_output=True, text=True).stdout.strip()
             checks += [
-                (pfad == os.path.join(tmp, "xdg", "freesynergy", "docs-cleanup", os.path.basename(code) + ".marke"), "marke: Standardpfad im XDG-Zustandsordner"),
+                (pfad == os.path.join(tmp, "xdg", "freesynergy", "doku-aufraeumen", os.path.basename(code) + ".marke"), "marke: Standardpfad im XDG-Zustandsordner"),
                 (os.path.isfile(pfad) and not pfad.startswith(code), "marke: liegt ausserhalb des Checkouts, Ordner angelegt"),
                 (sauber == "", "marke: der Checkout bleibt sauber"),
                 (standard_bestand(code).endswith(".bestand.json") and os.path.dirname(standard_bestand(code)) == os.path.dirname(pfad), "bestand: Inventar neben der Marke"),

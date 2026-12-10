@@ -1,6 +1,6 @@
 # Report on the GitHub environment `release-signing` in every repo that calls release.yml of fs-release (docs/usage.md, "Approval for the signing job").
 # Read only: `scripts/check_release_env.sh` makes GET calls of `gh api` and never changes anything; the environments are set up by the owner on GitHub (step `set-up`).
-# Order: `Workflow release-umgebung-pruefen for <repos>` (inputs repos, org, env, tag, sha, strict; docs/prompt-template.md). FS profile: see README.md.
+# Order: `Workflow release-environment-check for <repos>` (inputs repos, org, env, tag, sha, strict; docs/prompt-template.md). FS profile: see README.md.
 # Run it by the helper of the strategy (the agents do not call `gh`); rc 0 = report (WARN and FEHLT are the finding), rc 2 = call or gh error (401/403/5xx is never "missing").
 document:
   dsl: 1.0.3
@@ -33,7 +33,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: release-umgebung-pruefen.melden
+        freesynergy.net:bot-seat: release-environment-check.melden
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: Hands the table (workflow, run, result) to the strategy; names every repo that is WARN or FEHLT and the rulesets finding. The AI changes nothing on GitHub and does not call `gh` itself.

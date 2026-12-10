@@ -41,3 +41,4 @@ kern	English word, too common in English names
 kein	Ambiguous or too short: either an English word or a fragment (e.g. neu in a version name); the longer German stem of the same name still hits
 texte	English word, too common in English names
 ueber	Ambiguous or too short: either an English word or a fragment (e.g. neu in a version name); the longer German stem of the same name still hits
+standalone	English word; its German stem entry maps to itself (workflow standalone-build)

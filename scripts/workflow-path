@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Pattern: none (short caller). Resolves a workflow name to its file: `scripts/workflow-path <name>[.yaml|.txt]` prints `workflows/<file>`.
+# The old German names of the English-names bundle (step 3) stay valid through the data file data/workflow-aliases.tsv (old<TAB>new);
+# the alias table is removable after one release (delete the file; the lookup then knows only the new names). rc 0 found, 1 unknown.
+set -u
+root="$(cd "$(dirname "$0")/.." && pwd)"
+name="${1:?usage: workflow-path <workflow name>}"
+case "$name" in *.yaml|*.txt) ;; *) name="$name.yaml" ;; esac
+new="$(awk -F'\t' -v n="$name" -v n2="${name%.yaml}" '!/^#/ && ($1 == n || $1 == n2) { print $2; exit }' "$root/data/workflow-aliases.tsv" 2>/dev/null)"
+if [ -n "$new" ]; then case "$new" in *.txt) name="$new" ;; *) name="$new.yaml" ;; esac; fi
+[ -f "$root/workflows/$name" ] || { echo "workflow-path: unknown workflow $1" >&2; exit 1; }
+echo "workflows/$name"

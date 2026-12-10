@@ -29,7 +29,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.evaluate
+        freesynergy.net:bot-seat: decision.evaluate
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: The strategy reads the hits. A decision that exists applies and is followed; the result is `open` only for a departure from an ADR or for a missing decision, with the ADR numbers and the reason.
@@ -44,7 +44,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.recherche
+        freesynergy.net:bot-seat: decision.recherche
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Optional, only when the topic needs EXTERNAL standards or reference programs (e.g. workflow levels, process views): Haiku reads and inventories (text only, no build slot, no code, ADR 0013: nothing copied, own words), one report per part under `out` (e.g. .scratch/recherche-workflow-ebenen/), each with sources; a gap list per item as `covered | partial | missing` against OUR state (DSL in fs-release/workflows, ADRs, repos); not proven = `[nicht proven]`. The ADR draft (`adr-write`, step `draft`, Opus) comes only after this step and cites the reports. Time box 60 min per order. Fixed sources: workflow patterns = http://workflowpatterns.com/ (PLAIN HTTP only, the https certificate fails; index pages /patterns/control/, /patterns/data/, /patterns/resource/, /patterns/exception/, single patterns as wcp*/wdp*/wrp*/wep*.php with ids WCP/WDP/WRP); Serverless Workflow = GitHub serverlessworkflow/specification, file dsl-reference.md (the open-workflow-specification.org path gives 404). A page that cannot be read is reported to the strategy (the user offered to copy the content), never filled from memory."
@@ -59,7 +59,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.cut
+        freesynergy.net:bot-seat: decision.cut
         freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Opus cuts and decides after the inventory (step `research`, or the ADR hits of `evaluate` when no research was needed): what is in, what is out, what waits, each cut with its reason and its source or ADR. The result is the file ENTSCHEID-schnitt.md under `out`. It is a proposal until the strategy has read it and accepted it (or sent it back with the reason); an accepted cut that departs from an ADR sets `open` in the result `cut` (`$context.cut.open`), and then the steps `ask` and `record` run exactly as for `verdict.open`."
@@ -75,7 +75,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.entwurf
+        freesynergy.net:bot-seat: decision.entwurf
         freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Optional, only when the decision needs contracts or signatures (traits, types, interfaces) before work orders can be cut; it stands after `research` (and `cut`) and before `ask`. Opus drafts the contracts as PAPER only (no code, no build slot) and writes the result to .scratch/<week>/decisions/ENTWURF-<name>.md under `out` (example: ENTWURF-stufe-6.md), at most 200 lines. Rules: (1) signatures and the exact files and places are checked against the REAL code (fresh clone, file:line), not recalled; what was not read is `[nicht proven]`. (2) Every new trait carries as the first doc line `/// Pattern: <Name> - <one sentence>` and, where it departs from the pattern, `/// Abweichung: ...`. (3) Split into Sonnet work orders of at most 60 min each (one module, one set of files, own finish criterion; order and dependencies named). (4) Finish criterion WITH pictures (what the person sees; picture tests where the work shows something). (5) At most 2 questions to the user, numbered, each with a default; the technology is decided in the draft, not asked. (6) Existing first (CLAUDE.md section 8): crate, module or standard is named before anything new. The draft is a proposal (gate strategy-ok, like `cut`); its questions to the user are carried in the result field `draft.open` and go on through `ask` (which reads `draft.open`); the work orders start only after the strategy accepted the draft."
@@ -91,7 +91,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.gegenprobe
+        freesynergy.net:bot-seat: decision.gegenprobe
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Only after `draft`: a reader who did not write the draft checks it against the REAL code (fresh clone, file:line). Input: the file ENTWURF-<name>.md under `out`. Output `counter-check`: one line per signature, path and Pattern line with `proven | falsch | [nicht proven]`, and the list of new traits without `/// Pattern:` first line. Model hint: Opus (a review). It changes no draft and starts no build slot; a red finding goes to the strategy, which decides what happens to the draft. `ask` does not read this result."
@@ -122,7 +122,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: entscheidung.record
+        freesynergy.net:bot-seat: decision.record
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: The result is written down as a new ADR or as a supplement to the ADR it departs from (adr-write.yaml carries it into the docs, the person publishes); an existing decision that simply applied needs no entry.

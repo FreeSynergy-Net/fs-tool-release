@@ -33,7 +33,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.lizenz-vorab
+        freesynergy.net:bot-seat: cut.lizenz-vorab
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "GATE, fail-closed (user rule 30.11.2026; cause 02.12.2026: Haiku lists on Decidim/Consul rested on read AGPL code, see .scratch/c5/SCHNITT-beteiligung.md section 8). BEFORE any file of a source is opened: its licence is established from the repo licence file or the registry/API (`gh api repos/<org>/<repo>/license`, crates.io `license`) and written into the inventory as `<source> | <licence SPDX> | <how determined>`. GPL, AGPL, LGPL-with-static-use, SSPL, EUPL and every other copyleft source text is NOT opened: only the licence, the public documentation, the specification and the wiki are read (paths under `docs/`, `doc/`, `wiki/`, the documentation domain, spec files; NEVER `app/`, `lib/`, `src/`, model or test files). An UNCLEAR, missing or not-checkable licence is treated exactly like AGPL (fail closed: documentation only). Permissive licences (MIT, Apache-2.0, BSD, MPL as a template for reading only) may be read, nothing is copied. A source without a licence line in the inventory is RED and no later step may cite it. Every later fact of such a source carries a documentation URL, never a code path. A statement that already rested on copyleft code is not reused but marked `locked` and redone from documentation."
@@ -46,7 +46,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.fakten
+        freesynergy.net:bot-seat: cut.fakten
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku collects facts into the facts file. The whole result is marked in its first line `Haiku, ungegengelesen` (nobody has cross-read it). Every statement carries a SOURCE (URL or file:line) and the STATE (head hash of the inventory or date); a fact from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht proven` is allowed and preferred to a guess. Licence rule (user 30.11.2026), checked BEFORE reading in step `license-upfront`: GPL and AGPL code (and unclear licences) is NEVER opened or read as a template, only the licence and the public documentation or interface are noted; a source without a licence line in the inventory is not read; the licence of every source is named. No code is copied, nothing is built. Read only, no write outside the facts file."
@@ -59,7 +59,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.schnitt
+        freesynergy.net:bot-seat: cut.schnitt
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Opus drafts the cut into Modul / Rechner / Sicht / Läufer (module = data type + standard, calculator = pure function over module data, view = Form for a module, runner = executes a description). PATTERN FIRST (CLAUDE.md 7a): the head of the result names `Pattern: <Name> – <one sentence>` (the nearest one with the deviation in one sentence if none fits exactly; catalog fs-documentation/conventions/coding.md section 2). REQUIRED column `unser Modul dafür` in every function table (a function is assigned to one of OUR modules; if none fits `[neu?]` with the reason or `[unklar]`, never invented). SAMPLE of the Haiku facts: licences, versions and states are checked by Opus against the source itself; each sampled fact gets the verdict `stimmt` or `stimmt nicht`, the number of checked facts of the total is named. READING DEPTH is disclosed (what was read completely, what only in excerpts, what not at all). Nothing is built, nothing is pinned, nothing is moved; an existing crate or module comes first (CLAUDE.md 8)."
@@ -71,7 +71,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.korrekturen
+        freesynergy.net:bot-seat: cut.korrekturen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Every statement of the facts files (FAKTEN-*.md) or of GESAMTBILD that the sample showed as `stimmt nicht` is corrected in place; the corrected file gets the head line `KORREKTUR <date>: <what was wrong, source of the right value>`. Wrong statements are never silently overwritten and never left standing. If the sample found no error this is written as one line in the result (`keine Korrektur nötig, Stichprobe n von m`)."
@@ -82,7 +82,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.karten
+        freesynergy.net:bot-seat: cut.karten
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Proposes lines for .scratch/FEATURES-OFFEN.md as `[ ]` lines in the matching section, in the result file only (the client enters them; an agent of this flow does not write the checklist). An existing line is only ticked `[x]` plus date (CLAUDE.md 6), a new line only for something really new. Blockers are listed visibly."
@@ -94,7 +94,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: schnitt.bericht
+        freesynergy.net:bot-seat: cut.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Short report (rules.md [BERICHT]): result file path (absolute), head hashes read, sample result, corrections made, proposed cards. AT MOST 3 questions to the user, each with options plus a recommendation; a user question goes as a card into FRAGEN-NUTZER.md, never directly to the user. Gates of the whole flow (as in `dossier`): a source per statement, `nicht proven` allowed, at most 3 user questions, time box 60 minutes (over it: stop, report the state, improve the workflow), result file at its fixed place. The flow publishes nothing and pushes nothing."

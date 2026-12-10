@@ -268,3 +268,31 @@ fn lift_v1plus_without_the_commit_step_after_the_switch_is_red() {
     );
     assert!(!step_names(&cut).contains(&"switch-over-commit".to_string()));
 }
+
+#[test]
+fn every_alias_points_to_an_existing_file_and_no_old_name_is_a_file_any_more() {
+    let table = fs::read_to_string(root().join("data/workflow-aliases.tsv")).unwrap();
+    let mut n = 0;
+    for (old, new) in table
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .filter_map(|l| l.split_once('\t'))
+    {
+        let (old_f, new_f) = if new.ends_with(".txt") {
+            (old.to_string(), new.to_string())
+        } else {
+            (format!("{old}.yaml"), format!("{new}.yaml"))
+        };
+        assert!(
+            root().join("workflows").join(&new_f).is_file(),
+            "alias target {new_f} is missing"
+        );
+        assert!(
+            !root().join("workflows").join(&old_f).exists(),
+            "{old_f} still exists"
+        );
+        n += 1;
+    }
+    assert!(n >= 49, "alias table too short: {n}");
+    assert_eq!(read("bauplan"), read("program-sheet"));
+}

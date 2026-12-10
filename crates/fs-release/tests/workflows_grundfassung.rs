@@ -51,7 +51,7 @@ fn picture_verdict_is_the_strategys_and_gated_on_accepted() {
     let t = read("base-version");
     assert!(picture_by_strategy(&t) && accepted_gate(&t));
     let human = t.replacen(
-        "freesynergy.net:actor: ai\n        freesynergy.net:actor-type: Service\n        freesynergy.net:bot-seat: grundfassung.picture-ok\n        freesynergy.net:gate: none\n        freesynergy.net:kind: subjective",
+        "freesynergy.net:actor: ai\n        freesynergy.net:actor-type: Service\n        freesynergy.net:bot-seat: base-version.picture-ok\n        freesynergy.net:gate: none\n        freesynergy.net:kind: subjective",
         "freesynergy.net:actor: human\n        freesynergy.net:actor-type: Person\n        freesynergy.net:gate: bild-ok\n        freesynergy.net:kind: subjective",
         1,
     );
@@ -116,7 +116,7 @@ fn lessons_are_a_mandatory_step_before_the_gates() {
 }
 
 const SPERRE_WHEN: &str =
-    "when: ${ .input.kind != \"grundfassung\" and $context.contracted.lock != true }\n            then: end";
+    "when: ${ .input.kind != \"base-version\" and $context.contracted.lock != true }\n            then: end";
 const WEICHE_WHEN: &str = "when: ${ $context.pre_tag.red != false }\n            then: end";
 const PFLICHT: &str = "is MANDATORY before the first FEATURE release";
 
@@ -134,7 +134,7 @@ fn lock_and_pre_tag_lines_are_word_for_word() {
     assert!(lock_lines(&t));
     for (from, to) in [
         (
-            "when: ${ .input.kind != \"grundfassung\" and $context.contracted.lock != true }",
+            "when: ${ .input.kind != \"base-version\" and $context.contracted.lock != true }",
             "when: ${ $context.contracted.lock != true }",
         ),
         (SPERRE_WHEN, "when: ${ false }\n            then: end"),

@@ -76,7 +76,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: standalone-bauen.lokal-bauen
+        freesynergy.net:bot-seat: standalone-build.lokal-bauen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "In `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo build --release -p fs-bundle-<programm> --locked`, then a start of the binary `fs-<programm>` with its own XDG_RUNTIME_DIR and data folder; the program description is read from the program's files as in the Scaffold road. The result names the binary path, the heads built and what was seen. For a trial only, never shipped."
@@ -144,7 +144,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: standalone-bauen.bericht
+        freesynergy.net:bot-seat: standalone-build.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Short report: program, head of fs-bundle, stage of the patch block, local binary path or run id and release, what is missing (module makers, packages of the road); the existing checklist line is ticked (CLAUDE.md 6)."

@@ -99,6 +99,6 @@ fn counter_a_caller_without_the_new_input_is_red() {
     });
     assert_eq!(
         bad,
-        vec!["programm-neu -> frontend-round: frontend_crate".to_string()]
+        vec!["program-new -> frontend-round: frontend_crate".to_string()]
     );
 }

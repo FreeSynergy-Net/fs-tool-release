@@ -22,7 +22,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.vorhanden-pruefen
+        freesynergy.net:bot-seat: components-build.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP: look whether it already exists - Blinc, own crates and modules, crates.io (a crate found is used first: pin plus own adapter), `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch`, inventories. Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof."
@@ -84,7 +84,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.entwurf
+        freesynergy.net:bot-seat: components-build.entwurf
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Draft (CLAUDE.md sections 7a, 8): pattern first, then the interface (trait), standard per method, as little own code as possible; the draft names pattern, standard and the crates reused."
@@ -157,7 +157,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.bauen
+        freesynergy.net:bot-seat: components-build.bauen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The builder (Sonnet) works in the worktree and commits locally ([COMMIT]); no push to main, no tag; report [BERICHT] with SHA, and in `_bericht/FEATURES.md` which existing checklist lines are done."
@@ -268,7 +268,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.push
+        freesynergy.net:bot-seat: components-build.push
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "`git push origin unreviewed/<ziel>` - only `unreviewed/*`, never main, never a tag, never force; refused means a new branch `-r2`."
@@ -301,7 +301,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.review
+        freesynergy.net:bot-seat: components-build.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE normal Opus review (building phase: no mutation tests, no Opus HIGH) for exactly this SHA, with the pattern check (head line and trait doc lines). Non-MUST findings become `[ ]` cards; a NO goes back to `build`."
@@ -364,7 +364,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.landen
+        freesynergy.net:bot-seat: components-build.landen
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Landing by the controller: ff onto main ONLY after Opus YES for exactly this SHA and green CI at exactly this SHA; never force, never a tag; proof `git merge-base --is-ancestor <branch> origin/main`."
@@ -387,7 +387,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.pin
+        freesynergy.net:bot-seat: components-build.pin
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "A pin line in `.scratch/sonnet/PINS.md` (crate, SHA, what changed) and a message to everybody affected (other controllers directly, the pins also stay in PINS.md)."
@@ -399,7 +399,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.checkliste
+        freesynergy.net:bot-seat: components-build.checkliste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Tick the EXISTING line in `.scratch/FEATURES-OFFEN.md` (`[ ]` to `[x]` plus date), never a new `[x]` line; new things as `[ ]` in the right section; read before writing (lesson 24.11.). No report is final before this."
@@ -411,7 +411,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: components-bau.bericht
+        freesynergy.net:bot-seat: components-build.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report (one line per result with SHA in `sonnet/C<N>-BERICHT.md`): branch, head SHA, gate and test result, review verdict, CI, landing, pin; what is not proven is named."

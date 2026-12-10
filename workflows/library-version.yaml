@@ -27,7 +27,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bibliothek-fassung.vorhanden-pruefen
+        freesynergy.net:bot-seat: library-version.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP (rule of the user): before anything is done, look whether this version already exists (index line in fs-crates, tag in the repo, an earlier run on `unreviewed/` branches) and whether the repo is only extended. Result `finding`; an existing index line for this version is never replaced (the index refuses it), the flow then ends with the finding."
@@ -135,7 +135,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: bibliothek-fassung.review
+        freesynergy.net:bot-seat: library-version.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONE Opus review at exactly this head (sub-workflow `review`, read only; one review per bundle of steps, not per repo, CLAUDE.md 4b): line 1 JA or NEIN; it also looks at the pattern line, `#[non_exhaustive]` and the public interface that the version freezes."

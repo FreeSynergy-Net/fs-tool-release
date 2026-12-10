@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of scripts/kaskade-zyklen (workflow pin-kaskade, step `zyklen-check`), no network: the acyclic fixture repos of scripts/kaskade_fixture.sh (work clones) are green,
+# Self test of scripts/kaskade-zyklen (workflow pin-cascade, step `zyklen-check`), no network: the acyclic fixture repos of scripts/kaskade_fixture.sh (work clones) are green,
 # own checkout folders carry a 2-cycle (cyc-a <-> cyc-b, as in test_kaskade_plan.sh), a 3-cycle, a self edge and the fs-starter <-> fs-forms case through a repo that is no
 # Glied; bad input is rc 2. MUTANTS: the cycle search disabled, a self edge ignored and the `rev` pins not read must each turn the test red (the cases are run against the
 # mutant copy and the result must be RED: that proves the test bites).

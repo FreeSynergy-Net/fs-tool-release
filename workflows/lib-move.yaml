@@ -81,7 +81,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.import
+        freesynergy.net:bot-seat: lib-move.import
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "The worker copies the crate directories BYTE-EQUAL from the source ref into the new place (target branch `unreviewed/<name>`, own clone in its work area, never /srv/FreeSynergy/fs-*) and commits ONLY that: the commit message names source repo, ref, the full 40-character SHA and the paths; `git diff --no-index` of source and target is empty. No rewriting, no improving in this commit. Local commit only, no push."
@@ -126,7 +126,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.rename
+        freesynergy.net:bot-seat: lib-move.rename
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Mechanical rename old -> new crate names (word boundary, also `_` spelling, Cargo.toml, `use` paths, docs, CI files), own commit. The `keep` list ({pattern, grund}) is checked: a `keep` entry without a single hit is RED (the list is wrong or stale), an old name outside `keep` that is still found is RED. Reuse the rename scaffold of `scripts/umbenennen` where it fits (`--keep`). (Spezifikation, Werkzeug folgt for the move case)"
@@ -142,7 +142,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.workspace
+        freesynergy.net:bot-seat: lib-move.workspace
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Workspace of the new repo: crate metadata, licence AS IN THE SOURCE, the AI note \"Built with help from Claude (AI)\", README (de and en), `deny.toml`, the caller of the reusable CI workflows including the Windows job. Org and tag (or SHA) of the called workflows are PROVEN with `git ls-remote --tags <org>/fs-release` (command and answer in the report) - no assumption, no remembering. Commits split: workspace, then clippy/fmt fixes, each its own."
@@ -191,7 +191,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.repo
+        freesynergy.net:bot-seat: lib-move.repo
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "ONLY a helper (never the worker): creates the new GitHub repo (after the name gate) or opens the branch in the existing repo, and pushes the branch `unreviewed/...` - the push is the helper's, the worker never pushes. Output: repo URL and the pushed head (full SHA). (Spezifikation, Werkzeug folgt)"
@@ -237,7 +237,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.review
+        freesynergy.net:bot-seat: lib-move.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review by the risk class of the decision (HOCH: Opus with the full test; NORMAL: short). Rules: the verdict names the FULL 40-character SHA and the LAST line of the file is `VERDICT: JA am <sha>` (or NEIN); a verdict without a file does not exist. A worker ends only when ALL its own background runs (also a review it started) are finished and the verdict stands in a file."
@@ -327,7 +327,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: lib-umzug.kopie-loeschen
+        freesynergy.net:bot-seat: lib-move.kopie-loeschen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "ONLY after the green pin: deletes the old crate in the source repo and in EVERY repo that holds a copy (e.g. duplicate crates in two repos) - on a branch, the deletion is code (git rm), no data and no repo deleted. Check: the same type/trait comes from ONE source only (`cargo tree -d`, lock check `lock-check`, a grep over all Cargo.lock); a second source is RED. (Spezifikation, Werkzeug folgt)"

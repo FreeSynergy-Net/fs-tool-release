@@ -75,7 +75,8 @@ fn the_eight_scripts_exist_are_called_by_the_workflow_and_are_executable() {
             "the summary does not name scripts/{name}"
         );
     }
-    let list = std::fs::read_to_string(root().join("workflows/cascade-foreign-sources.txt")).unwrap();
+    let list =
+        std::fs::read_to_string(root().join("workflows/cascade-foreign-sources.txt")).unwrap();
     for r in ["FreeSynergy/blinc-app-fix", "FreeSynergy/blinc-layout-fix"] {
         assert!(
             list.lines().any(|l| l.starts_with(r)),

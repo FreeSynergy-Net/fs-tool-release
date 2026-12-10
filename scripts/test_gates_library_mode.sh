@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of the library mode of scripts/gates.sh (workflow workflow-pflege + bibliothek-fassung): a repo WITHOUT a tracked Cargo.lock and without a binary target is a library: every cargo call runs without
+# Self test of the library mode of scripts/gates.sh (workflow workflow-maintenance + bibliothek-fassung): a repo WITHOUT a tracked Cargo.lock and without a binary target is a library: every cargo call runs without
 # --locked, the lock gate checks no file, and the step `sources` (fs-release check-sources --kind library --mode block) is mandatory. Everything else keeps --locked: a committed lock, a program without its lock.
 # A STUB cargo logs every call. Cases: (a) lock committed -> --locked, no step sources; (b) no lock -> no --locked anywhere, step sources ran; (c) a library with a git source on an own repo -> red (the REAL
 # fs-release binary); (d) a program without its lock -> --locked, red lock gate as before; the untracked lock case; --library; mutants of gates.sh and of the detection.

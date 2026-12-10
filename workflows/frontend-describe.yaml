@@ -42,7 +42,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.vorhanden-pruefen
+        freesynergy.net:bot-seat: frontend-describe.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "MANDATORY FIRST STEP. Input: `.input` (programm, frontend, reference, dossier). Read: the description of this Frontend in the data package (`description` = `forms/*.toml`, `scaffold.toml`), the dossier folder (`building_blocks.md`, pictures), the components (fs-components `contract/blocks/*.toml`), the branches `unreviewed/*` of the program repo, `FEATURES-OFFEN.md`. Output `finding` = { art: existing | neu, verweis (\"extend <frontend>\" or the reason for neu), extend (bool; only read for `existing`), evidence (what was searched, paths, heads) }. `new` needs a reason and proof. At the start of a run the step removes every `<workdir>/.*-runde` counter file (also the ones an `escalation` or `l5` left standing), so a new run starts at round 0."
@@ -107,7 +107,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.bilder-holen
+        freesynergy.net:bot-seat: frontend-describe.bilder-holen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 1. Take the model pictures of the program that are already in the dossier. Input: `dossier` (`building_blocks.md`, `menus.md`, `dialogs.md`, pictures), `model`. Output `reference` = { pictures: [ { name, pfad, bereich } ], pictures_missing (bool: a main view, dialog or menu of the dossier without a picture), missing: [names], round (int: the step counts itself in `<workdir>/.bilder-holen-runde`, +1 per call, file removed on green) }. Where a person has the model program open (mostly Windows), the picture is taken with the recorder module: `fs-capture shot --title <window title>`, handed over with `fs-capture list` and `fs-capture zip <file.zip>`. Reads only the dossier; writes the picture list. [FREMDBILDER-NIE-INS-REPO] Writes ONLY to `.scratch` (model pictures `.scratch/katalog-plan/bilder/<programm>/vorbild/`, sheets `.scratch/katalog-plan/bilder/layout/<programm>/`); the step uploads no foreign picture to a repo, the net, a release or a docs page."
@@ -160,7 +160,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.anordnung-lesen
+        freesynergy.net:bot-seat: frontend-describe.anordnung-lesen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 2. LOOK at every picture and write down the ARRANGEMENT of the components. Input: `reference.pictures`, the block table of `building_blocks.md`. Output `arrangement` = { pictures: [ { name, baum: [ { component (block id of `building_blocks.md`), wo (area: top, left, centre, ...), kinder (nesting), leisten (bars, columns, rows), abstaende (gaps in steps of the picture, not in pixels of a screen) } ], farben_schriften (what the picture shows about colour, font, space: goes to `theme-write`, NOT into the tree) } ] }. A block id comes from the table (existing first); no id for a thing: write `unbekannt` with a crop name, the step `missing-components-report` takes it. Reads only, writes nothing else."
@@ -175,7 +175,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.menue-baum
+        freesynergy.net:bot-seat: frontend-describe.menue-baum
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 2b [MENUES-IMMER-MIT] (rule 13). The MENU TREE of the model as data, before the layout is written. Input: `dossier` (its `menus.md`, or the menu sections of the dossier), `pictures` (the pictures of opened menus), `arrangement`. When the dossier has NO `menus.md` (the case for tasks, people and groups today), the step reads the menu pictures and the dossier and writes `menus.md` into the dossier folder first, once, in our own words. Output `menu` = { entries: [ { ebene (haupt | kontext | werkzeug), menue (name of the menu, or the object kind of a context menu), name, reihenfolge (int), kuerzel (shortcut, empty when none), kinder (nesting by name) } ], quelle: [dossier paths and sections read], keine_quelle (bool: no menu section and no menu picture for this model) }. Every entry of the main menu, of each context menu and of the tool bar: structure, names, order, shortcuts. NO command, NO right, NO colour. Writes only the `menus.md` of the dossier (when missing) and the output. Menu pictures of other programs stay LOCAL under `.scratch` ([FREMDBILDER-NIE-INS-REPO])."
@@ -207,7 +207,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.layout-schreiben
+        freesynergy.net:bot-seat: frontend-describe.layout-schreiben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 3. Write the LAYOUT part of the fs-forms description (data files `forms/<ansicht>.toml` of the program repo, the format the host reads; pattern `fs-tasks/forms/board.toml`, do not invent a format; a program repo without `scaffold.toml` first gets one like fs-people). Input: `arrangement.pictures[].baum`, `menu` (the menu tree of the model, rule 13), `order` (input, empty in the first round; in a repeat the order is the list of missing menu entries of a red `menuepruef` (`menuepruef.order`), else the stderr of the red `check-command`; after a red `picture-side-by-side` (no stderr) the order stays the input one and the red `pictures` result is in the context). Output `layout` = { dateien: [paths], head (full SHA of the local commit on `unreviewed/frontend-<programm>`), vorlaeufig: [components that stand in], open: [areas left out] }. Contents: which component where, nesting, bars, columns, gaps; the menu entries of `menu` as structure (names, order, shortcuts, placeholder state; an unfinished entry STAYS in the menu, locked, the reason in the tooltip, never an extra line); placeholder values only so that something can be seen. NOTHING else (rule 2): no data source, no command, no right, no example source, no logic, no colour or font value. The BINDING part is NOT written (no `[[source]]`, map or command section; never a fake source). Local commit, no push, no tag."
@@ -222,7 +222,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.menue-vollstaendig
+        freesynergy.net:bot-seat: frontend-describe.menue-vollstaendig
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Check [MENUES-IMMER-MIT] (rule 13). Pruefung `Menübaum des Vorbilds vollständig übernommen`: every entry of `menu.entries` stands in the layout files `layout.dateien` with structure, name, order and shortcut, LOCKED entries included (locked = marked in the tooltip, never a `*` or an extra line in the name). Input: `menu`, `layout`. Output `menuepruef` = { missing: [each missing entry as menu / name, with the file it should stand in], anzahl_dossier (int: entries of `menu`), anzahl_layout (int: entries found in the layout), order (text: the list of `missing` as the order for `layout-write`; empty when green), red (bool: `missing` not empty or `anzahl_layout < anzahl_dossier`), round (int: the step counts itself in `<workdir>/.menue-vollstaendig-runde`, +1 per call, file removed on green) }. A missing result is never green: it goes to `escalation` in `menu-complete-again`."
@@ -255,7 +255,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.theme-schreiben
+        freesynergy.net:bot-seat: frontend-describe.theme-schreiben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 4. THEMING as a layer of its own. Input: `arrangement.pictures[].farben_schriften`. Output `theme` = { dateien: [paths of the style layer of ADR 0074 (the form file only gets `style = <name>`)], head, namen: [theme names] }. Colours, fonts and spaces of the model as tokens (ADR 0074, DTCG), English theme name, fair reference to the model named (source and licence of the reference, nothing copied, ADR 0013). The layout does not name a colour or size; another theme is added later WITHOUT touching `forms/*.toml` (a second style in the style layer). Local commit, no push, no tag."
@@ -269,7 +269,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.frontend-nur-komponenten
+        freesynergy.net:bot-seat: frontend-describe.frontend-nur-komponenten
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Review template frontend (rule of the user, lane 3) as it is, the folder of the description stands in place of the crate (input `frontend_crate` = `description`): ONLY the plugging together of components plus theme, style, menu tree and texts; a file with code, logic, an own widget, a data source or a command inside `forms/*.toml` or the style layer, or a colour or size value inside `forms/*.toml` is a FINDING (result `components` = { findings: [each with file and line], round (int: the counter in `<workdir>/.komponenten-runde` is counted by the flow, +1 per call, file removed when `findings` is empty) }). Opus reads only and writes the findings; the counter file is kept by the flow (the caller of the step, input `workdir`), not by the reviewer."
@@ -314,7 +314,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.fehlende-components-melden
+        freesynergy.net:bot-seat: frontend-describe.fehlende-components-melden
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Step 6. Every component that the model shows and that is missing here, or that cannot do what the model shows, is a card WITH a picture crop to lane C (the user wants the components COMPLETE; this list steers the order in lane C). Input: `arrangement` (components with `unbekannt` or `vorlaeufig`), `layout.vorlaeufig`, `layout.open`, the blocks of fs-components (gap L2). Output `missing` = { karten: [ { bahn: C | F, component, was_fehlt_oder_kann_nicht, bild (path of the model picture), ausschnitt (x y w h of the crop), wo_im_vorbild } ], zeilen: [the new `[ ]` lines] }. The crop is named (gap L3: `fs-capture crop`); until it exists the card names picture and area. In `FEATURES-OFFEN.md` ONLY new `[ ]` lines in the fitting section and only if the same card is not there yet (existing first), never a new `[x]` line; a missing FORM goes to lane F (workflow `form-new`). Where a step of this run would only work by a script: the card \"Befehl fehlt in Modul X: <command> (<what for>)\" ((gaps L1 to L7 of the header that were really met, each with its target lane)), each once. In the worktree the lines go to `_bericht/FEATURES.md` (quote the existing line), the coordinator ticks."
@@ -438,7 +438,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.vergleich
+        freesynergy.net:bot-seat: frontend-describe.vergleich
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Haiku compares itself - NO verdict of the user per picture (`picture-acceptance` is for later, with the binding, and is not called here). Input: the sheets `pictures` (one per program under `bilder/layout/<programm>/`), the model pictures `model`. Per view of the sheet one line `missing | anders | gleich` with what exactly (area, component), honest and not softened; a view without a model picture is `missing` (model), never `gleich`. Every `missing`/`anders` caused by a missing component is added as a card in the same format as in `missing-components-report` (once, existing first). Output `comparison` = { blaetter: [paths], zeilen: [ { ansicht, verdict: missing | anders | gleich, was } ] }. The user looks at the sheets bundled whenever he wants."
@@ -486,7 +486,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: frontend-beschreiben.bericht
+        freesynergy.net:bot-seat: frontend-describe.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Report (PUSH only here, after `foreign-pictures-switch` green, never earlier; re-read `layout.head` and `theme.head` after the check, a rebase in a red round changes them): full SHAs, the host tag and checksum state, the sheets (paths, `layout-nur`), the comparison (`missing`/`anders`/`gleich`), the cards (components with crops, `Befehl fehlt in Modul X`), CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows; id, conclusion, headSha, read with `gh` at the exact head), the areas left out. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule 10."

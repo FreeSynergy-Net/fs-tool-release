@@ -96,7 +96,7 @@ jobs:
           [ "$(grep -c . <<<"$hits")" -eq "$n" ] || bad="$bad count-mismatch"
           if [ -n "$bad" ]; then
             echo "identity FAILED: commits with author or committer other than FS_ALLOWED_IDENTITY: $(tr '\n' ' ' <<<"$bad")" >&2
-            echo "rewrite the branch as a NEW branch -rN with an equal tree (workflow branch-neu-schreiben), never main or a public tag" >&2
+            echo "rewrite the branch as a NEW branch -rN with an equal tree (workflow branch-rewrite), never main or a public tag" >&2
             exit 1
           fi
           echo "identity ok: $(grep -c . <<<"$hits") commit(s) in ${range_base:-(root of the branch)..}$tip, author and committer = FS_ALLOWED_IDENTITY"

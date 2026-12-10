@@ -27,7 +27,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.wessen-daten
+        freesynergy.net:bot-seat: program-new.wessen-daten
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P0
@@ -117,7 +117,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.standards
+        freesynergy.net:bot-seat: program-new.standards
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
@@ -166,7 +166,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.kern-crate
+        freesynergy.net:bot-seat: program-new.kern-crate
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
@@ -215,7 +215,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.umzug
+        freesynergy.net:bot-seat: program-new.umzug
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
@@ -264,7 +264,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.datenmodell
+        freesynergy.net:bot-seat: program-new.datenmodell
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
@@ -348,7 +348,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.schnittstelle
+        freesynergy.net:bot-seat: program-new.schnittstelle
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
@@ -400,7 +400,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.manifest
+        freesynergy.net:bot-seat: program-new.manifest
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
@@ -449,7 +449,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.engine
+        freesynergy.net:bot-seat: program-new.engine
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
@@ -501,7 +501,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.grenz-adapter
+        freesynergy.net:bot-seat: program-new.grenz-adapter
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
@@ -553,7 +553,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.admin-frontend
+        freesynergy.net:bot-seat: program-new.admin-frontend
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
@@ -662,7 +662,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.sprache
+        freesynergy.net:bot-seat: program-new.sprache
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P4
@@ -725,7 +725,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.hub-adapter
+        freesynergy.net:bot-seat: program-new.hub-adapter
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
@@ -774,7 +774,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.sicherheit
+        freesynergy.net:bot-seat: program-new.sicherheit
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
@@ -823,7 +823,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: programm-neu.pakete
+        freesynergy.net:bot-seat: program-new.pakete
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
