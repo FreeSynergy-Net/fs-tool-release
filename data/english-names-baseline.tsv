@@ -2,7 +2,7 @@
 # German names that still exist (gate `english-names`). The list may only shrink: a new German name is red, an entry that is gone must be removed.
 # Regenerate (only after removing names): fs-release check-english-names . --write-baseline
 # kind<TAB>name, sorted.
-# Kept on purpose (cards for later): `--bestand` = flag for the foreign schema fs-server-bestand; baustein-id, bereich, quelle, quelle-unklar, familie-zuerst, ohne-*, belegt, hinweis, dossier-modulspalte-fehlt, runde = the German-headed tables of the building-block assignment and dossier gates (their headers are written in other repos' planning docs); marke, thema, themen, seiten, ohne_seite, nichts_zu_tun, geaendert, befunde, doku-* = the docs/topics.toml schema and state file read from the code repos; offen = state of the run rules (data/workflow rules).
+# Kept on purpose (cards for later): `--bestand` = flag for the foreign schema fs-server-bestand; baustein-id, bereich, quelle, quelle-unklar, familie-zuerst, ohne-*, belegt, hinweis, dossier-modulspalte-fehlt, runde = the German-headed tables of the building-block assignment and dossier gates (their headers are written in other repos' planning docs); marke, thema, themen, seiten, ohne_seite, nichts_zu_tun, geaendert, befunde, doku-* = the docs/topics.toml schema and state file read from the code repos; ordner = key of the checked-in locks/<name>.sha256 files of other repos; offen = state of the run rules (data/workflow rules).
 literal	--bestand
 literal	baustein-id
 literal	befunde
@@ -21,6 +21,7 @@ literal	ohne-baustein
 literal	ohne-begruendung
 literal	ohne-vorbild
 literal	ohne_seite
+literal	ordner
 literal	quelle
 literal	quelle-unklar
 literal	runde
