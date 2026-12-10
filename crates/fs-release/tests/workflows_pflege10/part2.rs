@@ -72,7 +72,7 @@ fn counter_watch_mutants_are_caught() {
 
 #[test]
 fn counter_due_step_mutants_are_caught() {
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["coordinator-round", "pipelines"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
         assert!(!due_step(&remove(&t, "upstream-due")), "{f}");

@@ -1,9 +1,9 @@
 # Slim basics for a program: scaffold, window with name, icon and `was_kommt`, package metadata, user documentation stub, callers, gates, picture OK, catalog proposal.
-# Replaces nothing: `programm-grundgeruest` (draft, not runnable) stays for the feature work; `programm-neu` stays the entry for NEW programs with an interface decision.
+# Replaces nothing: `program-scaffold-base` (draft, not runnable) stays for the feature work; `programm-neu` stays the entry for NEW programs with an interface decision.
 # The USER creates the repository; this flow prepares the scaffold in an own worktree and creates no repository. Agents never push, tag or merge; the tag goes through the strategy's helper after the review YES.
-# Order: `Workflow grundfassung, step <id>, parameters program, program_sheet, description, icon, frontend, kind, repo, branch, head, delta, tag, reference, dossier, frontend_crate, program_page, help_marker, docs, docs_base, old, new, allow` (docs/prompt-template.md). FS profile: see README.md.
+# Order: `Workflow base-version, step <id>, parameters program, program_sheet, description, icon, frontend, kind, repo, branch, head, delta, tag, reference, dossier, frontend_crate, program_page, help_marker, docs, docs_base, old, new, allow` (docs/prompt-template.md). FS profile: see README.md.
 # Help = docs after ADR 0072 [akz.] (manual in the wiki, blocks with purpose `help.<topic>`) (pflege 9, G2b): input `program_page` (program page in fs-documentation en + de, default `programs/apps/<program>/index.md`) and `help_marker`; step `docs-help` after `user-docs`.
-# Inputs: program (name after the naming rule, ADR 0087), program_sheet (the path of `scaffold.toml`, ADR 0099; step `generate` makes the program from it with `fs-blueprint new`), description (one sentence), icon (path; missing: the nearest existing icon of the catalog, marked "vorläufig" and in the gap list - no PNG placeholder), frontend (frontend id, ASCII lower case, e.g. `simple`; the display name e.g. Einfach is translated; not core, server, client, app, bin, cli, engine, testserver - ADR 0094 draft, item 6), repo (name; the user creates it), kind (`grundfassung` or `feature`; decides at `release-lock` whether the trait lock is needed).
+# Inputs: program (name after the naming rule, ADR 0087), program_sheet (the path of `scaffold.toml`, ADR 0099; step `generate` makes the program from it with `fs-blueprint new`), description (one sentence), icon (path; missing: the nearest existing icon of the catalog, marked "vorläufig" and in the gap list - no PNG placeholder), frontend (frontend id, ASCII lower case, e.g. `simple`; the display name e.g. Einfach is translated; not core, server, client, app, bin, cli, engine, testserver - ADR 0094 draft, item 6), repo (name; the user creates it), kind (`base-version` or `feature`; decides at `release-lock` whether the trait lock is needed).
 # Rules of 17 Nov. (b7): (a) NO PNG placeholder: a missing component is replaced by the nearest EXISTING component, honestly marked "vorläufig" (tooltip or hint) and listed in the gap list ("Lücken") of the program's DESIGN; the real component is built in the background (lane 1) and replaces it. (b) Versions may currently JUMP (e.g. the basics directly v0.0.2, even with gaps); later no longer (the user announces it); version = tag. (c) No picture OK of the user is needed: the STRATEGY looks at the pictures (step `picture-ok`); only `accepted == true` goes on to `catalog-proposal`, otherwise gap list or escalation, never on.
 # (d) SLOT RULE (hint): WRITE code, tests, documentation and picture sketches without a build slot; BUILD only after the release of a slot (`build-slot.sh`, at most 2 builds at the same time); waiting for a slot is no idle time.
 # (e) LOOK AT ONCE (rule [AUSSEHEN-SOFORT], b7, 17 Nov.): a basics release shows more than "what comes" - step `main-view` adds the first REAL main view in the look of the model (lessons [AUSSEHEN-LEHREN]); the pictures go as a PAIR model | ours with the SAME filter and state (step `picture-pair`); NO tag without the picture OK of the strategy (b7) (`pre-tag`).
@@ -16,7 +16,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: grundfassung
+  name: base-version
   version: 0.0.18
   title: Basics of a program in short - scaffold, window, metadata, user documentation, callers, gates, picture OK, catalog proposal
 do:
@@ -551,7 +551,7 @@ do:
   - release-lock:
       switch:
         - without-lock:
-            when: ${ .input.kind != "grundfassung" and $context.contracted.lock != true }
+            when: ${ .input.kind != "base-version" and $context.contracted.lock != true }
             then: end
         - with-lock:
             then: continue
@@ -560,7 +560,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (decision of the strategy, aim: visibility) - input `kind` is `grundfassung` or `feature`. A BASICS release (only window, \"what comes\" and documentation; stores and exchanges no data over the contract) may release as v0.0.x (e.g. v0.0.2) WITHOUT the lock: the contract is then a draft (`contracted.status = entwurf`), marked visibly in the README (line \"Contract: draft\") and in the catalog description (`catalog-proposal`). A FEATURE release (stores or exchanges data over the contract) needs the lock file `sperren/<programm>_v1.sha256`; without it, or without a result, the flow ends (red, never green, the person decides). Reason: a lock before data flows over the contract protects nothing yet, while a visible first release is the aim."
+        freesynergy.net:summary: "Control flow (decision of the strategy, aim: visibility) - input `kind` is `base-version` or `feature`. A BASICS release (only window, \"what comes\" and documentation; stores and exchanges no data over the contract) may release as v0.0.x (e.g. v0.0.2) WITHOUT the lock: the contract is then a draft (`contracted.status = entwurf`), marked visibly in the README (line \"Contract: draft\") and in the catalog description (`catalog-proposal`). A FEATURE release (stores or exchanges data over the contract) needs the lock file `sperren/<programm>_v1.sha256`; without it, or without a result, the flow ends (red, never green, the person decides). Reason: a lock before data flows over the contract protects nothing yet, while a visible first release is the aim."
   - pre-tag:
       call: pre-tag-check:0.0.18@fs
       with:

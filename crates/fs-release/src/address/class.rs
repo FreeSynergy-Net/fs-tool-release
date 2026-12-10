@@ -79,7 +79,7 @@ impl Class {
         matches!(self, Self::CargoSource | Self::CargoLock)
     }
 
-    /// The replace step leaves these alone: Cargo classes and the signed catalog data (only the `katalog` workflow changes those).
+    /// The replace step leaves these alone: Cargo classes and the signed catalog data (only the `catalog` workflow changes those).
     #[must_use]
     pub fn replace_forbidden(self) -> bool {
         self.is_cargo() || self == Self::Catalog

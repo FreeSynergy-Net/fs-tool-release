@@ -1,4 +1,4 @@
-//! Pattern: none (test). Structure of `grundfassung.yaml` (rules of 17 Nov.): placeholder rule, version rule, picture verdict by the
+//! Pattern: none (test). Structure of `base-version.yaml` (rules of 17 Nov.): placeholder rule, version rule, picture verdict by the
 //! strategy with the `accepted` gate before the catalog proposal, `was_kommt` from `feature-list`, release lock by `art`, lessons
 //! and pre-tag check. Each rule has a counter-test.
 
@@ -29,7 +29,7 @@ fn accepted_gate(text: &str) -> bool {
 
 #[test]
 fn placeholder_rule_is_in_window_and_summary() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     for step in ["window", "summary"] {
         assert!(has(&t, step, &["vorläufig", "Lücken"]), "{step}");
     }
@@ -41,14 +41,14 @@ fn placeholder_rule_is_in_window_and_summary() {
 
 #[test]
 fn versions_may_jump_and_version_is_tag() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(t.contains("may currently JUMP") && t.contains("version = tag"));
     assert!(has(&t, "summary", &["may currently jump", "version = tag"]));
 }
 
 #[test]
 fn picture_verdict_is_the_strategys_and_gated_on_accepted() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(picture_by_strategy(&t) && accepted_gate(&t));
     let human = t.replacen(
         "freesynergy.net:actor: ai\n        freesynergy.net:actor-type: Service\n        freesynergy.net:bot-seat: grundfassung.picture-ok\n        freesynergy.net:gate: none\n        freesynergy.net:kind: subjective",
@@ -68,7 +68,7 @@ fn picture_verdict_is_the_strategys_and_gated_on_accepted() {
 
 #[test]
 fn was_kommt_comes_from_the_feature_list_only() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(!t.contains(".input.was_kommt"), "no own input");
     assert!(t.contains("was_kommt: ${ $context.features.was_kommt }"));
     assert!(in_order(&t, &["feature-list", "window", "summary"]));
@@ -76,9 +76,9 @@ fn was_kommt_comes_from_the_feature_list_only() {
 
 #[test]
 fn release_lock_by_art_and_pre_tag() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(t.contains("release_free") && t.contains("draft contract"));
-    assert!(has(&t, "release-lock", &["kind", "grundfassung"]));
+    assert!(has(&t, "release-lock", &["kind", "base-version"]));
     assert!(in_order(
         &t,
         &["release-lock", "pre-tag", "pre-tag-switch", "release"]
@@ -95,7 +95,7 @@ fn release_lock_by_art_and_pre_tag() {
 
 #[test]
 fn lessons_are_a_mandatory_step_before_the_gates() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(in_order(&t, &["binary-test", "lessons-check", "gates"]));
     let phrases = [
         "CONTRACT_VERSION",
@@ -130,7 +130,7 @@ fn lock_lines(text: &str) -> bool {
 
 #[test]
 fn lock_and_pre_tag_lines_are_word_for_word() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(lock_lines(&t));
     for (from, to) in [
         (
@@ -164,7 +164,7 @@ fn loops_count(text: &str) -> bool {
 
 #[test]
 fn loops_have_a_round_counter_and_escalate() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(loops_count(&t));
     assert!(!loops_count(
         &t.replace("($context.picture_round.n // 0) >= 3", "false")
@@ -182,7 +182,7 @@ fn loops_have_a_round_counter_and_escalate() {
 
 #[test]
 fn no_stale_texts() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(!t.contains("not yet in main"));
     assert!(!t.contains("v0.0.1 WITHOUT"));
     assert!(!t.contains("Same release package"));
@@ -225,7 +225,7 @@ fn counters_are_carried(text: &str) -> bool {
 
 #[test]
 fn round_counters_are_really_carried() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(counters_are_carried(&t));
     for step in ["gates", "binary-test", "lessons-check"] {
         let (head, tail) = t.split_once(&format!("  - {step}:\n")).unwrap();
@@ -254,7 +254,7 @@ fn runden_first(text: &str) -> bool {
 
 #[test]
 fn runden_branch_comes_before_red_and_not_accepted() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(runden_first(&t));
     for (step, a, b) in [
         ("gates-again", "- runden:", "- red:"),

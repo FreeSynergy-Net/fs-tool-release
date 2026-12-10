@@ -104,13 +104,13 @@ pub(super) fn catalog_loops_and_head(text: &str) -> bool {
 
 #[test]
 fn katalog_checks_before_the_ff_and_proves_after_the_signing() {
-    assert!(catalog_flow(&read("katalog")));
+    assert!(catalog_flow(&read("catalog")));
     assert!(step_names(&read("catalog-bump")).contains(&"bump".to_string()));
 }
 
 #[test]
 fn counter_katalog_rule_breaks_are_caught() {
-    let text = read("katalog");
+    let text = read("catalog");
     assert!(!catalog_flow(&swapped(
         &text,
         "gen-catalog",

@@ -96,7 +96,7 @@ fn counter_trait_delta_green_review_must_not_fall_into_the_fix() {
 
 #[test]
 fn counter_katalog_without_the_chain_switch_is_caught() {
-    let text = read("katalog");
+    let text = read("catalog");
     assert_eq!(unreachable_steps(&text), [] as [std::string::String; 0]);
     // the version 7efabd09: no switch after `alt-kopf`, `kette-rebase` has no way in
     let body = support::workflows::step_body(&text, "chain-switch");

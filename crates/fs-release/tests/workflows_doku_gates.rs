@@ -48,7 +48,7 @@ fn counter_resolve_head_paths_of_the_other_form_are_caught() {
     )));
 }
 
-/// [THEME-WAECHTER]: `testlauf` runs the theme guard after the targeted tests and a guard that is red or missing counts as red; `programm-grundgeruest` shows
+/// [THEME-WAECHTER]: `testlauf` runs the theme guard after the targeted tests and a guard that is red or missing counts as red; `program-scaffold-base` shows
 /// pictures to the picture gate only after a green guard (red goes back, no result escalates); the acceptance flow carries the guard. The guard script does not
 /// exist yet: the steps say so (specification, not runnable). Each part has a counter-check on a changed copy.
 fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
@@ -86,7 +86,7 @@ fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
 fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
     let (t, b, a) = (
         read("testlauf"),
-        read("programm-grundgeruest"),
+        read("program-scaffold-base"),
         read("picture-acceptance"),
     );
     assert!(theme_guard_is_wired(&t, &b, &a));

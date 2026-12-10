@@ -124,10 +124,10 @@ fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
     assert_red("pipelines", "no step of this flow", |t| {
         t.replacen("then: stuck-report", "then: nirgends", 1)
     });
-    assert_red("grundfassung", "no step of this flow", |t| {
+    assert_red("base-version", "no step of this flow", |t| {
         t.replacen("then: bundle-collect", "then: nirgends", 1)
     });
-    assert_red("grundfassung", "no step of this flow", |t| {
+    assert_red("base-version", "no step of this flow", |t| {
         t.replacen(
             "$context.picture_pair.red != false }\n            then: picture-escalation",
             "$context.picture_pair.red != false }\n            then: nirgends",
@@ -138,7 +138,7 @@ fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
 
 #[test]
 fn chain_rebase_hint_names_the_result_fields() {
-    let t = read("katalog");
+    let t = read("catalog");
     let hint = |t: &str| {
         has(
             t,
@@ -168,7 +168,7 @@ fn opus_conditions_hang_pretag_and_order() {
         "$context.board.stuck != false",
         "$context.board.stuck == true"
     )));
-    let g = read("grundfassung");
+    let g = read("base-version");
     let pre = |t: &str| {
         has(
             t,

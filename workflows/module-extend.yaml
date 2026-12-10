@@ -1,11 +1,11 @@
 # modul-erweitern: extend an EXISTING module by a reviewed cut (a new kind/extension of what exists, never a new module). Pattern: Template Method - the fixed order of modul-neu (leftovers, existing-check, trait first, build, test, review) with the creation steps replaced; only the DIFFERENCE to modul-neu is written here (CLAUDE.md 7a: define once, name only the difference).
 # Extends: modul-neu (steps vorhanden-pruefen, trait-review, verbraucher-probe keep their meaning; `anlegen` becomes `extend`; no `ort`, `kommunikation`, `katalog-vorschlag`: the module and its place exist). Uses by reference: testlauf, review, ff-und-tag. Delimitation: bugfix = a user finding; bruch-welle = a break rolled over the consumers; bausatz-neu/modul-neu = something new; this = an addition or change to a module that a cut (`.scratch/ideen/CUT-*.md`) with an Opus line (YES, bound to the cut) already describes.
-# Order: `Workflow modul-erweitern, step <id>, parameters repo, module, cut (path of the cut), verdict (path of the Opus line/review), branch, head, delta, packages (list of -p crates), tag, allow, workdir`. FS profile: see README.md. Agents never push, tag or merge on their own; ff and tag only through ff-und-tag after the YES for exactly this head.
+# Order: `Workflow module-extend, step <id>, parameters repo, module, cut (path of the cut), verdict (path of the Opus line/review), branch, head, delta, packages (list of -p crates), tag, allow, workdir`. FS profile: see README.md. Agents never push, tag or merge on their own; ff and tag only through ff-und-tag after the YES for exactly this head.
 # Rules: only `cargo check -p <crate>` while working; `testlauf` stage `ende` once per changed module, in the order small/lower first; a security module also gets the full test and the Opus review before any release (CLAUDE.md 4); a break of the public trait is NOT done here, it goes to `breaking-wave`.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: modul-erweitern
+  name: module-extend
   version: 0.0.18
   title: Extend an existing module by a reviewed cut - leftovers, read the cut, trait first, packages, test per module, review, land, tag
 do:

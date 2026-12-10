@@ -1,4 +1,4 @@
-//! Pattern: none (test). `geruest-lift` is created INACTIVE (until `fs-blueprint` exists): it calls the existing `lift` unchanged, and `lift` / `lift-v1plus`
+//! Pattern: none (test). `scaffold-lift` is created INACTIVE (until `fs-blueprint` exists): it calls the existing `lift` unchanged, and `lift` / `lift-v1plus`
 //! keep their names and are still called by `release-flow` and `lift-v1plus`. Counter-tests on changed copies.
 
 mod support;
@@ -27,12 +27,12 @@ fn lift_ok(t: &str) -> bool {
 
 #[test]
 fn geruest_lift_is_inactive_and_calls_lift_unchanged() {
-    assert!(lift_ok(&read("geruest-lift")));
+    assert!(lift_ok(&read("scaffold-lift")));
 }
 
 #[test]
 fn counter_geruest_lift_active_wording_another_sub_flow_or_a_renamed_lift_are_caught() {
-    let t = read("geruest-lift");
+    let t = read("scaffold-lift");
     let bad = |x: String| x != t && !std::panic::catch_unwind(|| lift_ok(&x)).unwrap_or(false);
     assert!(bad(t.replace("INACTIVE", "active")));
     assert!(bad(t.replace("name: lift\n", "name: lift-v2\n")));

@@ -1,4 +1,4 @@
-//! Pattern: none (test). The workflows of the maintenance run 1: `ff-and-tag`, `branch-rewrite`, `katalog`, the step
+//! Pattern: none (test). The workflows of the maintenance run 1: `ff-and-tag`, `branch-rewrite`, `catalog`, the step
 //! `version-abgleich` in `release-flow`, the step `ci-lesen` and the delta mode in `review`. Each rule has a counter-test on a changed copy.
 
 mod support;

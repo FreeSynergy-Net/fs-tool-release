@@ -15,7 +15,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: programm-grundgeruest
+  name: program-scaffold-base
   version: 0.0.18
   title: "Conveyor belt for the basics of a program: dossier and research, fixed trait, core and frontend, review, pictures, docs"
 do:

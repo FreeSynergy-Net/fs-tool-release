@@ -185,16 +185,16 @@ pub(super) fn starts_in_background(t: &str) -> bool {
 
 #[test]
 fn the_round_reads_first_starts_background_agents_waits_for_all_and_sends_one_report() {
-    assert!(round_is_sound(&read("koordinator-runde")));
+    assert!(round_is_sound(&read("coordinator-round")));
     // the reason for the background start is in the header, not only the rule
-    let t = read("koordinator-runde");
+    let t = read("coordinator-round");
     assert!(t.lines().take(14).any(|l| l.contains("Why background")));
     assert!(t.contains("INSIDE the strategy session"));
 }
 
 #[test]
 fn counter_a_foreground_start_a_second_report_a_late_head_or_a_release_is_caught() {
-    let t = read("koordinator-runde");
+    let t = read("coordinator-round");
     let bad = |from: &str, to: &str| {
         assert!(t.contains(from), "{from}");
         assert!(!round_is_sound(&t.replace(from, to)), "{from}");

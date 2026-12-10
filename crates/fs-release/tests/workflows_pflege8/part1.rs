@@ -65,7 +65,7 @@ pub(super) fn main_view(text: &str) -> bool {
 
 #[test]
 fn main_view_step_comes_after_the_window() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(main_view(&t));
     assert!(!main_view(&t.replace("  - main-view:", "  - ansicht:")));
     assert!(!main_view(&move_after(&t, "main-view", "manifest")));
@@ -107,7 +107,7 @@ pub(super) fn pair_gate(text: &str) -> bool {
 
 #[test]
 fn picture_pair_gate_comes_before_the_verdict() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(pair_gate(&t));
     assert!(!pair_gate(
         &t.replace("  - picture-pair-switch:", "  - bildpaar-aus:")
@@ -148,7 +148,7 @@ pub(super) fn unresponsive(text: &str) -> bool {
 
 #[test]
 fn test_server_unresponsive_is_mandatory_and_missing_is_red() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(unresponsive(&t));
     for (from, to) in [
         ("a missing test is RED", "a missing test is ok"),
@@ -202,7 +202,7 @@ pub(super) fn bundle(text: &str) -> bool {
 
 #[test]
 fn bundle_question_comes_before_release() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(bundle(&t));
     assert!(!bundle(&move_after(&t, "bundle-question", "release")));
     assert!(!bundle(&move_after(&t, "bundle-switch", "release")));
@@ -228,7 +228,7 @@ fn bundle_question_comes_before_release() {
 
 #[test]
 fn head_rules_slot_look_bundle_are_kept() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     for p in [
         "(d) SLOT RULE (hint): WRITE code, tests, documentation and picture sketches without a build slot; BUILD only after the release of a slot",
         "(e) LOOK AT ONCE",

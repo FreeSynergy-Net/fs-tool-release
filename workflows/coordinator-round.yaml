@@ -22,7 +22,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: koordinator-runde
+  name: coordinator-round
   version: 0.0.18
   title: "One working round of the coordinator: read the handoffs, one background agent per step, collect, gates, one bundled report"
 do:
@@ -629,7 +629,7 @@ do:
           name: report-to-strategy
           version: 0.0.18
         input:
-          workflow: koordinator-runde
+          workflow: coordinator-round
           run: ${ .input.head }
           eskaliert: ${ $context.result.eskaliert // false }
           regel: ${ $context.rule }

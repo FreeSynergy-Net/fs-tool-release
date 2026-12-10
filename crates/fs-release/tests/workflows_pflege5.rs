@@ -25,7 +25,7 @@ fn flows_that_release_have_no_second_review() {
         "wrapper-einbindung",
         "bugfix",
         "frontend-round",
-        "grundfassung",
+        "base-version",
     ] {
         assert!(single_review(&read(f)), "{f}");
     }

@@ -11,7 +11,7 @@
 # Review path: `review.yaml` needs CI at the exact head and has no local mode, so 8e creates the repo PRIVATE and pushes the head first (`push-private`), the repo goes public only after the human look (`approval-public`).
 # Hand run before this flow: `fs-themes` on 30.11.2026 (evidence `.scratch/sonnet/c4/REVIEW-fs-themes.md`, three rounds); "not proven" means this FLOW was not run, not that nothing was done.
 # Input `expected_runs` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<verdict.head>..<kopf.head>`, the mechanics are the coordinator's) also goes to the review. With `expected_runs` empty the flow stops before the push (`ci-switch`).
-# Follow-up (own order, not part of this flow): the package route and the catalog entry (`modul-neu` / `katalog`) after the repo exists.
+# Follow-up (own order, not part of this flow): the package route and the catalog entry (`module-new` / `catalog`) after the repo exists.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -439,7 +439,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Follow-up order on the board (own flow, not done here): package route and catalog entry of the repo (`modul-neu` / `katalog`); until it exists, nothing is announced as installable."
+        freesynergy.net:summary: "Follow-up order on the board (own flow, not done here): package route and catalog entry of the repo (`module-new` / `catalog`); until it exists, nothing is announced as installable."
   - abort:
       set:
         todo: abbruch

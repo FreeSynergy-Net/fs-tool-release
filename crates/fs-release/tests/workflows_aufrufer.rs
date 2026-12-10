@@ -1,5 +1,5 @@
 //! Pattern: none (test). A caller of a flow passes every NEW input the callee reads without a default (`frontend_crate`, `schicht_fertig`): the callers of
-//! `frontend-round` (`programm-neu`) and `modul-neu` (`exception-talk`) are red when an input is missing. Counter-test on a changed copy.
+//! `frontend-round` (`programm-neu`) and `module-new` (`exception-talk`) are red when an input is missing. Counter-test on a changed copy.
 
 mod support;
 use support::workflows::{read, FILES};
@@ -9,9 +9,9 @@ const CALLEES: [&str; 7] = [
     "frontend-round",
     "frontend-rebuild",
     "stil-neu",
-    "grundfassung",
-    "geruest-heben",
-    "modul-neu",
+    "base-version",
+    "scaffold-raise",
+    "module-new",
     "kit-new",
 ];
 
@@ -82,9 +82,9 @@ fn every_caller_passes_the_new_inputs_of_its_callee() {
         .any(|(c, _)| c == "frontend-round"));
     assert!(calls(&read("exception-talk"))
         .iter()
-        .any(|(c, _)| c == "modul-neu"));
+        .any(|(c, _)| c == "module-new"));
     assert!(required("frontend-round").contains(&"frontend_crate"));
-    assert!(required("geruest-heben").contains(&"layer_done"));
+    assert!(required("scaffold-raise").contains(&"layer_done"));
 }
 
 #[test]

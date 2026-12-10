@@ -147,12 +147,12 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
 
 #[test]
 fn the_belt_locks_the_trait_before_the_approval_and_binds_the_approval_to_its_hash() {
-    assert!(belt_is_sound(&read("programm-grundgeruest")));
+    assert!(belt_is_sound(&read("program-scaffold-base")));
 }
 
 #[test]
 fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_caught() {
-    let t = read("programm-grundgeruest");
+    let t = read("program-scaffold-base");
     let bad = |from: &str, to: &str| {
         assert!(t.contains(from), "{from}");
         assert!(!belt_is_sound(&t.replace(from, to)), "{from}");

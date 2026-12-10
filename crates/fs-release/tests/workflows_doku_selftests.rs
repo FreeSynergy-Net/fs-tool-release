@@ -71,10 +71,10 @@ fn the_pattern_kill_check_passes_its_self_test() {
 }
 
 /// The rule [PROZESSE] (no `pkill` / `killall`, only the own PID of the own build-slot.sh process) stands in `testlauf`, `agent-run` and
-/// `koordinator-runde`, and `testlauf` has the check step; the real tree has no pattern kill.
+/// `coordinator-round`, and `testlauf` has the check step; the real tree has no pattern kill.
 #[test]
 fn the_process_rule_is_in_the_flows_and_the_tree_is_clean() {
-    for f in ["testlauf", "agent-run", "koordinator-runde"] {
+    for f in ["testlauf", "agent-run", "coordinator-round"] {
         let t = read(f);
         assert!(
             t.contains("pkill") && t.contains("killall") && t.contains("PID"),

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn counter_onboarding_mutants_are_caught() {
-    let t = read("menschen-aufnahme");
+    let t = read("people-intake");
     for step in ["consent-data", "privacy-notice", "vote", "invitation-send"] {
         let body = step_body(&t, step);
         let ai = body.replacen("actor: human", "actor: ai", 1);
@@ -225,7 +225,7 @@ fn every_new_flow_keeps_the_escalation_after_three_rounds() {
     for f in [
         "stoerung-diagnose",
         "branches-cleanup",
-        "menschen-aufnahme",
+        "people-intake",
         "upstream-anfrage",
     ] {
         let t = read(f);
@@ -256,7 +256,7 @@ fn counter_cleanup_dry_run_only_after_the_static_check_in_a_sandbox() {
 
 #[test]
 fn counter_onboarding_the_way_in_must_let_the_person_in() {
-    let t = read("menschen-aufnahme");
+    let t = read("people-intake");
     assert!(onboarding(&t));
     assert!(!onboarding(&without(&t, "entry-switch")));
     assert!(!onboarding(&without(&t, "without-access")));
@@ -269,7 +269,7 @@ fn counter_onboarding_the_way_in_must_let_the_person_in() {
         "entry-switch",
         "invitation-send"
     )));
-    assert_red("menschen-aufnahme", "no step of this flow", |x| {
+    assert_red("people-intake", "no step of this flow", |x| {
         x.replacen("then: without-access", "then: nirgends", 1)
     });
 }

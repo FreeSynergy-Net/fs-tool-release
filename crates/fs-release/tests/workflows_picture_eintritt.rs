@@ -41,8 +41,8 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
     for f in [
         "frontend-round",
         "frontend-rebuild",
-        "programm-grundgeruest",
-        "grundfassung",
+        "program-scaffold-base",
+        "base-version",
     ] {
         assert!(
             read(f).contains("installed: false"),

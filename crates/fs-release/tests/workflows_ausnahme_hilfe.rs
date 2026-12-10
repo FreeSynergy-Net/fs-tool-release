@@ -26,7 +26,7 @@ fn exception_ok(t: &str) -> bool {
         && talk.contains("call: talk:")
         && weiche.contains("decision == null")
         && weiche.contains("then: escalation")
-        && step_body(t, "module-create").contains("name: modul-neu")
+        && step_body(t, "module-create").contains("name: module-new")
         && step_body(t, "record").contains("talk: ${ $context.protokoll.pfad }")
         && step_body(t, "record-check").contains("without `talk` is red")
         && step_body(t, "prepare-check").contains("at least 2 alternatives")
@@ -83,26 +83,26 @@ fn help_ok(t: &str) -> bool {
 
 #[test]
 fn doku_hilfe_stands_in_modul_neu_geruest_heben_and_grundfassung_after_its_anchor() {
-    for f in ["modul-neu", "geruest-heben", "grundfassung"] {
+    for f in ["module-new", "scaffold-raise", "base-version"] {
         assert!(help_ok(&read(f)), "{f}");
     }
     assert!(in_order(
-        &read("grundfassung"),
+        &read("base-version"),
         &["user-docs", "docs-help", "caller"]
     ));
     assert!(in_order(
-        &read("modul-neu"),
+        &read("module-new"),
         &["catalog-proposal-again", "docs-help", "report"]
     ));
     assert!(in_order(
-        &read("geruest-heben"),
+        &read("scaffold-raise"),
         &["crate-scaffold-again", "docs-help", "sort-in"]
     ));
 }
 
 #[test]
 fn counter_doku_hilfe_input_languages_and_single_source_are_caught() {
-    let t = read("modul-neu");
+    let t = read("module-new");
     assert!(broken(
         help_ok,
         &t.replace("program_page: ${ .input.program_page // ", "seite: ")

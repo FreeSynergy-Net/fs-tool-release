@@ -60,7 +60,7 @@ do:
         freesynergy.net:bot-seat: adresse-wechseln.fs-release-zuerst
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(Spezifikation, Folgeauftrag) FIRST work step after the plan gate, in fs-release itself: make every owner comparison owner-neutral - the owner comes from the run (`github.repository_owner`) or old AND new owner are accepted (the rule is written down in the order; no hard-coded owner stays). Work list of the places (from the review of the first draft, plus grep): `.github/workflows/check.yml` (plan probe `startswith(\"FreeSynergy/fs-release/.github/workflows/release.yml@\")`, `workflow_repository ==`), `actions/publish-release/publish.sh` (`--signer-workflow`), `crates/fs-release-chain/src/preapproved.rs` and `.fs/preapproved.toml` (security module: full test + Opus review), `scripts/pin-refs.sh`, `scripts/gates-komplett`, `scripts/kaskade_lib/kwindows.py`, `scripts/check_release_env.sh`, `.github/workflows/lint.yml` (guard against `@ref` in composite actions), `crates/fs-release/src/cli.rs`, `crates/fs-release/src/flow/target.rs`, `workflows/katalog.yaml`, `workflows/catalog-bump.yaml`, Blueprint templates (`repository: FreeSynergy-Net/fs-documentation`). Risk class HIGH: Opus review, a security module (`preapproved`) gets the full test before release. Own branch per repo head, no push."
+        freesynergy.net:summary: "(Spezifikation, Folgeauftrag) FIRST work step after the plan gate, in fs-release itself: make every owner comparison owner-neutral - the owner comes from the run (`github.repository_owner`) or old AND new owner are accepted (the rule is written down in the order; no hard-coded owner stays). Work list of the places (from the review of the first draft, plus grep): `.github/workflows/check.yml` (plan probe `startswith(\"FreeSynergy/fs-release/.github/workflows/release.yml@\")`, `workflow_repository ==`), `actions/publish-release/publish.sh` (`--signer-workflow`), `crates/fs-release-chain/src/preapproved.rs` and `.fs/preapproved.toml` (security module: full test + Opus review), `scripts/pin-refs.sh`, `scripts/gates-komplett`, `scripts/kaskade_lib/kwindows.py`, `scripts/check_release_env.sh`, `.github/workflows/lint.yml` (guard against `@ref` in composite actions), `crates/fs-release/src/cli.rs`, `crates/fs-release/src/flow/target.rs`, `workflows/catalog.yaml`, `workflows/catalog-bump.yaml`, Blueprint templates (`repository: FreeSynergy-Net/fs-documentation`). Risk class HIGH: Opus review, a security module (`preapproved`) gets the full test before release. Own branch per repo head, no push."
   - fs-release-ref:
       call: resolve-head:0.0.18@fs
       with:
@@ -196,7 +196,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: katalog
+          name: catalog
           version: 0.0.18
         input:
           mode: adresse (Spezifikation, Werkzeug folgt)
@@ -207,7 +207,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The own LAST step of part 1: repo `Catalog` (`catalog.xml`, `packages.toml`, class e; signed files, `scripts/bump_catalog.py`): the change goes ONLY through the existing catalog workflow `katalog` (risk class HIGH, Opus review); `packages.toml` is changed and `catalog.xml` is generated and signed by the CI, never by an agent (`fs-release address ersetzen` refuses the repo Catalog and never writes class e). (Spezifikation, Werkzeug folgt: `katalog` has no mode for an address swap yet and expects `modus/program/tag/branches/head/..`; the order of the strategy names the mode, and the workflow gets it when the first run needs it.) Only after the ff of the other repos."
+        freesynergy.net:summary: "The own LAST step of part 1: repo `Catalog` (`catalog.xml`, `packages.toml`, class e; signed files, `scripts/bump_catalog.py`): the change goes ONLY through the existing catalog workflow `catalog` (risk class HIGH, Opus review); `packages.toml` is changed and `catalog.xml` is generated and signed by the CI, never by an agent (`fs-release address ersetzen` refuses the repo Catalog and never writes class e). (Spezifikation, Werkzeug folgt: `catalog` has no mode for an address swap yet and expects `modus/program/tag/branches/head/..`; the order of the strategy names the mode, and the workflow gets it when the first run needs it.) Only after the ff of the other repos."
   - afterwards:
       call: address-stock:0.0.18@fs
       with:

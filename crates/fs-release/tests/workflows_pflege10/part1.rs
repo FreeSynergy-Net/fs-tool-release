@@ -247,7 +247,7 @@ fn the_watch_reads_only_makes_cards_and_drafts_and_the_helper_sends_after_the_ye
 
 #[test]
 fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_report() {
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["coordinator-round", "pipelines"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
         assert!(
@@ -260,7 +260,7 @@ fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_repo
             "{f}"
         );
     }
-    let k = read("koordinator-runde");
+    let k = read("coordinator-round");
     assert!(step_body(&k, "report").contains("upstream: ${ $context.upstream }"));
     assert!(in_order(
         &k,

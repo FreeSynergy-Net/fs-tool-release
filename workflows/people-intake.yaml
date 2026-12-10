@@ -1,5 +1,5 @@
 # menschen-aufnahme: taking a new person into the project (invitation and first steps). People first: only data the person gave THEMSELVES, never without their consent, no labelling of a person.
-# Order: `Workflow menschen-aufnahme, parameters person, role, access, group, channel` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
+# Order: `Workflow people-intake, parameters person, role, access, group, channel` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
 # Rule [KEINE-ZUSTIMMUNG-IM-NAMEN-DES-NUTZERS]: an agent NEVER agrees to anything in the name of a person (terms, privacy, licence, invitation, vote, role); every consent is given EXPLICITLY by the person themselves in a `human` step.
 # The way in follows the self-administration of the group: gatekeeper bot (no AI), vote, admin or open, with the min/max of the group; an AI takes part only by invitation and with the consent of all (STOP-AI), never as an account of a person.
 # The agent only prepares texts (invitation, welcome material, privacy note) and writes the report; it sends nothing, stores nothing about the person beyond the self-given data and starts no account. Missing data are asked for, never filled in or dropped without asking.
@@ -7,7 +7,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: menschen-aufnahme
+  name: people-intake
   version: 0.0.18
   title: "Take a new person into the project - self-given data, consent only by the person, way in by the rules of the group"
 do:

@@ -1,4 +1,4 @@
-//! Pattern: none (test). The step `generieren` of `grundfassung.yaml` (S5): the program is made from the blueprint with `fs-blueprint new`, no AI scaffold step.
+//! Pattern: none (test). The step `generieren` of `base-version.yaml` (S5): the program is made from the blueprint with `fs-blueprint new`, no AI scaffold step.
 
 mod support;
 use support::workflows::{in_order, read, step_names};
@@ -30,7 +30,7 @@ fn generates_from_the_blueprint(text: &str) -> bool {
 
 #[test]
 fn step_generieren_makes_the_program_from_the_blueprint() {
-    let t = read("grundfassung");
+    let t = read("base-version");
     assert!(generates_from_the_blueprint(&t));
     for (from, to) in [
         (

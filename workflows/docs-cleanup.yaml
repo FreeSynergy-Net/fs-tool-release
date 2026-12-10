@@ -1,6 +1,6 @@
 # The documentation tidy-up (fs-documentation), INCREMENTAL (0.0.10, Umbau): machine check first, AI only for changed topics.
 # Reading rule (all reading and inventory orders of this workflow) - the state read is `origin/main` of each repo, with the head hash named in the report (a local checkout may be old: 30.11.2026 the local fs-messenger was 12 commits behind); crates.io and GitHub are queried with `gh`/`curl` plus `jq` only, no Python (CLAUDE.md section 7).
-# Daily (step of `koordinator-runde`, input `doku_aufraeumen_faellig: true`) and as the closing step of every `release-flow` (rule doku-aufraeumen).
+# Daily (step of `coordinator-round`, input `doku_aufraeumen_faellig: true`) and as the closing step of every `release-flow` (rule doku-aufraeumen).
 # Inputs: repo (the code repo of this round or release: the topic run covers ONLY its changes), docs (a FRESH worktree of fs-documentation),
 # docs_base, date (YYYYMMDD-HHMM, date AND time, names the branch), retired (scripts/retired-names.txt of fs-release origin/main, given to `stock` as --retired), allow (globs that may keep an old name). Optional: state (file of the mark; default $XDG_STATE_HOME/freesynergy/doku-aufraeumen/<repo>.marke, ~/.local/state, created on demand: outside every checkout, survives throw-away worktrees and keeps the checkout clean).
 # Steps (cost order, the cheapest first):

@@ -53,7 +53,7 @@ fn the_tidy_up_keeps_the_mark_outside_and_does_not_push() {
 fn the_callers_only_stop_on_escalated_and_push_behind_the_report() {
     assert!(callers_are_sound(
         &read("release-flow"),
-        &read("koordinator-runde")
+        &read("coordinator-round")
     ));
 }
 
@@ -93,7 +93,7 @@ fn counter_a_mark_in_the_checkout_a_push_step_a_human_message_or_a_missing_retir
 
 #[test]
 fn counter_a_stop_on_not_green_a_date_only_branch_or_a_push_before_the_report_is_caught() {
-    let (r, k) = (read("release-flow"), read("koordinator-runde"));
+    let (r, k) = (read("release-flow"), read("coordinator-round"));
     assert!(!callers_are_sound(
         &r.replace("status == \"escalated\"", "status != \"green\""),
         &k

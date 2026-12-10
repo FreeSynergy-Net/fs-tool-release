@@ -1,4 +1,4 @@
-//! Pattern: none (test). Workflow maintenance run 9: the flows `modul-neu` and `kit-new`: existing first, user count, standard, checks with at most two repeats.
+//! Pattern: none (test). Workflow maintenance run 9: the flows `module-new` and `kit-new`: existing first, user count, standard, checks with at most two repeats.
 //! Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -67,12 +67,12 @@ fn modul_ok(t: &str) -> bool {
 
 #[test]
 fn modul_neu_is_sound() {
-    assert!(modul_ok(&read("modul-neu")));
+    assert!(modul_ok(&read("module-new")));
 }
 
 #[test]
 fn counter_modul_neu_a_hit_that_does_not_abort_and_a_green_on_missing_result_are_caught() {
-    let t = read("modul-neu");
+    let t = read("module-new");
     assert!(broken(
         modul_ok,
         &t.replace("then: abort", "then: continue")

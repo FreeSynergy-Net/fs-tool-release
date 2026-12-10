@@ -109,7 +109,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: modul-neu
+          name: module-new
           version: 0.0.18
         input:
           name: ${ $context.protokoll.modul }
@@ -125,7 +125,7 @@ do:
         freesynergy.net:bot-seat: ausnahme-gespraech.modul-anlegen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow `modul-neu` for the module the conversation decided on (existing first, users, standard)."
+        freesynergy.net:summary: "Sub-workflow `module-new` for the module the conversation decided on (existing first, users, standard)."
   - record:
       call: exception-record-ai:0.0.18@fs
       with:

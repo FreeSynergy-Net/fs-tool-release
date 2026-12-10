@@ -23,12 +23,12 @@ pub struct Report {
 /// signed catalog data; lines that `allow` covers stay. A repo without anything to change is `Ok` with zero files.
 ///
 /// # Errors
-/// Not a git repo, the repo is `Catalog` (only the `katalog` workflow changes it), or a file cannot be read or written.
+/// Not a git repo, the repo is `Catalog` (only the `catalog` workflow changes it), or a file cannot be read or written.
 pub fn replace_tree(dir: &Path, old: &str, new: &str, allow: &mut Allow) -> Result<Report, String> {
     let repo = repo_name(dir)?;
     if repo == "Catalog" {
         return Err(
-            "Catalog: refused, the catalog data change only through the workflow `katalog`".into(),
+            "Catalog: refused, the catalog data change only through the workflow `catalog`".into(),
         );
     }
     let list = Command::new("git")

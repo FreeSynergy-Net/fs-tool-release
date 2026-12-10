@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is_caught() {
-    let t = read("koordinator-runde");
+    let t = read("coordinator-round");
     let fix = step_body(&t, "correction");
     // R7: the gates run once with the data of the round start; the correction goes to the branch of the round start
     let gp = step_body(&t, "gates-check");
@@ -60,7 +60,7 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
 
 #[test]
 fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_count_is_caught() {
-    let t = read("koordinator-runde");
+    let t = read("coordinator-round");
     // R8: the docs gate with the data of the round start (the agents' branches are never looked at)
     let dk = step_body(&t, "docs-follow");
     for (k, f) in [
@@ -141,7 +141,7 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
 
 #[test]
 fn counter_a_push_by_an_agent_or_of_main_is_caught() {
-    let t = read("koordinator-runde");
+    let t = read("coordinator-round");
     let push = step_body(&t, "push-unreviewed");
     let by_ai = push.replace("actor: human", "actor: ai");
     assert!(!round_is_sound(&t.replacen(&push, &by_ai, 1)));
@@ -150,7 +150,7 @@ fn counter_a_push_by_an_agent_or_of_main_is_caught() {
 
 #[test]
 fn the_new_flows_are_checked_by_the_schema_check() {
-    for f in ["koordinator-runde", "programm-grundgeruest", "testlauf"] {
+    for f in ["coordinator-round", "program-scaffold-base", "testlauf"] {
         support::workflows::assert_red(f, "freesynergy.net:actor", |t| {
             t.replacen("freesynergy.net:actor: ", "freesynergy.net:acter: ", 1)
         });

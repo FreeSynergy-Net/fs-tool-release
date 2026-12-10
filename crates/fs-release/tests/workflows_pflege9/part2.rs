@@ -234,7 +234,7 @@ pub(super) fn onboarding(t: &str) -> bool {
 
 #[test]
 fn onboarding_takes_consent_only_from_the_person() {
-    let t = read("menschen-aufnahme");
+    let t = read("people-intake");
     assert!(onboarding(&t));
     assert!(t.contains("KEINE-ZUSTIMMUNG-IM-NAMEN-DES-NUTZERS") && t.contains("People first"));
 }

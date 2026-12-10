@@ -1,13 +1,13 @@
 # katalog: bring a program into the catalog, raise its tag, or take it out - by hand, as a run of the strategy (the entry is edited in packages.toml).
-# Order: `Workflow katalog, parameters mode (neu | heben | entfernen), program, tag, branches, branch, head, delta, scope, tests` (docs/prompt-template.md).
+# Order: `Workflow catalog, parameters mode (neu | heben | entfernen), program, tag, branches, branch, head, delta, scope, tests` (docs/prompt-template.md).
 # Relation to `catalog-bump`: that one is the EVENT path after a release (bump, sign, test, started by net.freesynergy.release.published and the
-# 15-minute net); `katalog` is the run for entries that nobody raised by event (new, removed, hand-raised) and the proofs; it does NOT call
+# 15-minute net); `catalog` is the run for entries that nobody raised by event (new, removed, hand-raised) and the proofs; it does NOT call
 # `catalog-bump`. Specification (the @fs calls have no script yet). Agents never merge. Chain mode: EVERY step works on the current chain entry (`chain.aktuell`) (branch, program, tag, head of the entry in work), never on the
 # order's single values; the head after a rebase is the NEW head. Loops are counted (red generator checks: at most 3 rounds, raw cache: ONE restart), then `escalation`. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: katalog
+  name: catalog
   version: 0.0.18
   title: Catalog entry new, raised or removed - asset and release checks, fresh review, signed catalog.xml as proof
 do:
