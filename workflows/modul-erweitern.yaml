@@ -50,7 +50,7 @@ do:
         freesynergy.net:bot-seat: modul-erweitern.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `vorhanden-pruefen-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `vorhanden` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result."
+        freesynergy.net:summary: "Same mandatory first check as in modul-neu (the same task `vorhanden-pruefen-ai`, not a copy): does what the cut adds already exist (own repos, unreviewed/ branches, crates.io)? Result `vorhanden` = use/extend that; `neu` only with reason and proof. What is this a KIND OF? Name the parent object (extends) in the result. Also read the REGISTRY INDEX (fs-crates) for every crate the cut touches or pins: which versions already exist (e.g. fs-kernel-decision 0.6.3-0.6.8 did exist when a 0.1.0 plan was made); any version advice, floor or pin is written only after this reading (advisors 06+38, 10.12.2026)."
   - vertrag-zuerst:
       call: trait-first-ai:0.0.18@fs
       with:
