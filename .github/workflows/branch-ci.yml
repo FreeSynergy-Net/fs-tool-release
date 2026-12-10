@@ -49,6 +49,10 @@ jobs:
         id: program-code-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-program-code . --list-ratchet
+      - name: english-names baseline may only shrink (fs-release check-english-names --list-ratchet against origin/main)
+        id: english-names-ratchet
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- check-english-names . --list-ratchet
       - name: iOS list loses nothing without a reason (fs-release platform-check --list-ratchet against origin/main)
         id: ios-ratchet
         continue-on-error: true
@@ -64,6 +68,7 @@ jobs:
             gates-of-this ${{ steps.gates-of-this.outcome }}
             nextest-config ${{ steps.nextest-config.outcome }}
             program-code-ratchet ${{ steps.program-code-ratchet.outcome }}
+            english-names-ratchet ${{ steps.english-names-ratchet.outcome }}
             ios-ratchet ${{ steps.ios-ratchet.outcome }}
             gate-ratchet ${{ steps.gate-ratchet.outcome }}
         run: |
