@@ -2,7 +2,7 @@
 # Replaces `pin-cascade` ONLY for N+1 breaks (W1, versions instead of rev pins). An APPEND (x+1) needs no wave: it is `library-version` and consumers do nothing. A wave goes over the registry versions
 # (the consumer raises its range `0.N` to `0.N+1` and takes the new registry version); the DAG step stays (the order comes from the real dependencies).
 # LINK KIND (workflow-pflege 07.12.): each Glied entry may say `bezug: git-tag` = this repo is NOT in the registry and its consumers pin it by a git tag (fs-kernel-forms; the components crates that forms and starter take by tag). Default `bezug: registry`. Only a repo named so may be followed over `git`; every other `git`/`rev` pin on an own repo stays a finding.
-# CHANNEL (input `channel` = { repos: [...], programme: [...], key_ref, sperre_ab: <repo of the first Glied that must not reach the channel alone> }; not set = the channel steps are skipped and the report says so): the channel is frozen while the set is incomplete, the whole set is accepted from the release assets, then ONE publish run, then the acceptance from the channel. Never a mixed set.
+# CHANNEL (input `channel` = { repos: [...], programs: [...], key_ref, sperre_ab: <repo of the first Glied that must not reach the channel alone> }; not set = the channel steps are skipped and the report says so): the channel is frozen while the set is incomplete, the whole set is accepted from the release assets, then ONE publish run, then the acceptance from the channel. Never a mixed set.
 # Pattern: Published Language (Versioned Interface) - a break is a new major line (0.N+1) of the published interface that consumers adopt in order; deviation: the order comes from a derived DAG, not from the number.  Deviation (in one sentence): the flow is a checklist of steps over tools, not an interface type.
 # Order: `Workflow breaking-wave, parameters trigger (repo, tag of the break, e.g. fs-objects v0.2.0), links (list of { repo, kind (bibliothek | programm), bezug (registry | git-tag), tag, allow, besonderes, packages, caller, new_crate } in DAG order; programm = end product with Cargo.lock), ab, workdir, channel`. FS profile: see README.md.
 # Rules (kept from `pin-cascade`, only referenced there): [GATES-KOMPLETT], [NICHT-GELAUFEN-NIE-GRUEN], [BAU-ANMELDEN], [CARGO-UPDATE-DIREKT] (`cargo update -p` directly, not through the build slot), [TOOLCHAIN-ABWEICHUNG], [DEV-DEPS-ZUERST], [PIN-REFS-DIR] (only for the `uses: ...@sha` pins of GitHub Actions, which stay).
@@ -440,7 +440,7 @@ do:
   - channel-upfront-acceptance:
       call: release-set-acceptance:0.0.18@fs
       with:
-        programs: ${ .input.channel.programme }
+        programs: ${ .input.channel.programs }
         versionen: ${ $context.sentence.versionen }
       export:
         as: '${ $context + { upfront: . } }'
@@ -547,7 +547,7 @@ do:
   - channel-acceptance:
       call: channel-install-acceptance:0.0.18@fs
       with:
-        programs: ${ .input.channel.programme }
+        programs: ${ .input.channel.programs }
         versionen: ${ $context.sentence.versionen }
       export:
         as: '${ $context + { acceptance: . } }'
