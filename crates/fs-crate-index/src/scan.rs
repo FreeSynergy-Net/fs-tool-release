@@ -48,6 +48,9 @@ pub struct ScanArgs {
     /// Program that reads the runs (`<cmd> api repos/<repo>/actions/runs?...`, `GH_TOKEN` in the environment).
     #[arg(long, default_value = "gh")]
     pub ci_cmd: String,
+    /// File the notice of a `semver-skip` line is appended to (`$GITHUB_STEP_SUMMARY` of the job); unset = the job log only.
+    #[arg(long, env = "GITHUB_STEP_SUMMARY")]
+    pub step_summary: Option<PathBuf>,
 }
 
 /// Result of a scan: how many crates are in the plan and the first problem (the scan stops there; earlier tags stay in the plan).

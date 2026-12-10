@@ -106,3 +106,17 @@ fn an_unknown_package_is_an_error() {
     let meta = json!({"packages": []});
     assert!(FeatureGraph::from_metadata(&meta, "p").is_err());
 }
+
+#[test]
+fn a_strong_dep_slash_entry_enables_the_skipped_dependency_without_a_same_named_feature() {
+    // `wl` is only named as `dep:wl` (no implicit feature `wl`), the skipped feature is `cap`
+    let g = graph(
+        &json!({"cap": ["dep:wl"], "full": ["wl/x"]}),
+        &[("wl", true)],
+    );
+    let m = red(&g, &["cap"]);
+    assert!(
+        m.contains("`full` enables the optional dependency `wl`"),
+        "{m}"
+    );
+}

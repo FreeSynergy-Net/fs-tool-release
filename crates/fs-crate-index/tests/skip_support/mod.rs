@@ -20,6 +20,10 @@ pub struct Api(pub HashMap<String, String>);
 impl GitHubApi for Api {
     fn get(&self, path: &str) -> anyhow::Result<String> {
         let key = path.split('?').next().unwrap();
+        anyhow::ensure!(
+            !key.ends_with("/runs") || path.contains("head_sha=abc"),
+            "runs of any commit are not what K3 asks for"
+        );
         self.0
             .get(key)
             .cloned()
@@ -31,7 +35,7 @@ pub fn api(conclusion: &str) -> Api {
     Api(HashMap::from([
         (
             "repos/owner/demo/actions/runs".to_string(),
-            r#"{"total_count":1,"workflow_runs":[{"id":7,"name":"check","head_branch":"v0.0.8"}]}"#
+            r#"{"total_count":1,"workflow_runs":[{"id":7,"name":"check","head_branch":"v0.0.8","head_sha":"abc"}]}"#
                 .to_string(),
         ),
         (

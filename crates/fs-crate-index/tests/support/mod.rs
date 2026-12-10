@@ -167,6 +167,7 @@ impl World {
             sources_gate: None,
             ci_gate: Some("check".into()),
             ci_cmd: self.ok_ci().to_string_lossy().into_owned(),
+            step_summary: None,
         }
     }
     /// A stand-in for `gh api .../actions/runs` that reports one green `check` run on the tag at the asked commit (the real rule is tested in `tests/ci_gate.rs`).

@@ -74,7 +74,11 @@ impl CheckedIn {
         .with_context(|| format!("{who}: runs not readable"))?;
         let mine: Vec<&Value> = list(&runs, "workflow_runs", "runs")?
             .iter()
-            .filter(|r| r["name"] == self.workflow.as_str() && r["head_branch"] == tag)
+            .filter(|r| {
+                r["name"] == self.workflow.as_str()
+                    && r["head_branch"] == tag
+                    && r["head_sha"] == commit
+            })
             .collect();
         ensure!(
             !mine.is_empty(),
