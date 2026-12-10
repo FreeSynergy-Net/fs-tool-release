@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Gate `english-names` (`fs-release check-english-names`, new data files `data/english-names-*.tsv`): German words in file names, step ids, call targets, input keys and Rust item names are red; the current stock is a baseline that may only shrink (workflow workflow-pflege; AI-assisted by Claude Sonnet 5.5).
 - Catalog: module `settings` gets tag 0.7.1 (repo fs-module-setting; workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
 - Catalog: module `settings` (repo fs-module-setting, crate `fs-setting-service`, tag 0.7.0), so `package rpm` of fs-settings no longer stops with `module-unknown` (workflow catalog-bump; AI-assisted by Claude Sonnet 5.5).
 

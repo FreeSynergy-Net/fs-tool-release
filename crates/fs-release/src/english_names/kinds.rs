@@ -1,0 +1,211 @@
+//! Pattern: Strategy – one object per kind of name; the gate asks each one for its names and never branches on the kind.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// One name found in a checkout and where it stands (for the message only).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Name {
+    pub text: String,
+    pub place: String,
+}
+
+/// A kind of name the gate checks. Add a kind = add an object to [`all_kinds`].
+pub trait NameKind {
+    /// Stable label of the kind (first column of the baseline).
+    fn label(&self) -> &'static str;
+    /// Every name of this kind under `root` (duplicates allowed).
+    ///
+    /// # Errors
+    /// A file cannot be read.
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String>;
+}
+
+/// The kinds the gate checks.
+#[must_use]
+pub fn all_kinds() -> Vec<Box<dyn NameKind>> {
+    vec![
+        Box::new(FileNames),
+        Box::new(StepIds),
+        Box::new(CallTargets),
+        Box::new(InputKeys),
+        Box::new(RustIdents),
+    ]
+}
+
+/// Paths of all files (relative, `/`-separated).
+pub struct FileNames;
+/// Step ids of the workflow files: `  - <id>:`.
+pub struct StepIds;
+/// Targets of `call: <name>:<version>@fs`.
+pub struct CallTargets;
+/// Keys read as `.input.<key>`.
+pub struct InputKeys;
+/// Names of Rust items (fn, struct, enum, trait, mod, const, static, type).
+pub struct RustIdents;
+
+impl NameKind for FileNames {
+    fn label(&self) -> &'static str {
+        "file"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        Ok(files(root, |_| true)?
+            .into_iter()
+            .map(|(rel, _)| Name {
+                text: rel.clone(),
+                place: rel,
+            })
+            .collect())
+    }
+}
+
+impl NameKind for StepIds {
+    fn label(&self) -> &'static str {
+        "step"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        per_line(root, is_workflow, |line| {
+            let id = line.strip_prefix("  - ")?.split_once(':')?;
+            (is_ident(id.0) && id.1.trim().is_empty()).then(|| vec![id.0.to_string()])
+        })
+    }
+}
+
+impl NameKind for CallTargets {
+    fn label(&self) -> &'static str {
+        "call"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        per_line(root, is_workflow, |line| {
+            let v = line.trim_start().strip_prefix("call: ")?;
+            let target = v.split(':').next()?;
+            is_ident(target).then(|| vec![target.to_string()])
+        })
+    }
+}
+
+impl NameKind for InputKeys {
+    fn label(&self) -> &'static str {
+        "input"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        per_line(root, is_workflow, |line| {
+            let keys: Vec<String> = line
+                .split(".input.")
+                .skip(1)
+                .map(|r| {
+                    r.chars()
+                        .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                        .collect::<String>()
+                })
+                .filter(|k| !k.is_empty())
+                .collect();
+            (!keys.is_empty()).then_some(keys)
+        })
+    }
+}
+
+impl NameKind for RustIdents {
+    fn label(&self) -> &'static str {
+        "rust"
+    }
+    fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
+        per_line(
+            root,
+            |p| p.ends_with(".rs"),
+            |line| {
+                if line.trim_start().starts_with("//") {
+                    return None;
+                }
+                // only the text outside string literals (even segments between `"`)
+                let code: Vec<&str> = line.split('"').step_by(2).collect();
+                let words: Vec<&str> = code
+                    .iter()
+                    .flat_map(|seg| seg.split(|c: char| !(c.is_alphanumeric() || c == '_')))
+                    .filter(|w| !w.is_empty())
+                    .collect();
+                let found: Vec<String> = words
+                    .windows(2)
+                    .filter(|w| ITEM_KEYWORDS.contains(&w[0]))
+                    .map(|w| w[1].to_string())
+                    .collect();
+                (!found.is_empty()).then_some(found)
+            },
+        )
+    }
+}
+
+/// The Rust syntax that introduces a named item (the language, not a word list of ours).
+const ITEM_KEYWORDS: [&str; 8] = [
+    "fn", "struct", "enum", "trait", "mod", "const", "static", "type",
+];
+
+fn is_workflow(rel: &str) -> bool {
+    rel.starts_with("workflows/") && rel.ends_with(".yaml")
+}
+
+fn is_ident(s: &str) -> bool {
+    !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+fn per_line(
+    root: &Path,
+    pick: impl Fn(&str) -> bool,
+    extract: impl Fn(&str) -> Option<Vec<String>>,
+) -> Result<Vec<Name>, String> {
+    let mut out = Vec::new();
+    for (rel, path) in files(root, pick)? {
+        let Ok(text) = fs::read_to_string(&path) else {
+            continue;
+        };
+        for (i, line) in text.lines().enumerate() {
+            for t in extract(line).unwrap_or_default() {
+                out.push(Name {
+                    text: t,
+                    place: format!("{rel}:{}", i + 1),
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// All files under `root` (not `.git`, not `target`) whose relative path passes `pick`, sorted.
+fn files(root: &Path, pick: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>, String> {
+    let mut out = Vec::new();
+    walk(root, root, &pick, &mut out)?;
+    out.sort();
+    Ok(out)
+}
+
+fn walk(
+    root: &Path,
+    dir: &Path,
+    pick: &dyn Fn(&str) -> bool,
+    out: &mut Vec<(String, PathBuf)>,
+) -> Result<(), String> {
+    let rd = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for e in rd {
+        let e = e.map_err(|e| e.to_string())?;
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().into_owned();
+        let ty = e.file_type().map_err(|e| e.to_string())?;
+        if ty.is_dir() {
+            if name != ".git" && name != "target" {
+                walk(root, &p, pick, out)?;
+            }
+        } else if ty.is_file() {
+            let rel = p
+                .strip_prefix(root)
+                .map_err(|e| e.to_string())?
+                .to_string_lossy()
+                .replace('\\', "/");
+            if pick(&rel) {
+                out.push((rel, p));
+            }
+        }
+    }
+    Ok(())
+}
