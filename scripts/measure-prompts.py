@@ -9,7 +9,7 @@ Prompts: `<kind>-<name>.txt`, the size is the byte count; kind is the file name 
 one row per run; the kind comes from the task (`rev-...` = rev, `dossier-...` = dossier, a task with `fix` as a word = fix,
 anything else = build); rows without a figure (USD 0 and 0 tokens, an aborted run) are left out.
 What counts is cost and tokens per run (strategy c5), not the prompt size: with `--since` a second table compares, for build and
-rev, the last 5 runs before that date with the first 5 runs from it on (the day a change such as [EFFIZIENZ] took effect).
+rev, the last 5 runs before that date with the first 5 runs from it on (the day a change such as [EFFICIENCY] took effect).
 exit 0 with the table, 1 when a source is missing.
 """
 import os

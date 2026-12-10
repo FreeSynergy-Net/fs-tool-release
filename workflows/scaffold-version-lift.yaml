@@ -1,6 +1,6 @@
 # INACTIVE (only created, not to be run): lifts the `skeleton` version in the blueprint of a program, generates, runs the existing flow `lift` UNCHANGED and checks. Active only when `fs-blueprint` exists (plan section e, M4).
 # Order: `Workflow scaffold-version-lift, step <id>, parameters program, repo, skeleton_new, libs` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
-# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [BERICHT]; one board card per run (fs-tasks).
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [REPORT]; one board card per run (fs-tasks).
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
 # Inputs: `program`, `repo`, `skeleton_new` (the new scaffold version), `libs` (tags of the libraries, as `lift` takes them).

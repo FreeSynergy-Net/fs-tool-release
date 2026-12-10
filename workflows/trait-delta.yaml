@@ -160,7 +160,7 @@ do:
         freesynergy.net:bot-seat: trait-delta.review
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Opus, read only (rules [REVIEW] [BERICHT]): line 1 is `JA` or `NEIN` for the FOLDER HASH of the probe (another hash = a new review), then the findings file:line, BLOCKER against small points, the conditions word for word, not proven. Checks: the standard is carried (mapping complete, nothing invented), the contract is minimal and honest (no field without a user, no hidden state), the rules of this flow (head comment), consumed ports instead of foreign tables, evolution append-only, files and pattern lines, the report of the probe is for this hash. 2-3 rounds are expected (the trait round of groups needed six). A missing verdict or any other value is not a JA."
+        freesynergy.net:summary: "Opus, read only (rules [REVIEW] [REPORT]): line 1 is `JA` or `NEIN` for the FOLDER HASH of the probe (another hash = a new review), then the findings file:line, BLOCKER against small points, the conditions word for word, not proven. Checks: the standard is carried (mapping complete, nothing invented), the contract is minimal and honest (no field without a user, no hidden state), the rules of this flow (head comment), consumed ports instead of foreign tables, evolution append-only, files and pattern lines, the report of the probe is for this hash. 2-3 rounds are expected (the trait round of groups needed six). A missing verdict or any other value is not a JA."
   - review-switch:
       switch:
         - runden:
@@ -278,7 +278,7 @@ do:
         freesynergy.net:bot-seat: trait-delta.konformitaet
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet - the conformance test and the fake in the program repo (test data crate or `draft/<trait>/` like `fs-calendars-testdata`), built AGAINST the locked folder: every rule of the trait documentation is a test, with mutants for the rules that matter; the folder is not changed. Local commits ([COMMIT]), report per [BERICHT]; missing data sources are reported, never greyed out silently."
+        freesynergy.net:summary: "Sonnet - the conformance test and the fake in the program repo (test data crate or `draft/<trait>/` like `fs-calendars-testdata`), built AGAINST the locked folder: every rule of the trait documentation is a test, with mutants for the rules that matter; the folder is not changed. Local commits ([COMMIT]), report per [REPORT]; missing data sources are reported, never greyed out silently."
   - gates:
       call: gates:0.0.18@fs
       export:

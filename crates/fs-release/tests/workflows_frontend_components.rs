@@ -75,7 +75,5 @@ fn review_text_readme_and_usage_state_the_template() {
     }
     let readme =
         std::fs::read_to_string(support::workflows::root().join("workflows/README.md")).unwrap();
-    assert!(
-        readme.contains("Review-Vorlage Frontend") && readme.contains("Review template frontend")
-    );
+    assert!(readme.contains("Review template frontend"));
 }

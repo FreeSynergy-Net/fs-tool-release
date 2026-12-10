@@ -1,14 +1,10 @@
-# States of a run / Zustände eines Laufs
+# States of a run
 
-**EN.** A workflow file describes the stations (the `do` steps). A **run** (Lauf) is one pass of an object through a workflow. The run owns its
+A workflow file describes the stations (the `do` steps). A **run** (Lauf) is one pass of an object through a workflow. The run owns its
 states, ONCE: the rule set `workflows/run/rules.yaml` is the default (the tables below say the same; a test compares both pair by pair).
 No workflow file repeats the states (ADR 0097 E4, ADR 0103 E2/E3). A workflow owns only the rules for its own stations.
 `scripts/check_run_rules.py` checks the structure of the rule set (derived from its data), `scripts/check_workflows.py` the files; the tests are
 `crates/fs-release/tests/workflows_lauf*.rs`. No build logic lives here.
-
-**DE.** Eine Workflow-Datei beschreibt die Stationen (die `do`-Schritte). Ein **Lauf** ist ein Durchgang eines Objekts durch einen Workflow.
-Der Lauf besitzt seine Zustände EINMAL: das Regelwerk `workflows/run/rules.yaml` ist die Voreinstellung (die Tabellen unten sagen dasselbe, ein
-Test vergleicht beides Paar für Paar). Keine Workflow-Datei wiederholt die Zustände; ein Workflow besitzt nur die Regeln seiner Stationen.
 
 | State / Zustand | Meaning / Bedeutung |
 |---|---|

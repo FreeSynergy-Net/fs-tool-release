@@ -184,7 +184,7 @@ do:
         freesynergy.net:bot-seat: fault-diagnosis.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The agent writes the report ([BERICHT], at most 20 lines) with cause, proof (facts with source and measured numbers), the reproduction (how to repeat it in the own directory) and a PROPOSAL for the fix; it also says what is NOT proven. The report names no real server, no user data and no address."
+        freesynergy.net:summary: "The agent writes the report ([REPORT], at most 20 lines) with cause, proof (facts with source and measured numbers), the reproduction (how to repeat it in the own directory) and a PROPOSAL for the fix; it also says what is NOT proven. The report names no real server, no user data and no address."
   - handoff:
       call: hand-over:0.0.18@fs
       with:

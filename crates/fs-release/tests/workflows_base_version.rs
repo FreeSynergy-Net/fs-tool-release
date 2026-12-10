@@ -31,7 +31,7 @@ fn accepted_gate(text: &str) -> bool {
 fn placeholder_rule_is_in_window_and_summary() {
     let t = read("base-version");
     for step in ["window", "summary"] {
-        assert!(has(&t, step, &["vorläufig", "Lücken"]), "{step}");
+        assert!(has(&t, step, &["provisional", "gaps"]), "{step}");
     }
     assert!(step_body(&t, "window").contains("nearest EXISTING component"));
     assert!(!t.contains("or placeholder"), "no PNG placeholder");
