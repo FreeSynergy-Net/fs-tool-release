@@ -157,16 +157,16 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
     (
         "link-switch",
         &[
-            ("done", "lock-end"),
+            ("fertig", "lock-end"),
             ("schleife", "escalation"),
-            ("next", "link-start"),
+            ("weiter", "link-start"),
             ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
         "rev-pins-next",
         &[
-            ("finding", "escalation"),
+            ("befund", "escalation"),
             ("ohne-befund", "continue"),
             ("ohne-ergebnis", "escalation"),
         ],
@@ -174,7 +174,7 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
     (
         "neighbour-pins-next",
         &[
-            ("finding", "escalation"),
+            ("befund", "escalation"),
             ("ohne-befund", "continue"),
             ("ohne-ergebnis", "escalation"),
         ],
@@ -182,42 +182,39 @@ pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
     (
         "one-status-next",
         &[
-            ("red", "escalation"),
-            ("green", "continue"),
+            ("rot", "escalation"),
+            ("gruen", "continue"),
             ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
         "windows-next",
         &[
-            ("red", "escalation"),
-            ("green", "continue"),
+            ("rot", "escalation"),
+            ("gruen", "continue"),
             ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
         "gates-next",
         &[
-            ("red", "escalation"),
-            ("green", "continue"),
+            ("rot", "escalation"),
+            ("gruen", "continue"),
             ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
         "ci-next",
-        &[("green", "review"), ("rot-oder-unbekannt", "escalation")],
+        &[("gruen", "review"), ("rot-oder-unbekannt", "escalation")],
     ),
     (
         "review-next",
         &[("ja", "ff-tag"), ("nein-oder-offen", "escalation")],
     ),
-    (
-        "ff-next",
-        &[("done", "next"), ("sonst", "escalation")],
-    ),
+    ("ff-next", &[("fertig", "next"), ("sonst", "escalation")]),
     (
         "lock-end-next",
-        &[("green", "report"), ("rot-oder-unbekannt", "escalation")],
+        &[("gruen", "report"), ("rot-oder-unbekannt", "escalation")],
     ),
 ];
 

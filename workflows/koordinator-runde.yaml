@@ -109,10 +109,10 @@ do:
           version: 0.0.18
         input:
           repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
-          letzte_pruefung: ${ $context.upstream.letzte_pruefung }
-          gemerkt: ${ $context.upstream.gemerkt }
-          eigene: ${ $context.upstream.eigene }
-          datum: ${ now | strftime("%Y%m%d") }
+          last_check: ${ $context.upstream.letzte_pruefung }
+          remembered: ${ $context.upstream.gemerkt }
+          own: ${ $context.upstream.eigene }
+          date: ${ now | strftime("%Y%m%d") }
           docs: katalog-plan/blinc-prs
       export:
         as: '${ $context + { upstream: ($context.upstream + .) } }'
@@ -403,7 +403,7 @@ do:
               input:
                 repo: ${ $schritt.repo }
                 branch: ${ $schritt.branch }
-                programm: ${ $schritt.programm }
+                program: ${ $schritt.programm }
                 delta: ${ $schritt.delta }
                 docs: ${ $schritt.docs }
                 docs_base: ${ $schritt.docs_base }
@@ -611,7 +611,7 @@ do:
           repo: ${ .input.repo }
           docs: ${ .input.docs }
           docs_base: ${ .input.docs_base }
-          datum: ${ now | strftime("%Y%m%d-%H%M") }
+          date: ${ now | strftime("%Y%m%d-%H%M") }
           allow: ${ .input.allow }
       export:
         as: '${ $context + { cleanup: . } }'

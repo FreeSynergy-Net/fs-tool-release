@@ -10,7 +10,7 @@ fn calls_doku_before(text: &str, later: &str) -> bool {
     body.contains("name: doku-mitziehen")
         && body.contains("actor: ai")
         && body.contains("kind: objective")
-        && body.contains("doku: .")
+        && body.contains("docs_followed: .")
         && pos(text, "docs-follow") < pos(text, later)
         && step_body(text, "docs-next").contains("$context.docs_followed.eskaliert == true")
         && step_body(text, "docs-next").contains("$context.docs_followed.status != \"green\"")

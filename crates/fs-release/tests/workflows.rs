@@ -263,7 +263,8 @@ fn lift_v1plus_without_the_commit_step_after_the_switch_is_red() {
     let names = step_names(&text);
     let pos = |n: &str| names.iter().position(|x| x == n).unwrap();
     assert!(
-        pos("switch-over-commit") > pos("api-switch-over") && pos("switch-over-commit") > pos("lift")
+        pos("switch-over-commit") > pos("api-switch-over")
+            && pos("switch-over-commit") > pos("lift")
     );
     assert!(!step_names(&cut).contains(&"switch-over-commit".to_string()));
 }

@@ -287,7 +287,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The human or the coordinator fast-forwards main of the program and of the repos with changed pins to the approved head (NOT fs-catalog, that is the own last step `katalog`) (no merge commit, never forced); only after the approval for exactly this head; agents never do. (L5) Before it, the human pushes both branches (program and docs, `unreviewed/...` branches named in the plan) - the push is a human step, not an agent step. The rename on GitHub below runs on this state of main. Order after the umbau (strategy) - code merge (this step), GitHub rename, docs merge, switch the remotes, catalog with replaces, name lock in effect.
+        freesynergy.net:summary: The human or the coordinator fast-forwards main of the program and of the repos with changed pins to the approved head (NOT fs-catalog, that is the own last step `catalog-update`) (no merge commit, never forced); only after the approval for exactly this head; agents never do. (L5) Before it, the human pushes both branches (program and docs, `unreviewed/...` branches named in the plan) - the push is a human step, not an agent step. The rename on GitHub below runs on this state of main. Order after the umbau (strategy) - code merge (this step), GitHub rename, docs merge, switch the remotes, catalog with replaces, name lock in effect.
   - github-rename:
       call: rename-github:0.0.18@fs
       with:

@@ -196,21 +196,13 @@ pub(super) fn onboarding(t: &str) -> bool {
         )
         && actor(t, "without-access") == "human"
         && ends(t, "without-access")
-        && has(
-            t,
-            "details-admit",
-            &["themselves", "nothing is looked up"],
-        )
+        && has(t, "details-admit", &["themselves", "nothing is looked up"])
         && has(
             t,
             "consent-switch",
             &["then: without-consent", "gegeben != true"],
         )
-        && has(
-            t,
-            "data-check",
-            &["no labelling", "NOT dropped silently"],
-        )
+        && has(t, "data-check", &["no labelling", "NOT dropped silently"])
         && loop_ends(t, "details-switch", "details-admit")
         && has(t, "door", &["no AI", "never an account of a person"])
         && has(

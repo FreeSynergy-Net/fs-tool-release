@@ -463,12 +463,12 @@ do:
           name: picture-acceptance
           version: 0.0.18
         input:
-          programm: ${ .input.program }
+          program: ${ .input.program }
           dossier: ${ .input.dossier }
           model: ${ .input.model }
           ours: ${ $context.images }
-          waechter: ${ $context.guard }
-          installiert: false
+          guard: ${ $context.guard }
+          installed: false
       export:
         as: '${ $context + { picture: . } }'
       metadata:

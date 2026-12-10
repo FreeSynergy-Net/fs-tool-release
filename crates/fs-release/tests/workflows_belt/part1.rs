@@ -27,7 +27,7 @@ pub(super) fn strict(text: &str, step: &str, green_when: &str) -> bool {
 /// A3: the hash alone is readable by agents - the sender of the approval is checked at the event.
 pub(super) fn sender_is_checked(t: &str) -> bool {
     let ok = step_body(t, "strategy-ok");
-    ok.contains("freigabe: .")
+    ok.contains("approved: .")
         && step_body(t, "sender").contains("$context.approved.source")
         && step_body(t, "sender").contains("net.freesynergy.strategie")
         && step_body(t, "sender").contains("net.freesynergy.nutzer")
@@ -45,7 +45,7 @@ pub(super) fn verdicts_are_read(t: &str) -> bool {
         && step_body(t, "review-again").contains("ohne-ergebnis:\n            then: escalation")
         && !step_body(t, "review-again").contains("!= \"JA\"")
         && step_body(t, "pictures").contains("ours: ${ $context.images }")
-        && step_body(t, "pictures").contains("bild: .")
+        && step_body(t, "pictures").contains("picture: .")
         && step_body(t, "pictures-generate").contains("render-images")
         && step_body(t, "pictures-again").contains("$context.picture.accepted == true")
         && step_body(t, "pictures-again").contains("then: done")
@@ -161,7 +161,10 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     bad("subject: ${ $context.lock.sha256 }", "subject: plan");
     bad("expected: ${ $context.lock.sha256 }", "trait: x");
     bad("outside every agent worktree", "inside the worktree");
-    bad("head: ${ $context.head_resolved.head }", "head: ${ .input.head }");
+    bad(
+        "head: ${ $context.head_resolved.head }",
+        "head: ${ .input.head }",
+    );
     bad("$context.gates.status == \"green\"", "true");
     bad("$context.traitcheck.red == false", "true");
     bad(
@@ -175,10 +178,7 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     bad("$context.approved.data.actor", "$context.approved.zz");
     bad("net.freesynergy.strategie", "net.freesynergy.agent");
     bad("net.freesynergy.nutzer", "net.freesynergy.agent");
-    bad(
-        "$context.approved.subject == $context.lock.sha256",
-        "true",
-    );
+    bad("$context.approved.subject == $context.lock.sha256", "true");
     // G6: a picture verdict that is not read
     bad("$context.picture.accepted == true", "true");
     bad("ours: ${ $context.images }", "model: x");

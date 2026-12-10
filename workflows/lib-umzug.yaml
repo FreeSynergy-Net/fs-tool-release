@@ -286,10 +286,10 @@ do:
           head: ${ .input.head }
           tag: ${ .input.tag }
           workdir: ${ .input.workdir }
-          pakete: ${ .input.packages }
+          packages: ${ .input.packages }
           registry_crate: ${ .input.registry_crate }
-          erstkette_ok: ${ .input.first_chain_ok }
-          rot_freigabe: ${ .input.red_approval }
+          first_chain_ok: ${ .input.first_chain_ok }
+          red_approval: ${ .input.red_approval }
       export:
         as: '${ $context + { tag: . } }'
       metadata:
@@ -306,7 +306,7 @@ do:
           version: 0.0.18
         input:
           ausloeser-tag: ${ .input.tag }
-          glieder: ${ .input.users }
+          links: ${ .input.users }
           workdir: ${ .input.workdir }
       export:
         as: '${ $context + { user: . } }'

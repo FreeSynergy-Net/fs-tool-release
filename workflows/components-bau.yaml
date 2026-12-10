@@ -144,7 +144,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Worktree with branch `unreviewed/<target>` from `origin/main`; BEFORE the first commit `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` in this worktree (lesson 25.11.)."
+        freesynergy.net:summary: "Worktree with branch `unreviewed/<ziel>` from `origin/main`; BEFORE the first commit `git config user.name FreeSynergy` and `git config user.email support@freesynergy.net` in this worktree (lesson 25.11.)."
   - build:
       call: build-ai:0.0.18@fs
       with:
@@ -271,7 +271,7 @@ do:
         freesynergy.net:bot-seat: components-bau.push
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "`git push origin unreviewed/<target>` - only `unreviewed/*`, never main, never a tag, never force; refused means a new branch `-r2`."
+        freesynergy.net:summary: "`git push origin unreviewed/<ziel>` - only `unreviewed/*`, never main, never a tag, never force; refused means a new branch `-r2`."
   - head-resolve:
       call: resolve-head:0.0.18@fs
       with:

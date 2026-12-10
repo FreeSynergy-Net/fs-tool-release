@@ -90,9 +90,8 @@ pub(super) fn decision_flow(text: &str) -> bool {
         && ask.contains("actor: human")
         && ask.contains("gate: human")
         && ask.contains("name: user-decision")
-        && ask.contains(
-            "if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }",
-        )
+        && ask
+            .contains("if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }")
         && step_body(text, "record").contains("actor: ai")
         && step_body(text, "draft").contains("actor: ai")
         && step_body(text, "draft").contains("gate: strategie-ok")
@@ -163,7 +162,11 @@ fn the_jumps_back_that_were_only_in_the_summary_are_switch_with_then() {
         ("frontend-round", "picture-again", "then: gap-list"),
         ("frontend-round", "gates-again", "then: build"),
         ("frontend-round", "menu-comparison-again", "then: build"),
-        ("dossier", "building-block-assignment-again", "then: research"),
+        (
+            "dossier",
+            "building-block-assignment-again",
+            "then: research",
+        ),
         ("frontend-round", "acceptance-again", "then: build"),
         ("bugfix", "red-back", "then: fix"),
         ("frontend-umbau", "texts-again", "then: texts-step"),
@@ -200,9 +203,9 @@ fn block_analysis_comes_before_the_look_before_the_composition() {
     let text = read("frontend-round");
     assert!(block_look_composition(&text));
     let dossier = read("dossier");
-    assert!(position(&dossier, "research") < position(&dossier, "baustein-zuordnung"));
+    assert!(position(&dossier, "research") < position(&dossier, "building-block-assignment"));
     assert!(position(&dossier, "building-block-assignment-again") < position(&dossier, "publish"));
-    assert!(step_body(&dossier, "baustein-zuordnung").contains("kind: objective"));
+    assert!(step_body(&dossier, "building-block-assignment").contains("kind: objective"));
 }
 
 #[test]
@@ -239,7 +242,7 @@ fn the_style_analysis_has_a_script_check_that_jumps_back() {
     );
     // counter-test: a jump to a missing step is red
     assert_red("frontend-round", "no step of this flow", |t| {
-        t.replacen("then: style-analysis", "then: stil-analyze", 1)
+        t.replacen("then: style-analysis", "then: style-analyze", 1)
     });
 }
 
@@ -253,7 +256,9 @@ fn bad_input_of_the_block_check_goes_to_the_person_not_back_to_research() {
     let stop = step_body(&text, "input-error");
     assert!(stop.contains("actor: human") && stop.contains("then: end"));
     assert!(step_body(&text, "publish").contains("then: end"));
-    assert!(step_body(&text, "baustein-zuordnung").contains("${ .input.dossier }/building_blocks.md"));
+    assert!(
+        step_body(&text, "building-block-assignment").contains("${ .input.dossier }/bausteine.md")
+    );
 }
 
 /// The release of `frontend-round` is skipped by a `switch` step in front of it (case `release == false` goes to `end`), not by an `if` on the

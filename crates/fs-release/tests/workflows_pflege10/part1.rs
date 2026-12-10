@@ -95,8 +95,11 @@ pub(super) fn watch(t: &str) -> bool {
             "yellow-report",
             "escalation",
         ],
-    ) && has(t, "list-read", &["Reported upstream", "No number is invented"])
-        && has(t, "reachable-check", &["GET", "HTTP 403"])
+    ) && has(
+        t,
+        "list-read",
+        &["Reported upstream", "No number is invented"],
+    ) && has(t, "reachable-check", &["GET", "HTTP 403"])
         && has(
             t,
             "reachable-switch",
@@ -105,7 +108,14 @@ pub(super) fn watch(t: &str) -> bool {
         && has(
             t,
             "fetch",
-            &["GET only", "issues/<n>/comments", "pulls/<n>/comments", "pulls/<n>/reviews", "mergeable", "No write call"],
+            &[
+                "GET only",
+                "issues/<n>/comments",
+                "pulls/<n>/comments",
+                "pulls/<n>/reviews",
+                "mergeable",
+                "No write call",
+            ],
         )
         && has(
             t,
@@ -124,7 +134,11 @@ pub(super) fn watch(t: &str) -> bool {
         && has(
             t,
             "new-switch",
-            &["$context.new == null", "then: yellow-report", "then: remember"],
+            &[
+                "$context.new == null",
+                "then: yellow-report",
+                "then: remember",
+            ],
         )
         && has(
             t,
@@ -139,7 +153,11 @@ pub(super) fn watch(t: &str) -> bool {
         && has(
             t,
             "draft",
-            &["at most 5 sentences", "ANTWORT-<n>-<datum>.md", "sends nothing"],
+            &[
+                "at most 5 sentences",
+                "ANTWORT-<n>-<datum>.md",
+                "sends nothing",
+            ],
         )
         && has(t, "draft-check", &["NO AI words", "at most 5 sentences"])
         && has(
@@ -153,7 +171,11 @@ pub(super) fn watch(t: &str) -> bool {
         && has(
             t,
             "approval-switch",
-            &["$context.approved.ja == true", "then: send", "then: remember"],
+            &[
+                "$context.approved.ja == true",
+                "then: send",
+                "then: remember",
+            ],
         )
         && actor(t, "send") == "human"
         && has(
@@ -164,7 +186,11 @@ pub(super) fn watch(t: &str) -> bool {
         && has(
             t,
             "yellow-report",
-            &["status: yellow", "Upstream nicht erreichbar", "NEVER silently green"],
+            &[
+                "status: yellow",
+                "Upstream nicht erreichbar",
+                "NEVER silently green",
+            ],
         )
         && ends(t, "yellow-report")
         && ends(t, "remember")
@@ -209,15 +235,12 @@ fn the_watch_reads_only_makes_cards_and_drafts_and_the_helper_sends_after_the_ye
     assert!(watch(&t));
     assert!(t.contains("[FEHLENDE-DATENQUELLE-MELDEN]"));
     // the user's approval stands before the sending, the sending is the last action before the remember step
-    assert!(in_order(
-        &t,
-        &["approval-user", "approval-switch", "send"]
-    ));
+    assert!(in_order(&t, &["approval-user", "approval-switch", "send"]));
 }
 
 #[test]
 fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_report() {
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["koordinator-runde", "bahnen"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
         assert!(
@@ -245,11 +268,6 @@ fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_repo
     assert!(step_body(&b, "message").contains("upstream: ${ $context.upstream }"));
     assert!(in_order(
         &b,
-        &[
-            "slots-switch",
-            "upstream-due",
-            "upstream-watch",
-            "message"
-        ]
+        &["slots-switch", "upstream-due", "upstream-watch", "message"]
     ));
 }

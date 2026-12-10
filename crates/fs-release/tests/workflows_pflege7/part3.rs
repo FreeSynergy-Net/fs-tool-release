@@ -10,11 +10,7 @@ fn counter_a_missing_expected_runs_step_is_caught() {
     }
     assert!(!ff_expected_runs(&gone));
     // Mutant 2: the step stands behind `tag`.
-    assert!(!ff_expected_runs(&swapped(
-        &text,
-        "expected-runs",
-        "tag"
-    )));
+    assert!(!ff_expected_runs(&swapped(&text, "expected-runs", "tag")));
     assert!(!ff_expected_runs(&swapped(&text, "runs-next", "tag")));
     // Mutant 3: the rules are weakened.
     assert!(!ff_expected_runs(
@@ -26,10 +22,9 @@ fn counter_a_missing_expected_runs_step_is_caught() {
     assert!(!ff_expected_runs(
         &text.replace("gh run list --commit <head>", "gh run view")
     ));
-    assert!(!ff_expected_runs(&text.replace(
-        "when: '${ $context.runs.status == \"green\" }'",
-        ""
-    )));
+    assert!(!ff_expected_runs(
+        &text.replace("when: '${ $context.runs.status == \"green\" }'", "")
+    ));
     // The whole-flow check catches the moved step as well.
     assert!(!ff_flow(&swapped(&text, "expected-runs", "tag")));
 }

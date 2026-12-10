@@ -167,8 +167,8 @@ do:
           workdir: ${ .input.workdir }
           registry_crate: true
           index_wait_wired: true
-          erstkette_ok: ${ .input.first_chain_ok }
-          rot_freigabe: ${ .input.red_approval }
+          first_chain_ok: ${ .input.first_chain_ok }
+          red_approval: ${ .input.red_approval }
       export:
         as: '${ $context + { ff: . } }'
       metadata:

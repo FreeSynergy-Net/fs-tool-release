@@ -18,7 +18,10 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
     )));
     assert!(!round_is_sound(&t.replacen(
         &gp,
-        &gp.replace("head: ${ $context.head_resolved.head }", "head: ${ .input.head }"),
+        &gp.replace(
+            "head: ${ $context.head_resolved.head }",
+            "head: ${ .input.head }"
+        ),
         1
     )));
     assert!(!round_is_sound(&t.replacen(
@@ -60,13 +63,19 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
     let t = read("koordinator-runde");
     // R8: the docs gate with the data of the round start (the agents' branches are never looked at)
     let dk = step_body(&t, "docs-follow");
-    for k in ["repo", "program", "delta", "docs", "branch"] {
+    for (k, f) in [
+        ("repo", "repo"),
+        ("program", "programm"),
+        ("delta", "delta"),
+        ("docs", "docs"),
+        ("branch", "branch"),
+    ] {
         assert!(
             !round_is_sound(&t.replacen(
                 &dk,
                 &dk.replace(
-                    &format!("{k}: ${{ $schritt.{k} }}"),
-                    &format!("{k}: ${{ .input.{k} }}")
+                    &format!("{k}: ${{ $schritt.{f} }}"),
+                    &format!("{k}: ${{ .input.{f} }}")
                 ),
                 1
             )),
@@ -126,7 +135,7 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
         "($context.corrections.runde // 0) + 1"
     )));
     assert!(!round_is_sound(
-        &t.replace("korrektur-stand:", "korrektur-weg:")
+        &t.replace("correction-status:", "korrektur-weg:")
     ));
 }
 
@@ -141,7 +150,7 @@ fn counter_a_push_by_an_agent_or_of_main_is_caught() {
 
 #[test]
 fn the_new_flows_are_checked_by_the_schema_check() {
-    for f in ["koordinator-runde", "programm-grundgeruest", "test-run"] {
+    for f in ["koordinator-runde", "programm-grundgeruest", "testlauf"] {
         support::workflows::assert_red(f, "freesynergy.net:actor", |t| {
             t.replacen("freesynergy.net:actor: ", "freesynergy.net:acter: ", 1)
         });

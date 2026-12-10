@@ -113,7 +113,7 @@ do:
         freesynergy.net:bot-seat: branches-aufraeumen.skript-erzeugen
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The agent WRITES (does not run) the user script `aufraeumen-<date>.sh` and an entry in `fuer-nutzer.md`: default `--dry-run` (it only prints; the removal needs the explicit `--apply`), a header check (the script is in the right folder, the repos match), a question j/N per group, a backup list BEFORE the removal, every name of the list `weg` as ONE single name (no placeholder, no glob), a `rm -rf` only after a check of the exact absolute path (not empty, under the allowed root), `git push --delete` per single branch; the delete commands are TEXT inside this script and are NEVER run by the agent. The entry says what the script does, what stays (`bleibt`) and how to check afterwards."
+        freesynergy.net:summary: "The agent WRITES (does not run) the user script `aufraeumen-<datum>.sh` and an entry in `fuer-nutzer.md`: default `--dry-run` (it only prints; the removal needs the explicit `--apply`), a header check (the script is in the right folder, the repos match), a question j/N per group, a backup list BEFORE the removal, every name of the list `weg` as ONE single name (no placeholder, no glob), a `rm -rf` only after a check of the exact absolute path (not empty, under the allowed root), `git push --delete` per single branch; the delete commands are TEXT inside this script and are NEVER run by the agent. The entry says what the script does, what stays (`bleibt`) and how to check afterwards."
   - script-check:
       call: check-user-script:0.0.18@fs
       with:

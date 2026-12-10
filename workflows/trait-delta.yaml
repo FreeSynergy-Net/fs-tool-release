@@ -22,7 +22,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - the program name follows the naming rule (ADR 0087, namensregel.md: programs plural, lower case, prefix fs-; a retired or forbidden old form is red) and the trait is called `<program>_v1` / `<program>_v2` after a capability or data, not after a kind of app. No agent renames a name \"back\" or \"simpler\"."
+        freesynergy.net:summary: "Script - the program name follows the naming rule (ADR 0087, namensregel.md: programs plural, lower case, prefix fs-; a retired or forbidden old form is red) and the trait is called `<programm>_v1` / `<programm>_v2` after a capability or data, not after a kind of app. No agent renames a name \"back\" or \"simpler\"."
   - state:
       call: trait-state:0.0.18@fs
       with:
@@ -206,7 +206,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (`tools/hash-ordner.sh <folder>`, read only) - the reproducible SHA-256 of the draft folder as it was reviewed; it must be the hash of the JA; returns `sha256` and `trait` (`$context.lock`)."
+        freesynergy.net:summary: "Script (`tools/hash-ordner.sh <ordner>`, read only) - the reproducible SHA-256 of the draft folder as it was reviewed; it must be the hash of the JA; returns `sha256` and `trait` (`$context.lock`)."
   - hash-switch:
       switch:
         - gleich:

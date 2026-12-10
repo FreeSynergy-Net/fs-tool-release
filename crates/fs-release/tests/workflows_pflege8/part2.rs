@@ -121,7 +121,7 @@ fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
 fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
     assert!(read("bahnen").contains("name: bahnen"));
     // a `then` that names no step is red in the schema check
-    assert_red("pipelines", "no step of this flow", |t| {
+    assert_red("bahnen", "no step of this flow", |t| {
         t.replacen("then: stuck-report", "then: nirgends", 1)
     });
     assert_red("grundfassung", "no step of this flow", |t| {
@@ -197,7 +197,7 @@ fn opus_conditions_hang_pretag_and_order() {
                 "reihenfolge: ${ .input.order }",
                 "1. finished states (ff / tag), 2. Opus reviews, 3. gates",
             ],
-        ) && t.contains("reihenfolge (ordered lane list")
+        ) && t.contains("order (ordered lane list")
     };
     assert!(ord(&b));
     assert!(!ord(&b.replace("reihenfolge: ${ .input.order }", "x")));
@@ -215,12 +215,12 @@ fn opus_conditions_hang_pretag_and_order() {
                 &["`features.vorbild` is the model of `.input.reference`"],
             )
             && has(t, "picture-ok", &["model: ${ $context.features.vorbild }"])
+            && has(t, "main-view", &["vorbild: ${ $context.features.vorbild }"])
             && has(
                 t,
-                "main-view",
+                "picture-pair",
                 &["vorbild: ${ $context.features.vorbild }"],
             )
-            && has(t, "picture-pair", &["vorbild: ${ $context.features.vorbild }"])
     };
     assert!(one(&g));
     assert!(!one(&g.replace(

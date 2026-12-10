@@ -601,8 +601,8 @@ do:
           name: dossier
           version: 0.0.18
         input:
-          vorbild: ${ .input.reference }
-          bestand: ${ .input.stock }
+          reference: ${ .input.reference }
+          stock: ${ .input.stock }
           blinc: ${ .input.blinc }
           dossier: ${ .input.dossier }
           repo: ${ .input.repo }
@@ -624,10 +624,10 @@ do:
         input:
           contract: ${ .input.contract }
           tag: ${ .input.tag }
-          vorbild: ${ .input.reference }
+          reference: ${ .input.reference }
           frontend: ${ .input.program }
           frontend_crate: ${ .input.frontend_crate }
-          bestand: ${ .input.stock }
+          stock: ${ .input.stock }
           blinc: ${ .input.blinc }
           dossier: ${ .input.dossier }
           model: ${ .input.model }

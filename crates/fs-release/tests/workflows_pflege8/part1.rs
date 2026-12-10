@@ -97,7 +97,10 @@ pub(super) fn pair_gate(text: &str) -> bool {
     ) && has(
         text,
         "picture-pair-switch",
-        &["$context.picture_pair.red != false", "then: picture-escalation"],
+        &[
+            "$context.picture_pair.red != false",
+            "then: picture-escalation",
+        ],
     ) && has(text, "picture-ok", &["paare: ${ $context.picture_pair }"])
         && has(text, "pre-tag", &["picture OK of the strategy (b7)"])
 }

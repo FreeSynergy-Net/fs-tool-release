@@ -199,7 +199,7 @@ do:
           name: katalog
           version: 0.0.18
         input:
-          modus: adresse (Spezifikation, Werkzeug folgt)
+          mode: adresse (Spezifikation, Werkzeug folgt)
           branch: ${ .input.branch }
       if: ${ .input.part == 1 }
       metadata:

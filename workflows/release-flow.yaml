@@ -271,7 +271,7 @@ do:
           repo: ${ .input.repo }
           docs: ${ .input.docs }
           docs_base: ${ .input.docs_base }
-          datum: ${ now | strftime("%Y%m%d-%H%M") }
+          date: ${ now | strftime("%Y%m%d-%H%M") }
           allow: ${ .input.allow }
       export:
         as: '${ $context + { cleanup: . } }'

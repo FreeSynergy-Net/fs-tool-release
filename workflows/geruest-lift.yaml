@@ -23,7 +23,7 @@ do:
         freesynergy.net:bot-seat: geruest-lift.bauplan-anheben
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "INACTIVE until `fs-blueprint` exists. Raise `skeleton` in the blueprint of the program to `skeleton_new` (local commit on `unreviewed/geruest-lift-<program>`, no push)."
+        freesynergy.net:summary: "INACTIVE until `fs-blueprint` exists. Raise `skeleton` in the blueprint of the program to `skeleton_new` (local commit on `unreviewed/geruest-lift-<programm>`, no push)."
   - generate:
       call: fs-blueprint-generate:0.0.18@fs
       with:

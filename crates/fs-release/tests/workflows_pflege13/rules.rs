@@ -77,11 +77,11 @@ fn route(d: &Value) -> R {
         "pr-nach-antwort is not pr-gate",
     )?;
     need(
-        with(d, "pr-after-answer", "deadline_days") == "${ .input.deadline_days // 14 }",
+        with(d, "pr-after-answer", "frist_tage") == "${ .input.deadline_days // 14 }",
         "time limit is not 14 days",
     )?;
     let red = case_to(d, "pr-switch", "pr-red").ok_or("pr-weiche never goes to pr-rot")?;
-    for w in ["pr_tor == null", "frei != true", "fundstellen // []"] {
+    for w in ["pr_gate == null", "frei != true", "fundstellen // []"] {
         need(red.contains(w), &format!("pr-weiche: {w} missing"))?;
     }
     need(
@@ -144,11 +144,11 @@ fn gates_and_attitude(d: &Value) -> R {
     )?;
     let ex = |n: &str| step(d, n).map_or_else(String::new, |s| s["export"]["as"].to_string());
     need(
-        ex("pr-without-note").contains("vermerk: ."),
+        ex("pr-without-note").contains("note: ."),
         "pr-ohne-vermerk exports no vermerk",
     )?;
     need(
-        ex("pr-with-note").contains("vermerk: ."),
+        ex("pr-with-note").contains("note: ."),
         "pr-mit-vermerk exports no vermerk",
     )?;
     let mit = step(d, "pr-with-note").map_or_else(String::new, |s| s["set"]["ki"].to_string());
@@ -157,7 +157,7 @@ fn gates_and_attitude(d: &Value) -> R {
         "pr-mit-vermerk ignores ki_hinweis",
     )?;
     need(
-        with(d, "pr-text-gate", "ai_notice") == "${ $context.note.ki }",
+        with(d, "pr-text-gate", "ki_hinweis") == "${ $context.note.ki }",
         "text gate does not use note.ki",
     )?;
     need(
@@ -169,7 +169,7 @@ fn gates_and_attitude(d: &Value) -> R {
         "copy block of another text",
     )?;
     need(
-        with(d, "pr-rules", "target") == "${ $context.target }",
+        with(d, "pr-rules", "ziel") == "${ $context.target }",
         "pr-regeln without the rules of the target",
     )
 }
@@ -231,7 +231,7 @@ pub fn pr_ok(d: &Value) -> R {
 /// `cut` is connected with `ask` and `record`.
 pub fn cut_ok(d: &Value) -> R {
     need(
-        meta(d, "cut", "gate") == "strategy-ok",
+        meta(d, "cut", "gate") == "strategie-ok",
         "cut has no gate strategie-ok",
     )?;
     let ex = step(d, "cut").map_or_else(String::new, |s| s["export"]["as"].to_string());

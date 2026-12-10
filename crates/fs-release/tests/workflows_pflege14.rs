@@ -44,7 +44,11 @@ fn ci_proof(d: &Value, read_step: &str, after: &str) -> R {
         gate.iter().any(|c| c.1.is_empty() && c.2 == "continue"),
         "no way on for a complete proof",
     )?;
-    let (r, g, a) = (pos(d, read_step), pos(d, "ci-evidence-switch"), pos(d, after));
+    let (r, g, a) = (
+        pos(d, read_step),
+        pos(d, "ci-evidence-switch"),
+        pos(d, after),
+    );
     need(
         r.is_some() && g == r.map(|x| x + 1) && g < a,
         "read, gate and review are not in this order",
@@ -90,9 +94,7 @@ const MUTANTS: [Mut; 8] = [
         set_when(d, "ci-evidence-switch", "ohne-lauf-id", &w);
     }),
     ("G8 expected runs not checked", |d| {
-        let i = WHEN
-            .find(" or ([($workflow.input.expected_runs")
-            .unwrap();
+        let i = WHEN.find(" or ([($workflow.input.expected_runs").unwrap();
         set_when(
             d,
             "ci-evidence-switch",

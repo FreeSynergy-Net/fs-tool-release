@@ -120,11 +120,7 @@ pub(super) fn diagnose(t: &str) -> bool {
         && has(t, "no-fix", &["NO FIX", "product code"])
         && has(t, "no-fix-switch", &["then: escalation", "bugfix"])
         && has(t, "report", &["cause", "proof", "PROPOSAL"])
-        && has(
-            t,
-            "handoff",
-            &["NEW run", "Workflow bugfix", "never fixes"],
-        )
+        && has(t, "handoff", &["NEW run", "Workflow bugfix", "never fixes"])
         && ends(t, "handoff")
         && ends(t, "user-guide")
         && ends(t, "escalation")
@@ -149,14 +145,8 @@ fn counter_diagnosis_mutants_are_caught() {
     assert!(!diagnose(&without(&t, "no-fix")));
     assert!(!diagnose(&without(&t, "place-check")));
     assert!(!diagnose(&move_after(&t, "no-fix", "report")));
-    assert!(!diagnose(&move_after(
-        &t,
-        "reproduction",
-        "cause-prove"
-    )));
-    assert!(!diagnose(
-        &t.replace("then: user-guide", "then: continue")
-    ));
+    assert!(!diagnose(&move_after(&t, "reproduction", "cause-prove")));
+    assert!(!diagnose(&t.replace("then: user-guide", "then: continue")));
     assert!(!diagnose(
         &t.replace("never a real server", "a real server")
     ));

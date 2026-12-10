@@ -54,10 +54,10 @@ fn data_flow_resolvable(text: &str) -> bool {
             .chars()
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();
-        // loop-carried read: the stderr of the red `pruefbefehl` is the order of the repeat of `layout-schreiben` (its export stands later in the file)
-        if text[at..].starts_with("$context.pruef.stderr // ")
+        // loop-carried read: the stderr of the red `check-command` is the order of the repeat of `layout-schreiben` (its export stands later in the file)
+        if text[at..].starts_with("$context.check.stderr // ")
             && text[..at].ends_with('(')
-            && text.contains("{ pruef: . }")
+            && text.contains("{ check: . }")
         {
             return true;
         }

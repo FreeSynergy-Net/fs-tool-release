@@ -45,7 +45,7 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
         "grundfassung",
     ] {
         assert!(
-            read(f).contains("installiert: false"),
+            read(f).contains("installed: false"),
             "{f} passes installiert"
         );
     }
@@ -102,7 +102,7 @@ fn weiche_case(text: &str, ctx: &str) -> String {
 fn a_missing_or_incomplete_result_is_never_green() {
     let t = read("picture-acceptance");
     let five = r#"[{"punkt":1},{"punkt":2},{"punkt":3},{"punkt":4},{"punkt":5}]"#;
-    let ctx = |v: String| format!(r#"{{"vorbedingungen":{v}}}"#);
+    let ctx = |v: String| format!(r#"{{"preconditions":{v}}}"#);
     assert_eq!(
         weiche_case(
             &t,

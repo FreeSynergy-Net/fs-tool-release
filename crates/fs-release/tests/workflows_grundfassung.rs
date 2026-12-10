@@ -16,7 +16,7 @@ fn picture_by_strategy(text: &str) -> bool {
     body.contains("freesynergy.net:actor: ai")
         && !body.contains("freesynergy.net:actor: human")
         && body.contains("dossier: ${ .input.dossier }")
-        && body.contains("waechter: ${ $context.guard }")
+        && body.contains("guard: ${ $context.guard }")
 }
 
 /// Only `accepted == true` goes on, and the gate sits between `picture-ok` and `katalog-vorschlag`.
@@ -43,11 +43,7 @@ fn placeholder_rule_is_in_window_and_summary() {
 fn versions_may_jump_and_version_is_tag() {
     let t = read("grundfassung");
     assert!(t.contains("may currently JUMP") && t.contains("version = tag"));
-    assert!(has(
-        &t,
-        "summary",
-        &["may currently jump", "version = tag"]
-    ));
+    assert!(has(&t, "summary", &["may currently jump", "version = tag"]));
 }
 
 #[test]
@@ -75,10 +71,7 @@ fn was_kommt_comes_from_the_feature_list_only() {
     let t = read("grundfassung");
     assert!(!t.contains(".input.was_kommt"), "no own input");
     assert!(t.contains("was_kommt: ${ $context.features.was_kommt }"));
-    assert!(in_order(
-        &t,
-        &["feature-list", "window", "summary"]
-    ));
+    assert!(in_order(&t, &["feature-list", "window", "summary"]));
 }
 
 #[test]
@@ -164,7 +157,8 @@ fn loops_count(text: &str) -> bool {
     ends && gates.contains("- runden:")
         && gates.contains("(($context.gates.runde // 0) >= 3")
         && gates.contains("then: base-version-escalation")
-        && bild.contains("$context.verdict.accepted == false and ($context.picture_round.n // 0) >= 3")
+        && bild
+            .contains("$context.verdict.accepted == false and ($context.picture_round.n // 0) >= 3")
         && bild.contains("then: base-version-escalation")
 }
 

@@ -10,7 +10,7 @@
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Review path: `review.yaml` needs CI at the exact head and has no local mode, so 8e creates the repo PRIVATE and pushes the head first (`push-private`), the repo goes public only after the human look (`approval-public`).
 # Hand run before this flow: `fs-themes` on 30.11.2026 (evidence `.scratch/sonnet/c4/REVIEW-fs-themes.md`, three rounds); "not proven" means this FLOW was not run, not that nothing was done.
-# Input `expected_runs` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<verdict.head>..<head-resolve.head>`, the mechanics are the coordinator's) also goes to the review. With `expected_runs` empty the flow stops before the push (`ci-switch`).
+# Input `expected_runs` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<urteil.head>..<kopf.head>`, the mechanics are the coordinator's) also goes to the review. With `expected_runs` empty the flow stops before the push (`ci-switch`).
 # Follow-up (own order, not part of this flow): the package route and the catalog entry (`modul-neu` / `katalog`) after the repo exists.
 document:
   dsl: 1.0.3
@@ -353,7 +353,7 @@ do:
           branch: ${ .input.branch }
           head: ${ $context.head_resolved.head }
           delta: ${ .input.delta }
-          erwartete_laeufe: ${ .input.expected_runs }
+          expected_runs: ${ .input.expected_runs }
       export:
         as: '${ $context + { verdict: . } }'
       metadata:

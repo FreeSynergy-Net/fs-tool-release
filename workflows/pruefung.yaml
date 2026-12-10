@@ -43,7 +43,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Starts the list of findings of the read-through and of a red CI as empty (`findings.findings`); `read-through`, `opus-read-through` and `ci-switch` fill it, `fix` reads it."
+        freesynergy.net:summary: "Starts the list of findings of the read-through and of a red CI as empty (`findings.funde`); `read-through`, `opus-read-through` and `ci-switch` fill it, `fix` reads it."
   - checklist:
       set:
         gemeinsam:
@@ -81,7 +81,7 @@ do:
         component:
           - { id: C1, name: nur-komponenten, frage: "Is a frontend only a description (forms) and no hand-made frontend crate, no own widget, no logic or data conversion?", pruefung: "read the diff: new widget or logic is a finding that goes to a talk card ([FRONTENDS-MIT-FORMS])", auto: lesen }
           - { id: C2, name: texte, frage: "Does no picture show a raw text key (every shown text resolves to a real text)?", pruefung: "picture test with all texts resolved, and a read of the pictures", auto: script-spaeter }
-          - { id: C3, name: theme, frage: "Does every picture result carry the requested theme, and is the theme guard green (a missing guard is not green)?", pruefung: "theme-waechter-check (specification, no script yet: today the answer is `nicht pruefbar`, never yes)", auto: script-spaeter }
+          - { id: C3, name: theme, frage: "Does every picture result carry the requested theme, and is the theme guard green (a missing guard is not green)?", pruefung: "theme-guard-check (specification, no script yet: today the answer is `nicht pruefbar`, never yes)", auto: script-spaeter }
           - { id: C4, name: bildpaar, frage: "Is there a picture pair `Vorbild | unser` with the SAME filter and state, left navigation with symbols, large group headings, rows with type symbol, bold object name and time on the right, no coloured badge per row?", pruefung: "look at the pair against the lessons of [AUSSEHEN-LEHREN]", auto: lesen }
           - { id: C5, name: leerzustand, frage: "Does the empty state show a symbol and an explaining text, and is the preview mark shown exactly once?", pruefung: "look at the picture of the empty state", auto: lesen }
           - { id: C6, name: einzeln, frage: "Does the component crate compile and test alone (`-p`)?", pruefung: "`cargo check -p <crate>`", auto: script }

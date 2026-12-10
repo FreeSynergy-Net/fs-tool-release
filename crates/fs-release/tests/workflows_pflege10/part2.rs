@@ -53,9 +53,7 @@ fn counter_watch_mutants_are_caught() {
     assert!(!watch(&t.replace("status: yellow", "status: green")));
     assert!(!watch(&t.replace("Upstream nicht erreichbar", "ok")));
     assert!(!watch(&t.replace("then: yellow-report", "then: continue")));
-    assert!(!watch(
-        &t.replace("$context.reachable.ok != true", "false")
-    ));
+    assert!(!watch(&t.replace("$context.reachable.ok != true", "false")));
     // the loop without the third round, the new-comment rule weakened, the board rule changed
     assert!(!watch(&t.replace(">= 3", ">= 9")));
     assert!(!watch(&t.replace("without upper/lower case", "exactly")));
@@ -74,7 +72,7 @@ fn counter_watch_mutants_are_caught() {
 
 #[test]
 fn counter_due_step_mutants_are_caught() {
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["koordinator-runde", "bahnen"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
         assert!(!due_step(&remove(&t, "upstream-due")), "{f}");

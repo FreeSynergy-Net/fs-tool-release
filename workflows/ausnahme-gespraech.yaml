@@ -82,7 +82,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Conversation of the user and Opus: learn, compromise, another view; not the line count. Output the protocol `talk-<program>-<thema>-<datum>.md`; the decision stands in the protocol."
+        freesynergy.net:summary: "Conversation of the user and Opus: learn, compromise, another view; not the line count. Output the protocol `talk-<programm>-<thema>-<datum>.md`; the decision stands in the protocol."
   - talk-switch:
       switch:
         - offen:
@@ -113,9 +113,9 @@ do:
           version: 0.0.18
         input:
           name: ${ $context.protokoll.modul }
-          kategorie: ${ $context.protokoll.kategorie }
-          art: ${ $context.protokoll.art }
-          nutzer: ${ $context.protokoll.nutzer }
+          category: ${ $context.protokoll.kategorie }
+          kind: ${ $context.protokoll.art }
+          user: ${ $context.protokoll.nutzer }
           standard: ${ $context.protokoll.standard }
       export:
         as: '${ $context + { module: . } }'
@@ -138,7 +138,7 @@ do:
         freesynergy.net:bot-seat: ausnahme-gespraech.eintragen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "By the decision of the protocol: use the block, or the module from `module-create`, or `[[exception]]` with `what`, `why`, `checked`, `alternatives` and `talk` (path of the protocol). Output a diff of the plan (blueprint); local commit on `unreviewed/ausnahme-<program>`, no push."
+        freesynergy.net:summary: "By the decision of the protocol: use the block, or the module from `module-create`, or `[[exception]]` with `what`, `why`, `checked`, `alternatives` and `talk` (path of the protocol). Output a diff of the plan (blueprint); local commit on `unreviewed/ausnahme-<programm>`, no push."
   - record-check:
       call: exception-rule:0.0.18@fs
       with:

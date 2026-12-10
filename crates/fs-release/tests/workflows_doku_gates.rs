@@ -7,7 +7,7 @@ use support::workflows::{read, root, run_self_test, step_body, step_names};
 fn resolve_head_paths_are_sound(text: &str) -> bool {
     !text.contains("resolve-head")
         || (text.matches("{ head_resolved: . }").count() >= text.matches("call: resolve-head").count()
-            && !text.contains("$context.head")
+            && text.match_indices("$context.head").all(|(i, _)| text[i + "$context.head".len()..].starts_with('_'))
             && !text.contains("{ head: . }")
             // an expression that ends right after `kopf` (no `.head`) hands over the whole object
             && !text.contains("$context.head_resolved }")
@@ -42,9 +42,10 @@ fn counter_resolve_head_paths_of_the_other_form_are_caught() {
         &t.replace("$context.head_resolved.head", "$context.head")
     ));
     // the whole object instead of its field `head`
-    assert!(!resolve_head_paths_are_sound(
-        &t.replace("${ $context.head_resolved.head }", "${ $context.head_resolved }")
-    ));
+    assert!(!resolve_head_paths_are_sound(&t.replace(
+        "${ $context.head_resolved.head }",
+        "${ $context.head_resolved }"
+    )));
 }
 
 /// [THEME-WAECHTER]: `testlauf` runs the theme guard after the targeted tests and a guard that is red or missing counts as red; `programm-grundgeruest` shows
@@ -76,7 +77,7 @@ fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
         && weiche.contains("then: pictures")
         && weiche.contains("then: stage-3")
         && weiche.contains("then: escalation")
-        && step_body(belt, "pictures").contains("waechter: ${ $context.guard }")
+        && step_body(belt, "pictures").contains("guard: ${ $context.guard }")
         && accept.contains("[THEME-WAECHTER]")
         && accept.contains("waechter: ${ .input.guard }")
 }
@@ -93,7 +94,7 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
     let cases: [(&str, String, String, String); 7] = [
         (
             "guard step renamed",
-            t.replace("theme-waechter:", "theme-x:"),
+            t.replace("theme-guard:", "theme-x:"),
             b.clone(),
             a.clone(),
         ),

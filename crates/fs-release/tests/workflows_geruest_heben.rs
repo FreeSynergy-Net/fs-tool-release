@@ -87,7 +87,7 @@ fn counter_geruest_heben_a_build_before_the_unclear_list_a_machine_talk_or_a_ski
     ));
     assert!(broken(
         heben_ok,
-        &t.replace("call: einsortieren-ai", "call: x\n      run: build-slot.sh")
+        &t.replace("call: sort-in-ai", "call: x\n      run: build-slot.sh")
     ));
     let talk = step_body(&t, "talk");
     assert!(broken(

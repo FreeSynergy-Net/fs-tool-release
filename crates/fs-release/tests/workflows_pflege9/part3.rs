@@ -3,12 +3,7 @@ use super::*;
 #[test]
 fn counter_onboarding_mutants_are_caught() {
     let t = read("menschen-aufnahme");
-    for step in [
-        "consent-data",
-        "privacy-notice",
-        "vote",
-        "invitation-send",
-    ] {
+    for step in ["consent-data", "privacy-notice", "vote", "invitation-send"] {
         let body = step_body(&t, step);
         let ai = body.replacen("actor: human", "actor: ai", 1);
         assert_ne!(ai, body);
@@ -21,11 +16,7 @@ fn counter_onboarding_mutants_are_caught() {
         "privacy-notice",
         "invitation-send"
     )));
-    assert!(!onboarding(&move_after(
-        &t,
-        "consent-data",
-        "data-check"
-    )));
+    assert!(!onboarding(&move_after(&t, "consent-data", "data-check")));
     assert!(!onboarding(&t.replace("NOT dropped silently", "dropped")));
     assert!(!onboarding(
         &t.replace("then: without-consent", "then: continue")
@@ -70,7 +61,11 @@ pub(super) fn request(t: &str) -> bool {
     ) && has(t, "kind-switch", &["then: rejected"])
         && has(t, "prove", &["PROVES", "reproduction", "source"])
         && has(t, "proven-switch", &["then: rejected", "belegt != true"])
-        && has(t, "duplicates", &["READ ONLY", "no comment", "no new issue"])
+        && has(
+            t,
+            "duplicates",
+            &["READ ONLY", "no comment", "no new issue"],
+        )
         && has(
             t,
             "duplicates-switch",
@@ -132,7 +127,7 @@ fn request_send(t: &str) -> bool {
         &["upstream == \"blinc\" and .input.sender == \"bot\""],
     ) && has(t, "send", &["helper of the strategy", "never calls gh"])
         && has(t, "send", &["without a YES, by rule 98"])
-        && t.contains("parameters upstream, evidence, art, absender`")
+        && t.contains("parameters upstream, evidence, kind, sender`")
         && [
             "kind",
             "proven",
@@ -206,11 +201,7 @@ fn counter_upstream_request_mutants_are_caught() {
     assert!(!request(&t.replace("textcheck.hits", "textcheck.none")));
     assert!(!request(&t.replace("NO AI words", "short words")));
     assert!(!request(&t.replace("ENGLISH", "any language")));
-    assert!(!request(&t.replacen(
-        "then: rejected",
-        "then: continue",
-        1
-    )));
+    assert!(!request(&t.replacen("then: rejected", "then: continue", 1)));
     assert!(!request(&t.replace(
         "and .input.sender == \"bot\") | not",
         "and .input.sender == \"x\") | not"

@@ -7,7 +7,7 @@
 # Actions of this flow (names and with-fields are fixed when fs-server-run is built; this table is the work list for the wrapper).
 # The log of every action is ONE format for all (JSONL of fs-server-run); the inventory writes its step records into it too.
 #   action               | purpose                                             | with-fields
-#   fs-server-bestand    | read-only inventory of the system                   | mode, output
+#   fs-server-stock    | read-only inventory of the system                   | mode, output
 #   fs-server-plan       | dry run, resolve variables, print the commands      | mode, variables, output
 #   confirm-plan         | the person confirms plan.txt                        | file
 #   fs-server-source     | enter the package source, check the key fingerprint | address, format, file
@@ -48,7 +48,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The person starts fs-server-run on the target; the script fs-server-bestand only reads - OS and version, boot, disks, RAID, file system, memory, network, ports, systemd, domain yes or no, container type (OpenVZ, LXC), package manager. Expected - one output file bestand.txt, exit code 0, nothing changed on the system. The duration and the output go into the log.
+        freesynergy.net:summary: The person starts fs-server-run on the target; the script fs-server-stock only reads - OS and version, boot, disks, RAID, file system, memory, network, ports, systemd, domain yes or no, container type (OpenVZ, LXC), package manager. Expected - one output file bestand.txt, exit code 0, nothing changed on the system. The duration and the output go into the log.
   - fit-check:
       switch:
         - not-fit:

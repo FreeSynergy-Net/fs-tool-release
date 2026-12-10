@@ -47,11 +47,7 @@ fn security_packages_release_server_run_come_in_this_order() {
     let text = read(FLOW);
     assert!(release_comes_last(&text));
     // counter-tests: the old order, the round releasing by itself
-    assert!(!release_comes_last(&swapped(
-        &text,
-        "release",
-        "security"
-    )));
+    assert!(!release_comes_last(&swapped(&text, "release", "security")));
     assert!(!release_comes_last(&swapped(
         &text,
         "server-run",
@@ -118,17 +114,17 @@ fn sub_workflows_get_every_input_they_read_and_the_dossier_is_the_models() {
             .find(|l| l.trim().starts_with(key))
             .map(str::to_string)
     };
-    assert!(line("reference-dossier", "vorbild: ").is_some());
+    assert!(line("reference-dossier", "reference: ").is_some());
     assert_eq!(
-        line("reference-dossier", "vorbild: "),
-        line("frontend", "vorbild: ")
+        line("reference-dossier", "reference: "),
+        line("frontend", "reference: ")
     );
     assert!(line("reference-dossier", "frontend: ").is_none());
     assert!(line("frontend", "frontend: ")
         .unwrap()
-        .contains("input.programm"));
+        .contains("input.program"));
     // counter-tests: an input the callee reads dropped (every sub-workflow call), a name changed
-    for key in ["vorbild: ", "blinc: ", "bestand: "] {
+    for key in ["reference: ", "blinc: ", "stock: "] {
         let body = step_body(&text, "reference-dossier");
         let line = body.lines().find(|l| l.trim().starts_with(key)).unwrap();
         let dropped = text.replacen(&body, &body.replace(&format!("{line}\n"), ""), 1);
@@ -136,7 +132,7 @@ fn sub_workflows_get_every_input_they_read_and_the_dossier_is_the_models() {
         assert!(!run_inputs_missing(FLOW, &dropped).is_empty(), "{key}");
     }
     let body = step_body(&text, "frontend");
-    for key in ["frontend: ", "vorbild: ", "blinc: "] {
+    for key in ["frontend: ", "reference: ", "blinc: "] {
         let line = body.lines().find(|l| l.trim().starts_with(key)).unwrap();
         let dropped = text.replacen(&body, &body.replace(&format!("{line}\n"), ""), 1);
         assert!(
@@ -145,7 +141,7 @@ fn sub_workflows_get_every_input_they_read_and_the_dossier_is_the_models() {
         );
     }
     let round = read("frontend-round");
-    for key in ["vorbild: ", "blinc: "] {
+    for key in ["reference: ", "blinc: "] {
         let body = step_body(&round, "dossier");
         let line = body.lines().find(|l| l.trim().starts_with(key)).unwrap();
         let dropped = round.replacen(&body, &body.replace(&format!("{line}\n"), ""), 1);

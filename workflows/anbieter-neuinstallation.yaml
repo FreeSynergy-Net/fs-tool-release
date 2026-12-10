@@ -35,7 +35,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: 'Before anything is deleted: the person starts fs-server-run on the CURRENT system and the script fs-server-bestand only reads - boot mode UEFI or BIOS, disks with names and sizes, RAID, file system. Expected - bestand-vorher.json, exit code 0, nothing changed. The file goes to the generator as --bestand. If the current system is not reachable, the person writes BOOT_MODE and the disk names by hand from the Robot data.'
+        freesynergy.net:summary: 'Before anything is deleted: the person starts fs-server-run on the CURRENT system and the script fs-server-stock only reads - boot mode UEFI or BIOS, disks with names and sizes, RAID, file system. Expected - bestand-vorher.json, exit code 0, nothing changed. The file goes to the generator as --bestand. If the current system is not reachable, the person writes BOOT_MODE and the disk names by hand from the Robot data.'
   - config-generate:
       run:
         shell:

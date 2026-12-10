@@ -25,7 +25,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "`fs-blueprint standalone <program_repo>/scaffold.toml --out <bundle>` writes `crates/fs-bundle-<program>/` (Cargo.toml and src/main.rs with the head line `generated`). Linked are the `[[module]]` rows of kind standard or toolkit; the person module is always added and made first. Every linked module needs `maker()` behind the cargo feature `maker` (packages MK-x; on 08.12. only person and planning have a maker) - a missing one is red and is built in the module, never in the bundle or the program. Exception until SB-3 only: the crate may be copied by hand from fs-bundle-tasks, for modules that already have a maker, for a local trial; such a crate is marked `hand` in the result and is never tagged."
+        freesynergy.net:summary: "`fs-blueprint standalone <programm_repo>/scaffold.toml --out <bundle>` writes `crates/fs-bundle-<programm>/` (Cargo.toml and src/main.rs with the head line `generated`). Linked are the `[[module]]` rows of kind standard or toolkit; the person module is always added and made first. Every linked module needs `maker()` behind the cargo feature `maker` (packages MK-x; on 08.12. only person and planning have a maker) - a missing one is red and is built in the module, never in the bundle or the program. Exception until SB-3 only: the crate may be copied by hand from fs-bundle-tasks, for modules that already have a maker, for a local trial; such a crate is marked `hand` in the result and is never tagged."
   - generate-switch:
       switch:
         - red:
@@ -52,7 +52,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(1) `fs-blueprint check --repo <program_repo>` (exists). (2) `fs-blueprint standalone ... --drift`, red when a generated file differs from the blueprint. (3) in `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo check -p fs-bundle-<program>`, no tests. The bundle repo has ONE workspace, ONE Cargo.lock and ONE `[patch]` block for all programs: stage a local paths (local builds only), stage b `git` + full `rev` (package SB-6), stage c no block (module tags exist); no program gets its own block. Never build in /tmp."
+        freesynergy.net:summary: "(1) `fs-blueprint check --repo <programm_repo>` (exists). (2) `fs-blueprint standalone ... --drift`, red when a generated file differs from the blueprint. (3) in `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo check -p fs-bundle-<programm>`, no tests. The bundle repo has ONE workspace, ONE Cargo.lock and ONE `[patch]` block for all programs: stage a local paths (local builds only), stage b `git` + full `rev` (package SB-6), stage c no block (module tags exist); no program gets its own block. Never build in /tmp."
   - check-switch:
       switch:
         - red:
@@ -79,7 +79,7 @@ do:
         freesynergy.net:bot-seat: standalone-bauen.lokal-bauen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "In `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo build --release -p fs-bundle-<program> --locked`, then a start of the binary `fs-<program>` with its own XDG_RUNTIME_DIR and data folder; the program description is read from the program's files as in the Scaffold road. The result names the binary path, the heads built and what was seen. For a trial only, never shipped."
+        freesynergy.net:summary: "In `<bundle>` `bash /srv/FreeSynergy/.scratch/build-slot.sh cargo build --release -p fs-bundle-<programm> --locked`, then a start of the binary `fs-<programm>` with its own XDG_RUNTIME_DIR and data folder; the program description is read from the program's files as in the Scaffold road. The result names the binary path, the heads built and what was seen. For a trial only, never shipped."
   - local-switch:
       switch:
         - red:
@@ -109,7 +109,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The coordinator, never an agent: tag `<program>-v<version>` on a commit of fs-bundle main, pushed by an explicit refspec. Only when all hold: the crate is generated (not hand copied); the `[patch]` block is stage b or c; the CI of fs-bundle exists (NOT YET AVAILABLE, SB-7); review verdicts of the range are there, and for security modules (person is in every bundle; settings, installer) the full test and Opus review (CLAUDE.md 4, hard limit 2)."
+        freesynergy.net:summary: "The coordinator, never an agent: tag `<programm>-v<version>` on a commit of fs-bundle main, pushed by an explicit refspec. Only when all hold: the crate is generated (not hand copied); the `[patch]` block is stage b or c; the CI of fs-bundle exists (NOT YET AVAILABLE, SB-7); review verdicts of the range are there, and for security modules (person is in every bundle; settings, installer) the full test and Opus review (CLAUDE.md 4, hard limit 2)."
   - ci:
       call: standalone-ci:0.0.18@fs
       with:
@@ -122,7 +122,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-7). The CI of fs-bundle on the tag: checkout at the tag, fs-blueprint installed from its pinned fs-tool-release tag, `fs-blueprint standalone --drift` against the program repo at the tag named in the bundle (red on drift), `cargo build --release -p fs-bundle-<program> --locked`, `fs-blueprint package bundle <scaffold.toml> --binary <file>` (package `fs-<program>-bundle`, Conflicts `fs-<program>`), GitHub prerelease marked `Arbeitsversion` while module tags are missing. The run is looked at after 3 to 5 min; the result names run id and release."
+        freesynergy.net:summary: "NOT YET AVAILABLE (package SB-7). The CI of fs-bundle on the tag: checkout at the tag, fs-blueprint installed from its pinned fs-tool-release tag, `fs-blueprint standalone --drift` against the program repo at the tag named in the bundle (red on drift), `cargo build --release -p fs-bundle-<programm> --locked`, `fs-blueprint package bundle <scaffold.toml> --binary <file>` (package `fs-<programm>-bundle`, Conflicts `fs-<programm>`), GitHub prerelease marked `Arbeitsversion` while module tags are missing. The run is looked at after 3 to 5 min; the result names run id and release."
   - ci-switch:
       switch:
         - red:

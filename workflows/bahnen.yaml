@@ -177,10 +177,10 @@ do:
           version: 0.0.18
         input:
           repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
-          letzte_pruefung: ${ $context.upstream.letzte_pruefung }
-          gemerkt: ${ $context.upstream.gemerkt }
-          eigene: ${ $context.upstream.eigene }
-          datum: ${ now | strftime("%Y%m%d") }
+          last_check: ${ $context.upstream.letzte_pruefung }
+          remembered: ${ $context.upstream.gemerkt }
+          own: ${ $context.upstream.eigene }
+          date: ${ now | strftime("%Y%m%d") }
           docs: katalog-plan/blinc-prs
       export:
         as: '${ $context + { upstream: ($context.upstream + .) } }'

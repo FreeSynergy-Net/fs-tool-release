@@ -22,7 +22,12 @@ fn counter_request_missing_results_are_red_and_calls_are_a_fixed_list() {
 #[test]
 fn counter_pull_request_is_red_until_answer_or_time_limit_and_only_the_human_sends() {
     let t = read("upstream-anfrage");
-    for w in ["pr-after-answer", "pr-switch", "pr-red", "deadline_days // 14"] {
+    for w in [
+        "pr-after-answer",
+        "pr-switch",
+        "pr-red",
+        "deadline_days // 14",
+    ] {
         assert!(t.contains(w), "{w}");
     }
     assert!(has(&t, "pr-approval", &["actor: human", "gate: human"]));
@@ -52,9 +57,5 @@ fn counter_pull_request_is_prepared_for_the_personal_fork_and_checked_before_the
         &["patch_ok != true", "block_ok != true", "then: pr-red"]
     ));
     assert!(t.find("  - PR-prepare-switch:") < t.find("  - pr-approval:"));
-    assert!(!has(
-        &without(&t, "PR-prepare"),
-        "PR-prepare",
-        &words
-    ));
+    assert!(!has(&without(&t, "PR-prepare"), "PR-prepare", &words));
 }

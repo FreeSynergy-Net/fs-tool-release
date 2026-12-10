@@ -156,6 +156,8 @@ def apply(maps, text, stem, stems, report):
 
     def tick(m):
         inner = m.group(1)
+        if "/" in inner or "<" in inner:
+            return m.group(0)  # a path or a template: real file names, never renamed here
 
         def tok(t):
             o = t.group(0)
@@ -205,6 +207,44 @@ def mode_workflows(root, dry):
             print(f"NOTE {h[0]}: token `{h[1]}` in back-ticks is also a workflow name, left alone")
         if new != text and not dry:
             open(f, "w", encoding="utf-8").write(new)
+    # second pass: renamed call targets are also named in plain text of other files (hyphenated names only)
+    callmap = {o: n for (_, k, o, n) in resolved if k == "call" and "-" in o}
+    if callmap and not dry:
+        rx = re.compile(r"(?<![A-Za-z0-9_/.-])(" + "|".join(sorted(map(re.escape, callmap), key=len, reverse=True)) + r")(?![A-Za-z0-9_-])")
+        for f in files:
+            text = open(f, encoding="utf-8").read()
+            new = rx.sub(lambda m: callmap[m.group(1)], text)
+            if new != text:
+                open(f, "w", encoding="utf-8").write(new)
+    # third pass: `run: workflow:` calls hand the keys of the CALLED workflow in `input:`; they follow that workflow's key map
+    keymaps = collections.defaultdict(dict)
+    for (st, k, o, n) in resolved:
+        if k == "key":
+            keymaps[st][o] = n
+    if not dry:
+        for f in files:
+            lines = open(f, encoding="utf-8").read().split("\n")
+            callee, in_ind, changed = None, None, False
+            for i, line in enumerate(lines):
+                m = re.match(r"^(\s+)name: ([A-Za-z0-9_-]+)\s*$", line)
+                if m and i and lines[i - 1].strip() == "namespace: freesynergy.net":
+                    callee = m.group(2)
+                    continue
+                m = re.match(r"^(\s+)input:\s*$", line)
+                if callee and m and not in_ind:
+                    in_ind = len(m.group(1))
+                    continue
+                if in_ind is not None:
+                    ind = len(line) - len(line.lstrip())
+                    if line.strip() and ind <= in_ind:
+                        callee, in_ind = None, None
+                        continue
+                    km = re.match(r"^(\s+)([A-Za-z0-9_]+)(:.*)$", line)
+                    if km and ind == in_ind + 2 and km.group(2) in keymaps.get(callee, {}):
+                        lines[i] = km.group(1) + keymaps[callee][km.group(2)] + km.group(3)
+                        changed = True
+            if changed:
+                open(f, "w", encoding="utf-8").write("\n".join(lines))
     print(f"files with open collisions: {bad}; renamed per kind (distinct per file): {dict(total)}", file=sys.stderr)
     if not dry:
         out = os.path.join(root, "data", "rename-ids-resolved.tsv")

@@ -53,7 +53,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script - the kind of the request: only an `issue` (a question or a wish as a new issue). A pull request, a comment in a foreign issue or thread, a review or a reaction is red and is not sent by this flow. Result `kind` with `red` and `kind.kind` (`issue` | `pr` | `comment` | other). A correction of a text that is already out (`correction`, our own text or a text of ours at a target) is a fifth kind: it goes through `kind-switch` and the steps up to `correction-branch-off`, which jumps to `correction-read` (see the header rule CORRECTION OF A TEXT TO THE OUTSIDE). A pull request is red HERE and goes to the step `pr-after-answer` (it is released only by answer or time limit and only the human sends it)."
+        freesynergy.net:summary: "Script - the kind of the request: only an `issue` (a question or a wish as a new issue). A pull request, a comment in a foreign issue or thread, a review or a reaction is red and is not sent by this flow. Result `kind` with `red` and `kind.art` (`issue` | `pr` | `comment` | other). A correction of a text that is already out (`correction`, our own text or a text of ours at a target) is a fifth kind: it goes through `kind-switch` and the steps up to `correction-branch-off`, which jumps to `correction-read` (see the header rule CORRECTION OF A TEXT TO THE OUTSIDE). A pull request is red HERE and goes to the step `pr-after-answer` (it is released only by answer or time limit and only the human sends it)."
   - kind-switch:
       switch:
         - korrektur:
@@ -98,7 +98,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (no AI), read only: finds the line of this target project in the ONE list `workflows/upstream-erstkontakt.txt` (`<owner>/<name> first_contact=<date> quelle=... reaktion=...`). Result `first_contact` with `vorhanden` (true only with a valid line), `datum` and `reaktion`. No line = first contact. An unreadable or malformed list gives `vorhanden: null`, which counts as NOT known (never a guess): the safe side applies, the sender is the human and the AI note stands."
+        freesynergy.net:summary: "Script (no AI), read only: finds the line of this target project in the ONE list `workflows/upstream-erstkontakt.txt` (`<owner>/<name> erstkontakt=<date> quelle=... reaktion=...`). Result `first_contact` with `vorhanden` (true only with a valid line), `datum` and `reaktion`. No line = first contact. An unreadable or malformed list gives `vorhanden: null`, which counts as NOT known (never a guess): the safe side applies, the sender is the human and the AI note stands."
   - ai-stance-switch:
       switch:
         - ki-nein:
@@ -185,7 +185,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow (workflow-pflege-1 r1, M1) - a correction (`kind.kind == correction`) has walked through the steps `target-rules-read` (result `target`), `first-contact-read`, `ai-stance-switch`, `ai-notice` (result `ai_notice`), `sender-switch` and `prove` / `proven-switch` (proof of every claim and number) by now, so `correction-draft`, `correction-check` and `correction-copy-block` read `$context.ai_notice`, `$context.target` and `$context.target.format` from a filled context; only NOW it jumps to `correction-read`. It skips ONLY the duplicate search and the new-issue steps (`duplicates`, `ticket`, `draft`, ... `record`): a correction of an own text is no new issue in a foreign tracker. Every other kind goes on to `duplicates`."
+        freesynergy.net:summary: "Control flow (workflow-pflege-1 r1, M1) - a correction (`kind.art == correction`) has walked through the steps `target-rules-read` (result `target`), `first-contact-read`, `ai-stance-switch`, `ai-notice` (result `ai_notice`), `sender-switch` and `prove` / `proven-switch` (proof of every claim and number) by now, so `correction-draft`, `correction-check` and `correction-copy-block` read `$context.ai_notice`, `$context.target` and `$context.target.format` from a filled context; only NOW it jumps to `correction-read`. It skips ONLY the duplicate search and the new-issue steps (`duplicates`, `ticket`, `draft`, ... `record`): a correction of an own text is no new issue in a foreign tracker. Every other kind goes on to `duplicates`."
   - duplicates:
       call: search-duplicates-ai:0.0.18@fs
       with:
@@ -395,7 +395,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Script - AFTER the text was SENT (by `send`, or the person confirmed that they sent it themselves by `hand-text`): sets the line of this target project in `workflows/upstream-erstkontakt.txt` when there was none (`first_contact=<UTC date>`, `quelle=<issue id or direct>`, `reaktion=offen`), otherwise only updates it; the `reaktion` is added later when an answer arrives (also by `upstream-watch`). One list, one source; nothing is written when nothing was sent. The file is part of the checked-in repo fs-release: the write lands as a change in a worker branch (or the working copy of the coordinator) and goes through review like any change; agents never push, tag or merge it themselves."
+        freesynergy.net:summary: "Script - AFTER the text was SENT (by `send`, or the person confirmed that they sent it themselves by `hand-text`): sets the line of this target project in `workflows/upstream-erstkontakt.txt` when there was none (`erstkontakt=<UTC date>`, `quelle=<issue id or direct>`, `reaktion=offen`), otherwise only updates it; the `reaktion` is added later when an answer arrives (also by `upstream-watch`). One list, one source; nothing is written when nothing was sent. The file is part of the checked-in repo fs-release: the write lands as a change in a worker branch (or the working copy of the coordinator) and goes through review like any change; agents never push, tag or merge it themselves."
   - link-into-ticket:
       call: ticket-link:0.0.18@fs
       with:
@@ -571,7 +571,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script, read only (no gh write, no comment): checks for a pull request whether (a) the issue `issue` of the upstream was ANSWERED (answer read, `antwort` with link; the rules of the upstream (CONTRIBUTING, AI stance, PR template) read and cited in `fundstellen`) or (b) the time limit `deadline_days` (default 14 days since our issue) has run out. Result `pr_gate` with `frei` (true only for (a) with kept rules or (b)), `grund` (`antwort` | `frist`), `frist_ohne_antwort` and `nachfrage_erlaubt` (true once: a time limit without an answer allows ONE factual follow-up question, written and sent by the human, never nagging; the question already asked is noted in the ONE list `workflows/upstream-erstkontakt.txt` as `inquiry=<UTC date>` on the line of the target, and `nachfrage_erlaubt` is false as soon as that field stands there; the human adds it when they sent the question). The rules of the upstream go before our time limit: if they forbid or delay a PR, `frei` stays false."
+        freesynergy.net:summary: "Script, read only (no gh write, no comment): checks for a pull request whether (a) the issue `issue` of the upstream was ANSWERED (answer read, `antwort` with link; the rules of the upstream (CONTRIBUTING, AI stance, PR template) read and cited in `fundstellen`) or (b) the time limit `deadline_days` (default 14 days since our issue) has run out. Result `pr_gate` with `frei` (true only for (a) with kept rules or (b)), `grund` (`antwort` | `frist`), `frist_ohne_antwort` and `nachfrage_erlaubt` (true once: a time limit without an answer allows ONE factual follow-up question, written and sent by the human, never nagging; the question already asked is noted in the ONE list `workflows/upstream-erstkontakt.txt` as `nachfrage=<UTC date>` on the line of the target, and `nachfrage_erlaubt` is false as soon as that field stands there; the human adds it when they sent the question). The rules of the upstream go before our time limit: if they forbid or delay a PR, `frei` stays false."
   - pr-switch:
       switch:
         - pr-wartet:

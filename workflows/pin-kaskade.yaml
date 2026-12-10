@@ -352,7 +352,7 @@ do:
         freesynergy.net:bot-seat: pin-kaskade.besonderes
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sonnet does what is special for this Glied, from `link.special`, in the own worktree (local commit, no push): fs-interfaces - new tag, capnp regenerated, test `catalog_roundtrip`; fs-rpc - fs-starter-L1 `coded_stub`; fs-components - fs-settings lift, F1 catalog, `WITHOUT_COMPONENT` extended; a program - nothing more than its lift. Empty `special` = nothing to do."
+        freesynergy.net:summary: "Sonnet does what is special for this Glied, from `link.besonderes`, in the own worktree (local commit, no push): fs-interfaces - new tag, capnp regenerated, test `catalog_roundtrip`; fs-rpc - fs-starter-L1 `coded_stub`; fs-components - fs-settings lift, F1 catalog, `WITHOUT_COMPONENT` extended; a program - nothing more than its lift. Empty `special` = nothing to do."
   - windows-caller:
       call: windows-caller:0.0.18@fs
       with:
@@ -516,10 +516,10 @@ do:
           tag: ${ $context.link.tag }
           allow: ${ $context.link.allow }
           workdir: ${ .input.workdir }
-          pakete: ${ $context.link.pakete }
+          packages: ${ $context.link.pakete }
           registry_crate: ${ $context.link.registry_crate }
-          erstkette_ok: ${ $context.link.erstkette_ok }
-          rot_freigabe: ${ $context.link.rot_freigabe }
+          first_chain_ok: ${ $context.link.erstkette_ok }
+          red_approval: ${ $context.link.rot_freigabe }
       export:
         as: '${ $context + { ff: . } }'
       metadata:

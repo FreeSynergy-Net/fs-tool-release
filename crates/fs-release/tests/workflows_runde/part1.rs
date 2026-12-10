@@ -60,9 +60,16 @@ pub(super) fn doku_is_per_step(d: &str) -> bool {
         && d.contains("in: ${ $context.plan.schritte }")
         && d.contains("name: doku-mitziehen")
         && d.contains("actor: ai")
-        && ["repo", "branch", "program", "delta", "docs", "docs_base"]
-            .iter()
-            .all(|k| d.contains(&format!("{k}: ${{ $schritt.{k} }}")))
+        && [
+            ("repo", "repo"),
+            ("branch", "branch"),
+            ("program", "programm"),
+            ("delta", "delta"),
+            ("docs", "docs"),
+            ("docs_base", "docs_base"),
+        ]
+        .iter()
+        .all(|(k, f)| d.contains(&format!("{k}: ${{ $schritt.{f} }}")))
         && !d.contains(".input.")
 }
 

@@ -328,13 +328,13 @@ do:
           tag: ${ $context.link.tag }
           allow: ${ $context.link.allow }
           workdir: ${ .input.workdir }
-          pakete: ${ $context.link.pakete }
+          packages: ${ $context.link.pakete }
           registry_crate: ${ $context.link.art == "bibliothek" and ($context.link.bezug // "registry") == "registry" }
           index_wait_wired: ${ $context.link.art == "bibliothek" and ($context.link.bezug // "registry") == "registry" }
-          aufrufer: ${ $context.link.aufrufer }
-          neue_crate: ${ $context.link.neue_crate // null }
-          erstkette_ok: ${ $context.link.erstkette_ok }
-          rot_freigabe: ${ $context.link.rot_freigabe }
+          caller: ${ $context.link.aufrufer }
+          new_crate: ${ $context.link.neue_crate // null }
+          first_chain_ok: ${ $context.link.erstkette_ok }
+          red_approval: ${ $context.link.rot_freigabe }
       export:
         as: '${ $context + { ff: . } }'
       metadata:

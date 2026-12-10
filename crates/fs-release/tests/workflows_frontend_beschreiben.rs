@@ -129,11 +129,7 @@ fn menue_mutants_are_all_red() {
         // Schritt fehlt: the check step is renamed away
         base.replacen("  - menu-complete:\n", "  - menue-pruefung-x:\n", 1),
         // Prüfung fehlt: the switch of the check is gone
-        base.replacen(
-            "  - menu-complete-again:\n",
-            "  - menue-switch-x:\n",
-            1,
-        ),
+        base.replacen("  - menu-complete-again:\n", "  - menue-switch-x:\n", 1),
         // Rücksprung > 2: the loop limit is raised
         base.replacen(
             "$context.menuepruef.runde // 0) >= 3",
@@ -189,7 +185,11 @@ fn foreign_pictures_never_go_into_a_repo_in_both_flows() {
     assert!(step_body(&d, "foreign-pictures-check").contains("a FINDING"));
     assert!(in_order(
         &d,
-        &["building-block-assignment-again", "foreign-pictures-check", "publish"]
+        &[
+            "building-block-assignment-again",
+            "foreign-pictures-check",
+            "publish"
+        ]
     ));
 }
 

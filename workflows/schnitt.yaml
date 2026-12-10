@@ -1,6 +1,6 @@
 # Read-only order "collect facts -> draft a cut" (Schnitt): sourced facts first, then the cut into module / calculator / view / runner.
 # Input: topic (what is cut), repos (list of org repos to read, FreeSynergy-Net only), result (fixed result file, e.g. .scratch/<bahn>/SCHNITT-<topic>.md), facts (fixed facts file next to it, FAKTEN-<topic>.md).
-# Order: `Workflow cut, Schritt <id>, parameters topic, repos, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
+# Order: `Workflow schnitt, Schritt <id>, parameters topic, repos, result`. FS profile: see README.md. Time box 60 min, fixed budget (CLAUDE.md 4a).
 # Delimitation: `dossier` = the research dossier of ONE Frontend model program in R2 (menus, dialogs, states, bausteine; publishes to the docs).
 # `cut` = any read-only job that gathers facts about repos, standards or crates and drafts a cut; it publishes nothing and builds nothing.
 # A Frontend model dossier stays `dossier`; if a `cut` finds a model program that needs a dossier, it lists that as a card, it does not write the dossier.

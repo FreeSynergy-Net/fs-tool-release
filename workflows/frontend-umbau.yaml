@@ -1,6 +1,6 @@
 # Convert existing building blocks and Frontends to the layers of ADR 0074: theme contract with fixed block names, DTCG tokens, no fixed colors or spacings in blocks or Frontends, arrangement separate. Goal: new Frontends are built quickly from blocks.
 # The ADR is conventions/decisions/0074-stil-bausteine-bewegung-klang-menues.md in fs-documentation.
-# Gate before replacing painted copies by Blinc blocks: bruecke, alle-stile-erweitern, stil-vollstaendigkeit, zwei-stile (plan-theme-bruecke.md).
+# Gate before replacing painted copies by Blinc blocks: bruecke, alle-stile-erweitern, style-completeness, two-styles (plan-theme-bruecke.md).
 # One run per block group = per crate (input.group); in it first the texts (`texts-step`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-umbau, step <id>, parameters contract, tag, repo,
 # branch, head, delta, group, frontend_crate` (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
@@ -184,7 +184,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to zwei-stile.
+        freesynergy.net:summary: Control flow - a missing entry goes back to alle-stile-erweitern (from the third red round, `runde` >= 3, to the person in `rebuild-escalation`), otherwise on to two-styles.
   - two-styles:
       call: two-styles:0.0.18@fs
       with:
@@ -196,7 +196,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Script scripts/zwei-stile (no network, no AI) - the gate BEFORE the painted copies are replaced (convert) - every block of the contract names of the group that is already reached through an adapter (Blinc blocks; own blocks still carry fixed values before `convert` and are not drawn here) is drawn once in two styles (Craft and a second one, light and dark); a block whose picture does not change is RED (it does not hang on the style); the exception list only holds reasons of content (e.g. icons). Order - contract, stil-vollstaendigkeit, zwei-stile. Self test with counter-checks. Plan /srv/FreeSynergy/.scratch/plan-theme-bruecke.md section 4.
+        freesynergy.net:summary: Script scripts/zwei-stile (no network, no AI) - the gate BEFORE the painted copies are replaced (convert) - every block of the contract names of the group that is already reached through an adapter (Blinc blocks; own blocks still carry fixed values before `convert` and are not drawn here) is drawn once in two styles (Craft and a second one, light and dark); a block whose picture does not change is RED (it does not hang on the style); the exception list only holds reasons of content (e.g. icons). Order - contract, style-completeness, two-styles. Self test with counter-checks. Plan /srv/FreeSynergy/.scratch/plan-theme-bruecke.md section 4.
   - two-styles-again:
       switch:
         - runden:
@@ -302,12 +302,12 @@ do:
           version: 0.0.18
         input:
           shared_part: null
-          programm: ${ .input.group }
+          program: ${ .input.group }
           dossier: ${ .input.dossier }
           model: ${ $context.before }
           ours: ${ $context.after }
-          waechter: ${ $context.gates }
-          installiert: false
+          guard: ${ $context.gates }
+          installed: false
       export:
         as: '${ $context + { pictures: . } }'
       metadata:

@@ -55,7 +55,7 @@ fn the_default_of_eigene_is_our_own_account() {
         &w,
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["koordinator-runde", "bahnen"] {
         assert!(eigene_default(&read(f), &["upstream-start"]), "{f}");
     }
     assert!(w.contains("accounts ending on `[bot]` are never new"));
@@ -68,8 +68,15 @@ fn counter_a_default_that_is_empty_again_is_caught() {
         &w.replace(ELSE_DEFAULT, "if length == 0 then [] else . end"),
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    assert!(!eigene_default(&w.replacen("eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n", "eigene: ${ .input.own }\n", 1), &["new-filter", "remember", "yellow-report", "escalation"]));
-    for f in ["koordinator-runde", "pipelines"] {
+    assert!(!eigene_default(
+        &w.replacen(
+            "eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n",
+            "eigene: ${ .input.own }\n",
+            1
+        ),
+        &["new-filter", "remember", "yellow-report", "escalation"]
+    ));
+    for f in ["koordinator-runde", "bahnen"] {
         let t = read(f);
         let old = format!("{{ (.input.upstream.eigene // []) | {ELSE_DEFAULT} }}");
         assert!(t.contains(&old), "{f}");
@@ -87,7 +94,7 @@ fn counter_a_default_that_is_empty_again_is_caught() {
 fn the_whole_state_is_carried_on_after_yellow_and_escalation_and_the_parents_merge() {
     let w = read("upstream-watch");
     assert!(state_carried(&w));
-    for f in ["koordinator-runde", "pipelines"] {
+    for f in ["koordinator-runde", "bahnen"] {
         assert!(parent_merges(&read(f)), "{f}");
     }
 }
@@ -110,10 +117,11 @@ fn counter_a_replaced_state_is_caught() {
         "letzte_pruefung: ${ .input.last_check // null }",
         "letzte_pruefung: null"
     )));
-    assert!(!state_carried(
-        &w.replace("`remembered` (= `new.gemerkt`", "`remembered` (= nothing")
-    ));
-    for f in ["koordinator-runde", "pipelines"] {
+    assert!(!state_carried(&w.replace(
+        "`remembered` (= `new.gemerkt`",
+        "`remembered` (= nothing"
+    )));
+    for f in ["koordinator-runde", "bahnen"] {
         let t = read(f);
         assert!(
             !parent_merges(&t.replace("{ upstream: ($context.upstream + .) }", "{ upstream: . }")),

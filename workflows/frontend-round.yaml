@@ -1,6 +1,6 @@
 # One round on a Frontend: dossier, gap list, images, the user's verdict, build, acceptance by clicking through the working flows, release.
 # Fixed order for every Frontend (wave 1 included): (1) BLOCK ANALYSIS - every area of the model is assigned to a block family and id, existing blocks first
-# (dossier, bausteine.md, check baustein-zuordnung; source order family block, Blinc widget through an adapter, new block with reason); (2) LOOK - style analysis, tokens and style rules per block (ADR 0074; step stil-analyse);
+# (dossier, bausteine.md, check baustein-zuordnung; source order family block, Blinc widget through an adapter, new block with reason); (2) LOOK - style analysis, tokens and style rules per block (ADR 0074; step style-analysis);
 # (3) COMPOSITION - the arrangement in the Frontend (step build). Agents never push, tag or merge. FS profile: see README.md.
 # Input: frontend_crate (the frontend crate, for the review template frontend), contract (the theme contract file), tag (the release tag for release-flow), reference (the model program the dossier is about), frontend (OUR program that is built; gap list, style analysis, images and build are about it), stock (family inventory), blinc (Blinc widget inventory), dossier (folder of the dossier), model (pictures of the model), dump, exceptions,
 # repo, branch, head, delta, release (true or missing = the flow ends with release-flow; `false` = no release here, the caller releases later, e.g. programm-neu).
@@ -20,8 +20,8 @@ do:
           name: dossier
           version: 0.0.18
         input:
-          vorbild: ${ .input.reference }
-          bestand: ${ .input.stock }
+          reference: ${ .input.reference }
+          stock: ${ .input.stock }
           blinc: ${ .input.blinc }
           dossier: ${ .input.dossier }
           repo: ${ .input.repo }
@@ -83,7 +83,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Control flow - a block id without rules goes back to stil-analyse (from the third red round to the person), green goes on to the images.
+        freesynergy.net:summary: Control flow - a block id without rules goes back to style-analysis (from the third red round to the person), green goes on to the images.
   - style-save:
       call: style-save-ai:0.0.18@fs
       with:
@@ -119,7 +119,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: scripts/stil-vollstaendigkeit (no network, no AI; self test with counter-checks like baustein-zuordnung) - theme contract times ALL styles - every style has an explicit entry for every block, part and state of the contract; a missing entry is `red`, no release (mandatory rule, draft of the addendum to ADR 0074, not yet in the ADR). Result `red` and `runde`. Order - contract, completeness, then zwei-stile.
+        freesynergy.net:summary: scripts/stil-vollstaendigkeit (no network, no AI; self test with counter-checks like baustein-zuordnung) - theme contract times ALL styles - every style has an explicit entry for every block, part and state of the contract; a missing entry is `red`, no release (mandatory rule, draft of the addendum to ADR 0074, not yet in the ADR). Result `red` and `runde`. Order - contract, completeness, then two-styles.
   - style-save-again:
       switch:
         - runden:
@@ -168,12 +168,12 @@ do:
           version: 0.0.18
         input:
           shared_part: null
-          programm: ${ .input.frontend }
+          program: ${ .input.frontend }
           dossier: ${ .input.dossier }
           model: ${ .input.model }
           ours: ${ $context.images }
-          waechter: ${ $context.guard }
-          installiert: false
+          guard: ${ $context.guard }
+          installed: false
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
@@ -211,7 +211,7 @@ do:
         freesynergy.net:bot-seat: frontend-round.build
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Step 3 of the fixed order (composition) - the agent builds the gaps in its own worktree, composing only from the block ids of bausteine.md (a new block first, in the crate of its family, with the reason of the table; one block with modules instead of a second copy, ADR 0084 pattern) and the rules of stil-analyse; and commits locally ([COMMIT]); repeat until the gates are green ([GATES], commands one at a time per [BASH]), no push, no tag; report per [BERICHT]. Order - `Workflow frontend-round, step build, parameters repo, branch, head, delta, frontend` (docs/prompt-template.md).
+        freesynergy.net:summary: Step 3 of the fixed order (composition) - the agent builds the gaps in its own worktree, composing only from the block ids of bausteine.md (a new block first, in the crate of its family, with the reason of the table; one block with modules instead of a second copy, ADR 0084 pattern) and the rules of style-analysis; and commits locally ([COMMIT]); repeat until the gates are green ([GATES], commands one at a time per [BASH]), no push, no tag; report per [BERICHT]. Order - `Workflow frontend-round, step build, parameters repo, branch, head, delta, frontend` (docs/prompt-template.md).
   - gates:
       call: gates:0.0.18@fs
       export:
