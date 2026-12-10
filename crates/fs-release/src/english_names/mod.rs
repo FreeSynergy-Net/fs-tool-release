@@ -10,7 +10,7 @@ mod run;
 mod words;
 
 pub use baseline::{declared_kinds, Finding, Report};
-pub use flow_kinds::{CaseLabels, Subfields, WithKeys};
+pub use flow_kinds::{CaseLabels, ScriptLiterals, Subfields, WithKeys};
 pub use kinds::{
     all_kinds, CallTargets, FileNames, InputKeys, Name, NameKind, RustIdents, StepIds,
 };
