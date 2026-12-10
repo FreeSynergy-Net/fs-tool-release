@@ -20,8 +20,8 @@ a warning (`untracked`), never a hit. Categories: `crates` of the table with the
 `catalogfiles` (other lines of the catalog), `docs` (`--docs`), `source` (any other tracked text file: constants, FS_<OLD>_ROOT,
 paths, messages, README), `lock` (Cargo.lock), `desktop` (*.desktop, Exec=), `outside` (every fs-* checkout in `--world`, default the
 parent of the first repo, that is not among the given repos: `git grep` on origin/main, read only). A hit is a line with the name
-(`fs-x`), its snake form (`fs_x`) or its env form (`FS_X`). `--keep` is a JSON list of {pattern, grund, bereich}: a hit whose
-`<file> [<toml section>] <line>` matches the regular expression `pattern` is `kept` (bewusst belassen, with grund and bereich in the
+(`fs-x`), its snake form (`fs_x`) or its env form (`FS_X`). `--keep` is a JSON list of {pattern, reason, area}: a hit whose
+`<file> [<toml section>] <line>` matches the regular expression `pattern` is `kept` (bewusst belassen, with reason and area in the
 JSON), every other hit stays open; a pattern that matches no hit is RED (stale). `--allow` (globs on the file) moves hits to `allowed`,
 in dry-run and after. The dry run lists the open hits and is RED only for name problems and stale `keep` patterns. It is RED (rc 1) when the new name is on the
 retired list (a name that was given up is never given out again, ADR 0080), when the old name is already retired, when a

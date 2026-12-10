@@ -84,7 +84,7 @@ def scan(a):
 
 
 def split(hits, keep, allow):
-    """Open hits per category, the hits kept on purpose (with grund and bereich), the allowed ones, and the stale keep patterns."""
+    """Open hits per category, the hits kept on purpose (with reason and area), the allowed ones, and the stale keep patterns."""
     plan = {c: [] for c in CATS}
     kept, allowed, used = [], [], set()
     for h in hits:
@@ -94,7 +94,7 @@ def split(hits, keep, allow):
             used.add(i)
             k = keep[i]
             kept.append({"category": h["cat"], "file": h["file"], "line": h["line"], "text": h["text"], "repo": h["repo"],
-                         "pattern": k["pattern"], "grund": k["grund"], "bereich": k["bereich"]})
+                         "pattern": k["pattern"], "reason": k["reason"], "area": k["area"]})
         elif any(fnmatch.fnmatch(h["file"], g) for g in allow):
             allowed.append({"category": h["cat"], "file": h["file"], "line": h["line"], "repo": h["repo"]})
         else:
