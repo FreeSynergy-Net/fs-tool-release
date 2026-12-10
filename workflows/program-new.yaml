@@ -59,7 +59,7 @@ do:
             when: '${ $context.classification.facet }'
             then: facet-branch-off
         - module:
-            when: '${ $context.classification.modul }'
+            when: '${ $context.classification.module }'
             then: module-branch-off
         - suite:
             when: '${ $context.classification.suite }'

@@ -112,7 +112,7 @@ do:
           name: module-new
           version: 0.0.18
         input:
-          name: ${ $context.protokoll.modul }
+          name: ${ $context.protokoll.module }
           category: ${ $context.protokoll.category }
           kind: ${ $context.protokoll.kind }
           user: ${ $context.protokoll.user }
