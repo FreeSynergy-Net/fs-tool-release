@@ -178,7 +178,7 @@ fn per_line(
     Ok(out)
 }
 
-/// All files under `root` (not `.git`, not `target`) whose relative path passes `pick`, sorted.
+/// All files under `root` (not `.git`, `target`, `__pycache__`: build products that git ignores) whose relative path passes `pick`, sorted.
 fn files(root: &Path, pick: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>, String> {
     let mut out = Vec::new();
     walk(root, root, &pick, &mut out)?;
@@ -199,7 +199,7 @@ fn walk(
         let name = e.file_name().to_string_lossy().into_owned();
         let ty = e.file_type().map_err(|e| e.to_string())?;
         if ty.is_dir() {
-            if name != ".git" && name != "target" {
+            if !matches!(name.as_str(), ".git" | "target" | "__pycache__") {
                 walk(root, &p, pick, out)?;
             }
         } else if ty.is_file() {
