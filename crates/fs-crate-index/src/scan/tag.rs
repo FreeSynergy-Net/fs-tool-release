@@ -8,10 +8,14 @@ use semver::Version;
 
 use super::unit::{deps_of, Unit};
 use super::{ScanArgs, ScanReport};
+use crate::allow::Allow;
 use crate::allow::{url_of, TagInfo};
+use crate::ci_job::Gh;
 use crate::plan::RepoPlan;
 use crate::publish::{git_out, lock_tracked, package};
-use crate::semver::{gate, work_for, Outcome, SemverArgs};
+use crate::semver::{gate_skipping, work_for, Outcome, SemverArgs};
+use crate::skip_run::SkipRun;
+use crate::waiver;
 
 fn in_index(reg: &Path, name: &str, version: &Version) -> Result<bool> {
     Ok(!reg_index::list(reg, name, Some(&format!("={version}")))?.is_empty())
@@ -86,7 +90,13 @@ pub(super) fn prepare(
 }
 
 /// Packages the unit and writes the plan lines of its pending packages, dependencies first.
-pub(super) fn build(a: &ScanArgs, u: &Unit, plan: &mut String, rep: &mut ScanReport) -> Result<()> {
+pub(super) fn build(
+    a: &ScanArgs,
+    u: &Unit,
+    allow: &Allow,
+    plan: &mut String,
+    rep: &mut ScanReport,
+) -> Result<()> {
     let name = u.dir.file_name().context("checkout without a name")?;
     let files = package(
         &u.dir,
@@ -102,7 +112,7 @@ pub(super) fn build(a: &ScanArgs, u: &Unit, plan: &mut String, rep: &mut ScanRep
             .zip(&files)
             .find(|(w, _)| *w == p)
             .with_context(|| format!("{p} was not packaged"))?;
-        let o = semver_outcome(a, &u.dir, p, &u.tag.version)?;
+        let o = semver_outcome(a, u, allow, p)?;
         if let Some(note) = deferred_note(&o, plan, p, &u.tag.version) {
             rep.notes.push(note);
             continue;
@@ -196,16 +206,32 @@ fn checkout_tag(a: &ScanArgs, repo: &str, t: &TagInfo, commit: &str) -> Result<P
     Ok(dir)
 }
 
-/// The semver gate for one package of the checkout; a gate that did not run is an error.
-fn semver_outcome(a: &ScanArgs, dir: &Path, p: &str, version: &Version) -> Result<Outcome> {
-    let o = gate(&SemverArgs {
-        registry: a.registry_dir.to_string_lossy().into_owned(),
-        package: p.to_string(),
-        source: dir.to_path_buf(),
-        version: Some(version.clone()),
-        semver_checks: a.semver_checks.clone(),
-        work_dir: work_for(&a.work_dir, &format!("{p}-{version}")),
-    })?;
+/// The semver gate for one package of the checkout (with the `semver-skip` lines: only here, the index path); a gate that did not run is an error.
+fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outcome> {
+    let version = &u.tag.version;
+    let api = Gh {
+        cmd: a.ci_cmd.clone(),
+    };
+    let skip = SkipRun {
+        skips: &allow.skips,
+        api: &api,
+        repo: &u.repo,
+        tag: &u.tag.name,
+        commit: &u.commit,
+        summary: a.step_summary.as_deref(),
+    };
+    let o = gate_skipping(
+        &SemverArgs {
+            registry: a.registry_dir.to_string_lossy().into_owned(),
+            package: p.to_string(),
+            source: u.dir.clone(),
+            version: Some(version.clone()),
+            semver_checks: a.semver_checks.clone(),
+            work_dir: work_for(&a.work_dir, &format!("{p}-{version}")),
+        },
+        &waiver::parse(waiver::SHIPPED)?,
+        Some(&skip),
+    )?;
     ensure!(
         !matches!(o, Outcome::NotRun(_)),
         "semver gate NOT RUN for {p} (baseline exists, no --semver-checks): not planned, NOT RUN is never green"

@@ -19,7 +19,7 @@ anyhow = "1"
 semver = "1"
 toml = "0.8"
 serde_json = "1"
-clap = { version = "4", features = ["derive"] }
+clap = { version = "4", features = ["derive", "env"] }
 tempfile = "3"
 # Existing first: the dependency order of one run is the strongly connected components of `petgraph` (MIT OR Apache-2.0), not an own sort.
 petgraph = { version = "0.8", default-features = false }
