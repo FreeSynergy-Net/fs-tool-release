@@ -1,5 +1,5 @@
 //! The shipped catalog knows the standard `group` (repo fs-module-group, service crate fs-group-service) with every released tag, so a program package that asks for group 0.2.1 (fs-groups) finds it.
-use fs_blueprint::{FileCatalog, Kind};
+use fs_blueprint::{FileCatalog, Kind, KitCatalog};
 
 #[test]
 fn the_shipped_catalog_lists_the_group_tags_as_a_standard() {
