@@ -11,6 +11,12 @@ pub struct Fake(pub HashMap<String, String>);
 impl GitHubApi for Fake {
     fn get(&self, path: &str) -> Result<String> {
         let key = path.split('?').next().unwrap();
+        // like the real API: the runs are asked for exactly one commit
+        if key.ends_with("/runs") && !path.contains("head_sha=abc") {
+            return Err(anyhow!(
+                "runs of any commit are not what K3 asks for: {path}"
+            ));
+        }
         self.0
             .get(key)
             .cloned()
@@ -29,8 +35,7 @@ pub fn api(runs: &str, jobs: &str) -> Fake {
     ]))
 }
 
-pub const RUN: &str =
-    r#"{"total_count":1,"workflow_runs":[{"id":7,"name":"check","head_branch":"v0.1.0"}]}"#;
+pub const RUN: &str = r#"{"total_count":1,"workflow_runs":[{"id":7,"name":"check","head_branch":"v0.1.0","head_sha":"abc"}]}"#;
 
 #[must_use]
 pub fn job(status: &str, conclusion: &str) -> String {
@@ -85,8 +90,16 @@ fn unreadable_or_partial_answers_are_red() {
 }
 
 #[test]
-fn a_job_of_another_repo_than_the_tag_is_red() {
+fn a_run_at_another_commit_is_red_even_if_the_api_returns_it() {
+    let ok = job("completed", "\"success\"");
+    let e = verify(&api(&RUN.replace("\"abc\"", "\"def\""), &ok)).unwrap_err();
+    assert!(format!("{e:#}").contains("no run"), "{e:#}");
+}
+
+#[test]
+fn a_job_of_another_repo_than_the_tag_is_red_although_that_repo_is_green() {
     let a = api(RUN, &job("completed", "\"success\""));
     let c = CheckedIn::parse("o/other/check/semver-all").unwrap();
-    assert!(c.verified_on(&a, "o/r", "abc", "v0.1.0").is_err());
+    let e = c.verified_on(&a, "o/r", "abc", "v0.1.0").unwrap_err();
+    assert!(format!("{e:#}").contains("another repo"), "{e:#}");
 }
