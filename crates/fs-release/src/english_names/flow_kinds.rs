@@ -61,9 +61,8 @@ impl NameKind for ScriptLiterals {
                 && !r.starts_with("scripts/rename")
                 && r != "scripts/test_rename.sh"
         })? {
-            let Ok(text) = fs::read_to_string(&path) else {
-                continue; // binary file: no literals
-            };
+            // an unreadable or non-UTF-8 script is an error, never skipped: a skipped file would hide its names
+            let text = fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?;
             for (i, line) in text.lines().enumerate() {
                 if line.trim_start().starts_with('#') {
                     continue;
