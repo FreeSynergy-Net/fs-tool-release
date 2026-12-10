@@ -57,7 +57,7 @@ fn mutant_ratchet_is_red_for_higher_later_new_and_loosened() {
 fn the_shipped_list_parses_has_no_end_field_and_ratchets_against_itself() {
     let text = include_str!("../../../data/program-code-legacy.toml");
     let l = List::parse(text).unwrap();
-    assert_eq!(l.legacy.len(), 16);
+    assert_eq!(l.legacy.len(), 15);
     assert_eq!(ratchet(&l, &l), Vec::<String>::new());
     assert!(
         !text.contains("end =") && !text.contains("VORLÄUFIG"),
