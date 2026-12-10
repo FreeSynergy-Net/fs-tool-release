@@ -208,7 +208,7 @@ jobs:
         id: ci-collecting-step
         continue-on-error: true
         run: bash scripts/test_ci_sammelschritt.sh
-      - name: pin-kaskade scripts self tests (local bare repos, fake build slot, mutants)
+      - name: pin-cascade scripts self tests (local bare repos, fake build slot, mutants)
         id: pin-kaskade-scripts
         continue-on-error: true
         run: |

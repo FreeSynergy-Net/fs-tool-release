@@ -4,7 +4,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: workflow-pflege
+  name: workflow-maintenance
   version: 0.0.18
   title: A step has no workflow - write or extend the flow, check it, bring it into main, then run the step
 do:

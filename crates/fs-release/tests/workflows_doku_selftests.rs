@@ -70,18 +70,18 @@ fn the_pattern_kill_check_passes_its_self_test() {
     run_self_test("test_check_no_pkill.sh");
 }
 
-/// The rule [PROZESSE] (no `pkill` / `killall`, only the own PID of the own build-slot.sh process) stands in `testlauf`, `agent-run` and
-/// `coordinator-round`, and `testlauf` has the check step; the real tree has no pattern kill.
+/// The rule [PROZESSE] (no `pkill` / `killall`, only the own PID of the own build-slot.sh process) stands in `test-run`, `agent-run` and
+/// `coordinator-round`, and `test-run` has the check step; the real tree has no pattern kill.
 #[test]
 fn the_process_rule_is_in_the_flows_and_the_tree_is_clean() {
-    for f in ["testlauf", "agent-run", "coordinator-round"] {
+    for f in ["test-run", "agent-run", "coordinator-round"] {
         let t = read(f);
         assert!(
             t.contains("pkill") && t.contains("killall") && t.contains("PID"),
             "{f}: rule missing"
         );
     }
-    let t = read("testlauf");
+    let t = read("test-run");
     assert!(step_names(&t).first().is_some_and(|n| n == "process-rule"));
     assert!(t.contains("scripts/check-no-pkill") && t.contains("[PROZESSE]"));
     let out = Command::new("python3")

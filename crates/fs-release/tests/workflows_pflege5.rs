@@ -22,7 +22,7 @@ fn single_review(text: &str) -> bool {
 fn flows_that_release_have_no_second_review() {
     for f in [
         "frontend-rebuild",
-        "wrapper-einbindung",
+        "wrapper-integration",
         "bugfix",
         "frontend-round",
         "base-version",
@@ -77,7 +77,7 @@ fn task_outputs_are_exported_before_they_are_read() {
     for f in FILES {
         assert!(data_flow_resolvable(&read(f)), "{f}");
     }
-    assert!(read("upstream-anfrage").contains("$context.send.id"));
+    assert!(read("upstream-request").contains("$context.send.id"));
 }
 
 #[test]
@@ -101,8 +101,8 @@ fn counter_a_read_without_export_is_caught() {
 fn the_loops_back_are_switch_with_then() {
     for (f, step, target) in [
         ("frontend-rebuild", "repeat", "then: convert"),
-        ("wrapper-einbindung", "repeat", "then: wrapper"),
-        ("upstream-anfrage", "back-to-draft", "then: draft"),
+        ("wrapper-integration", "repeat", "then: wrapper"),
+        ("upstream-request", "back-to-draft", "then: draft"),
     ] {
         let body = step_body(&read(f), step);
         assert!(body.contains("switch:") && body.contains(target), "{f}");
@@ -118,7 +118,7 @@ fn counter_a_loop_to_a_missing_step_is_red() {
     support::workflows::assert_red("frontend-rebuild", "no step of this flow", |t| {
         t.replacen("then: convert", "then: nowhere", 1)
     });
-    support::workflows::assert_red("upstream-anfrage", "no step of this flow", |t| {
+    support::workflows::assert_red("upstream-request", "no step of this flow", |t| {
         t.replacen("then: draft", "then: drfat", 1)
     });
 }
@@ -135,7 +135,7 @@ fn channel_before_send(text: &str) -> bool {
 
 #[test]
 fn upstream_anfrage_has_the_channel_choice_before_the_send() {
-    let text = read("upstream-anfrage");
+    let text = read("upstream-request");
     assert!(channel_before_send(&text));
     let choose = step_body(&text, "choose-channel");
     for word in [
@@ -153,7 +153,7 @@ fn upstream_anfrage_has_the_channel_choice_before_the_send() {
 
 #[test]
 fn counter_channel_as_machine_or_after_the_send_is_caught() {
-    let text = read("upstream-anfrage");
+    let text = read("upstream-request");
     let machine = text.replacen(
         "  - choose-channel:\n      call: choose-channel:0.0.18@fs\n      with:\n        upstream: ${ .input.upstream }\n      export:\n        as: '${ $context + { channel: . } }'\n      metadata:\n        freesynergy.net:actor: human",
         "  - choose-channel:\n      call: choose-channel:0.0.18@fs\n      with:\n        upstream: ${ .input.upstream }\n      export:\n        as: '${ $context + { channel: . } }'\n      metadata:\n        freesynergy.net:actor: machine",
@@ -178,12 +178,12 @@ fn license_is_a_script(text: &str) -> bool {
 
 #[test]
 fn wrapper_einbindung_compares_licenses_by_script() {
-    assert!(license_is_a_script(&read("wrapper-einbindung")));
+    assert!(license_is_a_script(&read("wrapper-integration")));
 }
 
 #[test]
 fn counter_a_license_compare_by_the_agent_is_caught() {
-    let text = read("wrapper-einbindung");
+    let text = read("wrapper-integration");
     let changed = text.replacen(
         "call: license-compare:0.0.18@fs\n      with:\n        crate: ${ .input.crate }\n      export:\n        as: '${ $context + { license: . } }'\n      metadata:\n        freesynergy.net:actor: machine",
         "call: license-compare:0.0.18@fs\n      with:\n        crate: ${ .input.crate }\n      export:\n        as: '${ $context + { license: . } }'\n      metadata:\n        freesynergy.net:actor: ai",

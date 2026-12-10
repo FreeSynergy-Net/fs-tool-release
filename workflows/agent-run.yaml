@@ -101,7 +101,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: testlauf
+          name: test-run
           version: 0.0.18
         input:
           repo: ${ .input.repo }
@@ -116,7 +116,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[TUEV-DURCHGAENGIG] (user 30.11.2026) ONE full run WITHOUT fail-fast before the review: `testlauf` with `scope: inspection` (all gate stages, tests, clippy, fmt, rust-rules, semver and the Windows check; a stage that did not run is a defect, never green) returns ONE list of ALL defects (`inspection.defects`). Not empty: the worker fixes the WHOLE list in one go, commits once, runs this step ONCE more (the recheck) - only then the order for the review is written. The extra profile in rotation (security -> picture -> platform -> time) runs on every push of `unreviewed/*` (`testlauf` scope `push`, [TESTPROFILE-REIHUM]); WIRING in `check.yml` / `gates.sh` is a separate card of C4 and is NOT part of this workflow. The later step `ci-evidence` is still the proof of the branch CI at the exact head incl. windows; this step is the early, complete defect list, not a replacement."
+        freesynergy.net:summary: "[TUEV-DURCHGAENGIG] (user 30.11.2026) ONE full run WITHOUT fail-fast before the review: `test-run` with `scope: inspection` (all gate stages, tests, clippy, fmt, rust-rules, semver and the Windows check; a stage that did not run is a defect, never green) returns ONE list of ALL defects (`inspection.defects`). Not empty: the worker fixes the WHOLE list in one go, commits once, runs this step ONCE more (the recheck) - only then the order for the review is written. The extra profile in rotation (security -> picture -> platform -> time) runs on every push of `unreviewed/*` (`test-run` scope `push`, [TESTPROFILE-REIHUM]); WIRING in `check.yml` / `gates.sh` is a separate card of C4 and is NOT part of this workflow. The later step `ci-evidence` is still the proof of the branch CI at the exact head incl. windows; this step is the early, complete defect list, not a replacement."
   - address-check:
       call: identity-check:0.0.18@fs
       with:

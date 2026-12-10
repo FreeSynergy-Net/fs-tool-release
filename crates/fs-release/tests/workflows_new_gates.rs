@@ -1,4 +1,4 @@
-//! Pattern: none (test). The new gates of `upstream-anfrage` (sender, preview, first contact, AI stance, send only by a human),
+//! Pattern: none (test). The new gates of `upstream-request` (sender, preview, first contact, AI stance, send only by a human),
 //! each with counter-tests on changed copies. The flow order and the older rules are in `workflows_new.rs`.
 
 mod support;
@@ -99,7 +99,7 @@ fn send_only_by_a_human_where_refused(t: &str) -> bool {
 
 /// Blinc has a line in the first-contact list, otherwise the bot path of rule 98 would always be refused.
 fn blinc_in_the_list() -> bool {
-    std::fs::read_to_string(support::workflows::root().join("workflows/upstream-erstkontakt.txt"))
+    std::fs::read_to_string(support::workflows::root().join("workflows/upstream-first-contact.txt"))
         .unwrap()
         .lines()
         .any(|l| l.starts_with("project-blinc/Blinc ") && l.contains("erstkontakt="))
@@ -107,7 +107,7 @@ fn blinc_in_the_list() -> bool {
 
 #[test]
 fn upstream_anfrage_new_gates_hold() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(sender_gate(&t));
     assert!(preview_gate(&t));
     assert!(first_contact_memory(&t));
@@ -134,7 +134,7 @@ fn swap(t: &str, a: &str, b: &str) -> String {
 
 #[test]
 fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!sender_gate(&mutant(
         &t,
         "$context.first_contact.existing != true",
@@ -165,7 +165,7 @@ fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
 
 #[test]
 fn counter_upstream_anfrage_preview_gate_mutants_are_caught() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!preview_gate(&mutant(
         &t,
         "$context.block.preview_ok != true",
@@ -177,7 +177,7 @@ fn counter_upstream_anfrage_preview_gate_mutants_are_caught() {
 
 #[test]
 fn counter_upstream_anfrage_first_contact_memory_mutants_are_caught() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!first_contact_memory(&swap(
         &t,
         "first-contact-note",
@@ -208,7 +208,7 @@ fn counter_upstream_anfrage_first_contact_memory_mutants_are_caught() {
 
 #[test]
 fn counter_upstream_anfrage_ai_stance_gate_mutants_are_caught() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!ai_stance_gate(&mutant(
         &t,
         "$context.target.fundstellen == null or ",
@@ -234,7 +234,7 @@ fn counter_upstream_anfrage_ai_stance_gate_mutants_are_caught() {
 
 #[test]
 fn counter_upstream_anfrage_send_is_blocked_for_refusing_targets_and_unread_human_texts() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
         " and .input.upstream != \"kanidm\" and $context.target.ai != \"abgelehnt\"",
@@ -264,7 +264,7 @@ fn counter_upstream_anfrage_send_is_blocked_for_refusing_targets_and_unread_huma
     // Blinc without a line in the list refuses the bot path
     assert!(!blinc_in_the_list_in(
         &std::fs::read_to_string(
-            support::workflows::root().join("workflows/upstream-erstkontakt.txt")
+            support::workflows::root().join("workflows/upstream-first-contact.txt")
         )
         .unwrap()
         .replace("project-blinc/Blinc ", "project-x/X ")

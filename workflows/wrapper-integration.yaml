@@ -1,11 +1,11 @@
 # Use a foreign crate UNCHANGED by git pin: no copy, no fork, [patch] only in our own workspace root, our own adapter crate (the wrapper), Cargo.lock checked in, license gate in the GitHub CI (cargo-deny, not local).
-# A pin bump is its own run with the same gates. Agents never push, tag or merge. Order: `Workflow wrapper-einbindung, step <id>,
+# A pin bump is its own run with the same gates. Agents never push, tag or merge. Order: `Workflow wrapper-integration, step <id>,
 # parameters tag, repo, branch, head, delta, crate, rev, wrapper` (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: wrapper-einbindung
+  name: wrapper-integration
   version: 0.0.18
   title: Use a foreign crate by git pin behind our own wrapper crate
 do:
@@ -20,7 +20,7 @@ do:
         freesynergy.net:bot-seat: wrapper-einbindung.pin
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The agent adds the foreign crate as a git dependency with a fixed revision (no copy, no fork); a needed change goes to the upstream as an issue (TEXTS TO THE OUTSIDE applies - rules of the target read, voice of the sender, one honest AI sentence only where allowed, copy block, the sender reads against; see upstream-anfrage.yaml), or at most as `[patch]` in our own workspace root, never inside the dependency.
+        freesynergy.net:summary: The agent adds the foreign crate as a git dependency with a fixed revision (no copy, no fork); a needed change goes to the upstream as an issue (TEXTS TO THE OUTSIDE applies - rules of the target read, voice of the sender, one honest AI sentence only where allowed, copy block, the sender reads against; see upstream-request.yaml), or at most as `[patch]` in our own workspace root, never inside the dependency.
   - wrapper:
       call: wrapper-crate:0.0.18@fs
       with:

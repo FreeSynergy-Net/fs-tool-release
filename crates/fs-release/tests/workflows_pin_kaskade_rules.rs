@@ -1,4 +1,4 @@
-//! Pattern: none (test). `pin-kaskade`, conditions B1-B4: the lock switches in the INPUT of both lock steps (mutant M11), the rev-pin edges and foreign sources, the build rules, the
+//! Pattern: none (test). `pin-cascade`, conditions B1-B4: the lock switches in the INPUT of both lock steps (mutant M11), the rev-pin edges and foreign sources, the build rules, the
 //! Windows caller without exception; the eight scripts exist and their shell self tests are green. Counter-tests on changed copies.
 
 mod support;
@@ -8,7 +8,7 @@ use support::workflows::{read, root};
 
 #[test]
 fn counter_lock_env_foreign_sources_build_rules_and_windows_caller_are_caught() {
-    let t = read("pin-kaskade");
+    let t = read("pin-cascade");
     let bad =
         |x: String| x != t && !std::panic::catch_unwind(|| lock_rules_ok(&x)).unwrap_or(false);
     // B1: M11 - the switch removed from the INPUT of ONE step only (the summary text still names it): lock-strikt, then lock-ende
@@ -58,7 +58,7 @@ fn counter_lock_env_foreign_sources_build_rules_and_windows_caller_are_caught() 
 #[test]
 fn the_eight_scripts_exist_are_called_by_the_workflow_and_are_executable() {
     use std::os::unix::fs::PermissionsExt;
-    let t = read("pin-kaskade");
+    let t = read("pin-cascade");
     for name in SCRIPTS {
         let path = root().join("scripts").join(name);
         let mode = std::fs::metadata(&path)
@@ -75,7 +75,7 @@ fn the_eight_scripts_exist_are_called_by_the_workflow_and_are_executable() {
             "the summary does not name scripts/{name}"
         );
     }
-    let list = std::fs::read_to_string(root().join("workflows/kaskade-fremdquellen.txt")).unwrap();
+    let list = std::fs::read_to_string(root().join("workflows/cascade-foreign-sources.txt")).unwrap();
     for r in ["FreeSynergy/blinc-app-fix", "FreeSynergy/blinc-layout-fix"] {
         assert!(
             list.lines().any(|l| l.starts_with(r)),

@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flow `umbenennen` (dry run without AI, approval before the GitHub rename, name lock): order, human steps, approval bound to the
+//! Pattern: none (test). The flow `rename` (dry run without AI, approval before the GitHub rename, name lock): order, human steps, approval bound to the
 //! checked head and to the pair old -> new. Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -56,12 +56,12 @@ fn rename_is_sound(text: &str) -> bool {
 
 #[test]
 fn umbenennen_runs_the_dry_run_first_and_renames_only_after_the_approval() {
-    assert!(rename_is_sound(&read("umbenennen")));
+    assert!(rename_is_sound(&read("rename")));
 }
 
 #[test]
 fn counter_a_rename_without_the_gate_or_by_an_agent_is_caught() {
-    let t = read("umbenennen");
+    let t = read("rename");
     assert!(!rename_is_sound(&t.replacen(
         "gate: strategy-ok",
         "gate: none",
@@ -83,7 +83,7 @@ fn counter_a_rename_without_the_gate_or_by_an_agent_is_caught() {
 
 #[test]
 fn counter_a_rename_approval_of_another_head_or_a_stale_head_or_a_missing_no_is_caught() {
-    let t = read("umbenennen");
+    let t = read("rename");
     assert!(rename_is_sound(&t));
     // B4: the approval without the subject filter, the review on a stale input head
     assert!(!rename_is_sound(
@@ -158,12 +158,12 @@ fn lessons_are_wired(text: &str) -> bool {
 
 #[test]
 fn umbenennen_lessons_l1_l2_l5_are_wired() {
-    assert!(lessons_are_wired(&read("umbenennen")));
+    assert!(lessons_are_wired(&read("rename")));
 }
 
 #[test]
 fn counter_a_lock_check_that_does_not_go_back_or_a_docs_step_before_the_rename_is_caught() {
-    let t = read("umbenennen");
+    let t = read("rename");
     assert!(!lessons_are_wired(&t.replace(
         "then: rebuild\n        - green",
         "then: continue\n        - gruen"
@@ -185,7 +185,7 @@ fn counter_a_lock_check_that_does_not_go_back_or_a_docs_step_before_the_rename_i
 
 #[test]
 fn counter_order_rounds_json_and_spec_marks_of_the_corrected_lessons_are_caught() {
-    let t = read("umbenennen");
+    let t = read("rename");
     // the catalog before the GitHub rename (back in `merge`), the catalog step missing, the catalog before the remotes
     assert!(!lessons_are_wired(
         &t.replace("the own last step `catalog-update`)", "of fs-catalog)")

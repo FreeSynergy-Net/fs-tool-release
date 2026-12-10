@@ -110,14 +110,6 @@ file	scripts/umbenennen_lib/rename.py
 file	scripts/umbenennen_lib/scan.py
 file	scripts/umbenennen_lib/state.py
 file	tests/packaging/tuev.sh
-file	workflows/kaskade-fremdquellen.txt
-file	workflows/pin-kaskade.yaml
-file	workflows/standalone-bauen.yaml
-file	workflows/testlauf.yaml
-file	workflows/umbenennen.yaml
-file	workflows/upstream-erstkontakt.txt
-file	workflows/workflow-pflege.yaml
-file	workflows/wrapper-einbindung.yaml
 rust	Aufrufer
 rust	Nachher
 rust	PFLICHT

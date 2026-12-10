@@ -7,7 +7,7 @@
 #   (4) only the RED items are fixed, (5) only those are checked again until green, (6) read-through WITHOUT compiling (a finding goes back to the fix),
 #   (7) GitHub CI of ALL workflows, Linux and Windows, at the exact head, (8) final report with proof (head hash, run ids).
 # While working only `cargo check -p <crate>` runs (CLAUDE.md section 4); the full gates (`scripts/gates.sh`, whole workspace) are NOT started here,
-# they stay with the end gate of `testlauf` and the CI. Rounds are counted: from the third red round the flow stops in `escalation`.
+# they stay with the end gate of `test-run` and the CI. Rounds are counted: from the third red round the flow stops in `escalation`.
 # AUTOMATABLE LATER: the field `auto` of every item says how it is verified today - `script` (a script or test exists and is named in rules.md / the gates),
 #   `script-spaeter` (a script can be written, today it is read by hand), `read` (needs a reader, Sonnet or Opus). The step `run-script` runs the `script` items,
 #   `run-read` reads the others; every item moved from `read` to `script-spaeter` to `script` shortens the run, the list itself stays the same.
@@ -96,7 +96,7 @@ do:
           - { id: S3, name: rechte, frage: "Does every path check the rights, with deny as the default, and is `only Mensch` kept for MCP?", pruefung: "read every entry point of the diff against the rights table", auto: lesen }
           - { id: S4, name: krypto, frage: "Is there no own crypto, and is every compare of secrets constant time?", pruefung: "read the diff; the crates come from the lock with their tags", auto: lesen }
           - { id: S5, name: mutanten-voll, frage: "Did the reviewer set up to 10 own mutants where a gap is seen, and is the full list (builder and reviewer) filed with head, name, change, red test and status?", pruefung: "the filed list under `.scratch/mutanten/<repo>/<crate>/` ([MUTANTEN-ABLEGEN]); mutants only in a copy of the own worktree", auto: lesen }
-          - { id: S6, name: voller-test, frage: "Did the FULL test of the module run before the release (module test, stage `ende` of `testlauf`)?", pruefung: "the result of `testlauf` with `status == green` for this head (CLAUDE.md section 4, hard limit 2)", auto: script }
+          - { id: S6, name: voller-test, frage: "Did the FULL test of the module run before the release (module test, stage `ende` of `test-run`)?", pruefung: "the result of `test-run` with `status == green` for this head (CLAUDE.md section 4, hard limit 2)", auto: script }
           - { id: S7, name: release-frisch, frage: "Is the release built only by the CI fresh from the tag with the end test, never from a local or cached binary?", pruefung: "the release workflow of the repo at the tag (CLAUDE.md section 4, hard limit 1)", auto: lesen }
       export:
         as: '${ $context + { checklist: . } }'

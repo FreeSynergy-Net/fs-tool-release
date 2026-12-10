@@ -1,4 +1,4 @@
-//! Pattern: none (test). `pin-kaskade` (specification): ONE cascade after a new fs-types tag, Glied by Glied in DAG order. Per Glied: the existing `lift`,
+//! Pattern: none (test). `pin-cascade` (specification): ONE cascade after a new fs-types tag, Glied by Glied in DAG order. Per Glied: the existing `lift`,
 //! strict lock check, gates (`CARGO_BUILD_JOBS=4`, `BUILD_PRIORITY=0`), branch CI, Opus review, `ff-and-tag` as the only way to main and tag, THEN the next Glied.
 //! A red Glied aborts (no skipping, no repeat), resume with `ab`; the end checks one fs-types version in every lock. Counter-tests on changed copies.
 
@@ -126,12 +126,12 @@ fn ok(t: &str) -> bool {
 
 #[test]
 fn pin_kaskade_follows_the_order_and_calls_the_existing_flows() {
-    assert!(ok(&read("pin-kaskade")));
+    assert!(ok(&read("pin-cascade")));
 }
 
 #[test]
 fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
-    let t = read("pin-kaskade");
+    let t = read("pin-cascade");
     let bad = |x: String| x != t && !std::panic::catch_unwind(|| ok(&x)).unwrap_or(false);
     assert!(bad(t.replace("name: ff-and-tag\n", "name: release-flow\n")));
     assert!(bad(t.replace("name: lift\n", "name: lift-v2\n")));
@@ -224,7 +224,7 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
 
 #[test]
 fn the_cascade_calls_each_other_flow_only_by_run_and_passes_the_inputs() {
-    let t = read("pin-kaskade");
+    let t = read("pin-cascade");
     let ff = step_body(&t, "ff-tag");
     for k in ["repo", "branch", "head", "tag", "allow", "workdir"] {
         assert!(
@@ -266,7 +266,7 @@ fn when_is(t: &str, case: &str, ctx: &str) -> bool {
 
 #[test]
 fn ein_stand_weiter_reaches_the_green_way_and_stops_on_red_or_no_result() {
-    let t = read("pin-kaskade");
+    let t = read("pin-cascade");
     let green = r#"{"one_version":{"red":false,"findings":[]}}"#;
     let red = r#"{"one_version":{"red":true,"findings":[]}}"#;
     let found = r#"{"one_version":{"red":false,"findings":[{"crate":"fs-rpc"}]}}"#;

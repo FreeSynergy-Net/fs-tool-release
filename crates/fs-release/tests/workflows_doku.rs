@@ -1,5 +1,5 @@
 //! Pattern: none (test). The rule doku-mitziehen: the documentation moves with every change (sub-workflow `docs-follow`, a mandatory step in
-//! `release-flow`, `program-new`, `upstream-update`, `umbenennen`) and the flow `umbenennen` (dry run without AI, approval before the GitHub
+//! `release-flow`, `program-new`, `upstream-update`, `rename`) and the flow `rename` (dry run without AI, approval before the GitHub
 //! rename, name lock). Each rule has a counter-test on a changed copy; the two scripts run their own self tests.
 
 mod support;
@@ -146,7 +146,7 @@ fn the_docs_are_published_only_after_the_review_and_the_approval() {
         &up,
         &["review", "review-again", "tag", "push"]
     ));
-    let rn = read("umbenennen");
+    let rn = read("rename");
     assert!(publishes_after(
         &rn,
         &["review-again", "approval", "merge", "github-rename"]

@@ -103,7 +103,7 @@ pub(super) fn round_is_sound(t: &str) -> bool {
         && escalates(t, "correction-status", "correction-count")
         && !t.contains("corrections.round // 0")
         && !t.contains("count-corrections")
-        && gp.contains("name: testlauf")
+        && gp.contains("name: test-run")
         && gp.contains("actor: ai")
         // R7: the gates run per finished head of EVERY step, not once with the data of the round start
         && gp.contains("for:")
@@ -202,7 +202,7 @@ fn counter_a_foreground_start_a_second_report_a_late_head_or_a_release_is_caught
     bad("background: true", "background: false");
     bad("report_to: coordinator", "report_to: strategy");
     bad("name: docs-follow", "name: x");
-    bad("name: testlauf", "name: slot-check");
+    bad("name: test-run", "name: slot-check");
     bad("sleep", "wait");
     bad(">= 3", ">= 99");
     bad("wait: all", "wait: none");

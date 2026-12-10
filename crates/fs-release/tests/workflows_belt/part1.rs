@@ -118,7 +118,7 @@ pub(super) fn belt_is_sound(t: &str) -> bool {
         && ver.contains("actor: machine")
         && strict(t, "trait-again", "$context.traitcheck.red == false")
         && step_body(t, "trait-again").contains("then: plan")
-        && step_body(t, "gates").contains("name: testlauf")
+        && step_body(t, "gates").contains("name: test-run")
         && step_body(t, "gates").contains("actor: ai")
         && strict(t, "gates-again", "$context.gates.status == \"green\"")
         && step_body(t, "gates-again").contains("then: stage-3")

@@ -26,7 +26,7 @@
 # and a run is green only with `red == false` AND `rc == 0`; a missing `rc` is not green.
 # [TESTREGEL] (CLAUDE.md section 4, 4a; user 20.11., question 77) - what this flow enforces, in one place:
 #  1. While working ONLY `cargo check -p <crate>` (compiler check, seconds); no test. (`only-check`)
-#  2. A finished module gets ONE `testlauf` stage `ende`, only for that module (`-p`), then it is frozen: not rebuilt, not retested until it changes. (`end-rules`)
+#  2. A finished module gets ONE `test-run` stage `ende`, only for that module (`-p`), then it is frozen: not rebuilt, not retested until it changes. (`end-rules`)
 #  3. Order: the small/lower modules first, then the bigger ones above them; each module alone (`-p`), never a whole-workspace run for one module. (`end-rules`)
 #  4. Hard limit 1: a release is built ONLY by the CI, fresh from the tag, with its end test; never a locally built or cached binary. (`release-only-ci`)
 #  5. Hard limit 2: security modules (login, rights, crypto, sockets, MCP "human only") get the full test AND an Opus review before the release. (`security-test`, `security-switch`)
@@ -64,12 +64,12 @@
 #   3. fs-components: `contract/layers.toml` is kept up to date when a crate is added, moved or its dependencies change (a new crate without a layer entry is red; modul-neu step `anlegen` writes it), and
 #      `-p fs-components-catalog` is part of the test run of every component change (the catalog reads the layers and the components).
 #   4. When the change touches a GENERATOR (fs-capnpc, the code generators and their golden files): the crate `cligen-fixtures` is tested with it (`-p cligen-fixtures`), otherwise the generator change is not proven.
-#   Toolchain: `gates.sh --like-ci` runs with the toolchain of `RUST_VERSION` or fails and prints the install command (docs/usage.md [PINNED-TOOLCHAIN]); a finding of a plain local `cargo` call under another toolchain is checked with `--like-ci` before it counts (see `pin-kaskade` [TOOLCHAIN-ABWEICHUNG]).
-# Order: `Workflow testlauf, step <id>, parameters repo, branch, head, delta, scope`. FS profile: see README.md.
+#   Toolchain: `gates.sh --like-ci` runs with the toolchain of `RUST_VERSION` or fails and prints the install command (docs/usage.md [PINNED-TOOLCHAIN]); a finding of a plain local `cargo` call under another toolchain is checked with `--like-ci` before it counts (see `pin-cascade` [TOOLCHAIN-ABWEICHUNG]).
+# Order: `Workflow test-run, step <id>, parameters repo, branch, head, delta, scope`. FS profile: see README.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: testlauf
+  name: test-run
   version: 0.0.18
   title: "Targeted tests while working, the full workspace run only as an end gate, in the background and timed"
 do:

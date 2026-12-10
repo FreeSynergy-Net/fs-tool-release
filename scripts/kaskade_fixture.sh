@@ -89,4 +89,4 @@ PY
 }
 # the mutants run from a copy of the scripts dir (the library stays next to them)
 mkdir -p "$tmp/mut"; cp -r "$here/kaskade_lib" "$here/check_lock_sources.py" "$here/gates-lock.sh" "$here/lock-sources.toml" "$tmp/mut/"
-mkdir -p "$tmp/workflows"; cp "$here/../workflows/kaskade-fremdquellen.txt" "$tmp/workflows/"
+mkdir -p "$tmp/workflows"; cp "$here/../workflows/cascade-foreign-sources.txt" "$tmp/workflows/"

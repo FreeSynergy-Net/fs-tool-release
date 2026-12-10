@@ -150,7 +150,7 @@ fn counter_a_push_by_an_agent_or_of_main_is_caught() {
 
 #[test]
 fn the_new_flows_are_checked_by_the_schema_check() {
-    for f in ["coordinator-round", "program-scaffold-base", "testlauf"] {
+    for f in ["coordinator-round", "program-scaffold-base", "test-run"] {
         support::workflows::assert_red(f, "freesynergy.net:actor", |t| {
             t.replacen("freesynergy.net:actor: ", "freesynergy.net:acter: ", 1)
         });

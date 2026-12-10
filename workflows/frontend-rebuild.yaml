@@ -242,7 +242,7 @@ do:
         freesynergy.net:bot-seat: frontend-umbau.host-block
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Host step BEFORE `convert` for a block that stands in the contract but that the host does not draw yet (it would become the skeleton area \"place (block)\"), e.g. `text-view`. The agent lets the host draw it like `text-view`: carries the text of the placement (`text_key`) through to the view and adds the drawing; no change of the contract (`accepts` stays), no new block name. Own worktree, local commits ([COMMIT]), no push, no tag; at most 60 min, Sonnet; during the work only `cargo check -p <host crate>`, at the end one `testlauf` run, step `ende`, for this one crate; report per [BERICHT]. When the host already draws every block of the group the step ends at once with the proof (result `nichts-zu-tun`)."
+        freesynergy.net:summary: "Host step BEFORE `convert` for a block that stands in the contract but that the host does not draw yet (it would become the skeleton area \"place (block)\"), e.g. `text-view`. The agent lets the host draw it like `text-view`: carries the text of the placement (`text_key`) through to the view and adds the drawing; no change of the contract (`accepts` stays), no new block name. Own worktree, local commits ([COMMIT]), no push, no tag; at most 60 min, Sonnet; during the work only `cargo check -p <host crate>`, at the end one `test-run` run, step `ende`, for this one crate; report per [BERICHT]. When the host already draws every block of the group the step ends at once with the proof (result `nichts-zu-tun`)."
   - convert:
       call: convert-ai:0.0.18@fs
       with:
@@ -388,7 +388,7 @@ do:
         freesynergy.net:bot-seat: frontend-umbau.alt-entfernen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `old_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `testlauf` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [BERICHT]. Without a picture OK the step does not start."
+        freesynergy.net:summary: "Only AFTER the picture OK (`pictures.accepted == true`) and the clean component check: the hand-written Frontend crate (input `old_crate`) goes away in ONE commit, together with its entry in the workspace (`Cargo.toml` members and dependencies), the `bin-deb` and `rpm` depends, `packaging.rs`, the `@BIN@` placeholder and the manifest line `fs:exec fs-forms-run` that replaces it. Afterwards `cargo check -p <host crate>` and one `test-run` run, step `ende`, only for the host crate and the packaging; nothing else is rebuilt. Own worktree, local commit ([COMMIT]), no push, no tag, no force; at most 60 min, Sonnet; report per [BERICHT]. Without a picture OK the step does not start."
   - release:
       then: end
       run:

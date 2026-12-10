@@ -87,7 +87,7 @@ py "$here/kaskade-plan" --lage "$tmp/lage4.json" >"$tmp/o.json"; rc=$?
 chk "plan: Blinc and fs-capnpc pinned by tag are known foreign sources, not findings (rc 0)" [ "$rc" -eq 0 ] && chk "plan: Blinc and fs-capnpc pinned by tag are known foreign sources, not findings (rc 0) [part 2]" [ "$(q "$tmp/o.json" 'd["offen"][0]["fremdquellen"]')" = "['FreeSynergy/Blinc', 'FreeSynergy/fs-capnpc']" ]
 printf '' >"$tmp/leer0.txt"; py "$here/kaskade-plan" --lage "$tmp/lage4.json" --fremdquellen "$tmp/leer0.txt" >"$tmp/o.json"; rc=$?
 chk "plan: without the foreign-source list the same pins are findings (rc 1)" [ "$rc" -eq 1 ] && chk "plan: without the foreign-source list the same pins are findings (rc 1) [part 2]" [ "$(q "$tmp/o.json" 'len(d["befunde"])')" = 2 ]
-chk "the shipped foreign-source list names fs-capnpc and Blinc" grep -q '^FreeSynergy/fs-capnpc' "$here/../workflows/kaskade-fremdquellen.txt" && chk "the shipped foreign-source list names Blinc" grep -q '^FreeSynergy/Blinc' "$here/../workflows/kaskade-fremdquellen.txt"
+chk "the shipped foreign-source list names fs-capnpc and Blinc" grep -q '^FreeSynergy/fs-capnpc' "$here/../workflows/cascade-foreign-sources.txt" && chk "the shipped foreign-source list names Blinc" grep -q '^FreeSynergy/Blinc' "$here/../workflows/cascade-foreign-sources.txt"
 # K3: a Windows caller that is too old (@v0.0.10 < v0.0.11) or floats (@main) is no caller in order (rule B4: a tag >= the fs-release tag)
 for w in win-old:v0.0.10 win-main:main win-new:v0.0.12 win-eq:v0.0.11; do
   newrepo "${w%%:*}"; mkdir -p "$tmp/work/${w%%:*}/.github/workflows"

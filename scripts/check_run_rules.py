@@ -34,7 +34,7 @@ INTERPRETER_RE = re.compile(r"python[0-9.]*|pypy[0-9.]*|perl[0-9.]*|ruby[0-9.]*"
 SHELL_CHARS = re.compile(r"[;&|`$<>(){}\n\r\\]")
 MAX_TIMEOUT = 3600
 MAX_TIMEBOX = 60
-TIMEBOX_ACTIONS = ("stop", "report", "workflow-pflege")
+TIMEBOX_ACTIONS = ("stop", "report", "workflow-maintenance")
 
 
 def is_str_list(x):

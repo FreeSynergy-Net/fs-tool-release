@@ -33,7 +33,7 @@ fn every_resolve_head_caller_reads_the_same_output_form() {
 
 #[test]
 fn counter_resolve_head_paths_of_the_other_form_are_caught() {
-    let t = read("umbenennen");
+    let t = read("rename");
     assert!(resolve_head_paths_are_sound(&t));
     assert!(!resolve_head_paths_are_sound(
         &t.replace("{ head_resolved: . }", "{ head: . }")
@@ -48,7 +48,7 @@ fn counter_resolve_head_paths_of_the_other_form_are_caught() {
     )));
 }
 
-/// [THEME-WAECHTER]: `testlauf` runs the theme guard after the targeted tests and a guard that is red or missing counts as red; `program-scaffold-base` shows
+/// [THEME-WAECHTER]: `test-run` runs the theme guard after the targeted tests and a guard that is red or missing counts as red; `program-scaffold-base` shows
 /// pictures to the picture gate only after a green guard (red goes back, no result escalates); the acceptance flow carries the guard. The guard script does not
 /// exist yet: the steps say so (specification, not runnable). Each part has a counter-check on a changed copy.
 fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
@@ -85,7 +85,7 @@ fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
 #[test]
 fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
     let (t, b, a) = (
-        read("testlauf"),
+        read("test-run"),
         read("program-scaffold-base"),
         read("picture-acceptance"),
     );
@@ -149,7 +149,7 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
     }
 }
 
-/// [FRISCH] / [RC]: `docs-follow` checks a fresh state (`docs_head` and the resolved `head` are passed to the gate), `check-docs` names the rule, `testlauf` keeps
+/// [FRISCH] / [RC]: `docs-follow` checks a fresh state (`docs_head` and the resolved `head` are passed to the gate), `check-docs` names the rule, `test-run` keeps
 /// the exit code (`rc` in the result, green only with `rc == 0`). Counter-checks on changed copies.
 fn fresh_and_rc_are_wired(doku: &str, adr: &str, testlauf: &str) -> bool {
     let gate = step_body(doku, "gate");
@@ -167,7 +167,7 @@ fn fresh_and_rc_are_wired(doku: &str, adr: &str, testlauf: &str) -> bool {
 
 #[test]
 fn the_fresh_worktree_and_the_exit_code_rules_are_wired() {
-    let (d, a, t) = (read("docs-follow"), read("adr-write"), read("testlauf"));
+    let (d, a, t) = (read("docs-follow"), read("adr-write"), read("test-run"));
     assert!(fresh_and_rc_are_wired(&d, &a, &t));
     let cases = [
         (
@@ -239,7 +239,7 @@ fn guard_loop_is_closed(t: &str) -> bool {
 
 #[test]
 fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
-    let t = read("testlauf");
+    let t = read("test-run");
     assert!(guard_loop_is_closed(&t));
     let cases = [
         (

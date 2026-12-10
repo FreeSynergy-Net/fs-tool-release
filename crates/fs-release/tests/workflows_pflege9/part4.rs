@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn counter_request_missing_results_are_red_and_calls_are_a_fixed_list() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(request(&t));
     let sneaky = "  - pr:\n      call: open-change:0.0.18@fs\n      metadata:\n        freesynergy.net:summary: \"opens a pull request\"\n  - record:\n";
     assert!(!request(&t.replacen("  - record:\n", sneaky, 1)));
@@ -21,7 +21,7 @@ fn counter_request_missing_results_are_red_and_calls_are_a_fixed_list() {
 
 #[test]
 fn counter_pull_request_is_red_until_answer_or_time_limit_and_only_the_human_sends() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     for w in [
         "pr-after-answer",
         "pr-switch",
@@ -42,7 +42,7 @@ fn counter_pull_request_is_red_until_answer_or_time_limit_and_only_the_human_sen
 
 #[test]
 fn counter_pull_request_is_prepared_for_the_personal_fork_and_checked_before_the_yes() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     let words = [
         "git apply --check",
         "LordKalEl/Blinc-1",

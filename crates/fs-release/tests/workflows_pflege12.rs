@@ -99,7 +99,7 @@ fn the_gate_beleg_rule_is_in_gates_sh_the_flows_and_the_docs() {
     assert!(!lib.contains("CI-gleich: ja") && !g.contains("CI-gleich: ja"));
     for t in [
         read("agent-run"),
-        read("testlauf"),
+        read("test-run"),
         read("review"),
         read("release-flow"),
         file("docs/usage.md"),

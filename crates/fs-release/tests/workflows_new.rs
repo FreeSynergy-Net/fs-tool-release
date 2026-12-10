@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flows `frontend-rebuild`, `upstream-anfrage`, `wrapper-einbindung`: who does which step, the order of
+//! Pattern: none (test). The flows `frontend-rebuild`, `upstream-request`, `wrapper-integration`: who does which step, the order of
 //! the steps, and that every sub-workflow a flow runs exists at the crate version. Each rule has a counter-test on a changed copy.
 //! The 0.0.5 rules (one review, data flow, control flow, channel, license) are in `workflows_pflege5.rs`.
 
@@ -40,7 +40,7 @@ fn license_gate_in_ci(text: &str) -> bool {
 
 #[test]
 fn upstream_anfrage_sends_only_after_the_rules_and_the_person_approved() {
-    let text = read("upstream-anfrage");
+    let text = read("upstream-request");
     assert!(approval_before_send(&text));
     assert!(step_body(&text, "send").contains("actor: machine"));
     assert!(step_body(&text, "rules").contains("CLAUDE.md"));
@@ -48,7 +48,7 @@ fn upstream_anfrage_sends_only_after_the_rules_and_the_person_approved() {
 
 #[test]
 fn counter_upstream_anfrage_an_agent_approval_or_a_swapped_order_is_caught() {
-    let text = read("upstream-anfrage");
+    let text = read("upstream-request");
     let ai = text.replacen(
         "      export:\n        as: '${ $context + { approved: . } }'\n      metadata:\n        freesynergy.net:actor: human",
         "      export:\n        as: '${ $context + { approved: . } }'\n      metadata:\n        freesynergy.net:actor: ai",
@@ -87,14 +87,14 @@ fn counter_frontend_umbau_a_count_by_the_agent_is_caught() {
 
 #[test]
 fn wrapper_einbindung_orders_pin_wrapper_license_gates_and_names_the_ci() {
-    let text = read("wrapper-einbindung");
+    let text = read("wrapper-integration");
     assert!(license_gate_in_ci(&text));
     assert!(step_body(&text, "lock").contains("Cargo.lock"));
 }
 
 #[test]
 fn counter_wrapper_einbindung_a_local_deny_run_or_a_late_license_step_is_caught() {
-    let text = read("wrapper-einbindung");
+    let text = read("wrapper-integration");
     let local = text.replace("GitHub CI", "local run");
     assert_ne!(local, text);
     assert!(!license_gate_in_ci(&local));

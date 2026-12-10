@@ -2,7 +2,7 @@
 # The old name is never given out again (scripts/retired-names.txt). Everything up to the approval gate is reversible work in worktrees
 # and branches; the GitHub rename is a step of its own, only after the approval gate (strategy OK for exactly this head). The dry run
 # (`dry-run`) and the after-check run without AI and without network. Agents never push, tag, merge, rename or delete a repo.
-# Order: `Workflow umbenennen, step <id>, parameters old, new, table, repos, catalog, docs, docs_base, allow, retired, branch, delta, tag`
+# Order: `Workflow rename, step <id>, parameters old, new, table, repos, catalog, docs, docs_base, allow, retired, branch, delta, tag`
 # (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new (as lists), allow, delta are passed on to release-flow (step `docs-follow`, rule doku-mitziehen).
 # Input keep (JSON, L2): list of {pattern, grund, bereich} for the names that stay on purpose (bereich: Typ, Vertrag, Capability-ID, PROGRAM, MIME, Seitenpfad, sonstiges); checked by trockenlauf and nachher.
@@ -13,7 +13,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: umbenennen
+  name: rename
   version: 0.0.18
   title: Rename a program - repo, crates, catalog with replaces, docs, pins - the old name is never given out again
 do:

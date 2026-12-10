@@ -1,11 +1,11 @@
 # Build in the components package (fs-components): draft -> builder -> gates -> review -> landing. Maps the real run of controller C4.
-# Order: `Workflow components-build, step <id>, parameters target, order, crate, card` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Order: `Workflow components-build, step <id>, parameters target, order, crate, card` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance`.
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main without the landing step, never tag, never force-push; output first on `unreviewed/<target>`.
 # Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
 # Rules. (1) Existing first (CLAUDE.md section 8): Blinc, own crates, crates.io before own code. (2) Pattern first (CLAUDE.md section 7a, ADR 0043): `Pattern: <Name> - <one sentence>` in the head, interface before program.
 # (3) Commit identity FreeSynergy <support@freesynergy.net> BEFORE the commit (lesson 25.11.: otherwise check/identity is red and the force-push is refused, new branch -r2). (4) While working only `cargo check -p <crate>`;
 # builds only through `build-slot.sh` (`--status` first, at most one build per controller). (5) Generated files (`contract/BLOCKS*.md`) only through `contract/render`, never by hand.
-# (6) ONE `testlauf`, stage `ende`, only this module (`-p`), profile quick. (7) Landing = ff after Opus YES for exactly this SHA and green CI at exactly this SHA; never force; never a tag.
+# (6) ONE `test-run`, stage `ende`, only this module (`-p`), profile quick. (7) Landing = ff after Opus YES for exactly this SHA and green CI at exactly this SHA; never force; never a tag.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -222,7 +222,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: testlauf
+          name: test-run
           version: 0.0.18
         input:
           repo: fs-components
@@ -239,7 +239,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "EXACTLY ONE `testlauf` (`scope: gezielt` = only the changed crates, never the full workspace run `end`), only this module (`-p <crate>`), profile quick (CLAUDE.md section 4); through `build-slot.sh`. Afterwards the module counts as frozen until it changes. Never the whole workspace."
+        freesynergy.net:summary: "EXACTLY ONE `test-run` (`scope: gezielt` = only the changed crates, never the full workspace run `end`), only this module (`-p <crate>`), profile quick (CLAUDE.md section 4); through `build-slot.sh`. Afterwards the module counts as frozen until it changes. Never the whole workspace."
   - test-run-again:
       switch:
         - runden:

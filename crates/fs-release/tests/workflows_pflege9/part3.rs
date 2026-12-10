@@ -102,7 +102,7 @@ pub(super) fn request(t: &str) -> bool {
         && request_send(t)
 }
 
-/// The channel, approval and send part of `upstream-anfrage`.
+/// The channel, approval and send part of `upstream-request`.
 fn request_send(t: &str) -> bool {
     has(
         t,
@@ -183,14 +183,14 @@ pub(super) fn no_pr_calls(t: &str) -> bool {
 
 #[test]
 fn upstream_request_is_proven_checked_for_duplicates_and_without_pr_or_comment() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(request(&t));
     assert!(t.contains("NEVER a pull request and NEVER a comment"));
 }
 
 #[test]
 fn counter_upstream_request_mutants_are_caught() {
-    let t = read("upstream-anfrage");
+    let t = read("upstream-request");
     assert!(!request(&without(&t, "duplicates")));
     assert!(!request(&without(&t, "prove")));
     assert!(!request(&without(&t, "text-gate")));
@@ -215,7 +215,7 @@ fn counter_upstream_request_mutants_are_caught() {
         "call: pull-request-ai:"
     )));
     assert!(!request(&t.replacen("      then: end\n", "", 1)));
-    assert_red("upstream-anfrage", "no step of this flow", |x| {
+    assert_red("upstream-request", "no step of this flow", |x| {
         x.replacen("then: rejected", "then: nirgends", 1)
     });
 }
@@ -226,7 +226,7 @@ fn every_new_flow_keeps_the_escalation_after_three_rounds() {
         "fault-diagnosis",
         "branches-cleanup",
         "people-intake",
-        "upstream-anfrage",
+        "upstream-request",
     ] {
         let t = read(f);
         assert!(has_step(&t, "escalation"), "{f}");

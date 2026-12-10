@@ -113,7 +113,7 @@ fn counter_due_step_mutants_are_caught() {
 fn the_rule_of_the_issues_stays_in_upstream_anfrage_and_the_watch_names_it() {
     let t = read("upstream-watch");
     assert!(t.contains("no new issues while our own pull requests are open"));
-    let u = read("upstream-anfrage");
+    let u = read("upstream-request");
     assert!(u.contains("NEVER a pull request and NEVER a comment"));
 }
 

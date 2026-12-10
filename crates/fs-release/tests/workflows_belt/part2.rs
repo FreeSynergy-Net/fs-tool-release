@@ -73,12 +73,12 @@ pub(super) fn testlauf_is_sound(t: &str) -> bool {
 
 #[test]
 fn the_test_run_is_targeted_waits_for_the_end_event_and_reports_to_the_caller() {
-    assert!(testlauf_is_sound(&read("testlauf")));
+    assert!(testlauf_is_sound(&read("test-run")));
 }
 
 #[test]
 fn counter_a_full_run_while_working_a_read_without_the_event_or_a_green_default_is_caught() {
-    let t = read("testlauf");
+    let t = read("test-run");
     let bad = |from: &str, to: &str| {
         assert!(t.contains(from), "{from}");
         assert!(!testlauf_is_sound(&t.replace(from, to)), "{from}");

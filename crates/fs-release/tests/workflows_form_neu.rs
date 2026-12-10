@@ -93,5 +93,5 @@ fn form_neu_is_red_without_each_rule() {
 fn copy_block_rule_stands_in_the_flows_that_write_copy_blocks() {
     let rule = "NO `set -e`, NO `set -u`, NO `set -o pipefail`";
     assert!(read("form-new").contains(rule));
-    assert!(read("upstream-anfrage").contains(rule));
+    assert!(read("upstream-request").contains(rule));
 }

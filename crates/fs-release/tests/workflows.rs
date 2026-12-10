@@ -70,7 +70,7 @@ fn nobody_pushes_or_merges_as_an_agent_and_the_coordinator_is_the_person() {
     for (file, step) in [
         ("publish-doc", "push"),
         ("adr-write", "push"),
-        ("workflow-pflege", "to-main"),
+        ("workflow-maintenance", "to-main"),
     ] {
         let text = read(file);
         let body = text.split(&format!("  - {step}:")).nth(1).unwrap();

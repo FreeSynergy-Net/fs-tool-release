@@ -1,6 +1,6 @@
 # adresse-wechseln: swap the GitHub owner in all addresses of our repos (old `FreeSynergy`, new `FreeSynergy-Net`; the old address redirects, but is replaced everywhere).
 # Order: `Workflow address-change, step <id>, parameters old_owner, new_owner, repos, allow, branch, part, fs_release_ref, fs_release_neutral, fs_release_dir` (docs/prompt-template.md). FS profile: see README.md.
-# Run through `workflow-pflege` (detect, write, schema-check, glance, to-main by the strategy). The machine steps `stock`, `ersetzen`, `afterwards`, `caller-check` are the Rust commands `fs-release address bestand|ersetzen|afterwards|aufrufer` (crates/fs-release/src/address/, tests in crates/fs-release/tests/address.rs); `scripts/adresse-wechseln` is only a short caller. No Python. The `@fs` calls of the gates are the usual ones and have no script of their own.
+# Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy). The machine steps `stock`, `ersetzen`, `afterwards`, `caller-check` are the Rust commands `fs-release address bestand|ersetzen|afterwards|aufrufer` (crates/fs-release/src/address/, tests in crates/fs-release/tests/address.rs); `scripts/adresse-wechseln` is only a short caller. No Python. The `@fs` calls of the gates are the usual ones and have no script of their own.
 # Classes (as in the stock list `.scratch/adress-welle/BESTAND-vorher.md`): a Cargo git pin and every other file that decides a Cargo source, b Cargo.lock, c CI `uses:`, d scripts ORG=/OWNER=, e catalog data, f docs, g workflow YAML, h rest.
 # The tool finds mentions BROADLY (every `Owner/<name>` and every bare owner value behind a host or key: `github.com/`, `repos/`, `uses:`, `ORG=`, `repo =`, `repository:`, `-R`, `--repo`, any case) and replaces only the SAFE forms (behind a host or key). `afterwards` uses the broad finder, not the replace forms: what `ersetzen` cannot replace (bare `"FreeSynergy/fs-x"` strings in TOML/YAML/Rust/Python, `.fs/preapproved.toml`, `workflows/*.yaml` `repo:` values in code) stays red until it is done by hand or named in `allow` with a reason. XDG paths (`~/.config/freesynergy/..`, `/srv/FreeSynergy`) and npm scopes (`@freesynergy/..`) are no owner mention for the finder (a mention right after `/` counts only behind a known host; lower case without host or key does not count). `ghcr.io/<owner>/` is reported as its own line `<repo> ghcr <n>`, never replaced and not part of the after-check (own decision).
 # `allow` is a JSON file, an array of `{pattern, reason, scope, repo}`: `pattern` = text in the line (any case), `scope` = path prefix, `repo` = optional, `reason` required. One meaning in all three commands (path scope plus line text). An entry that matches nothing is RED (stale), like `umbenennen --keep`; an entry without `repo` is judged only in a run over several repos (a run for one repo cannot show it is stale); an entry without `scope` must be narrow (the tool refuses empty patterns, patterns under 4 characters and the owner name or a part of it). Every error (missing ref, no repo, repo without main, broken `allow` file) is exit code 2 with a message, never "0 hits".
@@ -183,7 +183,7 @@ do:
                 freesynergy.net:actor-type: Person
                 freesynergy.net:gate: human
                 freesynergy.net:kind: objective
-                freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-pflege` `to-main` and `umbenennen` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-and-tag`: that flow always tags. The worker never pushes or merges."
+                freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-maintenance` `to-main` and `rename` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-and-tag`: that flow always tags. The worker never pushes or merges."
       if: ${ .input.part == 1 }
       metadata:
         freesynergy.net:actor: ai
@@ -231,7 +231,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: pin-kaskade
+          name: pin-cascade
           version: 0.0.18
         input:
           branch: ${ .input.branch }
@@ -242,7 +242,7 @@ do:
         freesynergy.net:bot-seat: adresse-wechseln.cargo-pins
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(Spezifikation, Werkzeug folgt: `pin-kaskade` takes `ausloeser-tag, glieder, ab, workdir` and lifts versions with `lift --repo NAME=vX.Y.Z`; it knows no URL swap yet, and an owner-swap mode has to be added by `workflow-pflege` before the first part-2 run.) PART 2, own later run (`part` = 2): classes a + b and every Cargo-source file (`scripts/lock-sources.toml`, `scripts/lock-gleich`, `scripts/check_rust_rules.py`, `.cargo/config*`, `deny.toml`, `[patch]`), bottom-up along the dependency edges (section `Abhaengigkeits-Reihenfolge` of the stock list), a new tag per repo, only in the bundled release (CLAUDE.md 4b). Releases are built by the CI from the tag only."
+        freesynergy.net:summary: "(Spezifikation, Werkzeug folgt: `pin-cascade` takes `ausloeser-tag, glieder, ab, workdir` and lifts versions with `lift --repo NAME=vX.Y.Z`; it knows no URL swap yet, and an owner-swap mode has to be added by `workflow-maintenance` before the first part-2 run.) PART 2, own later run (`part` = 2): classes a + b and every Cargo-source file (`scripts/lock-sources.toml`, `scripts/lock-gleich`, `scripts/check_rust_rules.py`, `.cargo/config*`, `deny.toml`, `[patch]`), bottom-up along the dependency edges (section `Abhaengigkeits-Reihenfolge` of the stock list), a new tag per repo, only in the bundled release (CLAUDE.md 4b). Releases are built by the CI from the tag only."
   - after-end:
       call: address-stock:0.0.18@fs
       with:

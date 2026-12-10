@@ -246,7 +246,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: testlauf
+          name: test-run
           version: 0.0.18
         input:
           repo: ${ .input.repo }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Pattern: none (script of the pin cascade).
-"""All gates of one Glied, COMPLETE (call `gates-komplett` of the workflow `pin-kaskade`, step `gates`). It writes the build output and the logs, and `cargo fmt --all` writes into the tree (a tree that fmt changes is red, see below).
+"""All gates of one Glied, COMPLETE (call `gates-komplett` of the workflow `pin-cascade`, step `gates`). It writes the build output and the logs, and `cargo fmt --all` writes into the tree (a tree that fmt changes is red, see below).
 
   python3 -I scripts/gates-komplett --repo-dir DIR [--jobs 4] [--prioritaet 0] [--log-dir DIR] [--skripte-tag vX.Y.Z] [--ohne-flachprobe]
   python3 -I scripts/gates-komplett --repo-dir DIR --nur-fehlerliste [DATEI]   (TEILPRÜFUNG: no gate result, see below)

@@ -1,4 +1,4 @@
-//! Test support for `pin-kaskade`: the lock env inputs, the rev-pin edges, the foreign sources, the build rules and the Windows caller (B1-B4).
+//! Test support for `pin-cascade`: the lock env inputs, the rev-pin edges, the foreign sources, the build rules and the Windows caller (B1-B4).
 
 use super::kaskade::{list_lines, REV_PINS};
 use super::workflows::step_body;
@@ -15,7 +15,7 @@ fn rules_ok(t: &str) -> bool {
         .all(|p| pins.iter().any(|l| l.starts_with(p)))
         && pins.len() == REV_PINS.len()
         && head.lines().any(|l| {
-            l.starts_with("# FREMDQUELLEN: workflows/kaskade-fremdquellen.txt")
+            l.starts_with("# FREMDQUELLEN: workflows/cascade-foreign-sources.txt")
                 && l.contains("FreeSynergy/blinc-app-fix")
                 && l.contains("FreeSynergy/blinc-layout-fix")
         })

@@ -4,11 +4,11 @@
 # Rule of the Blinc permission (98): a request to Blinc goes through git-bug in OUR repo WITHOUT asking the user, but only when it is PROVEN (reproduction or source), the DUPLICATES are checked (the tracker of the upstream, read only), the
 # text is ENGLISH, has NO AI words and NO addresses or personal data, and carries the git-bug id. NEVER a pull request and NEVER a comment in a foreign issue or thread. Other upstreams keep the approval of the person (step `approval`).
 # The agent only prepares the text and the git-bug id; the helper of the strategy sends (agents never call gh or a browser login). Loops are counted: from the third round (`round` >= 3) `escalation`.
-# Agents never push to our repos, tag or merge. Order: `Workflow upstream-anfrage, step draft, parameters upstream, evidence, kind, sender` (required, otherwise held back; `sender` = `mensch` | `bot`; for `kind: correction` also `text_url`; optional: `inquiry`, `condition`, `first_contact_file`). FS profile: see README.md.
+# Agents never push to our repos, tag or merge. Order: `Workflow upstream-request, step draft, parameters upstream, evidence, kind, sender` (required, otherwise held back; `sender` = `mensch` | `bot`; for `kind: correction` also `text_url`; optional: `inquiry`, `condition`, `first_contact_file`). FS profile: see README.md.
 # TEXTS TO THE OUTSIDE (mandatory for EVERY text that leaves us: issue, PR text, mail, request to Blinc or another upstream; other workflows point here):
 # (a) read the rules of the target (CONTRIBUTING, AI stance, issue template) and cite the place (`target-rules-read`); (b) INFORM, do not advertise, do not nag (decision of the user, 23.11.2026):
 # the AI note stands CLEARLY ONCE at the FIRST contact with a project, as ONE honest sentence or short paragraph inside the text (never a signature, trailer or footer); afterwards only where it makes sense
-# (code contribution, pull request or crate; the rules of the target ask for it; somebody asks). Never hidden when asked, never denied. The memory is ONE list, `workflows/upstream-erstkontakt.txt` (one line per
+# (code contribution, pull request or crate; the rules of the target ask for it; somebody asks). Never hidden when asked, never denied. The memory is ONE list, `workflows/upstream-first-contact.txt` (one line per
 # target project: first contact date, source, reaction; step `first-contact-read`; `first-contact-note` sets or updates it after the text was SENT). `ai-stance-switch` decides by that entry. A target that
 # rejects AI contributions (example: Kanidm) gets a DRAFT prepared (copy block + preview), but agents and bot NEVER send there: the human sends (user decision 23.11.2026; `send` is blocked by its `if:`). (b2) WHO sends is named in the order (`sender`: `mensch` | `bot`). The FIRST contact
 # is drafted by the agent, read against and sent by the human, in the voice of the user (the bot never sends it). From the second contact on the bot (Claude) usually writes and sends itself: then the sender is OPENLY the bot and the text is NEVER in the voice of the
@@ -37,7 +37,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: upstream-anfrage
+  name: upstream-request
   version: 0.0.18
   title: Send one request to an upstream project by the channel the person chooses
 do:
@@ -90,7 +90,7 @@ do:
       call: first-contact-read:0.0.18@fs
       with:
         upstream: ${ .input.upstream }
-        file: ${ .input.first_contact_file // "workflows/upstream-erstkontakt.txt" }
+        file: ${ .input.first_contact_file // "workflows/upstream-first-contact.txt" }
       export:
         as: '${ $context + { first_contact: . } }'
       metadata:
@@ -98,7 +98,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (no AI), read only: finds the line of this target project in the ONE list `workflows/upstream-erstkontakt.txt` (`<owner>/<name> erstkontakt=<date> quelle=... reaktion=...`). Result `first_contact` with `existing` (true only with a valid line), `datum` and `reaktion`. No line = first contact. An unreadable or malformed list gives `existing: null`, which counts as NOT known (never a guess): the safe side applies, the sender is the human and the AI note stands."
+        freesynergy.net:summary: "Script (no AI), read only: finds the line of this target project in the ONE list `workflows/upstream-first-contact.txt` (`<owner>/<name> erstkontakt=<date> quelle=... reaktion=...`). Result `first_contact` with `existing` (true only with a valid line), `datum` and `reaktion`. No line = first contact. An unreadable or malformed list gives `existing: null`, which counts as NOT known (never a guess): the safe side applies, the sender is the human and the AI note stands."
   - ai-stance-switch:
       switch:
         - ai-nein:
@@ -386,7 +386,7 @@ do:
       call: first-contact-note:0.0.18@fs
       with:
         upstream: ${ .input.upstream }
-        file: ${ .input.first_contact_file // "workflows/upstream-erstkontakt.txt" }
+        file: ${ .input.first_contact_file // "workflows/upstream-first-contact.txt" }
         id: ${ $context.send.id }
         channel: ${ $context.channel }
         sender: ${ .input.sender }
@@ -395,7 +395,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Script - AFTER the text was SENT (by `send`, or the person confirmed that they sent it themselves by `hand-text`): sets the line of this target project in `workflows/upstream-erstkontakt.txt` when there was none (`erstkontakt=<UTC date>`, `quelle=<issue id or direct>`, `reaktion=open`), otherwise only updates it; the `reaktion` is added later when an answer arrives (also by `upstream-watch`). One list, one source; nothing is written when nothing was sent. The file is part of the checked-in repo fs-release: the write lands as a change in a worker branch (or the working copy of the coordinator) and goes through review like any change; agents never push, tag or merge it themselves."
+        freesynergy.net:summary: "Script - AFTER the text was SENT (by `send`, or the person confirmed that they sent it themselves by `hand-text`): sets the line of this target project in `workflows/upstream-first-contact.txt` when there was none (`erstkontakt=<UTC date>`, `quelle=<issue id or direct>`, `reaktion=open`), otherwise only updates it; the `reaktion` is added later when an answer arrives (also by `upstream-watch`). One list, one source; nothing is written when nothing was sent. The file is part of the checked-in repo fs-release: the write lands as a change in a worker branch (or the working copy of the coordinator) and goes through review like any change; agents never push, tag or merge it themselves."
   - link-into-ticket:
       call: ticket-link:0.0.18@fs
       with:
@@ -563,7 +563,7 @@ do:
         upstream: ${ .input.upstream }
         issue: ${ .input.issue }
         deadline_days: ${ .input.deadline_days // 14 }
-        file: ${ .input.first_contact_file // "workflows/upstream-erstkontakt.txt" }
+        file: ${ .input.first_contact_file // "workflows/upstream-first-contact.txt" }
       export:
         as: '${ $context + { pr_gate: . } }'
       metadata:
@@ -571,7 +571,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script, read only (no gh write, no comment): checks for a pull request whether (a) the issue `issue` of the upstream was ANSWERED (answer read, `antwort` with link; the rules of the upstream (CONTRIBUTING, AI stance, PR template) read and cited in `fundstellen`) or (b) the time limit `deadline_days` (default 14 days since our issue) has run out. Result `pr_gate` with `free` (true only for (a) with kept rules or (b)), `grund` (`antwort` | `frist`), `frist_ohne_antwort` and `nachfrage_erlaubt` (true once: a time limit without an answer allows ONE factual follow-up question, written and sent by the human, never nagging; the question already asked is noted in the ONE list `workflows/upstream-erstkontakt.txt` as `nachfrage=<UTC date>` on the line of the target, and `nachfrage_erlaubt` is false as soon as that field stands there; the human adds it when they sent the question). The rules of the upstream go before our time limit: if they forbid or delay a PR, `free` stays false."
+        freesynergy.net:summary: "Script, read only (no gh write, no comment): checks for a pull request whether (a) the issue `issue` of the upstream was ANSWERED (answer read, `antwort` with link; the rules of the upstream (CONTRIBUTING, AI stance, PR template) read and cited in `fundstellen`) or (b) the time limit `deadline_days` (default 14 days since our issue) has run out. Result `pr_gate` with `free` (true only for (a) with kept rules or (b)), `grund` (`antwort` | `frist`), `frist_ohne_antwort` and `nachfrage_erlaubt` (true once: a time limit without an answer allows ONE factual follow-up question, written and sent by the human, never nagging; the question already asked is noted in the ONE list `workflows/upstream-first-contact.txt` as `nachfrage=<UTC date>` on the line of the target, and `nachfrage_erlaubt` is false as soon as that field stands there; the human adds it when they sent the question). The rules of the upstream go before our time limit: if they forbid or delay a PR, `free` stays false."
   - pr-switch:
       switch:
         - pr-wartet:
@@ -603,7 +603,7 @@ do:
       call: first-contact-read:0.0.18@fs
       with:
         upstream: ${ .input.upstream }
-        file: ${ .input.first_contact_file // "workflows/upstream-erstkontakt.txt" }
+        file: ${ .input.first_contact_file // "workflows/upstream-first-contact.txt" }
       export:
         as: '${ $context + { first_contact: . } }'
       metadata:
@@ -611,7 +611,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script (no AI), read only: the SAME call as `first-contact-read` - the ONE list `workflows/upstream-erstkontakt.txt` says whether this target was contacted before (the AI note stands once at the first contact)."
+        freesynergy.net:summary: "Script (no AI), read only: the SAME call as `first-contact-read` - the ONE list `workflows/upstream-first-contact.txt` says whether this target was contacted before (the AI note stands once at the first contact)."
   - pr-ai-switch:
       switch:
         - ai-nein:

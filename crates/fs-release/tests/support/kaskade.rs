@@ -1,4 +1,4 @@
-//! Test support for `pin-kaskade`: the graph of the Glieder (edges, order) and the switch cases, checked one by one.
+//! Test support for `pin-cascade`: the graph of the Glieder (edges, order) and the switch cases, checked one by one.
 
 use super::workflows::step_body;
 
@@ -49,7 +49,7 @@ pub const REV_PINS: &[&str] = &[
     "fs-calendars -> fs-components rev 9950b51",
 ];
 
-/// The `@fs` calls of `pin-kaskade` that are real scripts in `scripts/`.
+/// The `@fs` calls of `pin-cascade` that are real scripts in `scripts/`.
 pub const SCRIPTS: &[&str] = &[
     "kaskade-lage",
     "kaskade-plan",

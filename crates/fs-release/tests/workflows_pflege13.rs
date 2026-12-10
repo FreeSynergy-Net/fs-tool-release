@@ -1,4 +1,4 @@
-//! Pattern: none (test). The pull request path of `upstream-anfrage` (same gates as an issue, attitude switch for Blinc, only the human sends) and
+//! Pattern: none (test). The pull request path of `upstream-request` (same gates as an issue, attitude switch for Blinc, only the human sends) and
 //! the cut of `decision` (connected with `ask` and `record`), checked on the PARSED workflow (steps, switch cases, calls, `if`, `then`), not by text search.
 //! The real file is green; every mutant (a change of the parsed tree) is red.
 
@@ -17,7 +17,7 @@ type Mut = (&'static str, fn(&mut Value));
 
 #[test]
 fn the_real_pull_request_path_is_green() {
-    let d = load("upstream-anfrage");
+    let d = load("upstream-request");
     assert_eq!(pr_ok(&d), Ok(()));
 }
 
@@ -141,7 +141,7 @@ fn replace_in_when(d: &mut Value, from: &str, to: &str) {
 
 #[test]
 fn every_pull_request_mutant_is_red() {
-    let orig = load("upstream-anfrage");
+    let orig = load("upstream-request");
     for (name, m) in PR_MUTANTS {
         let mut d = orig.clone();
         m(&mut d);
@@ -207,7 +207,7 @@ fn every_cut_mutant_is_red() {
 /// The counter-probe of the old tautology: a real change of the actor of `pr-freigabe` is red, the real file is not.
 #[test]
 fn the_counter_probe_of_the_human_gate_is_real() {
-    let orig = load("upstream-anfrage");
+    let orig = load("upstream-request");
     assert_eq!(meta(&orig, "pr-approval", "actor"), "human");
     let mut d = orig.clone();
     set_meta(&mut d, "pr-approval", "actor", "ai");

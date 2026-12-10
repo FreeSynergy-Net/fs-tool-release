@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Pattern: none (script of the pin cascade).
-"""Cycle check of the pin cascade (call `kaskade-zyklen` of the workflow `pin-kaskade`, step `zyklen-check`). READ ONLY, no network.
+"""Cycle check of the pin cascade (call `kaskade-zyklen` of the workflow `pin-cascade`, step `zyklen-check`). READ ONLY, no network.
 
   python3 -I scripts/kaskade-zyklen (--repos DIR[,DIR...] | --list FILE | --plan JSON|FILE|- --root DIR) [--prefix P] [--fremdquellen FILE]
 
@@ -13,7 +13,7 @@ ROOT RULE: `--root` is the folder whose subfolders are the checkouts, the checko
 the worktrees folder (`input.worktrees`, default /srv/FreeSynergy/.scratch/api-runner/wt) and prefix `pk-`, because the worktree of a Glied is `<worktrees>/pk-<repo>`.
 The repo name in the graph is always the pin's repo name, never the prefixed folder name.
 Edges: repo -> owner repo of EVERY FreeSynergy git dependency (`tag` and `rev`, every Cargo.toml of the checkout, via `kcargo.git_deps`); known foreign sources
-(workflows/kaskade-fremdquellen.txt) are no edges; `[patch]` is not read. Cycles = strongly connected components of more than one repo, and a repo that pins itself.
+(workflows/cascade-foreign-sources.txt) are no edges; `[patch]` is not read. Cycles = strongly connected components of more than one repo, and a repo that pins itself.
 Result JSON: {status, red, cycles:[[repo, ...]], repos, edges, ungelesen}. rc 0 = no cycle, 1 = at least one cycle, 2 = bad input.
 """
 import argparse
@@ -82,7 +82,7 @@ def main(argv):
     p.add_argument("--plan")
     p.add_argument("--root")
     p.add_argument("--prefix", default="")
-    p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "kaskade-fremdquellen.txt"))
+    p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
     try:
         a = p.parse_args(argv)
     except SystemExit:
