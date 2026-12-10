@@ -60,7 +60,7 @@ chk "(b) no lock: step package-line ran green and called cargo package --no-veri
 chk "(b) no lock: the tree is unchanged (no Cargo.lock left behind)" bash -c "[ -z \"\$(git -C '$b' status --porcelain --untracked-files=all)\" ]"
 STUB_SOURCES_RC=1 run "$b"; rc=$?
 chk "(b) check-sources red: gates red, step sources rc=1 (a missing or red step is red)" bash -c "[ $rc -eq 1 ] && grep -q '^gate sources: rc=1' '$tmp/o.txt'"
-chk "(b) the nachpruefung list of a red step carries no --locked either" bash -c "! grep -h 'nachpruefung' '$tmp'/lists/* 2>/dev/null | grep -q -- '--locked'"
+chk "(b) the nachpruefung list of a red step carries no --locked either" bash -c "! grep -h 'recheck' '$tmp'/lists/* 2>/dev/null | grep -q -- '--locked'"
 BIN="$tmp/bin/does-not-exist" run "$b"; rc=$?
 chk "(b) check-sources binary missing: red, never skipped" bash -c "[ $rc -eq 1 ] && grep -q '^gate sources: rc=' '$tmp/o.txt' && ! grep -q '^gate sources: rc=0' '$tmp/o.txt'"
 

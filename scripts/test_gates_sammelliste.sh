@@ -55,7 +55,7 @@ chk "two errors: the list says 2 findings" grep -q '^2 findings' "$tmp/l1"/fehle
 chk "two errors: the red rc is printed (fmt rc=1, test rc=100 as nextest says)" bash -c "grep -q '^gate fmt: rc=1' '$tmp/o.txt' && grep -q '^gate test: rc=100' '$tmp/o.txt'"
 chk "two errors: every item has its exact nachpruefung command" bash -c "grep -q 'nachpruefung: cargo fmt --check' '$tmp/l1'/*.md && grep -q 'nachpruefung: cargo test -p fs-demo --test gold --all-features --locked -- it_breaks' '$tmp/l1'/*.md"
 chk "two errors: a FAIL line with the nextest counter (  2/818) is read too (real format of nextest 0.9.151)" bash -c "grep -q 'nachpruefung: cargo test -p fs-demo --test gold --all-features --locked -- it_breaks it_breaks_too' '$tmp/l1'/*.md"
-chk "two errors: a test name with a shell character never reaches the list" bash -c "! grep -q 'touch_pwned' '$tmp/l1'/*.md | grep nachpruefung; ! grep 'nachpruefung' '$tmp/l1'/*.md | grep -q 'touch'"
+chk "two errors: a test name with a shell character never reaches the list" bash -c "! grep -q 'touch_pwned' '$tmp/l1'/*.md | grep nachpruefung; ! grep 'recheck' '$tmp/l1'/*.md | grep -q 'touch'"
 chk "two errors: cargo test runs with --no-fail-fast and clippy with --keep-going" bash -c "grep -q 'cargo nextest run .*--no-fail-fast' '$STUBLOG' && grep -q 'cargo test --doc .*--no-fail-fast' '$STUBLOG' && grep -q 'cargo clippy .*--keep-going' '$STUBLOG'"
 chk "profile: no FS_GATES_PROFILE = no --profile flag on nextest" bash -c "! grep 'cargo nextest run' '$STUBLOG' | grep -q -- --profile"
 chk "two errors: the list is not in the repo tree" bash -c "[ -z \"\$(git -C '$app' status --porcelain)\" ] && [ ! -e '$app'/fehlerliste-main.md ]"
@@ -63,7 +63,7 @@ chk "two errors: the list is not in the repo tree" bash -c "[ -z \"\$(git -C '$a
 gates "$app/scripts/gates.sh" "$tmp/l1p" FS_GATES_PROFILE=quick; rc=$?
 chk "profile quick, not defined in the repo: green, visible line, no --profile flag" bash -c "[ $rc -eq 0 ] && grep -q 'profile quick not defined here' '$tmp/o.txt' && ! grep 'cargo nextest run' '$STUBLOG' | grep -q -- --profile"
 gates "$app/scripts/gates.sh" "$tmp/l1s" FS_GATES_PROFILE=quick FS_GATES_ALSO_PROFILE=security; rc=$?
-chk "second profile (security on main) not defined: green, but the Beleg says NICHT gelaufen" bash -c "[ $rc -eq 0 ] && grep -q 'gates-beleg: lokal NICHT gelaufen: test second run with profile security' '$tmp/o.txt'"
+chk "second profile (security on main) not defined: green, but the Beleg says NICHT gelaufen" bash -c "[ $rc -eq 0 ] && grep -q 'gates-evidence: lokal NICHT gelaufen: test second run with profile security' '$tmp/o.txt'"
 mkdir -p "$app/.config"; printf '[profile.quick]\nfail-fast = true\n' >"$app/.config/nextest.toml"
 gates "$app/scripts/gates.sh" "$tmp/l1q" FS_GATES_PROFILE=quick; rc=$?
 chk "profile quick, defined in the repo: nextest gets --profile quick, doc tests do not" bash -c "[ $rc -eq 0 ] && grep -q 'cargo nextest run --color never --profile quick ' '$STUBLOG' && ! grep 'cargo test --doc' '$STUBLOG' | grep -q -- --profile"
@@ -95,8 +95,8 @@ chk "partial: the last line says TEILPRUEFUNG, no gate result" bash -c "[ \"\$(t
 chk "partial: the JSON is no gate result (status teilpruefung, red, no head, no runs)" python3 -I - "$tmp/t.txt" <<'PY'
 import json, sys
 d = json.loads([l for l in open(sys.argv[1], encoding="utf-8") if l.startswith("{")][0])
-assert d["status"] == "teilpruefung" and d["red"] is True and d["gate_ergebnis"] is False
-assert "head" not in d and "laeufe" not in d and "befunde" not in d
+assert d["status"] == "teilpruefung" and d["red"] is True and d["gate_result"] is False
+assert "head" not in d and "runs" not in d and "findings" not in d
 PY
 RED_TEST='' teil "$tmp/pl/fehlerliste-liste.md"; rc=$?
 chk "partial: all items green ends with exit 3 (never 0) and STILL says TEILPRUEFUNG and is no gate result" bash -c "[ $rc -eq 3 ] && [ \"\$(tail -n 1 '$tmp/t.txt')\" = 'TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig' ] && grep -q '\"red\": true' '$tmp/t.txt'"
@@ -132,13 +132,13 @@ mkrepo "$app"
 gates "$app/scripts/gates.sh" "$tmp/l6" RED_FMT=1 >/dev/null; mkdir -p "$tmp/p6"; cp "$tmp/l6"/fehlerliste-main.md "$tmp/p6/fehlerliste-l6.md"
 : >"$STUBLOG"; RED_FMT='' RED_CLIPPY=1 teil "$tmp/p6/fehlerliste-l6.md"; rc=$?
 chk "fixed + new: the partial check reports the fixed error green (ticked), exit 3 (never 0)" bash -c "grep -q '^- \[x\] \*\*fmt\*\*' '$tmp/p6/fehlerliste-l6.md' && [ $rc -eq 3 ]"
-PATH="$tmp/bin:$PATH" RED_CLIPPY=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l6k" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs6" --ohne-flachprobe >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
+PATH="$tmp/bin:$PATH" RED_CLIPPY=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l6k" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs6" --without-flat-check >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
 chk "fixed + new: the full check (gates-complete) is red and its list has the NEW clippy error, not the fixed fmt" bash -c "[ $rc -eq 1 ] && grep -q '\*\*clippy\*\*' '$tmp/l6k'/fehlerliste-main.md && ! grep -q '\*\*fmt\*\*' '$tmp/l6k'/fehlerliste-main.md"
 # 7. gates-complete: two errors in different steps, three runs all go to the end, ONE merged list, exit 1; clean = empty list, exit 0
 mkrepo "$app"
 PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l7" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs7" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
-chk "gates-complete: red (rc 1), ALL THREE runs ran to the end" bash -c "[ $rc -eq 1 ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l[\"rc\"] for l in d[\"laeufe\"]] == [1,1,1], d[\"laeufe\"]' '$tmp/k.json'"
-chk "gates-complete: the merged list has both findings once, with their runs" bash -c "[ \$(grep -c '^- \[ \] \*\*fmt\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && [ \$(grep -c '^- \[ \] \*\*test\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && grep -q 'runs: lokal, ci, flach-ohne-tags' '$tmp/l7'/fehlerliste-main.md"
+chk "gates-complete: red (rc 1), ALL THREE runs ran to the end" bash -c "[ $rc -eq 1 ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l[\"rc\"] for l in d[\"runs\"]] == [1,1,1], d[\"runs\"]' '$tmp/k.json'"
+chk "gates-complete: the merged list has both findings once, with their runs" bash -c "[ \$(grep -c '^- \[ \] \*\*fmt\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && [ \$(grep -c '^- \[ \] \*\*test\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && grep -q 'runs: local, ci, flat-without-tags' '$tmp/l7'/fehlerliste-main.md"
 mkrepo "$app"
 PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/l7b" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs7b" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
 [ "$rc" -eq 0 ] || { echo "--- diagnostics (7b): rc=$rc"; cat "$tmp/k.err" | head -20; head -c 600 "$tmp/k.json"; echo; ls -R "$tmp/l7b" "$tmp/logs7b" 2>&1 | head -20; }
@@ -216,7 +216,7 @@ import json, os, sys
 out, lst, log, pwned, rc = sys.argv[1:6]
 d = json.loads([l for l in open(out, encoding="utf-8") if l.startswith("{")][0])
 t = open(lst, encoding="utf-8").read()
-assert d["status"] == "teilpruefung" and d["red"] is True and "head" not in d and "laeufe" not in d
+assert d["status"] == "teilpruefung" and d["red"] is True and "head" not in d and "runs" not in d
 assert open(out, encoding="utf-8").read().rstrip("\n").endswith("TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig")
 assert t.count("- [x]") == 2 and t.count("- [ ]") == 3, t  # a and e are green and ticked; b is red (its command really ran); c and d are refused; no abort at the first green
 assert "rc 101" in t and t.count("command refused") == 2 and not os.path.exists(pwned)
@@ -230,7 +230,7 @@ PY
     full) # gates-complete with two errors: the three runs all go to the end
       mkrepo "$tmp/app-m"; cp -r "$m/scripts" "$tmp/app-m/"; git -C "$tmp/app-m" add -A; git -C "$tmp/app-m" commit -qm m
       PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/mm-l" python3 -I "$tmp/app-m/scripts/gates-complete" --repo-dir "$tmp/app-m" --log-dir "$tmp/mm-logs" >"$tmp/mk.json" 2>/dev/null
-      python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l["rc"] for l in d["laeufe"]] == [1,1,1]' "$tmp/mk.json" || r=1
+      python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l["rc"] for l in d["runs"]] == [1,1,1]' "$tmp/mk.json" || r=1
       ;;
   esac
   if [ "$r" -ne 0 ]; then ok "mutant $name is red"; else bad "mutant $name SURVIVED"; fi
@@ -292,8 +292,8 @@ mut "rc of a step: empty is green"    lib_gates_list.sh 'if [[ "$v" =~ ^[0-9]+$ 
 mut "rc of a step: missing is green"  lib_gates_list.sh '  [ -r "$1" ] && v="$(cat "$1")"' '  [ -r "$1" ] && v="$(cat "$1")" || v=0' rc
 mut "full check stops at the first red" gates-complete '        for name, wd, e in plan:
 ' '        for name, wd, e in plan:
-            if befunde:
-                laeufe.append({"name": name, "rc": None, "log": None, "gates": [], "error": [], "funde": []}); continue
+            if findings:
+                runs.append({"name": name, "rc": None, "log": None, "gates": [], "error": [], "finds": []}); continue
 ' full
 
 if [ "$fails" -ne 0 ]; then echo; echo "test_gates_sammelliste: $fails failures"; exit 1; fi

@@ -12,7 +12,7 @@
 # [JA-KOPF] (card 11) Every JA names EXACTLY this head (full hash) and is void for any other; a summary line "JA" without the head is no approval.
 # the order names the files to read; mode DELTA (a recheck after conditions or after a new head): only the diff since the last JA/NEIN is read,
 # the parameter delta is `<last reviewed head>..<new head>`, the rest of the earlier verdict stays (the JA itself is void for the new head); mechanics is a script of the coordinator; after a timeout find the cause first (rc=124).
-# [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-beleg:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
+# [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-evidence:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
 # [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideen/RISK-ios.md section 6) The review says NO to a NEW violation; an existing one is a card, not a blocker.
 #   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
 #   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.

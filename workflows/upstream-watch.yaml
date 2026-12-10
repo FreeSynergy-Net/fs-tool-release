@@ -38,7 +38,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "One read only call (`gh api rate_limit`, GET): is `gh` there, is the network there, is the answer not a refusal (HTTP 403 rate limit: stop and report, never repeat)? Result `reachable` with `ok` (true only on a real answer) and `grund`."
+        freesynergy.net:summary: "One read only call (`gh api rate_limit`, GET): is `gh` there, is the network there, is the answer not a refusal (HTTP 403 rate limit: stop and report, never repeat)? Result `reachable` with `ok` (true only on a real answer) and `reason`."
   - reachable-switch:
       switch:
         - nein:

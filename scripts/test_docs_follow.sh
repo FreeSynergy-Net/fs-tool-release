@@ -143,7 +143,7 @@ out="$(PATH="$tmp/bin:$PATH" "${tool[@]}" --docs "$d/wt" --docs-base "$DB" --cod
 rc=$?
 if [ "$rc" -eq 0 ] && grep -qF '"status": "green"' "$d/wt.json"; then echo "ok   green in a git worktree without --state"; else
   echo "FAIL worktree: rc=$rc"; echo "$out"; fails=$((fails + 1)); fi
-rm -f "$(g -C "$d/wt" rev-parse --absolute-git-dir)/doku-mitziehen-runde"
+rm -f "$(g -C "$d/wt" rev-parse --absolute-git-dir)/docs-follow-round"
 
 # the JSON of a skipped run is never green (the flow keys on status == green)
 fresh skipjson; code_change; docs_both
@@ -169,7 +169,7 @@ if [ "$rc" -eq 2 ]; then echo "ok   --code without --code-base"; else echo "FAIL
 
 # the default state file (in the git folder of docs) is never written through a symlink
 fresh sym; code_change; docs_both
-sf="$(g -C "$d/docs" rev-parse --absolute-git-dir)/doku-mitziehen-runde"
+sf="$(g -C "$d/docs" rev-parse --absolute-git-dir)/docs-follow-round"
 : >"$tmp/victim"; ln -s "$tmp/victim" "$sf"
 PATH="$tmp/bin:$PATH" "${tool[@]}" --docs "$d/docs" --docs-base "$DB" --code "$d/code" --code-base "$CB" --json "$d/sym.json" >/dev/null 2>&1; rc=$?
 if [ "$rc" -eq 2 ] && [ ! -s "$tmp/victim" ] && grep -qF '"status": "skipped"' "$d/sym.json"; then echo "ok   a symlinked state file is refused (skipped, never green)"; else
@@ -271,7 +271,7 @@ fresh symb; code_change; docs_both
 (cd "$d/docs" && ln -s "$tmp/victim" docs/de/leak.md && ln -s "$tmp/victim" docs/en/leak.md && g add . && g commit -q -am sym)
 DH="$(base "$d/docs")"
 out="$(PATH="$tmp/bin:$PATH" "${tool[@]}" --docs "$d/docs" --docs-base "$DB" --code "$d/code" --code-base "$CB" --state "$d/state" --docs-head "$DH" --json "$d/symb.json" 2>&1)"
-if [ -z "$(find "$tmp" -maxdepth 1 -name 'doku-mitziehen-*' 2>/dev/null)" ] && ! grep -q 'Traceback' <<<"$out"; then echo "ok   symlink of the branch does not break the gate"; else echo "FAIL symlink branch: $out"; fails=$((fails + 1)); fi
+if [ -z "$(find "$tmp" -maxdepth 1 -name 'docs-follow-*' 2>/dev/null)" ] && ! grep -q 'Traceback' <<<"$out"; then echo "ok   symlink of the branch does not break the gate"; else echo "FAIL symlink branch: $out"; fails=$((fails + 1)); fi
 mkdir -p "$tmp/chk" && (cd "$d/docs" && python3 -I - "$here" "$DH" "$tmp/chk" <<'PY'
 import importlib.machinery, importlib.util, os, sys
 here, dh, dest = sys.argv[1:4]

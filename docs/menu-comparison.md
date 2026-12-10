@@ -50,13 +50,13 @@ dossier's shortcuts show as `kuerzel` deviations. The dump writer is a task for 
 
 ## 3. Exception list (per Frontend)
 
-TOML (or JSON `{"ausnahme": [...]}`): one `[[ausnahme]]` per deviation.
+TOML (or JSON `{"exception": [...]}`): one `[[exception]]` per deviation.
 
 ```toml
-[[ausnahme]]
-pfad = "Help > Tips"            # path like in the report; an entry also covers everything below it
+[[exception]]
+path = "Help > Tips"            # path like in the report; an entry also covers everything below it
 art = "zusaetzlich"             # optional: fehlt | zusaetzlich | anders-benannt | kuerzel
-grund = "Extension, see roadmap."   # required; empty = the deviation stays red
+reason = "Extension, see roadmap."   # required; empty = the deviation stays red
 ```
 
 Dialogs have the path `Dialog > <name>`. Exceptions that match nothing are reported as warnings.
@@ -65,4 +65,4 @@ Dialogs have the path `Dialog > <name>`. Exceptions that match nothing are repor
 
 Case, `&` accelerators, a trailing `…`/`...` and surplus spaces are ignored; shortcuts are normalized (`Strg` = `Ctrl`,
 `Umschalt` = `Shift`, `Entf` = `Delete`, modifier order). An entry is matched by `id` first, then by label or a translation.
-Report: text on stdout, `--json` for the machine form (`result`, `deviations[]` with `art`, `pfad`, `detail`, `grund`).
+Report: text on stdout, `--json` for the machine form (`result`, `deviations[]` with `art`, `path`, `detail`, `reason`).

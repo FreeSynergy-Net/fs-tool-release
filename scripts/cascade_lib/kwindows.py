@@ -1,6 +1,6 @@
 # Pattern: none (script of the pin cascade).
 """Windows state of a Glied repo (rule B4: every Glied gets the caller of `_windows-check.yml` before its tag). Read only: `git show` of
-the workflow file, and the PUBLIC REST API (GET, no login, no `gh`; `FS_KASKADE_API`, default https://api.github.com) for the runs of one head."""
+the workflow file, and the PUBLIC REST API (GET, no login, no `gh`; `FS_CASCADE_API`, default https://api.github.com) for the runs of one head."""
 import json
 import os
 import re
@@ -25,11 +25,11 @@ def caller(text, minimum):
 
 
 def runs_state(repo, sha):
-    """'gruen' | 'rot' | 'laeuft' | 'keiner' | 'unbekannt: <why>' for the run of the workflow `windows` at exactly this head (older heads never count)."""
-    api = os.environ.get("FS_KASKADE_API", "https://api.github.com").rstrip("/")
+    """'green' | 'rot' | 'laeuft' | 'keiner' | 'unbekannt: <why>' for the run of the workflow `windows` at exactly this head (older heads never count)."""
+    api = os.environ.get("FS_CASCADE_API", "https://api.github.com").rstrip("/")
     u = f"{api}/repos/{kgit.ORG}/{repo}/actions/runs?head_sha={sha}&per_page=100"
     try:
-        req = urllib.request.Request(u, headers={"Accept": "application/vnd.github+json", "User-Agent": "fs-release-pin-kaskade"})
+        req = urllib.request.Request(u, headers={"Accept": "application/vnd.github+json", "User-Agent": "fs-release-pin-cascade"})
         with urllib.request.urlopen(req, timeout=20) as r:  # noqa: S310 (https only by default; a test points it at localhost)
             data = json.load(r)
     except urllib.error.HTTPError as e:
@@ -43,4 +43,4 @@ def runs_state(repo, sha):
         return "laeuft"
     if any(x.get("conclusion") not in ("success",) for x in runs):
         return "rot"
-    return "gruen"
+    return "green"

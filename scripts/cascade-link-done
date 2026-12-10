@@ -2,12 +2,12 @@
 # Pattern: none (script of the pin cascade).
 """Closes one Glied of the pin cascade (call `cascade-link-done` of the workflow `pin-cascade`, step `naechstes`).
 
-  python3 -I scripts/cascade-link-done --plan JSON|FILE|- --link JSON|FILE --evidence TEXT [--karte ID] [--als NAME]
+  python3 -I scripts/cascade-link-done --plan JSON|FILE|- --link JSON|FILE --evidence TEXT [--card ID] [--als NAME]
 
-The remote must show the tag of the Glied (`git ls-remote --tags`, never the `beleg` text alone): else red, the plan stays as it was. Then the Glied moves from `plan.offen` to
-`plan.erledigt` with its tag and the ls-remote proof, the OLD length of `offen` is written as `plan.offen_vorher` (loop guard of `glied-weiche`: the list must get shorter), and a note
-text for the board card is returned (`karte_notiz`); with `--karte ID` the note is also written with `timeout 15 fs-tasks note ID TEXT --as NAME` (a failing CLI is reported in `karte`, it never
-makes the Glied red and the CLI is never restarted). Result: the NEW plan JSON {status, red, offen, erledigt, offen_vorher, ..., karte_notiz, karte, befunde}. rc 0 / 1 red / 2 bad input.
+The remote must show the tag of the Glied (`git ls-remote --tags`, never the `evidence` text alone): else red, the plan stays as it was. Then the Glied moves from `plan.open` to
+`plan.done` with its tag and the ls-remote proof, the OLD length of `offen` is written as `plan.open_before` (loop guard of `link-weiche`: the list must get shorter), and a note
+text for the board card is returned (`card_note`); with `--card ID` the note is also written with `timeout 15 fs-tasks note ID TEXT --as NAME` (a failing CLI is reported in `karte`, it never
+makes the Glied red and the CLI is never restarted). Result: the NEW plan JSON {status, red, offen, done, open_before, ..., card_note, karte, findings}. rc 0 / 1 red / 2 bad input.
 """
 import argparse
 import os
@@ -30,36 +30,36 @@ def note(karte, text, als):
 def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("--plan", required=True)
-    p.add_argument("--link", "--glied", required=True)
-    p.add_argument("--evidence", "--beleg", default="")
-    p.add_argument("--karte")
+    p.add_argument("--link", "--link", required=True)
+    p.add_argument("--evidence", "--evidence", default="")
+    p.add_argument("--card", "--karte")
     p.add_argument("--als", default="bahn5-bauer")
     a = p.parse_args(argv)
     try:
         plan = kio.load_json(a.plan)
-        glied = kio.load_json(a.link)
-        offen = plan["offen"]
-        repo, tag = glied["repo"], glied["tag"]
+        link = kio.load_json(a.link)
+        offen = plan["open"]
+        repo, tag = link["repo"], link["tag"]
     except (ValueError, KeyError, TypeError) as e:
         return kio.skipped(f"input: {e}")
     if not offen or offen[0]["repo"] != repo:
-        return kio.skipped(f"{repo} is not plan.offen[0]: only the first open Glied can be closed")
+        return kio.skipped(f"{repo} is not plan.open[0]: only the first open Glied can be closed")
     try:
         sha = kgit.tags(repo).get(tag)
     except (RuntimeError, ValueError) as e:
         return kio.skipped(str(e))
     if not sha:
-        kio.emit({"status": "ok", "red": True, "befunde": [f"{repo}: tag {tag} is NOT on the remote (ls-remote): the Glied is not done"], "offen": offen,
-                  "erledigt": plan.get("erledigt", [])})
+        kio.emit({"status": "ok", "red": True, "findings": [f"{repo}: tag {tag} is NOT on the remote (ls-remote): the Glied is not done"], "open": offen,
+                  "done": plan.get("done", [])})
         return 1
     proof = f"ls-remote {repo} refs/tags/{tag} = {sha}" + (f"; {a.evidence}" if a.evidence else "")
     new = dict(plan)
-    new["offen_vorher"] = len(offen)
-    new["offen"] = offen[1:]
-    new["erledigt"] = [*plan.get("erledigt", []), {"repo": repo, "tag": tag, "beleg": proof}]
-    new["karte_notiz"] = f"pin-kaskade: {repo} {tag} done ({sha[:8]}); {len(new['offen'])} Glied(er) open"
-    new["karte"] = note(a.karte, new["karte_notiz"], a.als) if a.karte else "no card id given"
-    new.update({"status": "ok", "red": False, "befunde": []})
+    new["open_before"] = len(offen)
+    new["open"] = offen[1:]
+    new["done"] = [*plan.get("done", []), {"repo": repo, "tag": tag, "evidence": proof}]
+    new["card_note"] = f"pin-kaskade: {repo} {tag} done ({sha[:8]}); {len(new['open'])} Glied(er) open"
+    new["card"] = note(a.card, new["card_note"], a.als) if a.card else "no card id given"
+    new.update({"status": "ok", "red": False, "findings": []})
     kio.emit(new)
     return 0
 

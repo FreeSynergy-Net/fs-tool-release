@@ -119,7 +119,7 @@ fn ok(t: &str) -> bool {
         && step_body(t, "link-switch").contains("plan.open_before")
         && step_body(t, "next").contains("plan.open_before")
         && step_body(t, "state").contains("erledigt")
-        && t.contains(".input[\"ausloeser-tag\"]")
+        && t.contains(".input[\"trigger-tag\"]")
         && t.contains(".input.links")
         && t.contains(".input.ab")
 }

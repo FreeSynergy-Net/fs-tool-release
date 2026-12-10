@@ -44,3 +44,4 @@ ueber	Ambiguous or too short: either an English word or a fragment (e.g. neu in 
 standalone	English word; its German stem entry maps to itself (workflow standalone-build)
 handoffs	English word (hand-offs): the glossary lists it as its own English word
 repro	English tech word (reproduction case), same word in English
+listen	English word (to listen; the task type `listen` of the workflow language)

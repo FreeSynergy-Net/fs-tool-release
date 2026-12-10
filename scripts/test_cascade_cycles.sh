@@ -57,16 +57,16 @@ co fs-forms fs-rpc:v0.0.3; co fs-rpc fs-starter:0123456789ab; co fs-starter fs-f
 py "$Z" --repos "$tmp/co/fs-forms,$tmp/co/fs-rpc,$tmp/co/fs-starter" >"$tmp/o5.json"; rc=$?
 chk "fs-starter <-> fs-forms (rev pin, via fs-rpc): rc 1" [ "$rc" -eq 1 ]
 chk "fs-starter <-> fs-forms: all three repos in the cycle" [ "$(q "$tmp/o5.json" 'sorted(d["cycles"][0])')" = "['fs-forms', 'fs-rpc', 'fs-starter']" ]
-# ---- the default: the plan input (plan.offen) + root, repos mentioned by the pins are read too ----
-printf '{"offen":[{"repo":"fs-forms"}]}' >"$tmp/plan.json"
+# ---- the default: the plan input (plan.open) + root, repos mentioned by the pins are read too ----
+printf '{"open":[{"repo":"fs-forms"}]}' >"$tmp/plan.json"
 py "$Z" --plan "$tmp/plan.json" --root "$tmp/co" >"$tmp/o6.json"; rc=$?
-chk "plan default: a cycle through repos that are not in plan.offen is found (rc 1)" [ "$rc" -eq 1 ] && chk "plan default: a cycle through repos not in plan.offen [part 2]" [ "$(q "$tmp/o6.json" 'sorted(d["cycles"][0])')" = "['fs-forms', 'fs-rpc', 'fs-starter']" ]
-printf '{"offen":[{"repo":"fs-objects"}]}' >"$tmp/plan2.json"
+chk "plan default: a cycle through repos that are not in plan.open is found (rc 1)" [ "$rc" -eq 1 ] && chk "plan default: a cycle through repos not in plan.open [part 2]" [ "$(q "$tmp/o6.json" 'sorted(d["cycles"][0])')" = "['fs-forms', 'fs-rpc', 'fs-starter']" ]
+printf '{"open":[{"repo":"fs-objects"}]}' >"$tmp/plan2.json"
 py "$Z" --plan "$tmp/plan2.json" --root "$w" >"$tmp/o7.json"; rc=$?
 chk "plan default: the acyclic fixture through the plan input gives no cycle (rc 0)" [ "$rc" -eq 0 ] && chk "plan default: every mentioned repo of the fixture has a checkout, so ungelesen is empty [part 2]" [ "$(q "$tmp/o7.json" 'd["ungelesen"]')" = "[]" ]
 # a REAL missing checkout: fs-lonely pins fs-missing, there is no folder for fs-missing
 co fs-lonely fs-missing:v0.0.1
-printf '{"offen":[{"repo":"fs-lonely"}]}' >"$tmp/plan3.json"
+printf '{"open":[{"repo":"fs-lonely"}]}' >"$tmp/plan3.json"
 py "$Z" --plan "$tmp/plan3.json" --root "$tmp/co" >"$tmp/o8.json"; rc=$?
 chk "plan default: a pinned repo without checkout is listed as ungelesen and is no cycle (rc 0)" [ "$rc" -eq 0 ]
 chk "plan default: ungelesen names fs-missing" [ "$(q "$tmp/o8.json" 'd["ungelesen"]')" = "['fs-missing']" ]

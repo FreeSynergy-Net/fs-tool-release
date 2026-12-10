@@ -5,7 +5,7 @@
 # the review, the approval and the merge of the code (`docs-publish`, human, after `main-ff`). The flow closes with the tidy-up of the whole docs repo
 # (`docs-cleanup`, rule doku-aufraeumen; its push waits for the strategy). The hands-on side of `tag`, `push`, `ci` and `main-ff` with all
 # checks and proofs is the workflow `ff-and-tag` (the steps here stay, they follow the code). FS profile: see README.md.
-# [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-beleg:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
+# [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-evidence:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
 # [WINDOWS-MSI] (step W3 of ENTWURF-windows-weg, WH6) Windows packages per kind: `app` = MSI into the anchor `C:\Program Files\FreeSynergy\` (template of `fs-blueprint package msi app`, not `\fs-starter\bin`),
 #   `module` = ONE MSI `fs-module-<name>-<version>-windows-x86_64.msi` (`...\modules\<name>\service.exe`), `data` = ONE MSI (`...\programs\<name>\`); a fixed UpgradeCode per kind and name; no own rights (inherited from Program Files).
 #   The proof is the probe `windows-msi-probe` (msiexec via PowerShell, `Get-ChildItem` + `icacls`, uninstall) at the exact head, plus the smoke of the release itself. If it hangs or fails: improve the step in actions/package-windows, then run again.
@@ -294,7 +294,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - only a tidy-up that ended `escalated` (red three times, mkdocs missing, a result missing) stops this flow (eskalation, the person decides). `green`, `nichts_zu_tun` and `befunde_offen` are normal ends (the findings go into the result), `skipped` is only reported with its `notice` (docs/topics.toml and a first mark are missing). The push of the tidy-up branch (`push_open`) is NOT a step of this flow: the tidy-up runs as its own run, the result names the branch, and the person pushes it after the strategy's approval; so the release never hangs on the strategy."
+        freesynergy.net:summary: "Control flow - only a tidy-up that ended `escalated` (red three times, mkdocs missing, a result missing) stops this flow (eskalation, the person decides). `green`, `nothing_to_do` and `befunde_offen` are normal ends (the findings go into the result), `skipped` is only reported with its `notice` (docs/topics.toml and a first mark are missing). The push of the tidy-up branch (`push_open`) is NOT a step of this flow: the tidy-up runs as its own run, the result names the branch, and the person pushes it after the strategy's approval; so the release never hangs on the strategy."
   - done:
       set:
         status: released

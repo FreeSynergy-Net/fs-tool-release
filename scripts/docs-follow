@@ -27,11 +27,11 @@ Needs git >= 2.40 for --docs-head (`git --attr-source`); with an older git the r
 need a proof (old entries never block foreign work); a ticked item that disappears is red against --docs-base as before.
 The docs clone is only read (the mkdocs build goes to a temporary folder). NOTE: `mkdocs build` runs the hooks and plugins named in
 the mkdocs.yml of the clone, i.e. code of the author's branch; use it only on the own docs repo.
-Round counter: the state file (default `<git dir of the docs clone>/doku-mitziehen-runde`, found with `git rev-parse --absolute-git-dir`,
+Round counter: the state file (default `<git dir of the docs clone>/docs-follow-round`, found with `git rev-parse --absolute-git-dir`,
 so it also works in a git worktree where `.git` is a file; never tracked; outside git a file in the temp folder) counts red rounds
 (+1 on red, reset on green); the output has `runde=N`.
 rc 0 = green; rc 1 = red (round 1 or 2); rc 2 = bad input or mkdocs skipped (never green, counter untouched); rc 3 = red in the
-third round or later (escalate to the person). `--json FILE` writes {"status": "green"|"red"|"skipped", "red": bool, "runde": N,
+third round or later (escalate to the person). `--json FILE` writes {"status": "green"|"red"|"skipped", "red": bool, "round": N,
 "problems": [...], "skipped": [...]} - also for rc 2 (status "skipped", never "green"; for bad input status "skipped" with the line in problems).
 """
 import argparse
@@ -72,7 +72,7 @@ def checkout_tree(repo, commit, dest):
     the .gitattributes (export-ignore, export-subst) of the archived tree - an author could hide files from the gate with it.
     Attributes are read from the EMPTY tree (--attr-source), so working-tree-encoding, filter=lfs (network!), eol, ident of the author's
     branch never act; symlinks are written as plain text files (core.symlinks=false), so nothing outside the tree can be read."""
-    with tempfile.TemporaryDirectory(prefix="doku-mitziehen-idx-") as idx:
+    with tempfile.TemporaryDirectory(prefix="docs-follow-idx-") as idx:
         env = {**os.environ, "GIT_INDEX_FILE": os.path.join(idx, "index")}
         for label, args in (("read-tree", ["read-tree", commit]),
                             ("checkout-index", ["--attr-source=" + EMPTY_TREE, "-c", "core.symlinks=false", "--work-tree=" + dest, "checkout-index", "-a", "-f"])):
@@ -300,13 +300,13 @@ def state_path(a):
         gitdir = git(a.docs, "rev-parse", "--absolute-git-dir").strip()
     except ValueError:
         gitdir = private_state_dir()
-    return a.state or os.path.join(gitdir, "doku-mitziehen-runde")
+    return a.state or os.path.join(gitdir, "docs-follow-round")
 
 
 def write_json(a, status, red, runde, problems, skipped):
     if a.json:
         with open(a.json, "w") as f:
-            json.dump({"status": status, "red": red, "runde": runde, "problems": problems, "skipped": skipped}, f)
+            json.dump({"status": status, "red": red, "round": runde, "problems": problems, "skipped": skipped}, f)
 
 
 def private_state_dir():
@@ -373,7 +373,7 @@ def main(argv):
         if a.docs_head:
             check_git_version()
             a.docs_head = resolve(a.docs, a.docs_head)
-            tmpdocs = tempfile.mkdtemp(prefix="doku-mitziehen-")
+            tmpdocs = tempfile.mkdtemp(prefix="docs-follow-")
             checkout_tree(a.docs, a.docs_head, tmpdocs)
             a.root = tmpdocs
         if a.proof_base:

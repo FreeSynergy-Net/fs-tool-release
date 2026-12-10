@@ -1,6 +1,6 @@
 """Fehlalarm-Regeln aus dem Opus-Urteil (16.11.2026): was KEIN Befund ist.
 
-Jede Regel hat im Selbsttest (docs_stock_lib/selftest.py) einen Fall, der gruen bleibt, und eine Gegenprobe, die rot bleibt.
+Jede Regel hat im Selbsttest (docs_stock_lib/selftest.py) einen Fall, der green bleibt, und eine Gegenprobe, die rot bleibt.
 """
 import os
 import re

@@ -60,7 +60,7 @@ def git_deps(text):
     return out
 
 
-def fremdquellen(path):
+def foreign_sources(path):
     """The set of known foreign sources `OWNER/NAME` of the file (lines `OWNER/NAME  # why`; `#` lines and empty lines are skipped)."""
     out = set()
     with open(path, encoding="utf-8") as f:

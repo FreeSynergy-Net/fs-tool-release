@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inventar der Dokumentation (fs-documentation): was verwaist, tot, doppelt oder veraltet ist. NUR LESEN.
+"""Inventar der Dokumentation (fs-documentation): was orphaned, tot, doppelt oder veraltet ist. NUR LESEN.
 
   python3 -I scripts/docs-stock --docs <fs-documentation-Klon> [--repo <Coderepo>] [--retired FILE]
         [--now YYYY-MM-DD] [--allow GLOB]... [--bekannt STATE] [--json FILE]
@@ -9,10 +9,10 @@ Deterministisch, ohne Netz, ohne KI, schreibt nichts (nur `git for-each-ref`, `g
 Ausgabe: ein JSON-Objekt auf stdout (auch nach --json FILE). Die Entscheidung (behalten, aktualisieren, zusammenlegen,
 loeschen) ist der Schritt `urteil` des Ablaufs doku-aufraeumen, nicht dieses Skript.
 
-Befunde (Schluessel in `befunde`):
-  verwaist       Seite unter docs/, die kein Link erreicht und die weder mkdocs.yml noch ein .pages-Menue einbindet (index.md nie).
+Befunde (Schluessel in `findings`):
+  orphaned       Seite unter docs/, die kein Link erreicht und die weder mkdocs.yml noch ein .pages-Menue einbindet (index.md nie).
   tote_links     relativer Link in docs/, conventions/ oder README.md, dessen Ziel fehlt.
-  anker_tot      Link mit Anker auf eine vorhandene Datei, deren Ueberschriften diesen mkdocs-Anker nicht haben.
+  anchor_dead      Link mit Anker auf eine vorhandene Datei, deren Ueberschriften diesen mkdocs-Anker nicht haben.
   temp           Ordner temp/tmp/.tmp oder Datei *.tmp, *.bak, *~ im Klon.
   de_en_luecke   docs/de/x.md ohne docs/en/x.md (en ohne de ist erlaubt, ADR 0011).
   alte_namen     alter Name aus --retired (Zeilen `alt -> neu  # Grund`) als ganzes Wort in docs/, conventions/, README.md, ausser --allow.
@@ -24,9 +24,9 @@ docs/<sprache>/decisions/ fehlt lokal (CI erzeugt es); Links auf conventions/tem
 Anker nach mkdocs-Slug (Nicht-ASCII faellt weg); Quellen in temp/ sind kein Doku-Baum.
 
 Nicht geprueft (Spezifikation, nicht lauffaehig): ADR-Status gegen den Code-Stand (`nicht_geprueft`).
-Ausgabe-Felder: status (ok | skipped), gruen (true nur bei anzahl 0 UND vollstaendig gelaufenen Befunden),
-anzahl, befunde, loeschen_neu (Schluessel, die noch keine Entscheidung haben), urteil_noetig (true, wenn loeschen_neu nicht leer).
---bekannt STATE (Vorgabe: die Marke des Repos in $XDG_STATE_HOME/freesynergy/doku-aufraeumen/<repo>.marke, falls vorhanden; `--json -` schreibt das Inventar neben die Marke, nie in den Checkout): Zustandsdatei mit `bekannt` (Liste der Schluessel, die schon entschieden sind); fehlt sie, ist alles neu.
+Ausgabe-Felder: status (ok | skipped), green (true nur bei count 0 UND vollstaendig gelaufenen Befunden),
+count, findings, delete_new (Schluessel, die noch keine Entscheidung haben), verdict_needed (true, wenn delete_new nicht leer).
+--bekannt STATE (Vorgabe: die Marke des Repos in $XDG_STATE_HOME/freesynergy/doku-aufraeumen/<repo>.marke, falls exists; `--json -` schreibt das Inventar neben die Marke, nie in den Checkout): Zustandsdatei mit `bekannt` (Liste der Schluessel, die schon entschieden sind); fehlt sie, ist alles neu.
 
 rc 0 = Inventar gelaufen (Befunde aendern rc nicht); rc 2 = schlechte Eingabe (status skipped).
 --selbsttest: baut eine Fixture in einem temporaeren Ordner, jede Regel mit Fall und Gegenprobe; rc 1 bei Rot.
@@ -57,13 +57,13 @@ def inventory(docs, retired, now, allow, bekannt=frozenset()):
     mdfiles = doc_md_files(docs)
     mk = os.path.join(docs, "mkdocs.yml")
     nav_text = read(mk) if os.path.exists(mk) else ""
-    verwaist, dead, anker = pruefe_links(docs, mdfiles, nav_text)
+    orphaned, dead, anchor = pruefe_links(docs, mdfiles, nav_text)
     names = read_retired(retired) if retired else []
     branches = find_old_branches(docs, now)
-    befunde = {
-        "verwaist": verwaist,
+    findings = {
+        "orphaned": orphaned,
         "tote_links": dead,
-        "anker_tot": anker,
+        "anchor_dead": anchor,
         "temp": find_temp(docs),
         "de_en_luecke": find_de_en(docs),
         "alte_namen": find_old_names(docs, mdfiles, names, allow),
@@ -75,10 +75,10 @@ def inventory(docs, retired, now, allow, bekannt=frozenset()):
         nicht.append("alte Namen: keine Liste (--retired fehlt)")
     if branches is None:
         nicht.append("branches_alt: origin/main fehlt im Klon, nicht geprueft")
-    anzahl = sum(len(v) for v in befunde.values())
-    neu = [k for k in loesch_schluessel(befunde) if k not in bekannt]
-    return {"status": "ok", "gruen": anzahl == 0 and branches is not None, "anzahl": anzahl,
-            "befunde": befunde, "loeschen_neu": neu, "urteil_noetig": bool(neu), "nicht_geprueft": nicht}
+    count = sum(len(v) for v in findings.values())
+    neu = [k for k in loesch_schluessel(findings) if k not in bekannt]
+    return {"status": "ok", "green": count == 0 and branches is not None, "count": count,
+            "findings": findings, "delete_new": neu, "verdict_needed": bool(neu), "nicht_geprueft": nicht}
 
 
 def bad(msg):

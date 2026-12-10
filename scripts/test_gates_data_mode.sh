@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
 # Self test of the data mode of scripts/gates.sh (workflow workflow-maintenance + bausatz-neu, order CI data mode): a pure data repo (scaffold.toml, NO Cargo.toml) runs identity, rust-rules, lock and files,
-# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo-Gates entfallen (kind data)", `gates-beleg: lokal NICHT gelaufen`): never silently green. A STUB cargo
+# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo-Gates entfallen (kind data)", `gates-evidence: lokal NICHT gelaufen`): never silently green. A STUB cargo
 # logs every call: in data mode it is never called. Regression: a repo WITH Cargo.toml runs all Cargo gates as before. A scaffold.toml repo that has Cargo.lock/crates/src but lost its Cargo.toml is red.
 # Mutants of gates.sh must each turn a case red.
 #   bash scripts/test_gates_data_mode.sh
@@ -37,7 +37,7 @@ chk "data repo: gates rc 0" [ "$rc" -eq 0 ]
 chk "data repo: says 'Cargo-Gates entfallen (kind data'" grep -q 'Cargo-Gates entfallen (kind data' "$tmp/o.txt"
 chk "data repo: identity, daten-modus, rust-rules, lock, files ran with rc=0" bash -c "for g in identity daten-modus rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence|doors): ' '$tmp/o.txt'"
-chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-beleg: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
+chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 chk "data repo: the tree is unchanged" bash -c "[ -z \"\$(git -C '$d' status --porcelain)\" ]"
 

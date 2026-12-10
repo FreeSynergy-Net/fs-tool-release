@@ -27,7 +27,7 @@ fn exception_ok(t: &str) -> bool {
         && weiche.contains("decision == null")
         && weiche.contains("then: escalation")
         && step_body(t, "module-create").contains("name: module-new")
-        && step_body(t, "record").contains("talk: ${ $context.protokoll.pfad }")
+        && step_body(t, "record").contains("talk: ${ $context.protokoll.path }")
         && step_body(t, "record-check").contains("without `talk` is red")
         && step_body(t, "prepare-check").contains("at least 2 alternatives")
         // no step but the conversation (and the escalation to the person) is a human gate: no AI or machine step decides
@@ -53,7 +53,7 @@ fn counter_exception_talk_agent_talk_missing_talk_and_decision_less_run_are_caug
     ));
     assert!(broken(
         exception_ok,
-        &t.replace("talk: ${ $context.protokoll.pfad }", "")
+        &t.replace("talk: ${ $context.protokoll.path }", "")
     ));
     assert!(broken(
         exception_ok,

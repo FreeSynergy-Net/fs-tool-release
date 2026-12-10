@@ -62,7 +62,7 @@ mkdir -p "$tmp/newer" "$tmp/rh/toolchains/1.0.0-stub/bin"; cp "$tmp"/alt/rustup 
 pinned="$tmp/rh/toolchains/1.0.0-stub/bin"; cp "$tmp/alt/cargo" "$tmp/alt/rustc" "$pinned/"
 for t in rustdoc cargo-clippy clippy-driver cargo-fmt rustfmt; do printf '#!/usr/bin/env bash\nexit 0\n' >"$pinned/$t"; chmod +x "$pinned/$t"; done
 RUSTUP_HOME="$tmp/rh" RUSTUP_TOOLCHAIN=9.9.9 RUSTC="$tmp/bin/rustc" run "$G" "$tmp/newer" --like-ci "$app"; rc=$?
-chk "newer caller toolchain: pinned folder used, clippy green, Beleg names the pinned rustc, no foreign-toolchain line" bash -c "[ $rc -eq 0 ] && grep -q '^gates: toolchain 1.0.0 of RUST_VERSION taken from $pinned' '$tmp/o.txt' && grep -q '^gate clippy: rc=0' '$tmp/o.txt' && grep -q 'gates-beleg: rustc=rustc 1.0.0 (stub); ci-toolchain=1.0.0' '$tmp/o.txt' && ! grep -q 'nicht verfuegbar\\|clippy-gegenprobe' '$tmp/o.txt'"
+chk "newer caller toolchain: pinned folder used, clippy green, Beleg names the pinned rustc, no foreign-toolchain line" bash -c "[ $rc -eq 0 ] && grep -q '^gates: toolchain 1.0.0 of RUST_VERSION taken from $pinned' '$tmp/o.txt' && grep -q '^gate clippy: rc=0' '$tmp/o.txt' && grep -q 'gates-evidence: rustc=rustc 1.0.0 (stub); ci-toolchain=1.0.0' '$tmp/o.txt' && ! grep -q 'nicht verfuegbar\\|clippy-gegenprobe' '$tmp/o.txt'"
 rm "$pinned/cargo-clippy"
 RUSTUP_HOME="$tmp/rh" run "$G" "$tmp/newer" --like-ci "$app"; rc=$?
 chk "pinned folder without clippy: rc 1, nothing runs (the clippy of another toolchain never runs unseen)" bash -c "[ $rc -eq 1 ] && grep -q 'is not installed here' '$tmp/o.txt' && ! grep -q '^gate ' '$tmp/o.txt'"
@@ -72,7 +72,7 @@ chk "MSRV step gets the PATH of the caller back (rustup proxies), not the pinned
 run "$G" "$tmp/bin" "$app"
 chk "foreign toolchain: NEIN, the proof is the branch CI incl. windows, toolchain named as not CI-equal" bash -c "grep -q 'CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg' '$tmp/o.txt' && grep -q 'lokal NICHT gelaufen: toolchain: Toolchain 1.0.0 nicht verfuegbar -> NICHT CI-gleich' '$tmp/o.txt' && grep -q 'lokal gelaufen: identity=[0-9]* fmt=0' '$tmp/o.txt' && ! grep -q 'CI-gleich: ja' '$tmp/o.txt'"
 chk "foreign toolchain: clippy counter-probe with -A of the lib lint" bash -c "grep -q 'clippy-gegenprobe rc=0 with -A clippy::map_unwrap_or' '$tmp/o.txt'"
-chk "Beleg carries the full head and a time stamp, every line the gates-beleg prefix" bash -c "grep -q \"head=$(git -C "$app" rev-parse HEAD); time=20\" '$tmp/o.txt' && ! grep -q '^lokal NICHT' '$tmp/o.txt'"
+chk "Beleg carries the full head and a time stamp, every line the gates-evidence prefix" bash -c "grep -q \"head=$(git -C "$app" rev-parse HEAD); time=20\" '$tmp/o.txt' && ! grep -q '^lokal NICHT' '$tmp/o.txt'"
 # 2. AW18: a REAL lint (format_collect) in a CHANGED test file next to the foreign lib lint must not be allowed away
 mkdir -p "$app/tests"; printf '//! Pattern: none (test).\n' >"$app/tests/t.rs"; commit t
 BADTEST=1 run "$G" "$tmp/bin" "$app"
@@ -159,13 +159,13 @@ mut() { # <name> <file> <old> <new> <check command that must FAIL on the mutant>
 }
 export tmp
 mut "a 'ja' is printed" lib_gates_list.sh 'CI-gleich: NEIN - Zweig-CI' 'CI-gleich: ja - Zweig-CI' 'grep -q "CI-gleich: NEIN" "$tmp/om.txt"'
-mut "Beleg call removed" gates.sh 'gates_beleg "$root"' ': "$root"' 'grep -q "gates-beleg: CI-gleich" "$tmp/om.txt"'
+mut "Beleg call removed" gates.sh 'gates_beleg "$root"' ': "$root"' 'grep -q "gates-evidence: CI-gleich" "$tmp/om.txt"'
 mut "head left out of the Beleg" lib_gates_list.sh 'head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown)' 'head=none' 'grep -q "head=[0-9a-f]\{40\}" "$tmp/om.txt"'
 mut "narrowed line collides again" lib_gates_list.sh 'test scope narrowed' 'test NARROWED' '! grep -q "test NARROWED" "$tmp/m/scripts/lib_gates_list.sh"'
 mut "windows not-run line removed" lib_gates_list.sh 'Windows job (native fmt/clippy/TEST on Windows; no windows target' 'W (native fmt/clippy/TEST on Windows; no windows target' 'grep -q "lokal NICHT gelaufen: Windows job" "$tmp/om.txt"'
 MFIX='printf "//! Pattern: none (test).\n#[cfg(windows)]\nfn w() {}\n" >crates/x/src/w.rs' MPATH="$tmp/alt-win" MENV=BADWIN=1 mut "windows clippy step removed" gates.sh 'step clippy-windows lint' ': clippy-windows lint' 'grep -q "^gate clippy-windows: rc=101" "$tmp/om.txt"'
 MARGS=" " MPATH="$tmp/bin" MENV=BADTEST=1 mut "probe allows every lint" lib_gates_list.sh 'if [ -z "${bad[$l]:-}" ]; then lints' 'if true; then lints' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
-MARGS=" " MPATH="$tmp/bin" MENV=BADTEST=1 mut "unmarked changed files" lib_gates_list.sh 'then echo "gates-beleg:   CHANGED file: $f"' 'then echo "gates-beleg:   $f"' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
+MARGS=" " MPATH="$tmp/bin" MENV=BADTEST=1 mut "unmarked changed files" lib_gates_list.sh 'then echo "gates-evidence:   CHANGED file: $f"' 'then echo "gates-evidence:   $f"' 'grep -q "CHANGED file: tests/t.rs" "$tmp/om.txt"'
 MENV=BADASSERT=1 mut "clippy without --all-targets (assert-is-empty)" gates.sh 'cargo clippy "${testsel[@]}" --all-targets' 'cargo clippy "${testsel[@]}"' 'grep -q "^gate clippy: rc=101" "$tmp/om.txt"'
 MFIX='gen_big() { echo; }; { echo "//! Pattern: none (test)."; for i in $(seq 1 300); do echo "// line $i"; done; } >crates/x/tests/big.rs' mut "rust-rules step removed (301-line test file)" gates.sh 'step rust-rules rule' ': rust-rules rule' 'grep -q "^gate rust-rules: rc=1" "$tmp/om.txt"'
 MFIX='mkdir -p tests/packaging; printf "#!/usr/bin/env bash\ncd \"\$1\"\n" >tests/packaging/rules.sh' MPATH="$tmp/alt-sc" mut "shellcheck step removed (SC2164)" gates.sh 'step shellcheck lint' ': shellcheck lint' 'grep -q "^gate shellcheck: rc=1" "$tmp/om.txt"'

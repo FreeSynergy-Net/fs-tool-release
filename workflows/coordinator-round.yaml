@@ -621,7 +621,7 @@ do:
         freesynergy.net:bot-seat: coordinator-round.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow docs-cleanup.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nichts_zu_tun`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
+        freesynergy.net:summary: "Sub-workflow docs-cleanup.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nothing_to_do`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
   - report:
       run:
         workflow:
@@ -655,7 +655,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - after the report: only a green tidy-up with a branch to push (`push_open`) goes to `docs-push`; `nichts_zu_tun`, `befunde_offen` (a message in the report, no gate) and `skipped` end the round."
+        freesynergy.net:summary: "Control flow - after the report: only a green tidy-up with a branch to push (`push_open`) goes to `docs-push`; `nothing_to_do`, `befunde_offen` (a message in the report, no gate) and `skipped` end the round."
   - docs-push:
       call: push-unreviewed:0.0.18@fs
       with:
@@ -684,7 +684,7 @@ do:
         freesynergy.net:summary: "Control flow - the mark of the tidy-up moves only when the push result says `ok == true`; a failed, refused or missing push result ends the round with the mark unchanged (the findings are looked at again next time)."
   - docs-marker:
       run:
-        script: 'python3 -I scripts/docs-topics --schreibe-marke ${ $context.cleanup.marker_head } --repo ${ .input.repo }${ if $context.cleanup.marker_opus then " --bekannt-aus -" else "" end }'
+        script: 'python3 -I scripts/docs-topics --write-marker ${ $context.cleanup.marker_head } --repo ${ .input.repo }${ if $context.cleanup.marker_opus then " --bekannt-aus -" else "" end }'
       then: end
       metadata:
         freesynergy.net:actor: machine

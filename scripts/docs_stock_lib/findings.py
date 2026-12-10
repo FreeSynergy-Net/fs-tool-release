@@ -70,7 +70,7 @@ def git(repo, *args):
 
 
 def find_old_branches(docs, now):
-    """None, wenn origin/main fehlt (der Befund ist dann nicht gelaufen, nie gruen)."""
+    """None, wenn origin/main fehlt (der Befund ist dann nicht gelaufen, nie green)."""
     if git(docs, "rev-parse", "--verify", "-q", "origin/main").returncode != 0:
         return None
     r = git(docs, "for-each-ref", "--format=%(committerdate:unix) %(refname:short)", "refs/heads", "refs/remotes")
@@ -86,19 +86,19 @@ def find_old_branches(docs, now):
             continue
         if git(docs, "merge-base", "--is-ancestor", ref, "origin/main").returncode == 0:
             continue
-        out.append({"branch": ref, "alter_tage": int(age)})
+        out.append({"branch": ref, "age_days": int(age)})
     return out
 
 
-def loesch_schluessel(befunde):
+def loesch_schluessel(findings):
     """Befunde, die eine Entscheidung (Opus) brauchen: Ordner temp, verwaiste Seiten, alte Branches.
 
     Ein Schluessel ist bekannt, sobald die Entscheidung gefallen ist (Zustandsdatei `bekannt`); nur NEUE Schluessel
     loesen wieder einen Opus-Lauf aus.
     """
-    keys = ["temp:" + t for t in befunde["temp"]]
-    keys += ["verwaist:" + v for v in befunde["verwaist"]]
-    keys += ["branch:" + b["branch"] for b in befunde["branches_alt"]]
+    keys = ["temp:" + t for t in findings["temp"]]
+    keys += ["orphaned:" + v for v in findings["orphaned"]]
+    keys += ["branch:" + b["branch"] for b in findings["branches_alt"]]
     return sorted(keys)
 
 

@@ -141,11 +141,11 @@ def run_partial(path, text, repo_dir, scripts_dir, slot, env):
         body = [x for x in new_lines[it["start"] + 1:it["end"]] if not x.startswith("  - nachgeprueft:") and not x.startswith("  - letzte pruefung:")]
         if it["nach"] and not reds:
             head, add = f"- [x] {it['title']}", [f"  - nachgeprueft: {utc()}"]
-            results.append({"item": it["title"], "gruen": True})
+            results.append({"item": it["title"], "green": True})
         else:
             head = f"- [ ] {it['title']}"
             add = [f"  - letzte pruefung: {utc()} " + ("; ".join(f"rc {rc}: {cmd}: {e}" for cmd, rc, e in reds) if reds else "no local check (only the full run)")]
-            results.append({"item": it["title"], "gruen": False})
+            results.append({"item": it["title"], "green": False})
         new_lines[it["start"]:it["end"]] = [head, *body, *add]
     fd, tmpfile = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix=".fehlerliste-", suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as fh:

@@ -171,17 +171,17 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Writes the check report as a DATA file (`pruefbericht-<repo>-<head>.json`, one entry per item: id, name, antwort, proof, auto, round) and a short text version. Result: `file`, `red` (the ids with NO or `nicht pruefbar`), `anzahl`, `red_anzahl`. A run with a missing item is not complete: `red` then holds that item."
+        freesynergy.net:summary: "Writes the check report as a DATA file (`pruefbericht-<repo>-<head>.json`, one entry per item: id, name, antwort, proof, auto, round) and a short text version. Result: `file`, `red` (the ids with NO or `nicht pruefbar`), `count`, `red_count`. A run with a missing item is not complete: `red` then holds that item."
   - red-switch:
       switch:
         - runden:
-            when: '${ ($context.pruefbericht.red_anzahl // 1) > 0 and ($context.fixrunden.round // 0) >= 3 }'
+            when: '${ ($context.pruefbericht.red_count // 1) > 0 and ($context.fixrunden.round // 0) >= 3 }'
             then: escalation
         - without-result:
-            when: '${ $context.pruefbericht.red_anzahl == null }'
+            when: '${ $context.pruefbericht.red_count == null }'
             then: escalation
         - red:
-            when: '${ $context.pruefbericht.red_anzahl > 0 }'
+            when: '${ $context.pruefbericht.red_count > 0 }'
             then: fix
         - green:
             then: read-through
@@ -190,7 +190,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red item goes to `fix`, from the third red round to `escalation`; a missing result (`red_anzahl` null) is NOT green and goes to `escalation`; only `red_anzahl == 0` goes on to the read-through."
+        freesynergy.net:summary: "Control flow - a red item goes to `fix`, from the third red round to `escalation`; a missing result (`red_count` null) is NOT green and goes to `escalation`; only `red_count == 0` goes on to the read-through."
   - fix:
       call: build-ai:0.0.18@fs
       with:
@@ -234,7 +234,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Checks again ONLY the items named in `only` (the red ones and those touched by a finding), through the same script and read steps as the first run (script items by script, the others by the reader); the answers of the green items stay from the first report. The new report replaces `pruefbericht` (same fields) and the flow goes back to `red-switch`; the loop ends only when `red_anzahl == 0`."
+        freesynergy.net:summary: "Checks again ONLY the items named in `only` (the red ones and those touched by a finding), through the same script and read steps as the first run (script items by script, the others by the reader); the answers of the green items stay from the first report. The new report replaces `pruefbericht` (same fields) and the flow goes back to `red-switch`; the loop ends only when `red_count == 0`."
   - read-through:
       call: read-through:0.0.18@fs
       with:

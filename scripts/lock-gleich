@@ -4,11 +4,11 @@
 
   python3 -I scripts/lock-gleich --plan JSON|FILE|- --trigger vX.Y.Z [--env "FS_LOCK_STRICT=1 FS_LOCK_ONLY_FROM=1"]
 
-Per done Glied (`plan.erledigt`, at its tag, not at main): (1) `scripts/gates-lock.sh` (= `check_lock_sources.py` with the switches of `--env`): ONE source per library of scripts/lock-sources.toml, and with
+Per done Glied (`plan.done`, at its tag, not at main): (1) `scripts/gates-lock.sh` (= `check_lock_sources.py` with the switches of `--env`): ONE source per library of scripts/lock-sources.toml, and with
 FS_LOCK_ONLY_FROM=1 fs-types ONLY from FreeSynergy-Net/fs-types; (2) EVERY crate of the repo fs-types in the Cargo.lock (fs-types, fs-conformance, ...) stands on the trigger tag from the repo
 FreeSynergy-Net/fs-types: the same version in every lock; (3) the tool file `.fs-lock-sources.toml` of the Glied has `strict = true` and `only_from_enabled = true`; (4) no `rev` pin to a FreeSynergy repo is left in any Cargo.toml (also `fs-people-directory`); known foreign sources
 (workflows/cascade-foreign-sources.txt) are skipped. One differing version, a second source or a left `rev` pin is red. Both switches are REQUIRED in `--env` (a call without them is bad input: the strict check
-must not be weakened by the caller). Result JSON: {status, red, ausloeser, glieder:[{repo, tag, fs_types_tags, lock_rc, lock_text, rev_pins}], befunde}. rc 0 / 1 red / 2 bad input or no remote.
+must not be weakened by the caller). Result JSON: {status, red, trigger, links:[{repo, tag, fs_types_tags, lock_rc, lock_text, rev_pins}], findings}. rc 0 / 1 red / 2 bad input or no remote.
 """
 import argparse
 import os
@@ -66,26 +66,26 @@ def types_tags(dest):
 def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("--plan", required=True)
-    p.add_argument("--trigger", "--ausloeser", required=True)
+    p.add_argument("--trigger", "--trigger", required=True)
     p.add_argument("--env", default=" ".join(REQUIRED))
-    p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
+    p.add_argument("--foreign-sources", "--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
     a = p.parse_args(argv)
     try:
         plan = kio.load_json(a.plan)
-        erledigt = plan["erledigt"]
-        fremd = kcargo.fremdquellen(a.fremdquellen)
+        done = plan["done"]
+        fremd = kcargo.foreign_sources(a.foreign_sources)
     except (ValueError, OSError, KeyError, TypeError) as e:
         return kio.skipped(f"plan: {e}")
     env_pairs = a.env.split()
     if not kio.TAG.match(a.trigger) or not all(r in env_pairs for r in REQUIRED) or not all(re.match(r"^[A-Z_]+=[01]$", x) for x in env_pairs):
-        return kio.skipped("ausloeser must be vX.Y.Z and --env must contain FS_LOCK_STRICT=1 and FS_LOCK_ONLY_FROM=1 (KEY=0|1 only)")
-    if not erledigt:
-        return kio.skipped("plan.erledigt is empty: nothing to check (an end check over no Glied is never green)")
+        return kio.skipped("trigger must be vX.Y.Z and --env must contain FS_LOCK_STRICT=1 and FS_LOCK_ONLY_FROM=1 (KEY=0|1 only)")
+    if not done:
+        return kio.skipped("plan.done is empty: nothing to check (an end check over no Glied is never green)")
     env = {**os.environ, **dict(x.split("=", 1) for x in env_pairs)}
-    out, befunde = [], []
+    out, findings = [], []
     try:
         with tempfile.TemporaryDirectory(prefix="lock-gleich-") as tmp:
-            for e in erledigt:
+            for e in done:
                 dest = os.path.join(tmp, e["repo"])
                 pins = fetch(e["repo"], e["tag"], dest, fremd)
                 r = subprocess.run(["bash", os.path.join(HERE, "gates-lock.sh"), dest], env=env, capture_output=True, text=True, check=False)
@@ -93,19 +93,19 @@ def main(argv):
                 g = {"repo": e["repo"], "tag": e["tag"], "fs_types_tags": sorted(found), "lock_rc": r.returncode, "lock_text": (r.stdout + r.stderr).strip(), "rev_pins": pins}
                 out.append(g)
                 if r.returncode != 0:
-                    befunde.append(f"{e['repo']} {e['tag']}: lock check red (rc {r.returncode}): {g['lock_text'][:300]}")
+                    findings.append(f"{e['repo']} {e['tag']}: lock check red (rc {r.returncode}): {g['lock_text'][:300]}")
                 if found - {a.trigger} or bad:
-                    befunde.append(f"{e['repo']} {e['tag']}: crates of the repo fs-types on {sorted(found)} (wanted only {a.trigger}) {bad}")
+                    findings.append(f"{e['repo']} {e['tag']}: crates of the repo fs-types on {sorted(found)} (wanted only {a.trigger}) {bad}")
                 own = os.path.join(dest, ".fs-lock-sources.toml")
                 sw = tomllib.load(open(own, "rb")) if os.path.isfile(own) else {}
                 if sw.get("strict") is not True or sw.get("only_from_enabled") is not True:
-                    befunde.append(f"{e['repo']} {e['tag']}: .fs-lock-sources.toml is missing or not strict = true and only_from_enabled = true")
+                    findings.append(f"{e['repo']} {e['tag']}: .fs-lock-sources.toml is missing or not strict = true and only_from_enabled = true")
                 if pins:
-                    befunde.append(f"{e['repo']} {e['tag']}: rev pin(s) to a FreeSynergy repo left: " + ", ".join(f"{x['crate']}@{x['rev']} ({x['file']})" for x in pins))
+                    findings.append(f"{e['repo']} {e['tag']}: rev pin(s) to a FreeSynergy repo left: " + ", ".join(f"{x['crate']}@{x['rev']} ({x['file']})" for x in pins))
     except (RuntimeError, ValueError, OSError, tomllib.TOMLDecodeError) as e:
         return kio.skipped(str(e))
-    kio.emit({"status": "ok", "red": bool(befunde), "ausloeser": a.trigger, "glieder": out, "befunde": befunde})
-    return 1 if befunde else 0
+    kio.emit({"status": "ok", "red": bool(findings), "trigger": a.trigger, "links": out, "findings": findings})
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

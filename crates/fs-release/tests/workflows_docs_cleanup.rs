@@ -40,7 +40,7 @@ fn callers_are_sound(release: &str, runde: &str) -> bool {
         && in_order(runde, &["docs-push", "docs-marker-switch", "docs-marker"])
         && step_body(runde, "docs-push").contains("then: docs-marker-switch")
         && step_body(runde, "docs-marker-switch").contains("push.ok == true")
-        && step_body(runde, "docs-marker").contains("--schreibe-marke")
+        && step_body(runde, "docs-marker").contains("--write-marker")
         && step_body(runde, "docs-push-switch").contains("push_open == true")
 }
 

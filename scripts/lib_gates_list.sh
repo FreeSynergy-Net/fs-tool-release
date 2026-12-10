@@ -98,40 +98,40 @@ gates_clippy_probe() {
   declare -A bad=() seen=()
   [ -r "$out" ] && [ "$(gates_read_rc "$out.rc")" != 0 ] || return 0
   base="$(git -C "$root" merge-base HEAD origin/main 2>/dev/null || true)"
-  if [ -z "$base" ]; then echo "gates-beleg: clippy: Testziele nicht geprueft (NICHT GEPRUEFT: origin/main fehlt, changed files unknown)"; return 0; fi
+  if [ -z "$base" ]; then echo "gates-evidence: clippy: Testziele nicht geprueft (NICHT GEPRUEFT: origin/main fehlt, changed files unknown)"; return 0; fi
   changed="$(git -C "$root" diff --name-only "$base")"
   while read -r l f; do
     seen[$l]=1
     if printf '%s\n' "$changed" | grep -qFx -- "$f"; then bad[$l]=1; fi
   done < <(awk '/^ *--> /{f=$2; sub(/:.*/,"",f)} /index\.html#/{l=$0; sub(/.*#/,"",l); print l, f}' "$out")
   for l in "${!seen[@]}"; do if [ -z "${bad[$l]:-}" ]; then lints+=(-A "clippy::$l"); fi; done
-  if [ "${#lints[@]}" -eq 0 ]; then echo "gates-beleg: clippy: Testziele nicht geprueft (no lint that is only in unchanged files to allow); lints in changed files: ${!bad[*]}"; return 0; fi
+  if [ "${#lints[@]}" -eq 0 ]; then echo "gates-evidence: clippy: Testziele nicht geprueft (no lint that is only in unchanged files to allow); lints in changed files: ${!bad[*]}"; return 0; fi
   (cd "$root" && cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic "${lints[@]}") >"$po" 2>&1 || rc=$?
-  echo "gates-beleg: clippy-gegenprobe rc=$rc with ${lints[*]} (only lints found solely in unchanged files; test targets checked; first clippy stays red)"
-  if [ "$rc" = 0 ]; then echo "gates-beleg: clippy-gegenprobe: no finding beyond the foreign-toolchain lints in unchanged files"; return 0; fi
-  echo "gates-beleg: clippy-gegenprobe ROT/gefunden: files with findings (never 'toolchain'):"
+  echo "gates-evidence: clippy-gegenprobe rc=$rc with ${lints[*]} (only lints found solely in unchanged files; test targets checked; first clippy stays red)"
+  if [ "$rc" = 0 ]; then echo "gates-evidence: clippy-gegenprobe: no finding beyond the foreign-toolchain lints in unchanged files"; return 0; fi
+  echo "gates-evidence: clippy-gegenprobe ROT/gefunden: files with findings (never 'toolchain'):"
   grep -oE -- '--> [^:]+' "$po" | sed 's/^--> //' | sort -u | while read -r f; do
-    if printf '%s\n' "$changed" | grep -qFx -- "$f"; then echo "gates-beleg:   CHANGED file: $f"; else echo "gates-beleg:   $f"; fi
+    if printf '%s\n' "$changed" | grep -qFx -- "$f"; then echo "gates-evidence:   CHANGED file: $f"; else echo "gates-evidence:   $f"; fi
   done
-  for l in "${!bad[@]}"; do echo "gates-beleg:   lint in a CHANGED file, not allowed: clippy::$l"; done
+  for l in "${!bad[@]}"; do echo "gates-evidence:   lint in a CHANGED file, not allowed: clippy::$l"; done
 }
 # gates_beleg <root> <want> <have> <like-ci> <step rcs...>: the Beleg block: head + time (a Beleg of an old head cannot pass), tool versions, flags, `CI-gleich: NEIN` ALWAYS (no "ja" exists), what ran with its rc, what did NOT run.
 gates_beleg() {
   local root="$1" want="$2" have="$3" like="$4" diff l
   shift 4
   diff="$(gates_ci_diff "$want" "$have" "$root" "$like")"
-  echo "gates-beleg: head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown); time=$(date -u +%Y-%m-%dT%H:%M:%SZ); mode=$([ -n "$like" ] && echo like-ci || echo standard)"
-  echo "gates-beleg: rustc=${have}; ci-toolchain=${want}; shellcheck=$(gates_tool_version shellcheck); actionlint=$(gates_tool_version actionlint -version); clippy=--workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic"
-  echo "gates-beleg: CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg"
-  echo "gates-beleg: lokal gelaufen: $*"
-  while read -r l; do [ -z "$l" ] || echo "gates-beleg: lokal NICHT gelaufen: $l"; done <<<"$diff"
+  echo "gates-evidence: head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown); time=$(date -u +%Y-%m-%dT%H:%M:%SZ); mode=$([ -n "$like" ] && echo like-ci || echo standard)"
+  echo "gates-evidence: rustc=${have}; ci-toolchain=${want}; shellcheck=$(gates_tool_version shellcheck); actionlint=$(gates_tool_version actionlint -version); clippy=--workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic"
+  echo "gates-evidence: CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg"
+  echo "gates-evidence: lokal gelaufen: $*"
+  while read -r l; do [ -z "$l" ] || echo "gates-evidence: lokal NICHT gelaufen: $l"; done <<<"$diff"
   # [NICHT-GELAUFEN-NIE-GRUEN] a run that was SKIPPED (profile not defined by the caller, nothing changed) says `gates-skipped: <what>` in its step output or in land.out: never "ran, rc=0" in the Beleg
-  while IFS= read -r l; do echo "gates-beleg: lokal NICHT gelaufen: ${l#gates-skipped: }"; done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
+  while IFS= read -r l; do echo "gates-evidence: lokal NICHT gelaufen: ${l#gates-skipped: }"; done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
   if [ -r "${finding_work:-/nonexistent}/selftests.out" ]; then
-    while read -r l; do echo "gates-beleg: lokal NICHT gelaufen: ${l#selftest-skipped: }"; done < <(grep '^selftest-skipped: ' "$finding_work/selftests.out")
+    while read -r l; do echo "gates-evidence: lokal NICHT gelaufen: ${l#selftest-skipped: }"; done < <(grep '^selftest-skipped: ' "$finding_work/selftests.out")
   fi
   case "$diff" in *toolchain:*) gates_clippy_probe "$root" ;; esac
-  echo "gates-beleg: green here is NOT proof of a green CI; the report names what did not run here and the CI run id of the branch CI at the head"
+  echo "gates-evidence: green here is NOT proof of a green CI; the report names what did not run here and the CI run id of the branch CI at the head"
 }
 
 # gates_land_steps: the extra test runs of the LANDING head (push on main, set by check.yml): after quick and security, the profiles of FS_GATES_LAND_PROFILES (picture platform)
@@ -253,7 +253,7 @@ gates_tuev_block() {
     body+="  - stufe=$name ort=$sev rc=$rc art=$cmd"$'\n'; cnt=$((cnt + 1))
   done
   while IFS= read -r l; do
-    [ -z "$l" ] || { s="${l#gates-skipped: }"; body+="  - stufe=${s%% *} ort=- rc=- art=nicht-gelaufen grund=${s#* }"$'\n'; cnt=$((cnt + 1)); }
+    [ -z "$l" ] || { s="${l#gates-skipped: }"; body+="  - stufe=${s%% *} ort=- rc=- art=nicht-gelaufen reason=${s#* }"$'\n'; cnt=$((cnt + 1)); }
   done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
   if [ "$cnt" -eq 0 ]; then echo "tuev-maengel: keine"; else echo "tuev-maengel:"; printf '%s' "$body"; fi
   echo "tuev-hinweis: CI-Job windows am genauen Kopf ist der Beleg fuer Windows (CI-Sache, lokal nicht pruefbar)"

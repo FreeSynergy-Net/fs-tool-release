@@ -34,7 +34,7 @@ fn form_flow_is_sound(text: &str) -> bool {
         && step_body(text, "forms-txt-check").contains("MUTANT")
         && step_body(text, "forms-txt-again").contains(">= 3")
         && step_body(text, "version-and-changelog").contains("does NOT tag")
-        && step_body(text, "version-and-changelog").contains("angehoben: false")
+        && step_body(text, "version-and-changelog").contains("lifted: false")
         && step_body(text, "counterpart").contains("forms =")
         && step_body(text, "opus-bundle-review").contains("gate: opus-yes")
         && step_body(text, "opus-bundle-review-again").contains("then: escalation")

@@ -5,7 +5,7 @@ import re
 import sys
 
 TAG = re.compile(r"^v[0-9]+\.[0-9]+\.[0-9]+$")
-ARTEN = ("bibliothek", "programm")
+ARTEN = ("library", "program")
 
 
 def load_json(arg):
@@ -30,25 +30,25 @@ def skipped(msg, **more):
     return 2
 
 
-def check_glieder(glieder):
-    """Fehlertexte of a `glieder` list: every Glied needs repo, art (bibliothek|programm), tag (vX.Y.Z), allow; no repo twice."""
+def check_glieder(links):
+    """Fehlertexte of a `links` list: every Glied needs repo, art (bibliothek|programm), tag (vX.Y.Z), allow; no repo twice."""
     err, seen = [], set()
-    if not isinstance(glieder, list) or not glieder:
-        return ["glieder: a non-empty list is required"]
-    for g in glieder:
+    if not isinstance(links, list) or not links:
+        return ["links: a non-empty list is required"]
+    for g in links:
         if not isinstance(g, dict):
-            err.append(f"glieder: not an object: {g!r}")
+            err.append(f"links: not an object: {g!r}")
             continue
         r = g.get("repo")
         if not isinstance(r, str) or not re.match(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$", r):
-            err.append(f"glieder: bad repo {r!r}")
+            err.append(f"links: bad repo {r!r}")
         if r in seen:
-            err.append(f"glieder: {r} twice")
+            err.append(f"links: {r} twice")
         seen.add(r)
         if g.get("art") not in ARTEN:
-            err.append(f"glieder {r}: art must be bibliothek|programm")
+            err.append(f"links {r}: art must be bibliothek|programm")
         if not isinstance(g.get("tag"), str) or not TAG.match(g["tag"]):
-            err.append(f"glieder {r}: tag must be vX.Y.Z")
+            err.append(f"links {r}: tag must be vX.Y.Z")
         if "allow" not in g:
-            err.append(f"glieder {r}: allow is missing")
+            err.append(f"links {r}: allow is missing")
     return err

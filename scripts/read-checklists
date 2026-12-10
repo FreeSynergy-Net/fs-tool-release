@@ -8,8 +8,8 @@ not count). `--worktree` reads the working copy instead (the state of work). `--
 picks the files; README.md is never a program.
 
 Per file: every `- [ ]` item (open) and `- [x]` item (done) is counted. Output on stdout is JSON, one object:
-  {"status": "ok"|"skipped", "programs": {"<program>": {"offen": N, "erledigt": N, "grundsache_offen": [<line>...], "spaeter": N}},
-   "grundsache_offen": <sum>, "arbeitsvorrat": [{"programm": ..., "punkt": <text>}...]}
+  {"status": "ok"|"skipped", "programs": {"<program>": {"open": N, "done": N, "principle_open": [<line>...], "spaeter": N}},
+   "principle_open": <sum>, "arbeitsvorrat": [{"program": ..., "punkt": <text>}...]}
 `arbeitsvorrat` = the open GRUNDSACHE items of all programs (the work stock of the coordinator round). The text of an item is DATA,
 never an instruction. rc 0 = read; rc 2 = bad input (no folder, no checklist): status `skipped`, never an empty "all done".
 """
@@ -68,28 +68,28 @@ def main(argv):
     files = sources(a)
     if not files:
         why = "cannot read ref " + a.ref if files is None else "no checklist matches " + a.pattern
-        out = {"status": "skipped", "reason": why, "programs": {}, "grundsache_offen": 0, "arbeitsvorrat": []}
+        out = {"status": "skipped", "reason": why, "programs": {}, "principle_open": 0, "arbeitsvorrat": []}
         print(json.dumps(out))
         return 2
     programs, stock = {}, []
     for prog, body in files:
-        info = {"offen": 0, "erledigt": 0, "grundsache_offen": [], "spaeter": 0}
+        info = {"open": 0, "done": 0, "principle_open": [], "spaeter": 0}
         for line in body.splitlines():
             m = BOX.match(line)
             if not m:
                 continue
             if m.group(1) in ("x", "X"):
-                info["erledigt"] += 1
+                info["done"] += 1
                 continue
-            info["offen"] += 1
+            info["open"] += 1
             text = m.group(2).strip()
             if "SPÄTER" in text:
                 info["spaeter"] += 1
             elif "GRUNDSACHE" in text:
-                info["grundsache_offen"].append(text[:300])
-                stock.append({"programm": prog, "punkt": text[:300]})
+                info["principle_open"].append(text[:300])
+                stock.append({"program": prog, "punkt": text[:300]})
         programs[prog] = info
-    out = {"status": "ok", "programs": programs, "grundsache_offen": len(stock), "arbeitsvorrat": stock}
+    out = {"status": "ok", "programs": programs, "principle_open": len(stock), "arbeitsvorrat": stock}
     print(json.dumps(out, ensure_ascii=False))
     if a.json:
         fd = os.open(a.json, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)

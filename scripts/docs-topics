@@ -2,7 +2,7 @@
 """Thema-Lauf der Doku (inkrementell, NUR LESEN, ohne KI): welche Doku-Seiten zu den Aenderungen seit der Marke gehoeren.
 
   python3 -I scripts/docs-topics --docs <fs-documentation-Klon> --repo <Coderepo> [--state FILE] [--topics docs/topics.toml] [--json FILE]
-  python3 -I scripts/docs-topics --schreibe-marke <sha> [--repo <Coderepo>] [--state FILE] [--bekannt-aus BESTAND.json]
+  python3 -I scripts/docs-topics --write-marker <sha> [--repo <Coderepo>] [--state FILE] [--bekannt-aus BESTAND.json]
   python3 -I scripts/docs-topics --selbsttest
 
 Format der Zuordnung (docs/topics.toml) und der Front-Matter: siehe docs_stock_lib/topics.py.
@@ -40,10 +40,10 @@ def main(argv):
     ap.add_argument("--state")
     ap.add_argument("--topics", "--themen")
     ap.add_argument("--json")
-    ap.add_argument("--schreibe-marke")
+    ap.add_argument("--write-marker", "--schreibe-marke")
     ap.add_argument("--bekannt-aus")
     a = ap.parse_args(argv[1:])
-    if a.schreibe_marke:
+    if a.write_marker:
         state = a.state or (standard_marke(a.repo) if a.repo else None)
         if not state:
             return skipped("--state oder --repo fehlt")
@@ -51,10 +51,10 @@ def main(argv):
         if bekannt_aus == "-" and a.repo:
             bekannt_aus = standard_bestand(a.repo)
         try:
-            schreibe_marke(state, a.schreibe_marke, bekannt_aus)
+            schreibe_marke(state, a.write_marker, bekannt_aus)
         except ValueError as e:
             return skipped(str(e))
-        print(json.dumps({"status": "ok", "marke": a.schreibe_marke}, ensure_ascii=False))
+        print(json.dumps({"status": "ok", "marke": a.write_marker}, ensure_ascii=False))
         return 0
     if not (a.docs and a.repo):
         return skipped("--docs und --repo sind Pflicht")
