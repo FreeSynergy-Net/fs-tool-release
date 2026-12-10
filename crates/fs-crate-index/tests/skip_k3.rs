@@ -18,6 +18,7 @@ impl GitHubApi for Fake {
     }
 }
 
+#[must_use]
 pub fn api(runs: &str, jobs: &str) -> Fake {
     Fake(HashMap::from([
         ("repos/o/r/actions/runs".to_string(), runs.to_string()),
@@ -31,6 +32,7 @@ pub fn api(runs: &str, jobs: &str) -> Fake {
 pub const RUN: &str =
     r#"{"total_count":1,"workflow_runs":[{"id":7,"name":"check","head_branch":"v0.1.0"}]}"#;
 
+#[must_use]
 pub fn job(status: &str, conclusion: &str) -> String {
     format!(
         r#"{{"total_count":1,"jobs":[{{"name":"semver-all","status":"{status}","conclusion":{conclusion}}}]}}"#
