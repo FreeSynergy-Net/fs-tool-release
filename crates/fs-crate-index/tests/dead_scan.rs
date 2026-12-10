@@ -100,7 +100,7 @@ fn a_tag_that_is_in_the_registry_makes_the_line_stale_and_stops_the_run() {
         "{r:?}"
     );
     assert_eq!(r.dead_tags_used, 0);
-    assert!(plan.is_empty());
+    assert_eq!(plan, "");
 }
 
 #[test]
