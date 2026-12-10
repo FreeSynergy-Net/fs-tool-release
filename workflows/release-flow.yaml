@@ -1,6 +1,6 @@
 # The release flow (`fs-release flow`, crates/fs-release/src/flow): lift, gates, review, tag, push, release, bump, sign.
 # A step marked with a gate halts until somebody else has acted; run again to go on. Nothing is published without the
-# approval of exactly this head. Between `lift` and `gates` the documentation moves along (`docs-follow`, rule doku-mitziehen; inputs docs, docs_base,
+# approval of exactly this head. Between `lift` and `gates` the documentation moves along (`docs-follow`, rule docs-follow; inputs docs, docs_base,
 # old, new, allow besides repo and delta; an escalation of `docs-follow` ends this flow before the review: `docs-next`); the docs main branch is pushed only after
 # the review, the approval and the merge of the code (`docs-publish`, human, after `main-ff`). The flow closes with the tidy-up of the whole docs repo
 # (`docs-cleanup`, rule doku-aufraeumen; its push waits for the strategy). The hands-on side of `tag`, `push`, `ci` and `main-ff` with all
@@ -50,7 +50,7 @@ do:
         freesynergy.net:bot-seat: release-flow.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow docs-follow.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
+        freesynergy.net:summary: "Mandatory step (rule docs-follow) - sub-workflow docs-follow.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
   - docs-next:
       switch:
         - eskaliert:

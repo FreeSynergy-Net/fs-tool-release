@@ -4,7 +4,7 @@
 # installimage (Monday, own decision 2026-11-14). The generator scripts/installimage-config and its self test scripts/test_installimage_config.sh run locally.
 # Order: `Workflow provider-reinstall, step <id>, parameters hostname, image, boot_mode, drives, root_gib, fs_data`. FS profile: see README.md.
 # Evidence: only DRIVEn, SWRAID, SWRAIDLEVEL, HOSTNAME and the unit/all sizes are on the docs.hetzner.com page; PART/esp/BOOTLOADER/IMAGE rules come from the
-# installimage scripts (GitHub). [nicht proven]: the installimage call line, image file names, btrfs data inside installimage, see docs/anbieter-neuinstallation.md.
+# installimage scripts (GitHub). [nicht proven]: the installimage call line, image file names, btrfs data inside installimage, see docs/provider-reinstall.md.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net

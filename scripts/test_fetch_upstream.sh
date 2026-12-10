@@ -35,7 +35,7 @@ chmod +x "$tmp/bin/gh"
 printf '{"status":"ok","leer":false,"nummern":[{"repo":"project-blinc/Blinc","nummer":73,"art":"pull"},{"repo":"project-blinc/Blinc","nummer":80,"art":"issue"}]}\n' >"$tmp/liste.json"
 run() { # run <tool> <mode> -> rc, files in $tmp
   : >"$tmp/log"; rm -f "$tmp/out.json"
-  FAKE_MODE="$2" FAKE_LOG="$tmp/log" PATH="$tmp/bin:$(dirname "$py"):/usr/bin:/bin" "$py" -I "$1" --liste "$tmp/liste.json" --out "$tmp/out.json" 2>"$tmp/err"
+  FAKE_MODE="$2" FAKE_LOG="$tmp/log" PATH="$tmp/bin:$(dirname "$py"):/usr/bin:/bin" "$py" -I "$1" --list "$tmp/liste.json" --out "$tmp/out.json" 2>"$tmp/err"
 }
 q() { "$py" -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$tmp/out.json" "$1"; }
 run "$tool" ok; rc=$?
@@ -57,15 +57,15 @@ run "$tool" fail403
 chk "403 is named in the file" [ "$(q '"403" in d["fehler"][0]')" = True ]
 # no gh at all: a PATH with python3 only
 mkdir -p "$tmp/pybin"; ln -s "$py" "$tmp/pybin/python3"
-PATH="$tmp/pybin" python3 -I "$tool" --liste "$tmp/liste.json" --out "$tmp/out.json" 2>"$tmp/err"; rc=$?
+PATH="$tmp/pybin" python3 -I "$tool" --list "$tmp/liste.json" --out "$tmp/out.json" 2>"$tmp/err"; rc=$?
 chk "missing gh: rc 3" [ "$rc" -eq 3 ]
 chk "missing gh: message" grep -q "Upstream nicht erreichbar" "$tmp/err"
 # bad input
 printf '{"nummern":[{"repo":"a b/c","nummer":1,"art":"pull"}]}' >"$tmp/bad.json"
-"$py" -I "$tool" --liste "$tmp/bad.json" --out "$tmp/out2.json" 2>/dev/null; rc=$?
+"$py" -I "$tool" --list "$tmp/bad.json" --out "$tmp/out2.json" 2>/dev/null; rc=$?
 chk "a repo name with a space is refused before any call (rc 2)" [ "$rc" -eq 2 ]
 printf '{"nummern":[{"repo":"a/b","nummer":"1;x","art":"pull"}]}' >"$tmp/bad.json"
-"$py" -I "$tool" --liste "$tmp/bad.json" --out "$tmp/out2.json" 2>/dev/null; rc=$?
+"$py" -I "$tool" --list "$tmp/bad.json" --out "$tmp/out2.json" 2>/dev/null; rc=$?
 chk "a number that is no integer is refused (rc 2)" [ "$rc" -eq 2 ]
 # the source has no write words: no method flag, no field, no input file, no issue/pr write command
 chk "no write flag in the source" bash -c "! grep -nE -e '--method|--input|-f body|gh (issue|pr) ' '$tool' | grep -v '^[0-9]*:.*#' | grep -q ."

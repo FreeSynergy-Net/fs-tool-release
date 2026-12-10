@@ -139,7 +139,7 @@ do:
   - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        programm: ${ .input.program }
+        program: ${ .input.program }
       then: end
       metadata:
         freesynergy.net:actor: ai

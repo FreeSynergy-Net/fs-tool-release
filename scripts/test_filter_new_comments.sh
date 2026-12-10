@@ -22,41 +22,41 @@ cat >"$tmp/abruf.json" <<'J'
   {"kind":"pull","id":1,"user":"dependabot[bot]","created_at":"2026-11-03T10:00:00Z","body":"bot","state":null},
   {"kind":"pull","id":4,"user":"bob","created_at":"2026-11-03T11:00:00Z","body":"line","state":null}]}]}
 J
-run() { out="$(python3 -I "${TOOL:-$tool}" --abruf "$tmp/abruf.json" "$@")"; rc=$?; }
+run() { out="$(python3 -I "${TOOL:-$tool}" --fetched "$tmp/abruf.json" "$@")"; rc=$?; }
 keys() { q '[k["key"] for k in d["kommentare"]]'; }
 # remembered everything but the time rule: the since time alone makes the later ones new
-run --letzte-pruefung 2026-11-03T10:30:00Z --gemerkt '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
+run --last-check 2026-11-03T10:30:00Z --remembered '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
 chk "rc 0" [ "$rc" -eq 0 ]
 chk "time rule: later than the last check (even if remembered), sorted by time" [ "$(keys)" = "['pull:4', 'review:3', 'issue:9']" ]
 # remembered nothing new in time, but ids unknown: the id rule makes them new
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:2"]'
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]'
 chk "id rule: not remembered = new although older than the last check" [ "$(keys)" = "['issue:1', 'pull:4', 'review:3', 'issue:9']" ]
 chk "own (any case) and [bot] are never new" [ "$(q '[k["autor"] for k in d["kommentare"]]')" = "['alice', 'bob', 'Carol', 'dave']" ]
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
 chk "nothing new = empty list (rc 0)" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], False)" ]
 # condition 1: eigene default
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]' --eigene '[]'
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]' --own '[]'
 chk "empty eigene falls back to FreeSynergy (own comment is not foreign)" [ "$(q '"FREESYNERGY" in [k["autor"] for k in d["kommentare"]]')" = False ]
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]'
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]'
 chk "absent eigene falls back to FreeSynergy" [ "$(q '"FREESYNERGY" in [k["autor"] for k in d["kommentare"]]')" = False ]
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]' --eigene 'ALICE, other'
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]' --own 'ALICE, other'
 chk "given eigene (comma list, any case) are skipped, FreeSynergy is then not special" [ "$(q '("alice" in [k["autor"] for k in d["kommentare"]], "FREESYNERGY" in [k["autor"] for k in d["kommentare"]])')" = "(False, True)" ]
 # condition 3: baseline
 run
 chk "baseline (empty gemerkt, no time): no comment is output" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], True)" ]
 chk "baseline remembers ALL keys, own and bots too" [ "$(q 'len(d["gemerkt"])')" = 6 ]
-run --letzte-pruefung ""  --gemerkt '[]'
+run --last-check ""  --remembered '[]'
 chk "baseline also for explicit empty values" [ "$(q 'd["grundlinie"]')" = True ]
-run --letzte-pruefung 2026-11-04T00:00:00Z
+run --last-check 2026-11-04T00:00:00Z
 chk "empty gemerkt WITH a time is no baseline (the time is the start value)" [ "$(q 'd["grundlinie"]')" = False ]
-run --letzte-pruefung "not a time" 
+run --last-check "not a time" 
 chk "an unreadable time with empty gemerkt is a baseline, not a flood of drafts" [ "$(q 'd["grundlinie"], d["kommentare"]')" = "(True, [])" ]
-run --gemerkt '["issue:1"]'
+run --remembered '["issue:1"]'
 chk "remembered ids without a time is no baseline (id rule)" [ "$(q 'd["grundlinie"], len(d["kommentare"])')" = "(False, 3)" ]
 chk "gemerkt of the result = old + all present, sorted, no doubles" [ "$(q 'd["gemerkt"] == sorted(set(d["gemerkt"])) and "issue:1" in d["gemerkt"]')" = True ]
 # chain: run 1 (baseline) -> its gemerkt and a time into run 2 -> still no draft for the old comments
 run; state="$(q 'json.dumps(d["gemerkt"])')"
-run --letzte-pruefung 2026-11-06T00:00:00Z --gemerkt "$state"
+run --last-check 2026-11-06T00:00:00Z --remembered "$state"
 chk "run 2 after the baseline gives no draft for the old comments" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], False)" ]
 # deterministic: the same input in another order gives the same output
 python3 -I - "$tmp/abruf.json" "$tmp/abruf2.json" <<'PY'
@@ -67,33 +67,33 @@ for e in d["eintraege"]:
     e["kommentare"].reverse()
 json.dump(d, open(sys.argv[2], "w"))
 PY
-run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:2"]'; first="$out"
-out="$(python3 -I "$tool" --abruf "$tmp/abruf2.json" --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:2"]')"
+run --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]'; first="$out"
+out="$(python3 -I "$tool" --fetched "$tmp/abruf2.json" --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]')"
 chk "reordered input gives the identical output" [ "$out" = "$first" ]
 # bad input
 printf '{"status":"error","eintraege":[],"fehler":["x"]}' >"$tmp/err.json"
-python3 -I "$tool" --abruf "$tmp/err.json" >/dev/null 2>&1; rc=$?
+python3 -I "$tool" --fetched "$tmp/err.json" >/dev/null 2>&1; rc=$?
 chk "a fetch result that is not ok is refused (rc 2)" [ "$rc" -eq 2 ]
-python3 -I "$tool" --abruf "$tmp/missing.json" >/dev/null 2>&1; rc=$?
+python3 -I "$tool" --fetched "$tmp/missing.json" >/dev/null 2>&1; rc=$?
 chk "a missing file is refused (rc 2)" [ "$rc" -eq 2 ]
 # mutants
 mut() { sed "$2" "$tool" >"$tmp/$1"; differs "$tmp/$1" "$tool"; }
 chk "mutant A (eigene default empty) changed something" mut mA 's/^DEFAULT_EIGENE = .*/DEFAULT_EIGENE = []/'
-TOOL="$tmp/mA" run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]'
+TOOL="$tmp/mA" run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]'
 chk "mutant A (default []) is caught: our own comment turns foreign" [ "$(q '"FREESYNERGY" in [k["autor"] for k in d["kommentare"]]')" = True ]
 chk "mutant B (baseline off) changed something" mut mB 's/baseline = not known and since is None/baseline = False/'
 TOOL="$tmp/mB" run
 chk "mutant B is caught: the first run floods drafts" [ "$(q 'len(d["kommentare"]) > 0')" = True ]
 chk "mutant C ([bot] not skipped) changed something" mut mC 's/u.endswith("\[bot\]") or //'
-TOOL="$tmp/mC" run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]'
+TOOL="$tmp/mC" run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]'
 chk "mutant C is caught: the bot is foreign" [ "$(q '"dependabot[bot]" in [k["autor"] for k in d["kommentare"]]')" = True ]
 chk "mutant D (case sensitive) changed something" mut mD 's/u in {e.lower() for e in eigene}/(user or "") in set(eigene)/'
-TOOL="$tmp/mD" run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:1"]'
+TOOL="$tmp/mD" run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]'
 chk "mutant D is caught: FREESYNERGY is foreign" [ "$(q '"FREESYNERGY" in [k["autor"] for k in d["kommentare"]]')" = True ]
 chk "mutant E (id rule dropped) changed something" mut mE 's/new = key not in known or /new = /'
-TOOL="$tmp/mE" run --letzte-pruefung 2026-12-01T00:00:00Z --gemerkt '["issue:2"]'
+TOOL="$tmp/mE" run --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]'
 chk "mutant E is caught: the unknown old comment is lost" [ "$(q 'len(d["kommentare"])')" = 0 ]
 chk "mutant F (time rule dropped) changed something" mut mF 's/ or (since is not None and when is not None and when > since)//'
-TOOL="$tmp/mF" run --letzte-pruefung 2026-11-03T10:30:00Z --gemerkt '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
+TOOL="$tmp/mF" run --last-check 2026-11-03T10:30:00Z --remembered '["issue:1","issue:2","pull:1","pull:4","issue:9","review:3"]'
 chk "mutant F is caught: the time rule no longer fires" [ "$(q 'len(d["kommentare"])')" = 0 ]
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

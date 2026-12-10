@@ -1,4 +1,4 @@
-//! Test of the landing chains `ff` and `ff-und-tag` through the registry and the chain FILES, with local remotes and a fake
+//! Test of the landing chains `ff` and `ff-and-tag` through the registry and the chain FILES, with local remotes and a fake
 //! `gh` (nothing here touches GitHub). The mutants at the end turn the files around: every one has to be refused.
 
 #[path = "support/landing.rs"]
@@ -40,9 +40,9 @@ fn ff_alone_moves_main_in_one_call_and_sets_no_tag() {
 }
 
 #[test]
-fn ff_und_tag_runs_to_the_tag_and_leaves_one_evidence_block() {
+fn ff_and_tag_runs_to_the_tag_and_leaves_one_evidence_block() {
     let (w, sha) = ready();
-    let (o, ledger) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    let (o, ledger) = run(&w, target(&w, &sha, true), Reach::Public, "ff-and-tag");
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
     assert_eq!(o.code(), 0);
     assert_eq!(git(&w.origin(), &["rev-parse", "main"]), sha);
@@ -65,7 +65,7 @@ fn ff_und_tag_runs_to_the_tag_and_leaves_one_evidence_block() {
 #[test]
 fn a_red_release_run_of_the_tag_is_red_and_named() {
     let (w, sha) = ready();
-    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-and-tag");
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
     // The run of the tag starts after the tag: it is red when it is read.
     let rows = [(20, "release", "v0.0.9", "completed", "failure")];
@@ -81,29 +81,29 @@ fn a_red_release_run_of_the_tag_is_red_and_named() {
 fn a_green_release_run_without_the_files_is_red() {
     let (w, sha) = ready();
     release_answer(&w, &["SHA256SUMS.txt", "SHA256SUMS.txt.asc"]);
-    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-and-tag");
     assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
     assert!(o.line().contains("lacks any package"), "{}", o.line());
 }
 
 #[test]
 fn mutant_release_read_removed_is_refused() {
-    let l = line("ff-und-tag", "release-read");
-    let e = mutant("ff-und-tag", &format!("{l}\n"), "").unwrap_err();
+    let l = line("ff-and-tag", "release-read");
+    let e = mutant("ff-and-tag", &format!("{l}\n"), "").unwrap_err();
     assert!(e.contains("release-read"), "{e}");
 }
 
 #[test]
-fn the_first_tag_halts_without_erstkette_ok_and_goes_on_when_run_again() {
+fn the_first_tag_halts_without_first_chain_ok_and_goes_on_when_run_again() {
     let (w, sha) = ready();
-    let (o, _) = run(&w, target(&w, &sha, false), Reach::Public, "ff-und-tag");
+    let (o, _) = run(&w, target(&w, &sha, false), Reach::Public, "ff-and-tag");
     assert_eq!(stopped_at(&o), "halt first-tag first-tag", "{}", o.line());
     assert_eq!(o.code(), 10);
     assert!(
         git(&w.origin(), &["tag", "-l"]).is_empty(),
         "no tag on a guess"
     );
-    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-und-tag");
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff-and-tag");
     assert!(
         matches!(o, Outcome::Done { .. }),
         "idempotent re-run: {}",
@@ -160,7 +160,7 @@ fn line(file: &str, id: &str) -> String {
 
 #[test]
 fn the_real_chain_files_are_accepted() {
-    for f in ["ff", "ff-und-tag"] {
+    for f in ["ff", "ff-and-tag"] {
         Chain::load(&chain_file(f)).unwrap();
     }
 }
@@ -181,7 +181,7 @@ fn mutant_order_swapped_merge_ff_before_approval_is_refused() {
 
 #[test]
 fn mutant_approval_removed_is_refused() {
-    for f in ["ff", "ff-und-tag"] {
+    for f in ["ff", "ff-and-tag"] {
         let l = line(f, "approval");
         let e = mutant(f, &format!("{l}\n"), "").unwrap_err();
         assert!(e.contains("approval"), "{f}: {e}");
@@ -190,15 +190,15 @@ fn mutant_approval_removed_is_refused() {
 
 #[test]
 fn mutant_all_green_on_main_removed_is_refused() {
-    let l = line("ff-und-tag", "all-green-main");
-    let e = mutant("ff-und-tag", &format!("{l}\n"), "").unwrap_err();
+    let l = line("ff-and-tag", "all-green-main");
+    let e = mutant("ff-and-tag", &format!("{l}\n"), "").unwrap_err();
     assert!(e.contains("all-green"), "{e}");
 }
 
 #[test]
 fn mutant_first_tag_guard_removed_is_refused() {
-    let l = line("ff-und-tag", "first-tag");
-    let e = mutant("ff-und-tag", &format!("{l}\n"), "").unwrap_err();
+    let l = line("ff-and-tag", "first-tag");
+    let e = mutant("ff-and-tag", &format!("{l}\n"), "").unwrap_err();
     assert!(e.contains("first-tag"), "{e}");
 }
 
@@ -217,7 +217,7 @@ fn mutant_head_ff_removed_and_wrong_reach_are_refused() {
 
 #[test]
 fn the_binary_verifies_both_landing_chain_files_and_lists_their_commands() {
-    for f in ["ff", "ff-und-tag"] {
+    for f in ["ff", "ff-and-tag"] {
         let o = std::process::Command::new(env!("CARGO_BIN_EXE_fs-release-chain"))
             .args(["verify", "--chain"])
             .arg(chain_file(f))

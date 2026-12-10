@@ -100,7 +100,7 @@ pub(super) fn decision_flow(text: &str) -> bool {
 }
 
 #[test]
-fn entscheidung_searches_the_adrs_before_it_asks() {
+fn decision_searches_the_adrs_before_it_asks() {
     assert!(decision_flow(&read("decision")));
     let first = &step_names(&read("user-decision"))[0];
     assert_eq!(first, "adr-search");
@@ -142,7 +142,7 @@ pub(super) fn texts_before_tokens(text: &str) -> bool {
 }
 
 #[test]
-fn frontend_umbau_converts_the_texts_before_the_tokens() {
+fn frontend_rebuild_converts_the_texts_before_the_tokens() {
     assert!(texts_before_tokens(&read("frontend-rebuild")));
 }
 

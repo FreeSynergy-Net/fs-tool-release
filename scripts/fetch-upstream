@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetches the comments of OUR upstream pull requests and issues, READ ONLY (call `fetch-upstream` of the workflow `upstream-watch`).
 
-  python3 -I scripts/fetch-upstream --liste <JSON of read-upstream-list> --out <file>
+  python3 -I scripts/fetch-upstream --list <JSON of read-upstream-list> --out <file>
 
 Per item exactly these GET calls of `gh api` (the method is never set, so it is GET; no field, no input file, no `gh issue`/`gh pr` command):
   repos/<repo>/issues/<n>/comments        (issues and pull requests)
@@ -100,18 +100,18 @@ def write(path, out):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("--liste", required=True)
+    p.add_argument("--list", "--liste", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--timeout", type=int, default=30)
     a = p.parse_args(argv)
     try:
-        with open(a.liste, encoding="utf-8") as f:
+        with open(a.list, encoding="utf-8") as f:
             items = json.load(f)["nummern"]
         for i in items:
             if not (REPO.match(i["repo"]) and isinstance(i["nummer"], int) and i["nummer"] >= 0 and i["art"] in ("pull", "issue")):
                 raise ValueError(i)
     except (OSError, ValueError, KeyError, TypeError):
-        print("bad input: --liste must be the JSON of read-upstream-list", file=sys.stderr)
+        print("bad input: --list must be the JSON of read-upstream-list", file=sys.stderr)
         return 2
     out = {"status": "ok", "eintraege": [], "fehler": []}
     try:

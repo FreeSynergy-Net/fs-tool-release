@@ -24,7 +24,7 @@ pub fn is_ours(s: &str) -> bool {
 }
 
 /// The ONE owner of the current organisation. The landing commands (`head-ff`, `identity`, `all-green`, `ls-remote-proof`,
-/// the chains `ff` and `ff-und-tag`) accept only this one: the dead organisation `FreeSynergy` (name protection only) is refused
+/// the chains `ff` and `ff-and-tag`) accept only this one: the dead organisation `FreeSynergy` (name protection only) is refused
 /// like a stranger there. [`is_ours`] stays as it was for every older caller until part 2 of the address wave.
 pub const CURRENT_ORG: &str = "FreeSynergy-Net";
 

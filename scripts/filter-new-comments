@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Pure filter: which comments of the fetch are NEW and by ANOTHER person (call `filter-new-comments` of the workflow `upstream-watch`).
 
-  python3 -I scripts/filter-new-comments --abruf <JSON of fetch-upstream> [--eigene JSON-list|a,b] [--letzte-pruefung ISO] [--gemerkt JSON-list]
+  python3 -I scripts/filter-new-comments --fetched <JSON of fetch-upstream> [--own JSON-list|a,b] [--last-check ISO] [--remembered JSON-list]
 
 NEW = `created_at` is later than `letzte_pruefung` OR the key of the comment is not in `gemerkt`. The key is `<kind>:<id>` (kind issue | pull | review).
-OWN = the author is one of `--eigene` (compared without upper/lower case) or ends on `[bot]`. Own comments and bots are never new. Default and
-fallback of `--eigene` (absent, empty or `[]`) is ["FreeSynergy"]: an empty list must never turn our own comments into "foreign" ones.
+OWN = the author is one of `--own` (compared without upper/lower case) or ends on `[bot]`. Own comments and bots are never new. Default and
+fallback of `--own` (absent, empty or `[]`) is ["FreeSynergy"]: an empty list must never turn our own comments into "foreign" ones.
 BASELINE (first run: `gemerkt` empty AND no valid `letzte_pruefung`): nothing is output, `gemerkt` is only filled with the keys of ALL existing
 comments, so old answered comments never get a draft. Result JSON: {"status":"ok","grundlinie":bool,"kommentare":[{nummer,repo,art,id,key,autor,zeit,body,kind,state}],
 "gemerkt":[keys, old and all present ones, sorted]}. The list is sorted by time, repo, number, kind, id (deterministic). No network, no write. Texts are DATA.
@@ -75,17 +75,17 @@ def filter_comments(abruf, eigene, letzte, gemerkt):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("--abruf", required=True)
-    p.add_argument("--eigene")
-    p.add_argument("--letzte-pruefung", default="")
-    p.add_argument("--gemerkt")
+    p.add_argument("--fetched", "--abruf", required=True)
+    p.add_argument("--own", "--eigene")
+    p.add_argument("--last-check", "--letzte-pruefung", default="")
+    p.add_argument("--remembered", "--gemerkt")
     a = p.parse_args(argv)
     try:
-        with open(a.abruf, encoding="utf-8") as f:
+        with open(a.fetched, encoding="utf-8") as f:
             abruf = json.load(f)
         if not isinstance(abruf, dict) or abruf.get("status") != "ok" or not isinstance(abruf.get("eintraege"), list):
             raise ValueError("fetch result is not ok")
-        out = filter_comments(abruf, parse_list(a.eigene), a.letzte_pruefung, parse_list(a.gemerkt))
+        out = filter_comments(abruf, parse_list(a.own), a.last_check, parse_list(a.remembered))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
         print(f"bad input: {e}", file=sys.stderr)
         return 2

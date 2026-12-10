@@ -105,7 +105,7 @@ step() {
   fi
 }
 # nachpruefung_of <step> <output file>: the EXACT commands that check this finding again, one per line (the TUeV principle: the builder works through the list with
-# `gates-komplett --nur-fehlerliste` until it is empty). `{ROOT}` and `{SCRIPTS}` are filled by that mode. Only plain words: a name taken from the output that has
+# `gates-complete --nur-fehlerliste` until it is empty). `{ROOT}` and `{SCRIPTS}` are filled by that mode. Only plain words: a name taken from the output that has
 # any other character is dropped (the broad command stays), so an error text can never put a command into the list.
 nachpruefung_raw() {
   local name="$1" out="$2" crates spec
@@ -149,7 +149,7 @@ nachpruefung_raw() {
 nachpruefung_of() { if [ "${FS_GATES_LOCK_MODE:-locked}" = library ]; then nachpruefung_raw "$@" | sed "s/ --locked//g"; else nachpruefung_raw "$@"; fi; }
 # gates_findings_write: the list of ALL findings of this run as a Markdown checklist `fehlerliste-<branch>[-<run>].md` (step, severity, rc, command, `nachpruefung:` lines, first
 # error lines) in $FS_GATES_FEHLERLISTE_DIR (default: the scratch folder; in CI $RUNNER_TEMP); NEVER inside the repo tree. It is also appended to $GITHUB_STEP_SUMMARY when that
-# is set, and every finding is printed as a `gates-finding:` line (read by gates-komplett). No finding: the list says so (0 findings) and the run is green.
+# is set, and every finding is printed as a `gates-finding:` line (read by gates-complete). No finding: the list says so (0 findings) and the run is green.
 # gates_timing_table: [GATES-ZEIT] "Phase | Sekunden" of every step of this run (+ the sum of the nextest `Summary` times = the pure test run; the rest of a test step is the build) to stdout and $GITHUB_STEP_SUMMARY.
 gates_timing_table() {
   local e n s r tot=0
@@ -201,16 +201,16 @@ else
   # [GATES-SAMMELLISTE] every gate runs to its end, whatever an earlier one did: `step` keeps the rc of each (never lost, never cut) and the run collects ALL findings in ONE
   # list (see the end of this file). The gate stays HARD: one red step makes the exit code 1; only the stop at the first red is gone.
   # --locked: the gate builds exactly the committed Cargo.lock (a repo WITH a lock or a binary target and no current lock is red; `cargo update` is a visible commit). Only a library without a tracked lock runs without it (library mode, scripts/lock-mode.sh)
-  # FS_GATES_SKIP_TEST: set ONLY by scripts/gates-komplett for its named exception (flat clone without tags of fs-release); never in CI. Visible, never silent.
+  # FS_GATES_SKIP_TEST: set ONLY by scripts/gates-complete for its named exception (flat clone without tags of fs-release); never in CI. Visible, never silent.
   skip=()
   if [ -n "${FS_GATES_SKIP_TEST:-}" ]; then
-    # only the ONE named exception (the entry of AUSNAHMEN in scripts/gates-komplett); any other value is refused, never skipped
+    # only the ONE named exception (the entry of AUSNAHMEN in scripts/gates-complete); any other value is refused, never skipped
     if [ "$FS_GATES_SKIP_TEST" != released_changelog_sections_equal_their_tags ]; then
       echo "gates FAILED: FS_GATES_SKIP_TEST=$FS_GATES_SKIP_TEST has no exception entry" >&2
       exit 2
     fi
     skip=(-E "not test(=$FS_GATES_SKIP_TEST)")
-    echo "gates: test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST, named exception of gates-komplett; not green for this test)"
+    echo "gates: test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST, named exception of gates-complete; not green for this test)"
   fi
   # [DATEN-MODUS] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `daten-modus`, its `gates-skipped:` lines end up in the Beleg as
   # "lokal NICHT gelaufen"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).

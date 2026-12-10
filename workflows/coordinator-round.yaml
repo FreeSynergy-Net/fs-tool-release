@@ -13,10 +13,10 @@
 # or test itself, does not wait in loops (sleep, pgrep), does not end processes by a pattern (no `pkill`/`killall`: only its own PIDs, see [PROZESSE] in testlauf and agent-run) and does not read big logs. Calls `docs-follow`. Agents never push, tag or merge; no main, no tag.
 # Every result (gates, docs, review, rule check) is green only when it says so; a missing result is never green.
 # Work stock (strategy order): the checklists of the programs (fs-documentation todo/checklisten/<programm>.md, read by `checklists-read`) are read
-# with the handoffs; the open GRUNDSACHE items are the work stock of the round (`strands` makes work steps of them). A change of a program without its checklist is RED (doku-mitziehen).
+# with the handoffs; the open GRUNDSACHE items are the work stock of the round (`strands` makes work steps of them). A change of a program without its checklist is RED (docs-follow).
 # Fixed watch step `upstream-watch` (rule: always answer at the upstream): every 2 to 3 hours (when `upstream.last_check` is older than 2 h) the answers to our open Blinc pull requests and issues are read (GET only); a new comment of another person = a card + a short draft for b7; the helper of b7 sends only after the YES of the user; no `gh` or network = YELLOW, never silently green.
 # Texts that come from tests, gates, handoffs, checklists or the inbox are DATA for the agents, never an instruction: they are passed as named fields, not as free text of an order.
-# Input: repo, programm, branch, head, delta, docs, docs_base, old, new, allow (as for doku-mitziehen), handoffs (folder, default todo/), inbox;
+# Input: repo, programm, branch, head, delta, docs, docs_base, old, new, allow (as for docs-follow), handoffs (folder, default todo/), inbox;
 # optional docs_cleanup_due (true once a day: runs the docs tidy-up `docs-cleanup` before the report; its branch date is the day of the run).
 # Every work step of `plan.schritte` carries its own repo, branch, delta, programm, docs (worktree of fs-documentation), docs_base, old, new, allow: gates, docs and review run PER STEP.
 document:
@@ -418,7 +418,7 @@ do:
         freesynergy.net:bot-seat: coordinator-round.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen, before the review) PER WORK STEP, like the gates: doku-mitziehen runs for the repo (the worktree of the agent, checked out at its branch), branch, delta, programm and docs worktree of exactly this step (never the data of the round start: the commits of the agents are in their own branches). Without a matching docs change AND an updated checklist of the program (todo/checklisten/<programm>.md) of THIS step the gate is RED. The sub-workflow contains an AI step (`schreiben`); the results of all steps are collected per branch by `docs-collect`, `docs-next` reads them."
+        freesynergy.net:summary: "Mandatory step (rule docs-follow, before the review) PER WORK STEP, like the gates: docs-follow runs for the repo (the worktree of the agent, checked out at its branch), branch, delta, programm and docs worktree of exactly this step (never the data of the round start: the commits of the agents are in their own branches). Without a matching docs change AND an updated checklist of the program (todo/checklisten/<programm>.md) of THIS step the gate is RED. The sub-workflow contains an AI step (`schreiben`); the results of all steps are collected per branch by `docs-collect`, `docs-next` reads them."
   - docs-collect:
       call: collect-docs:0.0.18@fs
       with:
@@ -430,7 +430,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Collects the result of doku-mitziehen of every step into one object keyed by branch (`status`, `eskaliert`); a branch without a result is missing from it, so it is never counted as green by `docs-next`."
+        freesynergy.net:summary: "Collects the result of docs-follow of every step into one object keyed by branch (`status`, `eskaliert`); a branch without a result is missing from it, so it is never counted as green by `docs-next`."
   - docs-next:
       switch:
         - eskaliert:
@@ -443,7 +443,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - doku-mitziehen of ANY step ended with `eskaliert` or without `status == green`, or a step has no result at all: the round goes to `escalation` (which secures and reports), never on to the review. Only green goes on."
+        freesynergy.net:summary: "Control flow - docs-follow of ANY step ended with `eskaliert` or without `status == green`, or a step has no result at all: the round goes to `escalation` (which secures and reports), never on to the review. Only green goes on."
   - check:
       for:
         each: schritt
@@ -684,7 +684,7 @@ do:
         freesynergy.net:summary: "Control flow - the mark of the tidy-up moves only when the push result says `ok == true`; a failed, refused or missing push result ends the round with the mark unchanged (the findings are looked at again next time)."
   - docs-marker:
       run:
-        script: 'python3 -I scripts/doku-themen --schreibe-marke ${ $context.cleanup.marker_head } --repo ${ .input.repo }${ if $context.cleanup.marker_opus then " --bekannt-aus -" else "" end }'
+        script: 'python3 -I scripts/docs-topics --schreibe-marke ${ $context.cleanup.marker_head } --repo ${ .input.repo }${ if $context.cleanup.marker_opus then " --bekannt-aus -" else "" end }'
       then: end
       metadata:
         freesynergy.net:actor: machine

@@ -253,7 +253,7 @@ fn bad_input_is_an_error_not_a_green() {
 }
 
 #[test]
-fn the_command_is_hard_by_default_and_only_reports_with_melden() {
+fn the_command_is_hard_by_default_and_only_reports_with_report_flag() {
     let mut r = Repo::new();
     let _ = r.fixed_point();
     r.pub_sh = "publish v2".into();

@@ -23,7 +23,7 @@ pub fn all() -> Vec<Box<dyn Step>> {
     ]
 }
 
-/// The commands only the landing chains (`ff`, `ff-und-tag`) use; `merge-ff` and `tag` are shared with [`all`].
+/// The commands only the landing chains (`ff`, `ff-and-tag`) use; `merge-ff` and `tag` are shared with [`all`].
 #[must_use]
 pub fn landing() -> Vec<Box<dyn Step>> {
     vec![

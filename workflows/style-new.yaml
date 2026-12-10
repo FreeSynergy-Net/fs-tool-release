@@ -373,7 +373,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: strategy-ok
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The tag is set through the strategy only (agents never push, tag or merge); release-flow.yaml holds CI, merge and release. The documentation moves along inside release-flow (step `doku`, rule doku-mitziehen)."
+        freesynergy.net:summary: "The tag is set through the strategy only (agents never push, tag or merge); release-flow.yaml holds CI, merge and release. The documentation moves along inside release-flow (step `doku`, rule docs-follow)."
   - escalation:
       set:
         todo: eskalation

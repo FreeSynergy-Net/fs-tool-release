@@ -368,7 +368,7 @@ do:
         freesynergy.net:bot-seat: base-version.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory gate (rule doku-mitziehen) as a check AFTER nutzer-doku - sub-workflow docs-follow.yaml checks only places and consistency; red stops before the picture."
+        freesynergy.net:summary: "Mandatory gate (rule docs-follow) as a check AFTER nutzer-doku - sub-workflow docs-follow.yaml checks only places and consistency; red stops before the picture."
   - picture:
       call: window-picture:0.0.18@fs
       with:

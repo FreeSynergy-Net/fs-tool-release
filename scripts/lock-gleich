@@ -2,7 +2,7 @@
 # Pattern: none (script of the pin cascade).
 """End check of the pin cascade (call `lock-gleich` of the workflow `pin-cascade`, step `lock-ende`). READ ONLY: a blobless clone of every done Glied at its TAG into an own temp folder.
 
-  python3 -I scripts/lock-gleich --plan JSON|FILE|- --ausloeser vX.Y.Z [--env "FS_LOCK_STRICT=1 FS_LOCK_ONLY_FROM=1"]
+  python3 -I scripts/lock-gleich --plan JSON|FILE|- --trigger vX.Y.Z [--env "FS_LOCK_STRICT=1 FS_LOCK_ONLY_FROM=1"]
 
 Per done Glied (`plan.erledigt`, at its tag, not at main): (1) `scripts/gates-lock.sh` (= `check_lock_sources.py` with the switches of `--env`): ONE source per library of scripts/lock-sources.toml, and with
 FS_LOCK_ONLY_FROM=1 fs-types ONLY from FreeSynergy-Net/fs-types; (2) EVERY crate of the repo fs-types in the Cargo.lock (fs-types, fs-conformance, ...) stands on the trigger tag from the repo
@@ -19,7 +19,7 @@ import tempfile
 import tomllib
 
 HERE = os.path.dirname(os.path.realpath(__file__))
-sys.path.insert(0, os.path.join(HERE, "kaskade_lib"))
+sys.path.insert(0, os.path.join(HERE, "cascade_lib"))
 import kcargo  # noqa: E402
 import kgit  # noqa: E402
 import kio  # noqa: E402
@@ -66,7 +66,7 @@ def types_tags(dest):
 def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("--plan", required=True)
-    p.add_argument("--ausloeser", required=True)
+    p.add_argument("--trigger", "--ausloeser", required=True)
     p.add_argument("--env", default=" ".join(REQUIRED))
     p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
     a = p.parse_args(argv)
@@ -77,7 +77,7 @@ def main(argv):
     except (ValueError, OSError, KeyError, TypeError) as e:
         return kio.skipped(f"plan: {e}")
     env_pairs = a.env.split()
-    if not kio.TAG.match(a.ausloeser) or not all(r in env_pairs for r in REQUIRED) or not all(re.match(r"^[A-Z_]+=[01]$", x) for x in env_pairs):
+    if not kio.TAG.match(a.trigger) or not all(r in env_pairs for r in REQUIRED) or not all(re.match(r"^[A-Z_]+=[01]$", x) for x in env_pairs):
         return kio.skipped("ausloeser must be vX.Y.Z and --env must contain FS_LOCK_STRICT=1 and FS_LOCK_ONLY_FROM=1 (KEY=0|1 only)")
     if not erledigt:
         return kio.skipped("plan.erledigt is empty: nothing to check (an end check over no Glied is never green)")
@@ -94,8 +94,8 @@ def main(argv):
                 out.append(g)
                 if r.returncode != 0:
                     befunde.append(f"{e['repo']} {e['tag']}: lock check red (rc {r.returncode}): {g['lock_text'][:300]}")
-                if found - {a.ausloeser} or bad:
-                    befunde.append(f"{e['repo']} {e['tag']}: crates of the repo fs-types on {sorted(found)} (wanted only {a.ausloeser}) {bad}")
+                if found - {a.trigger} or bad:
+                    befunde.append(f"{e['repo']} {e['tag']}: crates of the repo fs-types on {sorted(found)} (wanted only {a.trigger}) {bad}")
                 own = os.path.join(dest, ".fs-lock-sources.toml")
                 sw = tomllib.load(open(own, "rb")) if os.path.isfile(own) else {}
                 if sw.get("strict") is not True or sw.get("only_from_enabled") is not True:
@@ -104,7 +104,7 @@ def main(argv):
                     befunde.append(f"{e['repo']} {e['tag']}: rev pin(s) to a FreeSynergy repo left: " + ", ".join(f"{x['crate']}@{x['rev']} ({x['datei']})" for x in pins))
     except (RuntimeError, ValueError, OSError, tomllib.TOMLDecodeError) as e:
         return kio.skipped(str(e))
-    kio.emit({"status": "ok", "red": bool(befunde), "ausloeser": a.ausloeser, "glieder": out, "befunde": befunde})
+    kio.emit({"status": "ok", "red": bool(befunde), "ausloeser": a.trigger, "glieder": out, "befunde": befunde})
     return 1 if befunde else 0
 
 

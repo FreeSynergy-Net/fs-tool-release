@@ -13,7 +13,7 @@ const STATE_KEYS: [&str; 4] = [
 ];
 
 /// Condition 1: no input of `eigene` stays an empty list; the default and the fallback are our own account.
-fn eigene_default(text: &str, steps: &[&str]) -> bool {
+fn own_default(text: &str, steps: &[&str]) -> bool {
     steps
         .iter()
         .all(|s| step_body(text, s).contains(ELSE_DEFAULT))
@@ -49,14 +49,14 @@ fn baseline(watch: &str) -> bool {
 }
 
 #[test]
-fn the_default_of_eigene_is_our_own_account() {
+fn the_default_of_own_is_our_own_account() {
     let w = read("upstream-watch");
-    assert!(eigene_default(
+    assert!(own_default(
         &w,
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
     for f in ["coordinator-round", "pipelines"] {
-        assert!(eigene_default(&read(f), &["upstream-start"]), "{f}");
+        assert!(own_default(&read(f), &["upstream-start"]), "{f}");
     }
     assert!(w.contains("accounts ending on `[bot]` are never new"));
 }
@@ -64,11 +64,11 @@ fn the_default_of_eigene_is_our_own_account() {
 #[test]
 fn counter_a_default_that_is_empty_again_is_caught() {
     let w = read("upstream-watch");
-    assert!(!eigene_default(
+    assert!(!own_default(
         &w.replace(ELSE_DEFAULT, "if length == 0 then [] else . end"),
         &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    assert!(!eigene_default(
+    assert!(!own_default(
         &w.replacen(
             "own: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n",
             "own: ${ .input.own }\n",
@@ -81,7 +81,7 @@ fn counter_a_default_that_is_empty_again_is_caught() {
         let old = format!("{{ (.input.upstream.own // []) | {ELSE_DEFAULT} }}");
         assert!(t.contains(&old), "{f}");
         assert!(
-            !eigene_default(
+            !own_default(
                 &t.replace(&old, "{ .input.upstream.own // [] }"),
                 &["upstream-start"]
             ),

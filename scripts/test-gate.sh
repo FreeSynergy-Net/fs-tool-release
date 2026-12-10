@@ -11,7 +11,7 @@ notrun() { echo "test gate NOT RUN: $*" >&2; exit 64; }
 if [ "${FS_GATES_LOCK_MODE:-}" = library ]; then a=(); for x in "$@"; do [ "$x" = --locked ] || a+=("$x"); done; set -- ${a[@]+"${a[@]}"}; fi
 config="$here/../configs/nextest.toml"
 # [PROFIL-DEFINIERT] the ONE pattern "the caller defines [profile.<name>]": scripts/lib_gates_list.sh calls `test-gate.sh --defined <name>` (exit 0 = defined); check.yml has the one unavoidable copy
-# (a reusable workflow cannot call a script), tests/packaging/tuev.sh compares the two.
+# (a reusable workflow cannot call a script), tests/packaging/inspection.sh compares the two.
 profile_defined() { [[ "$1" =~ ^[a-z][a-z0-9_-]{0,31}$ ]] && { [ "$1" = default ] || grep -qE "^[[:space:]]*\[profile\.${1}(\.[A-Za-z0-9_-]+)?\][[:space:]]*(#.*)?\$" .config/nextest.toml 2>/dev/null; }; }
 if [ "${1:-}" = --defined ]; then profile_defined "${2:-}"; exit; fi
 # --doc <cargo test arguments>: the doc tests (nextest does not run them) with plain `cargo test --doc`; a selection without any library target has no doc tests (cargo says so with an error: that is green here)

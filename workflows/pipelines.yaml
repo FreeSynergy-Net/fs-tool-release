@@ -210,7 +210,7 @@ do:
   - stuck-report:
       set:
         todo: haenger-melden
-        server_neu_starten: false
+        server_restart: false
       then: end
       metadata:
         freesynergy.net:actor: human

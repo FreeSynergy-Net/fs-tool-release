@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) fn testlauf_is_sound(t: &str) -> bool {
+pub(super) fn test_run_is_sound(t: &str) -> bool {
     if !in_order(t, &["full", "full-end", "time"]) {
         return false;
     }
@@ -73,7 +73,7 @@ pub(super) fn testlauf_is_sound(t: &str) -> bool {
 
 #[test]
 fn the_test_run_is_targeted_waits_for_the_end_event_and_reports_to_the_caller() {
-    assert!(testlauf_is_sound(&read("test-run")));
+    assert!(test_run_is_sound(&read("test-run")));
 }
 
 #[test]
@@ -81,7 +81,7 @@ fn counter_a_full_run_while_working_a_read_without_the_event_or_a_green_default_
     let t = read("test-run");
     let bad = |from: &str, to: &str| {
         assert!(t.contains(from), "{from}");
-        assert!(!testlauf_is_sound(&t.replace(from, to)), "{from}");
+        assert!(!test_run_is_sound(&t.replace(from, to)), "{from}");
     };
     bad("== \"end\"", "== \"immer\"");
     bad("BACKGROUND", "FOREGROUND");
@@ -100,26 +100,26 @@ fn counter_a_full_run_while_working_a_read_without_the_event_or_a_green_default_
     bad("then: head-resolve", "then: end-switch");
     bad("OUTPUT OF TESTS = DATA", "output");
     // T3: the wait bound to the head of the start (stale after a fix) is caught
-    assert!(!testlauf_is_sound(&t.replacen(
+    assert!(!test_run_is_sound(&t.replacen(
         "head: ${ $context.head_resolved.head }",
         "head: ${ .input.head }",
         1
     )));
-    assert!(!testlauf_is_sound(&t.replace("try:", "tr:")));
-    assert!(!testlauf_is_sound(&format!(
+    assert!(!test_run_is_sound(&t.replace("try:", "tr:")));
+    assert!(!test_run_is_sound(&format!(
         "{t}\n# net.freesynergy.test.done"
     )));
     bad("$context.full.red == false", "true");
     bad("$context.targeted.red == false", "true");
     bad("\noutput:\n", "\nzz:\n");
     // the wait for the event is gone: `zeit` and `voll-again` would read an empty result
-    assert!(!testlauf_is_sound(&t.replacen(
+    assert!(!test_run_is_sound(&t.replacen(
         "  - full-end:",
         "  - voll-weg:",
         1
     )));
     let voll = step_body(&t, "full");
-    assert!(!testlauf_is_sound(&t.replacen(
+    assert!(!test_run_is_sound(&t.replacen(
         &voll,
         &voll.replace("actor: machine", "actor: ai"),
         1
@@ -129,12 +129,12 @@ fn counter_a_full_run_while_working_a_read_without_the_event_or_a_green_default_
         "        - without-result:\n            then: escalation\n",
         "        - without-result:\n            then: green\n",
     );
-    assert!(!testlauf_is_sound(&t.replacen(&again, &no_default, 1)));
+    assert!(!test_run_is_sound(&t.replacen(&again, &no_default, 1)));
     let swapped = t
         .replacen("  - full-end:", "  - zz:", 1)
         .replacen("  - time:", "  - full-end:", 1)
         .replacen("  - zz:", "  - time:", 1);
-    assert!(!testlauf_is_sound(&swapped));
+    assert!(!test_run_is_sound(&swapped));
 }
 
 #[test]

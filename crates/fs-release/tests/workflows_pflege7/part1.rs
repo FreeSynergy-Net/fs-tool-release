@@ -36,12 +36,12 @@ pub(super) fn ff_flow(text: &str) -> bool {
 }
 
 #[test]
-fn ff_und_tag_follows_the_checklist_and_the_person_pushes() {
+fn ff_and_tag_follows_the_checklist_and_the_person_pushes() {
     assert!(ff_flow(&read("ff-and-tag")));
 }
 
 #[test]
-fn counter_ff_und_tag_rule_breaks_are_caught() {
+fn counter_ff_and_tag_rule_breaks_are_caught() {
     let text = read("ff-and-tag");
     assert!(!ff_flow(&swapped(&text, "clone", "push-ff")));
     assert!(!ff_flow(&swapped(&text, "yes-for-head", "tag")));
@@ -113,7 +113,7 @@ pub(super) fn ff_escalation_tidies(text: &str) -> bool {
 }
 
 #[test]
-fn ff_und_tag_has_the_hang_rule_and_the_lessons() {
+fn ff_and_tag_has_the_hang_rule_and_the_lessons() {
     assert!(ff_rules(&read("ff-and-tag")));
 }
 
@@ -201,12 +201,12 @@ pub(super) fn chain_on_current(text: &str) -> bool {
 }
 
 #[test]
-fn branch_neu_schreiben_pushes_only_with_the_lease() {
+fn branch_rewrite_pushes_only_with_the_lease() {
     assert!(rewrite_flow(&read("branch-rewrite")));
 }
 
 #[test]
-fn counter_branch_neu_schreiben_rule_breaks_are_caught() {
+fn counter_branch_rewrite_rule_breaks_are_caught() {
     let text = read("branch-rewrite");
     assert!(!rewrite_flow(&swapped(&text, "lease-check", "push-lease")));
     for phrase in [

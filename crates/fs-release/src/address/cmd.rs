@@ -1,4 +1,4 @@
-//! Pattern: Facade (`fs-release address bestand|ersetzen|nachher|aufrufer`; every error is exit code 2 with a message, red is 1).
+//! Pattern: Facade (`fs-release address stock|replace|after|caller`, old names `bestand|ersetzen|nachher|aufrufer` stay as hidden aliases for one release; every error is exit code 2 with a message, red is 1).
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use clap::{Args, Subcommand};
 
 use super::allow::Allow;
-use super::aufrufer::{Ctx, Report, Rules};
+use super::caller::{Ctx, Report, Rules};
 use super::class::Class;
 use super::replace::replace_tree;
 use super::scan::{repo_name, scan, Hit};
@@ -20,17 +20,21 @@ pub struct AddressArgs {
 #[derive(Subcommand)]
 enum Action {
     /// Read only: count owner mentions per repo and class on a ref (broad pattern).
-    Bestand(Common),
+    #[command(alias = "bestand")]
+    Stock(Common),
     /// Swap the owner in the safe forms in the work tree (never Cargo sources, lock files, catalog data). No commit.
-    Ersetzen(Common),
+    #[command(alias = "ersetzen")]
+    Replace(Common),
     /// After-check with the broad pattern: green only if nothing is left outside `allow` and outside the Cargo classes.
-    Nachher(Nachher),
+    #[command(alias = "nachher")]
+    After(After),
     /// Callers: every fs-release `uses:` names the exact owner and a ref that contains owner-neutral and lies on origin/main.
-    Aufrufer(Aufrufer),
+    #[command(alias = "aufrufer")]
+    Caller(Caller),
 }
 
 #[derive(Args)]
-struct Aufrufer {
+struct Caller {
     /// The owner-neutral commit on main of fs-release (40 hex, no default).
     #[arg(long)]
     neutral: String,
@@ -56,7 +60,7 @@ struct Common {
     /// JSON file with `allow` entries {pattern, reason, scope, repo}.
     #[arg(long)]
     allow: Option<PathBuf>,
-    /// Ref to read (bestand, nachher).
+    /// Ref to read (bestand, after).
     #[arg(long = "ref", default_value = "origin/main")]
     git_ref: String,
     /// Repo directories.
@@ -65,16 +69,16 @@ struct Common {
 }
 
 #[derive(Args)]
-struct Nachher {
+struct After {
     #[command(flatten)]
     common: Common,
     /// After part 2: the Cargo classes a and b must be empty too.
     #[arg(long)]
     all_classes: bool,
-    /// With `--fs-release`: also run the `aufrufer` rule on the same repos and ref (owner-neutral commit).
+    /// With `--fs-release`: also run the `caller` rule on the same repos and ref (owner-neutral commit).
     #[arg(long, requires = "fs_release")]
     neutral: Option<String>,
-    /// fs-release clone for the `aufrufer` rule.
+    /// fs-release clone for the `caller` rule.
     #[arg(long = "fs-release", requires = "neutral")]
     fs_release: Option<PathBuf>,
 }
@@ -83,10 +87,10 @@ struct Nachher {
 #[must_use]
 pub fn run(args: &AddressArgs) -> i32 {
     match &args.action {
-        Action::Bestand(c) => stock(c, false, false),
-        Action::Nachher(n) => nachher(n),
-        Action::Aufrufer(a) => aufrufer(&a.neutral, &a.fs_release, &a.git_ref, &a.dirs),
-        Action::Ersetzen(c) => replace(c),
+        Action::Stock(c) => stock(c, false, false),
+        Action::After(n) => after(n),
+        Action::Caller(a) => caller(&a.neutral, &a.fs_release, &a.git_ref, &a.dirs),
+        Action::Replace(c) => replace(c),
     }
 }
 
@@ -117,13 +121,13 @@ fn replace(c: &Common) -> i32 {
     code
 }
 
-fn nachher(n: &Nachher) -> i32 {
+fn after(n: &After) -> i32 {
     let code = stock(&n.common, true, n.all_classes);
     let (Some(neutral), Some(clone)) = (&n.neutral, &n.fs_release) else {
         println!("aufrufer: NICHT GEPRUEFT (--neutral/--fs-release fehlen)");
         return code;
     };
-    let rc = aufrufer(neutral, clone, &n.common.git_ref, &n.common.dirs);
+    let rc = caller(neutral, clone, &n.common.git_ref, &n.common.dirs);
     if code == 2 || rc == 2 {
         2
     } else {
@@ -131,7 +135,7 @@ fn nachher(n: &Nachher) -> i32 {
     }
 }
 
-fn aufrufer(neutral: &str, clone: &std::path::Path, git_ref: &str, dirs: &[PathBuf]) -> i32 {
+fn caller(neutral: &str, clone: &std::path::Path, git_ref: &str, dirs: &[PathBuf]) -> i32 {
     let ctx = match Ctx::new(clone, neutral, Rules::strict()) {
         Ok(c) => c,
         Err(e) => return fail(&e),

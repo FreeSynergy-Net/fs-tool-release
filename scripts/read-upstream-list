@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reads the list of OUR open upstream pull requests and issues (call `read-upstream-list` of the workflow `upstream-watch`).
 
-  python3 -I scripts/read-upstream-list --datei <upstream-liste> [--repo OWNER/NAME] [--json FILE]
+  python3 -I scripts/read-upstream-list --file <upstream-liste> [--repo OWNER/NAME] [--json FILE]
 
 Source: a plain text file `upstream-liste` (the path comes from the workflow input `liste_datei`, default katalog-plan/blinc-prs/upstream-liste).
 There is no stable machine format in the git-bug entries `Reported upstream`, so the list is kept by hand in this file, one item per line:
@@ -45,15 +45,15 @@ def parse(text):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("--datei", required=True)
+    p.add_argument("--file", "--datei", required=True)
     p.add_argument("--repo")
     p.add_argument("--json")
     a = p.parse_args(argv)
     try:
-        with open(a.datei, encoding="utf-8", errors="replace") as f:
+        with open(a.file, encoding="utf-8", errors="replace") as f:
             text = f.read()
     except OSError as e:
-        out = {"status": "skipped", "leer": True, "nummern": [], "fehler": [f"cannot read {a.datei}: {e.strerror}"]}
+        out = {"status": "skipped", "leer": True, "nummern": [], "fehler": [f"cannot read {a.file}: {e.strerror}"]}
         print(json.dumps(out, ensure_ascii=False))
         return 2
     items, errors = parse(text)

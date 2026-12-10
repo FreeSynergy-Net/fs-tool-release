@@ -14,7 +14,7 @@ Usage:
   installimage-config --vars VARS --confirm-hostname TEXT                   gate: TEXT must equal HOSTNAME
 Exit: 0 ok, 1 check failed, 2 bad input or usage, 3 confirmation does not match.
 
-Evidence (see docs/anbieter-neuinstallation.md): keywords DRIVEn, SWRAID, SWRAIDLEVEL, HOSTNAME, size `all` and
+Evidence (see docs/provider-reinstall.md): keywords DRIVEn, SWRAID, SWRAIDLEVEL, HOSTNAME, size `all` and
 M/G/T are on docs.hetzner.com; PART/esp/BOOTLOADER/IMAGE/SUBVOL rules are read from the installimage scripts
 (github.com/hetzneronline/installimage, functions.sh), not from the docs page. Everything else is marked [nicht belegt].
 """

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
-# Self test of the Sammelliste ([GATES-SAMMELLISTE]) and the TUeV mode `gates-komplett --nur-fehlerliste`, with a STUB cargo (no real build): no gate stops at the first red, ALL findings land in ONE
+# Self test of the Sammelliste ([GATES-SAMMELLISTE]) and the TUeV mode `gates-complete --nur-fehlerliste`, with a STUB cargo (no real build): no gate stops at the first red, ALL findings land in ONE
 # list with their exact `nachpruefung:` commands, the exit code stays red, no finding = empty list and exit 0; the partial check ticks green items, runs only allowed word lists (never a shell, an error
-# text never becomes a command) and is NEVER a gate result. Mutants of gates.sh and gates-komplett must each turn a case red.
+# text never becomes a command) and is NEVER a gate result. Mutants of gates.sh and gates-complete must each turn a case red.
 #   bash scripts/test_gates_sammelliste.sh
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -85,7 +85,7 @@ chk "a pipe character in an error line does not break the list" bash -c "grep -q
 
 # 4. the partial check (TEILPRUEFUNG): a fixed error is ticked, an open one stays, nothing looks like a gate result
 export FS_GATES_BUILD_SLOT="$tmp/slot.sh" FS_GATES_SCRATCH="$tmp/scratch" FS_GATES_FMT=true
-teil() { PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$(dirname "$1")" python3 -I "$app/scripts/gates-komplett" --repo-dir "$app" --nur-fehlerliste "$1" >"$tmp/t.txt" 2>&1; }
+teil() { PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$(dirname "$1")" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --nur-fehlerliste "$1" >"$tmp/t.txt" 2>&1; }
 mkdir -p "$tmp/pl"; cp "$tmp/l1/fehlerliste-main.md" "$tmp/pl/fehlerliste-liste.md"
 : >"$STUBLOG"; RED_TEST=1 teil "$tmp/pl/fehlerliste-liste.md"; rc=$?
 chk "partial: the fixed fmt item is ticked with a UTC time" bash -c "grep -q '^- \[x\] \*\*fmt\*\*' '$tmp/pl/fehlerliste-liste.md' && grep -Eq 'nachgeprueft: [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z' '$tmp/pl/fehlerliste-liste.md'"
@@ -132,26 +132,26 @@ mkrepo "$app"
 gates "$app/scripts/gates.sh" "$tmp/l6" RED_FMT=1 >/dev/null; mkdir -p "$tmp/p6"; cp "$tmp/l6"/fehlerliste-main.md "$tmp/p6/fehlerliste-l6.md"
 : >"$STUBLOG"; RED_FMT='' RED_CLIPPY=1 teil "$tmp/p6/fehlerliste-l6.md"; rc=$?
 chk "fixed + new: the partial check reports the fixed error green (ticked), exit 3 (never 0)" bash -c "grep -q '^- \[x\] \*\*fmt\*\*' '$tmp/p6/fehlerliste-l6.md' && [ $rc -eq 3 ]"
-PATH="$tmp/bin:$PATH" RED_CLIPPY=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l6k" python3 -I "$app/scripts/gates-komplett" --repo-dir "$app" --log-dir "$tmp/logs6" --ohne-flachprobe >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
-chk "fixed + new: the full check (gates-komplett) is red and its list has the NEW clippy error, not the fixed fmt" bash -c "[ $rc -eq 1 ] && grep -q '\*\*clippy\*\*' '$tmp/l6k'/fehlerliste-main.md && ! grep -q '\*\*fmt\*\*' '$tmp/l6k'/fehlerliste-main.md"
-# 7. gates-komplett: two errors in different steps, three runs all go to the end, ONE merged list, exit 1; clean = empty list, exit 0
+PATH="$tmp/bin:$PATH" RED_CLIPPY=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l6k" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs6" --ohne-flachprobe >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
+chk "fixed + new: the full check (gates-complete) is red and its list has the NEW clippy error, not the fixed fmt" bash -c "[ $rc -eq 1 ] && grep -q '\*\*clippy\*\*' '$tmp/l6k'/fehlerliste-main.md && ! grep -q '\*\*fmt\*\*' '$tmp/l6k'/fehlerliste-main.md"
+# 7. gates-complete: two errors in different steps, three runs all go to the end, ONE merged list, exit 1; clean = empty list, exit 0
 mkrepo "$app"
-PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l7" python3 -I "$app/scripts/gates-komplett" --repo-dir "$app" --log-dir "$tmp/logs7" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
-chk "gates-komplett: red (rc 1), ALL THREE runs ran to the end" bash -c "[ $rc -eq 1 ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l[\"rc\"] for l in d[\"laeufe\"]] == [1,1,1], d[\"laeufe\"]' '$tmp/k.json'"
-chk "gates-komplett: the merged list has both findings once, with their runs" bash -c "[ \$(grep -c '^- \[ \] \*\*fmt\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && [ \$(grep -c '^- \[ \] \*\*test\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && grep -q 'runs: lokal, ci, flach-ohne-tags' '$tmp/l7'/fehlerliste-main.md"
+PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/l7" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs7" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
+chk "gates-complete: red (rc 1), ALL THREE runs ran to the end" bash -c "[ $rc -eq 1 ] && python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l[\"rc\"] for l in d[\"laeufe\"]] == [1,1,1], d[\"laeufe\"]' '$tmp/k.json'"
+chk "gates-complete: the merged list has both findings once, with their runs" bash -c "[ \$(grep -c '^- \[ \] \*\*fmt\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && [ \$(grep -c '^- \[ \] \*\*test\*\*' '$tmp/l7'/fehlerliste-main.md) -eq 1 ] && grep -q 'runs: lokal, ci, flach-ohne-tags' '$tmp/l7'/fehlerliste-main.md"
 mkrepo "$app"
-PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/l7b" python3 -I "$app/scripts/gates-komplett" --repo-dir "$app" --log-dir "$tmp/logs7b" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
+PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/l7b" python3 -I "$app/scripts/gates-complete" --repo-dir "$app" --log-dir "$tmp/logs7b" >"$tmp/k.json" 2>"$tmp/k.err"; rc=$?
 [ "$rc" -eq 0 ] || { echo "--- diagnostics (7b): rc=$rc"; cat "$tmp/k.err" | head -20; head -c 600 "$tmp/k.json"; echo; ls -R "$tmp/l7b" "$tmp/logs7b" 2>&1 | head -20; }
-chk "gates-komplett: no error: exit 0, empty list" bash -c "[ $rc -eq 0 ] && grep -q '^0 findings' '$tmp/l7b'/fehlerliste-main.md && ! grep -q '^- \[' '$tmp/l7b'/fehlerliste-main.md"
+chk "gates-complete: no error: exit 0, empty list" bash -c "[ $rc -eq 0 ] && grep -q '^0 findings' '$tmp/l7b'/fehlerliste-main.md && ! grep -q '^- \[' '$tmp/l7b'/fehlerliste-main.md"
 
 # 8. mutants: each one must turn a case red
 probes_check() { # <scripts dir>: the argument whitelist and the rules for the list file (the probes of the review)
-      python3 -I - "$1/kaskade_lib" "$tmp" <<'PY'
+      python3 -I - "$1/cascade_lib" "$tmp" <<'PY'
 import os, sys, tempfile
 sys.path.insert(0, sys.argv[1])
-import teil
+import part
 refused = ["cargo test --config=/tmp/evil.toml", "cargo test --manifest-path=/tmp/evil/Cargo.toml", "cargo clippy -Zunstable-options", "cargo test --target-dir=/",
-           "cargo fmt -- --config-path=/tmp/x", "bash {SCRIPTS}/gates-lock.sh /etc", "scripts/gates-komplett --repo-dir=/ --nur-fehlerliste=/tmp/x.md", "cargo test -C /tmp",
+           "cargo fmt -- --config-path=/tmp/x", "bash {SCRIPTS}/gates-lock.sh /etc", "scripts/gates-complete --repo-dir=/ --nur-fehlerliste=/tmp/x.md", "cargo test -C /tmp",
            "cargo test -p x RUSTC=evil", "cargo test /etc/passwd", "cargo test ../x", "cargo test -p /abs", "cargo test -- --test-threads=1;", "cargo test --config build.rustc-wrapper=x",
            "cargo test -Zunstable", "cargo test -p x -- --include-ignored", "python3 -I {SCRIPTS}/check_rust_rules.py /etc", "python3 -c x", "bash {SCRIPTS}/gates-lock.sh {ROOT} extra", "bash -c x", "bash {SCRIPTS}/licence-gate.sh /etc", "bash {SCRIPTS}/licence-gate.sh {ROOT} extra",
            "cargo test -p x -- /etc/passwd", "cargo test -p x -- ../x", "cargo test it_works", "cargo test --workspace --", "cargo test -p x --", "cargo clippy -p x", "cargo clippy --workspace --all-targets", "cargo clippy -p x -- -D warnings", "cargo fmt -- --check", "cargo build", "cargo test -p x $(touch y)", "cargo test | touch y", "cargo clippy -p x -- -A warnings", "cargo clippy -- -D warnings --cap-lints allow", "cargo test --features=evil",
@@ -159,23 +159,23 @@ refused = ["cargo test --config=/tmp/evil.toml", "cargo test --manifest-path=/tm
 good = ["cargo fmt --check", "cargo clippy -p fs-demo --all-targets --all-features --locked -- -D warnings -W clippy::pedantic", "cargo test -p fs-demo --test gold --all-features --locked -- it_breaks mod_a::case",
         "cargo test --workspace --all-features --locked --no-fail-fast", "cargo test -p x --lib", "cargo test -p x --bin fs-x --locked -q", "python3 -I {SCRIPTS}/check_rust_rules.py {ROOT}",
         "bash {SCRIPTS}/gates-lock.sh {ROOT}", "bash {SCRIPTS}/sources-gate.sh {ROOT}", "bash {SCRIPTS}/gates-files.sh {ROOT}", "bash {SCRIPTS}/licence-gate.sh {ROOT}", "bash {SCRIPTS}/doors-gate.sh {ROOT}", "cargo fmt --all --check", "cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic"]
-bad = [c for c in refused if teil.check_command(c, "/s", "/r") is not None]
-miss = [c for c in good if teil.check_command(c, "/s", "/r") is None]
+bad = [c for c in refused if part.check_command(c, "/s", "/r") is not None]
+miss = [c for c in good if part.check_command(c, "/s", "/r") is None]
 assert not bad and not miss, (bad, miss)
-assert teil.check_command("cargo test -p x --lib", "/s", "/r") == ["cargo", "test", "-p", "x", "--lib"]
-assert teil.check_command("bash {SCRIPTS}/gates-lock.sh {ROOT}", "/s", "/r") == ["bash", "/s/gates-lock.sh", "/r"]
+assert part.check_command("cargo test -p x --lib", "/s", "/r") == ["cargo", "test", "-p", "x", "--lib"]
+assert part.check_command("bash {SCRIPTS}/gates-lock.sh {ROOT}", "/s", "/r") == ["bash", "/s/gates-lock.sh", "/r"]
 d = tempfile.mkdtemp(dir=sys.argv[2])
 f = os.path.join(d, "fehlerliste-main.md"); open(f, "w").write("x\n"); os.chmod(f, 0o600)
 uid = os.getuid()
-assert teil.read_list_file(f, d, uid) == ("x\n", None)
-assert teil.read_list_file(f, d, uid + 1)[1], "foreign owner"
-os.chmod(f, 0o666); assert teil.read_list_file(f, d, uid)[1], "writable by others"; os.chmod(f, 0o600)
+assert part.read_list_file(f, d, uid) == ("x\n", None)
+assert part.read_list_file(f, d, uid + 1)[1], "foreign owner"
+os.chmod(f, 0o666); assert part.read_list_file(f, d, uid)[1], "writable by others"; os.chmod(f, 0o600)
 link = os.path.join(d, "fehlerliste-link.md"); os.symlink(f, link)
-assert teil.read_list_file(link, d, uid)[1], "a symlink to a good file is refused (O_NOFOLLOW)"
-assert teil.read_list_file(f, os.path.join(d, "other"), uid)[1], "other folder"
-g = os.path.join(d, "list.md"); open(g, "w").write("x"); os.chmod(g, 0o600); assert teil.read_list_file(g, d, uid)[1], "name"
-os.mkdir(os.path.join(d, "fehlerliste-dir.md")); assert teil.read_list_file(os.path.join(d, "fehlerliste-dir.md"), d, uid)[1], "a folder"
-assert teil.read_list_file(os.path.join(d, "fehlerliste-none.md"), d, uid)[1], "missing"
+assert part.read_list_file(link, d, uid)[1], "a symlink to a good file is refused (O_NOFOLLOW)"
+assert part.read_list_file(f, os.path.join(d, "other"), uid)[1], "other folder"
+g = os.path.join(d, "list.md"); open(g, "w").write("x"); os.chmod(g, 0o600); assert part.read_list_file(g, d, uid)[1], "name"
+os.mkdir(os.path.join(d, "fehlerliste-dir.md")); assert part.read_list_file(os.path.join(d, "fehlerliste-dir.md"), d, uid)[1], "a folder"
+assert part.read_list_file(os.path.join(d, "fehlerliste-none.md"), d, uid)[1], "missing"
 PY
 }
 rc_check() { # <mechanism folder>: the reading of the rc of a step
@@ -208,9 +208,9 @@ PY
     teil) # the partial check: tick, injection, no gate result, no abort at the first green
       mkrepo "$tmp/app-m"; cp -r "$m/scripts" "$tmp/app-m/"; git -C "$tmp/app-m" add -A; git -C "$tmp/app-m" commit -qm m; rm -f "$tmp/PWNED"
       mkdir -p "$tmp/pm"; printf -- '- [ ] **a**: x\n  - nachpruefung: cargo fmt --check\n- [ ] **b**: x\n  - nachpruefung: cargo test -p fs-demo --test gold -- it_breaks\n- [ ] **c**: x\n  - nachpruefung: cargo test -p x --lib;touch %s\n- [ ] **d**: x\n  - nachpruefung: sh -c touch\n- [ ] **e**: x\n  - nachpruefung: cargo clippy -p fs-demo --all-targets\n' "$tmp/PWNED" >"$tmp/pm/fehlerliste-ml.md"
-      : >"$STUBLOG"; PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/pm" RED_TEST=1 python3 -I "$tmp/app-m/scripts/gates-komplett" --repo-dir "$tmp/app-m" --nur-fehlerliste "$tmp/pm/fehlerliste-ml.md" >"$tmp/mt.txt" 2>&1; local rc=$?
+      : >"$STUBLOG"; PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/pm" RED_TEST=1 python3 -I "$tmp/app-m/scripts/gates-complete" --repo-dir "$tmp/app-m" --nur-fehlerliste "$tmp/pm/fehlerliste-ml.md" >"$tmp/mt.txt" 2>&1; local rc=$?
       printf -- '- [ ] **a**: x\n  - nachpruefung: cargo fmt --check\n' >"$tmp/pm/fehlerliste-mg.md"
-      PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/pm" python3 -I "$tmp/app-m/scripts/gates-komplett" --repo-dir "$tmp/app-m" --nur-fehlerliste "$tmp/pm/fehlerliste-mg.md" >/dev/null 2>&1; [ "$?" -eq 3 ] || r=1  # all ticked: exit 3, never 0
+      PATH="$tmp/bin:$PATH" FS_GATES_FEHLERLISTE_DIR="$tmp/pm" python3 -I "$tmp/app-m/scripts/gates-complete" --repo-dir "$tmp/app-m" --nur-fehlerliste "$tmp/pm/fehlerliste-mg.md" >/dev/null 2>&1; [ "$?" -eq 3 ] || r=1  # all ticked: exit 3, never 0
       python3 -I - "$tmp/mt.txt" "$tmp/pm/fehlerliste-ml.md" "$STUBLOG" "$tmp/PWNED" "$rc" <<'PY' || r=1
 import json, os, sys
 out, lst, log, pwned, rc = sys.argv[1:6]
@@ -227,9 +227,9 @@ PY
       ;;
     probes) probes_check "$m/scripts" || r=1 ;;
     rc) rc_check "$m" || r=1 ;;
-    full) # gates-komplett with two errors: the three runs all go to the end
+    full) # gates-complete with two errors: the three runs all go to the end
       mkrepo "$tmp/app-m"; cp -r "$m/scripts" "$tmp/app-m/"; git -C "$tmp/app-m" add -A; git -C "$tmp/app-m" commit -qm m
-      PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/mm-l" python3 -I "$tmp/app-m/scripts/gates-komplett" --repo-dir "$tmp/app-m" --log-dir "$tmp/mm-logs" >"$tmp/mk.json" 2>/dev/null
+      PATH="$tmp/bin:$PATH" RED_FMT=1 RED_TEST=1 FS_GATES_FEHLERLISTE_DIR="$tmp/mm-l" python3 -I "$tmp/app-m/scripts/gates-complete" --repo-dir "$tmp/app-m" --log-dir "$tmp/mm-logs" >"$tmp/mk.json" 2>/dev/null
       python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [l["rc"] for l in d["laeufe"]] == [1,1,1]' "$tmp/mk.json" || r=1
       ;;
   esac
@@ -252,45 +252,45 @@ mut "nextest without --no-fail-fast"  test-gate.sh '--no-tests=pass --no-fail-fa
 mut "list inside the repo tree"       gates.sh '  case "$(cd "$dir" && pwd)/" in "$root"/*) dir="${TMPDIR:-/tmp}" ;; esac' '  dir="$root"' gates
 mut "guard step removed"             gates.sh '  step guard error gates_guard_compare "$guard_snap" "$guard_snap.end"' '  true' gates
 mut "list file not written"           gates.sh '  } > "$findings_file"' '  } > /dev/null' gates
-mut "tick without running"            kaskade_lib/teil.py '            if rc != 0:
+mut "tick without running"            cascade_lib/part.py '            if rc != 0:
                 reds.append((cmd, rc, " // ".join(err)))' '            if False:
                 reds.append((cmd, rc, " // ".join(err)))' teil
-mut "partial run writes a gate result" gates-komplett '"status": "teilpruefung", "red": True' '"status": "ok", "red": False' teil
-mut "partial without the TEILPRUEFUNG line" gates-komplett '    print(teil.LAST_LINE)' '    pass' teil
-mut "partial exits 0 when all is ticked" kaskade_lib/teil.py 'EXIT_OPEN, EXIT_PART_GREEN = 1, 3' 'EXIT_OPEN, EXIT_PART_GREEN = 1, 0' teil
-mut "injection through a shell"       kaskade_lib/teil.py 'rc = subprocess.run([slot, *argv], cwd=repo_dir,@@@    if not w or any(not x for x in w) or not _check_argv(w):' 'rc = subprocess.run(" ".join([slot, *argv]), shell=True, cwd=repo_dir,@@@    if not w:' teil
-mut "word check off"                  kaskade_lib/teil.py '    if not w or any(not x for x in w) or not _check_argv(w):' '    if not w:' teil
-mut "whitelist: every program allowed" kaskade_lib/teil.py '        return w == ["python3", "-I", "{SCRIPTS}/check_rust_rules.py", "{ROOT}"]
+mut "partial run writes a gate result" gates-complete '"status": "teilpruefung", "red": True' '"status": "ok", "red": False' teil
+mut "partial without the TEILPRUEFUNG line" gates-complete '    print(part.LAST_LINE)' '    pass' teil
+mut "partial exits 0 when all is ticked" cascade_lib/part.py 'EXIT_OPEN, EXIT_PART_GREEN = 1, 3' 'EXIT_OPEN, EXIT_PART_GREEN = 1, 0' teil
+mut "injection through a shell"       cascade_lib/part.py 'rc = subprocess.run([slot, *argv], cwd=repo_dir,@@@    if not w or any(not x for x in w) or not _check_argv(w):' 'rc = subprocess.run(" ".join([slot, *argv]), shell=True, cwd=repo_dir,@@@    if not w:' teil
+mut "word check off"                  cascade_lib/part.py '    if not w or any(not x for x in w) or not _check_argv(w):' '    if not w:' teil
+mut "whitelist: every program allowed" cascade_lib/part.py '        return w == ["python3", "-I", "{SCRIPTS}/check_rust_rules.py", "{ROOT}"]
     return False' '        return w == ["python3", "-I", "{SCRIPTS}/check_rust_rules.py", "{ROOT}"]
     return True' teil
-mut "whitelist: any option allowed"   kaskade_lib/teil.py '        else:
+mut "whitelist: any option allowed"   cascade_lib/part.py '        else:
             return False
     return True' '        elif w.startswith("-"):
             i += 1
         else:
             return False
     return True' probes
-mut "whitelist: paths allowed as filter" kaskade_lib/teil.py 'TEST = r"[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*"' 'TEST = r"[A-Za-z0-9_/.:]+"' probes
-mut "whitelist: cargo test unchecked" kaskade_lib/teil.py '    if w[0] == "cargo" and w[1] == "test":
+mut "whitelist: paths allowed as filter" cascade_lib/part.py 'TEST = r"[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*"' 'TEST = r"[A-Za-z0-9_/.:]+"' probes
+mut "whitelist: cargo test unchecked" cascade_lib/part.py '    if w[0] == "cargo" and w[1] == "test":
 ' '    if w[0] == "cargo" and w[1] == "test":
         return True
 ' probes
-mut "whitelist: name regex loose"      kaskade_lib/teil.py 'NAME = r"[A-Za-z0-9_][A-Za-z0-9_-]*"' 'NAME = r"[^ ]+"' probes
-mut "whitelist: clippy tail not needed" kaskade_lib/teil.py 'and tail == ["-D", "warnings", "-W", "clippy::pedantic"]' 'and True' probes
-mut "whitelist: a bare -- allowed"    kaskade_lib/teil.py '(tail is None or (len(tail) > 0 and all(' '(tail is None or (all(' probes
-mut "whitelist: bash arguments free"  kaskade_lib/teil.py ' and w[2] == "{ROOT}"' '' probes
-mut "whitelist empty"                 kaskade_lib/teil.py '    if len(w) < 2:
+mut "whitelist: name regex loose"      cascade_lib/part.py 'NAME = r"[A-Za-z0-9_][A-Za-z0-9_-]*"' 'NAME = r"[^ ]+"' probes
+mut "whitelist: clippy tail not needed" cascade_lib/part.py 'and tail == ["-D", "warnings", "-W", "clippy::pedantic"]' 'and True' probes
+mut "whitelist: a bare -- allowed"    cascade_lib/part.py '(tail is None or (len(tail) > 0 and all(' '(tail is None or (all(' probes
+mut "whitelist: bash arguments free"  cascade_lib/part.py ' and w[2] == "{ROOT}"' '' probes
+mut "whitelist empty"                 cascade_lib/part.py '    if len(w) < 2:
         return False
     if w[0] == "cargo" and w[1] == "test":' '    return False
     if w[0] == "cargo" and w[1] == "test":' probes
-mut "list: symlink followed"          kaskade_lib/teil.py 'os.O_RDONLY | os.O_NOFOLLOW | ' 'os.O_RDONLY | ' probes
-mut "list: no regular file needed"    kaskade_lib/teil.py '        if not stat.S_ISREG(st.st_mode):' '        if False:' probes
-mut "list: foreign owner allowed"     kaskade_lib/teil.py '    if st.st_uid != uid:' '    if False:' probes
-mut "list: writable by others allowed" kaskade_lib/teil.py '    if st.st_mode & 0o022:' '    if False:' probes
-mut "list: any folder allowed"        kaskade_lib/teil.py '    if os.path.realpath(os.path.dirname(os.path.abspath(path))) != os.path.realpath(list_dir):' '    if False:' probes
+mut "list: symlink followed"          cascade_lib/part.py 'os.O_RDONLY | os.O_NOFOLLOW | ' 'os.O_RDONLY | ' probes
+mut "list: no regular file needed"    cascade_lib/part.py '        if not stat.S_ISREG(st.st_mode):' '        if False:' probes
+mut "list: foreign owner allowed"     cascade_lib/part.py '    if st.st_uid != uid:' '    if False:' probes
+mut "list: writable by others allowed" cascade_lib/part.py '    if st.st_mode & 0o022:' '    if False:' probes
+mut "list: any folder allowed"        cascade_lib/part.py '    if os.path.realpath(os.path.dirname(os.path.abspath(path))) != os.path.realpath(list_dir):' '    if False:' probes
 mut "rc of a step: empty is green"    lib_gates_list.sh 'if [[ "$v" =~ ^[0-9]+$ ]]; then echo "$v"; else echo 1; fi' 'if [[ "$v" =~ ^[0-9]+$ ]]; then echo "$v"; else echo 0; fi' rc
 mut "rc of a step: missing is green"  lib_gates_list.sh '  [ -r "$1" ] && v="$(cat "$1")"' '  [ -r "$1" ] && v="$(cat "$1")" || v=0' rc
-mut "full check stops at the first red" gates-komplett '        for name, wd, e in plan:
+mut "full check stops at the first red" gates-complete '        for name, wd, e in plan:
 ' '        for name, wd, e in plan:
             if befunde:
                 laeufe.append({"name": name, "rc": None, "log": None, "gates": [], "fehler": [], "funde": []}); continue

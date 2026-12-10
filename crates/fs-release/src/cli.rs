@@ -58,7 +58,7 @@ enum Sub {
     Gate(crate::gate::GateArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
     PackTexts(crate::texts_pack::TextsPackArgs),
-    /// Owner swap in GitHub addresses: bestand, ersetzen, nachher (workflow address-change).
+    /// Owner swap in GitHub addresses: stock, replace, after, caller (workflow address-change).
     Address(crate::address::cmd::AddressArgs),
     /// lift --commit, review-request, tag, push, bump in one run; halts until the approval and the Pre-release exist, run again to go on.
     Flow {

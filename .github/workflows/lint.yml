@@ -35,7 +35,7 @@ jobs:
       - name: python
         id: python
         continue-on-error: true
-        run: python3 -I -m py_compile actions/plan/plan.py actions/library-release/notes.py scripts/check-no-pkill scripts/check_lock_sources.py scripts/check_job_status.py scripts/check-mkdocs-quiet scripts/check-signing-env scripts/read-upstream-list scripts/fetch-upstream scripts/filter-new-comments scripts/kaskade-lage scripts/kaskade-plan scripts/kaskade-glied scripts/kaskade-glied-fertig scripts/kaskade-fremde-pins scripts/lock-gleich scripts/gates-komplett scripts/kaskade-zyklen scripts/check_chk_shape.py scripts/check_run_rules.py scripts/kaskade_lib/kgit.py scripts/kaskade_lib/kcargo.py scripts/kaskade_lib/kio.py scripts/kaskade_lib/kwindows.py actions/package-linux/placeholder_icon.py scripts/check_rust_rules.py scripts/typing-test/analyze.py scripts/typing-test/fieldcheck.py scripts/typing-test/stau.py scripts/typing-test/summary.py tests/typing-test/caret.py tests/typing-test/glyphs.py scripts/kaskade_lib/teil.py
+        run: python3 -I -m py_compile actions/plan/plan.py actions/library-release/notes.py scripts/check-no-pkill scripts/check_lock_sources.py scripts/check_job_status.py scripts/check-mkdocs-quiet scripts/check-signing-env scripts/read-upstream-list scripts/fetch-upstream scripts/filter-new-comments scripts/cascade-state scripts/cascade-plan scripts/cascade-link scripts/cascade-link-done scripts/cascade-foreign-pins scripts/lock-gleich scripts/gates-complete scripts/cascade-cycles scripts/check_chk_shape.py scripts/check_run_rules.py scripts/cascade_lib/kgit.py scripts/cascade_lib/kcargo.py scripts/cascade_lib/kio.py scripts/cascade_lib/kwindows.py actions/package-linux/placeholder_icon.py scripts/check_rust_rules.py scripts/typing-test/analyze.py scripts/typing-test/fieldcheck.py scripts/typing-test/stau.py scripts/typing-test/summary.py tests/typing-test/caret.py tests/typing-test/glyphs.py scripts/cascade_lib/part.py
       - name: Collect the results (every step above ran; the job is red when one was)
         if: always()
         env:
@@ -212,10 +212,10 @@ jobs:
         id: pin-kaskade-scripts
         continue-on-error: true
         run: |
-          bash scripts/test_kaskade_plan.sh
-          bash scripts/test_kaskade_pins.sh
-          bash scripts/test_kaskade_gates.sh
-          bash scripts/test_kaskade_zyklen.sh
+          bash scripts/test_cascade_plan.sh
+          bash scripts/test_cascade_pins.sh
+          bash scripts/test_cascade_gates.sh
+          bash scripts/test_cascade_cycles.sh
       - name: packaging tests (plan, package groups, fs-capnpc compatibility)
         id: packaging-tests-plan
         continue-on-error: true

@@ -21,7 +21,7 @@
 # [THEME-WAECHTER] (pixel-checked picture tests): picture tests must not share a global theme state (each test sets and restores its own theme); every picture result
 # carries the REQUESTED theme, and a token colour at a fixed place of the picture must match that theme; a wrong theme is RED. Pictures of a run whose Theme-Waechter is
 # missing or was red do NOT count as evidence (acceptance gate). STATUS: specification, not runnable: the `@fs` name `theme-guard-check` has no script yet (it needs the
-# picture tests of the frontend and its theme tokens); the structure is checked by tests/workflows_doku.rs (with counter-checks), the check itself is not.
+# picture tests of the frontend and its theme tokens); the structure is checked by tests/workflows_docs.rs (with counter-checks), the check itself is not.
 # Rule [RC]: the exit code of every run is always kept (`; echo rc=$?` or PIPESTATUS), never only counted log lines; every result carries `rc` (targeted: `targeted.rc`; the full run: `exit` of the result file),
 # and a run is green only with `red == false` AND `rc == 0`; a missing `rc` is not green.
 # [TESTREGEL] (CLAUDE.md section 4, 4a; user 20.11., question 77) - what this flow enforces, in one place:
@@ -280,7 +280,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "RUNNABLE as `scripts/gates.sh --tuev <repo>` (implies --like-ci; self test tests/packaging/tuev.sh). [TUEV-DURCHGAENGIG] ONE run BEFORE the review: every gate stage and the tests run to the end (no fail-fast), the Windows check is part of it (branch CI job `windows`, read at the exact head; a local run never replaces it, see [GATE-BELEG]). Result `inspection` = {head, defects: [{stage, ort, rc, art: rot | nicht-gelaufen}], rc}; `defects` is the ONE list of all defects, printed by the script as ONE block `tuev-maengel:` (empty = `tuev-maengel: keine`, rc 1 when not empty). The profiles quick security picture platform time run as steps `test-<profile>` on the WHOLE workspace; a profile the repo does not define, a missing Windows target and a missing shellcheck or actionlint are `nicht-gelaufen`, never green. Rule [RC] and [NICHT-GELAUFEN-NIE-GRUEN] hold: a stage without rc is a defect `nicht-gelaufen`. The run goes through build-slot.sh and `ulimit -c 0` like every run."
+        freesynergy.net:summary: "RUNNABLE as `scripts/gates.sh --tuev <repo>` (implies --like-ci; self test tests/packaging/inspection.sh). [TUEV-DURCHGAENGIG] ONE run BEFORE the review: every gate stage and the tests run to the end (no fail-fast), the Windows check is part of it (branch CI job `windows`, read at the exact head; a local run never replaces it, see [GATE-BELEG]). Result `inspection` = {head, defects: [{stage, ort, rc, art: rot | nicht-gelaufen}], rc}; `defects` is the ONE list of all defects, printed by the script as ONE block `tuev-maengel:` (empty = `tuev-maengel: keine`, rc 1 when not empty). The profiles quick security picture platform time run as steps `test-<profile>` on the WHOLE workspace; a profile the repo does not define, a missing Windows target and a missing shellcheck or actionlint are `nicht-gelaufen`, never green. Rule [RC] and [NICHT-GELAUFEN-NIE-GRUEN] hold: a stage without rc is a defect `nicht-gelaufen`. The run goes through build-slot.sh and `ulimit -c 0` like every run."
   - inspection-switch:
       switch:
         - with-maengeln:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Pattern: none (script of the pin cascade tests).
-"""Shape gate for the self tests `scripts/test_kaskade_*.sh` (Opus N1/N3, relapse of K2): in `chk "name" cmd...` only `cmd...` is checked. Anything chained to a `chk` call on the same
+"""Shape gate for the self tests `scripts/test_cascade_*.sh` (Opus N1/N3, relapse of K2): in `chk "name" cmd...` only `cmd...` is checked. Anything chained to a `chk` call on the same
 logical line by `&&`, `||` or `;` that is not itself a `chk` call (or a closing keyword `done`, `fi`, `then`, `do`, `else`) is NOT checked, so it is forbidden.
 
   python3 -I scripts/check_chk_shape.py FILE...      rc 0 = clean, 1 = findings (`file:line: text` on stdout), 2 = bad input

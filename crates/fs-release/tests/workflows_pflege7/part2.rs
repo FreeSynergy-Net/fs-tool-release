@@ -103,13 +103,13 @@ pub(super) fn catalog_loops_and_head(text: &str) -> bool {
 }
 
 #[test]
-fn katalog_checks_before_the_ff_and_proves_after_the_signing() {
+fn catalog_checks_before_the_ff_and_proves_after_the_signing() {
     assert!(catalog_flow(&read("catalog")));
     assert!(step_names(&read("catalog-bump")).contains(&"bump".to_string()));
 }
 
 #[test]
-fn counter_katalog_rule_breaks_are_caught() {
+fn counter_catalog_rule_breaks_are_caught() {
     let text = read("catalog");
     assert!(!catalog_flow(&swapped(
         &text,
@@ -268,6 +268,6 @@ pub(super) fn ff_expected_runs(text: &str) -> bool {
 }
 
 #[test]
-fn ff_und_tag_checks_every_expected_run_before_the_tag() {
+fn ff_and_tag_checks_every_expected_run_before_the_tag() {
     assert!(ff_expected_runs(&read("ff-and-tag")));
 }

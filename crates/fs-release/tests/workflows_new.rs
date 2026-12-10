@@ -64,7 +64,7 @@ fn counter_upstream_anfrage_an_agent_approval_or_a_swapped_order_is_caught() {
 }
 
 #[test]
-fn frontend_umbau_counts_and_compares_by_script() {
+fn frontend_rebuild_counts_and_compares_by_script() {
     let text = read("frontend-rebuild");
     assert!(counts_are_scripts(&text));
     let release = step_body(&text, "release");
@@ -74,7 +74,7 @@ fn frontend_umbau_counts_and_compares_by_script() {
 }
 
 #[test]
-fn counter_frontend_umbau_a_count_by_the_agent_is_caught() {
+fn counter_frontend_rebuild_a_count_by_the_agent_is_caught() {
     let text = read("frontend-rebuild");
     let changed = text.replacen(
         "  - recount:\n      call: count-fixed-values:0.0.18@fs\n      with:\n        group: ${ .input.group }\n      export:\n        as: '${ $context + { recount: . } }'\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service",
@@ -86,14 +86,14 @@ fn counter_frontend_umbau_a_count_by_the_agent_is_caught() {
 }
 
 #[test]
-fn wrapper_einbindung_orders_pin_wrapper_license_gates_and_names_the_ci() {
+fn wrapper_integration_orders_pin_wrapper_license_gates_and_names_the_ci() {
     let text = read("wrapper-integration");
     assert!(license_gate_in_ci(&text));
     assert!(step_body(&text, "lock").contains("Cargo.lock"));
 }
 
 #[test]
-fn counter_wrapper_einbindung_a_local_deny_run_or_a_late_license_step_is_caught() {
+fn counter_wrapper_integration_a_local_deny_run_or_a_late_license_step_is_caught() {
     let text = read("wrapper-integration");
     let local = text.replace("GitHub CI", "local run");
     assert_ne!(local, text);

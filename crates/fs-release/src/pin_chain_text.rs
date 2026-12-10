@@ -1,9 +1,9 @@
 //! Pattern: none (text helpers of `pin_chain`: the internal `uses:` lines of a file and the normalisation of the self-pins).
-//! The `uses:` line is read by the one parser of the crate, `address::aufrufer::parse_uses_path` (recognises `fs-release/` in any spelling).
+//! The `uses:` line is read by the one parser of the crate, `address::caller::parse_uses_path` (recognises `fs-release/` in any spelling).
 
 use fs_release_chain::owner::OWNERS;
 
-use crate::address::aufrufer::parse_uses_path;
+use crate::address::caller::parse_uses_path;
 use crate::address::uses_line::{repo_at, REPO_NAMES};
 
 /// One reached `uses:` of the own repo: the path inside the repo and the 40-hex ref (or whatever stands after the `@`).

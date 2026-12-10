@@ -1,13 +1,13 @@
-# ff-und-tag: the push of a reviewed head to main and the annotated tag - what the push helper of the strategy does by hand today. The
+# ff-and-tag: the push of a reviewed head to main and the annotated tag - what the push helper of the strategy does by hand today. The
 # order: `Workflow ff-and-tag, parameters repo, branch, head, tag, allow, workdir` (required) and, optional, `packages` (true = the repo builds rpm and deb, then `package-name-same` runs; not set = skipped, named in the output), `registry_crate` (true | false; not set = taken from the list), `registry_crates` (list of repo names, default: the repos of the allow list `allowed-sources.txt` of FreeSynergy-Net/fs-crates, read by the step `allow-read`, W1), `first_chain_ok` (true = the user knows the FIRST release chain of this repo), `red_approval` (`{ run_ids, workflows, grund, wort }`: RULE r3 (M1-r2): an order from before r2 that has only `{ run_ids, grund, wort }` is NOT a release - every caller (`pin-cascade`, `lib-move`, orders by hand) must add `workflows`; `run_ids` = a LIST with the ids of EXACTLY the red BRANCH runs, `workflows` = a LIST with their workflow names, `grund` not empty; r2: the checks read this input itself, not an echo of a script; a string or a single number as `run_ids` is no release), `index_wait_wired`, `index_wait_minutes` (default 10), `main_ci_wait_minutes` (default 30) (docs/prompt-template.md). The calls with `with.chain`
 # (head-ff-check, identity-check, version-check, approval-check, all-workflows-green, push-ff, tag-annotated, ls-remote-proof) run as
-# commands of `fs-release-chain` (`chains/ff.chain.yaml`: ff only; `chains/ff-und-tag.chain.yaml`: ff and tag); the other @fs calls
+# commands of `fs-release-chain` (`chains/ff.chain.yaml`: ff only; `chains/ff-and-tag.chain.yaml`: ff and tag); the other @fs calls
 # are still specification (no script yet). It is the procedure behind the steps `tag`, `push`, `ci` and `main-ff` of
 # `release-flow` (those stay, they follow the code of `fs-release flow`); the checklist here is the hands-on side with the proofs.
 # Order of the end (r1: erst-release stands directly before the tag, main-vor-push directly before the push): branch CI of ALL workflows (a hang of more than 30 minutes: cancel, ONE restart, then escalation), signing entries, the expected runs per repo (each one there and green for the head), fresh
 # clone, checklist, approval for exactly this head, push without force, annotated tag, ls-remote proof, watch the release, tidy up.
 # Agents never push or tag. FS profile: see README.md.
-# CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-kind`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-evidence` (and `index-line` for a registry crate). The chain `ff-und-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
+# CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-kind`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-evidence` (and `index-line` for a registry crate). The chain `ff-and-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
 # [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-environment-check` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-lock`).
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
 # [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `all-workflows-green`).
@@ -207,7 +207,7 @@ do:
       call: head-ff-check:0.0.18@fs
       with:
         head: ${ .input.head }
-        chain: "ff-und-tag:head-ff"
+        chain: "ff-and-tag:head-ff"
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -219,7 +219,7 @@ do:
       with:
         range: main..HEAD
         allowed_identity_key: FS_ALLOWED_IDENTITY
-        chain: "ff-und-tag:identity"
+        chain: "ff-and-tag:identity"
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -231,7 +231,7 @@ do:
       with:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
-        chain: "ff-und-tag:version"
+        chain: "ff-and-tag:version"
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -315,7 +315,7 @@ do:
       call: approval-check:0.0.18@fs
       with:
         head: ${ .input.head }
-        chain: "ff-und-tag:approval"
+        chain: "ff-and-tag:approval"
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -328,7 +328,7 @@ do:
         repo: ${ .input.repo }
         head: ${ .input.head }
         red_approval: ${ .input.red_approval // null }
-        chain: "ff-und-tag:all-green"
+        chain: "ff-and-tag:all-green"
       export:
         as: '${ $context + { all: . } }'
       metadata:
@@ -395,7 +395,7 @@ do:
         repo: ${ .input.repo }
         branch: ${ .input.branch }
         into: main
-        chain: "ff-und-tag:merge-ff"
+        chain: "ff-and-tag:merge-ff"
       export:
         as: '${ $context + { push: . } }'
       metadata:
@@ -440,7 +440,7 @@ do:
         wait: true
         wait_minutes: ${ .input.main_ci_wait_minutes // 30 }
         red_approval: ${ .input.red_approval // null }
-        chain: "ff-und-tag:all-green-main"
+        chain: "ff-and-tag:all-green-main"
       export:
         as: '${ $context + { main_ci: . } }'
       metadata:
@@ -527,7 +527,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the first tag of a repo, and every tag of a package repo, without a green `release-environment-check` (rc != 0, WARN or FEHLT of the repo with `strict`, missing result, rc 2 = call error) escalates: no tag; the owner repairs the environment (step `einrichten` of that workflow), then ff-und-tag runs again. A missing result is NOT ok (never-green rule NICHT-GELAUFEN-NIE-GRUEN). The environment itself is set up by the owner on GitHub, never by an agent."
+        freesynergy.net:summary: "Control flow - the first tag of a repo, and every tag of a package repo, without a green `release-environment-check` (rc != 0, WARN or FEHLT of the repo with `strict`, missing result, rc 2 = call error) escalates: no tag; the owner repairs the environment (step `einrichten` of that workflow), then ff-and-tag runs again. A missing result is NOT ok (never-green rule NICHT-GELAUFEN-NIE-GRUEN). The environment itself is set up by the owner on GitHub, never by an agent."
   - pin-chain-pre-tag:
       call: check-pin-chain:0.0.18@fs
       with:
@@ -589,7 +589,7 @@ do:
         dir: ${ .input.workdir }
         tag: ${ .input.tag }
         head: ${ .input.head }
-        neue_crate: ${ .input.new_crate // null }
+        new_crate: ${ .input.new_crate // null }
       if: ${ ($context.inputs.registry == true) or (.input.new_crate != null) }
       export:
         as: '${ $context + { probe: . } }'
@@ -618,7 +618,7 @@ do:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         head: ${ .input.head }
-        chain: "ff-und-tag:tag"
+        chain: "ff-and-tag:tag"
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -631,7 +631,7 @@ do:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         head: ${ .input.head }
-        chain: "ff-und-tag:ls-remote-proof"
+        chain: "ff-and-tag:ls-remote-proof"
       export:
         as: '${ $context + { evidence: . } }'
       metadata:
@@ -706,7 +706,7 @@ do:
         repo: ${ .input.repo }
         tag: ${ .input.tag }
         head: ${ .input.head }
-        chain: "ff-und-tag:release-read"
+        chain: "ff-and-tag:release-read"
       export:
         as: '${ $context + { release: . } }'
       metadata:
@@ -714,7 +714,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[NEVER-RERUN-A-TAG-RUN] A red run AT A TAG is never rerun, not even for a flaky test: the index refuses a rerun ('new tag needed') and no tag is ever moved, so the next version is the only way (interfaces v0.6.2, 08.12.). MANDATORY after EVERY tag (workflow-pflege 07.12.; occasion: the release of fs-tasks v0.0.15, run 47026583270, was red and nobody read it: this step named `scripts/check_job_status.py`, which lints workflow files and reads no run, and the chain ended at the tag proof). The run: command `release-read` of `fs-release-chain` (last line of `chains/ff-und-tag.chain.yaml`; alone: `fs-release-chain step release-read` with the same arguments), read only: the `release` run for EXACTLY this tag and commit is a success and the release is published with SHA256SUMS.txt(.asc) and at least one package (a `kind: library` release has no files); otherwise red, the run number and its first error line are reported. Also required, by hand: ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `runs.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-line` (the release run alone does not show it). THREE DAYS: the build artefacts live 3 days (`retention-days: 3`) from the BUILD job, not from the approval; ask for the approval within that time. Too late = `finalize` red with `Found 0 artifact(s)`: say so, then `gh run rerun <run>` (all jobs) and approve."
+        freesynergy.net:summary: "[NEVER-RERUN-A-TAG-RUN] A red run AT A TAG is never rerun, not even for a flaky test: the index refuses a rerun ('new tag needed') and no tag is ever moved, so the next version is the only way (interfaces v0.6.2, 08.12.). MANDATORY after EVERY tag (workflow-pflege 07.12.; occasion: the release of fs-tasks v0.0.15, run 47026583270, was red and nobody read it: this step named `scripts/check_job_status.py`, which lints workflow files and reads no run, and the chain ended at the tag proof). The run: command `release-read` of `fs-release-chain` (last line of `chains/ff-and-tag.chain.yaml`; alone: `fs-release-chain step release-read` with the same arguments), read only: the `release` run for EXACTLY this tag and commit is a success and the release is published with SHA256SUMS.txt(.asc) and at least one package (a `kind: library` release has no files); otherwise red, the run number and its first error line are reported. Also required, by hand: ALL jobs green; the release is published (not a draft; a draft is never counted as released); the signature says `signed` with the fingerprint of the project key; the attestation is there. Red goes to `bugfix` with the failing job, never a silent rerun. Also the runs after the push from `runs.erwartet` (`ci`, `msrv` on main for the head, `release.yml` for the tag) must EXIST and be green (`gh run list`, called by the push helper); a missing one is red. For a REGISTRY crate the index line in fs-crates follows in `index-line` (the release run alone does not show it). THREE DAYS: the build artefacts live 3 days (`retention-days: 3`) from the BUILD job, not from the approval; ask for the approval within that time. Too late = `finalize` red with `Found 0 artifact(s)`: say so, then `gh run rerun <run>` (all jobs) and approve."
   - release-next:
       switch:
         - without-release-run:

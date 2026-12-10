@@ -81,18 +81,18 @@ const MIX: &[(&str, &str)] = &[
 fn address_error_is_red_not_zero_hits() {
     let r = repo(MIX);
     assert_eq!(
-        addr(&["nachher", "--ref", "origin/doesnotexist"], r.path()),
+        addr(&["after", "--ref", "origin/doesnotexist"], r.path()),
         2,
         "missing ref"
     );
     assert_eq!(
-        addr(&["bestand", "--ref", "origin/main"], r.path()),
+        addr(&["stock", "--ref", "origin/main"], r.path()),
         2,
         "repo without origin/main"
     );
     let plain = tempfile::tempdir().unwrap();
     assert_eq!(
-        addr(&["bestand", "--ref", "HEAD"], plain.path()),
+        addr(&["stock", "--ref", "HEAD"], plain.path()),
         2,
         "not a repo"
     );
@@ -100,7 +100,7 @@ fn address_error_is_red_not_zero_hits() {
     fs::write(&bad, "[{ not json").unwrap();
     assert_eq!(
         addr(
-            &["bestand", "--ref", "HEAD", "--allow", bad.to_str().unwrap()],
+            &["stock", "--ref", "HEAD", "--allow", bad.to_str().unwrap()],
             r.path()
         ),
         2,
@@ -109,7 +109,7 @@ fn address_error_is_red_not_zero_hits() {
     assert_eq!(
         addr(
             &[
-                "bestand",
+                "stock",
                 "--ref",
                 "HEAD",
                 "--allow",
@@ -123,9 +123,9 @@ fn address_error_is_red_not_zero_hits() {
 }
 
 #[test]
-fn address_nachher_finds_what_ersetzen_left() {
+fn address_after_finds_what_replace_left() {
     let r = repo(MIX);
-    assert_eq!(addr(&["ersetzen"], r.path()), 0);
+    assert_eq!(addr(&["replace"], r.path()), 0);
     git(r.path(), &["commit", "-q", "-am", "swap"]);
     assert_eq!(
         fs::read_to_string(r.path().join("README.md")).unwrap(),
@@ -138,7 +138,7 @@ fn address_nachher_finds_what_ersetzen_left() {
         "list.toml must be found"
     );
     assert_eq!(
-        addr(&["nachher", "--ref", "HEAD"], r.path()),
+        addr(&["after", "--ref", "HEAD"], r.path()),
         1,
         "RED while list.toml still names the old owner"
     );
@@ -150,13 +150,7 @@ fn address_nachher_finds_what_ersetzen_left() {
     .unwrap();
     assert_eq!(
         addr(
-            &[
-                "nachher",
-                "--ref",
-                "HEAD",
-                "--allow",
-                allow.to_str().unwrap()
-            ],
+            &["after", "--ref", "HEAD", "--allow", allow.to_str().unwrap()],
             r.path()
         ),
         0,
@@ -165,7 +159,7 @@ fn address_nachher_finds_what_ersetzen_left() {
     assert_eq!(
         addr(
             &[
-                "nachher",
+                "after",
                 "--all-classes",
                 "--ref",
                 "HEAD",
@@ -182,7 +176,7 @@ fn address_nachher_finds_what_ersetzen_left() {
 #[test]
 fn address_cargo_sources_and_lock_sources_stay() {
     let r = repo(MIX);
-    assert_eq!(addr(&["ersetzen"], r.path()), 0);
+    assert_eq!(addr(&["replace"], r.path()), 0);
     for (p, c) in MIX
         .iter()
         .filter(|(p, _)| p.contains("Cargo") || p.contains("lock-sources") || p.contains(".cargo"))
@@ -214,13 +208,7 @@ fn address_stale_allow_entry_is_red() {
     .unwrap();
     assert_eq!(
         addr(
-            &[
-                "bestand",
-                "--ref",
-                "HEAD",
-                "--allow",
-                allow.to_str().unwrap()
-            ],
+            &["stock", "--ref", "HEAD", "--allow", allow.to_str().unwrap()],
             r.path()
         ),
         1
@@ -228,13 +216,7 @@ fn address_stale_allow_entry_is_red() {
     fs::write(&allow, r#"[{"pattern":"fs-x","reason":"","scope":""}]"#).unwrap();
     assert_eq!(
         addr(
-            &[
-                "bestand",
-                "--ref",
-                "HEAD",
-                "--allow",
-                allow.to_str().unwrap()
-            ],
+            &["stock", "--ref", "HEAD", "--allow", allow.to_str().unwrap()],
             r.path()
         ),
         2,
@@ -274,4 +256,16 @@ fn address_mention_scanner_forms() {
         swap_safe(mixed, o, "FreeSynergy-Net").unwrap(),
         "a github.com/FreeSynergy-Net/x b github.com/FreeSynergy-Net/y"
     );
+}
+
+#[test]
+fn the_old_german_subcommand_names_are_hidden_aliases_of_the_english_ones() {
+    let r = repo(MIX);
+    for (old, new) in [("bestand", "stock"), ("nachher", "after")] {
+        assert_eq!(
+            addr(&[old, "--ref", "HEAD"], r.path()),
+            addr(&[new, "--ref", "HEAD"], r.path()),
+            "{old} is an alias of {new}"
+        );
+    }
 }

@@ -3,7 +3,7 @@
 # Gate before replacing painted copies by Blinc blocks: bruecke, alle-stile-erweitern, style-completeness, two-styles (plan-theme-bruecke.md).
 # One run per block group = per crate (input.group); in it first the texts (`texts-step`, ADR 0057 Words/MF2, de+en, gate texts-check), then the tokens. Agents never push, tag or merge. Order: `Workflow frontend-rebuild, step <id>, parameters contract, tag, repo,
 # branch, head, delta, group, frontend_crate` (docs/prompt-template.md). FS profile: see README.md.
-# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
 # Further inputs: `block` (host-block), `dossier` (same-pictures), `old_crate` (alt-entfernen). Host line (decision /srv/FreeSynergy/.scratch/entscheid-simple-2026-11-21.md): host-block before convert, same-pictures = picture comparison with verdict, alt-entfernen after the picture OK.
 # Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
 # RULE [STANDARD-UMSETZEN]: an order "implement a standard for components / implement a cut" is not run here as a whole: design = `decision` step `entwurf`, new modules = `module-new`, forms = `form-new`; this flow converts only the block groups the draft names (one run per group).

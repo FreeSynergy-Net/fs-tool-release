@@ -120,7 +120,7 @@ do:
   - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        ergebnis: ${ .input.result }
+        result: ${ .input.result }
       then: end
       metadata:
         freesynergy.net:actor: ai

@@ -1,4 +1,4 @@
-//! Pattern: none (the one reader of a `uses: <owner>/fs-release/...@<ref>` line, shared by `aufrufer` and the pin-chain gate).
+//! Pattern: none (the one reader of a `uses: <owner>/fs-release/...@<ref>` line, shared by `caller` and the pin-chain gate).
 
 use fs_release_chain::owner::RELEASE_REPO;
 

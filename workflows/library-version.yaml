@@ -88,7 +88,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "EXISTS since this head: `fs-release check-sources <dir> --kind library --mode block` (Rust, crates cargo-lock and toml; in `lint.yml` only report-only with `--mode warn`); this step must call it with `--mode block`. SPEC (missing: no CI step runs it with `block` yet; the call name `sources-gates` is this command). The three source gates of `fs-release check-sources` (Rust); `scripts/check_lock_sources.py` stays as it is: (1) one version and one source per own crate in the lock of the resolution, source = registry `freesynergy`; (2) no git dependency on an own repo in a library, also none in `build-dependencies`; (3) no committed `[patch]`, `[replace]` or `path =` onto a neighbour repo in any `Cargo.toml` or `.cargo/config.toml`. A registry crate with a git dependency cannot be packaged (ADR 0093), so (2) is red here, not only at the pull job. Not run = not green."
   - build:
-      call: gates-komplett:0.0.18@fs
+      call: gates-complete:0.0.18@fs
       with:
         repo: ${ .input.repo }
         jobs: 4

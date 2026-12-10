@@ -1,7 +1,7 @@
 # Rule [FRISCH]: the gate (and every `check-docs` / mkdocs call in the flows) checks the branch HEAD or origin/main in a FRESH worktree (`docs_head`), never the main checkout of the docs
 # clone (it is often behind origin/main and lacks scripts and pages; the script marks such a clone `skipped`, never green). `mkdocs build --strict` runs WITHOUT the quiet flag; red = rc != 0
 # or any output line starting with WARNING or ERROR (script check `scripts/check-mkdocs-quiet` finds a quiet call). mkdocs missing (PATH, $FS_MKDOCS, .venv of fs-documentation) = `skipped`, never green.
-# A broken link is RED in docs/, conventions/ and README.md and for a missing target file (counter-checks in `scripts/test_doku_mitziehen.sh`).
+# A broken link is RED in docs/, conventions/ and README.md and for a missing target file (counter-checks in `scripts/test_docs_follow.sh`).
 # This flow is the gate of ONE change. The sweep of the whole docs repo (orphans, dead links, doubles, old names, stale branches) is `docs-cleanup` (daily in koordinator-runde, closing step of release-flow).
 # Rule: every change of code, names, interfaces or behaviour pulls the documentation in fs-documentation along in the SAME run
 # (official docs are always current, DE and EN together). A change without a matching docs change turns the gate RED.
@@ -13,7 +13,7 @@
 # docs_base (commit of the docs branch at the start of the run), old / new (lists of names that were given up / came in; may be empty), allow (globs of
 # docs files that may keep an old name: history, ADR text).
 # Checklist rule (strategy order): every program has a checklist in fs-documentation todo/checklisten/<program>.md (`- [ ]` / `- [x]` with a proof, GRUNDSACHE / SPÄTER;
-# form: README there). A change of the program whose checklist was not updated is RED (script `scripts/doku-mitziehen`, check 6). Done items stay.
+# form: README there). A change of the program whose checklist was not updated is RED (script `scripts/docs-follow`, check 6). Done items stay.
 # Head binding: the gate measures the head of the AGENT's branch (`branch`, resolved to a commit by step `head-resolve`), never the checkout of the repo, and the docs at `docs_head` (default: the docs clone as it is).
 # The proof check of the checklist only looks at ticked lines that are new or changed against `docs_base`; old entries never block foreign work.
 # Order: `Workflow docs-follow, step <id>, parameters repo, program, delta, docs, docs_base, old, new, allow`. FS profile: see README.md.
@@ -73,7 +73,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: Resolves the branch of the work step to the commit hash of its tip (git rev-parse, read only) NOW, per step. The gate measures exactly this head (`--head`), not whatever is checked out in the folder of the repo; a repo with `main` checked out and the commit on the agent's branch is seen.
   - gate:
-      call: doku-mitziehen:0.0.18@fs
+      call: docs-follow:0.0.18@fs
       with:
         docs: ${ .input.docs }
         docs_base: ${ .input.docs_base }
@@ -93,7 +93,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Script `scripts/doku-mitziehen` (Python, no network, no AI; `--head` = the resolved head of the branch, `--docs-head`, `--proof-base`) - RED when the code changed and the docs did not, when the checklist of the program (fs-documentation todo/checklisten/<programm>.md) is missing, was not updated, has a tick without a proof or lost a ticked item, when only one of docs/de and docs/en changed, when an old name is left in the docs, a new name is missing, a relative link is broken, or `mkdocs build --strict` fails. A skipped check (mkdocs missing) is never green (rc 2). The result carries `status` (green | red | skipped), `red` (true = back) and `round` (red rounds counted by the script in its state file, per git worktree); the third red round goes to `escalation`; `skipped` (rc 2) is never green. Self test `scripts/test_doku_mitziehen.sh`.
+        freesynergy.net:summary: Script `scripts/docs-follow` (Python, no network, no AI; `--head` = the resolved head of the branch, `--docs-head`, `--proof-base`) - RED when the code changed and the docs did not, when the checklist of the program (fs-documentation todo/checklisten/<programm>.md) is missing, was not updated, has a tick without a proof or lost a ticked item, when only one of docs/de and docs/en changed, when an old name is left in the docs, a new name is missing, a relative link is broken, or `mkdocs build --strict` fails. A skipped check (mkdocs missing) is never green (rc 2). The result carries `status` (green | red | skipped), `red` (true = back) and `round` (red rounds counted by the script in its state file, per git worktree); the third red round goes to `escalation`; `skipped` (rc 2) is never green. Self test `scripts/test_docs_follow.sh`.
   - gate-again:
       switch:
         - runden:

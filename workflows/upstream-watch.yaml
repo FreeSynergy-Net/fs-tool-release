@@ -6,7 +6,7 @@
 # Input: repo (default project-blinc/Blinc), list_file (the list file, default katalog-plan/blinc-prs/upstream-liste), last_check (UTC time of the last check, or empty), remembered (the remembered comment keys), own (our account names, compared without upper/lower case; default and fallback ["FreeSynergy"], accounts ending on `[bot]` are never new), date (day of the run, for the file names), docs (folder katalog-plan/blinc-prs).
 # First-contact memory: the answer of a target project is also the `reaktion` of its line in `workflows/upstream-first-contact.txt` (kept by `upstream-request`, step `erstkontakt-vermerken`); who sends the answer (human or openly the bot) is named in the order, see `upstream-request` (b2).
 # FIRST RUN = BASELINE: empty `remembered` and no `last_check` only REMEMBER all existing comments, no card and no draft for old comments (the time is set at the end).
-# Result: `upstream` = the WHOLE state (repo, own, remembered, last_check) with status (green | yellow | red), todo, meldung; yellow and escalation carry the state on UNCHANGED (never null), the parents MERGE it into their state.
+# Result: `upstream` = the WHOLE state (repo, own, remembered, last_check) with status (green | yellow | red), todo, message; yellow and escalation carry the state on UNCHANGED (never null), the parents MERGE it into their state.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -18,7 +18,7 @@ do:
       call: read-upstream-list:0.0.18@fs
       with:
         repo: ${ .input.repo // "project-blinc/Blinc" }
-        datei: ${ .input.list_file // "katalog-plan/blinc-prs/upstream-liste" }
+        file: ${ .input.list_file // "katalog-plan/blinc-prs/upstream-liste" }
       export:
         as: '${ $context + { list: . } }'
       metadata:
@@ -59,7 +59,7 @@ do:
       call: fetch-upstream:0.0.18@fs
       with:
         repo: ${ .input.repo // "project-blinc/Blinc" }
-        liste: ${ $context.list }
+        list: ${ $context.list }
       export:
         as: '${ $context + { fetched: . } }'
       metadata:
@@ -84,10 +84,10 @@ do:
   - new-filter:
       call: filter-new-comments:0.0.18@fs
       with:
-        abruf: ${ $context.fetched }
-        eigene: ${ (.input.own // []) | if length == 0 then ["FreeSynergy"] else . end }
-        letzte_pruefung: ${ .input.last_check }
-        gemerkt: ${ .input.remembered }
+        fetched: ${ $context.fetched }
+        own: ${ (.input.own // []) | if length == 0 then ["FreeSynergy"] else . end }
+        last_check: ${ .input.last_check }
+        remembered: ${ .input.remembered }
       export:
         as: '${ $context + { new: . } }'
       metadata:
@@ -242,7 +242,7 @@ do:
         own: ${ (.input.own // []) | if length == 0 then ["FreeSynergy"] else . end }
         todo: upstream-gelb
         status: yellow
-        meldung: "Upstream nicht erreichbar"
+        message: "Upstream nicht erreichbar"
       export:
         as: '${ $context + { upstream: . } }'
       then: end

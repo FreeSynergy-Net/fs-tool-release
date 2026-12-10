@@ -1,6 +1,6 @@
 # A bug report from the user to a release: reproduce red, fix, green, release (the one Opus review sits in release-flow). Agents never push, tag or
 # merge. Order: `Workflow bugfix, step <id>, parameters tag, repo, branch, head, delta, finding` (docs/prompt-template.md). FS profile: see README.md.
-# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net

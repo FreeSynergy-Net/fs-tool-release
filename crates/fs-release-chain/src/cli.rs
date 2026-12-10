@@ -39,7 +39,8 @@ enum Sub {
     /// Fast-forward `main` to the reviewed head, no tag: head-ff, identity, approval, all-green, merge-ff, all-green on main.
     Ff(Common),
     /// Fast-forward and tag: the `ff` steps, then version, first-tag, tag, ls-remote-proof and release-read.
-    FfUndTag(Common),
+    #[command(alias = "ff-und-tag")]
+    FfAndTag(Common),
     /// Run one command of the chain (gates, push, wait-ci, ...).
     Step {
         name: String,
@@ -70,7 +71,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Verify { chain } => verify(&chain),
         Sub::Run(c) => go(&c, None),
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
-        Sub::FfUndTag(c) => go_file(c, "chains/ff-und-tag.chain.yaml"),
+        Sub::FfAndTag(c) => go_file(c, "chains/ff-and-tag.chain.yaml"),
         Sub::Step { name, common } => go(&common, Some(name)),
     }
 }

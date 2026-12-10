@@ -29,7 +29,7 @@ do:
   - report:
       call: report-to-strategy:0.0.18@fs
       with:
-        bericht: ${ $context.checked }
+        report: ${ $context.checked }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service

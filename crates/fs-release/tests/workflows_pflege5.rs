@@ -177,7 +177,7 @@ fn license_is_a_script(text: &str) -> bool {
 }
 
 #[test]
-fn wrapper_einbindung_compares_licenses_by_script() {
+fn wrapper_integration_compares_licenses_by_script() {
     assert!(license_is_a_script(&read("wrapper-integration")));
 }
 
@@ -194,7 +194,7 @@ fn counter_a_license_compare_by_the_agent_is_caught() {
 }
 
 #[test]
-fn frontend_umbau_names_the_adr_file() {
+fn frontend_rebuild_names_the_adr_file() {
     let name = "conventions/decisions/0074-stil-bausteine-bewegung-klang-menues.md";
     assert!(read("frontend-rebuild").contains(name));
     assert!(!read("frontend-rebuild")

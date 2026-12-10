@@ -8,7 +8,7 @@
 # end of the file); `facette-anlegen` does not exist yet (TODO, not invented). Agents never push, tag or merge, never touch a real server,
 # never handle secrets. Order: `Workflow program-new, step <id>, parameters contract, tag, repo, branch, head, delta, program, frontend_crate, reference, stock, blinc, dossier, model, dump, exceptions`
 # (docs/prompt-template.md). FS profile: see README.md.
-# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -650,7 +650,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P4
         freesynergy.net:adr: '0074, 0084'
-        freesynergy.net:summary: "Step 12 - sub-workflow frontend-round.yaml in its fixed order: block assignment (baustein-zuordnung), then the look (style analysis), then composition, then the objective menue-vergleich against the dossier; red there goes back inside that flow. It holds the pictures and the one review per head, so the step carries its human gate. Input `release: false`: frontend-round does NOT release here; the one release comes in the step `release` after language, security and packages."
+        freesynergy.net:summary: "Step 12 - sub-workflow frontend-round.yaml in its fixed order: block assignment (building-block-assignment), then the look (style analysis), then composition, then the objective menu-comparison against the dossier; red there goes back inside that flow. It holds the pictures and the one review per head, so the step carries its human gate. Input `release: false`: frontend-round does NOT release here; the one release comes in the step `release` after language, security and packages."
   - language:
       call: texts-ai:0.0.18@fs
       with:
@@ -908,7 +908,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0077'
-        freesynergy.net:summary: "After language, security and packages (the Frontend round did not release, `release: false`): release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge, push or tag. The documentation moves along inside release-flow (its step `doku`, rule doku-mitziehen, before the review; the docs main branch is pushed there only after the approval), so programm-neu has no own `doku` step."
+        freesynergy.net:summary: "After language, security and packages (the Frontend round did not release, `release: false`): release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge, push or tag. The documentation moves along inside release-flow (its step `doku`, rule docs-follow, before the review; the docs main branch is pushed there only after the approval), so programm-neu has no own `doku` step."
   - server-run:
       call: server-run-human:0.0.18@fs
       with:

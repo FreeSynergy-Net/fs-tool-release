@@ -201,7 +201,7 @@ do:
               with:
                 program: ${ .input.program }
                 reference: ${ .input.reference }
-                first: block assignment (baustein-zuordnung)
+                first: block assignment (building-block-assignment)
                 test_data: against the trait
       export:
         as: '${ $context + { stufe3: . } }'
@@ -211,7 +211,7 @@ do:
         freesynergy.net:bot-seat: program-scaffold-base.stufe-3
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Two Sonnet branches at the same time, each in its own worktree. (a) kern: the trait, typed storage after ADR 0086 (no JSON, no blob), the CLI. (b) frontend: first the block assignment (scripts/baustein-zuordnung), then test data against the trait, no own data model. Neither branch changes the trait."
+        freesynergy.net:summary: "Two Sonnet branches at the same time, each in its own worktree. (a) kern: the trait, typed storage after ADR 0086 (no JSON, no blob), the CLI. (b) frontend: first the block assignment (scripts/building-block-assignment), then test data against the trait, no own data model. Neither branch changes the trait."
   - trait-unchanged:
       call: trait-verify:0.0.18@fs
       with:
@@ -349,7 +349,7 @@ do:
         freesynergy.net:bot-seat: program-scaffold-base.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen), BEFORE the review so that the doc commits are part of the reviewed head: documentation of the program in de and en, links, manifest and catalog texts; without a matching docs change the gate is RED. The sub-workflow contains an AI step; its result `status` and `eskaliert` is read by `docs-next`."
+        freesynergy.net:summary: "Mandatory step (rule docs-follow), BEFORE the review so that the doc commits are part of the reviewed head: documentation of the program in de and en, links, manifest and catalog texts; without a matching docs change the gate is RED. The sub-workflow contains an AI step; its result `status` and `eskaliert` is read by `docs-next`."
   - docs-next:
       switch:
         - eskaliert:
@@ -362,7 +362,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - doku-mitziehen ended with `eskaliert` or without `status == green`: the belt goes to `escalation`, never on to the review. Only green goes on."
+        freesynergy.net:summary: "Control flow - docs-follow ended with `eskaliert` or without `status == green`: the belt goes to `escalation`, never on to the review. Only green goes on."
   - head-resolve:
       call: resolve-head:0.0.18@fs
       with:

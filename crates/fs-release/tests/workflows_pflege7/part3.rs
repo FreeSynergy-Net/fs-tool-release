@@ -58,7 +58,7 @@ pub(super) fn ff_no_fall_into_restart(text: &str) -> bool {
 }
 
 #[test]
-fn ff_und_tag_green_ci_never_falls_into_the_restart() {
+fn ff_and_tag_green_ci_never_falls_into_the_restart() {
     assert!(ff_no_fall_into_restart(&read("ff-and-tag")));
 }
 

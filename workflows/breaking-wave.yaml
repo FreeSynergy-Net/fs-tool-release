@@ -44,10 +44,10 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "SPEC (missing: the call `semver-break-list` has no script; `cargo-semver-checks` runs only in the pull job and prints no list per item to a file). Evidence of the break: the `cargo-semver-checks` report of the trigger version against the last version of the same line (the list of broken items; a waiver of `semver-waivers.toml` counts as a break that is allowed once and is named), and the new number is N+1 (`0.N+1.0`). The pull-job gate is GREEN for a break with a fitting version step (line `breaking step`), so the report is made by hand with `--release-type minor`. No finding there and no waiver = no break = no wave: the flow ends and names `library-version`. The list is the checklist of the Glieder: each one must say how it follows."
   - state:
-      call: kaskade-lage:0.0.18@fs
+      call: cascade-state:0.0.18@fs
       with:
-        ausloeser: ${ .input.trigger.tag }
-        glieder: ${ .input.links }
+        trigger: ${ .input.trigger.tag }
+        links: ${ .input.links }
         ab: ${ .input.ab // null }
         registry: true
       export:
@@ -57,9 +57,9 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: `scripts/kaskade-lage` is Python and knows no registry and no index line (0 hits for fs-crates / registry / allowed-sources); the registry check needs `fs-crate-index wait` or a Rust port; no new Python, CLAUDE.md 7). Script `scripts/kaskade-lage` (read only): proves by `git ls-remote --tags` that the trigger tag exists, that the INDEX line of the trigger version is in fs-crates (a wave never starts before the registry has the new line: `fs-crate-index wait`), and shows the head of every Glied; never from an old clone. For a trigger or Glied with `bezug: git-tag` there is no index line: the proof is the tag by `ls-remote` alone."
+        freesynergy.net:summary: "SPEC (missing: `scripts/cascade-state` is Python and knows no registry and no index line (0 hits for fs-crates / registry / allowed-sources); the registry check needs `fs-crate-index wait` or a Rust port; no new Python, CLAUDE.md 7). Script `scripts/cascade-state` (read only): proves by `git ls-remote --tags` that the trigger tag exists, that the INDEX line of the trigger version is in fs-crates (a wave never starts before the registry has the new line: `fs-crate-index wait`), and shows the head of every Glied; never from an old clone. For a trigger or Glied with `bezug: git-tag` there is no index line: the proof is the tag by `ls-remote` alone."
   - plan:
-      call: kaskade-plan:0.0.18@fs
+      call: cascade-plan:0.0.18@fs
       with:
         lage: ${ $context.state }
       export:
@@ -69,7 +69,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPEC (missing: `scripts/kaskade-plan` maps git dependencies (`tag`, `rev`) only; mapping registry dependencies to the owner repo through the allow list is new behaviour, to be built in Rust). THE DAG STEP STAYS: derives the order of the Glieder from the REAL dependencies (Cargo.toml of main of every Glied, blobless clone; every dependency on an own crate of the registry `freesynergy` is mapped to its owner repo by the allow list; known foreign sources of `workflows/cascade-foreign-sources.txt` are an exception list), builds the edges, sorts topologically with the stable tie order of `links`. LINK KIND git tag: a `git` dependency (`tag` or `rev`) on a repo that the list names with `bezug: git-tag` is an EDGE of the DAG like a registry dependency and is followed; the `[patch]` lines of a consumer that point at such a tag belong to the same edge. Every OTHER git or `rev` dependency on an own repo is a FINDING (it should not exist after W1) and is listed, not followed. Result `plan` = { reihenfolge, open, findings }."
+        freesynergy.net:summary: "SPEC (missing: `scripts/cascade-plan` maps git dependencies (`tag`, `rev`) only; mapping registry dependencies to the owner repo through the allow list is new behaviour, to be built in Rust). THE DAG STEP STAYS: derives the order of the Glieder from the REAL dependencies (Cargo.toml of main of every Glied, blobless clone; every dependency on an own crate of the registry `freesynergy` is mapped to its owner repo by the allow list; known foreign sources of `workflows/cascade-foreign-sources.txt` are an exception list), builds the edges, sorts topologically with the stable tie order of `links`. LINK KIND git tag: a `git` dependency (`tag` or `rev`) on a repo that the list names with `bezug: git-tag` is an EDGE of the DAG like a registry dependency and is followed; the `[patch]` lines of a consumer that point at such a tag belong to the same edge. Every OTHER git or `rev` dependency on an own repo is a FINDING (it should not exist after W1) and is listed, not followed. Result `plan` = { reihenfolge, open, findings }."
   - plan-check:
       call: cascade-plan-rules:0.0.18@fs
       with:
@@ -102,7 +102,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - red goes back to `plan` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on; a missing result goes to `escalation`, never to green."
   - cycles-check:
-      call: kaskade-zyklen:0.0.18@fs
+      call: cascade-cycles:0.0.18@fs
       with:
         plan: ${ $context.plan }
         root: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }
@@ -114,7 +114,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-zyklen` (read only): no repo depends on a version of a repo that (transitively) depends on it back, over every dependency on an own crate in every Cargo.toml of the checkouts (`<root>/bw-<repo>`)."
+        freesynergy.net:summary: "Script `scripts/cascade-cycles` (read only): no repo depends on a version of a repo that (transitively) depends on it back, over every dependency on an own crate in every Cargo.toml of the checkouts (`<root>/bw-<repo>`)."
   - cycles-next:
       switch:
         - zyklus:
@@ -165,7 +165,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow of the loop over the Glieder - an empty `plan.open` goes to the end check; a list that did not get shorter since the last `next` is a loop (`escalation`); otherwise the next Glied."
   - link-start:
-      call: kaskade-glied:0.0.18@fs
+      call: cascade-link:0.0.18@fs
       with:
         plan: ${ $context.plan }
         worktrees: ${ .input.worktrees // "/srv/FreeSynergy/.scratch/api-runner/wt" }
@@ -177,7 +177,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-glied` - takes the first open Glied (`plan.open[0]`), makes a fresh worktree `bw-<repo>` from origin/main (never from an old head), result `link` = { repo, art, tag, allow, head, worktree }. Before any build one line in nach-welle-1.md [BAU-ANMELDEN]."
+        freesynergy.net:summary: "Script `scripts/cascade-link` - takes the first open Glied (`plan.open[0]`), makes a fresh worktree `bw-<repo>` from origin/main (never from an old head), result `link` = { repo, art, tag, allow, head, worktree }. Before any build one line in nach-welle-1.md [BAU-ANMELDEN]."
   - lift:
       call: bump-registry-range:0.0.18@fs
       with:
@@ -209,7 +209,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "EXISTS since this head: `fs-release check-sources` (see `library-version` step `sources`); call it with `--kind library|program --mode block`. SPEC (missing: no CI step runs it with `block` yet). The source gates of `fs-release` (see `library-version`, step `sources`): one version and one source per own crate (registry `freesynergy`), no git dependency on an own repo in a library, no committed `[patch]`, `[replace]` or `path =` onto a neighbour. For an end product the lock check is strict. Not run = not green. LINK KIND git tag: a finding that is exactly a git source or `[patch]` on a repo with `bezug: git-tag` is expected and NAMED in `sources` (it does not make the result red); every other finding is red."
   - gates:
-      call: gates-komplett:0.0.18@fs
+      call: gates-complete:0.0.18@fs
       with:
         repo: ${ $context.link.repo }
         jobs: 4
@@ -357,10 +357,10 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - only `status == done` without escalation counts the Glied as finished."
   - next:
-      call: kaskade-glied-fertig:0.0.18@fs
+      call: cascade-link-done:0.0.18@fs
       with:
         plan: ${ $context.plan }
-        glied: ${ $context.link }
+        link: ${ $context.link }
         ff: ${ $context.ff }
       export:
         as: '${ $context + { plan: . } }'
@@ -370,7 +370,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/kaskade-glied-fertig` - marks the Glied done (tag and index by `ls-remote` and the index read, not from a claim), shortens `plan.open`, writes `plan.open_before`; then back to `link-switch`. For `bezug: git-tag` the tag by `ls-remote` is the whole proof."
+        freesynergy.net:summary: "Script `scripts/cascade-link-done` - marks the Glied done (tag and index by `ls-remote` and the index read, not from a claim), shortens `plan.open`, writes `plan.open_before`; then back to `link-switch`. For `bezug: git-tag` the tag by `ls-remote` is the whole proof."
   - end-check:
       call: lock-gleich:0.0.18@fs
       with:

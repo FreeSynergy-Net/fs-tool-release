@@ -1,10 +1,10 @@
 # One round on a Frontend: dossier, gap list, images, the user's verdict, build, acceptance by clicking through the working flows, release.
 # Fixed order for every Frontend (wave 1 included): (1) BLOCK ANALYSIS - every area of the model is assigned to a block family and id, existing blocks first
-# (dossier, building_blocks.md, check baustein-zuordnung; source order family block, Blinc widget through an adapter, new block with reason); (2) LOOK - style analysis, tokens and style rules per block (ADR 0074; step style-analysis);
+# (dossier, building_blocks.md, check building-block-assignment; source order family block, Blinc widget through an adapter, new block with reason); (2) LOOK - style analysis, tokens and style rules per block (ADR 0074; step style-analysis);
 # (3) COMPOSITION - the arrangement in the Frontend (step build). Agents never push, tag or merge. FS profile: see README.md.
 # Input: frontend_crate (the frontend crate, for the review template frontend), contract (the theme contract file), tag (the release tag for release-flow), reference (the model program the dossier is about), frontend (OUR program that is built; gap list, style analysis, images and build are about it), stock (family inventory), blinc (Blinc widget inventory), dossier (folder of the dossier), model (pictures of the model), dump, exceptions,
 # repo, branch, head, delta, release (true or missing = the flow ends with release-flow; `false` = no release here, the caller releases later, e.g. programm-neu).
-# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
 # Review template frontend: step `frontend-only-components` (input `frontend_crate`) before the picture acceptance: only component calls; logic or a widget is a finding (conversation `frontend-finding-talk`).
 document:
   dsl: 1.0.3
@@ -31,7 +31,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The research dossier of the Frontend exists and passes check-docs (sub-workflow dossier.yaml, research by the agent, check-docs by the machine); repeat until it does. The sub-workflow holds block analysis (building_blocks.md, objective check baustein-zuordnung with the share of new blocks, red goes back to research). It ends with the human publish into the docs main branch, so the step carries that gate.
+        freesynergy.net:summary: The research dossier of the Frontend exists and passes check-docs (sub-workflow dossier.yaml, research by the agent, check-docs by the machine); repeat until it does. The sub-workflow holds block analysis (building_blocks.md, objective check building-block-assignment with the share of new blocks, red goes back to research). It ends with the human publish into the docs main branch, so the step carries that gate.
   - gap-list:
       call: gap-list:0.0.18@fs
       with:
@@ -119,7 +119,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: scripts/stil-vollstaendigkeit (no network, no AI; self test with counter-checks like baustein-zuordnung) - theme contract times ALL styles - every style has an explicit entry for every block, part and state of the contract; a missing entry is `red`, no release (mandatory rule, draft of the addendum to ADR 0074, not yet in the ADR). Result `red` and `round`. Order - contract, completeness, then two-styles.
+        freesynergy.net:summary: scripts/stil-vollstaendigkeit (no network, no AI; self test with counter-checks like building-block-assignment) - theme contract times ALL styles - every style has an explicit entry for every block, part and state of the contract; a missing entry is `red`, no release (mandatory rule, draft of the addendum to ADR 0074, not yet in the ADR). Result `red` and `round`. Order - contract, completeness, then two-styles.
   - style-save-again:
       switch:
         - runden:
@@ -236,7 +236,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: Control flow - red gates go back to build, green ones go on to the acceptance.
   - menu-comparison:
-      call: menue-vergleich:0.0.18@fs
+      call: menu-comparison:0.0.18@fs
       with:
         dossier: ${ .input.dossier }
         dump: ${ .input.dump }
@@ -248,7 +248,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: scripts/menue-vergleich (no network, no AI) compares the menu tree and the dialog list of the Frontend (dump of the program, schema fs-menu-dump/1) with the lists in the dossier (menus.md, dialogs.md; R2 - menus, dialogs and flows equal or similar to the model, extensions later). Deviations are listed as missing, zusaetzlich, anders-benannt, kuerzel; each is allowed only with a reason in the exception list of the Frontend, without it the result is `red` (rc 1; rc 2 = bad input). Applies to every Frontend of wave 1 (store, tasks, wiki, files, people, calendar, maps, groups). Format and dump - docs/menue-vergleich.md.
+        freesynergy.net:summary: scripts/menu-comparison (no network, no AI) compares the menu tree and the dialog list of the Frontend (dump of the program, schema fs-menu-dump/1) with the lists in the dossier (menus.md, dialogs.md; R2 - menus, dialogs and flows equal or similar to the model, extensions later). Deviations are listed as missing, zusaetzlich, anders-benannt, kuerzel; each is allowed only with a reason in the exception list of the Frontend, without it the result is `red` (rc 1; rc 2 = bad input). Applies to every Frontend of wave 1 (store, tasks, wiki, files, people, calendar, maps, groups). Format and dump - docs/menu-comparison.md.
   - menu-comparison-again:
       switch:
         - red:

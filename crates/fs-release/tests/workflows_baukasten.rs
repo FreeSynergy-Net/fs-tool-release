@@ -20,7 +20,7 @@ fn stop_on_hit_ok(t: &str) -> bool {
         && step_names(t).contains(&"abort".to_string())
 }
 
-fn modul_ok(t: &str) -> bool {
+fn module_ok(t: &str) -> bool {
     let order = [
         "existing-check",
         "card",
@@ -66,27 +66,30 @@ fn modul_ok(t: &str) -> bool {
 }
 
 #[test]
-fn modul_neu_is_sound() {
-    assert!(modul_ok(&read("module-new")));
+fn module_new_is_sound() {
+    assert!(module_ok(&read("module-new")));
 }
 
 #[test]
-fn counter_modul_neu_a_hit_that_does_not_abort_and_a_green_on_missing_result_are_caught() {
+fn counter_module_new_a_hit_that_does_not_abort_and_a_green_on_missing_result_are_caught() {
     let t = read("module-new");
     assert!(broken(
-        modul_ok,
+        module_ok,
         &t.replace("then: abort", "then: continue")
     ));
-    assert!(broken(modul_ok, &t.replace("at least 2 users", "one user")));
+    assert!(broken(
+        module_ok,
+        &t.replace("at least 2 users", "one user")
+    ));
     let again = step_body(&t, "description-again");
     let open_case = again.replace(
         "then: escalation\n      metadata",
         "then: continue\n      metadata",
     );
     assert_ne!(open_case, again);
-    assert!(broken(modul_ok, &t.replace(&again, &open_case)));
+    assert!(broken(module_ok, &t.replace(&again, &open_case)));
     assert!(broken(
-        modul_ok,
+        module_ok,
         &t.replace("\n  - place:\n", "\n  - ort-x:\n")
     ));
 }
@@ -124,12 +127,12 @@ fn kit_ok(t: &str) -> bool {
 }
 
 #[test]
-fn bausatz_neu_is_sound() {
+fn kit_new_is_sound() {
     assert!(kit_ok(&read("kit-new")));
 }
 
 #[test]
-fn counter_bausatz_neu_one_user_enough_or_a_blob_column_allowed_is_caught() {
+fn counter_kit_new_one_user_enough_or_a_blob_column_allowed_is_caught() {
     let t = read("kit-new");
     assert!(broken(
         kit_ok,

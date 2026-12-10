@@ -151,7 +151,7 @@ do:
         freesynergy.net:bot-seat: upstream-update.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory step (rule doku-mitziehen) - sub-workflow docs-follow.yaml after the local gates: mirror.md, capabilities.md and the pages that name the version are in step with the pin (de and en); without a matching docs change the gate is RED and the flow does not reach the review."
+        freesynergy.net:summary: "Mandatory step (rule docs-follow) - sub-workflow docs-follow.yaml after the local gates: mirror.md, capabilities.md and the pages that name the version are in step with the pin (de and en); without a matching docs change the gate is RED and the flow does not reach the review."
   - docs-next:
       switch:
         - eskaliert:

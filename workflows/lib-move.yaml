@@ -51,7 +51,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Looks first (existing first): does the target repo or a crate of this name already exist (local repos, `scripts/repos-abgleichen` state, GitHub), is a copy already somewhere (`git grep` of the crate names over all repos incl. unreviewed branches and .scratch), what do the ADRs say (`scripts/adr-search` for the names, ADR 0080 retired names, ADR 0087 generic names), are the names free on GitHub AND crates.io - each with the proof line (command and answer), not from memory. A name on the retired list or taken by others is red. (Spezifikation, Werkzeug folgt; `adr-search` is a real script)"
+        freesynergy.net:summary: "Looks first (existing first): does the target repo or a crate of this name already exist (local repos, `scripts/repos-sync` state, GitHub), is a copy already somewhere (`git grep` of the crate names over all repos incl. unreviewed branches and .scratch), what do the ADRs say (`scripts/adr-search` for the names, ADR 0080 retired names, ADR 0087 generic names), are the names free on GitHub AND crates.io - each with the proof line (command and answer), not from memory. A name on the retired list or taken by others is red. (Spezifikation, Werkzeug folgt; `adr-search` is a real script)"
   - existing-next:
       switch:
         - red:
@@ -129,7 +129,7 @@ do:
         freesynergy.net:bot-seat: lib-move.rename
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mechanical rename old -> new crate names (word boundary, also `_` spelling, Cargo.toml, `use` paths, docs, CI files), own commit. The `keep` list ({pattern, grund}) is checked: a `keep` entry without a single hit is RED (the list is wrong or stale), an old name outside `keep` that is still found is RED. Reuse the rename scaffold of `scripts/umbenennen` where it fits (`--keep`). (Spezifikation, Werkzeug folgt for the move case)"
+        freesynergy.net:summary: "Mechanical rename old -> new crate names (word boundary, also `_` spelling, Cargo.toml, `use` paths, docs, CI files), own commit. The `keep` list ({pattern, grund}) is checked: a `keep` entry without a single hit is RED (the list is wrong or stale), an old name outside `keep` that is still found is RED. Reuse the rename scaffold of `scripts/rename` where it fits (`--keep`). (Spezifikation, Werkzeug folgt for the move case)"
   - workspace:
       call: lib-workspace:0.0.18@fs
       with:

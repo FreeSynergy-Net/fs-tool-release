@@ -356,7 +356,7 @@ do:
         freesynergy.net:bot-seat: trait-delta.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory gate (rule doku-mitziehen) - the reference in the documentation: the trait page (what it carries, which standard, which capability) in docs/de and docs/en, the user documentation of the program, the line in the capability list; where a decision changes, an ADR addendum (workflow adr-write, not invented: the existing ADRs are searched first, rules.md `ADRs zuerst prüfen`). Sub-workflow docs-follow checks only places and consistency; red stops here."
+        freesynergy.net:summary: "Mandatory gate (rule docs-follow) - the reference in the documentation: the trait page (what it carries, which standard, which capability) in docs/de and docs/en, the user documentation of the program, the line in the capability list; where a decision changes, an ADR addendum (workflow adr-write, not invented: the existing ADRs are searched first, rules.md `ADRs zuerst prüfen`). Sub-workflow docs-follow checks only places and consistency; red stops here."
   - release-gate:
       call: trait-release-gate:0.0.18@fs
       with:
