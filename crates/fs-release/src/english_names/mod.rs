@@ -8,7 +8,7 @@ mod kinds;
 mod run;
 mod words;
 
-pub use baseline::{Entry, Finding, Report};
+pub use baseline::{Finding, Report};
 pub use kinds::{
     all_kinds, CallTargets, FileNames, InputKeys, Name, NameKind, RustIdents, StepIds,
 };
