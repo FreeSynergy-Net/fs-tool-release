@@ -35,12 +35,12 @@ red_profile_ok() { # <gates.sh>
   [ "$rc" = 1 ] && grep -q '^gate test-security: rc=100$' "$TU/out" && grep -q '^  - stufe=test-security ort=crates/fs-demo/tests/t.rs:7 rc=100 art=rot$' "$TU/out" && grep -q '^gate test-platform: rc=0' "$TU/out"
 }
 if red_profile_ok "$G"; then pass "tuev: a red test-security step has its own rc, place and art=rot in the block, the next profiles still ran, exit code 1"; else fail "tuev: red profile step"; fi
-# 2c. a run that was SKIPPED (also-profile the repo does not define) = nicht-gelaufen in the block with stufe + grund (MUSS-2)
+# 2c. a run that was SKIPPED (also-profile the repo does not define) = nicht-gelaufen in the block with stufe + reason (MUSS-2)
 skipped_ok() { # <gates.sh>
   local rc; rc=$(tuev_run "$1" FS_GATES_ALSO_PROFILE=xyz)
-  [ "$rc" = 1 ] && grep -q '^  - stufe=test ort=- rc=- art=nicht-gelaufen grund=second run with profile xyz (not defined in .config/nextest.toml)$' "$TU/out"
+  [ "$rc" = 1 ] && grep -q '^  - stufe=test ort=- rc=- art=nicht-gelaufen reason=second run with profile xyz (not defined in .config/nextest.toml)$' "$TU/out"
 }
-if skipped_ok "$G"; then pass "tuev: a gates-skipped line (also-profile not defined) is nicht-gelaufen with stufe= and grund=, exit code 1"; else fail "tuev: gates-skipped to nicht-gelaufen"; fi
+if skipped_ok "$G"; then pass "tuev: a gates-skipped line (also-profile not defined) is nicht-gelaufen with stufe= and reason=, exit code 1"; else fail "tuev: gates-skipped to nicht-gelaufen"; fi
 # 2d. structure: the profile steps are never narrowed; ONE pattern for "profile defined" (test-gate.sh), check.yml has the one copy: the same text
 if grep -q -- '--only-profile "\$p" --workspace --all-features --locked' "$TU/scripts/lib_gates_list.sh" && ! grep -q 'testsel' <(sed -n '/^gates_tuev_steps/,/^}/p' "$TU/scripts/lib_gates_list.sh"); then pass "tuev: the profile steps run --workspace, never the narrowed selection"; else fail "tuev: profile steps must be --workspace"; fi
 frag='(\.[A-Za-z0-9_-]+)?\][[:space:]]*(#.*)?\$'

@@ -208,7 +208,7 @@ def frozen_folders(repo: Path):
     out = set()
     for lock in sorted((repo / "locks").glob("*.sha256")):
         kv = dict(l.split(":", 1) for l in lock.read_text(encoding="utf-8").splitlines() if re.match(r"^(ordner|sha256):", l))
-        rel, want = kv.get("folder", "").strip().strip("/"), kv.get("sha256", "").strip()
+        rel, want = kv.get("ordner", "").strip().strip("/"), kv.get("sha256", "").strip()
         d = (repo / rel).resolve()
         if rel and Path(rel).name == lock.stem and not rel.startswith(("..", "/")) and d.is_dir() \
                 and d.is_relative_to(repo.resolve()) and folder_hash(d) == want:
