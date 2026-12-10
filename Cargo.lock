@@ -1157,35 +1157,35 @@ dependencies = [
 
 [[package]]
 name = "fs-interfaces"
-version = "0.6.7"
+version = "0.6.15"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "5c5a51bdd1c054718b0927df1b76e57d4371fbb8e2d43bf7c543f804e75510fa"
+checksum = "8745b8b806ed4a2b7f64fe2c2abf3e5825afa3255decf89338fd4e1823265864"
 dependencies = [
  "capnp",
  "fs-kernel-decision",
  "fs-kernel-formats",
- "fs-kernel-registry 0.6.7",
+ "fs-kernel-registry 0.6.15",
  "fs-types",
  "semver",
 ]
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.6.7"
+version = "0.6.15"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2c03f3013de21f2d6cff4bad971456e004b17095782daf4a95109d06bc7a25ac"
+checksum = "2f53b4adf193e5702c6a7afd3d8b707c6df928fc8c684cc274eed09eca5dba5a"
 dependencies = [
- "fs-kernel-registry 0.6.7",
+ "fs-kernel-registry 0.6.15",
  "fs-types",
 ]
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.6.7"
+version = "0.6.15"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "1affb06db9caf055ee7868259288d735a735bfeeecce241e58dbacaa0573d6cf"
+checksum = "abac69422af013361f240faca818dd6af5d5d4d4c0d122e788ba61495f8afe39"
 dependencies = [
- "fs-kernel-registry 0.6.7",
+ "fs-kernel-registry 0.6.15",
 ]
 
 [[package]]
@@ -1196,15 +1196,15 @@ checksum = "34127cee5bd7d5d8b7d56d3a2d42f554c657091da755075878b72c4ad53569be"
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.6.7"
+version = "0.6.15"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "89803b50c8782b547f8343ab38aa80d28272a3ecb36ad27838b895e20c46d747"
+checksum = "d67aea84f2a2d85198fc7f2d2e8373fe961c3cdec3fa6dd546ed82b5ae00311e"
 
 [[package]]
 name = "fs-module"
-version = "0.6.7"
+version = "0.6.15"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "2143d7e33fc3da928e1f4a1554652f3e8ea91fc0595d4e5deeb67306b9ee7ed2"
+checksum = "00bbaf14eb34a5b48064e6852e530506fbde04a31ea4e4670585c525f3fddd58"
 dependencies = [
  "fs-interfaces",
  "fs-types",

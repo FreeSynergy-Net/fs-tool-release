@@ -7,6 +7,14 @@ use toml::{Table, Value};
 /// One known field of a table: its name, whether it must be there, and what it may hold.
 pub(crate) struct Field(&'static str, bool, fn(&Value) -> bool);
 
+impl Field {
+    /// The name of the field (the pin test compares the lists by name).
+    #[cfg(test)]
+    pub(crate) fn name(&self) -> &'static str {
+        self.0
+    }
+}
+
 fn word(v: &Value) -> bool {
     v.as_str().is_some_and(|s| !s.trim().is_empty())
 }

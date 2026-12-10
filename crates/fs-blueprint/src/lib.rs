@@ -34,6 +34,8 @@ pub mod mf2;
 pub mod model;
 pub mod module_commands;
 mod module_commands_fields;
+#[cfg(test)]
+mod module_commands_fields_pin;
 pub mod msi_upgrade;
 pub mod package_bundle;
 pub mod package_frontend;

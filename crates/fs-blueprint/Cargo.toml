@@ -27,8 +27,8 @@ uuid = { version = "1", default-features = false, features = ["v5"] }
 fs-settings = { version = "0.1.3", registry = "freesynergy", default-features = false }
 # `Coded` of fs-settings is read through `erase()`, whose `Param` is a type of fs-types (same registry, same version as fs-settings names).
 fs-types = { version = "0.1.0", registry = "freesynergy" }
-# The contract of `commands.json` (module_v1): the emitter reads its own output back with the reader of the host (`read_commands`, `read_kinds`), no second parser. No feature: only the reading half. 0.6.7 knows `import`, `kinds[].names` and `kinds[].object`.
-fs-module = { version = "0.6.7", registry = "freesynergy" }
+# The contract of `commands.json` (module_v1): the emitter reads its own output back with the reader of the host (`read_commands`, `read_kinds`), no second parser. No feature: only the reading half. 0.6.15 knows `import`, `expect`, `carried` and `kinds[].names`; a `carried` parameter with a `field` is refused (0.6.14+). `carried` is retired in 0.7.0: do not move the pin there. A test (module_commands_fields_pin) keeps the field lists equal to what this reader reads.
+fs-module = { version = "0.6.15", registry = "freesynergy" }
 
 [dev-dependencies]
 # Reads the generated WiX source back (well-formedness, the ids), tests only.
