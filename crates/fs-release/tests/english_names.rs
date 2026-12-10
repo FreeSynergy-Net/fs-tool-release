@@ -4,7 +4,8 @@ use std::fs;
 use std::path::Path;
 
 use fs_release::english_names::{
-    check, tokens, CallTargets, Data, FileNames, InputKeys, NameKind, RustIdents, StepIds,
+    check, tokens, CallTargets, CaseLabels, Data, FileNames, InputKeys, NameKind, RustIdents,
+    StepIds, Subfields, WithKeys,
 };
 
 const GLOSSARY: &str =
@@ -97,6 +98,46 @@ fn input_keys_red_for_german_green_for_english() {
     let f = findings(d.path(), "");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(f[0].contains("(input) `modul_name`"), "{f:?}");
+}
+
+#[test]
+fn case_labels_red_for_german_green_for_english() {
+    let d = tempfile::tempdir().unwrap();
+    put(d.path(), "workflows/a.yaml", "do:\n  - s:\n      switch:\n        - freigabe:\n            then: end\n        - proven:\n            then: continue\n      metadata:\n        pruefung: x\n");
+    assert_eq!(names(&CaseLabels, d.path()), ["freigabe", "proven"]);
+    let f = findings(d.path(), "");
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(
+        f[0].contains("(case) `freigabe`") && f[0].contains("a.yaml:4"),
+        "{f:?}"
+    );
+}
+
+#[test]
+fn with_keys_red_for_german_green_for_english() {
+    let d = tempfile::tempdir().unwrap();
+    put(d.path(), "workflows/a.yaml", "do:\n  - one:\n      call: x:1@fs\n      with:\n        modul: ${ .input.a }\n        repo: ${ .input.b }\n      export:\n        pruefung: 1\n");
+    assert_eq!(names(&WithKeys, d.path()), ["modul", "repo"]);
+    let f = findings(d.path(), "");
+    assert_eq!(f.len(), 1, "{f:?}");
+    assert!(f[0].contains("(with) `modul`"), "{f:?}");
+}
+
+#[test]
+fn subfields_red_for_german_green_for_english() {
+    let d = tempfile::tempdir().unwrap();
+    put(d.path(), "workflows/a.yaml", "do:\n  - one:\n      set:\n        lesen: 1\n        status: 2\n      with:\n        a: ${ .input.repo.freigabe }\n        b: ${ { head: $context.x.pruefung, \"kern\": 1, ok: 2 } }\n");
+    assert_eq!(
+        names(&Subfields, d.path()),
+        ["lesen", "status", "freigabe", "x", "pruefung", "head", "ok"]
+    );
+    let f = findings(d.path(), "");
+    assert_eq!(f.len(), 3, "{f:?}");
+    assert!(f.iter().any(|m| m.contains("(subfield) `lesen`")), "{f:?}");
+    assert!(
+        f.iter().any(|m| m.contains("(subfield) `freigabe`")),
+        "{f:?}"
+    );
 }
 
 #[test]

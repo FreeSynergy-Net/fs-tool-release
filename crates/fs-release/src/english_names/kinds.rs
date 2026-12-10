@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::flow_kinds::{CaseLabels, Subfields, WithKeys};
+
 /// One name found in a checkout and where it stands (for the message only).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Name {
@@ -30,6 +32,9 @@ pub fn all_kinds() -> Vec<Box<dyn NameKind>> {
         Box::new(CallTargets),
         Box::new(InputKeys),
         Box::new(RustIdents),
+        Box::new(CaseLabels),
+        Box::new(WithKeys),
+        Box::new(Subfields),
     ]
 }
 
@@ -140,7 +145,7 @@ const ITEM_KEYWORDS: [&str; 8] = [
     "fn", "struct", "enum", "trait", "mod", "const", "static", "type",
 ];
 
-fn is_workflow(rel: &str) -> bool {
+pub(super) fn is_workflow(rel: &str) -> bool {
     rel.starts_with("workflows/") && has_extension(rel, "yaml")
 }
 
@@ -150,7 +155,7 @@ fn has_extension(rel: &str, ext: &str) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case(ext))
 }
 
-fn is_ident(s: &str) -> bool {
+pub(super) fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
@@ -179,7 +184,10 @@ fn per_line(
 }
 
 /// All files under `root` (not `.git`, `target`, `__pycache__`: build products that git ignores) whose relative path passes `pick`, sorted.
-fn files(root: &Path, pick: impl Fn(&str) -> bool) -> Result<Vec<(String, PathBuf)>, String> {
+pub(super) fn files(
+    root: &Path,
+    pick: impl Fn(&str) -> bool,
+) -> Result<Vec<(String, PathBuf)>, String> {
     let mut out = Vec::new();
     walk(root, root, &pick, &mut out)?;
     out.sort();

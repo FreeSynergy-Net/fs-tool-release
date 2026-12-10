@@ -4,11 +4,13 @@
 //! The glossary, the allow list and the baseline are DATA files in `data/` (no word list in code).
 
 mod baseline;
+mod flow_kinds;
 mod kinds;
 mod run;
 mod words;
 
 pub use baseline::{Finding, Report};
+pub use flow_kinds::{CaseLabels, Subfields, WithKeys};
 pub use kinds::{
     all_kinds, CallTargets, FileNames, InputKeys, Name, NameKind, RustIdents, StepIds,
 };
