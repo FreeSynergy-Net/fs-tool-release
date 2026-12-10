@@ -112,7 +112,7 @@ impl NameKind for RustIdents {
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
         per_line(
             root,
-            |p| p.ends_with(".rs"),
+            |p| has_extension(p, "rs"),
             |line| {
                 if line.trim_start().starts_with("//") {
                     return None;
@@ -141,7 +141,13 @@ const ITEM_KEYWORDS: [&str; 8] = [
 ];
 
 fn is_workflow(rel: &str) -> bool {
-    rel.starts_with("workflows/") && rel.ends_with(".yaml")
+    rel.starts_with("workflows/") && has_extension(rel, "yaml")
+}
+
+fn has_extension(rel: &str, ext: &str) -> bool {
+    Path::new(rel)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(ext))
 }
 
 fn is_ident(s: &str) -> bool {
