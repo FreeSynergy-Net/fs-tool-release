@@ -25,8 +25,8 @@ vorhanden	existing
 zaehlen	count
 zaehler	counter
 waechter	guard
-sperre	block
-sperrdatei	block-file
+sperre	lock
+sperrdatei	lock-file
 sicherheit	security
 rot	red
 nutzer	user
@@ -46,7 +46,7 @@ laeufe	runs
 kopf	head
 kette	chain
 ketten	chains
-bestand	inventory
+bestand	stock
 bau	build
 bauen	build
 aufraeumen	cleanup
@@ -71,7 +71,7 @@ dubletten	duplicates
 daten	data
 aufrufer	caller
 art	kind
-abzweig	fork-off
+abzweig	branch-off
 abgelehnt	rejected
 zweig	branch
 zugang	access
@@ -91,7 +91,7 @@ tuev	inspection
 strategie	strategy
 stile	styles
 stil	style
-stand	state
+stand	status
 schnittstelle	interface
 pakete	packages
 ort	place
@@ -117,7 +117,7 @@ beschreibung	description
 alle	all
 zyklen	cycles
 zwei	two
-zustimmung	consent
+zustimmung	assent
 zuordnung	assignment
 weg	away
 vorschau	preview
@@ -131,7 +131,7 @@ umstellung	switch-over
 umstellen	switch-over
 umgebung	environment
 umbau	rebuild
-uebergabe	handover
+uebergabe	handoff
 texte	texts
 suche	search
 stichprobe	sample
@@ -157,10 +157,10 @@ lesbarkeit	readability
 komponenten	components
 kein	no
 klon	clone
-klaeren	settle
+klaeren	clarify
 holen	fetch
 haltung	stance
-haenger	dangling
+haenger	stuck
 gruen	green
 glied	link
 gezielt	targeted
@@ -170,10 +170,10 @@ fertig	done
 erst	first
 erreichbar	reachable
 entscheid	decision
-ein	single
+ein	one
 dry	dry
 bruecke	bridge
-bruch	break
+bruch	breaking
 bericht	report
 befunde	findings
 befund	finding
@@ -181,7 +181,7 @@ baustein	building-block
 bausteine	building-blocks
 baum	tree
 ausgenommen	excluded
-aufnehmen	record
+aufnehmen	admit
 anheben	lift
 angaben	details
 alt	old
@@ -199,7 +199,7 @@ weiterleitung	forwarding
 warten	wait
 vorgaenger	predecessor
 vorbild	reference
-verweise	references
+verweise	refs
 verteilen	spread
 urteile	verdicts
 ursache	cause
@@ -210,7 +210,7 @@ uebersprungen	skipped
 uebersicht	overview
 ueber	via
 tun	do
-tuersteher	doorkeeper
+tuersteher	door
 trockenlauf	dry-run
 tor	gate
 themen	topics
@@ -218,7 +218,7 @@ suchen	search
 strikt	strict
 straenge	strands
 starten	start
-sperrdatei	block-file
+sperrdatei	lock-file
 seiten	pages
 schlussbericht	final-report
 schicht	layer
@@ -244,7 +244,7 @@ naechster	next
 naechste	next
 nachziehen	follow
 nachpruefung	recheck
-nachblick	lookback
+nachblick	post-check
 modus	mode
 mit	with
 merken	remember
@@ -269,7 +269,7 @@ hauptansicht	main-view
 handoffs	handoffs
 grundfassung	base-version
 gleich	same
-gesperrt	blocked
+gesperrt	locked
 generieren	generate
 gelb	yellow
 gegenstueck	counterpart
@@ -307,14 +307,14 @@ besonderes	special
 beobachten	watch
 belegt	proven
 bausteine	building-blocks
-bauplan	blueprint
+bauplan	program-sheet
 auswerten	evaluate
 auswahl	selection
 ausgang	outcome
 ausfuehren	execute
 aus	out
 aufnahme	intake
-auflagen	conditions
+auflagen	requirements
 arbeitsliste	work-list
 antwort	answer
 anordnung	arrangement
@@ -336,7 +336,7 @@ ausbau	expand
 ausnahme	exception
 beschreiben	describe
 bibliothek	library
-bahnen	lanes
+bahnen	pipelines
 bausatz	kit
 bau	build
 einbindung	integration
