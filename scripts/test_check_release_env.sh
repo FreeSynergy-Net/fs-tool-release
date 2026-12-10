@@ -2,7 +2,7 @@
 # Self test of scripts/check_release_env.sh with a MOCK `gh` in PATH (no network, no real gh). The mock answers `gh api <path>` from fixture files and
 # records every call; a call with a write flag (-X, --method, -f, -F, --field, --raw-field, --input) or any command other than `gh api` creates
 # the marker WRITE, which turns the test red. Cases: all OK, environment 404, environment without protection, secrets only in the repository,
-# no reviewer, no tag rule, 403 (rc 2, not "fehlt"), empty rulesets, wrong tag commit, --strict. Then mutants of the script must all turn the test red.
+# no reviewer, no tag rule, 403 (rc 2, not "missing"), empty rulesets, wrong tag commit, --strict. Then mutants of the script must all turn the test red.
 #   bash scripts/test_check_release_env.sh
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -96,7 +96,7 @@ suite() {
   chk "all OK: no write call (no WRITE marker)" '[ ! -e "$M/WRITE" ]'
   run "$s" "${args[@]}" --strict; chk "all OK: --strict rc 0" '[ "$rc" -eq 0 ]'
   setup missing; run "$s" "${args[@]}"
-  chk "environment 404: FEHLT, rc 0" 'row a | grep -q FEHLT && [ "$rc" -eq 0 ]'
+  chk "environment 404: MISSING, rc 0" 'row a | grep -q MISSING && [ "$rc" -eq 0 ]'
   run "$s" "${args[@]}" --strict; chk "environment 404: --strict rc 1" '[ "$rc" -eq 1 ]'
   setup open; run "$s" "${args[@]}"
   chk "environment without protection: WARN" 'row a | grep -q WARN'
@@ -109,7 +109,7 @@ suite() {
   chk "no tag policy v*: WARN, not OK" 'row a | grep -q WARN'
   setup e403; run "$s" "${args[@]}"
   chk "403: rc 2" '[ "$rc" -eq 2 ]'
-  chk "403: not reported as fehlt" '! has FEHLT'
+  chk "403: not reported as fehlt" '! has MISSING'
   chk "403: error on stderr, nothing on stdout" '[ -z "$o" ] && grep -q 403 "$M/stderr"'
   setup ok '[]'; run "$s" "${args[@]}"
   chk "empty rulesets: Tag-Schutz fehlt" "has 'Tag-Schutz fehlt'"
@@ -125,12 +125,12 @@ suite() {
   setup nocust; run "$s" "${args[@]}"
   chk "custom_branch_policies false with policy list: no tag rule, WARN" 'row a | grep -q WARN && row a | grep -q "no tag rule"'
   setup nocall404; run "$s" "${args[@]}" --strict
-  chk "404 and no release.yml call: nicht nötig, not FEHLT" 'row a | grep -q "nicht nötig" && ! row a | grep -q FEHLT'
+  chk "404 and no release.yml call: nicht nötig, not MISSING" 'row a | grep -q "nicht nötig" && ! row a | grep -q MISSING'
   chk "nicht nötig does not count: --strict rc 0, not OK: 0" '[ "$rc" -eq 0 ] && has "not OK: 0"'
   setup missing; run "$s" "${args[@]}"
-  chk "404 and release.yml call: FEHLT, not nicht nötig" 'row a | grep -q FEHLT && ! row a | grep -q "nicht nötig"'
+  chk "404 and release.yml call: MISSING, not nicht nötig" 'row a | grep -q MISSING && ! row a | grep -q "nicht nötig"'
   setup unk404; run "$s" "${args[@]}" --strict
-  chk "404 and release unbekannt: FEHLT (safe), --strict rc 1" 'row a | grep -q FEHLT && row a | grep -q unbekannt && [ "$rc" -eq 1 ]'
+  chk "404 and release unbekannt: MISSING (safe), --strict rc 1" 'row a | grep -q MISSING && row a | grep -q unbekannt && [ "$rc" -eq 1 ]'
   setup ok 404; run "$s" "${args[@]}"
   chk "rulesets 404 with error JSON: Tag-Schutz unbekannt, no count" "has 'Tag-Schutz unbekannt' && ! has 'rulesets: [0-9]' && [ \"\$rc\" -eq 0 ]"
   setup ok 404arr; run "$s" "${args[@]}"

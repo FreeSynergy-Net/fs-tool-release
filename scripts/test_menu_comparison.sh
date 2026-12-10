@@ -76,24 +76,24 @@ d = json.load(open(sys.argv[1]))
 d["menus"][1]["children"] = []
 json.dump(d, open(sys.argv[2], "w"))
 EOT
-expect 1 "fehlt" "missing entry is red" -- "${D[@]}" --dump "$tmp/miss.json"
+expect 1 "missing" "missing entry is red" -- "${D[@]}" --dump "$tmp/miss.json"
 expect 1 "OHNE GRUND" "missing entry names the deviation" -- "${D[@]}" --dump "$tmp/miss.json"
 cat >"$tmp/ok.toml" <<'EOT'
-[[ausnahme]]
-pfad = "Edit > Copy"
-art = "fehlt"
-grund = "The program has Copy only in the context menu, decided in ADR 9999."
+[[exception]]
+path = "Edit > Copy"
+art = "missing"
+reason = "The program has Copy only in the context menu, decided in ADR 9999."
 EOT
 expect 0 "Grund: The program has Copy" "missing entry with a reason is green" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/ok.toml"
-printf '[[ausnahme]]\npfad = "Edit > Copy"\ngrund = ""\n' >"$tmp/empty-reason.toml"
+printf '[[exception]]\npath = "Edit > Copy"\nreason = ""\n' >"$tmp/empty-reason.toml"
 expect 1 "without a reason" "empty reason stays red" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/empty-reason.toml"
-printf '[[ausnahme]]\npfad = "Edit > Paste"\ngrund = "x"\n' >"$tmp/wrong-path.toml"
-expect 1 "fehlt" "exception on another path does not help" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/wrong-path.toml"
-printf '[[ausnahme]]\npfad = "Edit"\nart = "zusaetzlich"\ngrund = "x"\n' >"$tmp/wrong-kind.toml"
-expect 1 "fehlt" "exception of another kind does not help" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/wrong-kind.toml"
-printf '[[ausnahme]]\npfad = "edit"\ngrund = "whole menu is later"\n' >"$tmp/parent.toml"
+printf '[[exception]]\npath = "Edit > Paste"\nreason = "x"\n' >"$tmp/wrong-path.toml"
+expect 1 "missing" "exception on another path does not help" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/wrong-path.toml"
+printf '[[exception]]\npath = "Edit"\nart = "zusaetzlich"\nreason = "x"\n' >"$tmp/wrong-kind.toml"
+expect 1 "missing" "exception of another kind does not help" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/wrong-kind.toml"
+printf '[[exception]]\npath = "edit"\nreason = "whole menu is later"\n' >"$tmp/parent.toml"
 expect 0 "-" "exception on the parent covers the children" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/parent.toml"
-printf '{"ausnahme": [{"pfad": "Edit > Copy", "grund": "json form"}]}' >"$tmp/ok.json"
+printf '{"exception": [{"path": "Edit > Copy", "reason": "json form"}]}' >"$tmp/ok.json"
 expect 0 "json form" "exception list as JSON" -- "${D[@]}" --dump "$tmp/miss.json" --ausnahmen "$tmp/ok.json"
 
 # 3 extra entry in the program (extension): red without, green with a reason
@@ -106,13 +106,13 @@ json.dump(d, open(sys.argv[2], "w"))
 EOT
 expect 1 "zusaetzlich" "extra entry without a reason is red" -- "${D[@]}" --dump "$tmp/extra.json"
 cat >"$tmp/extra.toml" <<'EOT'
-[[ausnahme]]
-pfad = "Help > Tips"
-grund = "Extension, planned in the roadmap."
+[[exception]]
+path = "Help > Tips"
+reason = "Extension, planned in the roadmap."
 
-[[ausnahme]]
-pfad = "Dialog > Wizard"
-grund = "Extension: first-start wizard."
+[[exception]]
+path = "Dialog > Wizard"
+reason = "Extension: first-start wizard."
 EOT
 expect 0 "Extension, planned" "extra entry with a reason is green" -- "${D[@]}" --dump "$tmp/extra.json" --ausnahmen "$tmp/extra.toml"
 expect 0 "matches nothing" "unused exception is only a warning" -- "${D[@]}" --dump "$tmp/dump.json" --ausnahmen "$tmp/extra.toml"
@@ -160,11 +160,11 @@ expect 2 "schema" "dump with a wrong schema" -- "${D[@]}" --dump "$tmp/schema.js
 printf '{"schema": "fs-menu-dump/1", "menus": [{"id": "x"}], "dialogs": []}' >"$tmp/nolabel.json"
 expect 2 "label" "dump entry without label" -- "${D[@]}" --dump "$tmp/nolabel.json"
 printf '{"schema": "fs-menu-dump/1", "menus": [], "dialogs": []}' >"$tmp/emptydump.json"
-expect 1 "fehlt" "empty dump: everything is missing, red" -- "${D[@]}" --dump "$tmp/emptydump.json"
+expect 1 "missing" "empty dump: everything is missing, red" -- "${D[@]}" --dump "$tmp/emptydump.json"
 expect 2 "exceptions" "exception list broken" -- "${D[@]}" --dump "$tmp/dump.json" --ausnahmen "$tmp/bad.json"
-printf '[[ausnahme]]\ngrund = "x"\n' >"$tmp/nopath.toml"
-expect 2 "pfad" "exception without a path" -- "${D[@]}" --dump "$tmp/dump.json" --ausnahmen "$tmp/nopath.toml"
-printf '[[ausnahme]]\npfad = "a"\nart = "foo"\ngrund = "x"\n' >"$tmp/badkind.toml"
+printf '[[exception]]\nreason = "x"\n' >"$tmp/nopath.toml"
+expect 2 "path" "exception without a path" -- "${D[@]}" --dump "$tmp/dump.json" --ausnahmen "$tmp/nopath.toml"
+printf '[[exception]]\npath = "a"\nart = "foo"\nreason = "x"\n' >"$tmp/badkind.toml"
 expect 2 "art" "exception with an unknown kind" -- "${D[@]}" --dump "$tmp/dump.json" --ausnahmen "$tmp/badkind.toml"
 expect 2 "-" "no arguments" --
 

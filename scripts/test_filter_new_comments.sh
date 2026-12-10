@@ -12,11 +12,11 @@ chk() { local name="$1"; shift; if "$@"; then echo "ok   $name"; else echo "FAIL
 differs() { ! cmp -s "$1" "$2"; }
 q() { python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1]))' "$1" <<<"$out"; }
 cat >"$tmp/abruf.json" <<'J'
-{"status":"ok","error":[],"eintraege":[
- {"repo":"project-blinc/Blinc","nummer":77,"art":"pull","pull":null,"kommentare":[
+{"status":"ok","error":[],"entries":[
+ {"repo":"project-blinc/Blinc","number":77,"art":"pull","pull":null,"kommentare":[
   {"kind":"issue","id":9,"user":"dave","created_at":"2026-11-05T09:00:00Z","body":"late","state":null},
   {"kind":"review","id":3,"user":"Carol","created_at":"2026-11-04T10:00:00Z","body":"review","state":"COMMENTED"}]},
- {"repo":"project-blinc/Blinc","nummer":73,"art":"pull","pull":null,"kommentare":[
+ {"repo":"project-blinc/Blinc","number":73,"art":"pull","pull":null,"kommentare":[
   {"kind":"issue","id":1,"user":"alice","created_at":"2026-11-01T10:00:00Z","body":"old","state":null},
   {"kind":"issue","id":2,"user":"FREESYNERGY","created_at":"2026-11-02T10:00:00Z","body":"ours","state":null},
   {"kind":"pull","id":1,"user":"dependabot[bot]","created_at":"2026-11-03T10:00:00Z","body":"bot","state":null},
@@ -43,27 +43,27 @@ run --last-check 2026-12-01T00:00:00Z --remembered '["issue:1"]' --own 'ALICE, o
 chk "given eigene (comma list, any case) are skipped, FreeSynergy is then not special" [ "$(q '("alice" in [k["autor"] for k in d["kommentare"]], "FREESYNERGY" in [k["autor"] for k in d["kommentare"]])')" = "(False, True)" ]
 # condition 3: baseline
 run
-chk "baseline (empty gemerkt, no time): no comment is output" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], True)" ]
-chk "baseline remembers ALL keys, own and bots too" [ "$(q 'len(d["gemerkt"])')" = 6 ]
+chk "baseline (empty remembered, no time): no comment is output" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], True)" ]
+chk "baseline remembers ALL keys, own and bots too" [ "$(q 'len(d["remembered"])')" = 6 ]
 run --last-check ""  --remembered '[]'
 chk "baseline also for explicit empty values" [ "$(q 'd["grundlinie"]')" = True ]
 run --last-check 2026-11-04T00:00:00Z
-chk "empty gemerkt WITH a time is no baseline (the time is the start value)" [ "$(q 'd["grundlinie"]')" = False ]
+chk "empty remembered WITH a time is no baseline (the time is the start value)" [ "$(q 'd["grundlinie"]')" = False ]
 run --last-check "not a time" 
-chk "an unreadable time with empty gemerkt is a baseline, not a flood of drafts" [ "$(q 'd["grundlinie"], d["kommentare"]')" = "(True, [])" ]
+chk "an unreadable time with empty remembered is a baseline, not a flood of drafts" [ "$(q 'd["grundlinie"], d["kommentare"]')" = "(True, [])" ]
 run --remembered '["issue:1"]'
 chk "remembered ids without a time is no baseline (id rule)" [ "$(q 'd["grundlinie"], len(d["kommentare"])')" = "(False, 3)" ]
-chk "gemerkt of the result = old + all present, sorted, no doubles" [ "$(q 'd["gemerkt"] == sorted(set(d["gemerkt"])) and "issue:1" in d["gemerkt"]')" = True ]
-# chain: run 1 (baseline) -> its gemerkt and a time into run 2 -> still no draft for the old comments
-run; state="$(q 'json.dumps(d["gemerkt"])')"
+chk "remembered of the result = old + all present, sorted, no doubles" [ "$(q 'd["remembered"] == sorted(set(d["remembered"])) and "issue:1" in d["remembered"]')" = True ]
+# chain: run 1 (baseline) -> its remembered and a time into run 2 -> still no draft for the old comments
+run; state="$(q 'json.dumps(d["remembered"])')"
 run --last-check 2026-11-06T00:00:00Z --remembered "$state"
 chk "run 2 after the baseline gives no draft for the old comments" [ "$(q 'd["kommentare"], d["grundlinie"]')" = "([], False)" ]
 # deterministic: the same input in another order gives the same output
 python3 -I - "$tmp/abruf.json" "$tmp/abruf2.json" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
-d["eintraege"].reverse()
-for e in d["eintraege"]:
+d["entries"].reverse()
+for e in d["entries"]:
     e["kommentare"].reverse()
 json.dump(d, open(sys.argv[2], "w"))
 PY
@@ -71,7 +71,7 @@ run --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]'; first="$out"
 out="$(python3 -I "$tool" --fetched "$tmp/abruf2.json" --last-check 2026-12-01T00:00:00Z --remembered '["issue:2"]')"
 chk "reordered input gives the identical output" [ "$out" = "$first" ]
 # bad input
-printf '{"status":"error","eintraege":[],"error":["x"]}' >"$tmp/err.json"
+printf '{"status":"error","entries":[],"error":["x"]}' >"$tmp/err.json"
 python3 -I "$tool" --fetched "$tmp/err.json" >/dev/null 2>&1; rc=$?
 chk "a fetch result that is not ok is refused (rc 2)" [ "$rc" -eq 2 ]
 python3 -I "$tool" --fetched "$tmp/missing.json" >/dev/null 2>&1; rc=$?

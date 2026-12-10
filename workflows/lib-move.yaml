@@ -1,6 +1,6 @@
 # lib-umzug: a library or contract moves out of a program repo into its own standalone repo (or into an existing library repo), so that all programs use the SAME crate and no copy stays in the program repo. The code MOVES (byte-equal import, then mechanical rename), it is not rewritten.
 # Order: `Workflow lib-move, step <id>, parameters decision, source_repo, source_ref, source_paths, target_repo, target_new, crates (old -> new), layer_rule, users, keep, copy_repos, tag, workdir` (docs/prompt-template.md).
-# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, grund}: old names that stay on purpose). Optional, passed on to `ff-and-tag` (r1, S4): `packages` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-and-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok` (the FIRST tag of a new repo needs it, otherwise `ff-and-tag` escalates before the tag: user knowledge), `red_approval` (`{ run_ids, workflows, grund, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-and-tag` escalates, an order from before r2 must add it).
+# Inputs: source (repo, ref/SHA, paths of the crates), target (new or existing repo, crate names old -> new), layer_rule (true = the crate may have no fs dependencies), users (repos that pin it afterwards), keep ({pattern, reason}: old names that stay on purpose). Optional, passed on to `ff-and-tag` (r1, S4): `packages` (true = the library builds rpm and deb; a library without packages leaves it unset), `registry_crate` (true | false; not set = the list in `ff-and-tag`: fs-types, fs-conformance, fs-records), `first_chain_ok` (the FIRST tag of a new repo needs it, otherwise `ff-and-tag` escalates before the tag: user knowledge), `red_approval` (`{ run_ids, workflows, reason, wort }`: run ids and workflow names of exactly the red runs, reason, word; r3: without `workflows` `ff-and-tag` escalates, an order from before r2 must add it).
 # Rules: no program becomes a program; data is not rescued (no migration); the worker never pushes, tags or merges (the helper pushes the branch, the person the main/tag); a licence is taken from the source; a new GitHub repo only after the name gate (ADR 0080).
 # Steps marked "(Spezifikation, Werkzeug folgt)" have no script yet (the @fs calls are specification, see README.md); they are listed as a gap in the report. No Python, no shell logic is added by this flow. Not this flow: new libraries without a source (nothing to import), Modul-Dienste (`module-new`), program rename (`rename`), pin lifts (`lift`, `scaffold-version-lift`, `pin-cascade`).
 # Practice: .scratch/woche-11-23/texts/BERICHT-T5.md (fs-document: commits import byte-equal / rename / workspace / clippy / fmt). FS profile: see README.md.
@@ -129,7 +129,7 @@ do:
         freesynergy.net:bot-seat: lib-move.rename
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mechanical rename old -> new crate names (word boundary, also `_` spelling, Cargo.toml, `use` paths, docs, CI files), own commit. The `keep` list ({pattern, grund}) is checked: a `keep` entry without a single hit is RED (the list is wrong or stale), an old name outside `keep` that is still found is RED. Reuse the rename scaffold of `scripts/rename` where it fits (`--keep`). (Spezifikation, Werkzeug folgt for the move case)"
+        freesynergy.net:summary: "Mechanical rename old -> new crate names (word boundary, also `_` spelling, Cargo.toml, `use` paths, docs, CI files), own commit. The `keep` list ({pattern, reason}) is checked: a `keep` entry without a single hit is RED (the list is wrong or stale), an old name outside `keep` that is still found is RED. Reuse the rename scaffold of `scripts/rename` where it fits (`--keep`). (Spezifikation, Werkzeug folgt for the move case)"
   - workspace:
       call: lib-workspace:0.0.18@fs
       with:
@@ -305,7 +305,7 @@ do:
           name: pin-cascade
           version: 0.0.18
         input:
-          ausloeser-tag: ${ .input.tag }
+          trigger-tag: ${ .input.tag }
           links: ${ .input.users }
           workdir: ${ .input.workdir }
       export:

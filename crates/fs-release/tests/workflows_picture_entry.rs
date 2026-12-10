@@ -49,7 +49,7 @@ fn picture_acceptance_stops_before_any_picture_when_an_entry_precondition_is_red
             "{f} passes installiert"
         );
     }
-    // M2: `befunde` = failed points only, the evidence of every point is in `belege`; the gate reads red and befunde
+    // M2: `findings` = failed points only, the evidence of every point is in `evidence`; the gate reads red and findings
     let step = step_body(&text, "preconditions");
     assert!(
         step.contains("evidences: [{ punkt, evidence }]")

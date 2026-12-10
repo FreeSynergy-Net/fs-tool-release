@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Self test of scripts/workspace-test-background with a fake build-slot.sh and a small git repo (no cargo):
-# start+wait green, red with runde counting, timeout (rc 3), head mismatch (rc 2), wait without start (rc 2), second start is no second run,
+# start+wait green, red with round counting, timeout (rc 3), head mismatch (rc 2), wait without start (rc 2), second start is no second run,
 # a symlinked state folder is refused, the result is bound to the head (a new commit is a new result).
 #   bash scripts/test_workspace_test_background.sh
 set -uo pipefail
@@ -45,17 +45,17 @@ if [ "$(ulimit -H -c)" = 0 ]; then echo "skip übersprungen: hard limit 0 (core 
 else chk "slot run has core dumps off (ulimit -c 0)" test "$(cat "$tmp/corelimit")" = 0; fi
 out="$("$tool" start --repo "$tmp/repo" --head "$head")"; chk "a second start for the same head is no second run" isval started "$out" False
 
-# red twice in a row: runde counts per head only for the same head, a new commit is a new head
+# red twice in a row: round counts per head only for the same head, a new commit is a new head
 (cd "$tmp/repo" && echo b >>a && g commit -q -am two); head2="$(g -C "$tmp/repo" rev-parse HEAD)"
 echo red >"$tmp/mode"
 "$tool" start --repo "$tmp/repo" --head "$head2" >/dev/null
 res="$("$tool" wait --repo "$tmp/repo" --head "$head2" --timeout 30)"; rc=$?
-chk "red result: rc 0 and red true" rce 0; chk "red: red true" isval red "$res" True; chk "red: runde 1" isval runde "$res" 1; (cd "$tmp/repo" && echo b2 >>a && g commit -q -am two2); head2b="$(g -C "$tmp/repo" rev-parse HEAD)"; "$tool" start --repo "$tmp/repo" --head "$head2b" >/dev/null; res="$("$tool" wait --repo "$tmp/repo" --head "$head2b" --timeout 30)"; chk "red again on a NEW head: runde counts on (2)" isval runde "$res" 2; chk "red: the new head" isval head "$res" "$head2b"
+chk "red result: rc 0 and red true" rce 0; chk "red: red true" isval red "$res" True; chk "red: round 1" isval round "$res" 1; (cd "$tmp/repo" && echo b2 >>a && g commit -q -am two2); head2b="$(g -C "$tmp/repo" rev-parse HEAD)"; "$tool" start --repo "$tmp/repo" --head "$head2b" >/dev/null; res="$("$tool" wait --repo "$tmp/repo" --head "$head2b" --timeout 30)"; chk "red again on a NEW head: round counts on (2)" isval round "$res" 2; chk "red: the new head" isval head "$res" "$head2b"
 
-# T4: the same red head started again (a fix that made no new commit) is a NEW run and counts: runde 3, never a cached red result for ever
+# T4: the same red head started again (a fix that made no new commit) is a NEW run and counts: round 3, never a cached red result for ever
 out="$("$tool" start --repo "$tmp/repo" --head "$head2b")"; chk "a red head started again is run again" isval started "$out" True
-res="$("$tool" wait --repo "$tmp/repo" --head "$head2b" --timeout 30)"; chk "the repeat of the same red head counts (runde 3)" isval runde "$res" 3
-out="$("$tool" start --repo "$tmp/repo" --head "$head2b")"; chk "and again: runde 4, the loop is visible to the caller" isval started "$out" True
+res="$("$tool" wait --repo "$tmp/repo" --head "$head2b" --timeout 30)"; chk "the repeat of the same red head counts (round 3)" isval round "$res" 3
+out="$("$tool" start --repo "$tmp/repo" --head "$head2b")"; chk "and again: round 4, the loop is visible to the caller" isval started "$out" True
 "$tool" wait --repo "$tmp/repo" --head "$head2b" --timeout 30 >/dev/null
 
 # the head moved: both modes refuse

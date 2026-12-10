@@ -2,7 +2,7 @@
 # Pattern: none (script of the pin cascade).
 """All gates of one Glied, COMPLETE (call `gates-complete` of the workflow `pin-cascade`, step `gates`). It writes the build output and the logs, and `cargo fmt --all` writes into the tree (a tree that fmt changes is red, see below).
 
-  python3 -I scripts/gates-complete --repo-dir DIR [--jobs 4] [--prioritaet 0] [--log-dir DIR] [--skripte-tag vX.Y.Z] [--ohne-flachprobe]
+  python3 -I scripts/gates-complete --repo-dir DIR [--jobs 4] [--prioritaet 0] [--log-dir DIR] [--scripts-tag vX.Y.Z] [--without-flat-check]
   python3 -I scripts/gates-complete --repo-dir DIR --nur-fehlerliste [DATEI]   (TEILPRÜFUNG: no gate result, see below)
 
 [GATES-SAMMELLISTE]: no run, no gate stops at the first red. Every run goes to its end; ALL findings are collected in `fehlerliste-<branch>.md` (folder `$FS_GATES_FEHLERLISTE_DIR`, default the scratch folder; never the repo tree):
@@ -11,7 +11,7 @@ error lines, exit 1 while anything is open. It is NEVER a gate result: its JSON 
 start with `cargo test|clippy|fmt`, `bash|python3 <script of the repo scripts or of the pinned fs-release tag>` or `scripts/...` run, as an argument list (no shell), words of the plain character set only (an error text never puts a command in).
 
 [GATE-GLEICH-CI]: the check scripts (`scripts/gates.sh`, check_rust_rules, check_lock_sources ...) come from the fs-release TAG the repo's own CI files pin (`git archive` of that tag out of
-$FS_RELEASE_REPO, default /srv/FreeSynergy/fs-release; never main). The ref is the highest `<owner>/fs-release/...@vX.Y.Z` or the ONE full 40-hex SHA (`git archive <sha>`) (the old or the new owner) of DIR/.github/workflows/*.yml, or `--skripte-tag`; any other ref (`@main`, short SHA) or a SHA mixed with other refs is RED (rc 2), never silent; without
+$FS_RELEASE_REPO, default /srv/FreeSynergy/fs-release; never main). The ref is the highest `<owner>/fs-release/...@vX.Y.Z` or the ONE full 40-hex SHA (`git archive <sha>`) (the old or the new owner) of DIR/.github/workflows/*.yml, or `--scripts-tag`; any other ref (`@main`, short SHA) or a SHA mixed with other refs is RED (rc 2), never silent; without
 any (fs-release itself) the scripts of DIR are used. [GATE-VOLLSTAENDIG-LAUFEN]: `cargo fmt --all` FIRST (a tree that fmt changes is red: commit it first), then `gates.sh` COMPLETE, ONE run after the other
 (never parallel): (1) the local environment (a CI/CARGO_TERM_COLOR of the caller is dropped), (2) `CARGO_TERM_COLOR=always CI=true`, (3) [GATE-FLACHER-KLON-OHNE-TAGS] the same as (2) in a shallow clone WITHOUT tags (`git clone --depth 1 --no-tags`; in the repo fs-release the tags and the history are fetched afterwards) with an OWN
 target (`.scratch/target/<repo>/<folder>-flach`: <repo> = the repo name of the `origin` URL (the folder name only without an `origin`), <folder> = the folder of the checkout, so every clone has ITS OWN flat target; [FLACHPROBE-EIGENES-TARGET], reused, never a fresh one). Every run goes through `$FS_GATES_BUILD_SLOT` (default /srv/FreeSynergy/.scratch/build-slot.sh) with
@@ -21,7 +21,7 @@ FLAT RUN OF fs-release (c0/strategy 18.11.2026): in the repo fs-release itself t
 (`git fetch --unshallow --tags` from the origin = the checkout, only for the repo `fs-release`; every other repo keeps its flat clone without tags). The test then runs and must be green: there is NO exception any more.
 The MECHANISM of named exceptions stays (the list `AUSNAHMEN` below, now EMPTY; an entry = repo + run + test + `bis`): the run gets `FS_GATES_SKIP_TEST=<test>`, it is printed on every run (`SKIPPED test ... by named exception ...`), the result lists it
 under `ausnahmen` (`gruen_fuer_test: false`), every entry has a deadline `bis` (fs-release tagged = RED, remote not readable = RED); the self test `scripts/test_cascade_gates.sh` runs the mechanism with a sample entry in its own copy.
-Result JSON: {status, red, head, skripte:{tag, quelle}, fmt, laeufe:[{name, rc, log, gates, error}], ausnahmen:[{name, repo, lauf, bis, test, grund, angewendet, gruen_fuer_test}], ausnahmen_liste (the whole list, with `bis`), befunde}. rc 0 green / 1 red / 2 bad input.
+Result JSON: {status, red, head, scripts:{tag, quelle}, fmt, runs:[{name, rc, log, gates, error}], ausnahmen:[{name, repo, lauf, bis, test, reason, angewendet, gruen_fuer_test}], ausnahmen_liste (the whole list, with `bis`), findings}. rc 0 green / 1 red / 2 bad input.
 """
 import argparse
 import glob
@@ -43,8 +43,8 @@ PIN = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-(?:tool-)?release/\S+@(v[0
 LOOSE = re.compile(r"(?:FreeSynergy-Net|FreeSynergy)/fs-(?:tool-)?release/\S+@([^\s\"'#]+)")  # any ref after the owner form: one that is no tag and no full SHA is RED, never skipped
 SHA = re.compile(r"^[0-9a-f]{40}$")
 # The ONE list of named exceptions (never scattered in the code): repo + run + test. EMPTY since v0.0.12 (the flat run of fs-release fetches its tags, see the flat clone step below); the mechanism stays.
-# An entry needs `bis` (the fs-release release that replaces it): once fs-release `bis` is tagged (ls-remote of fs-release, `FS_KASKADE_BASE`; not readable = red, never a guess) and the list is not empty, gates-complete is RED.
-# Entry form: {"name": ..., "repo": ..., "lauf": ..., "bis": "vX.Y.Z", "test": ..., "grund": ...}; `grund` is printed on every run.
+# An entry needs `bis` (the fs-release release that replaces it): once fs-release `bis` is tagged (ls-remote of fs-release, `FS_CASCADE_BASE`; not readable = red, never a guess) and the list is not empty, gates-complete is RED.
+# Entry form: {"name": ..., "repo": ..., "run": ..., "bis": "vX.Y.Z", "test": ..., "reason": ...}; `reason` is printed on every run.
 AUSNAHMEN = []
 SHOW = re.compile(r"rc=|FAILED|ERROR|errors|^error")
 
@@ -93,7 +93,7 @@ def fristen():
 
 
 def ausnahme_for(repo, lauf):
-    hits = [x for x in AUSNAHMEN if x["repo"] == repo and x["lauf"] == lauf]
+    hits = [x for x in AUSNAHMEN if x["repo"] == repo and x["run"] == lauf]
     return hits[0] if hits else None
 
 
@@ -111,7 +111,7 @@ def run_gates(name, gates, d, env, log_dir, repo):
     plain = [re.sub(r"\x1b\[[0-9;]*m", "", x) for x in lines]
     return {"name": name, "rc": rc, "log": log, "gates": [x for x in plain if re.match(r"^gates? ", x) and "rc=" in x or x.startswith("gates ok")],
             "error": [x for x in plain if SHOW.search(x) and "rc=0" not in x and not x.startswith("gates ok")][:200],
-            "funde": [x[len("gates-finding: "):] for x in plain if x.startswith("gates-finding: ")]}
+            "finds": [x[len("gates-finding: "):] for x in plain if x.startswith("gates-finding: ")]}
 
 
 def utc():
@@ -130,13 +130,13 @@ def list_dir(log_dir=None):
     return os.environ.get("FS_GATES_FEHLERLISTE_DIR") or os.environ.get("FS_GATES_SCRATCH", "/srv/FreeSynergy/.scratch")
 
 
-def merged_list(d, log_dir, befunde, funde_by_run):
+def merged_list(d, log_dir, findings, funde_by_run):
     """The Fehlerliste of a complete run: one item per finding (the same finding of several runs once, with the runs named)."""
     # a run with findings of its own (the new gates.sh) is not named a second time as a general finding
-    skip = [lauf for lauf, funde in funde_by_run if funde]
-    befunde = [b for b in befunde if not any(b.startswith(f"gates.sh red in the run `{l}`") for l in skip)]
+    skip = [lauf for lauf, finds in funde_by_run if finds]
+    findings = [b for b in findings if not any(b.startswith(f"gates.sh red in the run `{l}`") for l in skip)]
     items, seen = [], {}
-    for lauf, funde in funde_by_run:
+    for lauf, finds in funde_by_run:
         listfile = os.path.join(log_dir, "fehlerlisten", f"fehlerliste-{branch_of(d)}-{lauf}.md")
         if not os.path.isfile(listfile):
             continue
@@ -149,11 +149,11 @@ def merged_list(d, log_dir, befunde, funde_by_run):
             seen[key] = {"runs": [lauf], "lines": lines[it["start"]:it["end"]]}
             items.append(seen[key])
     out = [f"# Fehlerliste {branch_of(d)} (gates-complete, {utc()})", ""]
-    n = len(items) + len(befunde)
+    n = len(items) + len(findings)
     out.append(f"{n} findings. Work through it with `gates-complete --repo-dir . --nur-fehlerliste` (TEILPRÜFUNG, no gate result); the full run decides.")
     for it in items:
         out += [""] + it["lines"][:1] + [f"  - runs: {', '.join(it['runs'])}"] + it["lines"][1:]
-    for b in befunde:
+    for b in findings:
         out += ["", f"- [ ] **gates-complete**: {b}"]
         if "cargo fmt --all" in b:
             out.append("  - nachpruefung: cargo fmt --check")
@@ -171,10 +171,10 @@ def teilpruefung(a, d):
         return kio.skipped(f"the Fehlerliste {path} is refused: {why}")
     slot = os.environ.get("FS_GATES_BUILD_SLOT", "/srv/FreeSynergy/.scratch/build-slot.sh")
     try:
-        tag = a.skripte_tag or pinned_tag(d)
+        tag = a.scripts_tag or pinned_tag(d)
     except ValueError as e:
         return kio.skipped(str(e))
-    with tempfile.TemporaryDirectory(prefix="gates-teil-", dir=os.environ.get("TMPDIR")) as tmp:
+    with tempfile.TemporaryDirectory(prefix="gates-part-", dir=os.environ.get("TMPDIR")) as tmp:
         scripts_dir, toolchain = os.path.join(d, "scripts"), os.path.join(d, "RUST_VERSION")
         if tag:
             src = os.environ.get("FS_RELEASE_REPO", "/srv/FreeSynergy/fs-release")
@@ -186,7 +186,7 @@ def teilpruefung(a, d):
         if os.path.isfile(toolchain):
             env["RUSTUP_TOOLCHAIN"] = open(toolchain, encoding="utf-8").read().strip()
         still, results = part.run_partial(path, text, d, scripts_dir, slot, env)
-    kio.emit({"status": "teilpruefung", "red": True, "gate_ergebnis": False, "liste": path, "offen": still, "punkte": results})
+    kio.emit({"status": "teilpruefung", "red": True, "gate_result": False, "list": path, "open": still, "punkte": results})
     print(part.LAST_LINE)
     return part.EXIT_OPEN if still else part.EXIT_PART_GREEN  # never 0: a script that reads only the exit code must not see "green"
 
@@ -197,15 +197,15 @@ def main(argv):
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--prioritaet", type=int, default=0)
     p.add_argument("--log-dir")
-    p.add_argument("--skripte-tag")
-    p.add_argument("--ohne-flachprobe", action="store_true")
+    p.add_argument("--scripts-tag", "--skripte-tag")
+    p.add_argument("--without-flat-check", "--ohne-flachprobe", action="store_true")
     p.add_argument("--nur-fehlerliste", nargs="?", const="AUTO", help="TEILPRÜFUNG: only the nachpruefung commands of the Fehlerliste (default: the list of this branch)")
     a = p.parse_args(argv)
     d = os.path.realpath(a.repo_dir)
     if not os.path.isdir(os.path.join(d, ".git")) and not os.path.isfile(os.path.join(d, ".git")):
         return kio.skipped(f"{a.repo_dir} is no git checkout")
-    if not 1 <= a.jobs <= 64 or not 0 <= a.prioritaet <= 9 or (a.skripte_tag and not (kio.TAG.match(a.skripte_tag) or SHA.match(a.skripte_tag))):
-        return kio.skipped("jobs 1..64, prioritaet 0..9, skripte-tag vX.Y.Z or a full SHA")
+    if not 1 <= a.jobs <= 64 or not 0 <= a.prioritaet <= 9 or (a.scripts_tag and not (kio.TAG.match(a.scripts_tag) or SHA.match(a.scripts_tag))):
+        return kio.skipped("jobs 1..64, prioritaet 0..9, scripts-tag vX.Y.Z or a full SHA")
     if a.nur_fehlerliste is not None:
         return teilpruefung(a, d)
     repo = repo_name(d)
@@ -213,11 +213,11 @@ def main(argv):
     log_dir = a.log_dir or os.path.join(scratch, "api-runner", "gates-logs")
     os.makedirs(log_dir, exist_ok=True)
     try:
-        tag = a.skripte_tag or pinned_tag(d)
+        tag = a.scripts_tag or pinned_tag(d)
     except ValueError as e:
         return kio.skipped(str(e))
-    befunde, laeufe, ausnahmen = [], [], []
-    with tempfile.TemporaryDirectory(prefix="gates-komplett-", dir=os.environ.get("TMPDIR")) as tmp:
+    findings, runs, ausnahmen = [], [], []
+    with tempfile.TemporaryDirectory(prefix="gates-complete-", dir=os.environ.get("TMPDIR")) as tmp:
         if tag:
             src = os.environ.get("FS_RELEASE_REPO", "/srv/FreeSynergy/fs-release")
             rc, out = kgit.run(["archive", "--format=tar", "-o", os.path.join(tmp, "s.tar"), tag, "scripts", "RUST_VERSION"], cwd=src)
@@ -227,7 +227,7 @@ def main(argv):
         elif os.path.isfile(os.path.join(d, "scripts", "gates.sh")):
             gates, quelle = os.path.join(d, "scripts", "gates.sh"), "own scripts (no fs-release tag is pinned)"
         else:
-            return kio.skipped("no fs-release tag pinned in .github/workflows and no scripts/gates.sh: pass --skripte-tag")
+            return kio.skipped("no fs-release tag pinned in .github/workflows and no scripts/gates.sh: pass --scripts-tag")
         before = state(d)
         toolchain = os.path.join(os.path.dirname(os.path.dirname(gates)), "RUST_VERSION")
         env = {**{k: v for k, v in os.environ.items() if k not in ("CI", "CARGO_TERM_COLOR", "FS_GATES_SKIP_TEST")}, "CARGO_BUILD_JOBS": str(a.jobs), "BUILD_PRIORITY": str(a.prioritaet)}  # a skip of the caller never leaks: only the named exception sets it
@@ -235,20 +235,20 @@ def main(argv):
             env["RUSTUP_TOOLCHAIN"] = open(toolchain, encoding="utf-8").read().strip()
         fmt = subprocess.run(shlex.split(os.environ.get("FS_GATES_FMT", "cargo fmt --all")), cwd=d, env=env, capture_output=True, text=True, check=False)
         dirty = state(d)[1]
-        fmt_res = {"rc": fmt.returncode, "geaendert": dirty != before[1], "text": (fmt.stdout + fmt.stderr).strip()[:300]}
-        if fmt.returncode != 0 or fmt_res["geaendert"]:
-            befunde.append("cargo fmt --all failed or changed files: commit the formatted tree first, then run the gates" + (f" ({fmt_res['text']})" if fmt_res["text"] else ""))
+        fmt_res = {"rc": fmt.returncode, "changed": dirty != before[1], "text": (fmt.stdout + fmt.stderr).strip()[:300]}
+        if fmt.returncode != 0 or fmt_res["changed"]:
+            findings.append("cargo fmt --all failed or changed files: commit the formatted tree first, then run the gates" + (f" ({fmt_res['text']})" if fmt_res["text"] else ""))
         for x in AUSNAHMEN:
-            print(f"gates-complete: named exception {x['name']} ({x['repo']}, run {x['lauf']}, test {x['test']}) is valid until fs-release {x.get('bis')}", file=sys.stderr)
-        befunde.extend(fristen())
-        plan = [("lokal", d, env), ("ci", d, {**env, "CARGO_TERM_COLOR": "always", "CI": "true"})]
+            print(f"gates-complete: named exception {x['name']} ({x['repo']}, run {x['run']}, test {x['test']}) is valid until fs-release {x.get('bis')}", file=sys.stderr)
+        findings.extend(fristen())
+        plan = [("local", d, env), ("ci", d, {**env, "CARGO_TERM_COLOR": "always", "CI": "true"})]
         flach = None
-        if not a.ohne_flachprobe:
+        if not a.without_flat_check:
             flach = os.path.join(tmp, "flach")
-            plan.append(("flach-ohne-tags", flach, {**env, "CARGO_TERM_COLOR": "always", "CI": "true", "BUILD_NO_SHARED_TARGET": "1",
+            plan.append(("flat-without-tags", flach, {**env, "CARGO_TERM_COLOR": "always", "CI": "true", "BUILD_NO_SHARED_TARGET": "1",
                                                     "CARGO_TARGET_DIR": os.path.join(scratch, "target", repo, os.path.basename(d.rstrip("/")) + "-flach")}))
         for name, wd, e in plan:
-            if name == "flach-ohne-tags":
+            if name == "flat-without-tags":
                 rc, out = kgit.run(["clone", "-q", "--depth", "1", "--no-tags", "file://" + d, flach])
                 if rc != 0:
                     return kio.skipped(f"flat clone failed: {out.strip()}")
@@ -260,24 +260,24 @@ def main(argv):
             ex = ausnahme_for(repo, name)
             if ex:
                 e = {**e, "FS_GATES_SKIP_TEST": ex["test"]}
-                ausnahmen.append({**ex, "angewendet": True, "gruen_fuer_test": False})
-                print(f"gates-complete: run {name} of {repo}: SKIPPED test {ex['test']} by named exception {ex['name']}, reason: {ex['grund']} (not green for this test)", file=sys.stderr)
-            e = {**e, "FS_GATES_FEHLERLISTE_DIR": os.path.join(log_dir, "fehlerlisten"), "FS_GATES_LAUF": name}
-            laeufe.append(run_gates(name, gates, wd, e, log_dir, repo))
-            if laeufe[-1]["rc"] != 0:
-                befunde.append(f"gates.sh red in the run `{name}` (rc {laeufe[-1]['rc']}), log {laeufe[-1]['log']}")
-        if not befunde and state(d) != before:
-            befunde.append("head or working tree changed while the gates ran: the result is void")
+                ausnahmen.append({**ex, "angewendet": True, "green_for_test": False})
+                print(f"gates-complete: run {name} of {repo}: SKIPPED test {ex['test']} by named exception {ex['name']}, reason: {ex['reason']} (not green for this test)", file=sys.stderr)
+            e = {**e, "FS_GATES_FEHLERLISTE_DIR": os.path.join(log_dir, "fehlerlisten"), "FS_GATES_RUN": name}
+            runs.append(run_gates(name, gates, wd, e, log_dir, repo))
+            if runs[-1]["rc"] != 0:
+                findings.append(f"gates.sh red in the run `{name}` (rc {runs[-1]['rc']}), log {runs[-1]['log']}")
+        if not findings and state(d) != before:
+            findings.append("head or working tree changed while the gates ran: the result is void")
     listfile, n_funde = None, 0
-    text, n_funde = merged_list(d, log_dir, befunde, [(l["name"], l.get("funde", [])) for l in laeufe])
+    text, n_funde = merged_list(d, log_dir, findings, [(l["name"], l.get("finds", [])) for l in runs])
     listdir = list_dir()
     os.makedirs(listdir, exist_ok=True)
     if not os.path.realpath(listdir).startswith(d + os.sep):  # never into the repo tree
         listfile = os.path.join(listdir, f"fehlerliste-{branch_of(d)}.md")
         with open(listfile, "w", encoding="utf-8") as fh:
             fh.write(text)
-    kio.emit({"status": "ok", "red": bool(befunde), "fehlerliste": listfile, "funde": n_funde, "head": before[0], "skripte": {"tag": tag, "quelle": quelle}, "fmt": fmt_res, "laeufe": laeufe, "ausnahmen": ausnahmen, "ausnahmen_liste": AUSNAHMEN, "befunde": befunde})
-    return 1 if befunde else 0
+    kio.emit({"status": "ok", "red": bool(findings), "fehlerliste": listfile, "finds": n_funde, "head": before[0], "scripts": {"tag": tag, "source": quelle}, "fmt": fmt_res, "runs": runs, "ausnahmen": ausnahmen, "exceptions_list": AUSNAHMEN, "findings": findings})
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

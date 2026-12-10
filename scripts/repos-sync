@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # repos-sync: holt origin je Repo unter ROOT (Standard /srv/FreeSynergy, Muster fs-* und blinc)
 # und zieht main NUR per `git merge --ff-only origin/main` nach, wenn alles stimmt.
-# Sonst wird nichts geaendert, nur gemeldet. Kein reset, checkout, stash, pull, push, loeschen.
+# Sonst wird nichts changed, nur gemeldet. Kein reset, checkout, stash, pull, push, loeschen.
 # Schreibaktionen, genau diese: `git remote set-url` (SSH -> HTTPS, NUR bei Repos, die auf main stehen, vor dem Fetch),
 # `git fetch --all --tags --no-prune` (--no-prune schuetzt auch gegen fetch.prune=true in der Config) und `git merge --ff-only origin/main` (nur auf main, sauber, ff moeglich).
 # Verschwundene origin/*-Refs werden nicht geloescht: `git remote prune --dry-run origin` (nur lesen, "would prune") nennt sie,
 # sie werden als Zeile `ref-verschwunden` gemeldet. Repos, die nicht auf main stehen, behalten ihre origin-URL (SSH) und werden nur gemeldet.
-# Aufruf: scripts/repos-sync [ROOT]   Ausgabe: je Repo eine Zeile: repo|vorher|nachher|aktion|grund
+# Aufruf: scripts/repos-sync [ROOT]   Ausgabe: je Repo eine Zeile: repo|vorher|nachher|aktion|reason
 set -u
 
 ROOT="${1:-/srv/FreeSynergy}"
@@ -28,7 +28,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
   name=$(basename "$dir")
 
   if ! git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
-    emit "$name" "-" "-" "uebersprungen" "kein git-Checkout"
+    emit "$name" "-" "-" "skipped" "kein git-Checkout"
     continue
   fi
 
@@ -46,7 +46,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
         if git -C "$dir" remote set-url origin "https://github.com/$path"; then
           note="origin SSH->HTTPS"
         else
-          emit "$name" "$vorher" "$vorher" "fehler" "set-url fehlgeschlagen"
+          emit "$name" "$vorher" "$vorher" "error" "set-url fehlgeschlagen"
           rc_all=1
           continue
         fi
@@ -56,7 +56,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
 
   # 2. fetch mit --no-prune; verschwundene origin/*-Refs werden gemeldet, nicht geloescht.
   if ! git -C "$dir" fetch --all --tags --no-prune >/dev/null 2>&1; then
-    emit "$name" "$vorher" "$vorher" "uebersprungen" "fetch-Fehler"
+    emit "$name" "$vorher" "$vorher" "skipped" "fetch-error"
     rc_all=1
     continue
   fi
@@ -66,24 +66,24 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
   fi
 
   if ! git -C "$dir" rev-parse --verify --quiet origin/main >/dev/null; then
-    emit "$name" "$vorher" "$vorher" "uebersprungen" "kein origin/main ${note:+($note)}"
+    emit "$name" "$vorher" "$vorher" "skipped" "kein origin/main ${note:+($note)}"
     continue
   fi
 
   # 2. Bedingungen: main, sauber (nur untracked .claude/ erlaubt), ff moeglich.
   if [ "$branch" != "main" ]; then
-    emit "$name" "$vorher" "$vorher" "uebersprungen" "Branch $branch, nicht main (origin unveraendert)"
+    emit "$name" "$vorher" "$vorher" "skipped" "Branch $branch, nicht main (origin unveraendert)"
     continue
   fi
 
   dirty=$(git -C "$dir" status --porcelain 2>/dev/null | grep -v -E '^\?\? \.claude/$' | wc -l)
   if [ "$dirty" -ne 0 ]; then
-    emit "$name" "$vorher" "$vorher" "uebersprungen" "$dirty uncommittete Aenderung(en)/untracked ${note:+($note)}"
+    emit "$name" "$vorher" "$vorher" "skipped" "$dirty uncommittete Aenderung(en)/untracked ${note:+($note)}"
     continue
   fi
 
   if ! git -C "$dir" merge-base --is-ancestor main origin/main; then
-    emit "$name" "$vorher" "$vorher" "uebersprungen" "abweichende Historie (kein ff) ${note:+($note)}"
+    emit "$name" "$vorher" "$vorher" "skipped" "abweichende Historie (kein ff) ${note:+($note)}"
     continue
   fi
 
@@ -98,7 +98,7 @@ for dir in "$ROOT"/fs-* "$ROOT"/blinc; do
     n=$(git -C "$dir" rev-list --count "$before..$after" 2>/dev/null || echo "?")
     emit "$name" "$vorher" "main@$after" "ff" "+$n Commits ${note:+($note)}"
   else
-    emit "$name" "$vorher" "$vorher" "fehler" "merge --ff-only abgelehnt"
+    emit "$name" "$vorher" "$vorher" "error" "merge --ff-only abgelehnt"
     rc_all=1
   fi
 done

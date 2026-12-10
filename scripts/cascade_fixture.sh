@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (script of the pin cascade).
 # shellcheck disable=SC2154,SC2034  # $tmp and $here come from the sourcing test; ifc_head, rev_a, rev_b are read by it
-# Shared fixture of the self tests of the pin-kaskade scripts (source it, do not run it): local bare repos as the "remote" (FS_KASKADE_BASE=file://...),
+# Shared fixture of the self tests of the pin-kaskade scripts (source it, do not run it): local bare repos as the "remote" (FS_CASCADE_BASE=file://...),
 # so no test touches the network. Expects: $here (scripts dir), $tmp (a temp dir), the helpers ok/bad/chk of the caller.
 #   fs-types      tag v0.0.3 (the trigger)
 #   fs-interfaces tag v0.0.2: Cargo.toml + Cargo.lock on fs-types v0.0.3, `.github/workflows/windows.yml` calls _windows-check.yml@v0.0.11
@@ -12,7 +12,7 @@
 #   fs-release    tag v0.0.11
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 origin="$tmp/origin"
-export FS_KASKADE_BASE="file://$origin"
+export FS_CASCADE_BASE="file://$origin"
 GH="https://github.com/FreeSynergy"
 
 # newrepo <name>: a bare repo "origin/<name>" and a work clone "work/<name>" on main
@@ -72,7 +72,7 @@ commit_push fs-release one; tag_push fs-release v0.0.11
 
 # the Glieder input in a deliberately WRONG order (fs-tasks first, fs-people before its dependency fs-interfaces): the plan must derive the order from the pins
 glieder_json() {
-  printf '[{"repo":"fs-tasks","art":"programm","tag":"v0.0.2","allow":"x"},{"repo":"fs-people","art":"programm","tag":"v0.0.2","allow":"x"},{"repo":"fs-interfaces","art":"bibliothek","tag":"v0.0.2","allow":"x","besonderes":"capnp"},{"repo":"fs-objects","art":"bibliothek","tag":"v0.0.2","allow":"x"}]'
+  printf '[{"repo":"fs-tasks","art":"program","tag":"v0.0.2","allow":"x"},{"repo":"fs-people","art":"program","tag":"v0.0.2","allow":"x"},{"repo":"fs-interfaces","art":"library","tag":"v0.0.2","allow":"x","special":"capnp"},{"repo":"fs-objects","art":"library","tag":"v0.0.2","allow":"x"}]'
 }
 # q <json file> <python expression over d>
 q() { python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(eval(sys.argv[2]))' "$1" "$2"; }

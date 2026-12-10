@@ -2,7 +2,7 @@
 # Pattern: none (script of the pin cascade).
 """Cycle check of the pin cascade (call `cascade-cycles` of the workflow `pin-cascade`, step `zyklen-check`). READ ONLY, no network.
 
-  python3 -I scripts/cascade-cycles (--repos DIR[,DIR...] | --list FILE | --plan JSON|FILE|- --root DIR) [--prefix P] [--fremdquellen FILE]
+  python3 -I scripts/cascade-cycles (--repos DIR[,DIR...] | --list FILE | --plan JSON|FILE|- --root DIR) [--prefix P] [--foreign-sources FILE]
 
 SCOPE DECISION (open point of the checklist, decided here, widest list): the repos to read are
   1. `--repos`: checkouts (one folder per repo, the repo name = the folder name), or `--list FILE` (one folder per line, `#` lines skipped), or
@@ -82,13 +82,13 @@ def main(argv):
     p.add_argument("--plan")
     p.add_argument("--root")
     p.add_argument("--prefix", default="")
-    p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
+    p.add_argument("--foreign-sources", "--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
     try:
         a = p.parse_args(argv)
     except SystemExit:
         return 2
     try:
-        fremd = kcargo.fremdquellen(a.fremdquellen)
+        fremd = kcargo.foreign_sources(a.foreign_sources)
         folders, discover = {}, False  # repo -> folder
         if a.repos or a.list:
             paths = [x for x in (a.repos or "").split(",") if x]
@@ -102,7 +102,7 @@ def main(argv):
                 folders[name] = d
         elif a.plan and a.root:
             plan = kio.load_json(a.plan)
-            names = [g["repo"] for g in plan["offen"]]
+            names = [g["repo"] for g in plan["open"]]
             if not isinstance(names, list) or not all(isinstance(x, str) and kgit.REPO.match(x) for x in names):
                 raise ValueError("plan.offen: repo names required")
             for r in names:

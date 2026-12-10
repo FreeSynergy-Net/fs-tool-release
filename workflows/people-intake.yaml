@@ -256,7 +256,7 @@ do:
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
-        freesynergy.net:bot-seat: people-intake.aufnahme-beleg
+        freesynergy.net:bot-seat: people-intake.aufnahme-evidence
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The agent writes the report: who (the reference to the person, no more data than given), role, way in, date, which consents the person gave themselves and when. No address, no data beyond the self-given ones. This flow ends."

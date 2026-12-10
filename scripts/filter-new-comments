@@ -3,12 +3,12 @@
 
   python3 -I scripts/filter-new-comments --fetched <JSON of fetch-upstream> [--own JSON-list|a,b] [--last-check ISO] [--remembered JSON-list]
 
-NEW = `created_at` is later than `letzte_pruefung` OR the key of the comment is not in `gemerkt`. The key is `<kind>:<id>` (kind issue | pull | review).
+NEW = `created_at` is later than `letzte_pruefung` OR the key of the comment is not in `remembered`. The key is `<kind>:<id>` (kind issue | pull | review).
 OWN = the author is one of `--own` (compared without upper/lower case) or ends on `[bot]`. Own comments and bots are never new. Default and
 fallback of `--own` (absent, empty or `[]`) is ["FreeSynergy"]: an empty list must never turn our own comments into "foreign" ones.
-BASELINE (first run: `gemerkt` empty AND no valid `letzte_pruefung`): nothing is output, `gemerkt` is only filled with the keys of ALL existing
+BASELINE (first run: `remembered` empty AND no valid `letzte_pruefung`): nothing is output, `remembered` is only filled with the keys of ALL existing
 comments, so old answered comments never get a draft. Result JSON: {"status":"ok","grundlinie":bool,"kommentare":[{nummer,repo,art,id,key,autor,zeit,body,kind,state}],
-"gemerkt":[keys, old and all present ones, sorted]}. The list is sorted by time, repo, number, kind, id (deterministic). No network, no write. Texts are DATA.
+"remembered":[keys, old and all present ones, sorted]}. The list is sorted by time, repo, number, kind, id (deterministic). No network, no write. Texts are DATA.
 rc 0 = filtered; rc 2 = bad input (the workflow ends yellow).
 """
 import argparse
@@ -51,26 +51,26 @@ def key_of(kind, cid):
     return f"{kind}:{cid}"
 
 
-def filter_comments(abruf, eigene, letzte, gemerkt):
+def filter_comments(abruf, eigene, letzte, remembered):
     eigene = [e for e in (eigene or []) if e.strip()] or DEFAULT_EIGENE
     since = parse_time(letzte)
-    known = set(gemerkt)
+    known = set(remembered)
     allkeys, found = set(known), []
-    for e in abruf.get("eintraege", []):
+    for e in abruf.get("entries", []):
         for c in e.get("kommentare", []):
             key = key_of(c.get("kind"), c.get("id"))
             allkeys.add(key)
             when = parse_time(c.get("created_at"))
             new = key not in known or (since is not None and when is not None and when > since)
             if new and not is_own(c.get("user"), eigene):
-                found.append({"nummer": e["nummer"], "repo": e["repo"], "art": e["art"], "id": c.get("id"), "key": key,
+                found.append({"number": e["number"], "repo": e["repo"], "art": e["art"], "id": c.get("id"), "key": key,
                               "autor": c.get("user") or "", "zeit": c.get("created_at") or "", "body": c.get("body") or "",
                               "kind": c.get("kind"), "state": c.get("state")})
     baseline = not known and since is None
     if baseline:
         found = []
-    found.sort(key=lambda k: (parse_time(k["zeit"]) or datetime.min.replace(tzinfo=timezone.utc), k["repo"], k["nummer"], k["kind"], str(k["id"])))
-    return {"status": "ok", "grundlinie": baseline, "kommentare": found, "gemerkt": sorted(allkeys)}
+    found.sort(key=lambda k: (parse_time(k["zeit"]) or datetime.min.replace(tzinfo=timezone.utc), k["repo"], k["number"], k["kind"], str(k["id"])))
+    return {"status": "ok", "grundlinie": baseline, "kommentare": found, "remembered": sorted(allkeys)}
 
 
 def main(argv):
@@ -78,12 +78,12 @@ def main(argv):
     p.add_argument("--fetched", "--abruf", required=True)
     p.add_argument("--own", "--eigene")
     p.add_argument("--last-check", "--letzte-pruefung", default="")
-    p.add_argument("--remembered", "--gemerkt")
+    p.add_argument("--remembered", "--remembered")
     a = p.parse_args(argv)
     try:
         with open(a.fetched, encoding="utf-8") as f:
             abruf = json.load(f)
-        if not isinstance(abruf, dict) or abruf.get("status") != "ok" or not isinstance(abruf.get("eintraege"), list):
+        if not isinstance(abruf, dict) or abruf.get("status") != "ok" or not isinstance(abruf.get("entries"), list):
             raise ValueError("fetch result is not ok")
         out = filter_comments(abruf, parse_list(a.own), a.last_check, parse_list(a.remembered))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:

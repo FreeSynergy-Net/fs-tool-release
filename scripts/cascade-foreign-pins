@@ -2,15 +2,15 @@
 # Pattern: none (script of the pin cascade).
 """`rev` pins and wrong sources of one Glied (call `cascade-foreign-pins` of the workflow `pin-cascade`, step `rev-pins`; it runs BEFORE the lift).
 
-  python3 -I scripts/cascade-foreign-pins --link JSON|FILE|- --dir <worktree of the Glied> [--fremdquellen FILE] [--nur-lesen]
+  python3 -I scripts/cascade-foreign-pins --link JSON|FILE|- --dir <worktree of the Glied> [--foreign-sources FILE] [--read-only]
 
 In every Cargo.toml of `--dir` (never target/ or .git): every git dependency on a FreeSynergy repo with a `rev` (today `fs-conformance` of the repo fs-types in fs-rpc and fs-components,
-`fs-people-directory` of the repo fs-people in fs-tasks, `fs-components` crates in fs-calendars-app) is put on the TAG of its owner repo (`glied.tags`: the trigger tag for fs-types, the tag of a done
+`fs-people-directory` of the repo fs-people in fs-tasks, `fs-components` crates in fs-calendars-app) is put on the TAG of its owner repo (`link.tags`: the trigger tag for fs-types, the tag of a done
 Glied for the others): ONLY Cargo.toml is edited, NEVER Cargo.lock (the lift makes it, by cargo). A `rev` whose commit is not contained in that tag (`git merge-base --is-ancestor` in an own bare
 blobless clone, read only) is NOT lifted by guess: it is a `befund`. A pin that cannot be edited on its line is a `befund` too (nothing is changed silently). KNOWN FOREIGN SOURCES
-(workflows/cascade-foreign-sources.txt, e.g. FreeSynergy/blinc-app-fix, blinc-layout-fix) are listed in `fremdquellen` and left alone: they are an exception list, not findings.
-`falsche_quellen` = a crate that comes from a repo that is not its owner (fs-types from the repo fs-interfaces, `fs-types-frontend`): the lift moves `fs-types`, any other crate is a `befund`.
-Result JSON: {status, red, rev_pins:[{crate, repo, rev, tag, file, angehoben}], falsche_quellen, fremdquellen, geaendert, befunde}. rc 0 / 1 befunde / 2 bad input or no remote.
+(workflows/cascade-foreign-sources.txt, e.g. FreeSynergy/blinc-app-fix, blinc-layout-fix) are listed in `foreign_sources` and left alone: they are an exception list, not findings.
+`wrong_sources` = a crate that comes from a repo that is not its owner (fs-types from the repo fs-interfaces, `fs-types-frontend`): the lift moves `fs-types`, any other crate is a `befund`.
+Result JSON: {status, red, rev_pins:[{crate, repo, rev, tag, file, lifted}], wrong_sources, foreign_sources, changed, findings}. rc 0 / 1 findings / 2 bad input or no remote.
 """
 import argparse
 import os
@@ -35,23 +35,23 @@ def contained(repo, rev, tag, cache):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("--link", "--glied", required=True)
+    p.add_argument("--link", "--link", required=True)
     p.add_argument("--dir", required=True)
-    p.add_argument("--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
-    p.add_argument("--nur-lesen", action="store_true")
+    p.add_argument("--foreign-sources", "--fremdquellen", default=os.path.join(HERE, "..", "workflows", "cascade-foreign-sources.txt"))
+    p.add_argument("--read-only", "--nur-lesen", action="store_true")
     a = p.parse_args(argv)
     try:
-        glied = kio.load_json(a.link)
-        glied = glied.get("glied", glied)
-        tags = glied["tags"]
-        fremd = kcargo.fremdquellen(a.fremdquellen)
+        link = kio.load_json(a.link)
+        link = link.get("link", link)
+        tags = link["tags"]
+        fremd = kcargo.foreign_sources(a.foreign_sources)
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as e:
-        return kio.skipped(f"glied: {e}")
+        return kio.skipped(f"link: {e}")
     if not os.path.isdir(a.dir) or not kcargo.cargo_files(a.dir):
         return kio.skipped(f"{a.dir}: no folder with a Cargo.toml")
-    pins, wrong, fdeps, geaendert, befunde = [], [], set(), set(), []
+    pins, wrong, fdeps, changed, findings = [], [], set(), set(), []
     try:
-        with tempfile.TemporaryDirectory(prefix="kaskade-pins-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="cascade-pins-") as tmp:
             cache = {"_dir": tmp}
             for f in kcargo.cargo_files(a.dir):
                 rel = os.path.relpath(f, a.dir)
@@ -62,36 +62,36 @@ def main(argv):
                     if kcargo.is_fremd(d, fremd):
                         fdeps.add(f"{d['owner']}/{d['repo']}")
                         continue
-                    if d["owner"].lower() not in kcargo.ORGS or d["repo"] == glied.get("repo"):
+                    if d["owner"].lower() not in kcargo.ORGS or d["repo"] == link.get("repo"):
                         continue
                     owner = kcargo.owner_of_crate(d["crate"])
                     if owner and owner != d["repo"]:
-                        wrong.append({"crate": d["crate"], "repo": d["repo"], "gehoert_zu": owner, "file": rel, "verschiebbar": d["crate"] == "fs-types"})
+                        wrong.append({"crate": d["crate"], "repo": d["repo"], "belongs_to": owner, "file": rel, "verschiebbar": d["crate"] == "fs-types"})
                         if d["crate"] != "fs-types":
-                            befunde.append(f"{rel}: crate {d['crate']} comes from the repo {d['repo']}, its owner is {owner}; the lift cannot move it")
+                            findings.append(f"{rel}: crate {d['crate']} comes from the repo {d['repo']}, its owner is {owner}; the lift cannot move it")
                     if not d["rev"]:
                         continue
                     tag = tags.get(d["repo"])
-                    pin = {"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "tag": tag, "file": rel, "angehoben": False}
+                    pin = {"crate": d["crate"], "repo": d["repo"], "rev": d["rev"], "tag": tag, "file": rel, "lifted": False}
                     pins.append(pin)
                     if not tag:
-                        befunde.append(f"{rel}: {d['crate']} rev {d['rev']} of the repo {d['repo']}: no tag of that repo is known (glied.tags): tag the owner repo first")
+                        findings.append(f"{rel}: {d['crate']} rev {d['rev']} of the repo {d['repo']}: no tag of that repo is known (link.tags): tag the owner repo first")
                     elif not contained(d["repo"], d["rev"], tag, cache):
-                        befunde.append(f"{rel}: {d['crate']} rev {d['rev']} is NOT contained in {d['repo']} {tag}: not lifted by guess (tag the owner repo first or add a Glied)")
+                        findings.append(f"{rel}: {d['crate']} rev {d['rev']} is NOT contained in {d['repo']} {tag}: not lifted by guess (tag the owner repo first or add a Glied)")
                     else:
                         new, n = kcargo.set_rev_to_tag(new, d["key"], d["repo"], d["rev"], tag)
-                        pin["angehoben"] = n > 0
+                        pin["lifted"] = n > 0
                         if n == 0:
-                            befunde.append(f"{rel}: {d['key']} rev {d['rev']}: not on one line, cannot be edited safely")
-                if new != text and not a.nur_lesen:
+                            findings.append(f"{rel}: {d['key']} rev {d['rev']}: not on one line, cannot be edited safely")
+                if new != text and not a.read_only:
                     with open(f, "w", encoding="utf-8") as fh:
                         fh.write(new)
-                    geaendert.add(rel)
+                    changed.add(rel)
     except (RuntimeError, ValueError, OSError) as e:
         return kio.skipped(str(e))
-    kio.emit({"status": "ok", "red": bool(befunde), "rev_pins": pins, "falsche_quellen": wrong, "fremdquellen": sorted(fdeps),
-              "geaendert": sorted(geaendert), "befunde": befunde})
-    return 1 if befunde else 0
+    kio.emit({"status": "ok", "red": bool(findings), "rev_pins": pins, "wrong_sources": wrong, "foreign_sources": sorted(fdeps),
+              "changed": sorted(changed), "findings": findings})
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

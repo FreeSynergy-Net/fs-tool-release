@@ -9,7 +9,7 @@
 #        Starting again for a head that is running or has a GREEN result is not a second run (prints {"started": false, ...}). A RED result of the
 #        same head is run again and counted (`runde` rises), so a fix without a new commit ends in `runde` 3 and the escalation of the caller.
 # wait   blocks WITHOUT a polling loop (flock on the lock of the run, with a timeout) until the run of exactly this head is over, then prints
-#        the result JSON: {"head", "red" (bool), "runde" (red full runs of this REPO in a row, over several heads; a fix makes a new head, the count goes on; green resets it), "seconds", "exit", "summary" (the last
+#        the result JSON: {"head", "red" (bool), "round" (red full runs of this REPO in a row, over several heads; a fix makes a new head, the count goes on; green resets it), "seconds", "exit", "summary" (the last
 #        `test result` line only, never the whole log)}. rc 0 = result printed (red or not: read `red`), rc 3 = timeout (no result, never green),
 #        rc 2 = bad input, not started, head changed, or the run ended without a result (never green).
 # Result file: $XDG_STATE_HOME/freesynergy/test-bg/<HASH>.json (folder 0700, files 0600, written atomically, never through a symlink);
@@ -68,7 +68,7 @@ start)
     python3 -I - "$head" "$rc" "$r" "$secs" "$sum" "$result" <<PY
 import json, os, sys
 head, rc, r, secs, summ, out = sys.argv[1:]
-data = {"head": head, "red": rc != "0", "runde": int(r), "seconds": int(secs), "exit": int(rc), "summary": summ}
+data = {"head": head, "red": rc != "0", "round": int(r), "seconds": int(secs), "exit": int(rc), "summary": summ}
 tmp = out + ".tmp"
 fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
 with os.fdopen(fd, "w") as f:

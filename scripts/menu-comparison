@@ -23,7 +23,7 @@ except ImportError:  # pragma: no cover
     tomllib = None
 
 SCHEMA = "fs-menu-dump/1"
-KINDS = ("fehlt", "zusaetzlich", "anders-benannt", "kuerzel")
+KINDS = ("missing", "zusaetzlich", "anders-benannt", "kuerzel")
 MENU_HEAD = re.compile(r"^#{1,6}\s*(men(?:ü|ue|u)[- ]inventar|menu inventory)\s*$", re.I)
 DIALOG_HEAD = re.compile(r"^#{1,6}\s*(dialog[- ]inventar|dialog inventory)\s*$", re.I)
 ANY_HEAD = re.compile(r"^#{1,6}\s")
@@ -188,20 +188,20 @@ def read_exceptions(path):
         raise InputError(f"exceptions {path}: {err.strerror}") from err
     except ValueError as err:  # JSONDecodeError and TOMLDecodeError are ValueErrors
         raise InputError(f"exceptions {path}: not readable ({err})") from err
-    items = data.get("ausnahme") if isinstance(data, dict) else None
+    items = data.get("exception") if isinstance(data, dict) else None
     if items is None:
         return []
     if not isinstance(items, list):
         raise InputError("exceptions: `ausnahme` must be a list")
     out = []
     for it in items:
-        if not isinstance(it, dict) or not isinstance(it.get("pfad"), str) or not it["pfad"].strip():
-            raise InputError("exceptions: every entry needs a `pfad`")
+        if not isinstance(it, dict) or not isinstance(it.get("path"), str) or not it["path"].strip():
+            raise InputError("exceptions: every entry needs a `path`")
         art = it.get("art")
         if art is not None and art not in KINDS:
             raise InputError(f"exceptions: `art` {art!r} not one of {', '.join(KINDS)}")
-        out.append({"pfad": " > ".join(norm_label(p) for p in it["pfad"].split(">")), "art": art,
-                    "grund": str(it.get("grund", "")).strip(), "used": False, "raw": it["pfad"].strip()})
+        out.append({"path": " > ".join(norm_label(p) for p in it["path"].split(">")), "art": art,
+                    "reason": str(it.get("reason", "")).strip(), "used": False, "raw": it["path"].strip()})
     return out
 
 
@@ -221,36 +221,36 @@ def compare(want, have, path, out):
         here = path + [entry["label"]]
         i = find(entry, have, taken)
         if i is None:
-            out.append({"art": "fehlt", "pfad": " > ".join(here), "detail": "in the dossier, not in the program"})
+            out.append({"art": "missing", "path": " > ".join(here), "detail": "in the dossier, not in the program"})
             continue
         taken.add(i)
         got = have[i]
         if norm_label(got["label"]) not in entry["names"]:
-            out.append({"art": "anders-benannt", "pfad": " > ".join(here),
+            out.append({"art": "anders-benannt", "path": " > ".join(here),
                         "detail": f"program says {got['label']!r}"})
         if entry["shortcut"] and entry["shortcut"] != got["shortcut"]:
             seen = ", ".join(sorted(got["shortcut"])) if got["shortcut"] else "none"
-            out.append({"art": "kuerzel", "pfad": " > ".join(here),
+            out.append({"art": "kuerzel", "path": " > ".join(here),
                         "detail": f"dossier {', '.join(sorted(entry['shortcut']))}, program {seen}"})
         compare(entry["children"], got["children"], here, out)
     for i, cand in enumerate(have):
         if i not in taken:
-            out.append({"art": "zusaetzlich", "pfad": " > ".join(path + [cand["label"]]),
+            out.append({"art": "zusaetzlich", "path": " > ".join(path + [cand["label"]]),
                         "detail": "in the program, not in the dossier (extension)"})
 
 
 def apply_exceptions(diffs, exceptions):
     for d in diffs:
-        key = " > ".join(norm_label(p) for p in d["pfad"].split(" > "))
-        d["grund"] = ""
+        key = " > ".join(norm_label(p) for p in d["path"].split(" > "))
+        d["reason"] = ""
         for ex in exceptions:
-            covers = key == ex["pfad"] or key.startswith(ex["pfad"] + " > ")
+            covers = key == ex["path"] or key.startswith(ex["path"] + " > ")
             if covers and ex["art"] in (None, d["art"]):
                 ex["used"] = True
-                if ex["grund"]:
-                    d["grund"] = ex["grund"]
+                if ex["reason"]:
+                    d["reason"] = ex["reason"]
                     break
-    return [d for d in diffs if not d["grund"]]
+    return [d for d in diffs if not d["reason"]]
 
 
 def run(args):
@@ -262,7 +262,7 @@ def run(args):
     compare(dialogs_w, dialogs_h, ["Dialog"], diffs)
     open_ = apply_exceptions(diffs, exceptions)
     unused = [e["raw"] for e in exceptions if not e["used"]]
-    unreasoned = [e["raw"] for e in exceptions if not e["grund"]]
+    unreasoned = [e["raw"] for e in exceptions if not e["reason"]]
     count = sum(1 for _ in iter_all(menus_w)) + sum(1 for _ in iter_all(dialogs_w))
     return {"result": "red" if open_ else "green", "compared": count, "deviations": diffs, "unexplained": len(open_), "unused_exceptions": unused,
             "exceptions_without_reason": unreasoned}
@@ -280,8 +280,8 @@ def text_report(rep):
     for kind in KINDS:
         for d in rep["deviations"]:
             if d["art"] == kind:
-                tail = f"  [Grund: {d['grund']}]" if d["grund"] else "  [OHNE GRUND]"
-                lines.append(f"  {kind:15} {d['pfad']} - {d['detail']}{tail}")
+                tail = f"  [Grund: {d['reason']}]" if d["reason"] else "  [OHNE GRUND]"
+                lines.append(f"  {kind:15} {d['path']} - {d['detail']}{tail}")
     for p in rep["unused_exceptions"]:
         lines.append(f"  warning: exception matches nothing: {p}")
     for p in rep["exceptions_without_reason"]:
