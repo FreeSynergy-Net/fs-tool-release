@@ -5,7 +5,7 @@ Makes the data package of a program from a blueprint (`scaffold.toml`, schema 2,
 1. Install: `export CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates` (fs-settings comes from our registry), then `cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release fs-blueprint` (needs the Rust toolchain of `RUST_VERSION`).
 2. Call: `fs-blueprint new scaffold.toml --out fs-myprogram`. It checks the blueprint (and the folder `forms/` next to it, which comes along) and writes the data package only when the check is clean; on an error nothing is written. `new` writes:
    - the CI: `.github/workflows/check.yml`, `.github/workflows/windows.yml`, and `.gitattributes`;
-   - `packaging/`: the desktop file, the frontend manifest, the package layout;
+   - `packaging/`: the desktop file, the frontend manifest, the package layout (`packaging/layout/<name>-layout.toml`: table `[layout]` with `format = 2`, `name`, `program`, `version`, `host`, then `[[file]]`; format 1 was the unnumbered `[package]` shape, which the program-code gate rightly calls Cargo under another name; readers take 2 and, for one release, 1 with a visible note);
    - the layout seed `forms/<layout>.toml`, only when the author's `forms/` does not have that file (an existing file is never overwritten; a minimal description: head, contract range, title in en and de, no page yet);
    - for the program's own types: `schema/<name>.capnp` (the contract text) and `schema/<name>.sql` (the tables);
    - `catalog/settings.toml` (the empty declaration of the settings, made once, then the program's), `packaging/help.toml` when the blueprint has `[[help]]`.
