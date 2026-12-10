@@ -169,7 +169,7 @@ fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, String> {
         run_id: c.run_id.clone(),
         runner_dir: PathBuf::from(crate::approval::RUNNER_DIR),
         head: c.head.clone(),
-        first_chain_ok: c.erstkette_ok,
+        first_chain_ok: c.first_chain_ok,
         now_secs: now_secs(),
         audit_log: PathBuf::from(AUDIT_LOG),
         fake: c.fake_wrap.is_some(),

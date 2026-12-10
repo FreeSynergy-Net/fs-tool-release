@@ -56,7 +56,7 @@ pub const SCRIPTS: &[&str] = &[
     "cascade-link",
     "cascade-link-done",
     "cascade-foreign-pins",
-    "lock-gleich",
+    "lock-equal",
     "gates-complete",
     "cascade-cycles",
 ];
