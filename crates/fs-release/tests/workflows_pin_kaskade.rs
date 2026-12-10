@@ -276,6 +276,6 @@ fn ein_stand_weiter_reaches_the_green_way_and_stops_on_red_or_no_result() {
     // red, or a finding: `rot`, never `gruen`
     assert!(when_is(&t, "red", red) && !when_is(&t, "green", red));
     assert!(when_is(&t, "red", found) && !when_is(&t, "green", found));
-    // no result: neither fires, so `ohne-ergebnis` (-> eskalation) decides
+    // no result: neither fires, so `without-result` (-> eskalation) decides
     assert!(!when_is(&t, "red", none) && !when_is(&t, "green", none));
 }

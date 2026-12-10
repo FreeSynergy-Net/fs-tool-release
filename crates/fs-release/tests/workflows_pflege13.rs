@@ -122,10 +122,10 @@ const PR_MUTANTS: [Mut; 33] = [
             r#"${ .input.upstream == "blinc" and false }"#,
         );
     }),
-    ("K1 no stop for ki == abgelehnt", |d| {
+    ("K1 no stop for ai == abgelehnt", |d| {
         drop_case(d, "pr-stance-switch", "target-lehnt-ai-ab");
     }),
-    ("K2 ki == abgelehnt goes on", |d| {
+    ("K2 ai == abgelehnt goes on", |d| {
         set_then(d, "pr-stance-switch", "target-lehnt-ai-ab", "continue");
     }),
 ];

@@ -79,7 +79,7 @@ fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
         && weiche.contains("then: escalation")
         && step_body(belt, "pictures").contains("guard: ${ $context.guard }")
         && accept.contains("[THEME-WAECHTER]")
-        && accept.contains("waechter: ${ .input.guard }")
+        && accept.contains("guard: ${ .input.guard }")
 }
 
 #[test]
@@ -138,7 +138,7 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
             "acceptance without the guard",
             t.clone(),
             b.clone(),
-            a.replace("waechter: ${ .input.guard }", ""),
+            a.replace("guard: ${ .input.guard }", ""),
         ),
     ];
     for (name, t2, b2, a2) in cases {

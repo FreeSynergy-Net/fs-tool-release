@@ -81,7 +81,7 @@ fn route(d: &Value) -> R {
         "time limit is not 14 days",
     )?;
     let red = case_to(d, "pr-switch", "pr-red").ok_or("pr-weiche never goes to pr-rot")?;
-    for w in ["pr_gate == null", "frei != true", "fundstellen // []"] {
+    for w in ["pr_gate == null", "free != true", "fundstellen // []"] {
         need(red.contains(w), &format!("pr-weiche: {w} missing"))?;
     }
     need(
@@ -103,7 +103,7 @@ fn route(d: &Value) -> R {
         ("pr-ai-switch", "ai-rejected", "fundstellen == null"),
         ("pr-duplicates-switch", "rejected", "treffer == null"),
         ("pr-text-switch", "pr-red", "hits == null"),
-        ("pr-preview-switch", "rejected", "vorschau_ok != true"),
+        ("pr-preview-switch", "rejected", "preview_ok != true"),
     ] {
         let when = case_to(d, n, to).ok_or(format!("{n} never goes to {to}"))?;
         need(when.contains(w), &format!("{n}: {w} missing"))?;

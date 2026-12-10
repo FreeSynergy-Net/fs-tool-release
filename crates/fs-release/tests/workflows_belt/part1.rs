@@ -21,7 +21,7 @@ pub(super) fn escalates(text: &str, again: &str, back: &str) -> bool {
 /// A switch is strict when its green case needs an explicit `== false` / `== green` and a missing result goes to `eskalation`.
 pub(super) fn strict(text: &str, step: &str, green_when: &str) -> bool {
     let b = step_body(text, step);
-    b.contains(green_when) && b.contains("ohne-ergebnis:\n            then: escalation")
+    b.contains(green_when) && b.contains("without-result:\n            then: escalation")
 }
 
 /// A3: the hash alone is readable by agents - the sender of the approval is checked at the event.
@@ -42,7 +42,7 @@ pub(super) fn sender_is_checked(t: &str) -> bool {
 pub(super) fn verdicts_are_read(t: &str) -> bool {
     step_body(t, "review-again").contains("$context.review.verdict == \"NEIN\"")
         && step_body(t, "review-again").contains("$context.review.verdict == \"JA\"")
-        && step_body(t, "review-again").contains("ohne-ergebnis:\n            then: escalation")
+        && step_body(t, "review-again").contains("without-result:\n            then: escalation")
         && !step_body(t, "review-again").contains("!= \"JA\"")
         && step_body(t, "pictures").contains("ours: ${ $context.images }")
         && step_body(t, "pictures").contains("picture: .")
@@ -51,7 +51,7 @@ pub(super) fn verdicts_are_read(t: &str) -> bool {
         && step_body(t, "pictures-again").contains("then: done")
         && step_body(t, "pictures-again").contains("$context.picture.accepted == false")
         && step_body(t, "pictures-again").contains("then: stage-3")
-        && step_body(t, "pictures-again").contains("ohne-urteil:\n            then: escalation")
+        && step_body(t, "pictures-again").contains("without-verdict:\n            then: escalation")
         && step_body(t, "review-again").contains("then: stage-3")
 }
 
@@ -193,8 +193,8 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     )));
     assert!(!belt_is_sound(&by_ai(
         "gates-again",
-        "ohne-ergebnis:\n            then: escalation",
-        "ohne-ergebnis:\n            then: storage-check"
+        "without-result:\n            then: escalation",
+        "without-result:\n            then: storage-check"
     )));
     assert!(!belt_is_sound(&by_ai(
         "docs-next",
@@ -203,8 +203,8 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     )));
     assert!(!belt_is_sound(&by_ai(
         "pictures-again",
-        "ohne-urteil:\n            then: escalation",
-        "ohne-urteil:\n            then: done"
+        "without-verdict:\n            then: escalation",
+        "without-verdict:\n            then: done"
     )));
     assert!(!belt_is_sound(&by_ai(
         "pictures-again",
@@ -213,8 +213,8 @@ fn counter_a_belt_with_a_late_lock_a_loose_gate_or_a_review_before_the_docs_is_c
     )));
     assert!(!belt_is_sound(&by_ai(
         "review-again",
-        "ohne-ergebnis:\n            then: escalation",
-        "ohne-ergebnis:\n            then: stage-3"
+        "without-result:\n            then: escalation",
+        "without-result:\n            then: stage-3"
     )));
     assert!(!belt_is_sound(&by_ai(
         "sender",

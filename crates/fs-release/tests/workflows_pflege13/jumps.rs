@@ -93,7 +93,7 @@ pub fn exact_ok(d: &Value) -> R {
     // a target that refuses AI contributions stops the PR
     let kanidm = case_to(d, "pr-stance-switch", "pr-red");
     if kanidm.is_none() {
-        return Err("a pull request to a target with ki == abgelehnt does not stop".into());
+        return Err("a pull request to a target with ai == abgelehnt does not stop".into());
     }
     if pos(d, "pr-stance-switch") > pos(d, "pr-with-note") {
         return Err("pr-haltung-weiche after pr-mit-vermerk".into());

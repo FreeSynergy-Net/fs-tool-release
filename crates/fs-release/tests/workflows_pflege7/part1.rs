@@ -109,7 +109,7 @@ pub(super) fn ff_escalation_tidies(text: &str) -> bool {
         && step_body(text, "clone").contains("{ clone: . }")
         && step_body(text, "ls-remote-evidence").contains("{ evidence: . }")
         && out.contains("eskaliert:")
-        && out.contains("beleg:")
+        && out.contains("evidence:")
 }
 
 #[test]

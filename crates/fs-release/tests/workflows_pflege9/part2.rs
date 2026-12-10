@@ -184,7 +184,7 @@ pub(super) fn onboarding(t: &str) -> bool {
     ) && consents_by_people(t)
         && ["door", "vote", "admin-approval"]
             .iter()
-            .all(|s| has(t, s, &["{ entry: . }", "`frei`"]))
+            .all(|s| has(t, s, &["{ entry: . }", "`free`"]))
         && has(
             t,
             "entry-switch",

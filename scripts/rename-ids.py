@@ -608,7 +608,8 @@ def mode_refs2(root, dry):
                     body = re.sub(r"(- )([A-Za-z0-9_-]+)(:)", lambda x: x.group(1) + maps["label"].get(x.group(2), x.group(2)) + x.group(3), body)
                     body = re.sub(r"(?<![\w.-])()([a-z_]+)(: )", lambda x: maps["with"].get(x.group(2), glob_f.get(x.group(2), x.group(2))) + x.group(3), body) if False else body
                     body = re.sub(r"(?<=[\w)\]])\.([a-z][a-z0-9_]*)\b", lambda x: "." + glob_f.get(x.group(1), x.group(1)), body)
-                    body = re.sub(r"(?<![\w.$-])([a-z][a-z0-9_]*)(: |\.[a-z]| // )", lambda x: glob_f.get(x.group(1), x.group(1)) + x.group(2), body)
+                    body = re.sub(r"(?<![\w.$-])([a-z][a-z0-9_]*)(: |\.[a-z]| // | == | != | >= | \| )", lambda x: glob_f.get(x.group(1), x.group(1)) + x.group(2), body)
+                    body = re.sub(r"`([A-Za-z0-9_-]+)`", lambda x: "`" + maps["label"].get(x.group(1), glob_f.get(x.group(1), x.group(1))) + "`", body)
                     for g, n in glob_g.items():
                         body = body.replace(g, n)
                     return '"' + body + '"'

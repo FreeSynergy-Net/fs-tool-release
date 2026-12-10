@@ -196,7 +196,7 @@ fn no_stale_texts() {
 
 /// Every `runde` read in a `runden` branch is set or carried by a step.
 fn counters_are_carried(text: &str) -> bool {
-    let carried = |step: &str| step_body(text, step).contains("Carries red and runde");
+    let carried = |step: &str| step_body(text, step).contains("Carries red and round");
     let gates = ["gates", "binary-test", "lessons-check"]
         .iter()
         .all(|s| carried(s));
@@ -231,7 +231,7 @@ fn round_counters_are_really_carried() {
         let (head, tail) = t.split_once(&format!("  - {step}:\n")).unwrap();
         let weak = format!(
             "{head}  - {step}:\n{}",
-            tail.replacen("Carries red and runde", "Carries red", 1)
+            tail.replacen("Carries red and round", "Carries red", 1)
         );
         assert!(!counters_are_carried(&weak), "{step}");
     }

@@ -144,7 +144,7 @@ fn lessons_are_wired(text: &str) -> bool {
         && in_order(text, &["lock-set", "afterwards"])
         && step_body(text, "lock-set").contains("geschrieben vor nachher, wirksam am Schluss")
         // lock loop: round counter and escalation like the other flows
-        && step_body(text, "lock").contains("`runde`")
+        && step_body(text, "lock").contains("`round`")
         && step_body(text, "lock-next").contains("lock.round")
         && step_body(text, "lock-next").contains(">= 3")
         && step_body(text, "lock-next").contains("then: escalation")

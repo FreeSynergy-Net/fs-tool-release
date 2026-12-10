@@ -24,7 +24,7 @@ fn exception_ok(t: &str) -> bool {
         && talk.contains("freesynergy.net:actor: human")
         && talk.contains("freesynergy.net:gate: human")
         && talk.contains("call: talk:")
-        && weiche.contains("entscheidung == null")
+        && weiche.contains("decision == null")
         && weiche.contains("then: escalation")
         && step_body(t, "module-create").contains("name: modul-neu")
         && step_body(t, "record").contains("talk: ${ $context.protokoll.pfad }")
@@ -61,7 +61,7 @@ fn counter_ausnahme_gespraech_agent_talk_missing_talk_and_decision_less_run_are_
     ));
     assert!(broken(
         exception_ok,
-        &t.replace("entscheidung == null", "entscheidung == \"x\"")
+        &t.replace("decision == null", "decision == \"x\"")
     ));
     assert!(broken(
         exception_ok,
@@ -72,7 +72,7 @@ fn counter_ausnahme_gespraech_agent_talk_missing_talk_and_decision_less_run_are_
 fn help_ok(t: &str) -> bool {
     let b = step_body(t, "docs-help");
     in_order(t, &["docs-help", "docs-help-check", "docs-help-again"])
-        && b.contains("programmseite: ${ .input.program_page // (\"programs/apps/\"")
+        && b.contains("program_page: ${ .input.program_page // (\"programs/apps/\"")
         && b.contains("help_marker")
         && b.contains("docs/en")
         && b.contains("docs/de")
@@ -105,7 +105,7 @@ fn counter_doku_hilfe_input_languages_and_single_source_are_caught() {
     let t = read("modul-neu");
     assert!(broken(
         help_ok,
-        &t.replace("programmseite: ${ .input.program_page // ", "seite: ")
+        &t.replace("program_page: ${ .input.program_page // ", "seite: ")
     ));
     assert!(broken(
         help_ok,

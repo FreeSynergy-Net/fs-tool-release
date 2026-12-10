@@ -60,7 +60,7 @@ pub(super) fn request(t: &str) -> bool {
         &["only an `issue`", "pull request", "comment"],
     ) && has(t, "kind-switch", &["then: rejected"])
         && has(t, "prove", &["PROVES", "reproduction", "source"])
-        && has(t, "proven-switch", &["then: rejected", "belegt != true"])
+        && has(t, "proven-switch", &["then: rejected", "proven != true"])
         && has(
             t,
             "duplicates",

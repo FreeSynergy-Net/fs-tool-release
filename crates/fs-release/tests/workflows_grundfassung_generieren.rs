@@ -22,7 +22,7 @@ fn generates_from_the_blueprint(text: &str) -> bool {
         && !text.contains("call: scaffold-ai")
         && body.contains("call: fs-blueprint:")
         && body.contains("@fs")
-        && body.contains("bauplan: ${ .input.program_sheet }")
+        && body.contains("program_sheet: ${ .input.program_sheet }")
         && body.contains("freesynergy.net:actor: machine")
         && body.contains("`fs-blueprint new <bauplan>")
         && in_order(text, &["contract-standard", "generate", "frontend-crate"])
@@ -34,7 +34,7 @@ fn step_generieren_makes_the_program_from_the_blueprint() {
     assert!(generates_from_the_blueprint(&t));
     for (from, to) in [
         (
-            "bauplan: ${ .input.program_sheet }",
+            "program_sheet: ${ .input.program_sheet }",
             "bauplan: ${ .input.program }",
         ),
         ("call: fs-blueprint:", "call: scaffold-ai:"),

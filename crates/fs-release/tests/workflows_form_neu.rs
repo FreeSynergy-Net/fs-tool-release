@@ -25,10 +25,10 @@ fn form_flow_is_sound(text: &str) -> bool {
     in_order(text, &order)
         && step_body(text, "existing-check").contains("origin/main")
         && step_body(text, "existing-check-again").contains("then: escalation")
-        && step_body(text, "existing-check").contains("erweitern (bool")
+        && step_body(text, "existing-check").contains("extend (bool")
         && step_body(text, "existing-switch").contains("$context.finding.extend")
         && step_body(text, "existing-switch")
-            .contains("ohne-ergebnis:\n            then: escalation")
+            .contains("without-result:\n            then: escalation")
         && step_body(text, "forms-txt-change").contains("THREE-part")
         && step_body(text, "forms-txt-check").contains("`@1.0`")
         && step_body(text, "forms-txt-check").contains("MUTANT")
@@ -68,14 +68,14 @@ fn form_neu_is_red_without_each_rule() {
         (
             "erweitern",
             "the result of vorhanden-pruefen lacks the field the switch reads",
-            ("erweitern (bool", "erweitert (bool"),
+            ("extend (bool", "erweitert (bool"),
         ),
         (
             "without-result",
             "a missing result of the switch may go on",
             (
-                "ohne-ergebnis:\n            then: escalation\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",
-                "ohne-ergebnis:\n            then: continue\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",
+                "without-result:\n            then: escalation\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `existing` without",
+                "without-result:\n            then: continue\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `existing` without",
             ),
         ),
         (

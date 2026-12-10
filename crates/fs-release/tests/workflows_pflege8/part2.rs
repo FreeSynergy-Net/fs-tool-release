@@ -42,7 +42,7 @@ pub(super) fn lanes(text: &str) -> bool {
                 "ORDER of the cards is NEVER changed",
                 "ONE card per run",
                 "timeout 15 fs-tasks claim",
-                "carries red and runde",
+                "carries red and round",
             ],
         )
         && has(

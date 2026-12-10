@@ -20,8 +20,8 @@ fn tidy_is_sound(t: &str) -> bool {
         // the mark is not set on the green path before the push: no `marke` step between the check and `fertig`
         && !names.iter().any(|n| n == "marke" || n == "marke-opus" || n == "marke-weiche")
         && step_body(t, "next").contains("then: done")
-        && step_body(t, "done").contains("marke_kopf:")
-        && step_body(t, "done").contains("marke_opus:")
+        && step_body(t, "done").contains("marker_head:")
+        && step_body(t, "done").contains("marker_opus:")
 }
 
 fn callers_are_sound(release: &str, runde: &str) -> bool {
@@ -41,7 +41,7 @@ fn callers_are_sound(release: &str, runde: &str) -> bool {
         && step_body(runde, "docs-push").contains("then: docs-marker-switch")
         && step_body(runde, "docs-marker-switch").contains("push.ok == true")
         && step_body(runde, "docs-marker").contains("--schreibe-marke")
-        && step_body(runde, "docs-push-switch").contains("push_offen == true")
+        && step_body(runde, "docs-push-switch").contains("push_open == true")
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn counter_a_mark_in_the_checkout_a_push_step_a_human_message_or_a_missing_retir
         "  - marke:\n      run:\n        script: x\n  - done:",
         1
     )));
-    assert!(!tidy_is_sound(&t.replace("marke_kopf:", "kopf:")));
+    assert!(!tidy_is_sound(&t.replace("marker_head:", "kopf:")));
 }
 
 #[test]
