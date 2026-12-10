@@ -5,7 +5,7 @@
 # blocks (folder blocks/*.toml), pictures (folder of the picture run), delta, docs, docs_base, old, new, allow (docs inputs for release-flow, empty lists unless names changed).
 # Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `round`;
 # `round` is NOT reset by a green result inside one loop, only when the flow leaves the phase.
-# Order: `Workflow stil-neu, step <id>, parameters repo, branch, tag, style, reference, dossier, contract, blocks, pictures, delta` (docs/prompt-template.md). FS profile: see README.md.
+# Order: `Workflow style-new, step <id>, parameters repo, branch, tag, style, reference, dossier, contract, blocks, pictures, delta` (docs/prompt-template.md). FS profile: see README.md.
 # TODO (not invented): the scripts `style-completeness` and `two-styles` do NOT exist in fs-release (O12 report: only the wiring). The steps `completeness`
 # and `distance` therefore run the Rust tests of fs-components (`block_tokens.rs`: one entry per style for ALL blocks, 16 block_tokens; `blocks_styles.rs`: distance r >= 0.25 to
 # every other style) through /srv/FreeSynergy/.scratch/build-slot.sh; the scripts follow as their own work, then the call names `style-completeness` and `two-styles` replace the test run.
@@ -14,7 +14,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: stil-neu
+  name: style-new
   version: 0.0.18
   title: Create a new style in fs-components-styles - dossier, contract, tokens, blocks, gates, pictures, review, user OK, release
 do:

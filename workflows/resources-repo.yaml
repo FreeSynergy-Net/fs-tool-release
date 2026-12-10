@@ -1,6 +1,6 @@
 # Create a pure data / resource repo (example: `fs-themes`, one folder per theme with CSS + theme.toml; similar to fs-icons): structure, README with register, per-entry
 # license and origin check, readability check against the reader, one Opus review, hand-over to the push (8e). Agents never push, tag or merge; the repo is created and pushed by 8e.
-# Order: `Workflow ressourcen-repo, step <id>, parameters repo, kind, entries, reader, token_list, branch` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
+# Order: `Workflow resources-repo, step <id>, parameters repo, kind, entries, reader, token_list, branch` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-pflege`.
 # Inputs: `repo` (e.g. fs-themes), `kind` (theme | icon | other), `entries` (folder or list of the entries, one folder each), `reader` (the code that reads the entries, e.g. the theme reader in
 # fs-components-styles `theme_tokens.rs`), `token_list` (the list of token names the reader knows and the required ones), `branch`, `head`.
 # DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven (the first run is `fs-themes`). Local commit on `unreviewed/<workflow>-<ziel>` only; no agent `gh` call (the private repo is created by 8e).
@@ -15,7 +15,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: ressourcen-repo
+  name: resources-repo
   version: 0.0.18
   title: Create a pure data / resource repo - structure, README with register, license and origin per entry, readability, Opus review, hand-over to the push
 do:
@@ -82,7 +82,7 @@ do:
   - card:
       call: board-card:0.0.18@fs
       with:
-        workflow: ressourcen-repo
+        workflow: resources-repo
         name: ${ .input.repo }
       metadata:
         freesynergy.net:actor: machine
@@ -320,7 +320,7 @@ do:
   - card-ci-first:
       call: board-card:0.0.18@fs
       with:
-        workflow: ressourcen-repo
+        workflow: resources-repo
         name: ${ .input.repo }-ci-zuerst
       then: escalation
       metadata:
@@ -408,7 +408,7 @@ do:
   - cards-excluded:
       call: board-card:0.0.18@fs
       with:
-        workflow: ressourcen-repo
+        workflow: resources-repo
         name: ${ .input.repo }-ausgenommen
         entries: ${ $context.excluded // [] }
       metadata:
@@ -431,7 +431,7 @@ do:
   - follow-up-order:
       call: board-card:0.0.18@fs
       with:
-        workflow: ressourcen-repo
+        workflow: resources-repo
         name: ${ .input.repo }-paketweg
       then: end
       metadata:

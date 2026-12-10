@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flow `stil-neu` (new style in fs-components-styles): order, gates, the dossier gate first, the Rust tests as stand-in for the
+//! Pattern: none (test). The flow `style-new` (new style in fs-components-styles): order, gates, the dossier gate first, the Rust tests as stand-in for the
 //! missing scripts, the review and the picture OK bound to the head, the release only through the strategy. Each rule has a counter-test on a changed copy.
 
 mod support;
@@ -77,12 +77,12 @@ fn style_flow_is_sound(text: &str) -> bool {
 
 #[test]
 fn stil_neu_runs_the_gates_before_review_picture_ok_and_release() {
-    assert!(style_flow_is_sound(&read("stil-neu")));
+    assert!(style_flow_is_sound(&read("style-new")));
 }
 
 #[test]
 fn counter_a_flow_without_dossier_gate_or_with_swapped_order_is_caught() {
-    let t = read("stil-neu");
+    let t = read("style-new");
     assert!(!style_flow_is_sound(
         &t.replace("call: dossier-gate:", "call: other:")
     ));
@@ -95,7 +95,7 @@ fn counter_a_flow_without_dossier_gate_or_with_swapped_order_is_caught() {
 
 #[test]
 fn counter_a_flow_with_missing_stand_in_tests_or_distance_or_rounds_is_caught() {
-    let t = read("stil-neu");
+    let t = read("style-new");
     assert!(!style_flow_is_sound(
         &t.replace("--test block_tokens", "--test none")
     ));
@@ -117,7 +117,7 @@ fn counter_a_flow_with_missing_stand_in_tests_or_distance_or_rounds_is_caught() 
 
 #[test]
 fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
-    let t = read("stil-neu");
+    let t = read("style-new");
     assert!(!style_flow_is_sound(
         &t.replace("gate: strategy-ok", "gate: none")
     ));
@@ -140,7 +140,7 @@ fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
 
 #[test]
 fn counter_the_loops_back_and_the_picture_gate_are_guarded() {
-    let t = read("stil-neu");
+    let t = read("style-new");
     assert!(ends_in_escalation(&step_body(&t, "picture-ok-again")));
     for step in ["picture-ok-again", "pictures-again"] {
         let body = step_body(&t, step);
@@ -157,7 +157,7 @@ fn counter_the_loops_back_and_the_picture_gate_are_guarded() {
 
 #[test]
 fn counter_a_missing_picture_ok_or_verdict_never_reaches_the_release() {
-    let t = read("stil-neu");
+    let t = read("style-new");
     let ok = step_body(&t, "picture-ok-again");
     // the old form: the default `angenommen` continues without a result
     let old = ok.replace(

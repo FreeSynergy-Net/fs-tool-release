@@ -101,7 +101,7 @@ fn an_own_core_can_pass_the_check_and_the_exits_of_p0_are_reported() {
 
 #[test]
 fn sub_workflows_get_every_input_they_read_and_the_dossier_is_the_models() {
-    for caller in ["programm-neu", "frontend-round"] {
+    for caller in ["program-new", "frontend-round"] {
         assert_eq!(run_inputs_are_given(caller), Vec::<String>::new());
     }
     let text = read(FLOW);

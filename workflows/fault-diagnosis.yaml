@@ -1,5 +1,5 @@
 # stoerung-diagnose: find the CAUSE of a fault (hang, crash, a program that does not start) - READ ONLY, in the agent's own directory, never on a real server and never in the user's session.
-# Order: `Workflow stoerung-diagnose, parameters symptom, repo, version, logs, area` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
+# Order: `Workflow fault-diagnosis, parameters symptom, repo, version, logs, area` (docs/prompt-template.md). Specification: the `@fs` calls have no script yet, a real run is not proven. FS profile: see README.md.
 # Rules: [KEIN-ZUGRIFF-AUF-NUTZERSITZUNG] (no Wayland/X11 socket, D-Bus, compositor, window or process of the user account; measure only in the own environment, headless, temporary HOME and XDG folders) and
 # [KEIN-AGENT-AUF-SERVERN] (no SSH or root on a real server, no AI on servers; a human runs a script). If the fault cannot be reproduced in the own environment the run stops and the human gets a safe instruction.
 # NO FIX in the same run: the fix is its own run through `bugfix` (the strategy starts it from the report). Loops are counted: from the third round (`round` >= 3) `escalation`.
@@ -10,7 +10,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: stoerung-diagnose
+  name: fault-diagnosis
   version: 0.0.18
   title: "Diagnose a fault read-only in the own directory - cause, proof, proposal, no fix in the same run"
 do:

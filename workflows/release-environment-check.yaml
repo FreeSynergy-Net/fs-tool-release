@@ -5,7 +5,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: release-umgebung-pruefen
+  name: release-environment-check
   version: 0.0.18
   title: Check the signing environment release-signing in all calling repos - report only
 do:

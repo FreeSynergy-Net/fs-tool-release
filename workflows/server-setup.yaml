@@ -2,7 +2,7 @@
 # Not here (own workflows, only referred to): B kexec, C provider rescue, D disk rebuild (human gate, risk note).
 # Every step runs WITHOUT an AI: deterministic scripts, dry run, log. No agent gets SSH or root on a real server; the PERSON starts
 # fs-server-run LOCALLY on the target and hands back the one log file. Agents only write and test locally (VM, container).
-# Order: `Workflow server-einrichtung, step <id>, parameters host, hostname, fqdn, network, services, data_path, source_address`. FS profile: see README.md.
+# Order: `Workflow server-setup, step <id>, parameters host, hostname, fqdn, network, services, data_path, source_address`. FS profile: see README.md.
 # Scripts log through fs-server-run - command, output, exit code, duration; secrets are redacted before writing and never in a command.
 # Actions of this flow (names and with-fields are fixed when fs-server-run is built; this table is the work list for the wrapper).
 # The log of every action is ONE format for all (JSONL of fs-server-run); the inventory writes its step records into it too.
@@ -21,7 +21,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: server-einrichtung
+  name: server-setup
   version: 0.0.18
   title: Set up a server on an existing system (way A) - inventory, dry run, human approval, layer, hardening, services, check
 do:

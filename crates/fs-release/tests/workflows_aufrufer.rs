@@ -1,5 +1,5 @@
 //! Pattern: none (test). A caller of a flow passes every NEW input the callee reads without a default (`frontend_crate`, `schicht_fertig`): the callers of
-//! `frontend-round` (`programm-neu`) and `module-new` (`exception-talk`) are red when an input is missing. Counter-test on a changed copy.
+//! `frontend-round` (`program-new`) and `module-new` (`exception-talk`) are red when an input is missing. Counter-test on a changed copy.
 
 mod support;
 use support::workflows::{read, FILES};
@@ -8,7 +8,7 @@ const NEW_INPUTS: [&str; 2] = ["frontend_crate", "layer_done"];
 const CALLEES: [&str; 7] = [
     "frontend-round",
     "frontend-rebuild",
-    "stil-neu",
+    "style-new",
     "base-version",
     "scaffold-raise",
     "module-new",
@@ -77,7 +77,7 @@ fn missing(text_of: impl Fn(&str) -> String) -> Vec<String> {
 #[test]
 fn every_caller_passes_the_new_inputs_of_its_callee() {
     assert_eq!(missing(read), Vec::<String>::new());
-    assert!(calls(&read("programm-neu"))
+    assert!(calls(&read("program-new"))
         .iter()
         .any(|(c, _)| c == "frontend-round"));
     assert!(calls(&read("exception-talk"))
@@ -91,7 +91,7 @@ fn every_caller_passes_the_new_inputs_of_its_callee() {
 fn counter_a_caller_without_the_new_input_is_red() {
     let bad = missing(|f| {
         let t = read(f);
-        if f == "programm-neu" {
+        if f == "program-new" {
             t.replace("          frontend_crate: ${ .input.frontend_crate }\n", "")
         } else {
             t

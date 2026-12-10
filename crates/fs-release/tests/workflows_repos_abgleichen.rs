@@ -1,4 +1,4 @@
-//! Pattern: none (test). The flow `repos-abgleichen` and its script `scripts/repos-abgleichen`: the fast-forward step is `merge --ff-only`
+//! Pattern: none (test). The flow `repos-sync` and its script `scripts/repos-abgleichen`: the fast-forward step is `merge --ff-only`
 //! with `gate: none` (only there), set-url only for repos on main, no `--prune`, and no reset/checkout/stash/pull/push in the code of the script
 //! (grep counter-check). Comment lines are not code. Each rule has a counter-test on a changed copy.
 
@@ -61,13 +61,13 @@ fn script_is_sound(script: &str, yaml: &str) -> bool {
 #[test]
 fn repos_abgleichen_merges_ff_only_never_prunes_and_switches_to_https_only_on_main() {
     let script = fs::read_to_string(root().join("scripts/repos-abgleichen")).unwrap();
-    assert!(script_is_sound(&script, &read("repos-abgleichen")));
+    assert!(script_is_sound(&script, &read("repos-sync")));
 }
 
 #[test]
 fn counter_a_prune_a_plain_merge_or_a_forbidden_git_command_is_caught() {
     let script = fs::read_to_string(root().join("scripts/repos-abgleichen")).unwrap();
-    let yaml = read("repos-abgleichen");
+    let yaml = read("repos-sync");
     assert!(!script_is_sound(
         &script.replace("fetch --all --tags", "fetch --all --tags --prune"),
         &yaml
@@ -94,7 +94,7 @@ fn counter_a_prune_a_plain_merge_or_a_forbidden_git_command_is_caught() {
 #[test]
 fn counter_a_set_url_outside_the_main_branch_is_caught() {
     let script = fs::read_to_string(root().join("scripts/repos-abgleichen")).unwrap();
-    let yaml = read("repos-abgleichen");
+    let yaml = read("repos-sync");
     // the branch test before set-url is removed: set-url would run for every repo
     let unguarded = script.replace("if [ \"$branch\" = \"main\" ]; then", "if true; then");
     assert!(!script_is_sound(&unguarded, &yaml));

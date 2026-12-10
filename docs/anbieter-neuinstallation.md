@@ -27,7 +27,7 @@ Vor Montag wird nichts gelöscht; die Vorbereitung (Schritte 1 bis 4) ändert nu
 10. **Prüfen (nur lesend):** `ssh` auf das neue System, `fs-server-run` mit `fs-server-stock` -> `bestand-nachher.json`
     (Boot-Modus, `mdadm --detail`, Dateisysteme wie im Plan).
 11. **Datenteil:** die Zeilen aus `plan.txt` (`sgdisk`, `mkfs.btrfs -d raid1 -m raid1`, Mount `/srv/freesynergy`) selbst ausführen.
-12. **Übergabe:** Workflow `server-einrichtung` (Weg A).
+12. **Übergabe:** Workflow `server-setup` (Weg A).
 13. **Protokoll zurück:** die eine Protokolldatei (`protocol.log`) plus `bestand-vorher.json`, `installimage.conf`, `plan.txt`,
     `bestand-nachher.json` an die Strategie (Geheimnisse sind geschwärzt; keine Schlüssel mitschicken).
 
@@ -48,7 +48,7 @@ Nothing is deleted before the `install` step. Steps 1 to 4 only change local fil
 9. Type `reboot` in the rescue system. If the server does not return: Robot reset, vKVM or rescue again (help, never a precondition).
 10. Read-only check on the new system (`bestand-nachher.json`).
 11. Data part from `plan.txt` (btrfs RAID1 on the free rest of both disks), mount at `/srv/freesynergy`.
-12. Hand over to `server-einrichtung` (way A). 13. Hand back the log and the files listed above.
+12. Hand over to `server-setup` (way A). 13. Hand back the log and the files listed above.
 
 ## Beleg-Stand / Evidence
 

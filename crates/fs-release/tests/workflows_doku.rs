@@ -1,5 +1,5 @@
 //! Pattern: none (test). The rule doku-mitziehen: the documentation moves with every change (sub-workflow `docs-follow`, a mandatory step in
-//! `release-flow`, `programm-neu`, `upstream-update`, `umbenennen`) and the flow `umbenennen` (dry run without AI, approval before the GitHub
+//! `release-flow`, `program-new`, `upstream-update`, `umbenennen`) and the flow `umbenennen` (dry run without AI, approval before the GitHub
 //! rename, name lock). Each rule has a counter-test on a changed copy; the two scripts run their own self tests.
 
 mod support;
@@ -123,7 +123,7 @@ fn the_mandatory_step_is_in_every_release_workflow_before_the_review() {
     assert!(calls_doku_before(&read("release-flow"), "gates"));
     assert!(calls_doku_before(&read("release-flow"), "review-request"));
     // programm-neu has no own `doku` (it ran twice); the one `release` step runs release-flow with the docs inputs, and that flow has `doku`
-    let pn = read("programm-neu");
+    let pn = read("program-new");
     assert!(!step_names(&pn).contains(&"docs-follow".to_string()));
     let rel = step_body(&pn, "release");
     assert!(

@@ -7,7 +7,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: repos-abgleichen
+  name: repos-sync
   version: 0.0.18
   title: Sync all local repos with origin - https remote, fetch, fast-forward main only, report the rest
 do:

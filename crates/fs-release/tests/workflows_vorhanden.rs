@@ -1,5 +1,5 @@
 //! Pattern: none (test). Rule of the user: before anything is built, look whether it exists or is only extended. The step `vorhanden-pruefen` is the FIRST
-//! step of `scaffold-raise`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `stil-neu`, its result `befund` needs a proof (gate) and is read by the next
+//! step of `scaffold-raise`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`, its result `befund` needs a proof (gate) and is read by the next
 //! step. Counter-tests on changed copies (not first, no proof check, `befund` not read).
 
 mod support;
@@ -13,7 +13,7 @@ const FLOWS: [(&str, &str, &str); 6] = [
     ("kit-new", "escalation", "user-check"),
     ("base-version", "base-version-escalation", "name-check"),
     ("frontend-rebuild", "rebuild-escalation", "texts-step"),
-    ("stil-neu", "escalation", "dossier"),
+    ("style-new", "escalation", "dossier"),
 ];
 
 fn ok(t: &str, esc: &str, reader: &str) -> bool {

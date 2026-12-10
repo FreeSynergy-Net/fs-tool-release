@@ -219,7 +219,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: server-einrichtung
+          name: server-setup
           version: 0.0.18
         input: ${ $context.server }
       metadata:

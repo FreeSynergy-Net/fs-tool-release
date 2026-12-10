@@ -112,16 +112,7 @@ file	scripts/umbenennen_lib/state.py
 file	tests/packaging/tuev.sh
 file	workflows/kaskade-fremdquellen.txt
 file	workflows/pin-kaskade.yaml
-file	workflows/programm-neu.yaml
-file	workflows/pruefung.yaml
-file	workflows/recherche.yaml
-file	workflows/release-umgebung-pruefen.yaml
-file	workflows/repos-abgleichen.yaml
-file	workflows/ressourcen-repo.yaml
-file	workflows/schnitt.yaml
-file	workflows/server-einrichtung.yaml
 file	workflows/standalone-bauen.yaml
-file	workflows/stoerung-diagnose.yaml
 file	workflows/testlauf.yaml
 file	workflows/umbenennen.yaml
 file	workflows/upstream-erstkontakt.txt

@@ -8,7 +8,7 @@
 # clone, checklist, approval for exactly this head, push without force, annotated tag, ls-remote proof, watch the release, tidy up.
 # Agents never push or tag. FS profile: see README.md.
 # CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-kind`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-evidence` (and `index-line` for a registry crate). The chain `ff-und-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
-# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-umgebung-pruefen` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-lock`).
+# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-environment-check` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-lock`).
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
 # [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `all-workflows-green`).
 #   A deliberately red gate is allowed only with the explicit release of the strategy, named in the report with run id and reason (input `red_approval`, with the run ids and the workflow NAMES of exactly the red branch runs; r2: on main the release holds by workflow NAME, because the runs on main get new ids at the push). Occasion: fs-types main 6f1ebcf0 landed with semver RED
@@ -22,7 +22,7 @@
 #   Occasion: fs-capnpc v0.2.3 - first real release chain of that repo, GPG secrets not proven, decision to the user.
 # [KOPF-NEU-LESEN] Every review promise names "exactly this head"; right before a push `main` of the remote is read again (`git ls-remote`), because every new main costs one CI round (steps `head-and-ff` first reading, `main-pre-push` directly before `push-ff`; `yes-for-head`).
 # [BEDROHUNGSMODELL] (r1, K5) `red_approval` and `first_chain_ok` open a gate and are TEXT in the order: whoever writes the order opens the gate (the strategy by the word of the user). Nothing more is claimed: no signature, no proof of the word; the check binds the release only to the run ids (branch) and workflow names (main) it names (`all-next`, `main-ci-next`). Same known limit as `check-approval`.
-# [UMGEBUNG-VOR-ERSTEM-TAG] / [PIN-KETTE-VOR-TAG] (workflow-pflege W-pflege-4-karten, 01.12.): directly before `tag` two more mandatory checks - `release-umgebung-pruefen` before the FIRST tag of a repo, `check-pin-chain` before EVERY tag of a caller. Optional inputs: `caller` (true = the repo calls workflows of fs-release; not set = pin chain step skipped and named), `org` (default FreeSynergy-Net).
+# [UMGEBUNG-VOR-ERSTEM-TAG] / [PIN-KETTE-VOR-TAG] (workflow-pflege W-pflege-4-karten, 01.12.): directly before `tag` two more mandatory checks - `release-environment-check` before the FIRST tag of a repo, `check-pin-chain` before EVERY tag of a caller. Optional inputs: `caller` (true = the repo calls workflows of fs-release; not set = pin chain step skipped and named), `org` (default FreeSynergy-Net).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -158,7 +158,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Before the push: the repository holds the signing entries GPG_PRIVATE_KEY and GPG_PASSPHRASE (read only: the NAMES from the list of repository entries, never a value, nothing is printed or copied). A missing name stops the flow before any push - an unsigned release cannot be repaired afterwards. Skipped when nothing is signed (`release_kind.signiert` false) and for `packages: true`: those repos hold the two entries in the ENVIRONMENT `release-signing` and not in the repository (read on 07.12. for the seven package repos of the rpc 0.5 chain), `release-umgebung-pruefen` checks them there before the tag."
+        freesynergy.net:summary: "Before the push: the repository holds the signing entries GPG_PRIVATE_KEY and GPG_PASSPHRASE (read only: the NAMES from the list of repository entries, never a value, nothing is printed or copied). A missing name stops the flow before any push - an unsigned release cannot be repaired afterwards. Skipped when nothing is signed (`release_kind.signiert` false) and for `packages: true`: those repos hold the two entries in the ENVIRONMENT `release-signing` and not in the repository (read on 07.12. for the seven package repos of the rpc 0.5 chain), `release-environment-check` checks them there before the tag."
   - expected-runs:
       call: expected-runs:0.0.18@fs
       with:
@@ -499,7 +499,7 @@ do:
       run:
         workflow:
           namespace: freesynergy.net
-          name: release-umgebung-pruefen
+          name: release-environment-check
           version: 0.0.18
         input:
           repos: ${ .input.repo }
@@ -514,7 +514,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[UMGEBUNG-VOR-ERSTEM-TAG] MANDATORY before the FIRST tag of a repo (`first.erstes == true`), directly after `first-next`: runs the existing read only workflow `release-umgebung-pruefen` (script `scripts/check_release_env.sh`, GET calls of `gh api` only; referenced, not copied) with `strict: true` for exactly this repo: environment `release-signing` exists, required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as ENVIRONMENT secrets (names only, never values). Result in `environment` (rc, line of the repo). Occasion: release of fs-module-event v0.0.1 red because the environment `release-signing` had no secrets (8e, 30.11.); `secrets-check` only reads the repository entries and does not see this. [UMGEBUNG-VOR-PAKET-TAG] (07.12.) MANDATORY also before EVERY tag of a repo that builds packages (`packages: true`): an environment that was right once can lose its reviewer, tag rule or secrets. Call: `scripts/check_release_env.sh --strict --repos <repo>`. Not needed for a repo without packages that already has a release (the weiche below lets it pass)."
+        freesynergy.net:summary: "[UMGEBUNG-VOR-ERSTEM-TAG] MANDATORY before the FIRST tag of a repo (`first.erstes == true`), directly after `first-next`: runs the existing read only workflow `release-environment-check` (script `scripts/check_release_env.sh`, GET calls of `gh api` only; referenced, not copied) with `strict: true` for exactly this repo: environment `release-signing` exists, required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as ENVIRONMENT secrets (names only, never values). Result in `environment` (rc, line of the repo). Occasion: release of fs-module-event v0.0.1 red because the environment `release-signing` had no secrets (8e, 30.11.); `secrets-check` only reads the repository entries and does not see this. [UMGEBUNG-VOR-PAKET-TAG] (07.12.) MANDATORY also before EVERY tag of a repo that builds packages (`packages: true`): an environment that was right once can lose its reviewer, tag rule or secrets. Call: `scripts/check_release_env.sh --strict --repos <repo>`. Not needed for a repo without packages that already has a release (the weiche below lets it pass)."
   - environment-next:
       switch:
         - environment-nicht-ok:
@@ -527,7 +527,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the first tag of a repo, and every tag of a package repo, without a green `release-umgebung-pruefen` (rc != 0, WARN or FEHLT of the repo with `strict`, missing result, rc 2 = call error) escalates: no tag; the owner repairs the environment (step `einrichten` of that workflow), then ff-und-tag runs again. A missing result is NOT ok (never-green rule NICHT-GELAUFEN-NIE-GRUEN). The environment itself is set up by the owner on GitHub, never by an agent."
+        freesynergy.net:summary: "Control flow - the first tag of a repo, and every tag of a package repo, without a green `release-environment-check` (rc != 0, WARN or FEHLT of the repo with `strict`, missing result, rc 2 = call error) escalates: no tag; the owner repairs the environment (step `einrichten` of that workflow), then ff-und-tag runs again. A missing result is NOT ok (never-green rule NICHT-GELAUFEN-NIE-GRUEN). The environment itself is set up by the owner on GitHub, never by an agent."
   - pin-chain-pre-tag:
       call: check-pin-chain:0.0.18@fs
       with:

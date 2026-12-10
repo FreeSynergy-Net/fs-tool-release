@@ -133,7 +133,7 @@ pub(super) fn diagnose(t: &str) -> bool {
 
 #[test]
 fn diagnosis_is_read_only_in_the_own_directory_and_never_fixes() {
-    let t = read("stoerung-diagnose");
+    let t = read("fault-diagnosis");
     assert!(diagnose(&t));
     assert!(t.contains("KEIN-ZUGRIFF-AUF-NUTZERSITZUNG") && t.contains("KEIN-AGENT-AUF-SERVERN"));
     assert!(t.contains("BEFUND-einzelinstanz") && t.contains("REFUTED"));
@@ -141,7 +141,7 @@ fn diagnosis_is_read_only_in_the_own_directory_and_never_fixes() {
 
 #[test]
 fn counter_diagnosis_mutants_are_caught() {
-    let t = read("stoerung-diagnose");
+    let t = read("fault-diagnosis");
     assert!(!diagnose(&without(&t, "no-fix")));
     assert!(!diagnose(&without(&t, "place-check")));
     assert!(!diagnose(&move_after(&t, "no-fix", "report")));
@@ -160,7 +160,7 @@ fn counter_diagnosis_mutants_are_caught() {
         "  - handoff:\n",
         "  - handoff:\n      run:\n        workflow:\n          name: bugfix\n"
     )));
-    assert_red("stoerung-diagnose", "no step of this flow", |x| {
+    assert_red("fault-diagnosis", "no step of this flow", |x| {
         x.replacen("then: user-guide", "then: nirgends", 1)
     });
 }

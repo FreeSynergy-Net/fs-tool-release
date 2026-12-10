@@ -140,7 +140,7 @@ do:
         freesynergy.net:bot-seat: katalog.frische-pruefung
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`chain.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `pruefung` (`verdict`, `round`)."
+        freesynergy.net:summary: "Fresh review by Opus (a new instance, not the author) of exactly this head: sub-workflow `review`, the checks of the steps above attached; a JA is bound to this head (`chain.aktuell.head`, after a rebase the NEW one, never `.input.head`), a new head needs a new JA. The result is `module-check` (`verdict`, `round`)."
   - check-next:
       switch:
         - yes:

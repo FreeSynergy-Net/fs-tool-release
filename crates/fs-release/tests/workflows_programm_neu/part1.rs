@@ -1,6 +1,6 @@
 use super::*;
 
-pub(super) const FLOW: &str = "programm-neu";
+pub(super) const FLOW: &str = "program-new";
 pub(super) const MAIN: [&str; 19] = [
     "whose-data",
     "catalog-search",

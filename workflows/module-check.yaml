@@ -1,6 +1,6 @@
 # STATUS: SPECIFICATION, NOT RUNNABLE - the `@fs` names below have no script yet; the structure is checked by the workflow tests of fs-release, no SW 1.0 run exists.
 # Card 78 (user, 20 Nov., via strategy 86): ONE standard check of a finished module before review and release, instead of a free-hand check per order.
-# Order: `Workflow pruefung, step <id>, parameters repo, branch, head, delta, kind, class`.
+# Order: `Workflow module-check, step <id>, parameters repo, branch, head, delta, kind, class`.
 #   kind   = data | Datenpaket | component | host | security   (which list is run besides the common one)
 #   class = NORMAL | HOCH                        (rules.md [REVIEW-KLASSE]: NORMAL is read by a Sonnet, HOCH by an Opus; security is always HOCH)
 # Flow: (1) the check list of the kind, (2) ALL items are run, each answer yes or no, a NO does not stop the run, (3) the check report is written as a file (data),
@@ -18,7 +18,7 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: pruefung
+  name: module-check
   version: 0.0.18
   title: "Standard check of a finished module by a list per kind: all items, fix only the red ones, check again, read-through, CI, final report"
 do:
@@ -86,7 +86,7 @@ do:
           - { id: C5, name: leerzustand, frage: "Does the empty state show a symbol and an explaining text, and is the preview mark shown exactly once?", pruefung: "look at the picture of the empty state", auto: lesen }
           - { id: C6, name: einzeln, frage: "Does the component crate compile and test alone (`-p`)?", pruefung: "`cargo check -p <crate>`", auto: script }
         host:
-          - { id: H1, name: schnitt, frage: "Is the host crate separate, with no window weight in the library crate?", pruefung: "read Cargo.toml and the dependency list of both crates", auto: lesen }
+          - { id: H1, name: cut, frage: "Is the host crate separate, with no window weight in the library crate?", pruefung: "read Cargo.toml and the dependency list of both crates", auto: lesen }
           - { id: H2, name: kommandozeile, frage: "Do the exit codes and `--check`, `--version`, `--help` behave as the report says?", pruefung: "the cli tests of the host; run the binary once with each flag and show rc", auto: script }
           - { id: H3, name: nur-beschreibung, frage: "Does the host read only the description, with no way to data or rights?", pruefung: "read the host code for file, network and socket access", auto: lesen }
           - { id: H4, name: windows, frage: "Is the Windows path covered (named pipe instead of the Unix socket path)?", pruefung: "the windows job of the CI at the exact head (step `ci`)", auto: script }
@@ -105,7 +105,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The standard lists as data: `gemeinsam` for every kind, plus `daten`, `Datenpaket`, `component`, `host` or `security`. Every item has an `id`, a short `name`, a yes or no question (`frage`), how it is verified (`pruefung`) and `auto` (script | script-spaeter | lesen = what is automatable later). The questions are asked so that YES is the good answer; an item that cannot be checked is answered `nicht pruefbar` and counts as NO, never as yes."
+        freesynergy.net:summary: "The standard lists as data: `gemeinsam` for every kind, plus `daten`, `Datenpaket`, `component`, `host` or `security`. Every item has an `id`, a short `name`, a yes or no question (`frage`), how it is verified (`module-check`) and `auto` (script | script-spaeter | lesen = what is automatable later). The questions are asked so that YES is the good answer; an item that cannot be checked is answered `nicht pruefbar` and counts as NO, never as yes."
   - selection:
       call: select-checks:0.0.18@fs
       with:

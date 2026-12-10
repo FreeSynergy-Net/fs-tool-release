@@ -223,7 +223,7 @@ fn counter_upstream_request_mutants_are_caught() {
 #[test]
 fn every_new_flow_keeps_the_escalation_after_three_rounds() {
     for f in [
-        "stoerung-diagnose",
+        "fault-diagnosis",
         "branches-cleanup",
         "people-intake",
         "upstream-anfrage",

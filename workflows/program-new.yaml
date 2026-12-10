@@ -6,13 +6,13 @@
 # Every agent step (objective) is followed by an objective script check; red goes back (switch with then); every step names its ADRs
 # (freesynergy.net:adr). Outcomes Facette, Modul and Suite leave the flow at a stub (facette-abzweig, modul-abzweig, suite-abzweig, at the
 # end of the file); `facette-anlegen` does not exist yet (TODO, not invented). Agents never push, tag or merge, never touch a real server,
-# never handle secrets. Order: `Workflow programm-neu, step <id>, parameters contract, tag, repo, branch, head, delta, program, frontend_crate, reference, stock, blinc, dossier, model, dump, exceptions`
+# never handle secrets. Order: `Workflow program-new, step <id>, parameters contract, tag, repo, branch, head, delta, program, frontend_crate, reference, stock, blinc, dossier, model, dump, exceptions`
 # (docs/prompt-template.md). FS profile: see README.md.
 # Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule doku-mitziehen).
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: programm-neu
+  name: program-new
   version: 0.0.18
   title: Build a new program from the test question to the user acceptance
 do:
@@ -32,7 +32,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P0
         freesynergy.net:adr: '0076, 0061'
-        freesynergy.net:summary: "Step 1 - the test question 'whose data?' (ADR 0076): the agent writes einordnung.md with exactly one outcome Programm, Facette, Modul or Suite and the reason (own data and own rules = Programm; a fixed filter on another program's data = Facette, ADR 0061; a part inside a program = Modul; several programs = Suite). The outcome is a decision, so the gate is opus-yes and it carries the decision (the script check below tests only the form: one outcome, a reason). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step whose-data, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 1 - the test question 'whose data?' (ADR 0076): the agent writes einordnung.md with exactly one outcome Programm, Facette, Modul or Suite and the reason (own data and own rules = Programm; a fixed filter on another program's data = Facette, ADR 0061; a part inside a program = Modul; several programs = Suite). The outcome is a decision, so the gate is opus-yes and it carries the decision (the script check below tests only the form: one outcome, a reason). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step whose-data, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - outcome-check:
       call: classification-check:0.0.18@fs
       with:
@@ -122,7 +122,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0014'
-        freesynergy.net:summary: "Step 3 - standards first (ADR 0014): for every data type of the program the agent names the standard (AS2 as the common base, JSContact, JSCalendar ...) with its official test collections (conformance suites); an own format only where no standard exists, with the proof of the search; nothing is copied (ADR 0013). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step standards, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 3 - standards first (ADR 0014): for every data type of the program the agent names the standard (AS2 as the common base, JSContact, JSCalendar ...) with its official test collections (conformance suites); an own format only where no standard exists, with the proof of the search; nothing is copied (ADR 0013). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step standards, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - standards-check:
       call: standards-check:0.0.18@fs
       with:
@@ -171,7 +171,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0015, 0014'
-        freesynergy.net:summary: "Step 4 - search the core crate: candidates with licence (list of allowed licences), maturity (releases, maintenance, tests) and the way in (wrapper with a Git pin and an adapter, never a fork; flow wrapper-einbindung); no suitable crate means an own core: the outcome `eigener-kern` with the reason and the list of the rejected candidates (each with the reason), written to kern.md. The choice of a dependency is a decision, so the gate is opus-yes. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step core-crate, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 4 - search the core crate: candidates with licence (list of allowed licences), maturity (releases, maintenance, tests) and the way in (wrapper with a Git pin and an adapter, never a fork; flow wrapper-einbindung); no suitable crate means an own core: the outcome `eigener-kern` with the reason and the list of the rejected candidates (each with the reason), written to kern.md. The choice of a dependency is a decision, so the gate is opus-yes. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step core-crate, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - core-check:
       call: core-check:0.0.18@fs
       with:
@@ -220,7 +220,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P1
         freesynergy.net:adr: '0014, 0046, 0085'
-        freesynergy.net:summary: "Step 5 - fix the formats and the way of moving house: the formats of the widespread programs of this topic (read and write their files) with sample files as fixtures, and for every time and every person field the inner form per ADR 0085 (draft): times in UTC plus IANA zone id where the local meaning counts, all-day dates without time, persons as references to People (frozen extract only for bookings, invoices, contracts); the import and export commands and the round trip over the fixtures are built and checked only in step 9a (grenz-adapter, grenz-check); export is its own command, not saving (ADR 0046). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step move, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 5 - fix the formats and the way of moving house: the formats of the widespread programs of this topic (read and write their files) with sample files as fixtures, and for every time and every person field the inner form per ADR 0085 (draft): times in UTC plus IANA zone id where the local meaning counts, all-day dates without time, persons as references to People (frozen extract only for bookings, invoices, contracts); the import and export commands and the round trip over the fixtures are built and checked only in step 9a (grenz-adapter, grenz-check); export is its own command, not saving (ADR 0046). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step move, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - move-check:
       call: format-check:0.0.18@fs
       with:
@@ -269,7 +269,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0014, 0046, 0076, 0085'
-        freesynergy.net:summary: "Step 6 - the data model on the standards: types and fields map to the standards of step 3 (time and person fields as in step 5, ADR 0085 draft: UTC plus zone id, date only, person reference), storage through fs-objects, history as AS2 activities through fs-activities, saving is not exporting (ADR 0046: work on the database copy, export is separate). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step data-model, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 6 - the data model on the standards: types and fields map to the standards of step 3 (time and person fields as in step 5, ADR 0085 draft: UTC plus zone id, date only, person reference), storage through fs-objects, history as AS2 activities through fs-activities, saving is not exporting (ADR 0046: work on the database copy, export is separate). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step data-model, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - model-check:
       call: model-check:0.0.18@fs
       with:
@@ -353,7 +353,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0045, 0066'
-        freesynergy.net:summary: "Step 7 - the topic interface in fs-interfaces: a capnp schema plus a trait; what a backend cannot do answers Unsupported (ADR 0045, an interface is a target, a change is a jump); every command carries `supported` (ADR 0066) and the type description reports fields, base types and commands. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step interface, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 7 - the topic interface in fs-interfaces: a capnp schema plus a trait; what a backend cannot do answers Unsupported (ADR 0045, an interface is a target, a change is a jump); every command carries `supported` (ADR 0066) and the type description reports fields, base types and commands. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step interface, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - interface-check:
       call: interface-check:0.0.18@fs
       with:
@@ -405,7 +405,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P2
         freesynergy.net:adr: '0068, 0074'
-        freesynergy.net:summary: "Step 8 - the manifest: the functions and objects the program publishes for menus (ADR 0074) and what it provides and requires as capabilities (ADR 0068, AppStream provides/requires, no own format). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step manifest, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 8 - the manifest: the functions and objects the program publishes for menus (ADR 0074) and what it provides and requires as capabilities (ADR 0068, AppStream provides/requires, no own format). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step manifest, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - manifest-check:
       call: manifest-check:0.0.18@fs
       with:
@@ -454,7 +454,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0021, 0045, 0014'
-        freesynergy.net:summary: "Step 9 - the engine against the interface: the engine implements the trait; the contract tests (same for every backend) and the standard test collection of step 3 run against it ([GATES]). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step engine, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 9 - the engine against the interface: the engine implements the trait; the contract tests (same for every backend) and the standard test collection of step 3 run against it ([GATES]). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step engine, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - engine-check:
       call: contract-tests:0.0.18@fs
       with:
@@ -506,7 +506,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0085, 0014, 0046'
-        freesynergy.net:summary: "Step 9a - importers and exporters as border adapters (ADR 0085, draft): every importer reads a foreign format and normalizes it into the inner model (times to UTC plus IANA zone id, all-day dates stay dates, person names become references to People or to the small local store); every exporter converts for the target and is its own command, not saving (ADR 0046); what cannot be mapped is kept as the original and reported. Tests with the sample files of step 5 and a round trip. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step boundary-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 9a - importers and exporters as border adapters (ADR 0085, draft): every importer reads a foreign format and normalizes it into the inner model (times to UTC plus IANA zone id, all-day dates stay dates, person names become references to People or to the small local store); every exporter converts for the target and is its own command, not saving (ADR 0046); what cannot be mapped is kept as the original and reported. Tests with the sample files of step 5 and a round trip. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step boundary-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - boundary-check:
       call: boundary-check:0.0.18@fs
       with:
@@ -558,7 +558,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P3
         freesynergy.net:adr: '0061, 0066'
-        freesynergy.net:summary: "Step 10 - the admin Frontend generated from the type description (Fiori idea, ADR 0066: all fields, all settings, all commands; mandatory for program and facet, ADR 0061); no data of its own. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step admin-frontend, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 10 - the admin Frontend generated from the type description (Fiori idea, ADR 0066: all fields, all settings, all commands; mandatory for program and facet, ADR 0061); no data of its own. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step admin-frontend, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - admin-check:
       call: admin-check:0.0.18@fs
       with:
@@ -667,7 +667,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P4
         freesynergy.net:adr: '0057, 0074 (blocks only; accessibility: [kein ADR])'
-        freesynergy.net:summary: "Step 13 - language and accessibility: every fixed text of program and Frontend as an MF2 message in German and English (ADR 0057, not Fluent), accessible names, roles and keyboard use for every block. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step language, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 13 - language and accessibility: every fixed text of program and Frontend as an MF2 message in German and English (ADR 0057, not Fluent), accessible names, roles and keyboard use for every block. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step language, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - texts-check:
       call: texts-check:0.0.18@fs
       with:
@@ -730,7 +730,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0082, 0056, 0068'
-        freesynergy.net:summary: "Step 14 - registration at the hub and the fs-server adapter (ADR 0082): rights through Kanidm groups (a Kanidm flat list where it must, ADR 0056), settings readable and settable from outside, online. Agents work ONLY locally against test instances and mocks; nothing on a real server, no SSH or root for an agent; the script for a real run is written for the human. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step hub-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 14 - registration at the hub and the fs-server adapter (ADR 0082): rights through Kanidm groups (a Kanidm flat list where it must, ADR 0056), settings readable and settable from outside, online. Agents work ONLY locally against test instances and mocks; nothing on a real server, no SSH or root for an agent; the script for a real run is written for the human. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step hub-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - adapter-check:
       call: adapter-test:0.0.18@fs
       with:
@@ -779,7 +779,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0054, 0056, 0067'
-        freesynergy.net:summary: "Step 15 - security and privacy: AI participants are marked and can be shut out completely (ADR 0054), agents are never admin and run in their own sandbox (ADR 0056), secrets only through the vault fs-vault (ADR 0067), nothing secret in the repo; personal data as in the privacy notes of the program. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step security, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 15 - security and privacy: AI participants are marked and can be shut out completely (ADR 0054), agents are never admin and run in their own sandbox (ADR 0056), secrets only through the vault fs-vault (ADR 0067), nothing secret in the repo; personal data as in the privacy notes of the program. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step security, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - security-check:
       call: security-check:0.0.18@fs
       with:
@@ -828,7 +828,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:phase: P5
         freesynergy.net:adr: '0077, 0068'
-        freesynergy.net:summary: "Step 16 - packages and catalog: rpm and deb, the catalog entry with `kind` (ADR 0077) and provides/requires (ADR 0068), documentation and help in German and English (official docs always current), release notes for release-flow. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow programm-neu, step packages, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+        freesynergy.net:summary: "Step 16 - packages and catalog: rpm and deb, the catalog entry with `kind` (ADR 0077) and provides/requires (ADR 0068), documentation and help in German and English (official docs always current), release notes for release-flow. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([BERICHT] names none); report per [BERICHT]. Order - `Workflow program-new, step packages, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
   - packages-check:
       call: check-docs:0.0.18@fs
       with:

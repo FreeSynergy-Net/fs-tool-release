@@ -200,7 +200,7 @@ do:
         freesynergy.net:bot-seat: branch-neu-schreiben.neues-ja
         freesynergy.net:gate: opus-yes
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "A new head is a NEW head: the earlier JA is void and a new review (mode delta of `review`: only the diff old head to new head, the CI of the branch attached) decides; the new head is reported with its hash. The result is `pruefung` (`verdict`, `round`)."
+        freesynergy.net:summary: "A new head is a NEW head: the earlier JA is void and a new review (mode delta of `review`: only the diff old head to new head, the CI of the branch attached) decides; the new head is reported with its hash. The result is `module-check` (`verdict`, `round`)."
   - yes-next:
       switch:
         - yes:

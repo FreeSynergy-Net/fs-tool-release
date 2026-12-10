@@ -7,8 +7,8 @@
 # Haiku, read and write of notes only). Stage 2: Opus plan with a FIXED trait (hash locked), then the gate `strategy-ok` (counts only from an authorised sender, step `sender`).
 # Stage 3 in parallel (Sonnet): core (trait, typed storage after ADR 0086, CLI) and frontend (block assignment first, test data against the trait).
 # Stage 4: `docs-follow` FIRST (the doc commits are part of the head), then the head is resolved and Opus reviews exactly it, then the picture gate (`pictures-again`: accepted = green, not accepted = back to stufe-3, no verdict = eskalation, never green without a verdict). A change of the trait after the lock is a new plan and a new `strategy-ok`.
-# Relation to `programm-neu` (decision of bundle 0.0.7, ADR 0087 item 7): this flow does NOT replace a part of `programm-neu`; it is the basics belt for every
-# program, also existing ones. `programm-neu` stays the only entry for NEW programs; it calls this flow as its component for the steps after the
+# Relation to `program-new` (decision of bundle 0.0.7, ADR 0087 item 7): this flow does NOT replace a part of `program-new`; it is the basics belt for every
+# program, also existing ones. `program-new` stays the only entry for NEW programs; it calls this flow as its component for the steps after the
 # interface in a later bundle (not wired in 0.0.7). Agents never push, tag or merge; the release goes through `release-flow` of the caller.
 # Every check is green only when it says so (`red == false`); a missing result goes to `escalation`, never on. Output: `status`, `eskaliert`.
 # Input: program, lock_dir (outside every worktree, default $XDG_STATE_HOME/freesynergy/trait-lock), reference, tag, dossier, model, bestand, blinc, contract, dump, exceptions, repo, branch, head, delta, docs, docs_base, old, new, allow.
