@@ -60,7 +60,8 @@ fn what_is_a_simple_message() {
 
 #[test]
 fn every_message_of_the_tool_is_a_simple_message() {
-    for (code, en, de) in MESSAGES {
+    for (code, en) in MESSAGES {
+        let de = fs_blueprint::messages::message(code, "de").unwrap();
         assert!(is_simple(en), "{code} en: {en}");
         assert!(is_simple(de), "{code} de: {de}");
     }

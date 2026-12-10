@@ -148,7 +148,7 @@ impl Ctx {
             red.push((4, "Ref enthaelt owner-neutral nicht".to_string()));
         }
         if self.rules.on_main && !self.ancestor(&c, "refs/remotes/origin/main") {
-            red.push((5, "Ref nicht auf origin/main (Zweig oder Fork)".to_string()));
+            red.push((5, "Ref not on origin/main (branch or fork)".to_string()));
         }
         (red, Some(c))
     }
