@@ -412,4 +412,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "Three red rounds, a missing result, an unknown kind or a CI that is not green: the flow stops and the person decides. The report names the open ids and the last findings. This flow ends with `eskaliert: true`; the caller stops there."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), red: (($context.result.status // "skipped") != "green"), round: ($context.fixrunden.round // 0), eskaliert: ($context.result.eskaliert // false), head: ($context.head_resolved.head // null), bericht: ($context.pruefbericht.file // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), red: (($context.result.status // "skipped") != "green"), round: ($context.fixrunden.round // 0), eskaliert: ($context.result.eskaliert // false), head: ($context.head_resolved.head // null), report: ($context.pruefbericht.file // null) } }'
