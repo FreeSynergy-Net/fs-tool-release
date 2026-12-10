@@ -278,11 +278,14 @@ fn every_alias_points_to_an_existing_file_and_no_old_name_is_a_file_any_more() {
         .filter(|l| !l.starts_with('#'))
         .filter_map(|l| l.split_once('\t'))
     {
-        let (old_f, new_f) = if new.ends_with(".txt") {
-            (old.to_string(), new.to_string())
-        } else {
-            (format!("{old}.yaml"), format!("{new}.yaml"))
+        let ext = |n: &str| {
+            if n.contains('.') {
+                n.to_string()
+            } else {
+                format!("{n}.yaml")
+            }
         };
+        let (old_f, new_f) = (ext(old), ext(new));
         assert!(
             root().join("workflows").join(&new_f).is_file(),
             "alias target {new_f} is missing"
