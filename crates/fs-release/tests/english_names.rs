@@ -192,6 +192,16 @@ fn baseline_holds_the_old_stock_and_flags_new_and_stale() {
 }
 
 #[test]
+fn declared_kinds_are_read_from_the_baseline_header() {
+    let text = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/english-names-baseline.tsv"),
+    )
+    .unwrap();
+    let declared = fs_release::english_names::declared_kinds(&text);
+    assert!(declared.iter().any(|k| k == "subfield") && declared.iter().any(|k| k == "file"));
+}
+
+#[test]
 fn the_shipped_data_is_green_on_this_repository() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let data = Data::load(&root.join("data")).unwrap();

@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::kinds::all_kinds;
 use super::words::{data_lines, split2};
 
 /// One German name of one kind (a line of the baseline: `kind<TAB>name`).
@@ -82,10 +83,21 @@ pub(crate) fn compare(
 /// The baseline text for the names now present (sorted, one per line).
 #[must_use]
 pub(crate) fn render(current: &BTreeMap<Entry, String>) -> String {
-    let mut s = String::from("# German names that still exist (gate `english-names`). The list may only shrink: a new German name is red, an entry that is gone must be removed.\n# Regenerate (only after removing names): fs-release check-english-names . --write-baseline\n# kind<TAB>name, sorted.\n");
+    let kinds: Vec<&str> = all_kinds().iter().map(|k| k.label()).collect();
+    let mut s = format!("# kinds: {}\n", kinds.join(" "));
+    s.push_str("# German names that still exist (gate `english-names`). The list may only shrink: a new German name is red, an entry that is gone must be removed.\n# Regenerate (only after removing names): fs-release check-english-names . --write-baseline\n# kind<TAB>name, sorted.\n");
     for e in current.keys() {
         s.push_str(&e.line());
         s.push('\n');
     }
     s
+}
+
+/// The kinds the baseline declares (`# kinds: a b c` line); a kind that is not declared is new, and its first entries may enter the list once.
+#[must_use]
+pub fn declared_kinds(text: &str) -> Vec<String> {
+    text.lines()
+        .find_map(|l| l.strip_prefix("# kinds:"))
+        .map(|k| k.split_whitespace().map(str::to_string).collect())
+        .unwrap_or_default()
 }

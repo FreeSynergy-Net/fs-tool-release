@@ -1,3 +1,4 @@
+# kinds: file step call input rust case with subfield
 # German names that still exist (gate `english-names`). The list may only shrink: a new German name is red, an entry that is gone must be removed.
 # Regenerate (only after removing names): fs-release check-english-names . --write-baseline
 # kind<TAB>name, sorted.

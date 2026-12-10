@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 
-use super::baseline::{compare, parse, render, Entry, Report};
+use super::baseline::{compare, declared_kinds, parse, render, Entry, Report};
 use super::kinds::all_kinds;
 use super::words::{Data, BASELINE_FILE};
 
@@ -98,10 +98,14 @@ fn ratchet(dir: &Path, now: &str) -> Result<i32, String> {
         println!("english-names: no baseline on origin/main yet, nothing to compare");
         return Ok(0);
     };
-    let old: std::collections::BTreeSet<Entry> = parse(&old)?.into_iter().collect();
+    let old_text = old;
+    let old: std::collections::BTreeSet<Entry> = parse(&old_text)?.into_iter().collect();
+    let mut declared = declared_kinds(&old_text);
+    declared.extend(old.iter().map(|e| e.kind.clone())); // an old baseline without the `# kinds:` line
     let added: Vec<Entry> = parse(now)?
         .into_iter()
-        .filter(|e| !old.contains(e))
+        // a kind the old baseline did not declare is introduced by this change: its first list may enter once
+        .filter(|e| !old.contains(e) && declared.contains(&e.kind))
         .collect();
     for e in &added {
         println!(
