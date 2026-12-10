@@ -9,16 +9,16 @@ fn lift_ok(t: &str) -> bool {
     in_order(
         t,
         &[
-            "bauplan-anheben",
-            "erzeugen",
+            "program-sheet-lift",
+            "generate",
             "lift",
             "check",
             "check-again",
-            "eskalation",
+            "escalation",
         ],
     ) && t.contains("INACTIVE")
-        && step_body(t, "bauplan-anheben").contains("INACTIVE")
-        && step_body(t, "erzeugen").contains("fs-blueprint generate")
+        && step_body(t, "program-sheet-lift").contains("INACTIVE")
+        && step_body(t, "generate").contains("fs-blueprint generate")
         && step_body(t, "check").contains("fs-blueprint check")
         && call.contains("name: lift\n")
         && call.contains("UNCHANGED")

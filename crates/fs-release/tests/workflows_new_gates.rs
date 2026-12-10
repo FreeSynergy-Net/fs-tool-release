@@ -20,52 +20,52 @@ fn has_all(body: &str, needles: &[&str]) -> bool {
 /// `absender-weiche`: the bot is refused at the first contact, at Kanidm, at a target that refuses AI and without `ziel.bot`; before the draft.
 fn sender_gate(t: &str) -> bool {
     has_all(
-        &step_body(t, "absender-weiche"),
+        &step_body(t, "sender-switch"),
         &[
-            ".input.absender == \"bot\"",
-            "$context.erstkontakt.vorhanden != true",
+            ".input.sender == \"bot\"",
+            "$context.first_contact.vorhanden != true",
             ".input.upstream == \"kanidm\"",
-            "$context.ziel.ki == \"abgelehnt\"",
-            "$context.ziel.bot != \"erlaubt\"",
-            "then: abgelehnt",
+            "$context.target.ki == \"abgelehnt\"",
+            "$context.target.bot != \"erlaubt\"",
+            "then: rejected",
         ],
-    ) && position(t, "erstkontakt-lesen") < position(t, "absender-weiche")
-        && position(t, "absender-weiche") < position(t, "draft")
+    ) && position(t, "first-contact-read") < position(t, "sender-switch")
+        && position(t, "sender-switch") < position(t, "draft")
 }
 
 /// `vorschau-weiche`: without a checked preview nothing goes on; it stands between the copy block and every way out.
 fn preview_gate(t: &str) -> bool {
     has_all(
-        &step_body(t, "vorschau-weiche"),
-        &["$context.block.vorschau_ok != true", "then: abgelehnt"],
-    ) && position(t, "kopierblock") < position(t, "vorschau-weiche")
-        && position(t, "vorschau-weiche") < position(t, "approval")
-        && position(t, "vorschau-weiche") < position(t, "send")
+        &step_body(t, "preview-switch"),
+        &["$context.block.vorschau_ok != true", "then: rejected"],
+    ) && position(t, "copy-block") < position(t, "preview-switch")
+        && position(t, "preview-switch") < position(t, "approval")
+        && position(t, "preview-switch") < position(t, "send")
 }
 
 /// `erstkontakt-lesen` before the AI-note decision and the draft; `erstkontakt-vermerken` only after BOTH ways to send.
 fn first_contact_memory(t: &str) -> bool {
-    position(t, "erstkontakt-lesen") < position(t, "ki-haltung-weiche")
-        && position(t, "ki-haltung-weiche") < position(t, "ki-hinweis")
-        && position(t, "ki-hinweis") < position(t, "draft")
-        && position(t, "send") < position(t, "erstkontakt-vermerken")
-        && position(t, "hand-text") < position(t, "erstkontakt-vermerken")
-        && step_body(t, "erstkontakt-lesen").contains("actor: machine")
-        && step_body(t, "erstkontakt-vermerken").contains("actor: machine")
+    position(t, "first-contact-read") < position(t, "ai-stance-switch")
+        && position(t, "ai-stance-switch") < position(t, "ai-notice")
+        && position(t, "ai-notice") < position(t, "draft")
+        && position(t, "send") < position(t, "first-contact-note")
+        && position(t, "hand-text") < position(t, "first-contact-note")
+        && step_body(t, "first-contact-read").contains("actor: machine")
+        && step_body(t, "first-contact-note").contains("actor: machine")
 }
 
 /// `ki-haltung-weiche`: unread rules or an unknown value stop; a target that refuses AI does NOT stop here (the draft is prepared).
 fn ai_stance_gate(t: &str) -> bool {
-    let b = step_body(t, "ki-haltung-weiche");
+    let b = step_body(t, "ai-stance-switch");
     has_all(
         &b,
         &[
-            "$context.ziel.fundstellen == null",
-            "($context.ziel.fundstellen | length) == 0",
-            "then: ki-abgelehnt",
+            "$context.target.fundstellen == null",
+            "($context.target.fundstellen | length) == 0",
+            "then: ai-rejected",
         ],
     ) && !b.contains("nutzerwort_ki")
-        && !b.contains("$context.ziel.ki == \"abgelehnt\"")
+        && !b.contains("$context.target.ki == \"abgelehnt\"")
 }
 
 /// `send` is blocked by `if:` for Kanidm, targets that refuse AI and a human sender without the YES; `hand-text` takes over; the approval
@@ -76,25 +76,25 @@ fn send_only_by_a_human_where_refused(t: &str) -> bool {
         &[
             "if: '${ $context.channel != \"direct\"",
             ".input.upstream != \"kanidm\"",
-            "$context.ziel.ki != \"abgelehnt\"",
-            ".input.absender == \"bot\" or $context.freigabe.ja == true",
+            "$context.target.ki != \"abgelehnt\"",
+            ".input.sender == \"bot\" or $context.approved.ja == true",
         ],
     ) && has_all(
         &step_body(t, "hand-text"),
         &[
             ".input.upstream == \"kanidm\"",
-            "$context.ziel.ki == \"abgelehnt\"",
+            "$context.target.ki == \"abgelehnt\"",
         ],
     ) && has_all(
         &step_body(t, "approval"),
         &[
-            "(.input.upstream == \"blinc\" and .input.absender == \"bot\") | not",
-            "$context + { freigabe: . }",
+            "(.input.upstream == \"blinc\" and .input.sender == \"bot\") | not",
+            "$context + { approved: . }",
         ],
     ) && step_body(t, "choose-channel")
-        .contains("(.input.upstream == \"blinc\" and .input.absender == \"bot\") | not")
-        && step_body(t, "blinc-kanal")
-            .contains(".input.upstream == \"blinc\" and .input.absender == \"bot\"")
+        .contains("(.input.upstream == \"blinc\" and .input.sender == \"bot\") | not")
+        && step_body(t, "blinc-channel")
+            .contains(".input.upstream == \"blinc\" and .input.sender == \"bot\"")
 }
 
 /// Blinc has a line in the first-contact list, otherwise the bot path of rule 98 would always be refused.
@@ -137,7 +137,7 @@ fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
     let t = read("upstream-anfrage");
     assert!(!sender_gate(&mutant(
         &t,
-        "$context.erstkontakt.vorhanden != true",
+        "$context.first_contact.vorhanden != true",
         "false"
     )));
     assert!(!sender_gate(&mutant(
@@ -147,19 +147,19 @@ fn counter_upstream_anfrage_sender_gate_mutants_are_caught() {
     )));
     assert!(!sender_gate(&mutant(
         &t,
-        "$context.ziel.bot != \"erlaubt\"",
+        "$context.target.bot != \"erlaubt\"",
         "false"
     )));
     assert!(!sender_gate(&mutant(
         &t,
-        "$context.ziel.ki == \"abgelehnt\" or $context.erstkontakt",
-        "$context.erstkontakt"
+        "$context.target.ki == \"abgelehnt\" or $context.first_contact",
+        "$context.first_contact"
     )));
-    assert!(!sender_gate(&swap(&t, "absender-weiche", "draft")));
+    assert!(!sender_gate(&swap(&t, "sender-switch", "draft")));
     assert!(!sender_gate(&swap(
         &t,
-        "erstkontakt-lesen",
-        "absender-weiche"
+        "first-contact-read",
+        "sender-switch"
     )));
 }
 
@@ -171,8 +171,8 @@ fn counter_upstream_anfrage_preview_gate_mutants_are_caught() {
         "$context.block.vorschau_ok != true",
         "false"
     )));
-    assert!(!preview_gate(&swap(&t, "vorschau-weiche", "approval")));
-    assert!(!preview_gate(&swap(&t, "vorschau-weiche", "kopierblock")));
+    assert!(!preview_gate(&swap(&t, "preview-switch", "approval")));
+    assert!(!preview_gate(&swap(&t, "preview-switch", "copy-block")));
 }
 
 #[test]
@@ -180,27 +180,27 @@ fn counter_upstream_anfrage_first_contact_memory_mutants_are_caught() {
     let t = read("upstream-anfrage");
     assert!(!first_contact_memory(&swap(
         &t,
-        "erstkontakt-vermerken",
+        "first-contact-note",
         "send"
     )));
     assert!(!first_contact_memory(&swap(
         &t,
-        "erstkontakt-vermerken",
+        "first-contact-note",
         "hand-text"
     )));
     assert!(!first_contact_memory(&swap(
         &t,
-        "erstkontakt-lesen",
+        "first-contact-read",
         "draft"
     )));
-    assert!(!first_contact_memory(&swap(&t, "ki-hinweis", "draft")));
+    assert!(!first_contact_memory(&swap(&t, "ai-notice", "draft")));
     let ai = mutant(
-        &step_body(&t, "erstkontakt-lesen"),
+        &step_body(&t, "first-contact-read"),
         "freesynergy.net:actor: machine",
         "freesynergy.net:actor: ai",
     );
     assert!(!first_contact_memory(&t.replacen(
-        &step_body(&t, "erstkontakt-lesen"),
+        &step_body(&t, "first-contact-read"),
         &ai,
         1
     )));
@@ -211,24 +211,24 @@ fn counter_upstream_anfrage_ai_stance_gate_mutants_are_caught() {
     let t = read("upstream-anfrage");
     assert!(!ai_stance_gate(&mutant(
         &t,
-        "$context.ziel.fundstellen == null or ",
+        "$context.target.fundstellen == null or ",
         ""
     )));
     assert!(!ai_stance_gate(&mutant(
         &t,
-        "then: ki-abgelehnt",
+        "then: ai-rejected",
         "then: continue"
     )));
     // a refusing target stopped here again (the old behaviour) is red
     assert!(!ai_stance_gate(&mutant(
         &t,
-        ") == null }'\n            then: ki-abgelehnt",
-        ") == null or $context.ziel.ki == \"abgelehnt\" }'\n            then: ki-abgelehnt"
+        ") == null }'\n            then: ai-rejected",
+        ") == null or $context.target.ki == \"abgelehnt\" }'\n            then: ai-rejected"
     )));
     assert!(!ai_stance_gate(&swap(
         &t,
-        "ki-haltung-weiche",
-        "erstkontakt-lesen"
+        "ai-stance-switch",
+        "first-contact-read"
     )));
 }
 
@@ -237,28 +237,28 @@ fn counter_upstream_anfrage_send_is_blocked_for_refusing_targets_and_unread_huma
     let t = read("upstream-anfrage");
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        " and .input.upstream != \"kanidm\" and $context.ziel.ki != \"abgelehnt\"",
+        " and .input.upstream != \"kanidm\" and $context.target.ki != \"abgelehnt\"",
         ""
     )));
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        " and $context.ziel.ki != \"abgelehnt\"",
+        " and $context.target.ki != \"abgelehnt\"",
         ""
     )));
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        "(.input.absender == \"bot\" or $context.freigabe.ja == true)",
+        "(.input.sender == \"bot\" or $context.approved.ja == true)",
         "true"
     )));
-    assert!(!send_only_by_a_human_where_refused(&mutant(&t, " or .input.upstream == \"kanidm\" or $context.ziel.ki == \"abgelehnt\" or ($context.freigabe", " or ($context.freigabe")));
+    assert!(!send_only_by_a_human_where_refused(&mutant(&t, " or .input.upstream == \"kanidm\" or $context.target.ki == \"abgelehnt\" or ($context.approved", " or ($context.approved")));
     // Blinc with a human sender may not skip the approval (the old `upstream != blinc`)
     assert!(!send_only_by_a_human_where_refused(&t.replace(
-        "(.input.upstream == \"blinc\" and .input.absender == \"bot\") | not",
+        "(.input.upstream == \"blinc\" and .input.sender == \"bot\") | not",
         ".input.upstream != \"blinc\""
     )));
     assert!(!send_only_by_a_human_where_refused(&mutant(
         &t,
-        "as: '${ $context + { freigabe: . } }'",
+        "as: '${ $context + { approved: . } }'",
         "as: '${ $context }'"
     )));
     // Blinc without a line in the list refuses the bot path

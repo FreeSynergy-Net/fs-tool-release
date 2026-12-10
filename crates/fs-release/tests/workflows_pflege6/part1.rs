@@ -77,10 +77,10 @@ pub(super) fn decision_flow(text: &str) -> bool {
         == [
             "adr-search",
             "evaluate",
-            "recherche",
+            "research",
             "cut",
-            "entwurf",
-            "gegenprobe",
+            "draft",
+            "counter-check",
             "ask",
             "record",
         ]
@@ -91,13 +91,13 @@ pub(super) fn decision_flow(text: &str) -> bool {
         && ask.contains("gate: human")
         && ask.contains("name: user-decision")
         && ask.contains(
-            "if: ${ $context.verdict.open or $context.cut.open or $context.entwurf.open }",
+            "if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }",
         )
         && step_body(text, "record").contains("actor: ai")
-        && step_body(text, "entwurf").contains("actor: ai")
-        && step_body(text, "entwurf").contains("gate: strategie-ok")
-        && step_body(text, "entwurf").contains("ENTWURF-<name>.md")
-        && ask.contains("$context.entwurf.open")
+        && step_body(text, "draft").contains("actor: ai")
+        && step_body(text, "draft").contains("gate: strategie-ok")
+        && step_body(text, "draft").contains("ENTWURF-<name>.md")
+        && ask.contains("$context.draft.open")
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn counter_asking_first_or_a_search_by_the_agent_is_caught() {
         1
     )));
     assert!(!decision_flow(&text.replace(
-        "if: ${ $context.verdict.open or $context.cut.open or $context.entwurf.open }",
+        "if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }",
         ""
     )));
     let decision = read("user-decision");
@@ -130,8 +130,8 @@ fn counter_asking_first_or_a_search_by_the_agent_is_caught() {
 
 /// First the texts (ADR 0057, Words/MF2, de and en, gate `texts-check`), then the tokens; the check is a script.
 pub(super) fn texts_before_tokens(text: &str) -> bool {
-    let texte = step_body(text, "texte");
-    ["texte", "texts-check", "texts-again"]
+    let texte = step_body(text, "texts-step");
+    ["texts-step", "texts-check", "texts-again"]
         .iter()
         .all(|s| position(text, s) < position(text, "count"))
         && texte.contains("actor: ai")
@@ -150,7 +150,7 @@ fn frontend_umbau_converts_the_texts_before_the_tokens() {
 #[test]
 fn counter_texts_after_tokens_or_without_the_gate_are_caught() {
     let text = read("frontend-umbau");
-    assert!(!texts_before_tokens(&swapped(&text, "texte", "count")));
+    assert!(!texts_before_tokens(&swapped(&text, "texts-step", "count")));
     assert!(!texts_before_tokens(&text.replace("MF2", "Fluent")));
     assert!(!texts_before_tokens(
         &text.replace("call: texts-check:", "call: other:")
@@ -162,11 +162,11 @@ fn the_jumps_back_that_were_only_in_the_summary_are_switch_with_then() {
     for (f, step, target) in [
         ("frontend-round", "picture-again", "then: gap-list"),
         ("frontend-round", "gates-again", "then: build"),
-        ("frontend-round", "menue-vergleich-again", "then: build"),
-        ("dossier", "baustein-zuordnung-again", "then: research"),
+        ("frontend-round", "menu-comparison-again", "then: build"),
+        ("dossier", "building-block-assignment-again", "then: research"),
         ("frontend-round", "acceptance-again", "then: build"),
         ("bugfix", "red-back", "then: fix"),
-        ("frontend-umbau", "texts-again", "then: texte"),
+        ("frontend-umbau", "texts-again", "then: texts-step"),
     ] {
         let body = step_body(&read(f), step);
         assert!(
@@ -189,10 +189,10 @@ fn counter_a_jump_to_a_missing_step_is_red() {
 
 /// The fixed order of a Frontend round as a rule: block analysis (dossier), look (stil-analyse and its check), composition (build).
 pub(super) fn block_look_composition(text: &str) -> bool {
-    position(text, "dossier") < position(text, "stil-analyse")
-        && position(text, "stil-analyse") < position(text, "stil-check")
-        && position(text, "stil-check") < position(text, "stil-again")
-        && position(text, "stil-again") < position(text, "build")
+    position(text, "dossier") < position(text, "style-analysis")
+        && position(text, "style-analysis") < position(text, "style-check")
+        && position(text, "style-check") < position(text, "style-again")
+        && position(text, "style-again") < position(text, "build")
 }
 
 #[test]
@@ -201,7 +201,7 @@ fn block_analysis_comes_before_the_look_before_the_composition() {
     assert!(block_look_composition(&text));
     let dossier = read("dossier");
     assert!(position(&dossier, "research") < position(&dossier, "baustein-zuordnung"));
-    assert!(position(&dossier, "baustein-zuordnung-again") < position(&dossier, "publish"));
+    assert!(position(&dossier, "building-block-assignment-again") < position(&dossier, "publish"));
     assert!(step_body(&dossier, "baustein-zuordnung").contains("kind: objective"));
 }
 
@@ -211,57 +211,57 @@ fn counter_composition_before_the_look_is_caught() {
     // a rule recognises the swap (not only: the swap happened)
     assert!(!block_look_composition(&swapped(
         &text,
-        "stil-analyse",
+        "style-analysis",
         "build"
     )));
     assert!(!block_look_composition(&swapped(
         &text,
         "dossier",
-        "stil-analyse"
+        "style-analysis"
     )));
     assert!(!block_look_composition(&swapped(
         &text,
-        "stil-check",
-        "stil-again"
+        "style-check",
+        "style-again"
     )));
 }
 
 #[test]
 fn the_style_analysis_has_a_script_check_that_jumps_back() {
     let text = read("frontend-round");
-    let check = step_body(&text, "stil-check");
+    let check = step_body(&text, "style-check");
     assert!(check.contains("actor: machine") && check.contains("kind: objective"));
-    let again = step_body(&text, "stil-again");
+    let again = step_body(&text, "style-again");
     assert!(
         again.contains("switch:")
-            && again.contains("then: stil-analyse")
-            && again.contains("then: stil-eskalation")
+            && again.contains("then: style-analysis")
+            && again.contains("then: style-escalation")
     );
     // counter-test: a jump to a missing step is red
     assert_red("frontend-round", "no step of this flow", |t| {
-        t.replacen("then: stil-analyse", "then: stil-analyze", 1)
+        t.replacen("then: style-analysis", "then: stil-analyze", 1)
     });
 }
 
 #[test]
 fn bad_input_of_the_block_check_goes_to_the_person_not_back_to_research() {
     let text = read("dossier");
-    let again = step_body(&text, "baustein-zuordnung-again");
+    let again = step_body(&text, "building-block-assignment-again");
     let first: Vec<&str> = again.lines().filter(|l| l.contains("then:")).collect();
-    assert_eq!(first[0].trim(), "then: eingabe-fehler");
-    assert!(again.contains("$context.bausteine.fehler") && again.contains("then: research"));
-    let stop = step_body(&text, "eingabe-fehler");
+    assert_eq!(first[0].trim(), "then: input-error");
+    assert!(again.contains("$context.building_blocks.fehler") && again.contains("then: research"));
+    let stop = step_body(&text, "input-error");
     assert!(stop.contains("actor: human") && stop.contains("then: end"));
     assert!(step_body(&text, "publish").contains("then: end"));
-    assert!(step_body(&text, "baustein-zuordnung").contains("${ .input.dossier }/bausteine.md"));
+    assert!(step_body(&text, "baustein-zuordnung").contains("${ .input.dossier }/building_blocks.md"));
 }
 
 /// The release of `frontend-round` is skipped by a `switch` step in front of it (case `release == false` goes to `end`), not by an `if` on the
 /// release step: a skipped step falls into the next step (`stil-eskalation`) in Serverless Workflow 1.0.
 pub(super) fn release_is_skipped_by_a_switch(text: &str) -> bool {
     let r = position(text, "release");
-    let weiche = step_body(text, "release-weiche");
-    position(text, "release-weiche") + 1 == r
+    let weiche = step_body(text, "release-switch");
+    position(text, "release-switch") + 1 == r
         && weiche.contains("      switch:\n")
         && weiche.contains("when: '${ .input.release == false }'\n            then: end")
         && weiche.contains("then: continue")

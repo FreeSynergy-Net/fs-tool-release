@@ -4,45 +4,45 @@ pub(super) fn cleanup(t: &str) -> bool {
     order(
         t,
         &[
-            "remote-lage",
-            "merged-belegen",
-            "lokal-listen",
-            "podman-listen",
-            "bleibt-liste",
-            "listen-pruefen",
-            "listen-weiche",
-            "skript-erzeugen",
-            "skript-pruefen",
-            "skript-weiche",
-            "nutzer-fuehrt-aus",
-            "eskalation",
+            "remote-state",
+            "merged-prove",
+            "local-lists",
+            "podman-lists",
+            "stays-list",
+            "lists-check",
+            "lists-switch",
+            "script-generate",
+            "script-check",
+            "script-switch",
+            "user-runs-out",
+            "escalation",
         ],
-    ) && has(t, "remote-lage", &["ls-remote", "read only"])
+    ) && has(t, "remote-state", &["ls-remote", "read only"])
         && has(
             t,
-            "merged-belegen",
+            "merged-prove",
             &["--is-ancestor", "git cherry", "unklar"],
         )
-        && has(t, "lokal-listen", &["review-*", "wt/*", "target"])
+        && has(t, "local-lists", &["review-*", "wt/*", "target"])
         && has(
             t,
-            "podman-listen",
+            "podman-lists",
             &["Anonymous volumes", "BLEIBT", "never put on a list"],
         )
         && has(
             t,
-            "bleibt-liste",
+            "stays-list",
             &["`weg`", "`bleibt`", "when in doubt it goes to `bleibt`"],
         )
         && has(
             t,
-            "listen-pruefen",
+            "lists-check",
             &["ONE complete name", "no `*`", "missing proof is red"],
         )
-        && loop_ends(t, "listen-weiche", "bleibt-liste")
+        && loop_ends(t, "lists-switch", "stays-list")
         && has(
             t,
-            "skript-erzeugen",
+            "script-generate",
             &[
                 "WRITES (does not run)",
                 "fuer-nutzer.md",
@@ -55,7 +55,7 @@ pub(super) fn cleanup(t: &str) -> bool {
         )
         && has(
             t,
-            "skript-pruefen",
+            "script-check",
             &[
                 "shellcheck",
                 "AFTER this static check is green",
@@ -69,12 +69,12 @@ pub(super) fn cleanup(t: &str) -> bool {
                 "does not run at all",
             ],
         )
-        && loop_ends(t, "skript-weiche", "skript-erzeugen")
-        && actor(t, "nutzer-fuehrt-aus") == "human"
-        && step_body(t, "nutzer-fuehrt-aus").contains("gate: human")
-        && step_body(t, "nutzer-fuehrt-aus").contains("agents delete nothing")
-        && ends(t, "nutzer-fuehrt-aus")
-        && ends(t, "eskalation")
+        && loop_ends(t, "script-switch", "script-generate")
+        && actor(t, "user-runs-out") == "human"
+        && step_body(t, "user-runs-out").contains("gate: human")
+        && step_body(t, "user-runs-out").contains("agents delete nothing")
+        && ends(t, "user-runs-out")
+        && ends(t, "escalation")
         && no_removal_by_agents(t)
 }
 
@@ -92,16 +92,16 @@ fn counter_cleanup_mutants_are_caught() {
     // a removal action of an agent or a machine anywhere in the flow
     for (step, add) in [
         (
-            "bleibt-liste",
+            "stays-list",
             " Then it runs git push --delete on every entry.",
         ),
         (
-            "podman-listen",
+            "podman-lists",
             " Then it runs podman volume rm on the rest.",
         ),
-        ("lokal-listen", " Then it removes the folders with rm -rf."),
-        ("remote-lage", " Then it deletes the merged branches."),
-        ("listen-pruefen", " Then it runs the script with --apply."),
+        ("local-lists", " Then it removes the folders with rm -rf."),
+        ("remote-state", " Then it deletes the merged branches."),
+        ("lists-check", " Then it runs the script with --apply."),
     ] {
         let body = step_body(&t, step);
         let mut mutated = body.clone();
@@ -112,14 +112,14 @@ fn counter_cleanup_mutants_are_caught() {
         assert!(!cleanup(&bad), "{step}");
     }
     // the user step done by an agent
-    let human = step_body(&t, "nutzer-fuehrt-aus");
+    let human = step_body(&t, "user-runs-out");
     let ai = human.replacen("actor: human", "actor: ai", 1);
     assert!(!cleanup(&t.replacen(&human, &ai, 1)));
-    assert!(!cleanup(&without(&t, "skript-pruefen")));
+    assert!(!cleanup(&without(&t, "script-check")));
     assert!(!cleanup(&move_after(
         &t,
-        "nutzer-fuehrt-aus",
-        "skript-erzeugen"
+        "user-runs-out",
+        "script-generate"
     )));
     assert!(!cleanup(
         &t.replace("ONLY with `--dry-run`", "with the apply flag")
@@ -129,7 +129,7 @@ fn counter_cleanup_mutants_are_caught() {
     ));
     assert!(!cleanup(&t.replacen("      then: end\n", "", 1)));
     assert_red("branches-aufraeumen", "no step of this flow", |x| {
-        x.replacen("then: bleibt-liste", "then: nirgends", 1)
+        x.replacen("then: stays-list", "then: nirgends", 1)
     });
 }
 
@@ -138,12 +138,12 @@ fn counter_cleanup_mutants_are_caught() {
 /// Every consent, vote and release is a `human` step with `gate: human`; the agent steps only prepare and report.
 pub(super) fn consents_by_people(t: &str) -> bool {
     let people = [
-        "einwilligung-daten",
-        "rolle-klaeren",
-        "abstimmung",
-        "admin-freigabe",
-        "datenschutz-hinweis",
-        "einladung-senden",
+        "consent-data",
+        "role-clarify",
+        "vote",
+        "admin-approval",
+        "privacy-notice",
+        "invitation-send",
     ];
     let ai_steps: Vec<String> = step_names(t)
         .into_iter()
@@ -151,71 +151,71 @@ pub(super) fn consents_by_people(t: &str) -> bool {
         .collect();
     people.iter().all(|s| {
         has_step(t, s) && actor(t, s) == "human" && step_body(t, s).contains("gate: human")
-    }) && ai_steps == ["willkommen-vorbereiten", "aufnahme-beleg"]
+    }) && ai_steps == ["welcome-prepare", "intake-evidence"]
 }
 
 pub(super) fn onboarding(t: &str) -> bool {
     order(
         t,
         &[
-            "angaben-aufnehmen",
-            "einwilligung-daten",
-            "einwilligung-weiche",
-            "daten-pruefen",
-            "angaben-weiche",
-            "rolle-klaeren",
-            "zugang-lesen",
-            "zugang-weiche",
-            "tuersteher",
-            "abstimmung",
-            "admin-freigabe",
-            "eintritt-weiche",
-            "willkommen-vorbereiten",
-            "zustimmung-pruefen",
-            "zustimmung-weiche",
-            "datenschutz-hinweis",
-            "hinweis-weiche",
-            "einladung-senden",
-            "aufnahme-beleg",
-            "ohne-einwilligung",
-            "ohne-zugang",
-            "eskalation",
+            "details-admit",
+            "consent-data",
+            "consent-switch",
+            "data-check",
+            "details-switch",
+            "role-clarify",
+            "access-read",
+            "access-switch",
+            "door",
+            "vote",
+            "admin-approval",
+            "entry-switch",
+            "welcome-prepare",
+            "assent-check",
+            "assent-switch",
+            "privacy-notice",
+            "notice-switch",
+            "invitation-send",
+            "intake-evidence",
+            "without-consent",
+            "without-access",
+            "escalation",
         ],
     ) && consents_by_people(t)
-        && ["tuersteher", "abstimmung", "admin-freigabe"]
+        && ["door", "vote", "admin-approval"]
             .iter()
-            .all(|s| has(t, s, &["{ eintritt: . }", "`frei`"]))
+            .all(|s| has(t, s, &["{ entry: . }", "`frei`"]))
         && has(
             t,
-            "eintritt-weiche",
+            "entry-switch",
             &[
-                "$context.zugang.art != \"open\"",
-                "$context.eintritt.frei != true",
-                "then: ohne-zugang",
+                "$context.access.art != \"open\"",
+                "$context.entry.frei != true",
+                "then: without-access",
             ],
         )
-        && actor(t, "ohne-zugang") == "human"
-        && ends(t, "ohne-zugang")
+        && actor(t, "without-access") == "human"
+        && ends(t, "without-access")
         && has(
             t,
-            "angaben-aufnehmen",
+            "details-admit",
             &["themselves", "nothing is looked up"],
         )
         && has(
             t,
-            "einwilligung-weiche",
-            &["then: ohne-einwilligung", "gegeben != true"],
+            "consent-switch",
+            &["then: without-consent", "gegeben != true"],
         )
         && has(
             t,
-            "daten-pruefen",
+            "data-check",
             &["no labelling", "NOT dropped silently"],
         )
-        && loop_ends(t, "angaben-weiche", "angaben-aufnehmen")
-        && has(t, "tuersteher", &["no AI", "never an account of a person"])
+        && loop_ends(t, "details-switch", "details-admit")
+        && has(t, "door", &["no AI", "never an account of a person"])
         && has(
             t,
-            "willkommen-vorbereiten",
+            "welcome-prepare",
             &[
                 "[KEINE-ZUSTIMMUNG-IM-NAMEN-DES-NUTZERS]",
                 "sends nothing",
@@ -224,20 +224,20 @@ pub(super) fn onboarding(t: &str) -> bool {
         )
         && has(
             t,
-            "zustimmung-pruefen",
+            "assent-check",
             &["`human` as the actor", "written by an agent"],
         )
-        && loop_ends(t, "zustimmung-weiche", "willkommen-vorbereiten")
-        && has(t, "datenschutz-hinweis", &["themselves", "STOP-AI"])
+        && loop_ends(t, "assent-switch", "welcome-prepare")
+        && has(t, "privacy-notice", &["themselves", "STOP-AI"])
         && has(
             t,
-            "hinweis-weiche",
-            &["then: ohne-einwilligung", "gesehen != true"],
+            "notice-switch",
+            &["then: without-consent", "gesehen != true"],
         )
-        && has(t, "einladung-senden", &["the agent sends nothing"])
-        && ends(t, "aufnahme-beleg")
-        && ends(t, "ohne-einwilligung")
-        && ends(t, "eskalation")
+        && has(t, "invitation-send", &["the agent sends nothing"])
+        && ends(t, "intake-evidence")
+        && ends(t, "without-consent")
+        && ends(t, "escalation")
 }
 
 #[test]

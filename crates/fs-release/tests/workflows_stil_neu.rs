@@ -11,7 +11,7 @@ fn ends_in_escalation(body: &str) -> bool {
     let unconditional = |c: &&str| !c.contains("when:");
     cases
         .last()
-        .is_some_and(|c| unconditional(c) && c.contains("then: eskalation"))
+        .is_some_and(|c| unconditional(c) && c.contains("then: escalation"))
         && !cases
             .iter()
             .any(|c| unconditional(c) && c.contains("then: continue"))
@@ -22,55 +22,55 @@ fn style_flow_is_sound(text: &str) -> bool {
         "dossier",
         "dossier-gate",
         "dossier-again",
-        "vertrag",
+        "contract-set",
         "tokens",
-        "bausteine",
-        "vollstaendigkeit",
-        "kontrast",
-        "abstand",
-        "waechter",
+        "building-blocks",
+        "completeness",
+        "contrast",
+        "distance",
+        "guard",
         "checks-again",
-        "bilder",
-        "bilder-again",
+        "pictures",
+        "pictures-again",
         "head",
         "review",
         "review-again",
-        "bild-ok",
-        "bild-ok-again",
-        "freigabe",
+        "picture-ok",
+        "picture-ok-again",
+        "approval",
         "release",
-        "eskalation",
+        "escalation",
     ];
     in_order(text, &order)
         && step_body(text, "dossier-gate").contains("call: dossier-gate:")
         && step_body(text, "dossier-gate").contains("ohne Vorbild")
-        && step_body(text, "dossier-again").contains("then: eskalation")
-        && step_body(text, "vertrag").contains("THEME-CONTRACT.md")
-        && step_body(text, "vertrag").contains("16 block_tokens")
-        && step_body(text, "vollstaendigkeit").contains("--test block_tokens")
-        && step_body(text, "vollstaendigkeit").contains("TODO")
-        && step_body(text, "abstand").contains("--test blocks_styles")
-        && step_body(text, "abstand").contains("r: 0.25")
-        && step_body(text, "kontrast").contains("4.5:1")
-        && step_body(text, "kontrast").contains("3:1")
+        && step_body(text, "dossier-again").contains("then: escalation")
+        && step_body(text, "contract-set").contains("THEME-CONTRACT.md")
+        && step_body(text, "contract-set").contains("16 block_tokens")
+        && step_body(text, "completeness").contains("--test block_tokens")
+        && step_body(text, "completeness").contains("TODO")
+        && step_body(text, "distance").contains("--test blocks_styles")
+        && step_body(text, "distance").contains("r: 0.25")
+        && step_body(text, "contrast").contains("4.5:1")
+        && step_body(text, "contrast").contains("3:1")
         && step_body(text, "checks-again").contains(">= 3")
-        && step_body(text, "checks-again").contains("then: eskalation")
+        && step_body(text, "checks-again").contains("then: escalation")
         && step_body(text, "checks-again").contains("then: tokens")
-        && step_body(text, "bilder").contains("byte-identical")
-        && step_body(text, "bilder").contains("call: picture-gate:")
-        && step_body(text, "bilder-again").contains("then: tokens")
-        && step_body(text, "bilder-again").contains("then: eskalation")
-        && ends_in_escalation(&step_body(text, "bild-ok-again"))
-        && step_body(text, "bild-ok-again").contains("then: tokens")
-        && step_body(text, "bild-ok-again").contains("| length) == 0")
+        && step_body(text, "pictures").contains("byte-identical")
+        && step_body(text, "pictures").contains("call: picture-gate:")
+        && step_body(text, "pictures-again").contains("then: tokens")
+        && step_body(text, "pictures-again").contains("then: escalation")
+        && ends_in_escalation(&step_body(text, "picture-ok-again"))
+        && step_body(text, "picture-ok-again").contains("then: tokens")
+        && step_body(text, "picture-ok-again").contains("| length) == 0")
         && ends_in_escalation(&step_body(text, "review-again"))
         && step_body(text, "review-again").contains("then: tokens")
         && step_body(text, "review").contains("gate: opus-ja")
-        && step_body(text, "review").contains("head: ${ $context.kopf.head }")
-        && step_body(text, "bild-ok").contains("actor: human")
-        && step_body(text, "bild-ok").contains("gate: human")
-        && step_body(text, "freigabe").contains("gate: strategie-ok")
-        && step_body(text, "freigabe").contains("subject: ${ $context.kopf.head }")
+        && step_body(text, "review").contains("head: ${ $context.head_resolved.head }")
+        && step_body(text, "picture-ok").contains("actor: human")
+        && step_body(text, "picture-ok").contains("gate: human")
+        && step_body(text, "approval").contains("gate: strategie-ok")
+        && step_body(text, "approval").contains("subject: ${ $context.head_resolved.head }")
         && step_body(text, "release").contains("actor: human")
         && step_body(text, "release").contains("gate: strategie-ok")
 }
@@ -88,8 +88,8 @@ fn counter_a_flow_without_dossier_gate_or_with_swapped_order_is_caught() {
     ));
     let swapped = t
         .replacen("  - review:", "  - zz:", 1)
-        .replacen("  - bild-ok:", "  - review:", 1)
-        .replacen("  - zz:", "  - bild-ok:", 1);
+        .replacen("  - picture-ok:", "  - review:", 1)
+        .replacen("  - zz:", "  - picture-ok:", 1);
     assert!(!style_flow_is_sound(&swapped));
 }
 
@@ -125,12 +125,12 @@ fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
     let by_ai = release.replace("actor: human", "actor: ai");
     assert!(!style_flow_is_sound(&t.replacen(&release, &by_ai, 1)));
     assert!(!style_flow_is_sound(
-        &t.replace("subject: ${ $context.kopf.head }", "")
+        &t.replace("subject: ${ $context.head_resolved.head }", "")
     ));
     assert!(!style_flow_is_sound(
         &t.replace("gate: opus-ja", "gate: none")
     ));
-    let ok = step_body(&t, "bild-ok");
+    let ok = step_body(&t, "picture-ok");
     assert!(!style_flow_is_sound(&t.replacen(
         &ok,
         &ok.replace("gate: human", "gate: none"),
@@ -141,8 +141,8 @@ fn counter_a_release_without_the_strategy_gate_or_by_an_agent_is_caught() {
 #[test]
 fn counter_the_loops_back_and_the_picture_gate_are_guarded() {
     let t = read("stil-neu");
-    assert!(ends_in_escalation(&step_body(&t, "bild-ok-again")));
-    for step in ["bild-ok-again", "bilder-again"] {
+    assert!(ends_in_escalation(&step_body(&t, "picture-ok-again")));
+    for step in ["picture-ok-again", "pictures-again"] {
         let body = step_body(&t, step);
         let broken = body.replace("then: tokens", "then: continue");
         assert!(
@@ -158,14 +158,14 @@ fn counter_the_loops_back_and_the_picture_gate_are_guarded() {
 #[test]
 fn counter_a_missing_picture_ok_or_verdict_never_reaches_the_release() {
     let t = read("stil-neu");
-    let ok = step_body(&t, "bild-ok-again");
+    let ok = step_body(&t, "picture-ok-again");
     // the old form: the default `angenommen` continues without a result
     let old = ok.replace(
-        "        - ohne-ergebnis:\n            then: eskalation\n",
+        "        - ohne-ergebnis:\n            then: escalation\n",
         "",
     );
     let old = old.replace(
-        "            when: '${ $context.abnahme.befunde != null and ($context.abnahme.befunde | length) == 0 }'\n",
+        "            when: '${ $context.acceptance.befunde != null and ($context.acceptance.befunde | length) == 0 }'\n",
         "",
     );
     assert_ne!(old, ok);
@@ -173,7 +173,7 @@ fn counter_a_missing_picture_ok_or_verdict_never_reaches_the_release() {
     assert!(!style_flow_is_sound(&t.replacen(&ok, &old, 1)));
     let rv = step_body(&t, "review-again");
     assert!(!ends_in_escalation(&rv.replace(
-        "        - ohne-urteil:\n            then: eskalation\n",
+        "        - ohne-urteil:\n            then: escalation\n",
         ""
     )));
 }

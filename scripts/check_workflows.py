@@ -172,7 +172,7 @@ def event_types(doc):
 
 
 def check_events(doc, name, readme):
-    """Event rules: every type is `net.freesynergy.*` and in the README catalog; the coordinator starts with `rot-pruefen`."""
+    """Event rules: every type is `net.freesynergy.*` and in the README catalog; the coordinator starts with `red-check`."""
     problems = []
     for typ, _ in event_types(doc):
         if not typ.startswith("net.freesynergy."):
@@ -181,8 +181,8 @@ def check_events(doc, name, readme):
             problems.append(f"event type {typ!r} is not in the event catalog of README.md")
     if name == "coordination-round":
         first = next(iter(doc["do"][0]), None) if doc.get("do") else None
-        if first != "rot-pruefen":
-            problems.append("the first step must be `rot-pruefen` (the coordinator acts only on red or at gates)")
+        if first != "red-check":
+            problems.append("the first step must be `red-check` (the coordinator acts only on red or at gates)")
     return problems
 
 

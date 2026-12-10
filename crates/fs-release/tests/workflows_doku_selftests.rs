@@ -82,7 +82,7 @@ fn the_process_rule_is_in_the_flows_and_the_tree_is_clean() {
         );
     }
     let t = read("testlauf");
-    assert!(step_names(&t).first().is_some_and(|n| n == "prozess-regel"));
+    assert!(step_names(&t).first().is_some_and(|n| n == "process-rule"));
     assert!(t.contains("scripts/check-no-pkill") && t.contains("[PROZESSE]"));
     let out = Command::new("python3")
         .arg("-I")

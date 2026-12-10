@@ -8,36 +8,36 @@ use support::workflows::{in_order, read, step_body, step_names};
 
 /// (flow, escalation, the step that reads `befund`).
 const FLOWS: [(&str, &str, &str); 6] = [
-    ("geruest-heben", "eskalation", "lage"),
-    ("modul-neu", "eskalation", "nutzer-pruefen"),
-    ("bausatz-neu", "eskalation", "nutzer-pruefen"),
-    ("grundfassung", "grundfassung-eskalation", "name-pruefen"),
-    ("frontend-umbau", "umbau-eskalation", "texte"),
-    ("stil-neu", "eskalation", "dossier"),
+    ("geruest-heben", "escalation", "state"),
+    ("modul-neu", "escalation", "user-check"),
+    ("bausatz-neu", "escalation", "user-check"),
+    ("grundfassung", "base-version-escalation", "name-check"),
+    ("frontend-umbau", "rebuild-escalation", "texts-step"),
+    ("stil-neu", "escalation", "dossier"),
 ];
 
 fn ok(t: &str, esc: &str, reader: &str) -> bool {
     let names = step_names(t);
-    let first = step_body(t, "vorhanden-pruefen");
-    let check = step_body(t, "vorhanden-pruefen-check");
-    names.first().is_some_and(|n| n == "vorhanden-pruefen")
+    let first = step_body(t, "existing-check");
+    let check = step_body(t, "existing-check-check");
+    names.first().is_some_and(|n| n == "existing-check")
         && in_order(
             t,
             &[
-                "vorhanden-pruefen",
-                "vorhanden-pruefen-check",
-                "vorhanden-pruefen-again",
+                "existing-check",
+                "existing-check-check",
+                "existing-check-again",
                 reader,
             ],
         )
         && first.contains("MANDATORY FIRST STEP")
         && first.contains("INVENTUR-*.md")
-        && first.contains("{ befund: . }")
+        && first.contains("{ finding: . }")
         && first.contains("`neu` only WITH a reason and proof")
-        && check.contains("call: befund-beleg:")
+        && check.contains("call: finding-evidence:")
         && check.contains("without proof is RED")
-        && again_ok(t, "vorhanden-pruefen-again", "vorhanden-pruefen", esc)
-        && step_body(t, reader).contains("$context.befund")
+        && again_ok(t, "existing-check-again", "existing-check", esc)
+        && step_body(t, reader).contains("$context.finding")
 }
 
 fn passes(t: &str, esc: &str, reader: &str) -> bool {
@@ -57,7 +57,7 @@ fn counter_not_first_no_proof_check_not_read_and_no_inventory_are_caught() {
         let t = read(f);
         let bad = |x: String, why: &str| assert!(x != t && !passes(&x, esc, reader), "{f}: {why}");
         bad(
-            t.replace("  - vorhanden-pruefen-check:", "  - vorhanden-belegen:"),
+            t.replace("  - existing-check-check:", "  - vorhanden-belegen:"),
             "no check step",
         );
         bad(
@@ -65,19 +65,19 @@ fn counter_not_first_no_proof_check_not_read_and_no_inventory_are_caught() {
             "proof not required",
         );
         bad(
-            t.replace("call: befund-beleg:", "call: x:"),
+            t.replace("call: finding-evidence:", "call: x:"),
             "no gate script",
         );
         bad(t.replace("INVENTUR-*.md", "x"), "no inventory");
         let body = step_body(&t, reader);
         bad(
-            t.replace(&body, &body.replace("$context.befund", "x")),
+            t.replace(&body, &body.replace("$context.finding", "x")),
             "befund not read",
         );
         bad(
             t.replace(
-                "do:\n  - vorhanden-pruefen:",
-                "do:\n  - zuerst:\n      then: continue\n  - vorhanden-pruefen:",
+                "do:\n  - existing-check:",
+                "do:\n  - zuerst:\n      then: continue\n  - existing-check:",
             ),
             "not first",
         );
@@ -89,22 +89,22 @@ fn counter_the_round_limit_must_be_exactly_three() {
     // review of pflege 9: `>= 3` changed to `>= 30` stayed green when only `contains(">= 3")` was asked
     for (f, esc, reader) in FLOWS {
         let t = read(f);
-        let again = step_body(&t, "vorhanden-pruefen-again");
+        let again = step_body(&t, "existing-check-again");
         for wrong in [">= 30 }", ">= 2 }", ">= 300 }"] {
             let bad = t.replace(&again, &again.replace(">= 3 }", wrong));
             assert!(bad != t && !passes(&bad, esc, reader), "{f} {wrong}");
         }
     }
     let t = read("bausatz-neu");
-    let again = step_body(&t, "standard-pruefen-again");
+    let again = step_body(&t, "standard-check-again");
     let bad = t.replace(&again, &again.replace(">= 3 }", ">= 30 }"));
     assert!(
         bad != t
             && !support::flowcheck::again_ok(
                 &bad,
-                "standard-pruefen-again",
-                "standard-pruefen",
-                "eskalation"
+                "standard-check-again",
+                "standard-check",
+                "escalation"
             )
     );
 }

@@ -6,11 +6,11 @@ use serde_json::Value;
 type R = Result<(), String>;
 
 /// Targets every step of the PR chain may use without a reason: go on, or stop (held back / refused).
-const STOPS: [&str; 4] = ["continue", "pr-rot", "abgelehnt", "ki-abgelehnt"];
+const STOPS: [&str; 4] = ["continue", "pr-red", "rejected", "ai-rejected"];
 /// The only explicit jumps inside the chain: (step, target).
 const JUMPS: [(&str, &str); 2] = [
-    ("pr-haltung-weiche", "pr-ohne-vermerk"),
-    ("pr-mit-vermerk", "pr-dubletten"),
+    ("pr-stance-switch", "pr-without-note"),
+    ("pr-with-note", "pr-duplicates"),
 ];
 
 /// All targets of a step: its own `then` and the `then` of every switch case.
@@ -22,8 +22,8 @@ fn targets(d: &Value, n: &str) -> Vec<String> {
 }
 
 pub fn jumps_ok(d: &Value) -> R {
-    let from = pos(d, "pr-nach-antwort").ok_or("no pr-nach-antwort")?;
-    let to = pos(d, "pr-vorschau-weiche").ok_or("no pr-vorschau-weiche")?;
+    let from = pos(d, "pr-after-answer").ok_or("no pr-nach-antwort")?;
+    let to = pos(d, "pr-preview-switch").ok_or("no pr-vorschau-weiche")?;
     for (i, n) in names(d).iter().enumerate() {
         for t in targets(d, n) {
             if (from..=to).contains(&i)
@@ -33,7 +33,7 @@ pub fn jumps_ok(d: &Value) -> R {
                 return Err(format!("{n} jumps to {t}: past the gates"));
             }
             // only the order of the steps leads to the human, never a jump
-            if t == "pr-freigabe" || t == "pr-hand-text" {
+            if t == "pr-approval" || t == "pr-hand-text" {
                 return Err(format!("{n} jumps straight to {t}"));
             }
         }
@@ -44,37 +44,37 @@ pub fn jumps_ok(d: &Value) -> R {
 /// (step, case, the whole condition).
 const WHEN: [(&str, &str, &str); 7] = [
     (
-        "pr-weiche",
+        "pr-switch",
         "pr-wartet",
-        r"${ $context.pr_tor == null or $context.pr_tor.frei != true or ($context.pr_tor.fundstellen // [] | length) == 0 }",
+        r"${ $context.pr_gate == null or $context.pr_gate.frei != true or ($context.pr_gate.fundstellen // [] | length) == 0 }",
     ),
     (
-        "pr-ki-weiche",
+        "pr-ai-switch",
         "ki-nein",
-        r#"${ $context.ziel.ki == null or $context.ziel.fundstellen == null or ($context.ziel.fundstellen | length) == 0 or (["erlaubt", "verlangt", "ohne-vermerk", "abgelehnt"] | index($context.ziel.ki)) == null }"#,
+        r#"${ $context.target.ki == null or $context.target.fundstellen == null or ($context.target.fundstellen | length) == 0 or (["erlaubt", "verlangt", "ohne-vermerk", "abgelehnt"] | index($context.target.ki)) == null }"#,
     ),
     (
-        "pr-haltung-weiche",
+        "pr-stance-switch",
         "ziel-lehnt-ki-ab",
-        r#"${ $context.ziel.ki == "abgelehnt" }"#,
+        r#"${ $context.target.ki == "abgelehnt" }"#,
     ),
     (
-        "pr-haltung-weiche",
+        "pr-stance-switch",
         "blinc",
         r#"${ .input.upstream == "blinc" }"#,
     ),
     (
-        "pr-dubletten-weiche",
+        "pr-duplicates-switch",
         "doppelt",
-        r"${ $context.dubletten.treffer == null or ($context.dubletten.treffer | length) > 0 }",
+        r"${ $context.duplicates.treffer == null or ($context.duplicates.treffer | length) > 0 }",
     ),
     (
-        "pr-text-weiche",
+        "pr-text-switch",
         "treffer",
         r"${ $context.rules.hits == null or $context.textcheck.hits == null or ($context.rules.hits | length) > 0 or ($context.textcheck.hits | length) > 0 }",
     ),
     (
-        "pr-vorschau-weiche",
+        "pr-preview-switch",
         "ohne-vorschau",
         r"${ $context.block == null or $context.block.vorschau_ok != true }",
     ),
@@ -91,11 +91,11 @@ pub fn exact_ok(d: &Value) -> R {
         }
     }
     // a target that refuses AI contributions stops the PR
-    let kanidm = case_to(d, "pr-haltung-weiche", "pr-rot");
+    let kanidm = case_to(d, "pr-stance-switch", "pr-red");
     if kanidm.is_none() {
         return Err("a pull request to a target with ki == abgelehnt does not stop".into());
     }
-    if pos(d, "pr-haltung-weiche") > pos(d, "pr-mit-vermerk") {
+    if pos(d, "pr-stance-switch") > pos(d, "pr-with-note") {
         return Err("pr-haltung-weiche after pr-mit-vermerk".into());
     }
     Ok(())
@@ -105,10 +105,10 @@ pub fn exact_ok(d: &Value) -> R {
 pub fn exact_cut_ok(d: &Value) -> R {
     for n in ["ask", "record"] {
         if field(d, n, "if")
-            != "${ $context.verdict.open or $context.cut.open or $context.entwurf.open }"
+            != "${ $context.verdict.open or $context.cut.open or $context.draft.open }"
         {
             return Err(format!(
-                "{n}: the condition is not verdict.open or cut.open or entwurf.open"
+                "{n}: the condition is not verdict.open or cut.open or draft.open"
             ));
         }
     }

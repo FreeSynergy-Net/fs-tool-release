@@ -75,7 +75,7 @@ pub(super) fn loop_ends(text: &str, switch: &str, back: &str) -> bool {
         &[
             "- runden:",
             ">= 3",
-            "then: eskalation",
+            "then: escalation",
             &format!("then: {back}"),
         ],
     )
@@ -87,49 +87,49 @@ pub(super) fn diagnose(t: &str) -> bool {
     order(
         t,
         &[
-            "symptom-aufnehmen",
-            "ort-pruefen",
-            "ort-weiche",
-            "logs-lesen",
-            "hypothesen",
-            "reproduktion",
-            "repro-weiche",
-            "ursache-belegen",
-            "beleg-weiche",
-            "kein-fix",
-            "kein-fix-weiche",
-            "bericht",
-            "uebergabe",
-            "nutzeranleitung",
-            "eskalation",
+            "symptom-admit",
+            "place-check",
+            "place-switch",
+            "logs-read",
+            "hypotheses",
+            "reproduction",
+            "reproduction-switch",
+            "cause-prove",
+            "evidence-switch",
+            "no-fix",
+            "no-fix-switch",
+            "report",
+            "handoff",
+            "user-guide",
+            "escalation",
         ],
     ) && has(
         t,
-        "ort-pruefen",
+        "place-check",
         &[
             "real server",
             "session of the user account",
             "own directory",
         ],
-    ) && has(t, "ort-weiche", &["then: nutzeranleitung"])
-        && has(t, "logs-lesen", &["only reads", "real server"])
-        && has(t, "reproduktion", &["OWN directory", "never a real server"])
-        && loop_ends(t, "repro-weiche", "hypothesen")
-        && has(t, "ursache-belegen", &["PROVES the cause", "belegt: false"])
-        && loop_ends(t, "beleg-weiche", "hypothesen")
-        && has(t, "kein-fix", &["NO FIX", "product code"])
-        && has(t, "kein-fix-weiche", &["then: eskalation", "bugfix"])
-        && has(t, "bericht", &["cause", "proof", "PROPOSAL"])
+    ) && has(t, "place-switch", &["then: user-guide"])
+        && has(t, "logs-read", &["only reads", "real server"])
+        && has(t, "reproduction", &["OWN directory", "never a real server"])
+        && loop_ends(t, "reproduction-switch", "hypotheses")
+        && has(t, "cause-prove", &["PROVES the cause", "belegt: false"])
+        && loop_ends(t, "evidence-switch", "hypotheses")
+        && has(t, "no-fix", &["NO FIX", "product code"])
+        && has(t, "no-fix-switch", &["then: escalation", "bugfix"])
+        && has(t, "report", &["cause", "proof", "PROPOSAL"])
         && has(
             t,
-            "uebergabe",
+            "handoff",
             &["NEW run", "Workflow bugfix", "never fixes"],
         )
-        && ends(t, "uebergabe")
-        && ends(t, "nutzeranleitung")
-        && ends(t, "eskalation")
-        && actor(t, "kein-fix") == "machine"
-        && actor(t, "uebergabe") == "human"
+        && ends(t, "handoff")
+        && ends(t, "user-guide")
+        && ends(t, "escalation")
+        && actor(t, "no-fix") == "machine"
+        && actor(t, "handoff") == "human"
         && !t.contains("\n      run:\n")
         && !t.contains("release-flow")
         && !t.contains("name: bugfix")
@@ -146,16 +146,16 @@ fn diagnosis_is_read_only_in_the_own_directory_and_never_fixes() {
 #[test]
 fn counter_diagnosis_mutants_are_caught() {
     let t = read("stoerung-diagnose");
-    assert!(!diagnose(&without(&t, "kein-fix")));
-    assert!(!diagnose(&without(&t, "ort-pruefen")));
-    assert!(!diagnose(&move_after(&t, "kein-fix", "bericht")));
+    assert!(!diagnose(&without(&t, "no-fix")));
+    assert!(!diagnose(&without(&t, "place-check")));
+    assert!(!diagnose(&move_after(&t, "no-fix", "report")));
     assert!(!diagnose(&move_after(
         &t,
-        "reproduktion",
-        "ursache-belegen"
+        "reproduction",
+        "cause-prove"
     )));
     assert!(!diagnose(
-        &t.replace("then: nutzeranleitung", "then: continue")
+        &t.replace("then: user-guide", "then: continue")
     ));
     assert!(!diagnose(
         &t.replace("never a real server", "a real server")
@@ -167,11 +167,11 @@ fn counter_diagnosis_mutants_are_caught() {
     assert!(!diagnose(&t.replace(">= 3", ">= 9")));
     // a fix in the same run: a sub-workflow `bugfix` is called
     assert!(!diagnose(&t.replace(
-        "  - uebergabe:\n",
-        "  - uebergabe:\n      run:\n        workflow:\n          name: bugfix\n"
+        "  - handoff:\n",
+        "  - handoff:\n      run:\n        workflow:\n          name: bugfix\n"
     )));
     assert_red("stoerung-diagnose", "no step of this flow", |x| {
-        x.replacen("then: nutzeranleitung", "then: nirgends", 1)
+        x.replacen("then: user-guide", "then: nirgends", 1)
     });
 }
 
@@ -198,7 +198,7 @@ pub(super) fn no_removal_by_agents(t: &str) -> bool {
     step_names(t).iter().all(|s| {
         let a = actor(t, s);
         let body = step_body(t, s).to_lowercase();
-        let user_script = s == "skript-erzeugen" || s == "skript-pruefen";
+        let user_script = s == "script-generate" || s == "script-check";
         a == "human" || user_script || REMOVAL.iter().all(|w| !body.contains(w))
     })
 }

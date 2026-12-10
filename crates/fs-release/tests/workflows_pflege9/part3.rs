@@ -4,31 +4,31 @@ use super::*;
 fn counter_onboarding_mutants_are_caught() {
     let t = read("menschen-aufnahme");
     for step in [
-        "einwilligung-daten",
-        "datenschutz-hinweis",
-        "abstimmung",
-        "einladung-senden",
+        "consent-data",
+        "privacy-notice",
+        "vote",
+        "invitation-send",
     ] {
         let body = step_body(&t, step);
         let ai = body.replacen("actor: human", "actor: ai", 1);
         assert_ne!(ai, body);
         assert!(!onboarding(&t.replacen(&body, &ai, 1)), "{step}");
     }
-    assert!(!onboarding(&without(&t, "einwilligung-weiche")));
-    assert!(!onboarding(&without(&t, "zustimmung-pruefen")));
+    assert!(!onboarding(&without(&t, "consent-switch")));
+    assert!(!onboarding(&without(&t, "assent-check")));
     assert!(!onboarding(&move_after(
         &t,
-        "datenschutz-hinweis",
-        "einladung-senden"
+        "privacy-notice",
+        "invitation-send"
     )));
     assert!(!onboarding(&move_after(
         &t,
-        "einwilligung-daten",
-        "daten-pruefen"
+        "consent-data",
+        "data-check"
     )));
     assert!(!onboarding(&t.replace("NOT dropped silently", "dropped")));
     assert!(!onboarding(
-        &t.replace("then: ohne-einwilligung", "then: continue")
+        &t.replace("then: without-consent", "then: continue")
     ));
     assert!(!onboarding(
         &t.replace("[KEINE-ZUSTIMMUNG-IM-NAMEN-DES-NUTZERS]", "[X]")
@@ -42,42 +42,42 @@ pub(super) fn request(t: &str) -> bool {
     order(
         t,
         &[
-            "art-pruefen",
-            "art-weiche",
-            "belegen",
-            "belegt-weiche",
-            "dubletten",
-            "dubletten-weiche",
+            "kind-check",
+            "kind-switch",
+            "prove",
+            "proven-switch",
+            "duplicates",
+            "duplicates-switch",
             "ticket",
             "draft",
             "rules",
             "text-gate",
             "back-to-draft",
-            "blinc-kanal",
+            "blinc-channel",
             "approval",
             "choose-channel",
             "send",
             "hand-text",
-            "link-ins-ticket",
+            "link-into-ticket",
             "record",
-            "abgelehnt",
-            "eskalation",
+            "rejected",
+            "escalation",
         ],
     ) && has(
         t,
-        "art-pruefen",
+        "kind-check",
         &["only an `issue`", "pull request", "comment"],
-    ) && has(t, "art-weiche", &["then: abgelehnt"])
-        && has(t, "belegen", &["PROVES", "reproduction", "source"])
-        && has(t, "belegt-weiche", &["then: abgelehnt", "belegt != true"])
-        && has(t, "dubletten", &["READ ONLY", "no comment", "no new issue"])
+    ) && has(t, "kind-switch", &["then: rejected"])
+        && has(t, "prove", &["PROVES", "reproduction", "source"])
+        && has(t, "proven-switch", &["then: rejected", "belegt != true"])
+        && has(t, "duplicates", &["READ ONLY", "no comment", "no new issue"])
         && has(
             t,
-            "dubletten-weiche",
+            "duplicates-switch",
             &[
-                "then: abgelehnt",
+                "then: rejected",
                 "no comment is written",
-                "$context.dubletten.treffer == null",
+                "$context.duplicates.treffer == null",
             ],
         )
         && has(t, "ticket", &["git-bug", "OUR repo", "`id`"])
@@ -100,7 +100,7 @@ pub(super) fn request(t: &str) -> bool {
                 "$context.textcheck.hits == null",
                 "- runden:",
                 ">= 3",
-                "then: eskalation",
+                "then: escalation",
                 "then: draft",
             ],
         )
@@ -111,7 +111,7 @@ pub(super) fn request(t: &str) -> bool {
 fn request_send(t: &str) -> bool {
     has(
         t,
-        "blinc-kanal",
+        "blinc-channel",
         &[
             "(98)",
             "`git-bug`",
@@ -124,19 +124,19 @@ fn request_send(t: &str) -> bool {
         "approval",
         &[
             "actor: human",
-            "upstream == \"blinc\" and .input.absender == \"bot\"",
+            "upstream == \"blinc\" and .input.sender == \"bot\"",
         ],
     ) && has(
         t,
         "choose-channel",
-        &["upstream == \"blinc\" and .input.absender == \"bot\""],
+        &["upstream == \"blinc\" and .input.sender == \"bot\""],
     ) && has(t, "send", &["helper of the strategy", "never calls gh"])
         && has(t, "send", &["without a YES, by rule 98"])
         && t.contains("parameters upstream, evidence, art, absender`")
         && [
-            "art",
-            "belegt",
-            "dubletten",
+            "kind",
+            "proven",
+            "duplicates",
             "ticket",
             "textcheck",
             "channel",
@@ -145,8 +145,8 @@ fn request_send(t: &str) -> bool {
         .all(|k| t.contains(&format!("{{ {k}: . }}")))
         && actor(t, "send") == "machine"
         && ends(t, "record")
-        && ends(t, "abgelehnt")
-        && ends(t, "eskalation")
+        && ends(t, "rejected")
+        && ends(t, "escalation")
         && no_pr_calls(t)
 }
 
@@ -196,24 +196,24 @@ fn upstream_request_is_proven_checked_for_duplicates_and_without_pr_or_comment()
 #[test]
 fn counter_upstream_request_mutants_are_caught() {
     let t = read("upstream-anfrage");
-    assert!(!request(&without(&t, "dubletten")));
-    assert!(!request(&without(&t, "belegen")));
+    assert!(!request(&without(&t, "duplicates")));
+    assert!(!request(&without(&t, "prove")));
     assert!(!request(&without(&t, "text-gate")));
-    assert!(!request(&without(&t, "blinc-kanal")));
+    assert!(!request(&without(&t, "blinc-channel")));
     assert!(!request(&without(&t, "ticket")));
-    assert!(!request(&move_after(&t, "send", "art-pruefen")));
+    assert!(!request(&move_after(&t, "send", "kind-check")));
     assert!(!request(&move_after(&t, "text-gate", "approval")));
     assert!(!request(&t.replace("textcheck.hits", "textcheck.none")));
     assert!(!request(&t.replace("NO AI words", "short words")));
     assert!(!request(&t.replace("ENGLISH", "any language")));
     assert!(!request(&t.replacen(
-        "then: abgelehnt",
+        "then: rejected",
         "then: continue",
         1
     )));
     assert!(!request(&t.replace(
-        "and .input.absender == \"bot\") | not",
-        "and .input.absender == \"x\") | not"
+        "and .input.sender == \"bot\") | not",
+        "and .input.sender == \"x\") | not"
     )));
     // a pull request or a comment step
     assert!(!request(
@@ -225,7 +225,7 @@ fn counter_upstream_request_mutants_are_caught() {
     )));
     assert!(!request(&t.replacen("      then: end\n", "", 1)));
     assert_red("upstream-anfrage", "no step of this flow", |x| {
-        x.replacen("then: abgelehnt", "then: nirgends", 1)
+        x.replacen("then: rejected", "then: nirgends", 1)
     });
 }
 
@@ -238,10 +238,10 @@ fn every_new_flow_keeps_the_escalation_after_three_rounds() {
         "upstream-anfrage",
     ] {
         let t = read(f);
-        assert!(has_step(&t, "eskalation"), "{f}");
+        assert!(has_step(&t, "escalation"), "{f}");
         assert!(t.contains(">= 3") && t.contains("runde"), "{f}");
         assert_eq!(
-            step_names(&t).iter().filter(|n| *n == "eskalation").count(),
+            step_names(&t).iter().filter(|n| *n == "escalation").count(),
             1,
             "{f}"
         );
@@ -267,18 +267,18 @@ fn counter_cleanup_dry_run_only_after_the_static_check_in_a_sandbox() {
 fn counter_onboarding_the_way_in_must_let_the_person_in() {
     let t = read("menschen-aufnahme");
     assert!(onboarding(&t));
-    assert!(!onboarding(&without(&t, "eintritt-weiche")));
-    assert!(!onboarding(&without(&t, "ohne-zugang")));
-    assert!(!onboarding(&t.replacen("{ eintritt: . }", "{ x: . }", 1)));
+    assert!(!onboarding(&without(&t, "entry-switch")));
+    assert!(!onboarding(&without(&t, "without-access")));
+    assert!(!onboarding(&t.replacen("{ entry: . }", "{ x: . }", 1)));
     assert!(!onboarding(
-        &t.replace("$context.eintritt.frei != true", "false")
+        &t.replace("$context.entry.frei != true", "false")
     ));
     assert!(!onboarding(&move_after(
         &t,
-        "eintritt-weiche",
-        "einladung-senden"
+        "entry-switch",
+        "invitation-send"
     )));
     assert_red("menschen-aufnahme", "no step of this flow", |x| {
-        x.replacen("then: ohne-zugang", "then: nirgends", 1)
+        x.replacen("then: without-access", "then: nirgends", 1)
     });
 }

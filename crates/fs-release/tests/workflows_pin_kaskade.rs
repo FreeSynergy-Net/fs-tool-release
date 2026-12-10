@@ -9,12 +9,12 @@ use support::workflows::{in_order, read, step_body};
 
 /// The checks of workflow-pflege-2: neighbour pins, the hard pin-refs call and the three rules.
 fn ok_neu(t: &str) -> bool {
-    step_body(t, "nachbar-pins").contains("[DEV-DEPS-ZUERST]")
-        && step_body(t, "nachbar-pins-weiter").contains("then: eskalation")
-        && !step_body(t, "nachbar-pins-weiter").contains("then: pin-lift")
-        && step_body(t, "windows-aufrufer").contains("[PIN-REFS-DIR]")
-        && step_body(t, "windows-aufrufer").contains("[PIN-INNEN-BIS-RELEASE]")
-        && step_body(t, "windows-aufrufer").contains("pin-refs.sh --dir")
+    step_body(t, "neighbour-pins").contains("[DEV-DEPS-ZUERST]")
+        && step_body(t, "neighbour-pins-next").contains("then: escalation")
+        && !step_body(t, "neighbour-pins-next").contains("then: pin-lift")
+        && step_body(t, "windows-caller").contains("[PIN-REFS-DIR]")
+        && step_body(t, "windows-caller").contains("[PIN-INNEN-BIS-RELEASE]")
+        && step_body(t, "windows-caller").contains("pin-refs.sh --dir")
         && [
             "[DEV-DEPS-ZUERST]",
             "[PIN-REFS-DIR]",
@@ -32,37 +32,37 @@ fn ok(t: &str) -> bool {
     in_order(
         t,
         &[
-            "vorhanden-pruefen",
-            "karte",
-            "lage",
+            "existing-check",
+            "card",
+            "state",
             "plan",
-            "glied-weiche",
-            "glied-start",
+            "link-switch",
+            "link-start",
             "rev-pins",
-            "rev-pins-weiter",
-            "nachbar-pins",
-            "nachbar-pins-weiter",
+            "rev-pins-next",
+            "neighbour-pins",
+            "neighbour-pins-next",
             "pin-lift",
-            "ein-stand",
-            "ein-stand-weiter",
-            "besonderes",
-            "windows-aufrufer",
-            "windows-weiter",
-            "lock-strikt",
+            "one-status",
+            "one-status-next",
+            "special",
+            "windows-caller",
+            "windows-next",
+            "lock-strict",
             "gates",
-            "gates-weiter",
-            "push-zweig",
-            "zweig-ci",
-            "ci-weiter",
+            "gates-next",
+            "push-branch",
+            "branch-ci",
+            "ci-next",
             "review",
-            "review-weiter",
+            "review-next",
             "ff-tag",
-            "ff-weiter",
-            "naechstes",
-            "lock-ende",
-            "lock-ende-weiter",
-            "bericht",
-            "eskalation",
+            "ff-next",
+            "next",
+            "lock-end",
+            "lock-end-next",
+            "report",
+            "escalation",
         ],
     ) && step_body(t, "pin-lift").contains("name: lift\n")
         && step_body(t, "ff-tag").contains("name: ff-und-tag\n")
@@ -72,39 +72,39 @@ fn ok(t: &str) -> bool {
         && step_body(t, "gates").contains("CARGO_BUILD_JOBS=4")
         && step_body(t, "gates").contains("[GATE-PIPEFAIL]")
         && t.contains("[KEINE-KALTEN-FLACHPROBEN-BIS-AUFRAEUMEN]")
-        && step_body(t, "lock-strikt").contains("strict = true")
-        && step_body(t, "gates-weiter").contains("ABORT")
-        && step_body(t, "gates-weiter").contains("then: eskalation")
-        && !step_body(t, "gates-weiter").contains("then: pin-lift")
-        && to("naechstes", "glied-weiche")
+        && step_body(t, "lock-strict").contains("strict = true")
+        && step_body(t, "gates-next").contains("ABORT")
+        && step_body(t, "gates-next").contains("then: escalation")
+        && !step_body(t, "gates-next").contains("then: pin-lift")
+        && to("next", "link-switch")
         && step_body(t, "review").contains("gate: opus-ja")
-        && step_body(t, "eskalation").contains("actor: human")
-        && step_body(t, "eskalation").contains("`ab`")
-        && step_body(t, "lock-ende").contains("SAME fs-types version")
-        && step_body(t, "lock-ende").contains("`fs-conformance`")
+        && step_body(t, "escalation").contains("actor: human")
+        && step_body(t, "escalation").contains("`ab`")
+        && step_body(t, "lock-end").contains("SAME fs-types version")
+        && step_body(t, "lock-end").contains("`fs-conformance`")
         && step_body(t, "rev-pins").contains("`rev` pins")
         && step_body(t, "rev-pins").contains("fs-people-directory")
         && step_body(t, "rev-pins").contains("fs-conformance")
-        && step_body(t, "rev-pins-weiter").contains("then: eskalation")
-        && !step_body(t, "rev-pins-weiter").contains("then: pin-lift")
-        && step_body(t, "ein-stand").contains("DEV-DEPENDENCIES FIRST")
-        && step_body(t, "ein-stand").contains("cargo tree -d")
-        && step_body(t, "ein-stand").contains("exactly ONE state")
-        && step_body(t, "ein-stand").contains("cargo tree -d --workspace --target all")
+        && step_body(t, "rev-pins-next").contains("then: escalation")
+        && !step_body(t, "rev-pins-next").contains("then: pin-lift")
+        && step_body(t, "one-status").contains("DEV-DEPENDENCIES FIRST")
+        && step_body(t, "one-status").contains("cargo tree -d")
+        && step_body(t, "one-status").contains("exactly ONE state")
+        && step_body(t, "one-status").contains("cargo tree -d --workspace --target all")
         && ok_neu(t)
-        && step_body(t, "ein-stand-weiter").contains("then: eskalation")
-        && !step_body(t, "ein-stand-weiter").contains("then: besonderes")
+        && step_body(t, "one-status-next").contains("then: escalation")
+        && !step_body(t, "one-status-next").contains("then: special")
         && step_body(t, "plan").contains("REAL dependencies")
         && graph_ok(t)
         && switches_ok(t)
-        && step_body(t, "lock-strikt").contains("FS_LOCK_ONLY_FROM=1")
-        && step_body(t, "lock-strikt").contains("FS_LOCK_STRICT=1")
-        && step_body(t, "lock-ende").contains("FS_LOCK_ONLY_FROM=1")
+        && step_body(t, "lock-strict").contains("FS_LOCK_ONLY_FROM=1")
+        && step_body(t, "lock-strict").contains("FS_LOCK_STRICT=1")
+        && step_body(t, "lock-end").contains("FS_LOCK_ONLY_FROM=1")
         && lock_rules_ok(t)
         && !t.contains("one source per fs crate")
         && step_body(t, "review").contains("delta: ")
         && step_body(t, "review").contains("tests: ")
-        && step_body(t, "push-zweig").contains("branch-prefix: ")
+        && step_body(t, "push-branch").contains("branch-prefix: ")
         && !t.contains("shared target")
         && [
             "[EIGENES-TARGET]",
@@ -115,12 +115,12 @@ fn ok(t: &str) -> bool {
         ]
         .iter()
         .all(|r| step_body(t, "gates").contains(r))
-        && step_body(t, "eskalation").contains("ab: ${ if $context.lockende != null then null")
-        && step_body(t, "glied-weiche").contains("plan.offen_vorher")
-        && step_body(t, "naechstes").contains("plan.offen_vorher")
-        && step_body(t, "lage").contains("erledigt")
+        && step_body(t, "escalation").contains("ab: ${ if $context.lockende != null then null")
+        && step_body(t, "link-switch").contains("plan.offen_vorher")
+        && step_body(t, "next").contains("plan.offen_vorher")
+        && step_body(t, "state").contains("erledigt")
         && t.contains(".input[\"ausloeser-tag\"]")
-        && t.contains(".input.glieder")
+        && t.contains(".input.links")
         && t.contains(".input.ab")
 }
 
@@ -137,8 +137,8 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     assert!(bad(t.replace("name: lift\n", "name: lift-v2\n")));
     assert!(bad(t.replace("BUILD_PRIORITY=0", "BUILD_PRIORITY=5")));
     assert!(bad(t.replace("strict = true", "strict = false")));
-    assert!(bad(t.replace("then: glied-weiche", "then: lock-ende")));
-    assert!(bad(t.replace("  - lock-strikt:", "  - lock-x:")));
+    assert!(bad(t.replace("then: link-switch", "then: lock-end")));
+    assert!(bad(t.replace("  - lock-strict:", "  - lock-x:")));
     assert!(bad(t.replacen("gate: opus-ja", "gate: none", 1)));
     assert!(bad(format!("{t}\n# tag-annotated\n")));
     // graph: jscalendar dropped, fs-rpc before fs-objects, fs-tasks before fs-people, a changed edge, the rev-pin step skipped
@@ -155,12 +155,12 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
         "# DAG: fs-rpc <- fs-types, fs-interfaces, fs-objects, fs-conformance",
         "# DAG: fs-rpc <- fs-types, fs-interfaces, fs-objects"
     )));
-    assert!(bad(t.replace("  - rev-pins-weiter:", "  - rev-x:")));
+    assert!(bad(t.replace("  - rev-pins-next:", "  - rev-x:")));
     assert!(bad(t.replace("  - rev-pins:", "  - rev-x:")));
-    assert!(bad(t.replace("  - ein-stand:", "  - ein-x:")));
-    assert!(bad(t.replace("  - ein-stand-weiter:", "  - ein-x:")));
-    assert!(bad(t.replace("  - nachbar-pins:", "  - nachbar-x:")));
-    assert!(bad(t.replace("  - nachbar-pins-weiter:", "  - nachbar-x:")));
+    assert!(bad(t.replace("  - one-status:", "  - ein-x:")));
+    assert!(bad(t.replace("  - one-status-next:", "  - ein-x:")));
+    assert!(bad(t.replace("  - neighbour-pins:", "  - nachbar-x:")));
+    assert!(bad(t.replace("  - neighbour-pins-next:", "  - nachbar-x:")));
     assert!(bad(t.replace(
         "cargo tree -d --workspace --target all",
         "cargo tree -d"
@@ -174,10 +174,10 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     // A2: every case of every switch, one by one (M4 gates-weiter red -> continue, M5 round case, M7 ff-weiter `sonst`)
     for (step, want) in SWITCHES {
         for (case, then) in *want {
-            let new = if *then == "eskalation" {
-                "naechstes"
+            let new = if *then == "escalation" {
+                "next"
             } else {
-                "eskalation"
+                "escalation"
             };
             assert!(
                 bad(with_then(&t, step, case, new)),
@@ -205,7 +205,7 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     assert!(bad(t.replace("FS_LOCK_ONLY_FROM=1", "")));
 
     assert!(bad(t.replace(
-        "          delta: ${ $context.zweig.basis }..${ $context.zweig.head }\n",
+        "          delta: ${ $context.branch.basis }..${ $context.branch.head }\n",
         ""
     )));
     assert!(bad(t.replace("branch-prefix: ", "branch: ")));
@@ -239,7 +239,7 @@ fn the_cascade_calls_each_other_flow_only_by_run_and_passes_the_inputs() {
 /// The jq of a `when: '${ ... }'` line, evaluated on `ctx` (the `$context` of the run): the real answer, not the wording.
 fn when_is(t: &str, case: &str, ctx: &str) -> bool {
     use std::io::Write;
-    let step = "ein-stand-weiter";
+    let step = "one-status-next";
     let expr = cases(t, step)
         .into_iter()
         .find(|c| c.0 == case)

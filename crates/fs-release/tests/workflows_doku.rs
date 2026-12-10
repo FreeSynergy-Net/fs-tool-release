@@ -6,25 +6,25 @@ mod support;
 use support::workflows::{in_order, pos, read, step_body, step_names};
 
 fn calls_doku_before(text: &str, later: &str) -> bool {
-    let body = step_body(text, "doku");
+    let body = step_body(text, "docs-follow");
     body.contains("name: doku-mitziehen")
         && body.contains("actor: ai")
         && body.contains("kind: objective")
         && body.contains("doku: .")
-        && pos(text, "doku") < pos(text, later)
-        && step_body(text, "doku-weiter").contains("$context.doku.eskaliert == true")
-        && step_body(text, "doku-weiter").contains("$context.doku.status != \"green\"")
+        && pos(text, "docs-follow") < pos(text, later)
+        && step_body(text, "docs-next").contains("$context.docs_followed.eskaliert == true")
+        && step_body(text, "docs-next").contains("$context.docs_followed.status != \"green\"")
 }
 
 /// The docs main branch is pushed by a human step of the caller, only after `after` (the review, the approval, the merge of the code).
 fn publishes_after(text: &str, after: &[&str]) -> bool {
-    let b = step_body(text, "doku-veroeffentlichen");
+    let b = step_body(text, "docs-publish");
     b.contains("name: publish-doc")
         && b.contains("actor: human")
         && b.contains("gate: human")
         && after
             .iter()
-            .all(|a| pos(text, a) < pos(text, "doku-veroeffentlichen"))
+            .all(|a| pos(text, a) < pos(text, "docs-publish"))
 }
 
 fn gate_is_sound(text: &str) -> bool {
@@ -33,36 +33,36 @@ fn gate_is_sound(text: &str) -> bool {
     in_order(
         text,
         &[
-            "suchen",
-            "schreiben",
+            "search",
+            "write",
             "docs-check",
-            "kopf",
+            "head-resolve",
             "gate",
             "gate-again",
-            "eskalation",
+            "escalation",
         ],
     ) && gate.contains("actor: machine")
         && gate.contains("kind: objective")
         && gate.contains("doku-mitziehen:0.0.18@fs")
         && gate.contains("docs_base")
         // R8': the gate measures the head of the agent's branch, resolved per step
-        && gate.contains("head: ${ $context.kopf.head }")
-        && step_body(text, "kopf").contains("resolve-head")
-        && step_body(text, "kopf").contains("branch: ${ .input.branch")
+        && gate.contains("head: ${ $context.head_resolved.head }")
+        && step_body(text, "head-resolve").contains("resolve-head")
+        && step_body(text, "head-resolve").contains("branch: ${ .input.branch")
         && gate.contains("proof_base: ${ .input.docs_base }")
-        && gate.contains("program: ${ .input.programm")
+        && gate.contains("program: ${ .input.program")
         && gate.contains("todo/checklisten/<programm>.md")
-        && step_body(text, "schreiben").contains("never delete a ticked item")
-        && again.contains("then: eskalation")
+        && step_body(text, "write").contains("never delete a ticked item")
+        && again.contains("then: escalation")
         && again.contains(">= 3")
-        && again.contains("then: suchen")
-        && step_body(text, "schreiben").contains("actor: ai")
+        && again.contains("then: search")
+        && step_body(text, "write").contains("actor: ai")
         && !text.contains("name: publish-doc")
-        && again.contains("$context.doku.status == \"green\"")
-        && again.contains("$context.doku.red == true")
+        && again.contains("$context.docs_followed.status == \"green\"")
+        && again.contains("$context.docs_followed.red == true")
         && again.contains("then: end")
         && again.contains("- skipped:")
-        && step_body(text, "eskalation").contains("eskaliert: true")
+        && step_body(text, "escalation").contains("eskaliert: true")
         && text.contains("\noutput:\n")
 }
 
@@ -81,12 +81,12 @@ fn counter_a_gate_by_the_agent_or_without_escalation_is_caught() {
     );
     assert!(!gate_is_sound(&by_ai));
     assert!(!gate_is_sound(
-        &t.replace("then: eskalation", "then: continue")
+        &t.replace("then: escalation", "then: continue")
     ));
     assert!(!gate_is_sound(&t.replace(">= 3", ">= 99")));
     // R8': no head binding (the gate would measure the checkout of the repo) is caught
     assert!(!gate_is_sound(
-        &t.replace("head: ${ $context.kopf.head }", "zz: 1")
+        &t.replace("head: ${ $context.head_resolved.head }", "zz: 1")
     ));
     assert!(!gate_is_sound(&t.replace(
         "call: resolve-head:0.0.18@fs",
@@ -97,22 +97,22 @@ fn counter_a_gate_by_the_agent_or_without_escalation_is_caught() {
     ));
     // checklist rule: the gate without the program (no checklist check) or without the author's duty is caught
     assert!(!gate_is_sound(&t.replace(
-        "        program: ${ .input.programm",
-        "        zz: ${ .input.programm"
+        "        program: ${ .input.program",
+        "        zz: ${ .input.program"
     )));
     assert!(!gate_is_sound(
         &t.replace("never delete a ticked item", "delete as you like")
     ));
-    assert!(!gate_is_sound(&t.replace("then: suchen", "then: continue")));
+    assert!(!gate_is_sound(&t.replace("then: search", "then: continue")));
     // B2: a skipped result (rc 2, no JSON) must not be green - the green case needs `status == "green"`, the default case escalates
     assert!(!gate_is_sound(
-        &t.replace("$context.doku.status == \"green\"", "true")
+        &t.replace("$context.docs_followed.status == \"green\"", "true")
     ));
     assert!(!gate_is_sound(&t.replace("- skipped:", "- weiter:")));
     // B3: the publish step is not part of the sub-workflow
     let with_publish = t.replacen(
-        "  - eskalation:",
-        "  - veroeffentlichen:\n      run:\n        workflow:\n          name: publish-doc\n  - eskalation:",
+        "  - escalation:",
+        "  - veroeffentlichen:\n      run:\n        workflow:\n          name: publish-doc\n  - escalation:",
         1,
     );
     assert!(!gate_is_sound(&with_publish));
@@ -124,7 +124,7 @@ fn the_mandatory_step_is_in_every_release_workflow_before_the_review() {
     assert!(calls_doku_before(&read("release-flow"), "review-request"));
     // programm-neu has no own `doku` (it ran twice); the one `release` step runs release-flow with the docs inputs, and that flow has `doku`
     let pn = read("programm-neu");
-    assert!(!step_names(&pn).contains(&"doku".to_string()));
+    assert!(!step_names(&pn).contains(&"docs-follow".to_string()));
     let rel = step_body(&pn, "release");
     assert!(
         rel.contains("name: release-flow") && rel.contains("docs_base:") && rel.contains("allow:")
@@ -149,12 +149,12 @@ fn the_docs_are_published_only_after_the_review_and_the_approval() {
     let rn = read("umbenennen");
     assert!(publishes_after(
         &rn,
-        &["review-again", "freigabe", "merge", "github-umbenennen"]
+        &["review-again", "approval", "merge", "github-rename"]
     ));
     // counter-tests: the publish step moved before the review is caught
     let moved = flow
-        .replacen("  - doku-veroeffentlichen:", "  - zz:", 1)
-        .replacen("  - gates:", "  - doku-veroeffentlichen:", 1)
+        .replacen("  - docs-publish:", "  - zz:", 1)
+        .replacen("  - gates:", "  - docs-publish:", 1)
         .replacen("  - zz:", "  - gates:", 1);
     assert!(!publishes_after(
         &moved,
@@ -173,10 +173,10 @@ fn upstream_update_has_a_resolved_head_a_caught_timeout_and_a_review_with_a_verd
     // K2: the timeout is caught and sends the flow to the escalation
     let wait = step_body(&up, "wait-build");
     assert!(wait.contains("try:") && wait.contains("catch:") && wait.contains("errors/timeout"));
-    assert!(step_body(&up, "build-weiter").contains("then: upstream-eskalation"));
+    assert!(step_body(&up, "build-next").contains("then: upstream-escalation"));
     assert!(
-        pos(&up, "wait-build") < pos(&up, "build-weiter")
-            && pos(&up, "build-weiter") < pos(&up, "publish")
+        pos(&up, "wait-build") < pos(&up, "build-next")
+            && pos(&up, "build-next") < pos(&up, "publish")
     );
     // K3: review.yaml returns verdict and runde, which review-again reads
     let rv = read("review");

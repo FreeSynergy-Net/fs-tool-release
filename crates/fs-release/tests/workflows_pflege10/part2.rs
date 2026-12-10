@@ -4,25 +4,25 @@ use super::*;
 fn counter_watch_mutants_are_caught() {
     let t = read("upstream-watch");
     for step in [
-        "erreichbar-weiche",
-        "abruf-weiche",
-        "neu-filtern",
-        "karten-anlegen",
-        "entwurf-pruefen",
-        "freigabe-nutzer",
-        "freigabe-weiche",
-        "gelb-melden",
+        "reachable-switch",
+        "fetch-switch",
+        "new-filter",
+        "cards-create",
+        "draft-check",
+        "approval-user",
+        "approval-switch",
+        "yellow-report",
     ] {
         let bad = remove(&t, step);
         assert!(!watch(&bad), "{step}");
     }
     // `senden` before the approval of the user
-    let (a, b) = (step_block(&t, "senden"), step_block(&t, "freigabe-nutzer"));
+    let (a, b) = (step_block(&t, "send"), step_block(&t, "approval-user"));
     let swapped = t.replacen(&a, "", 1).replacen(&b, &format!("{a}{b}"), 1);
     assert_ne!(swapped, t);
     assert!(!watch(&swapped));
     // the approval done by an agent
-    let human = step_body(&t, "freigabe-nutzer");
+    let human = step_body(&t, "approval-user");
     assert!(!watch(&t.replacen(
         &human,
         &human.replacen("actor: human", "actor: ai", 1),
@@ -52,9 +52,9 @@ fn counter_watch_mutants_are_caught() {
     // the yellow end: green instead of yellow, or no end, or a switch that no longer goes yellow
     assert!(!watch(&t.replace("status: yellow", "status: green")));
     assert!(!watch(&t.replace("Upstream nicht erreichbar", "ok")));
-    assert!(!watch(&t.replace("then: gelb-melden", "then: continue")));
+    assert!(!watch(&t.replace("then: yellow-report", "then: continue")));
     assert!(!watch(
-        &t.replace("$context.erreichbar.ok != true", "false")
+        &t.replace("$context.reachable.ok != true", "false")
     ));
     // the loop without the third round, the new-comment rule weakened, the board rule changed
     assert!(!watch(&t.replace(">= 3", ">= 9")));
@@ -74,10 +74,10 @@ fn counter_watch_mutants_are_caught() {
 
 #[test]
 fn counter_due_step_mutants_are_caught() {
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
-        assert!(!due_step(&remove(&t, "upstream-faellig")), "{f}");
+        assert!(!due_step(&remove(&t, "upstream-due")), "{f}");
         assert!(!due_step(&remove(&t, "upstream-watch")), "{f}");
         assert!(!due_step(&t.replace("> 7200", "> 3600")), "{f}");
         assert!(

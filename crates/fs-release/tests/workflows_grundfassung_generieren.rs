@@ -13,19 +13,19 @@ fn step_text(text: &str, step: &str) -> Option<String> {
 /// sits between the contract and the frontend crate; no step named `geruest` and no jump to it is left.
 fn generates_from_the_blueprint(text: &str) -> bool {
     let names = step_names(text);
-    let Some(body) = step_text(text, "generieren") else {
+    let Some(body) = step_text(text, "generate") else {
         return false;
     };
-    names.iter().any(|n| n == "generieren")
+    names.iter().any(|n| n == "generate")
         && !names.iter().any(|n| n == "geruest")
         && !text.contains("then: geruest")
         && !text.contains("call: scaffold-ai")
         && body.contains("call: fs-blueprint:")
         && body.contains("@fs")
-        && body.contains("bauplan: ${ .input.bauplan }")
+        && body.contains("bauplan: ${ .input.program_sheet }")
         && body.contains("freesynergy.net:actor: machine")
         && body.contains("`fs-blueprint new <bauplan>")
-        && in_order(text, &["vertrag-standard", "generieren", "frontend-crate"])
+        && in_order(text, &["contract-standard", "generate", "frontend-crate"])
 }
 
 #[test]
@@ -34,8 +34,8 @@ fn step_generieren_makes_the_program_from_the_blueprint() {
     assert!(generates_from_the_blueprint(&t));
     for (from, to) in [
         (
-            "bauplan: ${ .input.bauplan }",
-            "bauplan: ${ .input.programm }",
+            "bauplan: ${ .input.program_sheet }",
+            "bauplan: ${ .input.program }",
         ),
         ("call: fs-blueprint:", "call: scaffold-ai:"),
         (
@@ -43,11 +43,11 @@ fn step_generieren_makes_the_program_from_the_blueprint() {
             "freesynergy.net:actor: ai",
         ),
         ("`fs-blueprint new <bauplan>", "`something <bauplan>"),
-        ("then: generieren", "then: geruest"),
-        ("  - generieren:\n", "  - geruest:\n"),
+        ("then: generate", "then: geruest"),
+        ("  - generate:\n", "  - geruest:\n"),
     ] {
         // a change inside the step is made inside the step (the first match of the whole file may lie in another step)
-        let body = step_text(&t, "generieren").unwrap();
+        let body = step_text(&t, "generate").unwrap();
         let weak = if body.contains(from) {
             t.replacen(&body, &body.replacen(from, to, 1), 1)
         } else {

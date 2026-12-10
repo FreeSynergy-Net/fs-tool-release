@@ -5,22 +5,22 @@ pub(super) fn lanes(text: &str) -> bool {
     order(
         text,
         &[
-            "ids-lesen",
-            "board-lesen",
-            "haenger-weiche",
-            "remote-lage",
-            "karten-abgleichen",
-            "abgleich-weiche",
-            "slots-pruefen",
-            "slots-verteilen",
-            "slots-weiche",
-            "meldung",
-            "haenger-melden",
-            "eskalation",
+            "ids-read",
+            "board-read",
+            "stuck-switch",
+            "remote-state",
+            "cards-sync",
+            "sync-switch",
+            "slots-check",
+            "slots-spread",
+            "slots-switch",
+            "message",
+            "stuck-report",
+            "escalation",
         ],
     ) && has(
         text,
-        "board-lesen",
+        "board-read",
         &[
             "`timeout 15 fs-tasks list",
             "never without `timeout`",
@@ -28,16 +28,16 @@ pub(super) fn lanes(text: &str) -> bool {
         ],
     ) && has(
         text,
-        "haenger-weiche",
-        &["then: haenger-melden", "a missing result is never green"],
+        "stuck-switch",
+        &["then: stuck-report", "a missing result is never green"],
     ) && has(
         text,
-        "haenger-melden",
+        "stuck-report",
         &["NO agent starts or restarts a server", "then: end"],
-    ) && has(text, "remote-lage", &["`git ls-remote`", "No `gh` call"])
+    ) && has(text, "remote-state", &["`git ls-remote`", "No `gh` call"])
         && has(
             text,
-            "karten-abgleichen",
+            "cards-sync",
             &[
                 "ORDER of the cards is NEVER changed",
                 "ONE card per run",
@@ -47,7 +47,7 @@ pub(super) fn lanes(text: &str) -> bool {
         )
         && has(
             text,
-            "slots-verteilen",
+            "slots-spread",
             &[
                 "at most 2 builds",
                 "SLOT RULE",
@@ -57,7 +57,7 @@ pub(super) fn lanes(text: &str) -> bool {
         )
         && has(
             text,
-            "meldung",
+            "message",
             &[
                 "bundled",
                 "per lane",
@@ -68,24 +68,24 @@ pub(super) fn lanes(text: &str) -> bool {
         )
         && has(
             text,
-            "abgleich-weiche",
+            "sync-switch",
             &[
-                "($context.karten.runde // 0) >= 3",
-                "then: eskalation",
-                "then: karten-abgleichen",
+                "($context.cards.runde // 0) >= 3",
+                "then: escalation",
+                "then: cards-sync",
             ],
         )
         && has(
             text,
-            "slots-weiche",
+            "slots-switch",
             &[
                 "($context.verteilung.runde // 0) >= 3",
-                "then: eskalation",
-                "then: slots-pruefen",
+                "then: escalation",
+                "then: slots-check",
             ],
         )
-        && has(text, "eskalation", &["then: end"])
-        && has(text, "meldung", &["then: end"])
+        && has(text, "escalation", &["then: end"])
+        && has(text, "message", &["then: end"])
 }
 
 #[test]
@@ -100,19 +100,19 @@ fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
             "the agent restarts the server",
         ),
         ("`git ls-remote`", "memory"),
-        ("($context.karten.runde // 0) >= 3", "false"),
+        ("($context.cards.runde // 0) >= 3", "false"),
         ("($context.verteilung.runde // 0) >= 3", "false"),
         ("WORD FOR WORD", "roughly"),
         ("at most 2 builds at the same time (`maximum`)", "builds"),
     ] {
         assert!(!lanes(&t.replace(from, to)), "{from}");
     }
-    assert!(!lanes(&t.replace("  - slots-verteilen:", "  - verteilen:")));
-    assert!(!lanes(&move_after(&t, "remote-lage", "meldung")));
+    assert!(!lanes(&t.replace("  - slots-spread:", "  - verteilen:")));
+    assert!(!lanes(&move_after(&t, "remote-state", "message")));
     // the escalation must end, else it falls out of the file
-    let (head, tail) = t.split_once("  - eskalation:\n").unwrap();
+    let (head, tail) = t.split_once("  - escalation:\n").unwrap();
     assert!(!lanes(&format!(
-        "{head}  - eskalation:\n{}",
+        "{head}  - escalation:\n{}",
         tail.replacen("then: end", "then: continue", 1)
     )));
 }
@@ -121,16 +121,16 @@ fn lanes_round_is_led_in_fs_tasks_with_counted_loops() {
 fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
     assert!(read("bahnen").contains("name: bahnen"));
     // a `then` that names no step is red in the schema check
-    assert_red("bahnen", "no step of this flow", |t| {
-        t.replacen("then: haenger-melden", "then: nirgends", 1)
+    assert_red("pipelines", "no step of this flow", |t| {
+        t.replacen("then: stuck-report", "then: nirgends", 1)
     });
     assert_red("grundfassung", "no step of this flow", |t| {
-        t.replacen("then: buendel-sammeln", "then: nirgends", 1)
+        t.replacen("then: bundle-collect", "then: nirgends", 1)
     });
     assert_red("grundfassung", "no step of this flow", |t| {
         t.replacen(
-            "$context.bildpaar.red != false }\n            then: bild-eskalation",
-            "$context.bildpaar.red != false }\n            then: nirgends",
+            "$context.picture_pair.red != false }\n            then: picture-escalation",
+            "$context.picture_pair.red != false }\n            then: nirgends",
             1,
         )
     });
@@ -142,13 +142,13 @@ fn chain_rebase_hint_names_the_result_fields() {
     let hint = |t: &str| {
         has(
             t,
-            "kette-rebase",
+            "chain-rebase",
             &[
                 "HINT for the later script `chain-rebase`",
                 "`aktuell`",
                 "`rest`",
                 "`erster`",
-                "{ kette: . }",
+                "{ chain: . }",
             ],
         )
     };
@@ -162,7 +162,7 @@ fn chain_rebase_hint_names_the_result_fields() {
 #[test]
 fn opus_conditions_hang_pretag_and_order() {
     let b = read("bahnen");
-    let hang = |t: &str| has(t, "haenger-weiche", &["$context.board.haenger != false"]);
+    let hang = |t: &str| has(t, "stuck-switch", &["$context.board.haenger != false"]);
     assert!(hang(&b));
     assert!(!hang(&b.replace(
         "$context.board.haenger != false",
@@ -172,12 +172,12 @@ fn opus_conditions_hang_pretag_and_order() {
     let pre = |t: &str| {
         has(
             t,
-            "vor-tag",
+            "pre-tag",
             &[
                 "verdict: ${ $context.verdict }",
-                "bildpaar: ${ $context.bildpaar }",
+                "bildpaar: ${ $context.picture_pair }",
                 "verdict.accepted != true",
-                "bildpaar.red != false",
+                "picture_pair.red != false",
             ],
         )
     };
@@ -186,52 +186,52 @@ fn opus_conditions_hang_pretag_and_order() {
         &g.replace("verdict: ${ $context.verdict }", "verdict: x")
     ));
     assert!(!pre(
-        &g.replace("bildpaar: ${ $context.bildpaar }", "bildpaar: x")
+        &g.replace("bildpaar: ${ $context.picture_pair }", "bildpaar: x")
     ));
     assert!(!pre(&g.replace("verdict.accepted != true", "x")));
     let ord = |t: &str| {
         has(
             t,
-            "slots-verteilen",
+            "slots-spread",
             &[
-                "reihenfolge: ${ .input.reihenfolge }",
+                "reihenfolge: ${ .input.order }",
                 "1. finished states (ff / tag), 2. Opus reviews, 3. gates",
             ],
         ) && t.contains("reihenfolge (ordered lane list")
     };
     assert!(ord(&b));
-    assert!(!ord(&b.replace("reihenfolge: ${ .input.reihenfolge }", "x")));
+    assert!(!ord(&b.replace("reihenfolge: ${ .input.order }", "x")));
     assert!(!ord(&b.replace("2. Opus reviews", "2. x")));
     let one = |t: &str| {
-        t.matches("vorbild: ${ .input.vorbild }").count() == 1
+        t.matches("vorbild: ${ .input.reference }").count() == 1
             && has(
                 t,
-                "recherche",
-                &["vorbild: ${ .input.vorbild }", "never pick one yourself"],
+                "research",
+                &["vorbild: ${ .input.reference }", "never pick one yourself"],
             )
             && has(
                 t,
-                "feature-liste",
-                &["`features.vorbild` is the model of `.input.vorbild`"],
+                "feature-list",
+                &["`features.vorbild` is the model of `.input.reference`"],
             )
             && has(t, "picture-ok", &["model: ${ $context.features.vorbild }"])
             && has(
                 t,
-                "hauptansicht",
+                "main-view",
                 &["vorbild: ${ $context.features.vorbild }"],
             )
-            && has(t, "bildpaar", &["vorbild: ${ $context.features.vorbild }"])
+            && has(t, "picture-pair", &["vorbild: ${ $context.features.vorbild }"])
     };
     assert!(one(&g));
     assert!(!one(&g.replace(
         "model: ${ $context.features.vorbild }",
-        "model: ${ .input.vorbild }"
+        "model: ${ .input.reference }"
     )));
     assert!(!one(&g.replacen(
-        "        vorbild: ${ .input.vorbild }\n        dossier:",
+        "        vorbild: ${ .input.reference }\n        dossier:",
         "        dossier:",
         1
     )));
     assert!(b.contains("lane 3 (people), lane 1 (components), lane 4, lane 5, lane 2"));
-    assert!(has(&g, "bildpaar", &["ONE source"]));
+    assert!(has(&g, "picture-pair", &["ONE source"]));
 }

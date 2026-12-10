@@ -8,40 +8,40 @@ fn tidy_is_sound(t: &str) -> bool {
     let names = step_names(t);
     !t.contains(".fs/")
         && t.contains("freesynergy/doku-aufraeumen/<repo>.marke")
-        && step_body(t, "bestand").contains("retired: ${ .input.retired }")
+        && step_body(t, "stock").contains("retired: ${ .input.retired }")
         && !names.iter().any(|n| n == "push")
         && !t.contains("call: push-unreviewed")
-        && step_body(t, "fertig").contains("push_offen: true")
-        && step_body(t, "befunde-offen").contains("actor: machine")
-        && step_body(t, "befunde-offen").contains("gate: none")
-        && step_body(t, "uebersprungen").contains("eskaliert: false")
-        && step_body(t, "weiche").contains("then: uebersprungen")
+        && step_body(t, "done").contains("push_offen: true")
+        && step_body(t, "findings-open").contains("actor: machine")
+        && step_body(t, "findings-open").contains("gate: none")
+        && step_body(t, "skipped").contains("eskaliert: false")
+        && step_body(t, "switch").contains("then: skipped")
         && t.contains("YYYYMMDD-HHMM")
         // the mark is not set on the green path before the push: no `marke` step between the check and `fertig`
         && !names.iter().any(|n| n == "marke" || n == "marke-opus" || n == "marke-weiche")
-        && step_body(t, "weiter").contains("then: fertig")
-        && step_body(t, "fertig").contains("marke_kopf:")
-        && step_body(t, "fertig").contains("marke_opus:")
+        && step_body(t, "next").contains("then: done")
+        && step_body(t, "done").contains("marke_kopf:")
+        && step_body(t, "done").contains("marke_opus:")
 }
 
 fn callers_are_sound(release: &str, runde: &str) -> bool {
-    let weiter = step_body(release, "aufraeumen-weiter");
+    let weiter = step_body(release, "cleanup-next");
     release.contains("%Y%m%d-%H%M")
         && runde.contains("%Y%m%d-%H%M")
         && weiter.contains("status == \"escalated\"")
         && !weiter.contains("!= \"green\"")
         && in_order(
             runde,
-            &["bericht", "doku-push-weiche", "doku-push", "eskalation"],
+            &["report", "docs-push-switch", "docs-push", "escalation"],
         )
-        && step_body(runde, "bericht").contains("then: doku-push-weiche")
-        && step_body(runde, "doku-push").contains("gate: strategie-ok")
-        && step_body(runde, "doku-push").contains("actor: human")
-        && in_order(runde, &["doku-push", "doku-marke-weiche", "doku-marke"])
-        && step_body(runde, "doku-push").contains("then: doku-marke-weiche")
-        && step_body(runde, "doku-marke-weiche").contains("push.ok == true")
-        && step_body(runde, "doku-marke").contains("--schreibe-marke")
-        && step_body(runde, "doku-push-weiche").contains("push_offen == true")
+        && step_body(runde, "report").contains("then: docs-push-switch")
+        && step_body(runde, "docs-push").contains("gate: strategie-ok")
+        && step_body(runde, "docs-push").contains("actor: human")
+        && in_order(runde, &["docs-push", "docs-marker-switch", "docs-marker"])
+        && step_body(runde, "docs-push").contains("then: docs-marker-switch")
+        && step_body(runde, "docs-marker-switch").contains("push.ok == true")
+        && step_body(runde, "docs-marker").contains("--schreibe-marke")
+        && step_body(runde, "docs-push-switch").contains("push_offen == true")
 }
 
 #[test]
@@ -68,24 +68,24 @@ fn counter_a_mark_in_the_checkout_a_push_step_a_human_message_or_a_missing_retir
         &t.replace("retired: ${ .input.retired }", "")
     ));
     assert!(!tidy_is_sound(&t.replacen(
-        "  - fertig:",
-        "  - push:\n      call: x\n  - fertig:",
+        "  - done:",
+        "  - push:\n      call: x\n  - done:",
         1
     )));
-    let b = step_body(&t, "befunde-offen");
+    let b = step_body(&t, "findings-open");
     assert!(!tidy_is_sound(&t.replacen(
         &b,
         &b.replace("actor: machine", "actor: human"),
         1
     )));
     assert!(!tidy_is_sound(
-        &t.replace("then: uebersprungen", "then: eskalation")
+        &t.replace("then: skipped", "then: escalation")
     ));
     assert!(!tidy_is_sound(&t.replace("YYYYMMDD-HHMM", "YYYY-MM-DD")));
     // the mark moved before the push again: the green check leads to a `marke` step
     assert!(!tidy_is_sound(&t.replacen(
-        "  - fertig:",
-        "  - marke:\n      run:\n        script: x\n  - fertig:",
+        "  - done:",
+        "  - marke:\n      run:\n        script: x\n  - done:",
         1
     )));
     assert!(!tidy_is_sound(&t.replace("marke_kopf:", "kopf:")));
@@ -104,7 +104,7 @@ fn counter_a_stop_on_not_green_a_date_only_branch_or_a_push_before_the_report_is
     ));
     assert!(!callers_are_sound(
         &r,
-        &k.replace("then: doku-push-weiche", "then: end")
+        &k.replace("then: docs-push-switch", "then: end")
     ));
     assert!(!callers_are_sound(
         &r,

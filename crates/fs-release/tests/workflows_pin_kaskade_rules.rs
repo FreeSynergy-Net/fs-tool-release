@@ -45,8 +45,8 @@ fn counter_lock_env_foreign_sources_build_rules_and_windows_caller_are_caught() 
     ] {
         assert!(bad(t.replace(rule, "[X]")), "rule {rule} must be caught");
     }
-    assert!(bad(t.replace("  - windows-aufrufer:", "  - windows-x:")));
-    assert!(bad(t.replace("  - windows-weiter:", "  - windows-x:")));
+    assert!(bad(t.replace("  - windows-caller:", "  - windows-x:")));
+    assert!(bad(t.replace("  - windows-next:", "  - windows-x:")));
     assert!(bad(t.replace(
         "_windows-check.yml@v0.0.11\n        vorlage",
         "_windows-check.yml@main\n        vorlage"

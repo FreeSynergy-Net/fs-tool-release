@@ -6,38 +6,38 @@ use support::workflows::{in_order, read, step_body};
 
 fn form_flow_is_sound(text: &str) -> bool {
     let order = [
-        "vorhanden-pruefen",
-        "vorhanden-pruefen-check",
-        "vorhanden-pruefen-again",
-        "vorhanden-weiche",
-        "entwurf-lesen",
-        "forms-txt-aendern",
+        "existing-check",
+        "existing-check-check",
+        "existing-check-again",
+        "existing-switch",
+        "draft-read",
+        "forms-txt-change",
         "forms-txt-check",
         "forms-txt-again",
-        "version-und-changelog",
-        "gegenstueck",
-        "opus-buendel-review",
-        "opus-buendel-review-again",
-        "bericht",
-        "abbruch",
-        "eskalation",
+        "version-and-changelog",
+        "counterpart",
+        "opus-bundle-review",
+        "opus-bundle-review-again",
+        "report",
+        "abort",
+        "escalation",
     ];
     in_order(text, &order)
-        && step_body(text, "vorhanden-pruefen").contains("origin/main")
-        && step_body(text, "vorhanden-pruefen-again").contains("then: eskalation")
-        && step_body(text, "vorhanden-pruefen").contains("erweitern (bool")
-        && step_body(text, "vorhanden-weiche").contains("$context.befund.erweitern")
-        && step_body(text, "vorhanden-weiche")
-            .contains("ohne-ergebnis:\n            then: eskalation")
-        && step_body(text, "forms-txt-aendern").contains("THREE-part")
+        && step_body(text, "existing-check").contains("origin/main")
+        && step_body(text, "existing-check-again").contains("then: escalation")
+        && step_body(text, "existing-check").contains("erweitern (bool")
+        && step_body(text, "existing-switch").contains("$context.finding.erweitern")
+        && step_body(text, "existing-switch")
+            .contains("ohne-ergebnis:\n            then: escalation")
+        && step_body(text, "forms-txt-change").contains("THREE-part")
         && step_body(text, "forms-txt-check").contains("`@1.0`")
         && step_body(text, "forms-txt-check").contains("MUTANT")
         && step_body(text, "forms-txt-again").contains(">= 3")
-        && step_body(text, "version-und-changelog").contains("does NOT tag")
-        && step_body(text, "version-und-changelog").contains("angehoben: false")
-        && step_body(text, "gegenstueck").contains("forms =")
-        && step_body(text, "opus-buendel-review").contains("gate: opus-ja")
-        && step_body(text, "opus-buendel-review-again").contains("then: eskalation")
+        && step_body(text, "version-and-changelog").contains("does NOT tag")
+        && step_body(text, "version-and-changelog").contains("angehoben: false")
+        && step_body(text, "counterpart").contains("forms =")
+        && step_body(text, "opus-bundle-review").contains("gate: opus-ja")
+        && step_body(text, "opus-bundle-review-again").contains("then: escalation")
         && text.contains("[KOPIERBLOCK-OFFENE-SHELL]")
 }
 
@@ -50,9 +50,9 @@ fn form_neu_checks_existing_first_the_reader_and_names_the_version_without_a_tag
 fn form_neu_is_red_without_each_rule() {
     for (needle, what, edit) in [
         (
-            "eskalation",
+            "escalation",
             "a missing result may go on",
-            ("then: eskalation", "then: continue"),
+            ("then: escalation", "then: continue"),
         ),
         (
             "MUTANT",
@@ -74,7 +74,7 @@ fn form_neu_is_red_without_each_rule() {
             "ohne-ergebnis",
             "a missing result of the switch may go on",
             (
-                "ohne-ergebnis:\n            then: eskalation\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",
+                "ohne-ergebnis:\n            then: escalation\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",
                 "ohne-ergebnis:\n            then: continue\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - `vorhanden` without",
             ),
         ),

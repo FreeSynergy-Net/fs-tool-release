@@ -5,7 +5,7 @@ fn the_release_of_frontend_round_is_skipped_by_a_switch_and_not_by_an_if() {
     let text = read("frontend-round");
     assert!(release_is_skipped_by_a_switch(&text));
     // counter-tests (mutations): the switch case removed, the `if` back on the release step, the condition changed, the switch moved away
-    let weiche = step_body(&text, "release-weiche");
+    let weiche = step_body(&text, "release-switch");
     let no_case = text.replacen(&weiche, &weiche.replace("then: end", "then: continue"), 1);
     assert_ne!(no_case, text);
     assert!(!release_is_skipped_by_a_switch(&no_case));
@@ -21,11 +21,11 @@ fn the_release_of_frontend_round_is_skipped_by_a_switch_and_not_by_an_if() {
     )));
     assert!(!release_is_skipped_by_a_switch(&swapped(
         &text,
-        "release-weiche",
+        "release-switch",
         "release"
     )));
     // the whole step removed: the check is red (no such step), and the file check is red as well (`release` must be reached some way)
-    let gone = text.replacen(&format!("  - release-weiche:\n{weiche}\n"), "", 1);
+    let gone = text.replacen(&format!("  - release-switch:\n{weiche}\n"), "", 1);
     assert_ne!(gone, text);
     assert!(
         std::panic::catch_unwind(|| release_is_skipped_by_a_switch(&gone)).map_or(true, |ok| !ok)
@@ -34,11 +34,11 @@ fn the_release_of_frontend_round_is_skipped_by_a_switch_and_not_by_an_if() {
 
 #[test]
 fn the_coordinator_starts_with_the_red_check_and_events_are_net_freesynergy() {
-    assert_eq!(position(&read("coordination-round"), "rot-pruefen"), 0);
+    assert_eq!(position(&read("coordination-round"), "red-check"), 0);
     assert_red(
         "coordination-round",
-        "first step must be `rot-pruefen`",
-        |t| swapped(&t, "rot-pruefen", "cost-log"),
+        "first step must be `red-check`",
+        |t| swapped(&t, "red-check", "cost-log"),
     );
     assert_red(
         "release-flow",

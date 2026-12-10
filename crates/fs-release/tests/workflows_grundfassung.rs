@@ -16,27 +16,27 @@ fn picture_by_strategy(text: &str) -> bool {
     body.contains("freesynergy.net:actor: ai")
         && !body.contains("freesynergy.net:actor: human")
         && body.contains("dossier: ${ .input.dossier }")
-        && body.contains("waechter: ${ $context.waechter }")
+        && body.contains("waechter: ${ $context.guard }")
 }
 
 /// Only `accepted == true` goes on, and the gate sits between `picture-ok` and `katalog-vorschlag`.
 fn accepted_gate(text: &str) -> bool {
-    let body = step_body(text, "bild-weiche");
+    let body = step_body(text, "picture-switch");
     body.contains("$context.verdict.accepted == true")
-        && body.contains("then: bild-eskalation")
-        && in_order(text, &["picture-ok", "bild-weiche", "katalog-vorschlag"])
+        && body.contains("then: picture-escalation")
+        && in_order(text, &["picture-ok", "picture-switch", "catalog-proposal"])
 }
 
 #[test]
 fn placeholder_rule_is_in_window_and_summary() {
     let t = read("grundfassung");
-    for step in ["fenster", "zusammenfassung"] {
+    for step in ["window", "summary"] {
         assert!(has(&t, step, &["vorläufig", "Lücken"]), "{step}");
     }
-    assert!(step_body(&t, "fenster").contains("nearest EXISTING component"));
+    assert!(step_body(&t, "window").contains("nearest EXISTING component"));
     assert!(!t.contains("or placeholder"), "no PNG placeholder");
     let weak = t.replace("nearest EXISTING component", "grey box");
-    assert!(!step_body(&weak, "fenster").contains("nearest EXISTING component"));
+    assert!(!step_body(&weak, "window").contains("nearest EXISTING component"));
 }
 
 #[test]
@@ -45,7 +45,7 @@ fn versions_may_jump_and_version_is_tag() {
     assert!(t.contains("may currently JUMP") && t.contains("version = tag"));
     assert!(has(
         &t,
-        "zusammenfassung",
+        "summary",
         &["may currently jump", "version = tag"]
     ));
 }
@@ -65,9 +65,9 @@ fn picture_verdict_is_the_strategys_and_gated_on_accepted() {
         "mutation did not apply: step metadata layout changed"
     );
     assert!(!picture_by_strategy(&human));
-    let no_gate = t.replace("then: bild-eskalation", "then: continue");
+    let no_gate = t.replace("then: picture-escalation", "then: continue");
     assert!(!accepted_gate(&no_gate));
-    assert!(step_names(&t).contains(&"bild-eskalation".to_string()));
+    assert!(step_names(&t).contains(&"picture-escalation".to_string()));
 }
 
 #[test]
@@ -77,7 +77,7 @@ fn was_kommt_comes_from_the_feature_list_only() {
     assert!(t.contains("was_kommt: ${ $context.features.was_kommt }"));
     assert!(in_order(
         &t,
-        &["feature-liste", "fenster", "zusammenfassung"]
+        &["feature-list", "window", "summary"]
     ));
 }
 
@@ -85,25 +85,25 @@ fn was_kommt_comes_from_the_feature_list_only() {
 fn release_lock_by_art_and_pre_tag() {
     let t = read("grundfassung");
     assert!(t.contains("release_frei") && t.contains("draft contract"));
-    assert!(has(&t, "release-sperre", &["art", "grundfassung"]));
+    assert!(has(&t, "release-lock", &["kind", "grundfassung"]));
     assert!(in_order(
         &t,
-        &["release-sperre", "vor-tag", "vor-tag-weiche", "release"]
+        &["release-lock", "pre-tag", "pre-tag-switch", "release"]
     ));
     assert!(has(
         &t,
-        "vor-tag",
+        "pre-tag",
         &["ALL workflows", "NO tag with an open condition"]
     ));
     assert!(has(&t, "release", &["ff-und-tag", "release_frei"]));
     let weak = t.replace("NO tag with an open condition", "a tag");
-    assert!(!has(&weak, "vor-tag", &["NO tag with an open condition"]));
+    assert!(!has(&weak, "pre-tag", &["NO tag with an open condition"]));
 }
 
 #[test]
 fn lessons_are_a_mandatory_step_before_the_gates() {
     let t = read("grundfassung");
-    assert!(in_order(&t, &["binary-test", "lehren-pruefen", "gates"]));
+    assert!(in_order(&t, &["binary-test", "lessons-check", "gates"]));
     let phrases = [
         "CONTRACT_VERSION",
         "CapabilityList",
@@ -116,21 +116,21 @@ fn lessons_are_a_mandatory_step_before_the_gates() {
         "message_key()",
         "create_private",
     ];
-    assert!(has(&t, "lehren-pruefen", &phrases));
-    assert!(step_body(&t, "gates-again").contains("$context.lehren.red"));
+    assert!(has(&t, "lessons-check", &phrases));
+    assert!(step_body(&t, "gates-again").contains("$context.lessons.red"));
     let weak = t.replace("ETXTBSY", "x");
-    assert!(!has(&weak, "lehren-pruefen", &phrases));
+    assert!(!has(&weak, "lessons-check", &phrases));
 }
 
 const SPERRE_WHEN: &str =
-    "when: ${ .input.art != \"grundfassung\" and $context.vertrag.sperre != true }\n            then: end";
-const WEICHE_WHEN: &str = "when: ${ $context.vor_tag.red != false }\n            then: end";
+    "when: ${ .input.kind != \"grundfassung\" and $context.contracted.sperre != true }\n            then: end";
+const WEICHE_WHEN: &str = "when: ${ $context.pre_tag.red != false }\n            then: end";
 const PFLICHT: &str = "is MANDATORY before the first FEATURE release";
 
 /// The release lock, the pre-tag switch, the mandatory sentence in the head and the green exit of `gates-again`, word for word.
 fn lock_lines(text: &str) -> bool {
-    step_body(text, "release-sperre").contains(SPERRE_WHEN)
-        && step_body(text, "vor-tag-weiche").contains(WEICHE_WHEN)
+    step_body(text, "release-lock").contains(SPERRE_WHEN)
+        && step_body(text, "pre-tag-switch").contains(WEICHE_WHEN)
         && text.contains(PFLICHT)
         && step_body(text, "gates-again").contains("- green:\n            then: continue")
 }
@@ -141,8 +141,8 @@ fn lock_and_pre_tag_lines_are_word_for_word() {
     assert!(lock_lines(&t));
     for (from, to) in [
         (
-            "when: ${ .input.art != \"grundfassung\" and $context.vertrag.sperre != true }",
-            "when: ${ $context.vertrag.sperre != true }",
+            "when: ${ .input.kind != \"grundfassung\" and $context.contracted.sperre != true }",
+            "when: ${ $context.contracted.sperre != true }",
         ),
         (SPERRE_WHEN, "when: ${ false }\n            then: end"),
         (PFLICHT, "is optional"),
@@ -158,14 +158,14 @@ fn lock_and_pre_tag_lines_are_word_for_word() {
 
 /// A loop with a counter: from the third round it goes to `grundfassung-eskalation`, which ends.
 fn loops_count(text: &str) -> bool {
-    let ends = step_body(text, "grundfassung-eskalation").contains("then: end");
+    let ends = step_body(text, "base-version-escalation").contains("then: end");
     let gates = step_body(text, "gates-again");
-    let bild = step_body(text, "bild-weiche");
+    let bild = step_body(text, "picture-switch");
     ends && gates.contains("- runden:")
         && gates.contains("(($context.gates.runde // 0) >= 3")
-        && gates.contains("then: grundfassung-eskalation")
-        && bild.contains("$context.verdict.accepted == false and ($context.bild_runde.n // 0) >= 3")
-        && bild.contains("then: grundfassung-eskalation")
+        && gates.contains("then: base-version-escalation")
+        && bild.contains("$context.verdict.accepted == false and ($context.picture_round.n // 0) >= 3")
+        && bild.contains("then: base-version-escalation")
 }
 
 #[test]
@@ -173,14 +173,14 @@ fn loops_have_a_round_counter_and_escalate() {
     let t = read("grundfassung");
     assert!(loops_count(&t));
     assert!(!loops_count(
-        &t.replace("($context.bild_runde.n // 0) >= 3", "false")
+        &t.replace("($context.picture_round.n // 0) >= 3", "false")
     ));
     assert!(!loops_count(
         &t.replace("(($context.gates.runde // 0) >= 3", "((false")
     ));
-    let (head, tail) = t.split_once("  - grundfassung-eskalation:\n").unwrap();
+    let (head, tail) = t.split_once("  - base-version-escalation:\n").unwrap();
     let open = format!(
-        "{head}  - grundfassung-eskalation:\n{}",
+        "{head}  - base-version-escalation:\n{}",
         tail.replace("then: end", "then: gates")
     );
     assert!(!loops_count(&open));
@@ -197,33 +197,33 @@ fn no_stale_texts() {
         "frontend-crate",
         &["Own package `fs-<programm>-<frontend>` in the same release (deb/rpm)"]
     ));
-    assert!(step_body(&t, "release-sperre").contains("v0.0.x"));
+    assert!(step_body(&t, "release-lock").contains("v0.0.x"));
 }
 
 /// Every `runde` read in a `runden` branch is set or carried by a step.
 fn counters_are_carried(text: &str) -> bool {
     let carried = |step: &str| step_body(text, step).contains("Carries red and runde");
-    let gates = ["gates", "binary-test", "lehren-pruefen"]
+    let gates = ["gates", "binary-test", "lessons-check"]
         .iter()
         .all(|s| carried(s));
     let again = step_body(text, "gates-again");
     let reads = again.contains("$context.gates.runde")
         && again.contains("$context.binary.runde")
-        && again.contains("$context.lehren.runde");
+        && again.contains("$context.lessons.runde");
     let names = step_names(text);
-    let counts = ["bild-start", "bild-zaehlen"]
+    let counts = ["picture-start", "picture-count"]
         .iter()
         .all(|s| names.contains(&(*s).to_string()))
-        && step_body(text, "bild-zaehlen").contains("n: ${ ($context.bild_runde.n // 0) + 1 }")
-        && step_body(text, "bild-zaehlen").contains("export:")
+        && step_body(text, "picture-count").contains("n: ${ ($context.picture_round.n // 0) + 1 }")
+        && step_body(text, "picture-count").contains("export:")
         && in_order(
             text,
             &[
-                "bild-start",
-                "fenster",
+                "picture-start",
+                "window",
                 "picture-ok",
-                "bild-zaehlen",
-                "bild-weiche",
+                "picture-count",
+                "picture-switch",
             ],
         );
     gates && reads && counts && !text.contains("$context.verdict.runde")
@@ -233,7 +233,7 @@ fn counters_are_carried(text: &str) -> bool {
 fn round_counters_are_really_carried() {
     let t = read("grundfassung");
     assert!(counters_are_carried(&t));
-    for step in ["gates", "binary-test", "lehren-pruefen"] {
+    for step in ["gates", "binary-test", "lessons-check"] {
         let (head, tail) = t.split_once(&format!("  - {step}:\n")).unwrap();
         let weak = format!(
             "{head}  - {step}:\n{}",
@@ -242,10 +242,10 @@ fn round_counters_are_really_carried() {
         assert!(!counters_are_carried(&weak), "{step}");
     }
     assert!(!counters_are_carried(
-        &t.replace("($context.bild_runde.n // 0) + 1", "0")
+        &t.replace("($context.picture_round.n // 0) + 1", "0")
     ));
     assert!(!counters_are_carried(
-        &t.replace("  - bild-zaehlen:", "  - bild-zaehlen-aus:")
+        &t.replace("  - picture-count:", "  - bild-zaehlen-aus:")
     ));
 }
 
@@ -255,7 +255,7 @@ fn runden_first(text: &str) -> bool {
         let b = step_body(text, step);
         matches!((b.find("- runden:"), b.find(other)), (Some(a), Some(c)) if a < c)
     };
-    before("gates-again", "- red:") && before("bild-weiche", "- not-accepted:")
+    before("gates-again", "- red:") && before("picture-switch", "- not-accepted:")
 }
 
 #[test]
@@ -264,7 +264,7 @@ fn runden_branch_comes_before_red_and_not_accepted() {
     assert!(runden_first(&t));
     for (step, a, b) in [
         ("gates-again", "- runden:", "- red:"),
-        ("bild-weiche", "- runden:", "- not-accepted:"),
+        ("picture-switch", "- runden:", "- not-accepted:"),
     ] {
         let body = step_body(&t, step);
         let from = body.find(a).unwrap();

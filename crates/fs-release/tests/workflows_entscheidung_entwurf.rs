@@ -10,27 +10,27 @@ fn has(t: &str, step: &str) -> bool {
 }
 
 fn ok(t: &str) -> bool {
-    has(t, "gegenprobe")
-        && has(t, "entwurf")
+    has(t, "counter-check")
+        && has(t, "draft")
         && has(t, "ask")
         && has(t, "record")
         && in_order(
             t,
-            &["recherche", "cut", "entwurf", "gegenprobe", "ask", "record"],
+            &["research", "cut", "draft", "counter-check", "ask", "record"],
         )
-        && step_body(t, "gegenprobe").contains("call: gegenprobe-ai:0.0.18@fs")
-        && step_body(t, "gegenprobe").contains("if: ${ $context.entwurf != null }")
-        && step_body(t, "gegenprobe").contains("actor: ai")
-        && step_body(t, "gegenprobe").contains("kind: objective")
-        && step_body(t, "gegenprobe").contains("gate: none")
-        && step_body(t, "gegenprobe").contains("Opus")
-        && step_body(t, "entwurf").contains("gate: strategie-ok")
-        && !step_body(t, "ask").contains("gegenprobe")
+        && step_body(t, "counter-check").contains("call: counter-check-ai:0.0.18@fs")
+        && step_body(t, "counter-check").contains("if: ${ $context.draft != null }")
+        && step_body(t, "counter-check").contains("actor: ai")
+        && step_body(t, "counter-check").contains("kind: objective")
+        && step_body(t, "counter-check").contains("gate: none")
+        && step_body(t, "counter-check").contains("Opus")
+        && step_body(t, "draft").contains("gate: strategie-ok")
+        && !step_body(t, "ask").contains("counter-check")
 }
 
 /// The text without the `gegenprobe` block, and the block itself.
 fn cut_block(t: &str) -> (String, String) {
-    let start = t.find("  - gegenprobe:\n").expect("no gegenprobe block");
+    let start = t.find("  - counter-check:\n").expect("no gegenprobe block");
     let end = t.find("  - ask:\n").expect("no ask step");
     (
         format!("{}{}", &t[..start], &t[end..]),
@@ -51,7 +51,7 @@ fn a_removed_gegenprobe_is_red() {
 
 #[test]
 fn a_gegenprobe_without_the_entwurf_condition_is_red() {
-    let t = read("entscheidung").replace("${ $context.entwurf != null }", "${ true }");
+    let t = read("entscheidung").replace("${ $context.draft != null }", "${ true }");
     assert!(!ok(&t));
 }
 
@@ -67,6 +67,6 @@ fn a_gegenprobe_with_a_human_gate_is_red() {
 #[test]
 fn a_gegenprobe_before_the_draft_is_red() {
     let (rest, block) = cut_block(&read("entscheidung"));
-    let t = rest.replacen("  - entwurf:\n", &format!("{block}  - entwurf:\n"), 1);
+    let t = rest.replacen("  - draft:\n", &format!("{block}  - draft:\n"), 1);
     assert!(!ok(&t));
 }

@@ -76,59 +76,59 @@ pub(super) fn watch(t: &str) -> bool {
     in_order(
         t,
         &[
-            "liste-lesen",
-            "erreichbar-pruefen",
-            "erreichbar-weiche",
-            "abrufen",
-            "abruf-weiche",
-            "neu-filtern",
-            "neu-weiche",
-            "karten-anlegen",
-            "entwurf",
-            "entwurf-pruefen",
-            "entwurf-weiche",
-            "melden",
-            "freigabe-nutzer",
-            "freigabe-weiche",
-            "senden",
-            "merken",
-            "gelb-melden",
-            "eskalation",
+            "list-read",
+            "reachable-check",
+            "reachable-switch",
+            "fetch",
+            "fetch-switch",
+            "new-filter",
+            "new-switch",
+            "cards-create",
+            "draft",
+            "draft-check",
+            "draft-switch",
+            "report",
+            "approval-user",
+            "approval-switch",
+            "send",
+            "remember",
+            "yellow-report",
+            "escalation",
         ],
-    ) && has(t, "liste-lesen", &["Reported upstream", "No number is invented"])
-        && has(t, "erreichbar-pruefen", &["GET", "HTTP 403"])
+    ) && has(t, "list-read", &["Reported upstream", "No number is invented"])
+        && has(t, "reachable-check", &["GET", "HTTP 403"])
         && has(
             t,
-            "erreichbar-weiche",
-            &["erreichbar.ok != true", "then: gelb-melden"],
+            "reachable-switch",
+            &["reachable.ok != true", "then: yellow-report"],
         )
         && has(
             t,
-            "abrufen",
+            "fetch",
             &["GET only", "issues/<n>/comments", "pulls/<n>/comments", "pulls/<n>/reviews", "mergeable", "No write call"],
         )
         && has(
             t,
-            "abruf-weiche",
-            &["$context.abruf == null", "then: gelb-melden"],
+            "fetch-switch",
+            &["$context.fetched == null", "then: yellow-report"],
         )
         && has(
             t,
-            "neu-filtern",
+            "new-filter",
             &[
                 "ANOTHER person",
                 "without upper/lower case",
-                "`created_at` is later than `letzte_pruefung` OR its id is not in the remembered list",
+                "`created_at` is later than `last_check` OR its id is not in the remembered list",
             ],
         )
         && has(
             t,
-            "neu-weiche",
-            &["$context.neu == null", "then: gelb-melden", "then: merken"],
+            "new-switch",
+            &["$context.new == null", "then: yellow-report", "then: remember"],
         )
         && has(
             t,
-            "karten-anlegen",
+            "cards-create",
             &[
                 "timeout 15 fs-tasks list",
                 "no double",
@@ -138,46 +138,46 @@ pub(super) fn watch(t: &str) -> bool {
         )
         && has(
             t,
-            "entwurf",
+            "draft",
             &["at most 5 sentences", "ANTWORT-<n>-<datum>.md", "sends nothing"],
         )
-        && has(t, "entwurf-pruefen", &["NO AI words", "at most 5 sentences"])
+        && has(t, "draft-check", &["NO AI words", "at most 5 sentences"])
         && has(
             t,
-            "entwurf-weiche",
-            &["- runden:", ">= 3", "then: eskalation", "then: entwurf"],
+            "draft-switch",
+            &["- runden:", ">= 3", "then: escalation", "then: draft"],
         )
-        && has(t, "melden", &["b7", "Nothing is sent"])
-        && actor(t, "freigabe-nutzer") == "human"
-        && step_body(t, "freigabe-nutzer").contains("gate: human")
+        && has(t, "report", &["b7", "Nothing is sent"])
+        && actor(t, "approval-user") == "human"
+        && step_body(t, "approval-user").contains("gate: human")
         && has(
             t,
-            "freigabe-weiche",
-            &["$context.freigabe.ja == true", "then: senden", "then: merken"],
+            "approval-switch",
+            &["$context.approved.ja == true", "then: send", "then: remember"],
         )
-        && actor(t, "senden") == "human"
+        && actor(t, "send") == "human"
         && has(
             t,
-            "senden",
+            "send",
             &["INSTRUCTION to the helper", "sends nothing itself"],
         )
         && has(
             t,
-            "gelb-melden",
+            "yellow-report",
             &["status: yellow", "Upstream nicht erreichbar", "NEVER silently green"],
         )
-        && ends(t, "gelb-melden")
-        && ends(t, "merken")
-        && ends(t, "eskalation")
+        && ends(t, "yellow-report")
+        && ends(t, "remember")
+        && ends(t, "escalation")
         && read_only(t)
         && fixed_calls(t)
 }
 
 pub(super) fn due_step(t: &str) -> bool {
-    in_order(t, &["upstream-start", "upstream-faellig", "upstream-watch"])
+    in_order(t, &["upstream-start", "upstream-due", "upstream-watch"])
         && has(
             t,
-            "upstream-faellig",
+            "upstream-due",
             &[
                 "upstream.letzte_pruefung",
                 "> 7200",
@@ -199,7 +199,7 @@ pub(super) fn due_step(t: &str) -> bool {
         )
         && actor(t, "upstream-watch") == "machine"
         && step_body(t, "upstream-watch").contains("      run:\n        workflow:\n")
-        && read_only(&step_body(t, "upstream-faellig"))
+        && read_only(&step_body(t, "upstream-due"))
         && read_only(&step_body(t, "upstream-watch"))
 }
 
@@ -211,13 +211,13 @@ fn the_watch_reads_only_makes_cards_and_drafts_and_the_helper_sends_after_the_ye
     // the user's approval stands before the sending, the sending is the last action before the remember step
     assert!(in_order(
         &t,
-        &["freigabe-nutzer", "freigabe-weiche", "senden"]
+        &["approval-user", "approval-switch", "send"]
     ));
 }
 
 #[test]
 fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_report() {
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         assert!(due_step(&t), "{f}");
         assert!(
@@ -231,25 +231,25 @@ fn the_step_is_in_both_round_workflows_with_the_repeat_condition_and_in_the_repo
         );
     }
     let k = read("koordinator-runde");
-    assert!(step_body(&k, "bericht").contains("upstream: ${ $context.upstream }"));
+    assert!(step_body(&k, "report").contains("upstream: ${ $context.upstream }"));
     assert!(in_order(
         &k,
         &[
-            "rot-pruefen",
-            "upstream-faellig",
+            "red-check",
+            "upstream-due",
             "upstream-watch",
-            "zaehler-start"
+            "counter-start"
         ]
     ));
     let b = read("bahnen");
-    assert!(step_body(&b, "meldung").contains("upstream: ${ $context.upstream }"));
+    assert!(step_body(&b, "message").contains("upstream: ${ $context.upstream }"));
     assert!(in_order(
         &b,
         &[
-            "slots-weiche",
-            "upstream-faellig",
+            "slots-switch",
+            "upstream-due",
             "upstream-watch",
-            "meldung"
+            "message"
         ]
     ));
 }

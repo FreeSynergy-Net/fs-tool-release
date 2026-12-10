@@ -4,7 +4,7 @@
 mod support;
 use support::workflows::{read, FILES};
 
-const NEW_INPUTS: [&str; 2] = ["frontend_crate", "schicht_fertig"];
+const NEW_INPUTS: [&str; 2] = ["frontend_crate", "layer_done"];
 const CALLEES: [&str; 7] = [
     "frontend-round",
     "frontend-umbau",
@@ -84,7 +84,7 @@ fn every_caller_passes_the_new_inputs_of_its_callee() {
         .iter()
         .any(|(c, _)| c == "modul-neu"));
     assert!(required("frontend-round").contains(&"frontend_crate"));
-    assert!(required("geruest-heben").contains(&"schicht_fertig"));
+    assert!(required("geruest-heben").contains(&"layer_done"));
 }
 
 #[test]

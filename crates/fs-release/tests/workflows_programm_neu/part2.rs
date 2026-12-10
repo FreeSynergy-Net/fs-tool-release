@@ -91,18 +91,18 @@ pub(super) fn at(text: &str, s: &str) -> usize {
 
 /// Security, packages, release, server run, in this order; the Frontend round does not release by itself.
 pub(super) fn release_comes_last(text: &str) -> bool {
-    at(text, "sprache") < at(text, "release")
-        && at(text, "sicherheit-again") < at(text, "pakete")
-        && at(text, "pakete-again") < at(text, "release")
-        && at(text, "release") < at(text, "server-lauf")
-        && at(text, "server-lauf") < at(text, "abnahme")
+    at(text, "language") < at(text, "release")
+        && at(text, "security-again") < at(text, "packages")
+        && at(text, "packages-again") < at(text, "release")
+        && at(text, "release") < at(text, "server-run")
+        && at(text, "server-run") < at(text, "acceptance")
         && step_body(text, "frontend").contains("          release: false\n")
 }
 
 /// Step 5 checks only what step 5 makes; the commands and the round trip belong to step 9a.
 pub(super) fn formats_before_commands(text: &str) -> bool {
-    let u = step_body(text, "umzug-check");
-    let g = step_body(text, "grenz-check");
+    let u = step_body(text, "move-check");
+    let g = step_body(text, "boundary-check");
     u.contains("call: format-check:")
         && g.contains("call: boundary-check:")
         && !u.contains("round trip over the fixtures keeps")
@@ -111,16 +111,16 @@ pub(super) fn formats_before_commands(text: &str) -> bool {
 }
 
 pub(super) fn core_outcome_is_checkable(text: &str) -> bool {
-    step_body(text, "kern-crate").contains("eigener-kern")
-        && step_body(text, "kern-check").contains("no pin is asked for")
+    step_body(text, "core-crate").contains("eigener-kern")
+        && step_body(text, "core-check").contains("no pin is asked for")
 }
 
 pub(super) fn p0_exits_are_reported(text: &str) -> bool {
-    let w = step_body(text, "katalog-weiter");
-    w.contains("when: '${ $context.katalog.fehler }'")
-        && w.contains("then: vorhanden-bericht")
+    let w = step_body(text, "catalog-next");
+    w.contains("when: '${ $context.catalog.fehler }'")
+        && w.contains("then: existing-report")
         && !w.contains("then: end")
-        && ["vorhanden-bericht", "katalog-fehler"].iter().all(|s| {
+        && ["existing-report", "catalog-error"].iter().all(|s| {
             let b = step_body(text, s);
             b.contains("gate: human") && b.contains("actor: human")
         })
@@ -196,13 +196,13 @@ fn the_graph_has_no_dead_step_and_the_back_jumps_land_on_workers() {
     assert!(back_jumps_land_on_workers(&text));
     // counter-tests
     assert!(!all_reachable(&text.replacen(
-        "then: facette-abzweig",
+        "then: facet-branch-off",
         "then: continue",
         1
     )));
     assert!(!back_jumps_land_on_workers(&text.replacen(
-        "then: wessen-daten",
-        "then: ausgang-check",
+        "then: whose-data",
+        "then: outcome-check",
         1
     )));
     assert!(!back_jumps_land_on_workers(&text.replacen(
@@ -215,42 +215,42 @@ fn the_graph_has_no_dead_step_and_the_back_jumps_land_on_workers() {
 #[test]
 fn every_red_loop_of_programm_neu_stops_in_the_third_red_round() {
     let text = read(FLOW);
-    assert!(red_loops_escalate(&text, "eskalation", &["befunde"]));
-    let one = "        - runden:\n            when: '${ ($context.standards.red and ($context.standards.runde // 0) >= 3) }'\n            then: eskalation\n";
+    assert!(red_loops_escalate(&text, "escalation", &["findings"]));
+    let one = "        - runden:\n            when: '${ ($context.standards.red and ($context.standards.runde // 0) >= 3) }'\n            then: escalation\n";
     assert!(text.contains(one));
     // counter-tests: the case removed, the threshold 99 or 30, the case after the jump back, the target not a human step
     assert!(!red_loops_escalate(
         &text.replacen(one, "", 1),
-        "eskalation",
-        &["befunde"]
+        "escalation",
+        &["findings"]
     ));
     assert!(!red_loops_escalate(
         &text.replacen(
-            ">= 3) }'\n            then: eskalation",
-            ">= 99) }'\n            then: eskalation",
+            ">= 3) }'\n            then: escalation",
+            ">= 99) }'\n            then: escalation",
             1
         ),
-        "eskalation",
-        &["befunde"]
+        "escalation",
+        &["findings"]
     ));
     assert!(!red_loops_escalate(
         &text.replacen(
-            ">= 3) }'\n            then: eskalation",
-            ">= 30) }'\n            then: eskalation",
+            ">= 3) }'\n            then: escalation",
+            ">= 30) }'\n            then: escalation",
             1
         ),
-        "eskalation",
-        &["befunde"]
+        "escalation",
+        &["findings"]
     ));
     assert!(!red_loops_escalate(
-        &text.replacen(one, &one.replace("then: eskalation", "then: standards"), 1),
-        "eskalation",
-        &["befunde"]
+        &text.replacen(one, &one.replace("then: escalation", "then: standards"), 1),
+        "escalation",
+        &["findings"]
     ));
     assert!(!red_loops_escalate(
-        &text.replacen("then: eskalation", "then: katalog-fehler", 1),
-        "eskalation",
-        &["befunde"]
+        &text.replacen("then: escalation", "then: catalog-error", 1),
+        "escalation",
+        &["findings"]
     ));
-    assert!(step_body(&text, "eskalation").contains("actor: human"));
+    assert!(step_body(&text, "escalation").contains("actor: human"));
 }

@@ -89,9 +89,9 @@ fn counter_trait_delta_green_review_must_not_fall_into_the_fix() {
     assert!(text.contains(case));
     let bad = text.replace(case, &case.replace("then: hash", "then: continue"));
     let dead = unreachable_steps(&bad);
-    assert!(dead.contains(&"hash".to_string()) && dead.contains(&"fertig".to_string()));
-    let bad2 = text.replace(case, &case.replace("then: hash", "then: auflagen-fix"));
-    assert!(unreachable_steps(&bad2).contains(&"fertig".to_string()));
+    assert!(dead.contains(&"hash".to_string()) && dead.contains(&"done".to_string()));
+    let bad2 = text.replace(case, &case.replace("then: hash", "then: requirements-fix"));
+    assert!(unreachable_steps(&bad2).contains(&"done".to_string()));
 }
 
 #[test]
@@ -99,16 +99,16 @@ fn counter_katalog_without_the_chain_switch_is_caught() {
     let text = read("katalog");
     assert_eq!(unreachable_steps(&text), [] as [std::string::String; 0]);
     // the version 7efabd09: no switch after `alt-kopf`, `kette-rebase` has no way in
-    let body = support::workflows::step_body(&text, "kette-weiche");
-    let old = text.replacen(&format!("  - kette-weiche:\n{body}\n"), "", 1);
+    let body = support::workflows::step_body(&text, "chain-switch");
+    let old = text.replacen(&format!("  - chain-switch:\n{body}\n"), "", 1);
     assert_ne!(old, text);
-    assert_eq!(unreachable_steps(&old), vec!["kette-rebase".to_string()]);
+    assert_eq!(unreachable_steps(&old), vec!["chain-rebase".to_string()]);
     // the switch exists but the later entries go to `eintrag`: `kette-rebase` is dead again
     let wrong = text.replace(
-        "            then: kette-rebase\n",
-        "            then: eintrag\n",
+        "            then: chain-rebase\n",
+        "            then: entry\n",
     );
-    assert!(unreachable_steps(&wrong).contains(&"kette-rebase".to_string()));
+    assert!(unreachable_steps(&wrong).contains(&"chain-rebase".to_string()));
 }
 
 #[test]

@@ -25,7 +25,7 @@ pub fn with_checks(text: &str, pairs: &[(&str, &str)]) -> bool {
         let names = step_names(text);
         names.contains(&format!("{s}-check"))
             && in_order(text, &[s, &format!("{s}-check"), &format!("{s}-again")])
-            && again_ok(text, &format!("{s}-again"), back, "eskalation")
+            && again_ok(text, &format!("{s}-again"), back, "escalation")
     })
 }
 
@@ -33,8 +33,8 @@ pub fn starts_with_card(text: &str) -> bool {
     // the board card is the first step, or the first one after the mandatory first block `vorhanden-pruefen` (+ check, again, switch)
     let names = step_names(text);
     let rest = names.iter().filter(|n| !n.starts_with("vorhanden-"));
-    rest.clone().next().is_some_and(|n| n == "karte")
-        && step_body(text, "karte").contains("fs-tasks")
+    rest.clone().next().is_some_and(|n| n == "card")
+        && step_body(text, "card").contains("fs-tasks")
 }
 
 /// True when `ok` calls the changed copy red; a changed copy that lost a step the rule names (the rule panics on a missing step) is red as well.

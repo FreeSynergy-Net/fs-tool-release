@@ -42,10 +42,10 @@ pub(super) fn move_after(text: &str, step: &str, after: &str) -> String {
 
 /// The main view: step after `fenster`, before `manifest`, with the rules of AUSSEHEN-SOFORT and AUSSEHEN-LEHREN.
 pub(super) fn main_view(text: &str) -> bool {
-    order(text, &["fenster", "hauptansicht", "manifest"])
+    order(text, &["window", "main-view", "manifest"])
         && has(
             text,
-            "hauptansicht",
+            "main-view",
             &[
                 "main-view-ai:0.0.18@fs",
                 "src/preview.rs",
@@ -67,8 +67,8 @@ pub(super) fn main_view(text: &str) -> bool {
 fn main_view_step_comes_after_the_window() {
     let t = read("grundfassung");
     assert!(main_view(&t));
-    assert!(!main_view(&t.replace("  - hauptansicht:", "  - ansicht:")));
-    assert!(!main_view(&move_after(&t, "hauptansicht", "manifest")));
+    assert!(!main_view(&t.replace("  - main-view:", "  - ansicht:")));
+    assert!(!main_view(&move_after(&t, "main-view", "manifest")));
     assert!(!main_view(&t.replace("src/preview.rs", "src/model.rs")));
     assert!(!main_view(&t.replace("mode(capabilities)", "mode()")));
     assert!(!main_view(&t.replace("NO coloured badges", "badges")));
@@ -79,15 +79,15 @@ pub(super) fn pair_gate(text: &str) -> bool {
     order(
         text,
         &[
-            "bild",
-            "waechter",
-            "bildpaar",
-            "bildpaar-weiche",
+            "picture",
+            "guard",
+            "picture-pair",
+            "picture-pair-switch",
             "picture-ok",
         ],
     ) && has(
         text,
-        "bildpaar",
+        "picture-pair",
         &[
             "SAME filter",
             "main-empty",
@@ -96,10 +96,10 @@ pub(super) fn pair_gate(text: &str) -> bool {
         ],
     ) && has(
         text,
-        "bildpaar-weiche",
-        &["$context.bildpaar.red != false", "then: bild-eskalation"],
-    ) && has(text, "picture-ok", &["paare: ${ $context.bildpaar }"])
-        && has(text, "vor-tag", &["picture OK of the strategy (b7)"])
+        "picture-pair-switch",
+        &["$context.picture_pair.red != false", "then: picture-escalation"],
+    ) && has(text, "picture-ok", &["paare: ${ $context.picture_pair }"])
+        && has(text, "pre-tag", &["picture OK of the strategy (b7)"])
 }
 
 #[test]
@@ -107,16 +107,16 @@ fn picture_pair_gate_comes_before_the_verdict() {
     let t = read("grundfassung");
     assert!(pair_gate(&t));
     assert!(!pair_gate(
-        &t.replace("  - bildpaar-weiche:", "  - bildpaar-aus:")
+        &t.replace("  - picture-pair-switch:", "  - bildpaar-aus:")
     ));
-    assert!(!pair_gate(&move_after(&t, "bildpaar", "picture-ok")));
+    assert!(!pair_gate(&move_after(&t, "picture-pair", "picture-ok")));
     assert!(!pair_gate(&t.replace("SAME filter", "filter")));
     assert!(!pair_gate(&t.replace(
-        "$context.bildpaar.red != false }\n            then: bild-eskalation",
+        "$context.picture_pair.red != false }\n            then: picture-escalation",
         "false }\n            then: continue"
     )));
     assert!(!pair_gate(
-        &t.replace("paare: ${ $context.bildpaar }", "paare: x")
+        &t.replace("paare: ${ $context.picture_pair }", "paare: x")
     ));
     assert!(!pair_gate(
         &t.replace("picture OK of the strategy (b7)", "picture OK")
@@ -137,10 +137,10 @@ pub(super) fn unresponsive(text: &str) -> bool {
     ) && has(text, "gates", &["`server-unresponsive`", "missing = red"])
         && has(
             text,
-            "lehren-pruefen",
+            "lessons-check",
             &["(12) the test `server-unresponsive`", "missing = red"],
         )
-        && order(text, &["binary-test", "lehren-pruefen", "gates"])
+        && order(text, &["binary-test", "lessons-check", "gates"])
 }
 
 #[test]
@@ -166,14 +166,14 @@ pub(super) fn bundle(text: &str) -> bool {
     order(
         text,
         &[
-            "vor-tag-weiche",
-            "buendel-frage",
-            "buendel-weiche",
+            "pre-tag-switch",
+            "bundle-question",
+            "bundle-switch",
             "release",
         ],
     ) && has(
         text,
-        "buendel-frage",
+        "bundle-question",
         &[
             "Bundle complete? Otherwise keep collecting.",
             "functions",
@@ -184,28 +184,28 @@ pub(super) fn bundle(text: &str) -> bool {
         ],
     ) && has(
         text,
-        "buendel-weiche",
+        "bundle-switch",
         &[
-            "$context.buendel.blocker == true",
-            "$context.buendel.vollstaendig == true",
-            "then: buendel-sammeln",
+            "$context.bundle.blocker == true",
+            "$context.bundle.vollstaendig == true",
+            "then: bundle-collect",
         ],
     ) && has(
         text,
-        "buendel-sammeln",
+        "bundle-collect",
         &["then: end", "nothing is tagged", "collecting"],
-    ) && has_step(text, "buendel-sammeln")
+    ) && has_step(text, "bundle-collect")
 }
 
 #[test]
 fn bundle_question_comes_before_release() {
     let t = read("grundfassung");
     assert!(bundle(&t));
-    assert!(!bundle(&move_after(&t, "buendel-frage", "release")));
-    assert!(!bundle(&move_after(&t, "buendel-weiche", "release")));
-    assert!(!bundle(&t.replace("  - buendel-frage:", "  - frage:")));
+    assert!(!bundle(&move_after(&t, "bundle-question", "release")));
+    assert!(!bundle(&move_after(&t, "bundle-switch", "release")));
+    assert!(!bundle(&t.replace("  - bundle-question:", "  - frage:")));
     assert!(!bundle(
-        &t.replace("then: buendel-sammeln", "then: continue")
+        &t.replace("then: bundle-collect", "then: continue")
     ));
     assert!(!bundle(&t.replace(
         "Bundle complete? Otherwise keep collecting.",
@@ -215,9 +215,9 @@ fn bundle_question_comes_before_release() {
         &t.replace("No answer is no yes", "No answer is yes")
     ));
     // a collecting step that does not end falls through into the next step
-    let (head, tail) = t.split_once("  - buendel-sammeln:\n").unwrap();
+    let (head, tail) = t.split_once("  - bundle-collect:\n").unwrap();
     let open = format!(
-        "{head}  - buendel-sammeln:\n{}",
+        "{head}  - bundle-collect:\n{}",
         tail.replacen("then: end", "then: continue", 1)
     );
     assert!(!bundle(&open));
@@ -240,8 +240,8 @@ fn head_rules_slot_look_bundle_are_kept() {
     }
     assert!(has(
         &t,
-        "lehren-pruefen",
+        "lessons-check",
         &["(13) the slot rule is kept", "(11) main view present"]
     ));
-    assert!(has(&t, "feature-liste", &["`vorbild`", "`hauptansicht`"]));
+    assert!(has(&t, "feature-list", &["`reference`", "`main-view`"]));
 }

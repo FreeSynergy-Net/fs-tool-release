@@ -6,117 +6,117 @@ use support::workflows::{in_order, read, step_body, step_names};
 
 fn flow_is_sound(text: &str) -> bool {
     let order = [
-        "vorhanden-pruefen",
-        "vorhanden-pruefen-check",
-        "vorhanden-pruefen-again",
-        "vorhanden-weiche",
-        "bilder-holen",
-        "bilder-weiche",
+        "existing-check",
+        "existing-check-check",
+        "existing-check-again",
+        "existing-switch",
+        "pictures-fetch",
+        "pictures-switch",
         "dossier",
-        "anordnung-lesen",
-        "menue-baum",
-        "menue-baum-weiche",
-        "layout-schreiben",
-        "menue-vollstaendig",
-        "menue-vollstaendig-again",
-        "theme-schreiben",
-        "frontend-nur-komponenten",
-        "frontend-nur-komponenten-weiche",
-        "frontend-befund-talk",
-        "fehlende-components-melden",
-        "host-holen",
-        "host-weiche",
-        "pruefbefehl",
-        "pruefbefehl-again",
-        "bild-nebeneinander",
-        "bild-waechter",
-        "bild-again",
-        "vergleich",
-        "fremdbilder-pruefen",
-        "fremdbilder-weiche",
-        "bericht",
-        "abbruch",
-        "eskalation",
+        "arrangement-read",
+        "menu-tree",
+        "menu-tree-switch",
+        "layout-write",
+        "menu-complete",
+        "menu-complete-again",
+        "theme-write",
+        "frontend-only-components",
+        "frontend-only-components-switch",
+        "frontend-finding-talk",
+        "missing-components-report",
+        "host-fetch",
+        "host-switch",
+        "check-command",
+        "check-command-again",
+        "picture-side-by-side",
+        "picture-guard",
+        "picture-again",
+        "comparison",
+        "foreign-pictures-check",
+        "foreign-pictures-switch",
+        "report",
+        "abort",
+        "escalation",
     ];
     in_order(text, &order)
-        && step_body(text, "vorhanden-pruefen").contains("MANDATORY FIRST STEP")
-        && step_body(text, "vorhanden-pruefen-again").contains("then: eskalation")
-        && step_body(text, "vorhanden-weiche").contains("$context.befund.erweitern")
-        && step_body(text, "vorhanden-weiche")
-            .contains("ohne-ergebnis:\n            then: eskalation")
-        && step_body(text, "bilder-holen").contains("fs-capture shot --title")
-        && step_body(text, "bilder-weiche").contains("then: dossier")
-        && step_body(text, "bilder-weiche").contains("ohne-ergebnis:\n            then: eskalation")
+        && step_body(text, "existing-check").contains("MANDATORY FIRST STEP")
+        && step_body(text, "existing-check-again").contains("then: escalation")
+        && step_body(text, "existing-switch").contains("$context.finding.erweitern")
+        && step_body(text, "existing-switch")
+            .contains("ohne-ergebnis:\n            then: escalation")
+        && step_body(text, "pictures-fetch").contains("fs-capture shot --title")
+        && step_body(text, "pictures-switch").contains("then: dossier")
+        && step_body(text, "pictures-switch").contains("ohne-ergebnis:\n            then: escalation")
         && step_body(text, "dossier").contains("name: dossier")
-        && step_body(text, "dossier").contains("then: bilder-holen")
-        && step_body(text, "anordnung-lesen").contains("ARRANGEMENT")
-        && step_body(text, "layout-schreiben").contains("forms/<ansicht>.toml")
-        && step_body(text, "layout-schreiben").contains("no data source, no command, no right")
-        && step_body(text, "layout-schreiben").contains("never a fake source")
-        && step_body(text, "menue-baum").contains("[MENUES-IMMER-MIT]")
-        && step_body(text, "menue-baum").contains("menus.md")
-        && step_body(text, "menue-baum").contains("NO command, NO right, NO colour")
-        && step_body(text, "menue-baum-weiche").contains("then: eskalation")
-        && step_body(text, "menue-baum-weiche").contains("then: layout-schreiben")
-        && step_body(text, "layout-schreiben").contains("$context.menuepruef.auftrag")
-        && step_body(text, "layout-schreiben").contains("menue: ${ $context.menue }")
-        && step_body(text, "menue-vollstaendig").contains("Menübaum des Vorbilds vollständig übernommen")
-        && step_body(text, "menue-vollstaendig").contains("LOCKED entries included")
-        && step_body(text, "menue-vollstaendig").contains("fehlt")
-        && step_body(text, "menue-vollstaendig").contains(".menue-vollstaendig-runde")
-        && step_body(text, "menue-vollstaendig-again").contains(
-            "runden:\n            when: '${ $context.menuepruef.red == true and ($context.menuepruef.runde // 0) >= 3 }'\n            then: eskalation",
+        && step_body(text, "dossier").contains("then: pictures-fetch")
+        && step_body(text, "arrangement-read").contains("ARRANGEMENT")
+        && step_body(text, "layout-write").contains("forms/<ansicht>.toml")
+        && step_body(text, "layout-write").contains("no data source, no command, no right")
+        && step_body(text, "layout-write").contains("never a fake source")
+        && step_body(text, "menu-tree").contains("[MENUES-IMMER-MIT]")
+        && step_body(text, "menu-tree").contains("menus.md")
+        && step_body(text, "menu-tree").contains("NO command, NO right, NO colour")
+        && step_body(text, "menu-tree-switch").contains("then: escalation")
+        && step_body(text, "menu-tree-switch").contains("then: layout-write")
+        && step_body(text, "layout-write").contains("$context.menuepruef.auftrag")
+        && step_body(text, "layout-write").contains("menue: ${ $context.menu }")
+        && step_body(text, "menu-complete").contains("Menübaum des Vorbilds vollständig übernommen")
+        && step_body(text, "menu-complete").contains("LOCKED entries included")
+        && step_body(text, "menu-complete").contains("fehlt")
+        && step_body(text, "menu-complete").contains(".menue-vollstaendig-runde")
+        && step_body(text, "menu-complete-again").contains(
+            "runden:\n            when: '${ $context.menuepruef.red == true and ($context.menuepruef.runde // 0) >= 3 }'\n            then: escalation",
         )
-        && step_body(text, "menue-vollstaendig-again").contains(
-            "red:\n            when: '${ $context.menuepruef.red == true }'\n            then: layout-schreiben",
+        && step_body(text, "menu-complete-again").contains(
+            "red:\n            when: '${ $context.menuepruef.red == true }'\n            then: layout-write",
         )
-        && step_body(text, "menue-vollstaendig-again").contains("ohne-ergebnis:\n            then: eskalation")
+        && step_body(text, "menu-complete-again").contains("ohne-ergebnis:\n            then: escalation")
         && text.contains("(13) [MENUES-IMMER-MIT]")
-        && step_body(text, "theme-schreiben").contains("style layer of ADR 0074")
-        && step_body(text, "theme-schreiben").contains("WITHOUT touching `forms/*.toml`")
-        && step_body(text, "frontend-nur-komponenten").contains("gate: opus-ja")
-        && step_body(text, "frontend-nur-komponenten-weiche").contains(">= 3 }")
-        && step_body(text, "host-holen").contains("gh release download")
-        && step_body(text, "host-holen").contains("never a locally built binary")
-        && step_body(text, "pruefbefehl").contains("--check --description")
-        && step_body(text, "pruefbefehl-again").contains(">= 3")
-        && step_body(text, "bild-nebeneinander").contains("--picture")
-        && !step_body(text, "bild-nebeneinander").contains("--sample-data")
-        && step_body(text, "vergleich").contains("NO verdict of the user per picture")
-        && step_body(text, "vergleich").contains("fehlt | anders | gleich")
+        && step_body(text, "theme-write").contains("style layer of ADR 0074")
+        && step_body(text, "theme-write").contains("WITHOUT touching `forms/*.toml`")
+        && step_body(text, "frontend-only-components").contains("gate: opus-ja")
+        && step_body(text, "frontend-only-components-switch").contains(">= 3 }")
+        && step_body(text, "host-fetch").contains("gh release download")
+        && step_body(text, "host-fetch").contains("never a locally built binary")
+        && step_body(text, "check-command").contains("--check --description")
+        && step_body(text, "check-command-again").contains(">= 3")
+        && step_body(text, "picture-side-by-side").contains("--picture")
+        && !step_body(text, "picture-side-by-side").contains("--sample-data")
+        && step_body(text, "comparison").contains("NO verdict of the user per picture")
+        && step_body(text, "comparison").contains("fehlt | anders | gleich")
         && !text.contains("name: picture-acceptance")
-        && step_body(text, "bild-nebeneinander").contains("bilder/layout/<programm>/")
-        && step_body(text, "host-holen").contains("Gap L7")
+        && step_body(text, "picture-side-by-side").contains("bilder/layout/<programm>/")
+        && step_body(text, "host-fetch").contains("Gap L7")
         && text.contains("L7 Host/component state fetch")
         && text.contains("TO CLARIFY FIRST")
         && text.contains("NO parallel tree")
         && text.contains("NEED NO HOST")
         && text.contains(".scratch/katalog-plan/bilder/<programm>/vorbild/")
-        && step_body(text, "pruefbefehl-again").contains("l5-form-ohne-quelle")
+        && step_body(text, "check-command-again").contains("l5-form-ohne-quelle")
         && text.contains("Target lane: C1")
-        && step_body(text, "fehlende-components-melden").contains("picture crop to lane C")
-        && step_body(text, "fehlende-components-melden").contains("never a new `[x]` line")
-        && step_body(text, "fehlende-components-melden").contains("Befehl fehlt in Modul X")
+        && step_body(text, "missing-components-report").contains("picture crop to lane C")
+        && step_body(text, "missing-components-report").contains("never a new `[x]` line")
+        && step_body(text, "missing-components-report").contains("Befehl fehlt in Modul X")
         && text.contains("[KOPIERBLOCK-OFFENE-SHELL]")
         && text.contains("NO own script, NO Python")
         && text.contains("ONLY LAYOUT")
         && text.contains("REALITY INSTEAD OF TESTS")
         && text.contains("[FREMDBILDER-NIE-INS-REPO]")
-        && step_body(text, "bilder-holen").contains("Writes ONLY to `.scratch`")
-        && step_body(text, "bild-nebeneinander")
+        && step_body(text, "pictures-fetch").contains("Writes ONLY to `.scratch`")
+        && step_body(text, "picture-side-by-side")
             .contains("stays LOCAL under `.scratch/katalog-plan/bilder/layout/<programm>/`")
-        && step_body(text, "fremdbilder-pruefen").contains("git diff --name-only")
-        && step_body(text, "fremdbilder-pruefen").contains("a FINDING")
-        && step_body(text, "fremdbilder-pruefen").contains("as: '${ $context + { fremdbilder: . } }'")
-        && step_body(text, "fremdbilder-pruefen").contains("git merge-base origin/main HEAD")
-        && step_body(text, "fremdbilder-weiche").contains("$context.fremdbilder.runde")
-        && step_body(text, "fremdbilder-weiche").contains("then: eskalation")
-        && step_body(text, "fremdbilder-weiche").contains("green:\n            when: '${ $context.fremdbilder.red == false }'\n            then: bericht")
+        && step_body(text, "foreign-pictures-check").contains("git diff --name-only")
+        && step_body(text, "foreign-pictures-check").contains("a FINDING")
+        && step_body(text, "foreign-pictures-check").contains("as: '${ $context + { foreign_pictures: . } }'")
+        && step_body(text, "foreign-pictures-check").contains("git merge-base origin/main HEAD")
+        && step_body(text, "foreign-pictures-switch").contains("$context.foreign_pictures.runde")
+        && step_body(text, "foreign-pictures-switch").contains("then: escalation")
+        && step_body(text, "foreign-pictures-switch").contains("green:\n            when: '${ $context.foreign_pictures.red == false }'\n            then: report")
         // no way to the report without the picture check
-        && step_body(text, "host-weiche").contains("then: fremdbilder-pruefen")
-        && step_body(text, "pruefbefehl-again").contains("then: fremdbilder-pruefen")
-        && !step_body(text, "host-weiche").contains("then: bericht")
-        && !step_body(text, "pruefbefehl-again").contains("then: bericht")
+        && step_body(text, "host-switch").contains("then: foreign-pictures-check")
+        && step_body(text, "check-command-again").contains("then: foreign-pictures-check")
+        && !step_body(text, "host-switch").contains("then: report")
+        && !step_body(text, "check-command-again").contains("then: report")
 }
 
 /// [MENUES-IMMER-MIT] mutants: each one must make `flow_is_sound` red (a panic counts as red too).
@@ -127,10 +127,10 @@ fn menue_mutants_are_all_red() {
     let red = |t: &str| !std::panic::catch_unwind(|| flow_is_sound(t)).unwrap_or(false);
     let mutants = [
         // Schritt fehlt: the check step is renamed away
-        base.replacen("  - menue-vollstaendig:\n", "  - menue-pruefung-x:\n", 1),
+        base.replacen("  - menu-complete:\n", "  - menue-pruefung-x:\n", 1),
         // Prüfung fehlt: the switch of the check is gone
         base.replacen(
-            "  - menue-vollstaendig-again:\n",
+            "  - menu-complete-again:\n",
             "  - menue-switch-x:\n",
             1,
         ),
@@ -142,8 +142,8 @@ fn menue_mutants_are_all_red() {
         ),
         // Eskalation fehlt: the third red round no longer goes to eskalation
         base.replacen(
-            "($context.menuepruef.runde // 0) >= 3 }'\n            then: eskalation",
-            "($context.menuepruef.runde // 0) >= 3 }'\n            then: layout-schreiben",
+            "($context.menuepruef.runde // 0) >= 3 }'\n            then: escalation",
+            "($context.menuepruef.runde // 0) >= 3 }'\n            then: layout-write",
             1,
         ),
     ];
@@ -162,14 +162,14 @@ fn frontend_beschreiben_is_layout_only_data_with_the_published_host_and_cards_fo
 fn the_flow_calls_no_script_and_no_python_and_names_the_commands_of_our_programs() {
     let t = read("frontend-beschreiben");
     assert!(!t.contains("python") && !t.contains(".py\"") && !t.contains("run:\n        shell"));
-    assert!(step_body(&t, "pruefbefehl").contains("--check"));
+    assert!(step_body(&t, "check-command").contains("--check"));
     assert!(t.contains("NO `set -e`, NO `set -u`, NO `set -o pipefail`"));
 }
 
 #[test]
 fn foreign_picture_check_looks_at_every_commit_and_never_uses_a_deleting_commit() {
     for file in ["frontend-beschreiben", "dossier"] {
-        let body = step_body(&read(file), "fremdbilder-pruefen");
+        let body = step_body(&read(file), "foreign-pictures-check");
         assert!(body.contains("git log --diff-filter=A --name-only --format= $(git merge-base origin/main HEAD)..HEAD"));
         assert!(body.contains("EVERY commit of the range"));
         assert!(body.contains("NEVER a deleting commit"));
@@ -186,10 +186,10 @@ fn foreign_picture_check_looks_at_every_commit_and_never_uses_a_deleting_commit(
 fn foreign_pictures_never_go_into_a_repo_in_both_flows() {
     let d = read("dossier");
     assert!(d.contains("[FREMDBILDER-NIE-INS-REPO]"));
-    assert!(step_body(&d, "fremdbilder-pruefen").contains("a FINDING"));
+    assert!(step_body(&d, "foreign-pictures-check").contains("a FINDING"));
     assert!(in_order(
         &d,
-        &["baustein-zuordnung-again", "fremdbilder-pruefen", "publish"]
+        &["building-block-assignment-again", "foreign-pictures-check", "publish"]
     ));
 }
 

@@ -3,9 +3,9 @@ use super::*;
 #[test]
 fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is_caught() {
     let t = read("koordinator-runde");
-    let fix = step_body(&t, "korrektur");
+    let fix = step_body(&t, "correction");
     // R7: the gates run once with the data of the round start; the correction goes to the branch of the round start
-    let gp = step_body(&t, "gates-pruefen");
+    let gp = step_body(&t, "gates-check");
     assert!(!round_is_sound(&t.replacen(
         &gp,
         &gp.replace("repo: ${ $schritt.repo }", "repo: ${ .input.repo }"),
@@ -18,7 +18,7 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
     )));
     assert!(!round_is_sound(&t.replacen(
         &gp,
-        &gp.replace("head: ${ $context.kopf.head }", "head: ${ .input.head }"),
+        &gp.replace("head: ${ $context.head_resolved.head }", "head: ${ .input.head }"),
         1
     )));
     assert!(!round_is_sound(&t.replacen(
@@ -51,7 +51,7 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
         &t.replace("read-checklists", "read-nothing")
     ));
     assert!(!round_is_sound(
-        &t.replace("checklisten: ${ $context.checklisten }", "x: 1")
+        &t.replace("checklisten: ${ $context.checklists }", "x: 1")
     ));
 }
 
@@ -59,8 +59,8 @@ fn counter_a_gate_or_correction_bound_to_the_round_start_or_unread_checklists_is
 fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_count_is_caught() {
     let t = read("koordinator-runde");
     // R8: the docs gate with the data of the round start (the agents' branches are never looked at)
-    let dk = step_body(&t, "doku");
-    for k in ["repo", "programm", "delta", "docs", "branch"] {
+    let dk = step_body(&t, "docs-follow");
+    for k in ["repo", "program", "delta", "docs", "branch"] {
         assert!(
             !round_is_sound(&t.replacen(
                 &dk,
@@ -79,10 +79,10 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
         1
     )));
     // R8: only the last step's docs result is read, or an incomplete set is green
-    let dw = step_body(&t, "doku-weiter");
+    let dw = step_body(&t, "docs-next");
     assert!(!round_is_sound(&t.replacen(
         &dw,
-        &dw.replace("$context.dokus", "$context.doku"),
+        &dw.replace("$context.dokus", "$context.docs_followed"),
         1
     )));
     assert!(!round_is_sound(&t.replacen(
@@ -104,10 +104,10 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
         1
     )));
     // no counter for the corrections, a missing counter taken as 0, a higher limit, no check before the agents start
-    let ks = step_body(&t, "korrektur-stand");
+    let ks = step_body(&t, "correction-status");
     assert!(!round_is_sound(&t.replacen(
         &ks,
-        &ks.replace("$context.korrekturen.runde >= 3", "$context.x >= 3"),
+        &ks.replace("$context.corrections.runde >= 3", "$context.x >= 3"),
         1
     )));
     assert!(!round_is_sound(&t.replacen(
@@ -122,8 +122,8 @@ fn counter_a_docs_gate_of_the_round_start_an_escalated_gate_or_no_correction_cou
     )));
     assert!(!round_is_sound(&t.replacen("runde: 0\n", "runde: 7\n", 1)));
     assert!(!round_is_sound(&t.replace(
-        "$context.korrekturen.runde + 1",
-        "($context.korrekturen.runde // 0) + 1"
+        "$context.corrections.runde + 1",
+        "($context.corrections.runde // 0) + 1"
     )));
     assert!(!round_is_sound(
         &t.replace("korrektur-stand:", "korrektur-weg:")
@@ -141,7 +141,7 @@ fn counter_a_push_by_an_agent_or_of_main_is_caught() {
 
 #[test]
 fn the_new_flows_are_checked_by_the_schema_check() {
-    for f in ["koordinator-runde", "programm-grundgeruest", "testlauf"] {
+    for f in ["koordinator-runde", "programm-grundgeruest", "test-run"] {
         support::workflows::assert_red(f, "freesynergy.net:actor", |t| {
             t.replacen("freesynergy.net:actor: ", "freesynergy.net:acter: ", 1)
         });
@@ -150,7 +150,7 @@ fn the_new_flows_are_checked_by_the_schema_check() {
 
 pub(super) fn agent_run_has_a_round_variant(t: &str) -> bool {
     let order = step_body(t, "order");
-    let sw = step_body(t, "ende-weiche");
+    let sw = step_body(t, "end-switch");
     order.contains("background: ${ .input.background // false }")
         && order.contains("report_to: ${ .input.report_to")
         && order.contains("publish: ${ if .input.publish == null then true else .input.publish end }")
@@ -158,8 +158,8 @@ pub(super) fn agent_run_has_a_round_variant(t: &str) -> bool {
         && sw.contains(".input.publish == false")
         && sw.contains("then: end")
         && sw.contains("then: publish")
-        && pos(t, "cleanup") < pos(t, "ende-weiche")
-        && pos(t, "ende-weiche") < pos(t, "publish")
+        && pos(t, "cleanup") < pos(t, "end-switch")
+        && pos(t, "end-switch") < pos(t, "publish")
         && step_body(t, "publish").contains("actor: human")
         // A4: the findings of the order reach the agent (build), as a named field
         && step_body(t, "build").contains("findings: ${ .input.findings }")

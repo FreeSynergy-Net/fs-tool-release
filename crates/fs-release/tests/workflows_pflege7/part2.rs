@@ -18,32 +18,32 @@ fn counter_a_bare_force_in_any_workflow_is_caught() {
 }
 
 pub(super) const KAT_ORDER: [&str; 18] = [
-    "zaehler-start",
-    "alt-kopf",
-    "kette-weiche",
-    "eintrag",
-    "asset-pruefen",
+    "counter-start",
+    "old-head",
+    "chain-switch",
+    "entry",
+    "asset-check",
     "gen-catalog",
-    "frische-pruefung",
-    "pruefung-weiter",
-    "ff-ueber-strategie",
-    "sign-abwarten",
-    "catalog-beleg",
+    "fresh-check",
+    "check-next",
+    "ff-via-strategy",
+    "sign-await",
+    "catalog-evidence",
     "raw-cache",
-    "kette-weiter",
-    "ketten-naechster",
-    "kette-rebase",
-    "gen-zaehlen",
-    "sign-zaehlen",
-    "sign-neu",
+    "chain-next",
+    "chains-next",
+    "chain-rebase",
+    "gen-count",
+    "sign-count",
+    "sign-new",
 ];
 
 /// Asset check (not for a removal), the three generator checks, the fresh review, the ff by a person, the signed proof; the raw cache rule;
 /// `catalog-bump` stays the event path and is not called.
 pub(super) fn catalog_flow(text: &str) -> bool {
     in_order(text, &KAT_ORDER)
-        && step_body(text, "asset-pruefen").contains("if: ${ .input.modus != \"entfernen\" }")
-        && step_body(text, "asset-pruefen").contains("NEVER a draft")
+        && step_body(text, "asset-check").contains("if: ${ .input.mode != \"entfernen\" }")
+        && step_body(text, "asset-check").contains("NEVER a draft")
         && [
             "`data` and `module`",
             "rpm -qpl",
@@ -52,16 +52,16 @@ pub(super) fn catalog_flow(text: &str) -> bool {
             "tar -tzf",
         ]
         .iter()
-        .all(|p| step_body(text, "asset-pruefen").contains(p))
+        .all(|p| step_body(text, "asset-check").contains(p))
         && ["gen_catalog.py --check", "unittest", "py_compile"]
             .iter()
             .all(|p| step_body(text, "gen-catalog").contains(p))
-        && step_body(text, "frische-pruefung").contains("name: review")
-        && step_body(text, "ff-ueber-strategie").contains("actor: human")
-        && step_body(text, "sign-abwarten").contains("packages.toml")
+        && step_body(text, "fresh-check").contains("name: review")
+        && step_body(text, "ff-via-strategy").contains("actor: human")
+        && step_body(text, "sign-await").contains("packages.toml")
         && step_body(text, "raw-cache").contains("does not match the given sha256")
         && step_body(text, "raw-cache").contains("5 minutes")
-        && step_body(text, "kette-rebase").contains("BOTH `## Unreleased")
+        && step_body(text, "chain-rebase").contains("BOTH `## Unreleased")
         && !text.contains("name: catalog-bump")
         && catalog_loops_and_head(text)
 }
@@ -69,36 +69,36 @@ pub(super) fn catalog_flow(text: &str) -> bool {
 /// Every step works on `kette.aktuell` (only `ketten-plan` reads the head of the order), the review gets the NEW head, a NEIN never goes on,
 /// the two loops are counted and end in the escalation which is in the output.
 pub(super) fn catalog_loops_and_head(text: &str) -> bool {
-    let others = text.replace(&step_body(text, "ketten-plan"), "");
-    let review = step_body(text, "frische-pruefung");
-    let next = step_body(text, "pruefung-weiter");
-    let gen = step_body(text, "gen-rot");
+    let others = text.replace(&step_body(text, "chains-plan"), "");
+    let review = step_body(text, "fresh-check");
+    let next = step_body(text, "check-next");
+    let gen = step_body(text, "gen-red");
     let cache = step_body(text, "raw-cache");
     let out = text.split("\noutput:\n").nth(1).unwrap_or("");
     !others.contains("${ .input.head }")
         && !others.contains("${ .input.program }")
         && !others.contains("${ .input.tag }")
         && !others.contains("${ .input.branch }")
-        && review.contains("head: ${ $context.kette.aktuell.head }")
-        && review.contains("branch: ${ $context.kette.aktuell.branch }")
-        && step_body(text, "kette-rebase").contains("{ kette: . }")
-        && next.contains("then: eintrag")
-        && next.contains("then: eskalation")
-        && !next.contains("kette-weiter")
-        && !next.contains("ff-ueber-strategie")
-        && gen.contains("$context.zaehler.gen >= 3")
-        && gen.contains("then: gen-zaehlen")
-        && gen.contains("then: eskalation")
-        && step_body(text, "gen-zaehlen").contains("$context.zaehler.gen + 1")
-        && step_body(text, "gen-zaehlen").contains("then: eintrag")
-        && cache.contains("$context.zaehler.sign >= 1")
-        && cache.contains("then: sign-zaehlen")
-        && cache.contains("then: eskalation")
-        && step_body(text, "sign-zaehlen").contains("$context.zaehler.sign + 1")
-        && step_body(text, "ketten-naechster").contains("then: zaehler-start")
-        && step_body(text, "alt-kopf").contains("$context.kette.aktuell.branch")
-        && step_body(text, "eskalation").contains("eskaliert: true")
-        && step_body(text, "eskalation").contains("status: escalated")
+        && review.contains("head: ${ $context.chain.aktuell.head }")
+        && review.contains("branch: ${ $context.chain.aktuell.branch }")
+        && step_body(text, "chain-rebase").contains("{ chain: . }")
+        && next.contains("then: entry")
+        && next.contains("then: escalation")
+        && !next.contains("chain-next")
+        && !next.contains("ff-via-strategy")
+        && gen.contains("$context.counter.gen >= 3")
+        && gen.contains("then: gen-count")
+        && gen.contains("then: escalation")
+        && step_body(text, "gen-count").contains("$context.counter.gen + 1")
+        && step_body(text, "gen-count").contains("then: entry")
+        && cache.contains("$context.counter.sign >= 1")
+        && cache.contains("then: sign-count")
+        && cache.contains("then: escalation")
+        && step_body(text, "sign-count").contains("$context.counter.sign + 1")
+        && step_body(text, "chains-next").contains("then: counter-start")
+        && step_body(text, "old-head").contains("$context.chain.aktuell.branch")
+        && step_body(text, "escalation").contains("eskaliert: true")
+        && step_body(text, "escalation").contains("status: escalated")
         && out.contains("eskaliert:")
 }
 
@@ -114,12 +114,12 @@ fn counter_katalog_rule_breaks_are_caught() {
     assert!(!catalog_flow(&swapped(
         &text,
         "gen-catalog",
-        "ff-ueber-strategie"
+        "ff-via-strategy"
     )));
     assert!(!catalog_flow(&swapped(
         &text,
-        "catalog-beleg",
-        "sign-abwarten"
+        "catalog-evidence",
+        "sign-await"
     )));
     for phrase in [
         "NEVER a draft",
@@ -130,33 +130,33 @@ fn counter_katalog_rule_breaks_are_caught() {
         "5 minutes",
         "BOTH `## Unreleased",
         "packages.toml or scripts",
-        "head: ${ $context.kette.aktuell.head }",
-        "$context.zaehler.gen >= 3",
-        "$context.zaehler.sign >= 1",
-        "$context.zaehler.gen + 1",
-        "then: gen-zaehlen",
-        "then: sign-zaehlen",
+        "head: ${ $context.chain.aktuell.head }",
+        "$context.counter.gen >= 3",
+        "$context.counter.sign >= 1",
+        "$context.counter.gen + 1",
+        "then: gen-count",
+        "then: sign-count",
         "eskaliert: true",
-        "{ kette: . }",
+        "{ chain: . }",
     ] {
         assert!(!catalog_flow(&text.replace(phrase, "x")), "{phrase}");
     }
     // the review on the head of the order instead of the new head after the rebase; no head at all
-    let review = step_body(&text, "frische-pruefung");
-    let order_head = review.replace("$context.kette.aktuell.head", ".input.head");
+    let review = step_body(&text, "fresh-check");
+    let order_head = review.replace("$context.chain.aktuell.head", ".input.head");
     assert!(
         !catalog_flow(&text.replace(&review, &order_head)),
         "order head"
     );
-    let none = review.replace("          head: ${ $context.kette.aktuell.head }\n", "");
+    let none = review.replace("          head: ${ $context.chain.aktuell.head }\n", "");
     assert!(!catalog_flow(&text.replace(&review, &none)), "no head");
     // a NEIN that goes on to the ff
-    let next = step_body(&text, "pruefung-weiter");
-    let nein = next.replace("then: eintrag", "then: ff-ueber-strategie");
+    let next = step_body(&text, "check-next");
+    let nein = next.replace("then: entry", "then: ff-via-strategy");
     assert!(!catalog_flow(&text.replace(&next, &nein)), "NEIN goes on");
     let calls = text.replacen(
-        "  - eintrag:",
-        "  - x:\n      run:\n        workflow:\n          name: catalog-bump\n  - eintrag:",
+        "  - entry:",
+        "  - x:\n      run:\n        workflow:\n          name: catalog-bump\n  - entry:",
         1,
     );
     assert!(!catalog_flow(&calls));
@@ -168,17 +168,17 @@ fn release_flow_compares_versions_before_the_review_and_review_reads_the_ci() {
     assert!(in_order(
         &flow,
         &[
-            "lock-pruefung",
-            "version-abgleich",
-            "adresse-pruefen",
+            "lock-check",
+            "version-sync",
+            "address-check",
             "review-request"
         ]
     ));
     assert!(in_order(
         &flow,
-        &["pins-und-release-commit", "gates", "lock-pruefung"]
+        &["pins-and-release-commit", "gates", "lock-check"]
     ));
-    let body = step_body(&flow, "version-abgleich");
+    let body = step_body(&flow, "version-sync");
     for p in [
         "Cargo.toml",
         "Cargo.lock",
@@ -191,9 +191,9 @@ fn release_flow_compares_versions_before_the_review_and_review_reads_the_ci() {
     let review = read("review");
     assert!(in_order(
         &review,
-        &["request", "ci-lesen", "read", "verdict", "bind"]
+        &["request", "ci-read", "read", "verdict", "bind"]
     ));
-    assert!(step_body(&review, "ci-lesen").contains("ALL workflows"));
+    assert!(step_body(&review, "ci-read").contains("ALL workflows"));
     assert!(review_delta(&review));
     assert!(review_own_folder(&review));
 }
@@ -210,7 +210,7 @@ pub(super) fn review_own_folder(review: &str) -> bool {
     let sentence = "only in the own TMPDIR under a unique name, never in the shared scratchpad";
     head.contains("[EIGENES-SKRIPT-EIGENER-ORDNER]")
         && head.contains(sentence)
-        && ["ci-lesen", "read"].iter().all(|s| {
+        && ["ci-read", "read"].iter().all(|s| {
             step_body(review, s).contains("[EIGENES-SKRIPT-EIGENER-ORDNER]")
                 && step_body(review, s).contains(sentence)
         })
@@ -219,15 +219,15 @@ pub(super) fn review_own_folder(review: &str) -> bool {
 #[test]
 fn counter_a_late_version_check_or_a_missing_ci_step_is_caught() {
     let flow = read("release-flow");
-    let late = swapped(&flow, "version-abgleich", "review-request");
+    let late = swapped(&flow, "version-sync", "review-request");
     assert!(!in_order(
         &late,
-        &["lock-pruefung", "version-abgleich", "review-request"]
+        &["lock-check", "version-sync", "review-request"]
     ));
     let review = read("review");
     assert!(!in_order(
-        &swapped(&review, "ci-lesen", "read"),
-        &["ci-lesen", "read"]
+        &swapped(&review, "ci-read", "read"),
+        &["ci-read", "read"]
     ));
     assert!(!review_delta(&review.replace("mode DELTA", "mode X")));
     assert!(!review_delta(
@@ -243,14 +243,14 @@ fn counter_a_late_version_check_or_a_missing_ci_step_is_caught() {
 
 /// The expected runs per repo are listed BEFORE the tag and every one must exist and be green for the head; a missing run is red.
 pub(super) fn ff_expected_runs(text: &str) -> bool {
-    if !text.contains("  - erwartete-laeufe:\n") || !text.contains("  - laeufe-weiter:\n") {
+    if !text.contains("  - expected-runs:\n") || !text.contains("  - runs-next:\n") {
         return false;
     }
-    let list = step_body(text, "erwartete-laeufe");
-    let next = step_body(text, "laeufe-weiter");
+    let list = step_body(text, "expected-runs");
+    let next = step_body(text, "runs-next");
     let green = next.split("- gruen:").nth(1).unwrap_or("");
     let unknown = next.split("- unbekannt:").nth(1).unwrap_or("");
-    in_order(text, &["erwartete-laeufe", "laeufe-weiter", "tag"])
+    in_order(text, &["expected-runs", "runs-next", "tag"])
         && list.contains("gh run list --commit <head>")
         && list.contains("NOT by an agent")
         && list.contains("EVERY run expected")
@@ -259,11 +259,11 @@ pub(super) fn ff_expected_runs(text: &str) -> bool {
         && list.contains("`msrv`")
         && list.contains("typing-test")
         && list.contains("head: ${ .input.head }")
-        && list.contains("{ laeufe: . }")
+        && list.contains("{ runs: . }")
         && next.contains("fehlend")
-        && next.contains("then: eskalation")
-        && green.contains("when: '${ $context.laeufe.status == \"green\" }'")
-        && unknown.contains("then: eskalation")
+        && next.contains("then: escalation")
+        && green.contains("when: '${ $context.runs.status == \"green\" }'")
+        && unknown.contains("then: escalation")
         && next.rfind("- unbekannt:") > next.rfind("- gruen:")
 }
 

@@ -2,25 +2,25 @@ use super::*;
 
 pub(super) const FLOW: &str = "programm-neu";
 pub(super) const MAIN: [&str; 19] = [
-    "wessen-daten",
-    "katalog-suche",
+    "whose-data",
+    "catalog-search",
     "standards",
-    "kern-crate",
-    "umzug",
-    "datenmodell",
-    "schnittstelle",
+    "core-crate",
+    "move",
+    "data-model",
+    "interface",
     "manifest",
     "engine",
-    "grenz-adapter",
+    "boundary-adapter",
     "admin-frontend",
-    "vorbild-dossier",
+    "reference-dossier",
     "frontend",
-    "sprache",
+    "language",
     "hub-adapter",
-    "sicherheit",
-    "pakete",
+    "security",
+    "packages",
     "release",
-    "abnahme",
+    "acceptance",
 ];
 
 pub(super) fn position(text: &str, step: &str) -> usize {
@@ -80,11 +80,11 @@ fn the_17_steps_come_in_the_order_of_the_phases() {
 fn the_border_adapter_step_and_the_formats_name_adr_0085() {
     let text = read(FLOW);
     for step in [
-        "umzug",
-        "datenmodell",
-        "grenz-adapter",
-        "grenz-check",
-        "grenz-again",
+        "move",
+        "data-model",
+        "boundary-adapter",
+        "boundary-check",
+        "boundary-again",
     ] {
         assert!(step_body(&text, step).contains("0085"), "{step}");
     }
@@ -96,8 +96,8 @@ fn the_border_adapter_step_and_the_formats_name_adr_0085() {
     };
     let broken = text.replacen("'0085, 0014, 0046'", "'0014, 0046'", 1);
     assert_ne!(broken, text);
-    assert!(adr(&text, "grenz-adapter") && !adr(&broken, "grenz-adapter"));
-    assert!(adr(&broken, "umzug"));
+    assert!(adr(&text, "boundary-adapter") && !adr(&broken, "boundary-adapter"));
+    assert!(adr(&broken, "move"));
 }
 
 #[test]
@@ -105,8 +105,8 @@ fn counter_two_steps_swapped_are_caught() {
     let text = read(FLOW);
     let swapped = text
         .replacen("  - engine:", "  - zz-tmp:", 1)
-        .replacen("  - datenmodell:", "  - engine:", 1)
-        .replacen("  - zz-tmp:", "  - datenmodell:", 1);
+        .replacen("  - data-model:", "  - engine:", 1)
+        .replacen("  - zz-tmp:", "  - data-model:", 1);
     let at: Vec<usize> = MAIN.iter().map(|s| position(&swapped, s)).collect();
     assert!(!at.windows(2).all(|p| p[0] < p[1]));
 }
@@ -148,26 +148,26 @@ fn counter_a_missing_check_step_is_caught() {
 fn red_checks_jump_back_by_switch_and_the_person_runs_real_servers() {
     let text = read(FLOW);
     for (step, target) in [
-        ("einordnung-again", "then: wessen-daten"),
+        ("classification-again", "then: whose-data"),
         ("standards-again", "then: standards"),
-        ("kern-again", "then: kern-crate"),
-        ("modell-again", "then: datenmodell"),
-        ("schnittstelle-again", "then: datenmodell"),
-        ("engine-again", "then: schnittstelle"),
+        ("core-again", "then: core-crate"),
+        ("model-again", "then: data-model"),
+        ("interface-again", "then: data-model"),
+        ("engine-again", "then: interface"),
         ("admin-again", "then: admin-frontend"),
-        ("sprache-again", "then: sprache"),
+        ("language-again", "then: language"),
         ("adapter-again", "then: hub-adapter"),
-        ("sicherheit-again", "then: sicherheit"),
-        ("pakete-again", "then: pakete"),
-        ("abnahme-again", "then: befunde"),
-        ("umzug-again", "then: umzug"),
-        ("grenz-again", "then: grenz-adapter"),
-        ("grenz-again", "then: datenmodell"),
+        ("security-again", "then: security"),
+        ("packages-again", "then: packages"),
+        ("acceptance-again", "then: findings"),
+        ("move-again", "then: move"),
+        ("boundary-again", "then: boundary-adapter"),
+        ("boundary-again", "then: data-model"),
         ("manifest-again", "then: manifest"),
         ("engine-again", "then: engine"),
-        ("katalog-weiter", "then: vorhanden-bericht"),
-        ("katalog-weiter", "then: katalog-fehler"),
-        ("einordnung-again", "then: eskalation"),
+        ("catalog-next", "then: existing-report"),
+        ("catalog-next", "then: catalog-error"),
+        ("classification-again", "then: escalation"),
     ] {
         let b = step_body(&text, step);
         assert!(
@@ -175,7 +175,7 @@ fn red_checks_jump_back_by_switch_and_the_person_runs_real_servers() {
             "{step}"
         );
     }
-    let server = step_body(&text, "server-lauf");
+    let server = step_body(&text, "server-run");
     assert!(
         server.contains("actor: human")
             && server.contains("gate: human")
@@ -183,24 +183,24 @@ fn red_checks_jump_back_by_switch_and_the_person_runs_real_servers() {
     );
     let hub = step_body(&text, "hub-adapter");
     assert!(hub.contains("actor: ai") && hub.contains("nothing on a real server"));
-    let abnahme = step_body(&text, "abnahme");
+    let abnahme = step_body(&text, "acceptance");
     assert!(abnahme.contains("actor: human") && abnahme.contains("kind: subjective"));
-    assert!(step_body(&text, "befunde").contains("name: bugfix"));
+    assert!(step_body(&text, "findings").contains("name: bugfix"));
 }
 
 #[test]
 fn facette_and_modul_leave_at_a_todo_stub_and_facette_anlegen_is_not_invented() {
     let text = read(FLOW);
-    for stub in ["facette-abzweig", "modul-abzweig", "suite-abzweig"] {
+    for stub in ["facet-branch-off", "module-branch-off", "suite-branch-off"] {
         assert!(ends_the_flow(&text, stub), "{stub}");
         assert!(step_body(&text, stub).contains("actor: human"), "{stub}");
     }
     // every dead end of the flow really ends (a `then: continue` would run on into the next stub)
-    for end in ["eskalation", "vorhanden-bericht", "katalog-fehler"] {
+    for end in ["escalation", "existing-report", "catalog-error"] {
         assert!(ends_the_flow(&text, end), "{end}");
     }
     // counter-tests: a stub with `then: continue`, a stub without any `then`
-    for stub in ["facette-abzweig", "modul-abzweig", "suite-abzweig"] {
+    for stub in ["facet-branch-off", "module-branch-off", "suite-branch-off"] {
         let body = step_body(&text, stub);
         let cont = text.replacen(
             &body,
@@ -212,14 +212,14 @@ fn facette_and_modul_leave_at_a_todo_stub_and_facette_anlegen_is_not_invented() 
         let none = text.replacen(&body, &body.replace("      then: end\n", ""), 1);
         assert!(!ends_the_flow(&none, stub), "{stub}");
     }
-    assert!(step_body(&text, "facette-abzweig").contains("does NOT exist yet"));
+    assert!(step_body(&text, "facet-branch-off").contains("does NOT exist yet"));
     assert!(!text.contains("name: facette-anlegen"));
     assert!(!text.contains("Gesicht"));
-    let again = step_body(&text, "einordnung-again");
+    let again = step_body(&text, "classification-again");
     for t in [
-        "then: facette-abzweig",
-        "then: modul-abzweig",
-        "then: suite-abzweig",
+        "then: facet-branch-off",
+        "then: module-branch-off",
+        "then: suite-branch-off",
     ] {
         assert!(again.contains(t), "{t}");
     }
@@ -228,7 +228,7 @@ fn facette_and_modul_leave_at_a_todo_stub_and_facette_anlegen_is_not_invented() 
 #[test]
 fn counter_a_jump_to_a_missing_step_is_red() {
     assert_red(FLOW, "no step of this flow", |t| {
-        t.replacen("then: facette-abzweig", "then: facette-weg", 1)
+        t.replacen("then: facet-branch-off", "then: facette-weg", 1)
     });
 }
 

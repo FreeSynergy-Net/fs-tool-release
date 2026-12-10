@@ -7,27 +7,27 @@ use support::workflows::{in_order, read, step_body, step_names};
 
 fn heben_ok(t: &str) -> bool {
     let order = [
-        "vorhanden-pruefen",
-        "karte",
-        "lage",
-        "trait-entwurf",
+        "existing-check",
+        "card",
+        "state",
+        "trait-draft",
         "trait-review",
-        "crate-geruest",
-        "doku-hilfe",
-        "einsortieren",
-        "unklar-liste",
-        "talk-vorbereiten",
+        "crate-scaffold",
+        "docs-help",
+        "sort-in",
+        "unclear-list",
+        "talk-prepare",
         "talk",
-        "bau-buendel",
-        "bericht",
-        "eskalation",
+        "build-bundle",
+        "report",
+        "escalation",
     ];
     let talk = step_body(t, "talk");
-    let sort = step_body(t, "einsortieren");
+    let sort = step_body(t, "sort-in");
     // the steps of THIS flow before the bundled build do not compile (no cargo, no build slot); the trait review is an own step and does not call `trait-delta`
     let before = step_names(t)
         .iter()
-        .take_while(|n| *n != "bau-buendel")
+        .take_while(|n| *n != "build-bundle")
         .map(|n| step_body(t, n))
         .collect::<String>();
     in_order(t, &order)
@@ -35,21 +35,21 @@ fn heben_ok(t: &str) -> bool {
         && with_checks(
             t,
             &[
-                ("lage", "lage"),
-                ("trait-entwurf", "trait-entwurf"),
-                ("crate-geruest", "crate-geruest"),
-                ("einsortieren", "einsortieren"),
-                ("talk-vorbereiten", "talk-vorbereiten"),
-                ("unklar-liste", "unklar-liste"),
-                ("doku-hilfe", "doku-hilfe"),
+                ("state", "state"),
+                ("trait-draft", "trait-draft"),
+                ("crate-scaffold", "crate-scaffold"),
+                ("sort-in", "sort-in"),
+                ("talk-prepare", "talk-prepare"),
+                ("unclear-list", "unclear-list"),
+                ("docs-help", "docs-help"),
             ],
         )
         && step_body(t, "trait-review").contains("call: trait-review-opus:")
         && step_body(t, "trait-review").contains("freesynergy.net:gate: opus-ja")
         && !step_body(t, "trait-review").contains("name: trait-delta")
-        && step_body(t, "schicht-weiche").contains(".input.schicht_fertig")
-        && step_body(t, "bericht").contains("freesynergy.net:actor: machine")
-        && again_ok(t, "trait-review-again", "trait-entwurf", "eskalation")
+        && step_body(t, "layer-switch").contains(".input.layer_done")
+        && step_body(t, "report").contains("freesynergy.net:actor: machine")
+        && again_ok(t, "trait-review-again", "trait-draft", "escalation")
         && sort.contains("Zunächst NICHT kompilieren (spart Slots)")
         && sort.contains("Herkunft: <repo>@<kopf>:<pfad>")
         && step_body(t, "trait-review").contains("NOT the flow `trait-delta`")
@@ -58,11 +58,11 @@ fn heben_ok(t: &str) -> bool {
         && !before.contains("build-slot")
         && talk.contains("freesynergy.net:actor: human")
         && talk.contains("freesynergy.net:gate: human")
-        && step_body(t, "unklar-liste-check").contains("UNKLAR-<crate>.md")
-        && step_body(t, "bau-buendel").contains("build-slot.sh")
-        && step_body(t, "bau-buendel").contains("GATE-PIPEFAIL")
-        && step_body(t, "schicht-weiche").contains("bau-buendel")
-        && again_ok(t, "talk-again", "talk", "eskalation")
+        && step_body(t, "unclear-list-check").contains("UNKLAR-<crate>.md")
+        && step_body(t, "build-bundle").contains("build-slot.sh")
+        && step_body(t, "build-bundle").contains("GATE-PIPEFAIL")
+        && step_body(t, "layer-switch").contains("build-bundle")
+        && again_ok(t, "talk-again", "talk", "escalation")
 }
 
 #[test]
@@ -100,11 +100,11 @@ fn counter_geruest_heben_a_build_before_the_unclear_list_a_machine_talk_or_a_ski
     ));
     assert!(broken(
         heben_ok,
-        &t.replace("  - einsortieren-check:", "  - einsortieren-pruefen:")
+        &t.replace("  - sort-in-check:", "  - einsortieren-pruefen:")
     ));
     assert!(broken(
         heben_ok,
-        &t.replace("then: trait-entwurf\n", "then: continue\n")
+        &t.replace("then: trait-draft\n", "then: continue\n")
     ));
     assert!(broken(
         heben_ok,

@@ -41,7 +41,7 @@ through an adapter (wrapper with pin, no fork; the stock of the Blinc widgets is
 - Inventories (`--bestand` family, `--blinc` Blinc widgets): one block id per line, or a JSON list; the coordinator writes them from the
   `fs-components` crates and from the Blinc stock.
 - Round counter: the state file `.baustein-zuordnung-runde` in the dossier folder counts the red rounds (+1 on red, 0 on green); the
-  output line `runde=N` and rc 3 from N >= 3 are what `dossier.yaml` uses to stop and send the person (`eingabe-fehler`).
+  output line `runde=N` and rc 3 from N >= 3 are what `dossier.yaml` uses to stop and send the person (`input-error`).
 
 ## Report
 

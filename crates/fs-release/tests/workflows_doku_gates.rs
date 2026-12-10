@@ -6,12 +6,12 @@ use support::workflows::{read, root, run_self_test, step_body, step_names};
 /// K4: `resolve-head` has ONE output form, `{ head: <sha> }`; every caller keeps it as `kopf` and reads `$context.kopf.head`.
 fn resolve_head_paths_are_sound(text: &str) -> bool {
     !text.contains("resolve-head")
-        || (text.matches("{ kopf: . }").count() >= text.matches("call: resolve-head").count()
+        || (text.matches("{ head_resolved: . }").count() >= text.matches("call: resolve-head").count()
             && !text.contains("$context.head")
             && !text.contains("{ head: . }")
             // an expression that ends right after `kopf` (no `.head`) hands over the whole object
-            && !text.contains("$context.kopf }")
-            && !text.contains("$context.kopf\""))
+            && !text.contains("$context.head_resolved }")
+            && !text.contains("$context.head_resolved\""))
 }
 
 #[test]
@@ -36,14 +36,14 @@ fn counter_resolve_head_paths_of_the_other_form_are_caught() {
     let t = read("umbenennen");
     assert!(resolve_head_paths_are_sound(&t));
     assert!(!resolve_head_paths_are_sound(
-        &t.replace("{ kopf: . }", "{ head: . }")
+        &t.replace("{ head_resolved: . }", "{ head: . }")
     ));
     assert!(!resolve_head_paths_are_sound(
-        &t.replace("$context.kopf.head", "$context.head")
+        &t.replace("$context.head_resolved.head", "$context.head")
     ));
     // the whole object instead of its field `head`
     assert!(!resolve_head_paths_are_sound(
-        &t.replace("${ $context.kopf.head }", "${ $context.kopf }")
+        &t.replace("${ $context.head_resolved.head }", "${ $context.head_resolved }")
     ));
 }
 
@@ -53,32 +53,32 @@ fn counter_resolve_head_paths_of_the_other_form_are_caught() {
 fn theme_guard_is_wired(testlauf: &str, belt: &str, accept: &str) -> bool {
     let tl = step_names(testlauf);
     let pos = |n: &str| tl.iter().position(|x| x == n);
-    let again = step_body(testlauf, "gezielt-again");
+    let again = step_body(testlauf, "targeted-again");
     let bl = step_names(belt);
     let bpos = |n: &str| bl.iter().position(|x| x == n);
-    let weiche = step_body(belt, "waechter-weiche");
-    pos("gezielt")
-        .zip(pos("theme-waechter"))
-        .zip(pos("gezielt-again"))
+    let weiche = step_body(belt, "guard-switch");
+    pos("targeted")
+        .zip(pos("theme-guard"))
+        .zip(pos("targeted-again"))
         .is_some_and(|((a, b), c)| a < b && b < c)
-        && again.contains("waechter.red == true }'\n            then: fix")
+        && again.contains("guard.red == true }'\n            then: fix")
         && again
-            .find("waechter.red")
-            .zip(again.find("gezielt.red == false"))
+            .find("guard.red")
+            .zip(again.find("targeted.red == false"))
             .is_some_and(|(x, y)| x < y)
-        && step_body(testlauf, "theme-waechter").contains("SPECIFICATION, NOT RUNNABLE")
-        && bpos("bilder-erzeugen")
-            .zip(bpos("bilder-waechter"))
-            .zip(bpos("waechter-weiche"))
-            .zip(bpos("bilder"))
+        && step_body(testlauf, "theme-guard").contains("SPECIFICATION, NOT RUNNABLE")
+        && bpos("pictures-generate")
+            .zip(bpos("pictures-guard"))
+            .zip(bpos("guard-switch"))
+            .zip(bpos("pictures"))
             .is_some_and(|(((a, b), c), d)| a < b && b < c && c < d)
-        && weiche.contains("waechter.red == false")
-        && weiche.contains("then: bilder")
-        && weiche.contains("then: stufe-3")
-        && weiche.contains("then: eskalation")
-        && step_body(belt, "bilder").contains("waechter: ${ $context.waechter }")
+        && weiche.contains("guard.red == false")
+        && weiche.contains("then: pictures")
+        && weiche.contains("then: stage-3")
+        && weiche.contains("then: escalation")
+        && step_body(belt, "pictures").contains("waechter: ${ $context.guard }")
         && accept.contains("[THEME-WAECHTER]")
-        && accept.contains("waechter: ${ .input.waechter }")
+        && accept.contains("waechter: ${ .input.guard }")
 }
 
 #[test]
@@ -100,8 +100,8 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
         (
             "red guard not red",
             t.replace(
-                "waechter.red == true }'\n            then: fix",
-                "waechter.red == 7 }'\n            then: fix",
+                "guard.red == true }'\n            then: fix",
+                "guard.red == 7 }'\n            then: fix",
             ),
             b.clone(),
             a.clone(),
@@ -109,8 +109,8 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
         (
             "guard result ignored",
             t.replace(
-                "waechter.red == true }'\n            then: fix",
-                "waechter.red == true }'\n            then: kopf",
+                "guard.red == true }'\n            then: fix",
+                "guard.red == true }'\n            then: head-resolve",
             ),
             b.clone(),
             a.clone(),
@@ -118,26 +118,26 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
         (
             "pictures skip the guard",
             t.clone(),
-            b.replace("then: bilder\n        - rot", "then: fertig\n        - rot"),
+            b.replace("then: pictures\n        - rot", "then: done\n        - rot"),
             a.clone(),
         ),
         (
             "red guard goes on",
             t.clone(),
-            b.replace("waechter.red == false", "waechter.red != true"),
+            b.replace("guard.red == false", "guard.red != true"),
             a.clone(),
         ),
         (
             "no result is not an escalation",
             t.clone(),
-            b.replacen("then: eskalation", "then: bilder", 99),
+            b.replacen("then: escalation", "then: pictures", 99),
             a.clone(),
         ),
         (
             "acceptance without the guard",
             t.clone(),
             b.clone(),
-            a.replace("waechter: ${ .input.waechter }", ""),
+            a.replace("waechter: ${ .input.guard }", ""),
         ),
     ];
     for (name, t2, b2, a2) in cases {
@@ -152,16 +152,16 @@ fn the_theme_guard_is_wired_into_testlauf_and_the_picture_gate() {
 /// the exit code (`rc` in the result, green only with `rc == 0`). Counter-checks on changed copies.
 fn fresh_and_rc_are_wired(doku: &str, adr: &str, testlauf: &str) -> bool {
     let gate = step_body(doku, "gate");
-    let again = step_body(testlauf, "gezielt-again");
+    let again = step_body(testlauf, "targeted-again");
     gate.contains("docs_head: ${ .input.docs_head }")
-        && gate.contains("head: ${ $context.kopf.head }")
+        && gate.contains("head: ${ $context.head_resolved.head }")
         && doku.contains("[FRISCH]")
         && doku.contains("WARNING or ERROR")
         && step_body(adr, "check-docs").contains("FRESH worktree")
         && testlauf.contains("[RC]")
-        && step_body(testlauf, "gezielt").contains("`rc`")
-        && again.contains("gezielt.rc != 0")
-        && again.contains("gezielt.red == false and $context.gezielt.rc == 0")
+        && step_body(testlauf, "targeted").contains("`rc`")
+        && again.contains("targeted.rc != 0")
+        && again.contains("targeted.red == false and $context.targeted.rc == 0")
 }
 
 #[test]
@@ -186,15 +186,15 @@ fn the_fresh_worktree_and_the_exit_code_rules_are_wired() {
             d.clone(),
             a.clone(),
             t.replace(
-                "gezielt.red == false and $context.gezielt.rc == 0",
-                "gezielt.red == false",
+                "targeted.red == false and $context.targeted.rc == 0",
+                "targeted.red == false",
             ),
         ),
         (
             "rc ignored for red",
             d.clone(),
             a.clone(),
-            t.replace("gezielt.rc != 0", "gezielt.rc != 7"),
+            t.replace("targeted.rc != 0", "targeted.rc != 7"),
         ),
         (
             "no rc in the result",
@@ -219,21 +219,21 @@ fn the_quiet_mkdocs_check_passes_its_self_test() {
 /// A5: a missing guard result (the guard has no script) goes to `eskalation`, not to `fix`; the rounds are also counted by the flow (`fix-zaehlen`,
 /// `fixrunden.runde`) and the round limit looks at the guard and the exit code too, so no loop fix <-> gezielt-again runs without end.
 fn guard_loop_is_closed(t: &str) -> bool {
-    let again = step_body(t, "gezielt-again");
+    let again = step_body(t, "targeted-again");
     let missing = again.find("waechter-fehlt:");
     let red = again.find("- theme:");
     let limit = again.find("- runden:");
     matches!((limit, missing, red), (Some(a), Some(b), Some(c)) if a < b && b < c)
-        && again.contains("$context.waechter.red == null }'\n            then: eskalation")
-        && again.contains("$context.waechter.red == true }'\n            then: fix")
+        && again.contains("$context.guard.red == null }'\n            then: escalation")
+        && again.contains("$context.guard.red == true }'\n            then: fix")
         && again.contains("$context.fixrunden.runde // 0) >= 3")
-        && again.contains("$context.waechter.red == true) or")
-        && again.contains("$context.gezielt.rc // 0) != 0")
-        && step_body(t, "zaehler-start").contains("runde: 0")
-        && step_body(t, "zaehler-start").contains("{ fixrunden: . }")
-        && step_body(t, "fix").contains("then: fix-zaehlen")
-        && step_body(t, "fix-zaehlen").contains("$context.fixrunden.runde // 0) + 1")
-        && step_body(t, "fix-zaehlen").contains("then: slot")
+        && again.contains("$context.guard.red == true) or")
+        && again.contains("$context.targeted.rc // 0) != 0")
+        && step_body(t, "counter-start").contains("runde: 0")
+        && step_body(t, "counter-start").contains("{ fixrunden: . }")
+        && step_body(t, "fix").contains("then: fix-count")
+        && step_body(t, "fix-count").contains("$context.fixrunden.runde // 0) + 1")
+        && step_body(t, "fix-count").contains("then: slot")
 }
 
 #[test]
@@ -244,8 +244,8 @@ fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
         (
             "missing guard goes to fix",
             t.replace(
-                "$context.waechter.red == null }'\n            then: eskalation",
-                "$context.waechter.red == null }'\n            then: fix",
+                "$context.guard.red == null }'\n            then: escalation",
+                "$context.guard.red == null }'\n            then: fix",
             ),
         ),
         (
@@ -254,7 +254,7 @@ fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
         ),
         (
             "fix counter not called",
-            t.replace("then: fix-zaehlen", "then: slot"),
+            t.replace("then: fix-count", "then: slot"),
         ),
         (
             "fix counter does not count",
@@ -272,11 +272,11 @@ fn a_missing_guard_result_escalates_and_every_red_kind_is_counted() {
         ),
         (
             "limit ignores the guard",
-            t.replace("$context.waechter.red == true) or", "false) or"),
+            t.replace("$context.guard.red == true) or", "false) or"),
         ),
         (
             "limit ignores the exit code",
-            t.replace("$context.gezielt.rc // 0) != 0", "0) != 0"),
+            t.replace("$context.targeted.rc // 0) != 0", "0) != 0"),
         ),
     ];
     for (name, mutated) in cases {

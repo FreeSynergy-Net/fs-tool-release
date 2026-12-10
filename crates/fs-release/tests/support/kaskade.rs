@@ -137,87 +137,87 @@ pub fn cases(t: &str, step: &str) -> Vec<(String, String, String)> {
 /// Every switch of the flow: the one green case goes on, EVERY other case goes to `eskalation` (or back to the retry step).
 pub const SWITCHES: &[(&str, &[(&str, &str)])] = &[
     (
-        "vorhanden-pruefen-again",
+        "existing-check-again",
         &[
-            ("runden", "eskalation"),
-            ("red", "vorhanden-pruefen"),
+            ("runden", "escalation"),
+            ("red", "existing-check"),
             ("green", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
         "plan-again",
         &[
-            ("runden", "eskalation"),
+            ("runden", "escalation"),
             ("red", "plan"),
             ("green", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "glied-weiche",
+        "link-switch",
         &[
-            ("fertig", "lock-ende"),
-            ("schleife", "eskalation"),
-            ("weiter", "glied-start"),
-            ("ohne-ergebnis", "eskalation"),
+            ("done", "lock-end"),
+            ("schleife", "escalation"),
+            ("next", "link-start"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "rev-pins-weiter",
+        "rev-pins-next",
         &[
-            ("befund", "eskalation"),
+            ("finding", "escalation"),
             ("ohne-befund", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "nachbar-pins-weiter",
+        "neighbour-pins-next",
         &[
-            ("befund", "eskalation"),
+            ("finding", "escalation"),
             ("ohne-befund", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "ein-stand-weiter",
+        "one-status-next",
         &[
-            ("rot", "eskalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "windows-weiter",
+        "windows-next",
         &[
-            ("rot", "eskalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "gates-weiter",
+        "gates-next",
         &[
-            ("rot", "eskalation"),
-            ("gruen", "continue"),
-            ("ohne-ergebnis", "eskalation"),
+            ("red", "escalation"),
+            ("green", "continue"),
+            ("ohne-ergebnis", "escalation"),
         ],
     ),
     (
-        "ci-weiter",
-        &[("gruen", "review"), ("rot-oder-unbekannt", "eskalation")],
+        "ci-next",
+        &[("green", "review"), ("rot-oder-unbekannt", "escalation")],
     ),
     (
-        "review-weiter",
-        &[("ja", "ff-tag"), ("nein-oder-offen", "eskalation")],
+        "review-next",
+        &[("ja", "ff-tag"), ("nein-oder-offen", "escalation")],
     ),
     (
-        "ff-weiter",
-        &[("fertig", "naechstes"), ("sonst", "eskalation")],
+        "ff-next",
+        &[("done", "next"), ("sonst", "escalation")],
     ),
     (
-        "lock-ende-weiter",
-        &[("gruen", "bericht"), ("rot-oder-unbekannt", "eskalation")],
+        "lock-end-next",
+        &[("green", "report"), ("rot-oder-unbekannt", "escalation")],
     ),
 ];
 
@@ -227,18 +227,18 @@ pub fn switches_ok(t: &str) -> bool {
         got.len() == want.len()
             && got.iter().zip(*want).all(|(g, w)| g.0 == w.0 && g.2 == w.1)
             && match *step {
-                "vorhanden-pruefen-again" | "plan-again" => {
+                "existing-check-again" | "plan-again" => {
                     got[0].1.contains(">= 3") && got[0].1.contains("== true")
                 }
-                "gates-weiter" => {
+                "gates-next" => {
                     got[1].1.contains("lockcheck.red == false")
-                        && got[1].1.contains("bau.red == false")
+                        && got[1].1.contains("built.red == false")
                 }
-                "windows-weiter" => got[1].1.contains("windows.red == false"),
-                "ein-stand-weiter" => got[0].1.contains("red // false) == true"),
-                "ci-weiter" => got[0].1.contains("== \"green\""),
-                "review-weiter" => got[0].1.contains("== \"JA\""),
-                "ff-weiter" => got[0].1.contains("== \"done\""),
+                "windows-next" => got[1].1.contains("windows.red == false"),
+                "one-status-next" => got[0].1.contains("red // false) == true"),
+                "ci-next" => got[0].1.contains("== \"green\""),
+                "review-next" => got[0].1.contains("== \"JA\""),
+                "ff-next" => got[0].1.contains("== \"done\""),
                 _ => true,
             }
     })

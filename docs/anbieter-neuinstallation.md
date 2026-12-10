@@ -11,8 +11,8 @@ Vor Montag wird nichts gelöscht; die Vorbereitung (Schritte 1 bis 4) ändert nu
 1. **Variablen** in `server.vars` (KEY=VALUE, keine Geheimnisse): `HOSTNAME`, `IMAGE`, optional `BOOT_MODE=uefi|bios`,
    `DRIVE1`, `DRIVE2`, `BOOT_SIZE_MIB` (1024), `ESP_SIZE_MIB` (256), `SWAP_GIB` (8), `ROOT_GIB` (64), `FS_DATA=btrfs|zfs|none`.
    Den genauen `IMAGE`-Dateinamen kennst du erst im Rescue-System (Verzeichnis der Images); bis dahin Platzhalter, dann neu erzeugen.
-2. **Bestand vorher** (auf dem laufenden System): `fs-server-run` mit `fs-server-bestand`, Ausgabe `bestand-vorher.json`
-   zurück auf den lokalen Rechner. Er liefert Boot-Modus und Platten (echtes Format des Berichts von `fs-server-bestand`, Branch `unreviewed/bestand`: `summary.boot_mode`, `summary.disks[{name,size_bytes}]`, `section_status`).
+2. **Bestand vorher** (auf dem laufenden System): `fs-server-run` mit `fs-server-stock`, Ausgabe `bestand-vorher.json`
+   zurück auf den lokalen Rechner. Er liefert Boot-Modus und Platten (echtes Format des Berichts von `fs-server-stock`, Branch `unreviewed/bestand`: `summary.boot_mode`, `summary.disks[{name,size_bytes}]`, `section_status`).
 3. **Konfig erzeugen:** `scripts/installimage-config --vars server.vars --bestand bestand-vorher.json --out installimage.conf`
    und `... --plan > plan.txt`. Lies `plan.txt` ganz.
 4. **Prüfen:** `scripts/installimage-config --check installimage.conf --vars server.vars --bestand bestand-vorher.json` muss `CHECK OK` melden.
@@ -24,7 +24,7 @@ Vor Montag wird nichts gelöscht; die Vorbereitung (Schritte 1 bis 4) ändert nu
 8. **Install:** im Rescue unter `fs-server-run` `installimage` mit der Datei starten (Aufrufform: `installimage -h` lesen, [nicht belegt]).
    Dieser Schritt löscht die Platten. Bei Fehler Ursache beheben und neu starten, nie in ein halb installiertes System booten.
 9. **Neustart:** im Rescue `reboot` tippen. Kommt der Server nicht zurück: im Robot Reset, notfalls vKVM oder Rescue erneut (Hilfe, keine Voraussetzung).
-10. **Prüfen (nur lesend):** `ssh` auf das neue System, `fs-server-run` mit `fs-server-bestand` -> `bestand-nachher.json`
+10. **Prüfen (nur lesend):** `ssh` auf das neue System, `fs-server-run` mit `fs-server-stock` -> `bestand-nachher.json`
     (Boot-Modus, `mdadm --detail`, Dateisysteme wie im Plan).
 11. **Datenteil:** die Zeilen aus `plan.txt` (`sgdisk`, `mkfs.btrfs -d raid1 -m raid1`, Mount `/srv/freesynergy`) selbst ausführen.
 12. **Übergabe:** Workflow `server-einrichtung` (Weg A).
@@ -38,7 +38,7 @@ Belegt / nicht belegt: siehe Liste unten (gilt für DE und EN).
 Nothing is deleted before the `install` step. Steps 1 to 4 only change local files. No agent has access to the server; you run everything.
 
 1. Write `server.vars` (KEY=VALUE, no secrets), see the keys above. The exact `IMAGE` file name is only known inside the rescue system.
-2. Inventory on the running system (`fs-server-run`, `fs-server-bestand`), bring `bestand-vorher.json` back.
+2. Inventory on the running system (`fs-server-run`, `fs-server-stock`), bring `bestand-vorher.json` back.
 3. Generate: `scripts/installimage-config --vars server.vars --bestand bestand-vorher.json --out installimage.conf`; `--plan > plan.txt`; read the plan.
 4. Check: `--check installimage.conf ...` must print `CHECK OK`.
 5. Gate DATA WILL BE DELETED: repeat the host name with `--confirm-hostname`; only `GATE OK` continues.
@@ -65,6 +65,6 @@ Belegt nur im Quelltext von `github.com/hetzneronline/installimage` (`functions.
 - RAID 5/6/10: bewusst nicht unterstützt (Fehlermeldung); der Generator erzeugt nur RAID1 mit 1 oder 2 Platten.
 - btrfs-RAID1 oder btrfs auf md innerhalb der installimage-Konfig: nicht möglich/ungeprüft, daher läuft der Datenteil nach dem ersten Start (Schritt 11).
 - ZFS (`FS_DATA=zfs`): weder in der Doku-Seite noch im gelesenen Quelltext; nur der Pool-Befehl als Hinweis im Plan.
-- Das Format von `fs-server-bestand` ist jetzt aus dem Quelltext (Kopf f311b4f) übernommen; fehlende oder nicht `ok`-Felder sind ein Fehler, nichts wird geraten. Die Namen im Rescue-System können von denen im laufenden System abweichen (Reihenfolge sda/sdb): `DRIVE1`/`DRIVE2` nach dem Start im Rescue mit `lsblk` prüfen.
+- Das Format von `fs-server-stock` ist jetzt aus dem Quelltext (Kopf f311b4f) übernommen; fehlende oder nicht `ok`-Felder sind ein Fehler, nichts wird geraten. Die Namen im Rescue-System können von denen im laufenden System abweichen (Reihenfolge sda/sdb): `DRIVE1`/`DRIVE2` nach dem Start im Rescue mit `lsblk` prüfen.
 - Das Verhalten bei einer Platte mit unterschiedlicher Größe (Generator nimmt die kleinere als Grenze).
 - Der Rescue-Ablauf im Robot wurde nicht an einem echten Server geprüft.

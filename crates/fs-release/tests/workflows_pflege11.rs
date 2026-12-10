@@ -7,9 +7,9 @@ use support::workflows::{read, root, run_self_test, step_body};
 const ELSE_DEFAULT: &str = "if length == 0 then [\"FreeSynergy\"] else . end";
 const STATE_KEYS: [&str; 4] = [
     "repo: ${ .input.repo // \"project-blinc/Blinc\" }",
-    "letzte_pruefung: ${ .input.letzte_pruefung // null }",
-    "gemerkt: ${ .input.gemerkt // [] }",
-    "eigene: ${ (.input.eigene // []) | if length == 0 then [\"FreeSynergy\"] else . end }",
+    "letzte_pruefung: ${ .input.last_check // null }",
+    "gemerkt: ${ .input.remembered // [] }",
+    "eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }",
 ];
 
 /// Condition 1: no input of `eigene` stays an empty list; the default and the fallback are our own account.
@@ -18,20 +18,20 @@ fn eigene_default(text: &str, steps: &[&str]) -> bool {
         .iter()
         .all(|s| step_body(text, s).contains(ELSE_DEFAULT))
         && !text.contains("eigene: ${ .input.upstream.eigene // [] }")
-        && !text.contains("eigene: ${ .input.eigene }\n")
+        && !text.contains("eigene: ${ .input.own }\n")
 }
 
 /// Condition 2: `gelb-melden` and `eskalation` carry the whole state from the input; `merken` returns it; the parents MERGE the result.
 fn state_carried(watch: &str) -> bool {
-    ["gelb-melden", "eskalation"].iter().all(|s| {
+    ["yellow-report", "escalation"].iter().all(|s| {
         let b = step_body(watch, s);
         STATE_KEYS.iter().all(|k| b.contains(k))
     }) && {
-        let m = step_body(watch, "merken");
+        let m = step_body(watch, "remember");
         m.contains("repo: ${ .input.repo")
-            && m.contains("eigene: ${ (.input.eigene")
-            && m.contains("`gemerkt` (= `neu.gemerkt`")
-    } && !step_body(watch, "gelb-melden").contains("letzte_pruefung: null")
+            && m.contains("eigene: ${ (.input.own")
+            && m.contains("`remembered` (= `new.gemerkt`")
+    } && !step_body(watch, "yellow-report").contains("letzte_pruefung: null")
 }
 
 fn parent_merges(t: &str) -> bool {
@@ -41,10 +41,10 @@ fn parent_merges(t: &str) -> bool {
 
 /// Condition 3: the baseline of the first run.
 fn baseline(watch: &str) -> bool {
-    let b = step_body(watch, "neu-filtern");
+    let b = step_body(watch, "new-filter");
     b.contains("BASELINE")
-        && b.contains("`neu.grundlinie`")
-        && b.contains("only `gemerkt` is filled")
+        && b.contains("`new.grundlinie`")
+        && b.contains("only `remembered` is filled")
         && watch.contains("FIRST RUN = BASELINE")
 }
 
@@ -53,9 +53,9 @@ fn the_default_of_eigene_is_our_own_account() {
     let w = read("upstream-watch");
     assert!(eigene_default(
         &w,
-        &["neu-filtern", "merken", "gelb-melden", "eskalation"]
+        &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         assert!(eigene_default(&read(f), &["upstream-start"]), "{f}");
     }
     assert!(w.contains("accounts ending on `[bot]` are never new"));
@@ -66,10 +66,10 @@ fn counter_a_default_that_is_empty_again_is_caught() {
     let w = read("upstream-watch");
     assert!(!eigene_default(
         &w.replace(ELSE_DEFAULT, "if length == 0 then [] else . end"),
-        &["neu-filtern", "merken", "gelb-melden", "eskalation"]
+        &["new-filter", "remember", "yellow-report", "escalation"]
     ));
-    assert!(!eigene_default(&w.replacen("eigene: ${ (.input.eigene // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n", "eigene: ${ .input.eigene }\n", 1), &["neu-filtern", "merken", "gelb-melden", "eskalation"]));
-    for f in ["koordinator-runde", "bahnen"] {
+    assert!(!eigene_default(&w.replacen("eigene: ${ (.input.own // []) | if length == 0 then [\"FreeSynergy\"] else . end }\n", "eigene: ${ .input.own }\n", 1), &["new-filter", "remember", "yellow-report", "escalation"]));
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         let old = format!("{{ (.input.upstream.eigene // []) | {ELSE_DEFAULT} }}");
         assert!(t.contains(&old), "{f}");
@@ -87,7 +87,7 @@ fn counter_a_default_that_is_empty_again_is_caught() {
 fn the_whole_state_is_carried_on_after_yellow_and_escalation_and_the_parents_merge() {
     let w = read("upstream-watch");
     assert!(state_carried(&w));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         assert!(parent_merges(&read(f)), "{f}");
     }
 }
@@ -97,7 +97,7 @@ fn counter_a_replaced_state_is_caught() {
     // mutant: the state is replaced (the result of the step has only the status, the time and the remembered keys are lost)
     let w = read("upstream-watch");
     for key in STATE_KEYS {
-        for step in ["gelb-melden", "eskalation"] {
+        for step in ["yellow-report", "escalation"] {
             let body = step_body(&w, step);
             let line = format!("        {key}\n");
             assert!(body.contains(&line), "{key} in {step}");
@@ -107,13 +107,13 @@ fn counter_a_replaced_state_is_caught() {
         }
     }
     assert!(!state_carried(&w.replace(
-        "letzte_pruefung: ${ .input.letzte_pruefung // null }",
+        "letzte_pruefung: ${ .input.last_check // null }",
         "letzte_pruefung: null"
     )));
     assert!(!state_carried(
-        &w.replace("`gemerkt` (= `neu.gemerkt`", "`gemerkt` (= nothing")
+        &w.replace("`remembered` (= `new.gemerkt`", "`remembered` (= nothing")
     ));
-    for f in ["koordinator-runde", "bahnen"] {
+    for f in ["koordinator-runde", "pipelines"] {
         let t = read(f);
         assert!(
             !parent_merges(&t.replace("{ upstream: ($context.upstream + .) }", "{ upstream: . }")),
@@ -131,7 +131,7 @@ fn the_first_run_is_a_baseline() {
 fn counter_a_missing_baseline_is_caught() {
     let w = read("upstream-watch");
     assert!(!baseline(&w.replace("BASELINE", "START")));
-    assert!(!baseline(&w.replace("`neu.grundlinie`", "`neu.x`")));
+    assert!(!baseline(&w.replace("`new.grundlinie`", "`new.x`")));
     assert!(!baseline(&w.replace("FIRST RUN = BASELINE", "FIRST RUN")));
 }
 

@@ -19,7 +19,7 @@ fn rules_ok(t: &str) -> bool {
                 && l.contains("FreeSynergy/blinc-app-fix")
                 && l.contains("FreeSynergy/blinc-layout-fix")
         })
-        && step_body(t, "glied-start").contains(".fs-lock-sources.toml")
+        && step_body(t, "link-start").contains(".fs-lock-sources.toml")
         && step_body(t, "rev-pins").contains("9950b51")
         && step_body(t, "rev-pins").contains("blinc-app-fix")
         && [
@@ -36,17 +36,17 @@ fn rules_ok(t: &str) -> bool {
             .iter()
             .all(|r| step_body(t, "gates").contains(r))
         && head.contains("AFTER fs-release v0.0.11")
-        && step_body(t, "lage").contains("fs-release-tag: v0.0.11")
-        && step_body(t, "windows-aufrufer").contains("        aufrufer: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11\n")
-        && step_body(t, "windows-aufrufer").contains("NO exceptions")
-        && step_body(t, "windows-weiter").contains("then: eskalation")
-        && step_body(t, "windows-aufrufer").contains("examples/callers/windows.yml")
-        && step_body(t, "zweig-ci").contains("`windows`")
+        && step_body(t, "state").contains("fs-release-tag: v0.0.11")
+        && step_body(t, "windows-caller").contains("        aufrufer: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@v0.0.11\n")
+        && step_body(t, "windows-caller").contains("NO exceptions")
+        && step_body(t, "windows-next").contains("then: escalation")
+        && step_body(t, "windows-caller").contains("examples/callers/windows.yml")
+        && step_body(t, "branch-ci").contains("`windows`")
 }
 
 /// Both lock steps carry both switches in their INPUT, and the B2-B4 rules hold.
 pub fn lock_rules_ok(t: &str) -> bool {
-    step_body(t, "lock-strikt").contains(ENV_LINE)
-        && step_body(t, "lock-ende").contains(ENV_LINE)
+    step_body(t, "lock-strict").contains(ENV_LINE)
+        && step_body(t, "lock-end").contains(ENV_LINE)
         && rules_ok(t)
 }

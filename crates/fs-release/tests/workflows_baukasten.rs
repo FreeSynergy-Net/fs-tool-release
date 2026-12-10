@@ -9,34 +9,34 @@ fn stop_on_hit_ok(t: &str) -> bool {
     in_order(
         t,
         &[
-            "vorhanden-pruefen",
-            "vorhanden-weiche",
-            "nutzer-pruefen",
-            "nutzer-weiche",
-            "standard-pruefen",
+            "existing-check",
+            "existing-switch",
+            "user-check",
+            "user-switch",
+            "standard-check",
         ],
-    ) && step_body(t, "vorhanden-weiche").contains("then: abbruch")
-        && step_body(t, "nutzer-weiche").contains("then: abbruch")
-        && step_names(t).contains(&"abbruch".to_string())
+    ) && step_body(t, "existing-switch").contains("then: abort")
+        && step_body(t, "user-switch").contains("then: abort")
+        && step_names(t).contains(&"abort".to_string())
 }
 
 fn modul_ok(t: &str) -> bool {
     let order = [
-        "vorhanden-pruefen",
-        "karte",
-        "nutzer-pruefen",
-        "standard-pruefen",
-        "ort",
-        "kommunikation",
-        "beschreibung",
+        "existing-check",
+        "card",
+        "user-check",
+        "standard-check",
+        "place",
+        "communication",
+        "description",
         "trait-review",
-        "anlegen",
-        "katalog-vorschlag",
-        "doku-hilfe",
-        "verbraucher-probe",
-        "bericht",
-        "abbruch",
-        "eskalation",
+        "create",
+        "catalog-proposal",
+        "docs-help",
+        "consumer-probe",
+        "report",
+        "abort",
+        "escalation",
     ];
     in_order(t, &order)
         && starts_with_card(t)
@@ -44,25 +44,25 @@ fn modul_ok(t: &str) -> bool {
         && with_checks(
             t,
             &[
-                ("standard-pruefen", "standard-pruefen"),
-                ("beschreibung", "beschreibung"),
-                ("anlegen", "anlegen"),
-                ("katalog-vorschlag", "katalog-vorschlag"),
-                ("doku-hilfe", "doku-hilfe"),
-                ("verbraucher-probe", "anlegen"),
+                ("standard-check", "standard-check"),
+                ("description", "description"),
+                ("create", "create"),
+                ("catalog-proposal", "catalog-proposal"),
+                ("docs-help", "docs-help"),
+                ("consumer-probe", "create"),
             ],
         )
-        && step_body(t, "verbraucher-probe").contains("CONSUMER")
-        && step_body(t, "verbraucher-probe").contains("without special rules")
-        && again_ok(t, "trait-review-again", "beschreibung", "eskalation")
-        && step_body(t, "nutzer-pruefen").contains("at least 2 users")
-        && step_body(t, "nutzer-pruefen").contains("at least 1")
-        && step_body(t, "ort").contains("crates.io")
-        && step_body(t, "kommunikation").contains("WebAssembly")
-        && step_body(t, "katalog-vorschlag-check").contains("gen_catalog --check")
+        && step_body(t, "consumer-probe").contains("CONSUMER")
+        && step_body(t, "consumer-probe").contains("without special rules")
+        && again_ok(t, "trait-review-again", "description", "escalation")
+        && step_body(t, "user-check").contains("at least 2 users")
+        && step_body(t, "user-check").contains("at least 1")
+        && step_body(t, "place").contains("crates.io")
+        && step_body(t, "communication").contains("WebAssembly")
+        && step_body(t, "catalog-proposal-check").contains("gen_catalog --check")
         && step_body(t, "trait-review").contains("call: trait-review-opus:")
         && !step_body(t, "trait-review").contains("name: trait-delta")
-        && step_body(t, "katalog-vorschlag").contains("freesynergy.net:gate: strategie-ok")
+        && step_body(t, "catalog-proposal").contains("freesynergy.net:gate: strategie-ok")
 }
 
 #[test]
@@ -75,35 +75,35 @@ fn counter_modul_neu_a_hit_that_does_not_abort_and_a_green_on_missing_result_are
     let t = read("modul-neu");
     assert!(broken(
         modul_ok,
-        &t.replace("then: abbruch", "then: continue")
+        &t.replace("then: abort", "then: continue")
     ));
     assert!(broken(modul_ok, &t.replace("at least 2 users", "one user")));
-    let again = step_body(&t, "beschreibung-again");
+    let again = step_body(&t, "description-again");
     let open_case = again.replace(
-        "then: eskalation\n      metadata",
+        "then: escalation\n      metadata",
         "then: continue\n      metadata",
     );
     assert_ne!(open_case, again);
     assert!(broken(modul_ok, &t.replace(&again, &open_case)));
     assert!(broken(
         modul_ok,
-        &t.replace("\n  - ort:\n", "\n  - ort-x:\n")
+        &t.replace("\n  - place:\n", "\n  - ort-x:\n")
     ));
 }
 
 fn kit_ok(t: &str) -> bool {
     let order = [
-        "vorhanden-pruefen",
-        "karte",
-        "nutzer-pruefen",
-        "standard-pruefen",
-        "beschreibung",
-        "erzeugen-plan",
-        "freigabe-pruefen",
+        "existing-check",
+        "card",
+        "user-check",
+        "standard-check",
+        "description",
+        "generate-plan",
+        "approval-check",
         "trait-review",
-        "bericht",
-        "abbruch",
-        "eskalation",
+        "report",
+        "abort",
+        "escalation",
     ];
     in_order(t, &order)
         && starts_with_card(t)
@@ -111,16 +111,16 @@ fn kit_ok(t: &str) -> bool {
         && with_checks(
             t,
             &[
-                ("standard-pruefen", "standard-pruefen"),
-                ("beschreibung", "beschreibung"),
-                ("erzeugen-plan", "erzeugen-plan"),
-                ("freigabe-pruefen", "freigabe-pruefen"),
+                ("standard-check", "standard-check"),
+                ("description", "description"),
+                ("generate-plan", "generate-plan"),
+                ("approval-check", "approval-check"),
             ],
         )
-        && again_ok(t, "trait-review-again", "beschreibung", "eskalation")
-        && step_body(t, "nutzer-pruefen").contains("at least 2 programs")
-        && step_body(t, "erzeugen-plan").contains("no JSON or blob column")
-        && step_body(t, "freigabe-pruefen").contains("ADR 0098 point 4.6")
+        && again_ok(t, "trait-review-again", "description", "escalation")
+        && step_body(t, "user-check").contains("at least 2 programs")
+        && step_body(t, "generate-plan").contains("no JSON or blob column")
+        && step_body(t, "approval-check").contains("ADR 0098 point 4.6")
 }
 
 #[test]
@@ -141,6 +141,6 @@ fn counter_bausatz_neu_one_user_enough_or_a_blob_column_allowed_is_caught() {
     ));
     assert!(broken(
         kit_ok,
-        &t.replace("  - freigabe-pruefen-check:", "  - freigabe-x:")
+        &t.replace("  - approval-check-check:", "  - freigabe-x:")
     ));
 }
