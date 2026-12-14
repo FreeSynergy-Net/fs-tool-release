@@ -16,6 +16,7 @@ import os
 import re
 
 from .common import SECTION, file_lists, git, keep_for, kinds, lines_of, longer_names, olds, snake, text_of
+from .rust_strings import _outside_strings
 from .stage2 import classify, move_fixture_folders
 from .textfiles import TextFiles
 
@@ -25,10 +26,6 @@ DEP_TABLE = re.compile(rf"(\s*\[(?:{DEPS})\.\"?)([\w-]+)(\"?\].*)")
 DEP_KEY = re.compile(r"(\s*\"?)([\w-]+)(\"?\s*(?:\.\s*[\w-]+\s*)?=.*)")
 PACKAGE = re.compile(r"(?<![\w-])(package\s*=\s*\")([\w-]+)(\")")
 NAME_LINE = re.compile(r"(\s*name\s*=\s*\")([\w-]+)(\".*)")
-# What can hold or hide a quote in Rust, tried left to right; only the groups `raw` and `string` are string literals.
-TOKEN = re.compile(r"""(?P<line>//[^\n]*)|(?P<block>/\*)|(?P<raw>(?<![A-Za-z0-9_])[bc]?r(?P<hashes>\#*)"[\s\S]*?"(?P=hashes))"""
-                   r"""|(?P<string>"(?:\\[\s\S]|[^"\\])*")|(?P<char>'(?:\\[^\n]+?|[^\\'\n])')""")
-BLOCK_EDGE = re.compile(r"/\*|\*/")
 
 
 def _branch(repo):
@@ -59,27 +56,6 @@ def _rows(text):
             k = DEP_KEY.fullmatch(line)
             key = k.group(2) if k else None
         yield n, line, section, key
-
-
-def _strings(text):
-    """(start, end) of every string literal of a Rust source. A quote in a comment or a char literal opens none."""
-    spans, at = [], 0
-    while m := TOKEN.search(text, at):
-        at = m.end()
-        if m.lastgroup in ("raw", "string"):
-            spans.append(m.span())
-        elif m.lastgroup == "block":  # block comments nest
-            depth = 1
-            while depth and (edge := BLOCK_EDGE.search(text, at)):
-                depth += 1 if edge.group(0) == "/*" else -1
-                at = edge.end()
-    return spans
-
-
-def _outside_strings(pattern, replace, text):
-    """`re.sub` that leaves every match inside a string literal as it is (the hand list shows its line)."""
-    spans = _strings(text)
-    return re.sub(pattern, lambda m: m.group(0) if any(a <= m.start() < b for a, b in spans) else replace(m), text)
 
 
 def _libraries(a):
