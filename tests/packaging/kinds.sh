@@ -89,6 +89,23 @@ for d in lfile ldir; do
   check_lacks "kinds: $d: nothing of a linked list is packaged" "$out" "package set"
 done
 
+# packaging/stage.sh of a set repo: runs from the checkout root BEFORE the packages, with an empty environment; a failing or linked stage.sh stops the packaging
+mkdir -p "$T/stg/packaging" "$T/stglink/packaging" "$T/stgfail/packaging" "$T/stgdir" "$T/stgoutside"
+for d in stg stglink stgfail; do printf 'icons|sets/a|MIT|L1|\n' > "$T/$d/packaging/sets.list"; done
+printf '#!/bin/bash\n{ pwd; echo "v=$FS_STAGE_VERSION secret=${SECRET_PROBE:-none}"; } > staged.txt\nmkdir -p sets/a\n' > "$T/stg/packaging/stage.sh"
+out=$(SECRET_PROBE=leak run_kind "$T/stg" "$dplan"); KRC=$(cat "$T/krc")
+[[ $KRC -eq 0 ]] && pass "kinds: set repo with stage.sh succeeds" || fail "kinds: set repo with stage.sh rc=$KRC"
+check_in "kinds: stage.sh ran in the checkout root with the tag version and no secret" "$(tr '\n' ' ' < "$T/stg/staged.txt")" "$T/stg v=0.1.1 secret=none"
+check_has "kinds: the set is packaged after stage.sh" "$out" "fs-blueprint package set icons sets/a --pkg-version 0.1.1 --license MIT --out @R@/dist --license-file L1"
+printf '#!/bin/bash\nexit 3\n' > "$T/stgfail/packaging/stage.sh"
+out=$(run_kind "$T/stgfail" "$dplan"); KRC=$(cat "$T/krc")
+[[ $KRC -ne 0 ]] && pass "kinds: a failing stage.sh fails the packaging" || fail "kinds: failing stage.sh must fail"
+check_lacks "kinds: nothing is packaged after a failing stage.sh" "$out" "package set"
+printf '#!/bin/bash\n: > "$PWD/ran"\n' > "$T/stgoutside/stage.sh"; ln -s "$T/stgoutside/stage.sh" "$T/stglink/packaging/stage.sh"
+out=$(run_kind "$T/stglink" "$dplan"); KRC=$(cat "$T/krc")
+[[ $KRC -ne 0 && ! -e "$T/stglink/ran" ]] && pass "kinds: stage.sh through a link is refused" || fail "kinds: linked stage.sh must be refused"
+check_lacks "kinds: nothing is packaged after a linked stage.sh" "$out" "package set"
+
 # N1b: more than one package per repo. scaffold.toml with [[frontend]] -> `package frontend` runs AFTER `package rpm`, both RPMs stay in dist, ALL of the tag version
 mkdir -p "$T/fe"; printf '[[frontend]]\nstandard = "board"\n' > "$T/fe/scaffold.toml"
 out=$(STUB_BPVER=0.1.1 run_kind "$T/fe" "$dplan"); KRC=$(cat "$T/krc")
