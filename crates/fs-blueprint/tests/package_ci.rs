@@ -95,6 +95,13 @@ fn the_windows_package_job_installs_the_command_from_the_pinned_commit() {
         "{package}"
     );
     assert!(package.contains("repository: FreeSynergy-Net/fs-documentation"));
+    // The workspace of the tool names crates of the registry `freesynergy`: without the index the install cannot resolve and dies with "could not find `fs-blueprint`" (fs-recipes windows job, 14.12.2026).
+    assert!(
+        package.contains(
+            "CARGO_REGISTRIES_FREESYNERGY_INDEX: https://github.com/FreeSynergy-Net/fs-crates"
+        ),
+        "{package}"
+    );
 }
 
 /// Every pin of fs-release in the package CI is the 40-digit SHA of the constant of the generator, on the live org `FreeSynergy-Net`: no tag, no dead org, no literal of its own.
