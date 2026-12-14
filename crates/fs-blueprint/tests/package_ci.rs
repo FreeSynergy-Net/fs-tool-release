@@ -72,6 +72,16 @@ fn the_check_caller_is_one_call_of_the_reusable_workflow_for_code_and_data_alike
     );
 }
 
+/// A newer head of the same ref replaces the queued or running Windows run of the older one (CI jam of 14.12.2026): the caller carries the same concurrency block as the check caller.
+#[test]
+fn the_windows_caller_cancels_the_older_run_of_the_same_ref() {
+    let text = workflow(".github/workflows/windows.yml");
+    assert!(
+        text.contains("concurrency:\n  group: \"${{ github.workflow }}-${{ github.ref }}\"\n  cancel-in-progress: true"),
+        "{text}"
+    );
+}
+
 #[test]
 fn the_windows_package_job_installs_the_command_from_the_pinned_commit() {
     let text = workflow(".github/workflows/windows.yml");

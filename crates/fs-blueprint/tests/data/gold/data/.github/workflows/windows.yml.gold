@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
 # A data package has no Cargo.toml: `cargo fmt --check` of the Windows gate would go red on it, so there the blueprint check (`--drift`) runs on Windows.
 jobs:
   kind:
