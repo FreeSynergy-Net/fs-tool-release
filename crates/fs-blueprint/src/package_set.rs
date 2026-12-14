@@ -24,6 +24,11 @@ pub trait SetKind: Sync {
             set.strip_prefix("fs-").unwrap_or(set)
         )
     }
+    /// Whether a set folder of this name may be packaged: the install folder is `<root>/<name>`, so a kind whose root is shared with other `FreeSynergy` folders accepts only its own name.
+    fn accepts(&self, set: &str) -> bool {
+        let _ = set;
+        true
+    }
     /// The file a set of this kind cannot be without.
     fn main_file(&self, set: &str) -> String {
         let _ = set;
@@ -74,6 +79,10 @@ impl SetKind for Flows {
     // the folder fs-workflow-service reads by default (data/default-sources.txt of fs-module-workflow); the flow files lie directly in it
     fn root(&self) -> &'static str {
         "/usr/share/freesynergy"
+    }
+    // the root is the shared /usr/share/freesynergy: any other folder name would put flow files into another FreeSynergy folder (programs, modules ...)
+    fn accepts(&self, set: &str) -> bool {
+        set == "workflows"
     }
     fn package(&self, _set: &str) -> String {
         "fs-workflow-flows".into()
@@ -138,6 +147,14 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
         .and_then(|n| n.to_str())
         .filter(|n| valid_name(n))
         .ok_or_else(|| format!("{}: not a usable set name", input.folder.display()))?;
+    if !kind.accepts(set) {
+        return Err(format!(
+            "{}: a {} set folder must be named exactly as it installs below {}",
+            input.folder.display(),
+            kind.word(),
+            kind.root()
+        ));
+    }
     let main = kind.main_file(set);
     let folder = inside(input.root, input.folder)?;
     read_plain(&folder.join(&main))?;
