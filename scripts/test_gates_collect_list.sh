@@ -3,7 +3,7 @@
 # Self test of the Sammelliste ([GATES-SAMMELLISTE]) and the TUeV mode `gates-complete --nur-fehlerliste`, with a STUB cargo (no real build): no gate stops at the first red, ALL findings land in ONE
 # list with their exact `nachpruefung:` commands, the exit code stays red, no finding = empty list and exit 0; the partial check ticks green items, runs only allowed word lists (never a shell, an error
 # text never becomes a command) and is NEVER a gate result. Mutants of gates.sh and gates-complete must each turn a case red.
-#   bash scripts/test_gates_sammelliste.sh
+#   bash scripts/test_gates_collect_list.sh
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$here/../.test-tmp"; tmp="$(TMPDIR="${TEST_TMPDIR:-$here/../.test-tmp}" mktemp -d)"  # never /tmp (RAM, rule [PLATTE])
@@ -296,5 +296,5 @@ mut "full check stops at the first red" gates-complete '        for name, wd, e 
                 runs.append({"name": name, "rc": None, "log": None, "gates": [], "error": [], "finds": []}); continue
 ' full
 
-if [ "$fails" -ne 0 ]; then echo; echo "test_gates_sammelliste: $fails failures"; exit 1; fi
-echo; echo "test_gates_sammelliste: all ok"
+if [ "$fails" -ne 0 ]; then echo; echo "test_gates_collect_list: $fails failures"; exit 1; fi
+echo; echo "test_gates_collect_list: all ok"
