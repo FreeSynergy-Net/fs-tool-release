@@ -40,10 +40,10 @@ do:
           namespace: freesynergy.net
           name: lift
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          commit: true
-          libs: ${ .input.libs }
+          input:
+            repo: ${ .input.repo }
+            commit: true
+            libs: ${ .input.libs }
       export:
         as: '${ $context + { lift: . } }'
       metadata:

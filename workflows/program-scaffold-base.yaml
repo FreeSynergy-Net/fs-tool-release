@@ -248,12 +248,12 @@ do:
           namespace: freesynergy.net
           name: test-run
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          delta: ${ .input.delta }
-          scope: gezielt
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            delta: ${ .input.delta }
+            scope: gezielt
       export:
         as: '${ $context + { gates: . } }'
       metadata:
@@ -332,15 +332,15 @@ do:
           namespace: freesynergy.net
           name: docs-follow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       export:
         as: '${ $context + { docs_followed: . } }'
       metadata:
@@ -382,11 +382,11 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ $context.head_resolved.head }
-          delta: ${ .input.delta }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ $context.head_resolved.head }
+            delta: ${ .input.delta }
       export:
         as: '${ $context + { review: . } }'
       metadata:
@@ -462,13 +462,13 @@ do:
           namespace: freesynergy.net
           name: picture-acceptance
           version: 0.0.18
-        input:
-          program: ${ .input.program }
-          dossier: ${ .input.dossier }
-          model: ${ .input.model }
-          ours: ${ $context.images }
-          guard: ${ $context.guard }
-          installed: false
+          input:
+            program: ${ .input.program }
+            dossier: ${ .input.dossier }
+            model: ${ .input.model }
+            ours: ${ $context.images }
+            guard: ${ $context.guard }
+            installed: false
       export:
         as: '${ $context + { picture: . } }'
       metadata:

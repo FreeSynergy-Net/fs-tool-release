@@ -340,14 +340,14 @@ do:
           namespace: freesynergy.net
           name: docs-follow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       export:
         as: '${ $context + { docs_followed: . } }'
       metadata:

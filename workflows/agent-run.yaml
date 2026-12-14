@@ -103,12 +103,12 @@ do:
           namespace: freesynergy.net
           name: test-run
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          delta: ${ .input.delta }
-          scope: tuev
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            delta: ${ .input.delta }
+            scope: tuev
       export:
         as: '${ $context + { inspection: . } }'
       metadata:

@@ -136,13 +136,13 @@ do:
           namespace: freesynergy.net
           name: dossier
           version: 0.0.18
-        input:
-          reference: ${ .input.reference }
-          stock: ${ .input.stock }
-          blinc: ${ .input.blinc }
-          dossier: ${ .input.dossier }
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
+          input:
+            reference: ${ .input.reference }
+            stock: ${ .input.stock }
+            blinc: ${ .input.blinc }
+            dossier: ${ .input.dossier }
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
       then: pictures-fetch
       metadata:
         freesynergy.net:actor: human

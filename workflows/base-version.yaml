@@ -352,14 +352,14 @@ do:
           namespace: freesynergy.net
           name: docs-follow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       export:
         as: '${ $context + { docs_followed: . } }'
       metadata:
@@ -472,14 +472,14 @@ do:
           namespace: freesynergy.net
           name: picture-acceptance
           version: 0.0.18
-        input:
-          shared_part: null
-          dossier: ${ .input.dossier }
-          model: ${ $context.features.reference }
-          ours: ${ $context.images }
-          guard: ${ $context.guard }
-          paare: ${ $context.picture_pair }
-          installed: false
+          input:
+            shared_part: null
+            dossier: ${ .input.dossier }
+            model: ${ $context.features.reference }
+            ours: ${ $context.images }
+            guard: ${ $context.guard }
+            paare: ${ $context.picture_pair }
+            installed: false
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
@@ -628,16 +628,16 @@ do:
           namespace: freesynergy.net
           name: release-flow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          tag: ${ .input.tag }
-          prerelease: true
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            tag: ${ .input.tag }
+            prerelease: true
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
