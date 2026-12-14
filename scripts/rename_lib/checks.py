@@ -80,6 +80,9 @@ def crate_clashes(a):
     for old, new in sorted(a.renames.items()):
         has_old = [d for d, p in held.items() if old in p]
         has_new = [d for d, p in held.items() if new in p]
+        if len(has_old) > 1:
+            problems.append(f"red: the crate {old!r} is a DOUBLE: it is in {len(has_old)} checkouts ({', '.join(os.path.basename(d) for d in has_old)}); one name "
+                            f"cannot become {new!r} twice, remove or rename apart the stale copy first")
         if has_new and has_old:
             problems.append(f"red: the crate {new!r} already exists ({has_new[0]}) beside the crate {old!r} ({has_old[0]})")
     return problems

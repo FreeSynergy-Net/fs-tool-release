@@ -9,7 +9,7 @@
 # The head under review is NOT an input: it is resolved after the gates (step `head`); review, approval (`approval`) and the rename are bound to exactly this hash, the plan approval to the pair old -> new (subject of the event).
 # Order of the end: gates, head, review (NO goes back to `rebuild`), approval for this head, code merge, GitHub rename, docs merge (only after the rename), switch the remotes, redirect check, catalog with `replaces` (own LAST step `catalog`), release.
 # Marks: "(Spezifikation, Skript folgt)" = the script part does not exist yet (step `lock`, the lock part of `rename`, the FS_<X>_* environment variables); the rest (--keep, --world, `rename`, `id=` in the catalog) runs in scripts/rename.
-# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; round 1 has clone, plan, write, pointers and the report; the lock and the cargo check per repo are specifications (round 2).
+# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; clone, plan, write, lock, check, pointers, semver and the report are scripts; the version bump and the pins are R-1.
 # Input table (file, one `old new` per line): the ONLY source of crate renames, no prefix rule; without it old -> new is the one row. Crate renames without a program (naming wave): `dry-run` and `rename` with `--table` alone, no GitHub rename, no `--pins`.
 document:
   dsl: 1.0.3
@@ -461,8 +461,9 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script `scripts/rename chain write` - in the scratch clones only: branch `unreviewed/rename-stage2`, then ONE all-or-nothing `rename --map` over all clones (manifests, dependency keys, `package =`, Rust paths, and scripts, CI and workflow files, JSON, packaging and list files in a package context only; binary and program words stay; history, fixtures, .capnp never written), then one local commit per changed clone. No push, no tag, no version bump, Cargo.lock untouched."
   - chain-lock:
-      call: rename-lock-check:0.0.18@fs
+      call: rename-chain-lock:0.0.18@fs
       with:
+        map: ${ .input.map }
         work: ${ .input.work }
       export:
         as: '${ $context + { lock: . } }'
@@ -471,7 +472,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(Spezifikation, Skript folgt - the same call as `lock` of the program flow, round 2) Regenerates Cargo.lock per clone in step order (`cargo generate-lockfile` offline-first, then `cargo metadata --locked`); red lines go back to the person, never into a hand edit."
+        freesynergy.net:summary: "Script `scripts/rename chain lock` (round 2) - per repo in step order, inside the scratch clones only: the workspace is resolved with every renamed crate patched to its sibling scratch clone by `cargo --config patch.<registry>.<crate>.path=...` (command line only: no file of any repo is written, so the patch never reaches a commit or a push; the version stays, the bump is R-1). The committed Cargo.lock is restored afterwards (the real lock is made after the tags). One line green/red per repo with the first cargo error."
   - chain-lock-next:
       switch:
         - red:
@@ -484,7 +485,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - a red lock check ends the chain (round 2: the lock driver does not exist yet, so this step stops here until it does)."
+        freesynergy.net:summary: "Control flow - a red lock check ends the chain ."
   - chain-check:
       call: rename-chain-check:0.0.18@fs
       with:
@@ -497,7 +498,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "(Spezifikation, Skript folgt - round 2) `cargo check -p <crate>` per repo in the dependency order of the map (step 0..7 of CHAIN section 2, a repo only after the repos below it), one line green/red per repo; during work only `cargo check`, no tests (CLAUDE.md 4)."
+        freesynergy.net:summary: "Script `scripts/rename chain check` (round 2) - `cargo check --workspace` per repo in step order under the same command-line patch as `chain-lock` (no tests, CLAUDE.md 4), one line green/red per repo with the first error and a log per repo. Red usually means a dependent whose version requirement is older than the sibling (pins: R-1) or a crate that is not renamed yet (an earlier step)."
   - chain-check-next:
       switch:
         - red:
@@ -525,6 +526,34 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script `scripts/rename pointer` - the generated pointer crate (`pub use <new>::*`, a PATCH of the last old version, depends on the new crate) for every PUBLISHED old name of the map, into a scratch folder; unpublished old names get none. `last` is the TSV `<old> <last old version> <new version>` read from the registry index. The pointer depends on the new crate on the registry (never crates.io), has `publish = [registry]` and forwards every feature of the old version; `--verify` refuses one that does not. With --semver cargo semver-checks --all-features runs against the last old version and is red without the tool (only a local dry run skips it with --semver-skip)."
+  - chain-semver:
+      call: rename-pointer:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        last: ${ .input.last }
+        semver: true
+      export:
+        as: '${ $context + { semver: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The same script mode as `chain-pointers` with `--semver`: cargo semver-checks --all-features of every generated pointer against the LAST published version of its old name (the CI runner installs cargo-semver-checks; a missing tool is RED, never skipped: only a local dry run passes `--semver-skip`). A red pointer ends the chain: it would break the users of the old name."
+  - chain-semver-next:
+      switch:
+        - red:
+            when: '${ $context.semver.red != false }'
+            then: end
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a red or missing semver result ends the chain before the report; only `red == false` goes on."
   - chain-report:
       call: rename-chain-plan:0.0.18@fs
       with:

@@ -3,15 +3,17 @@ driver only calls the tool's own modes (`dry-run`, `rename`) per repo group in t
 
   chain clone --map M --work DIR            fresh shallow clones of every repo of the map (+ `[source] extra_repos`) into DIR; existing ones stay
   chain plan  --map M --work DIR [--json F] one dry run per repo group in step order, report per repo green/red; writes nothing
+  chain lock|check --map M --work DIR [--step N]... [--repo R]... [--build-slot SCRIPT]   (round 2, see chain_cargo.py)
   chain write --map M --work DIR [--json F] branch `unreviewed/rename-stage2` in every clone, ONE all-or-nothing `rename` over all clones
                                             with the whole table, one local commit per changed clone. No push, no tag, never the real checkouts.
-Not here (round 2): Cargo.lock regeneration, `cargo check` per repo in step order, version bump and pins.
+Not here: version bump and pins (R-1).
 """
 import json
 import os
 import subprocess
 import sys
 
+from .chain_cargo import run_all
 from .common import git
 
 BRANCH = "unreviewed/rename-stage2"
@@ -95,13 +97,19 @@ def write(a, s2):
 
 
 def chain(a, s2):
-    if not a.work or not os.path.isdir(a.work) and a.chain != "clone":
+    if not a.work or (not os.path.isdir(a.work) and a.chain != "clone"):
         print("bad input: --work DIR (an existing scratch folder, never a checkout of the world) is required")
         return 2
+    a.work = os.path.abspath(a.work)
     os.makedirs(a.work, exist_ok=True)
     if a.chain == "clone":
         return clone(a, s2)
-    report, rc = plan(a, s2) if a.chain == "plan" else write(a, s2)
+    if a.chain in ("lock", "check"):
+        repos, _ = repos_of(s2, extra=False)
+        rows = [(r, min(p["step"] for p in s2.pairs if p["repo"] == r)) for r in repos]
+        report, rc = run_all(a.chain, a, s2, rows, clones(a.work, frozen_of(s2)), a.build_slot.split() if a.build_slot else [])
+    else:
+        report, rc = plan(a, s2) if a.chain == "plan" else write(a, s2)
     if a.json:
         json.dump({"mode": a.chain, "repos": report}, open(a.json, "w", encoding="utf-8"))
     return rc

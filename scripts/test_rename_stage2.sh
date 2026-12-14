@@ -210,6 +210,31 @@ check "C3 the clones are on the branch with the new names; the origins are untou
 check "C3 a frozen legacy program is never written (head and content unchanged)" eval '[ "$(git -C "$cw/fs-frozen" rev-parse HEAD)" = "$frozen_head" ] && has "$cw/fs-frozen/Cargo.toml" "fs-module = \"0.1\"" && [ "$(git -C "$cw/fs-frozen" rev-parse --abbrev-ref HEAD)" != unreviewed/rename-stage2 ]'
 expect 0 "summary: 3 of 3 pairs plan green" "C3 the plan after the write is green again (idempotent)" -- chain plan --map "$n/map.toml" --work "$cw"
 
+# --- features: `dep:old`, `old/f` and `old?/f` of a [features] table follow the renamed dependency key (cargo refuses the manifest otherwise)
+ft="$n/feat/fs-app"; mkdir -p "$ft/src"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-module = { version = "1", optional = true }\nother = { version = "1", optional = true }\n[features]\nconformance = ["dep:fs-module", "fs-module?/x", "other/y"]\nplain = ["fs-module/z", "fs-modules/q"]\n' >"$ft/Cargo.toml"; : >"$ft/src/lib.rs"; repo "$ft"
+printf '[[pair]]\nstep = 0\nrepo = "fs-app"\nold = "fs-module"\nnew = "fs-kernel-module"\n' >"$n/map-feat.toml"
+expect 0 "green" "F1 stage 2 writes the feature references" -- rename --map "$n/map-feat.toml" --repos "$ft"
+check "F1 dep:, old/f and old?/f are renamed; another dependency and a longer name stay" eval \
+  'has "$ft/Cargo.toml" "conformance = [\"dep:fs-kernel-module\", \"fs-kernel-module?/x\", \"other/y\"]" && has "$ft/Cargo.toml" "plain = [\"fs-kernel-module/z\", \"fs-modules/q\"]"'
+
+# --- [lib] name: a fixed lib name that is the snake form of the old crate follows the package (no hand work); a consumer's Rust paths follow too
+lb="$n/lib/fs-module-person"; lc="$n/lib/fs-app"; mkdir -p "$lb/src" "$lc/src"
+printf '[package]\nname = "fs-person"\n[lib]\nname = "fs_person"\n' >"$lb/Cargo.toml"; printf 'pub struct A;\n' >"$lb/src/lib.rs"; repo "$lb"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-person = "1"\n' >"$lc/Cargo.toml"; printf 'use fs_person::A;\n' >"$lc/src/lib.rs"; repo "$lc"
+printf '[[pair]]\nstep = 0\nrepo = "fs-module-person"\nold = "fs-person"\nnew = "fs-module-person"\n' >"$n/map-lib.toml"
+"${tool[@]}" rename --map "$n/map-lib.toml" --repos "$lb" "$lc" >"$n/lib.out" 2>&1
+check "L1 the [lib] name follows the package and the consumer's Rust path follows the lib (nothing left for the hand list)" eval \
+  'has "$lb/Cargo.toml" "name = \"fs_module_person\"" && has "$lb/Cargo.toml" "name = \"fs-module-person\"" && has "$lc/src/lib.rs" "use fs_module_person::A;" && ! has "$n/lib.out" "not renamed (Rust paths"'
+
+# --- a crate that is a member of TWO repos (fs-settings-rpc) is red: one name cannot become the new name twice
+d1="$n/dbl/fs-kernel-rpc"; d2="$n/dbl/fs-module-setting"; mkdir -p "$d1" "$d2"
+printf '[package]\nname = "fs-settings-rpc"\n' >"$d1/Cargo.toml"; printf '[package]\nname = "fs-settings-rpc"\n' >"$d2/Cargo.toml"; repo "$d1"; repo "$d2"
+printf '[[pair]]\nstep = 0\nrepo = "fs-module-setting"\nold = "fs-settings-rpc"\nnew = "fs-kernel-settings-rpc"\n' >"$n/map-dbl.toml"
+expect 1 "is a DOUBLE" "D1 a crate of the old name in two checkouts is red" -- dry-run --map "$n/map-dbl.toml" --repos "$d1" "$d2"
+rm -rf "$d1"
+expect 0 "green" "D1 and green once the stale copy is gone" -- dry-run --map "$n/map-dbl.toml" --repos "$d2"
+
 # --- G2: a binary named only by its package gets its [[bin]] block from the tool (the old flow stays red, see test_rename.sh)
 b="$n/bin/fs-tool-door"; mkdir -p "$b/src"; printf '[package]\nname = "fs-door-check"\n' >"$b/Cargo.toml"; printf 'fn main() {}\n' >"$b/src/main.rs"; repo "$b"
 printf '[[pair]]\nstep = 0\nrepo = "fs-tool-door"\nold = "fs-door-check"\nnew = "fs-tool-door-check"\n' >"$n/map-bin.toml"

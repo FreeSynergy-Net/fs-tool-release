@@ -1,0 +1,693 @@
+# Old stock of the gate `crate-names` (fs-release check-crate-names): breaks that existed before the gate, one `kind<TAB>repo<TAB>name` per line.
+# kind `keyword` = a crate name without a keyword of data/crate-names.toml in a repo that is not a program; kind `old-use` = a manifest that
+# depends on an old crate name of data/retired-crate-names.tsv (`name` = `<manifest> <old crate>`). A line may only vanish, never be added;
+# written by `fs-release check-crate-names --write-baseline`, never typed by hand.
+keyword	fs-activities	fs-activities-bin
+keyword	fs-activities	fs-activities-client
+keyword	fs-activities	fs-activities-core
+keyword	fs-activities	fs-activities-hub
+keyword	fs-activities	fs-activities-server
+keyword	fs-activities	fs-activities-simple
+keyword	fs-broadcast	fs-broadcast-bin
+keyword	fs-broadcast	fs-broadcast-client
+keyword	fs-broadcast	fs-broadcast-core
+keyword	fs-broadcast	fs-broadcast-relay
+keyword	fs-broadcast	fs-broadcast-server
+keyword	fs-broadcast	fs-broadcast-simple
+keyword	fs-decisions	fs-decisions-bin
+keyword	fs-decisions	fs-decisions-client
+keyword	fs-decisions	fs-decisions-server
+keyword	fs-decisions	fs-decisions-simple
+keyword	fs-draw	fs-draw-bin
+keyword	fs-draw	fs-draw-client
+keyword	fs-draw	fs-draw-core
+keyword	fs-draw	fs-draw-server
+keyword	fs-draw	fs-draw-simple
+keyword	fs-files	fs-files
+keyword	fs-files	fs-files-app
+keyword	fs-files	fs-files-core
+keyword	fs-files	fs-files-server
+keyword	fs-files	fs-files-types
+keyword	fs-kernel-components	fs-admin-frontend
+keyword	fs-kernel-components	fs-components
+keyword	fs-kernel-components	fs-components-app
+keyword	fs-kernel-components	fs-components-calendar-grid
+keyword	fs-kernel-components	fs-components-catalog
+keyword	fs-kernel-components	fs-components-charts
+keyword	fs-kernel-components	fs-components-commands
+keyword	fs-kernel-components	fs-components-contract
+keyword	fs-kernel-components	fs-components-core
+keyword	fs-kernel-components	fs-components-editor
+keyword	fs-kernel-components	fs-components-fields
+keyword	fs-kernel-components	fs-components-filepicker
+keyword	fs-kernel-components	fs-components-form
+keyword	fs-kernel-components	fs-components-kanban
+keyword	fs-kernel-components	fs-components-lists
+keyword	fs-kernel-components	fs-components-map
+keyword	fs-kernel-components	fs-components-map-fuzz
+keyword	fs-kernel-components	fs-components-measures
+keyword	fs-kernel-components	fs-components-mf2
+keyword	fs-kernel-components	fs-components-overlays
+keyword	fs-kernel-components	fs-components-pictures
+keyword	fs-kernel-components	fs-components-primitives
+keyword	fs-kernel-components	fs-components-render
+keyword	fs-kernel-components	fs-components-replay
+keyword	fs-kernel-components	fs-components-rich
+keyword	fs-kernel-components	fs-components-sound
+keyword	fs-kernel-components	fs-components-styles
+keyword	fs-kernel-components	fs-components-timeline
+keyword	fs-kernel-components	fs-components-when
+keyword	fs-kernel-components	fs-components-widgets
+keyword	fs-kernel-components	fs-components-words
+keyword	fs-kernel-components	fs-components-workbenches
+keyword	fs-kernel-components	fs-notification
+keyword	fs-kernel-components	fs-settings
+keyword	fs-kernel-components	inject
+keyword	fs-kernel-forms	fs-forms-bin
+keyword	fs-kernel-forms	fs-forms-bind
+keyword	fs-kernel-forms	fs-forms-client
+keyword	fs-kernel-forms	fs-forms-core
+keyword	fs-kernel-forms	fs-forms-exchange
+keyword	fs-kernel-forms	fs-forms-layout
+keyword	fs-kernel-forms	fs-forms-run
+keyword	fs-kernel-forms	fs-forms-server
+keyword	fs-kernel-forms	fs-forms-simple
+keyword	fs-kernel-forms	fs-forms-store
+keyword	fs-kernel-forms	fs-forms-testdata
+keyword	fs-kernel-forms	fs-layouts-rpc
+keyword	fs-kernel-interfaces	fs-actor-kinds
+keyword	fs-kernel-interfaces	fs-agreement-directory
+keyword	fs-kernel-interfaces	fs-events
+keyword	fs-kernel-interfaces	fs-group-directory
+keyword	fs-kernel-interfaces	fs-interfaces
+keyword	fs-kernel-interfaces	fs-mcp
+keyword	fs-kernel-interfaces	fs-module
+keyword	fs-kernel-interfaces	fs-person-directory
+keyword	fs-kernel-interfaces	fs-proposal-directory
+keyword	fs-kernel-interfaces	fs-storage
+keyword	fs-kernel-interfaces	regenerate
+keyword	fs-kernel-objects	fs-object-model
+keyword	fs-kernel-objects	fs-objects
+keyword	fs-kernel-rpc	fs-rpc
+keyword	fs-kernel-rpc	fs-settings-rpc
+keyword	fs-kernel-rpc	fs-trusted-path
+keyword	fs-kernel-starter	fs-starter
+keyword	fs-kernel-starter	fs-starter-host
+keyword	fs-kernel-types	fs-conformance
+keyword	fs-kernel-types	fs-records
+keyword	fs-kernel-types	fs-types
+keyword	fs-kernel-types	regenerate
+keyword	fs-kernel-types	repo-gates
+keyword	fs-lib-ballot	fs-ballot
+keyword	fs-lib-ballot	fs-ballot-testdata
+keyword	fs-lib-document	fs-document
+keyword	fs-lib-document	fs-document-html
+keyword	fs-lib-document	fs-site
+keyword	fs-lib-identity	fs-identity-kanidm
+keyword	fs-lib-jscalendar	fs-jscalendar
+keyword	fs-lib-tally	fs-tally
+keyword	fs-maps	fs-maps
+keyword	fs-maps	fs-maps-app
+keyword	fs-maps	fs-maps-core
+keyword	fs-maps	fs-maps-server
+keyword	fs-messages	fs-messages-bin
+keyword	fs-messages	fs-messages-client
+keyword	fs-messages	fs-messages-core
+keyword	fs-messages	fs-messages-guard
+keyword	fs-messages	fs-messages-mail
+keyword	fs-messages	fs-messages-matrix
+keyword	fs-messages	fs-messages-server
+keyword	fs-messages	fs-messages-simple
+keyword	fs-module-access	fs-access
+keyword	fs-module-capture	fs-capture-service
+keyword	fs-module-event	fs-event
+keyword	fs-module-event	fs-event-service
+keyword	fs-module-group	fs-group
+keyword	fs-module-group	fs-group-service
+keyword	fs-module-packages	fs-package
+keyword	fs-module-packages	fs-package-service
+keyword	fs-module-person	fs-person
+keyword	fs-module-person	fs-person-service
+keyword	fs-module-planning	fs-modules-planning
+keyword	fs-module-planning	fs-modules-planning-client
+keyword	fs-module-planning	fs-tasks-core
+keyword	fs-module-planning	fs-tasks-sample
+keyword	fs-module-setting	fs-setting
+keyword	fs-module-setting	fs-setting-service
+keyword	fs-module-setting	fs-settings-rpc
+keyword	fs-module-vault	fs-vault
+keyword	fs-module-vault	fs-vault-keyring
+keyword	fs-module-vault	fs-vault-service
+keyword	fs-packages	fs-packages
+keyword	fs-packages	fs-packages-app
+keyword	fs-packages	fs-packages-catalog
+keyword	fs-packages	fs-packages-cli
+keyword	fs-packages	fs-packages-client
+keyword	fs-packages	fs-packages-core
+keyword	fs-packages	fs-packages-engine
+keyword	fs-packages	fs-packages-server
+keyword	fs-packages	fs-packages-sources
+keyword	fs-registry	fs-registry
+keyword	fs-registry	fs-registry-client
+keyword	fs-registry	fs-registry-e2e
+keyword	fs-registry	fs-registry-proto
+keyword	fs-resources	fs-resources-bin
+keyword	fs-resources	fs-resources-client
+keyword	fs-resources	fs-resources-core
+keyword	fs-resources	fs-resources-server
+keyword	fs-resources	fs-resources-simple
+keyword	fs-runner-html	fs-runner-html
+keyword	fs-texts	fs-texts
+keyword	fs-texts	fs-texts-app
+keyword	fs-texts	fs-texts-bin
+keyword	fs-texts	fs-texts-client
+keyword	fs-texts	fs-texts-core
+keyword	fs-texts	fs-texts-server
+keyword	fs-texts	fs-texts-testserver
+keyword	fs-tool-capnpc	capnp-compiler-cligen-fixtures
+keyword	fs-tool-release	fs-blueprint
+keyword	fs-tool-release	fs-crate-index
+keyword	fs-tool-release	fs-door-check
+keyword	fs-tool-release	fs-gate
+keyword	fs-tool-release	fs-neutral-check
+keyword	fs-tool-release	fs-program-rule
+keyword	fs-tool-release	fs-release
+keyword	fs-tool-release	fs-release-chain
+keyword	fs-tool-release	fs-texts-pack
+keyword	fs-tool-release	fs-typing-inject
+old-use	fs-catalog-appstream	crates/fs-catalog-appstream/Cargo.toml fs-types
+old-use	fs-kernel-components	Cargo.toml fs-conformance
+old-use	fs-kernel-components	Cargo.toml fs-records
+old-use	fs-kernel-components	Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-components-app
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-admin-frontend/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-calendar-grid
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-commands
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-form
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-kanban
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-replay
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-settings
+old-use	fs-kernel-components	crates/fs-components-app/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-calendar-grid/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-catalog/Cargo.toml fs-records
+old-use	fs-kernel-components	crates/fs-components-catalog/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-commands/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-core/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-core/Cargo.toml fs-components-form
+old-use	fs-kernel-components	crates/fs-components-core/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-core/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-core/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-fields/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-filepicker/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-filepicker/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-filepicker/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-filepicker/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-components-commands
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-interfaces
+old-use	fs-kernel-components	crates/fs-components-form/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-form
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-lists
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-kanban/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-lists/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-lists/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-lists/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-lists/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-lists/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-map/Cargo.toml fs-components-app
+old-use	fs-kernel-components	crates/fs-components-map/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-map/fuzz/Cargo.toml fs-components-map
+old-use	fs-kernel-components	crates/fs-components-measures/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-measures/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-measures/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-measures/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-mf2/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-mf2/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-overlays/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-overlays/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-overlays/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-overlays/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-overlays/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-charts
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-kanban
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-pictures/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-primitives/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-render/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-render/Cargo.toml fs-settings
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-calendar-grid
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-kanban
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-replay/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-rich/Cargo.toml fs-components-editor
+old-use	fs-kernel-components	crates/fs-components-rich/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-rich/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-rich/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-sound/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-sound/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-styles/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components-styles/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-styles/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-calendar-grid
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-timeline/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-form
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-when/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-commands
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-lists
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-measures
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-overlays
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components-widgets/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-words/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-app
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-commands
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-editor
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-fields
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-primitives
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components-workbenches/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-app
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-calendar-grid
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-kanban
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-lists
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-styles
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-timeline
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-widgets
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-components/Cargo.toml fs-components-workbenches
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-components-catalog
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-components-core
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-components-form
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-components-render
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-interfaces
+old-use	fs-kernel-components	crates/fs-kernel-components-scene/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-components-commands
+old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-settings
+old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-types
+old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-components-mf2
+old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-components-words
+old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-conformance
+old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-interfaces
+old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-types
+old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-rpc
+old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-types
+old-use	fs-kernel-forms	crates/fs-forms-bind/Cargo.toml fs-components-commands
+old-use	fs-kernel-forms	crates/fs-forms-bind/Cargo.toml fs-forms-bind
+old-use	fs-kernel-forms	crates/fs-forms-client/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-client/Cargo.toml fs-rpc
+old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-ballot
+old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-objects
+old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-tally
+old-use	fs-kernel-forms	crates/fs-forms-exchange/Cargo.toml fs-forms-layout
+old-use	fs-kernel-forms	crates/fs-forms-layout/Cargo.toml fs-module
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-app
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-calendar-grid
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-catalog
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-commands
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-core
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-fields
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-kanban
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-mf2
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-render
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-styles
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-widgets
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-words
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-components-workbenches
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-forms-bind
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-forms-exchange
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-forms-layout
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-forms-run
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-forms-testdata
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-module
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-notification
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-objects
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-rpc
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-settings
+old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-types
+old-use	fs-kernel-forms	crates/fs-forms-server/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-server/Cargo.toml fs-rpc
+old-use	fs-kernel-forms	crates/fs-forms-simple/Cargo.toml fs-components
+old-use	fs-kernel-forms	crates/fs-forms-simple/Cargo.toml fs-components-app
+old-use	fs-kernel-forms	crates/fs-forms-simple/Cargo.toml fs-components-mf2
+old-use	fs-kernel-forms	crates/fs-forms-simple/Cargo.toml fs-components-widgets
+old-use	fs-kernel-forms	crates/fs-forms-simple/Cargo.toml fs-components-words
+old-use	fs-kernel-forms	crates/fs-forms-store/Cargo.toml fs-forms-exchange
+old-use	fs-kernel-forms	crates/fs-forms-store/Cargo.toml fs-forms-layout
+old-use	fs-kernel-forms	crates/fs-forms-store/Cargo.toml fs-objects
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-events
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-forms-bind
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-forms-exchange
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-forms-layout
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-jscalendar
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-module
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-objects
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-person-directory
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-rpc
+old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-types
+old-use	fs-kernel-forms	crates/fs-layouts-rpc/Cargo.toml fs-forms-layout
+old-use	fs-kernel-forms	crates/fs-layouts-rpc/Cargo.toml fs-interfaces
+old-use	fs-kernel-forms	crates/fs-layouts-rpc/Cargo.toml fs-rpc
+old-use	fs-kernel-interfaces	crates/fs-actor-kinds/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-agreement-directory/Cargo.toml fs-proposal-directory
+old-use	fs-kernel-interfaces	crates/fs-agreement-directory/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-events/Cargo.toml fs-jscalendar
+old-use	fs-kernel-interfaces	crates/fs-events/Cargo.toml fs-person-directory
+old-use	fs-kernel-interfaces	crates/fs-events/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-group-directory/Cargo.toml fs-person-directory
+old-use	fs-kernel-interfaces	crates/fs-group-directory/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-interfaces/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-kernel-catalogs/Cargo.toml fs-interfaces
+old-use	fs-kernel-interfaces	crates/fs-kernel-catalogs/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-kernel-decision/Cargo.toml fs-conformance
+old-use	fs-kernel-interfaces	crates/fs-kernel-decision/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-kernel-license/Cargo.toml fs-conformance
+old-use	fs-kernel-interfaces	crates/fs-kernel-license/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-kernel-scene-stage/Cargo.toml fs-interfaces
+old-use	fs-kernel-interfaces	crates/fs-mcp/Cargo.toml fs-interfaces
+old-use	fs-kernel-interfaces	crates/fs-mcp/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-module/Cargo.toml fs-interfaces
+old-use	fs-kernel-interfaces	crates/fs-module/Cargo.toml fs-jscalendar
+old-use	fs-kernel-interfaces	crates/fs-module/Cargo.toml fs-module
+old-use	fs-kernel-interfaces	crates/fs-module/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-person-directory/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-proposal-directory/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/fs-storage/Cargo.toml fs-types
+old-use	fs-kernel-interfaces	crates/regenerate/Cargo.toml fs-mcp
+old-use	fs-kernel-interfaces	crates/regenerate/Cargo.toml fs-types
+old-use	fs-kernel-objects	crates/fs-objects/Cargo.toml fs-object-model
+old-use	fs-kernel-objects	crates/fs-objects/Cargo.toml fs-objects
+old-use	fs-kernel-objects	crates/fs-objects/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-kernel-providers/Cargo.toml fs-trusted-path
+old-use	fs-kernel-rpc	crates/fs-kernel-providers/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-kernel-rights/Cargo.toml fs-interfaces
+old-use	fs-kernel-rpc	crates/fs-kernel-rights/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-kernel-service-kit/Cargo.toml fs-interfaces
+old-use	fs-kernel-rpc	crates/fs-kernel-service-kit/Cargo.toml fs-objects
+old-use	fs-kernel-rpc	crates/fs-kernel-service-kit/Cargo.toml fs-rpc
+old-use	fs-kernel-rpc	crates/fs-kernel-service-kit/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-kernel-service-shell/Cargo.toml fs-interfaces
+old-use	fs-kernel-rpc	crates/fs-kernel-service-shell/Cargo.toml fs-rpc
+old-use	fs-kernel-rpc	crates/fs-kernel-service-shell/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-rpc/Cargo.toml fs-interfaces
+old-use	fs-kernel-rpc	crates/fs-rpc/Cargo.toml fs-module
+old-use	fs-kernel-rpc	crates/fs-rpc/Cargo.toml fs-objects
+old-use	fs-kernel-rpc	crates/fs-rpc/Cargo.toml fs-trusted-path
+old-use	fs-kernel-rpc	crates/fs-rpc/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-conformance
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-interfaces
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-module
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-rpc
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-settings
+old-use	fs-kernel-rpc	crates/fs-settings-rpc/Cargo.toml fs-types
+old-use	fs-kernel-rpc	crates/fs-trusted-path/Cargo.toml fs-trusted-path
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-commands
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-form
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-kanban
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-mf2
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-styles
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-components-words
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-forms-bind
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-forms-exchange
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-forms-layout
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-forms-run
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-forms-testdata
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-interfaces
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-module
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-modules-planning
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-objects
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-person-service
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-rpc
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-settings
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-settings-rpc
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-starter
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-tasks-core
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-trusted-path
+old-use	fs-kernel-starter	crates/fs-starter-host/Cargo.toml fs-types
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-conformance
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-rpc
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-settings
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-starter
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-trusted-path
+old-use	fs-kernel-starter	crates/fs-starter/Cargo.toml fs-types
+old-use	fs-kernel-types	crates/fs-conformance/Cargo.toml fs-types
+old-use	fs-kernel-types	crates/fs-records/Cargo.toml fs-conformance
+old-use	fs-kernel-types	crates/fs-records/Cargo.toml fs-types
+old-use	fs-kernel-types	crates/repo-gates/Cargo.toml fs-types
+old-use	fs-lib-ballot	crates/fs-ballot-testdata/Cargo.toml fs-ballot
+old-use	fs-lib-document	Cargo.toml fs-types
+old-use	fs-lib-document	crates/fs-document-html/Cargo.toml fs-document
+old-use	fs-lib-document	crates/fs-document-html/Cargo.toml fs-types
+old-use	fs-lib-document	crates/fs-document/Cargo.toml fs-types
+old-use	fs-lib-document	crates/fs-site/Cargo.toml fs-document
+old-use	fs-lib-document	crates/fs-site/Cargo.toml fs-document-html
+old-use	fs-lib-document	crates/fs-site/Cargo.toml fs-types
+old-use	fs-lib-identity	crates/fs-identity-kanidm/Cargo.toml fs-interfaces
+old-use	fs-lib-identity	crates/fs-identity-kanidm/Cargo.toml fs-objects
+old-use	fs-lib-jscalendar	crates/fs-jscalendar/Cargo.toml fs-types
+old-use	fs-lib-package-command	Cargo.toml fs-interfaces
+old-use	fs-lib-package-command	Cargo.toml fs-types
+old-use	fs-lib-scene-bevy	Cargo.toml fs-interfaces
+old-use	fs-lib-scene-bevy	crates/fs-lib-scene-bevy/Cargo.toml fs-interfaces
+old-use	fs-lib-tally	crates/fs-tally/Cargo.toml fs-interfaces
+old-use	fs-lib-tally	crates/fs-tally/Cargo.toml fs-types
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-interfaces
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-jscalendar
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-module
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-modules-planning
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-modules-planning-client
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-objects
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-person-service
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-rpc
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-tasks-core
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-tasks-sample
+old-use	fs-module-board	crates/fs-module-board-service/Cargo.toml fs-types
+old-use	fs-module-board	crates/fs-module-board/Cargo.toml fs-objects
+old-use	fs-module-capture	crates/fs-capture-service/Cargo.toml fs-interfaces
+old-use	fs-module-capture	crates/fs-capture-service/Cargo.toml fs-module
+old-use	fs-module-capture	crates/fs-capture-service/Cargo.toml fs-rpc
+old-use	fs-module-capture	crates/fs-capture-service/Cargo.toml fs-types
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-components-mf2
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-components-words
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-interfaces
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-module
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-objects
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-person-service
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-rpc
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-texts-pack
+old-use	fs-module-catalog	crates/fs-catalog-service/Cargo.toml fs-types
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-components-mf2
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-components-words
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-event
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-events
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-interfaces
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-module
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-objects
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-person-service
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-rpc
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-texts-pack
+old-use	fs-module-event	crates/fs-event-service/Cargo.toml fs-types
+old-use	fs-module-event	crates/fs-event/Cargo.toml fs-events
+old-use	fs-module-event	crates/fs-event/Cargo.toml fs-jscalendar
+old-use	fs-module-event	crates/fs-event/Cargo.toml fs-objects
+old-use	fs-module-event	crates/fs-event/Cargo.toml fs-types
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-components-mf2
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-components-words
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-group
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-group-directory
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-interfaces
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-module
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-objects
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-person
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-person-directory
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-person-service
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-rpc
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-texts-pack
+old-use	fs-module-group	crates/fs-group-service/Cargo.toml fs-types
+old-use	fs-module-group	crates/fs-group/Cargo.toml fs-group-directory
+old-use	fs-module-group	crates/fs-group/Cargo.toml fs-objects
+old-use	fs-module-group	crates/fs-group/Cargo.toml fs-types
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-components-mf2
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-components-words
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-interfaces
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-module
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-objects
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-package
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-person-service
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-rpc
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-texts-pack
+old-use	fs-module-packages	crates/fs-package-service/Cargo.toml fs-types
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-components-mf2
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-components-words
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-interfaces
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-module
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-objects
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-person
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-rpc
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-texts-pack
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-trusted-path
+old-use	fs-module-person	crates/fs-person-service/Cargo.toml fs-types
+old-use	fs-module-person	crates/fs-person/Cargo.toml fs-components-mf2
+old-use	fs-module-person	crates/fs-person/Cargo.toml fs-interfaces
+old-use	fs-module-person	crates/fs-person/Cargo.toml fs-objects
+old-use	fs-module-person	crates/fs-person/Cargo.toml fs-person-directory
+old-use	fs-module-person	crates/fs-person/Cargo.toml fs-types
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-interfaces
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-jscalendar
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-modules-planning
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-objects
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-rpc
+old-use	fs-module-planning	crates/fs-modules-planning-client/Cargo.toml fs-tasks-core
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-components-mf2
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-components-words
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-interfaces
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-module
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-modules-planning-client
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-objects
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-person-service
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-rpc
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-tasks-core
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-tasks-sample
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-texts-pack
+old-use	fs-module-planning	crates/fs-modules-planning/Cargo.toml fs-types
+old-use	fs-module-planning	crates/fs-tasks-core/Cargo.toml fs-interfaces
+old-use	fs-module-planning	crates/fs-tasks-core/Cargo.toml fs-jscalendar
+old-use	fs-module-planning	crates/fs-tasks-core/Cargo.toml fs-objects
+old-use	fs-module-planning	crates/fs-tasks-sample/Cargo.toml fs-jscalendar
+old-use	fs-module-planning	crates/fs-tasks-sample/Cargo.toml fs-person-directory
+old-use	fs-module-planning	crates/fs-tasks-sample/Cargo.toml fs-tasks-core
+old-use	fs-module-planning	crates/fs-tasks-sample/Cargo.toml fs-types
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-interfaces
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-module
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-person-service
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-rpc
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-setting
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-settings
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-settings-rpc
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-trusted-path
+old-use	fs-module-setting	crates/fs-setting-service/Cargo.toml fs-types
+old-use	fs-module-setting	crates/fs-setting/Cargo.toml fs-conformance
+old-use	fs-module-setting	crates/fs-setting/Cargo.toml fs-interfaces
+old-use	fs-module-setting	crates/fs-setting/Cargo.toml fs-objects
+old-use	fs-module-setting	crates/fs-setting/Cargo.toml fs-settings
+old-use	fs-module-setting	crates/fs-setting/Cargo.toml fs-types
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-conformance
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-interfaces
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-module
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-rpc
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-settings
+old-use	fs-module-setting	crates/fs-settings-rpc/Cargo.toml fs-types
+old-use	fs-module-vault	crates/fs-vault-keyring/Cargo.toml fs-types
+old-use	fs-module-vault	crates/fs-vault-keyring/Cargo.toml fs-vault
+old-use	fs-module-vault	crates/fs-vault-service/Cargo.toml fs-rpc
+old-use	fs-module-vault	crates/fs-vault-service/Cargo.toml fs-trusted-path
+old-use	fs-module-vault	crates/fs-vault-service/Cargo.toml fs-vault
+old-use	fs-module-vault	crates/fs-vault-service/Cargo.toml fs-vault-service
+old-use	fs-module-vault	crates/fs-vault/Cargo.toml fs-objects
+old-use	fs-module-vault	crates/fs-vault/Cargo.toml fs-types
+old-use	fs-module-vault	crates/fs-vault/Cargo.toml fs-vault
+old-use	fs-os-deb	Cargo.toml fs-interfaces
+old-use	fs-os-deb	Cargo.toml fs-types
+old-use	fs-os-rpm	Cargo.toml fs-interfaces
+old-use	fs-os-rpm	Cargo.toml fs-types
+old-use	fs-os-targz	Cargo.toml fs-interfaces
+old-use	fs-os-targz	Cargo.toml fs-types
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components-app
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components-primitives
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components-render
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components-styles
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-components-widgets
+old-use	fs-packages	crates/fs-packages-app/Cargo.toml fs-interfaces
+old-use	fs-packages	crates/fs-packages-engine/Cargo.toml fs-interfaces
+old-use	fs-packages	crates/fs-packages-engine/Cargo.toml fs-rpc
+old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-interfaces
+old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-person-service
+old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-rpc
+old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-types
+old-use	fs-runner-html	Cargo.toml fs-interfaces
+old-use	fs-runner-html	Cargo.toml fs-rpc
+old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-module
+old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-program-rule
+old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-settings
+old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-texts-pack
+old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-types
+old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-crate-index
+old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-neutral-check
+old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-program-rule
+old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-release-chain
+old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-texts-pack

@@ -54,6 +54,8 @@ enum Sub {
     CheckProgramCode(crate::program_code::ProgramCodeArgs),
     /// The gate `english-names`: no German word in file names, step ids, call targets, input keys and Rust item names; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckEnglishNames(crate::english_names::EnglishNamesArgs),
+    /// The gate `crate-names`: a crate name carries a keyword, a bare `fs-<name>` only in a program repo, an old crate name of the name wave is not used again; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
+    CheckCrateNames(crate::crate_names::CrateNamesArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
     Gate(crate::gate::GateArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
@@ -157,6 +159,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckSources(a) => crate::sources::run(&a),
         Sub::CheckProgramCode(a) => crate::program_code::run(&a),
         Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
+        Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
     }
 }
