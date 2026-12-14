@@ -411,10 +411,9 @@ expect 2 "--index" "V3 chain version needs the index" -- chain version --map "$n
 printf '{"name":"fs-a","vers":"0.3.0","yanked":false,"features":{}}\n' >"$n/vidx/fs/-a/fs-a"
 
 # --- the pointer-probe step of semver.yml must stay valid YAML: a plain scalar name must not hold ": " (first real run: "workflow file issue")
-check "M2 the generated pointer-probe step name has no colon followed by a space" python3 -I -c '
-import sys; sys.path.insert(0, "scripts"); import re
-from rename_lib import member
-src = open("scripts/rename_lib/member.py").read()
+check "M2 the generated pointer-probe step name has no colon followed by a space" env HERE="$here" python3 -I -c '
+import os, re
+src = open(os.path.join(os.environ["HERE"], "rename_lib", "member.py")).read()
 m = re.search(r"- name: \{PROBE_NAME\} (\([^\n]*?\))\\n", src)
 assert m and ": " not in m.group(1), m and m.group(1)
 '
