@@ -85,6 +85,9 @@ def classify(s2, rel, line, names):
             return why
     if rel.endswith(".capnp"):
         return "capnp (read only)"
+    # `path = "../fs-x"` and `git = ".../fs-x"` name a FOLDER or a REPO (they stay; the pins step follows the repo rename), not the crate
+    if kinds(names, line) and not kinds(names, re.sub(r'\b(?:path|git)\s*=\s*"[^"]*"', "", line)):
+        return "path or url (folder or repo name, stays)"
     if kinds(names, line) == ["env"]:
         return "env var (listed, not renamed)"
     if any(re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", line) for w in s2.keep_words) and BIN_CONTEXT.search(line):
