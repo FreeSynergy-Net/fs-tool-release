@@ -7,3 +7,7 @@ members = ["crates/fs-program-rule", "crates/fs-texts-pack", "crates/fs-release-
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/FreeSynergy/fs-release"
+
+# DEV-ONLY (CLAUDE.md §4b): fs-types main (KindSheet, TypeRegistry::resolve, BaseKinds), unreleased; drop when 0.1.10 is tagged.
+[patch.freesynergy]
+fs-types = { path = "../fs-kernel-types/crates/fs-types" }
