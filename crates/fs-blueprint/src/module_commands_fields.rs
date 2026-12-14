@@ -36,6 +36,10 @@ fn names(v: &Value) -> bool {
     let group = |g: &Value| g.as_array().is_some_and(|g| g.iter().all(word));
     v.as_array().is_some_and(|a| a.iter().all(group))
 }
+/// A flat list of words (`extends`).
+fn words(v: &Value) -> bool {
+    v.as_array().is_some_and(|a| a.iter().all(word))
+}
 fn version(v: &Value) -> bool {
     v.as_str().is_some_and(is_semver)
 }
@@ -91,6 +95,21 @@ const KIND: &[Field] = &[
     Field("names", false, word),
     Field("sets", false, tables),
     Field("absent", false, tables),
+    Field("extends", false, words),
+    Field("field", false, tables),
+    Field("standard", false, word),
+    Field("label", false, word),
+];
+/// One own field of a kind sheet (cut module-sheet D1): the same words as `FieldDescription` of fs-types.
+pub(crate) const KIND_FIELD: &[Field] = &[
+    Field("name", true, word),
+    Field("basic", true, word),
+    Field("required", false, flag),
+    Field("multiple", false, flag),
+    Field("label", true, word),
+    Field("target", false, word),
+    Field("choices", false, words),
+    Field("read_only", false, flag),
 ];
 const SET: &[Field] = &[Field("set", true, word), Field("version", true, counted)];
 const ABSENT: &[Field] = &[Field("function", true, word), Field("reason", true, word)];
@@ -168,6 +187,9 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
         }
         for a in rows(k, "absent") {
             known(a, ABSENT, &format!("{here}, an absent function"))?;
+        }
+        for f in rows(k, "field") {
+            known(f, KIND_FIELD, &format!("{here}, a field"))?;
         }
         if !seen.insert(name) {
             return Err(format!("{here} is declared twice"));

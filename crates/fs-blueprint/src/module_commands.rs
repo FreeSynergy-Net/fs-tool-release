@@ -11,6 +11,7 @@ use crate::emit::write::Store;
 use crate::module_commands_fields::{kinds_known, known, rows, COMMAND, PARAM, TOP};
 use crate::package_module::read_plain;
 use fs_module::{read_commands, read_kinds, CommandKind};
+use fs_types::describe::{BaseKinds, PublishedKinds};
 use std::collections::BTreeSet;
 use std::path::Path;
 use toml::{Table, Value};
@@ -40,6 +41,18 @@ fn host_reads(json: &str) -> Result<(), String> {
 /// # Errors
 /// A text when the source is no TOML, a field is unknown, missing or of the wrong form (`object` and `activity` are required for every command), or a key stands twice.
 pub fn emit(toml_text: &str, package_version: &str) -> Result<String, String> {
+    emit_with(toml_text, package_version, &BaseKinds)
+}
+
+/// [`emit`] with the kinds published elsewhere (`published`): the parents of a `[[kinds]]` row that says `extends` are looked up there when the file does not hold them. A refused rule of the module sheet (unknown parent, cycle, disagreeing parents, widening) is an error here.
+///
+/// # Errors
+/// As [`emit`], and the refusals of the sheet rules.
+pub fn emit_with(
+    toml_text: &str,
+    package_version: &str,
+    published: &dyn PublishedKinds,
+) -> Result<String, String> {
     let at = |m: String| format!("{SOURCE}: {m}");
     let doc: Table = toml::from_str(toml_text).map_err(|e| at(e.to_string()))?;
     known(&doc, TOP, "top level").map_err(at)?;
@@ -60,6 +73,7 @@ pub fn emit(toml_text: &str, package_version: &str) -> Result<String, String> {
     }
     kinds_known(&doc).map_err(at)?;
     let mut json = serde_json::to_value(&doc).map_err(|e| at(e.to_string()))?;
+    crate::module_kinds::resolve_into(&mut json, &doc, published).map_err(at)?;
     json[MARK.0] = MARK.1.into();
     json["version"] = package_version.into();
     let mut out = serde_json::to_string_pretty(&json).map_err(|e| at(e.to_string()))?;
@@ -125,6 +139,18 @@ fn by_hand(copy: &str) -> bool {
 /// # Errors
 /// A text that says which of the two is wrong.
 pub fn check(folder: &Path, given: Option<&str>) -> Result<(), String> {
+    check_with(folder, given, &BaseKinds)
+}
+
+/// [`check`] with the kinds published elsewhere, as [`emit_with`].
+///
+/// # Errors
+/// As [`check`].
+pub fn check_with(
+    folder: &Path,
+    given: Option<&str>,
+    published: &dyn PublishedKinds,
+) -> Result<(), String> {
     let (source, copy) = found(folder)?;
     let Some(source) = source else {
         return match copy {
@@ -134,7 +160,7 @@ pub fn check(folder: &Path, given: Option<&str>) -> Result<(), String> {
             _ => Ok(()),
         };
     };
-    let want = emit(&source, &package_version(folder, given)?)?;
+    let want = emit_with(&source, &package_version(folder, given)?, published)?;
     match copy {
         Some(c) if c == want => Ok(()),
         Some(c) if by_hand(&c) => Err(format!("{COPY} is written by hand beside {SOURCE}: two sources; remove it and run `fs-blueprint commands`")),
@@ -148,6 +174,18 @@ pub fn check(folder: &Path, given: Option<&str>) -> Result<(), String> {
 /// # Errors
 /// A text when there is no source, the source is refused, a hand-written copy stands beside it, or the file cannot be written.
 pub fn write(folder: &Path, given: Option<&str>) -> Result<(), String> {
+    write_with(folder, given, &BaseKinds)
+}
+
+/// [`write`] with the kinds published elsewhere, as [`emit_with`].
+///
+/// # Errors
+/// As [`write`].
+pub fn write_with(
+    folder: &Path,
+    given: Option<&str>,
+    published: &dyn PublishedKinds,
+) -> Result<(), String> {
     let (source, copy) = found(folder)?;
     let source = source.ok_or_else(|| format!("{}: no {SOURCE}", folder.display()))?;
     if copy.is_some_and(|c| by_hand(&c)) {
@@ -155,7 +193,7 @@ pub fn write(folder: &Path, given: Option<&str>) -> Result<(), String> {
             "{COPY} is written by hand beside {SOURCE}: two sources; remove it first"
         ));
     }
-    let want = emit(&source, &package_version(folder, given)?)?;
+    let want = emit_with(&source, &package_version(folder, given)?, published)?;
     DirStore::new(folder)
         .put_all(&[(COPY, want.as_str())])
         .map_err(|p| format!("cannot write {p}"))

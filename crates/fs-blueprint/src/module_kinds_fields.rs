@@ -1,0 +1,87 @@
+//! Pattern: Adapter (one field of a kind: the row a person writes in `commands.toml` or the object of `catalog/commands.json` <-> the `FieldDescription` of fs-types; nothing about a field is decided here, the narrowing rules live in the field object).
+//!
+//! The words are those of `FieldDescription`; the basic type is spelled by `BasicType::word`/`from_word` of fs-types, so there is no second word list. A default (optional, single, editable, no label) is not written.
+
+use fs_types::{BasicType, FieldDescription};
+use serde_json::{Map, Value as Json};
+use toml::{Table, Value};
+
+fn flag(row: &Table, key: &str) -> bool {
+    row.get(key).and_then(Value::as_bool).unwrap_or(false)
+}
+
+fn text<'a>(row: &'a Table, key: &str) -> Option<&'a str> {
+    row.get(key).and_then(Value::as_str)
+}
+
+/// The field a row says (its words were checked by the table of known words).
+///
+/// # Errors
+/// A text when the basic type is no word of fs-types.
+pub(crate) fn field_of_row(row: &Table) -> Result<FieldDescription, String> {
+    let name = text(row, "name").unwrap_or_default();
+    let basic = text(row, "basic")
+        .and_then(BasicType::from_word)
+        .filter(|b| *b != BasicType::Unknown)
+        .ok_or_else(|| {
+            format!(
+                "field `{name}`: `basic` is no basic type ({})",
+                text(row, "basic").unwrap_or("missing")
+            )
+        })?;
+    let mut field = FieldDescription::new(name, basic);
+    if flag(row, "required") {
+        field = field.required();
+    }
+    if flag(row, "multiple") {
+        field = field.multiple();
+    }
+    if flag(row, "read_only") {
+        field = field.read_only();
+    }
+    if let Some(label) = text(row, "label") {
+        field = field.label(label);
+    }
+    if let Some(target) = text(row, "target") {
+        field = field.target(target);
+    }
+    if let Some(keys) = row.get("choices").and_then(Value::as_array) {
+        let keys: Vec<&str> = keys.iter().filter_map(Value::as_str).collect();
+        field = field.choices(&keys);
+    }
+    Ok(field)
+}
+
+/// The object a field becomes in `catalog/commands.json`: the same words as the row, defaults left out.
+pub(crate) fn field_json(field: &FieldDescription) -> Json {
+    let mut o = Map::new();
+    o.insert("name".into(), field.name.as_str().into());
+    o.insert("basic".into(), field.basic.word().into());
+    for (key, on) in [
+        ("required", field.required),
+        ("multiple", field.multiple),
+        ("read_only", field.read_only),
+    ] {
+        if on {
+            o.insert(key.into(), true.into());
+        }
+    }
+    for (key, value) in [("label", &field.label), ("target", &field.target)] {
+        if !value.is_empty() {
+            o.insert(key.into(), value.as_str().into());
+        }
+    }
+    if !field.choices.is_empty() {
+        o.insert("choices".into(), field.choices.clone().into());
+    }
+    Json::Object(o)
+}
+
+/// A field read back from the object of a published catalog.
+///
+/// # Errors
+/// A text when the object is not a field.
+pub(crate) fn field_of_json(object: &Json) -> Result<FieldDescription, String> {
+    let row: Table = serde_json::from_value(object.clone()).map_err(|e| e.to_string())?;
+    field_of_row(&row)
+}
