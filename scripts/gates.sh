@@ -266,6 +266,8 @@ else
   # doors: the settings write doors and the run seat only where configs/doors/allow.toml says so (clippy, ONE central list; the caller cannot allow itself). Whole workspace always, never narrowed. Own file, tool crates/fs-door-check.
   step doors error bash "$here/doors-gate.sh" "$root"
   fi
+  # okf: the OKF knowledge bundle of the repo (<root>/knowledge, if there is one) through crates/fs-okf, ONE old-stock list (data/okf-old-stock.tsv). Own file, runs in data mode too (a docs repo has no Cargo gates). Guarded by -f: the stub trees of the gate self tests copy single scripts.
+  if [ -f "$here/okf-gate.sh" ]; then step okf error bash "$here/okf-gate.sh" "$root"; fi
   # --like-ci: the lint job of CI (the tool missing = "NICHT GEPRUEFT" in the Beleg, never silently skipped) and, with rustup, the MSRV job
   if [ -n "$like_ci" ]; then
     if command -v shellcheck >/dev/null 2>&1; then step shellcheck lint gates_lint_shell "$root"; fi
