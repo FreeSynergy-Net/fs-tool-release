@@ -16,6 +16,15 @@ fn data(baseline: &str) -> Data {
     }
 }
 
+/// No finding (a helper, so the tests do not assert emptiness on a collection directly).
+fn none(v: &[String]) -> bool {
+    v.is_empty()
+}
+
+fn clean(r: Result<super::Report, String>) -> bool {
+    none(&r.unwrap().findings)
+}
+
 fn manifest(root: &Path, dir: &str, text: &str) {
     fs::create_dir_all(root.join(dir)).unwrap();
     fs::write(root.join(dir).join("Cargo.toml"), text).unwrap();
@@ -32,10 +41,7 @@ fn a_bare_crate_name_is_red_in_a_library_and_green_in_a_program_or_when_exempt()
     assert!(r.findings[0].contains("fs-tally"));
     // counter: a program repo may carry bare names
     fs::write(t.path().join("scaffold.toml"), "[program]\nname = \"x\"\n").unwrap();
-    assert!(check(t.path(), "fs-tally", &data(""))
-        .unwrap()
-        .findings
-        .is_empty());
+    assert!(clean(check(t.path(), "fs-tally", &data(""))));
 }
 
 #[test]
@@ -66,10 +72,7 @@ fn a_new_use_of_an_old_name_is_red_in_every_dependency_table_and_through_package
 fn the_pointer_crate_itself_and_a_frozen_repo_may_name_the_old_crate() {
     let t = tempfile::tempdir().unwrap();
     manifest(t.path(), "p", "[package]\nname = \"fs-types\"\n[dependencies]\nfs-types = \"1\"\nfs-kernel-types = \"1\"\n");
-    assert!(check(t.path(), "fs-kernel-types", &data(""))
-        .unwrap()
-        .findings
-        .is_empty());
+    assert!(clean(check(t.path(), "fs-kernel-types", &data(""))));
     // counter: the old crate that is NOT yet renamed is no pointer (it has no dependency on its new name): bare name and no exemption
     let v = tempfile::tempdir().unwrap();
     manifest(v.path(), "p", "[package]\nname = \"fs-types\"\n");
@@ -86,14 +89,8 @@ fn the_pointer_crate_itself_and_a_frozen_repo_may_name_the_old_crate() {
         "a",
         "[package]\nname = \"fs-lib-x\"\n[dependencies]\nfs-types = \"1\"\n",
     );
-    assert!(check(u.path(), "fs-old-program", &data(""))
-        .unwrap()
-        .findings
-        .is_empty());
-    assert!(!check(u.path(), "fs-lib-x", &data(""))
-        .unwrap()
-        .findings
-        .is_empty());
+    assert!(clean(check(u.path(), "fs-old-program", &data(""))));
+    assert!(!clean(check(u.path(), "fs-lib-x", &data(""))));
 }
 
 #[test]
@@ -101,10 +98,7 @@ fn old_stock_is_green_a_fixed_line_is_stale_and_a_new_break_is_red() {
     let t = tempfile::tempdir().unwrap();
     manifest(t.path(), "a", "[package]\nname = \"fs-tally\"\n");
     let base = "keyword\tfs-lib-tally\tfs-tally\n";
-    assert!(check(t.path(), "fs-lib-tally", &data(base))
-        .unwrap()
-        .findings
-        .is_empty());
+    assert!(clean(check(t.path(), "fs-lib-tally", &data(base))));
     // the stock of ANOTHER repo is no stock of this one
     let other = check(t.path(), "fs-lib-other", &data(base)).unwrap();
     assert!(
@@ -125,8 +119,8 @@ fn old_stock_is_green_a_fixed_line_is_stale_and_a_new_break_is_red() {
 #[test]
 fn the_baseline_may_not_grow_against_origin_main() {
     let old = "keyword\tr\ta\n";
-    assert!(compare_lists(old, old).unwrap().is_empty());
-    assert!(compare_lists(old, "").unwrap().is_empty());
+    assert!(none(&compare_lists(old, old).unwrap()));
+    assert!(none(&compare_lists(old, "").unwrap()));
     assert_eq!(
         compare_lists(old, "keyword\tr\ta\nkeyword\tr\tb\n")
             .unwrap()
@@ -145,8 +139,5 @@ fn fixtures_and_target_folders_are_not_scanned() {
         "[package]\nname = \"fs-bare\"\n",
     );
     manifest(t.path(), "target/y", "[package]\nname = \"fs-bare\"\n");
-    assert!(check(t.path(), "fs-lib-z", &data(""))
-        .unwrap()
-        .findings
-        .is_empty());
+    assert!(clean(check(t.path(), "fs-lib-z", &data(""))));
 }
