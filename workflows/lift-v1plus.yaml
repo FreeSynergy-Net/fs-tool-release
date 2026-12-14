@@ -14,7 +14,7 @@ document:
 do:
   - api-switch-over:
       call: api-switch-over:0.0.18@fs
-      input:
+      with:
         repo: ${ .input.repo }
         delta: ${ .input.delta }
         fs_rpc: ${ .input.fs_rpc }
@@ -33,18 +33,18 @@ do:
           namespace: freesynergy.net
           name: lift
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          commit: false
-          online: true
-          FS_LIFT_V1PLUS: "1"
-          libs:
-            fs-types: ${ .input.fs_types }
-            fs-interfaces: ${ .input.fs_interfaces }
-            fs-objects: ${ .input.fs_objects }
-            fs-jscalendar: ${ .input.fs_jscalendar }
-            fs-components: ${ .input.fs_components }
-            fs-rpc: ${ .input.fs_rpc }
+          input:
+            repo: ${ .input.repo }
+            commit: false
+            online: true
+            FS_LIFT_V1PLUS: "1"
+            libs:
+              fs-types: ${ .input.fs_types }
+              fs-interfaces: ${ .input.fs_interfaces }
+              fs-objects: ${ .input.fs_objects }
+              fs-jscalendar: ${ .input.fs_jscalendar }
+              fs-components: ${ .input.fs_components }
+              fs-rpc: ${ .input.fs_rpc }
       export:
         as: '${ $context + { lift: . } }'
       metadata:
@@ -55,7 +55,7 @@ do:
         freesynergy.net:summary: "Sub-workflow lift.yaml with `commit: false`, `online: true` (real tags on GitHub, the lock is written) and `FS_LIFT_V1PLUS=1` as input, and `--repo NAME=vX.Y.Z` for each library of the input: sets the tags, `cargo update --workspace`, proves the lock, then fmt, clippy and tests. It does not commit (the step `commit` of `lift` takes no `*.rs`). Red here (also: a program still asking for the feature `rpc` of fs-interfaces) stops the run; nothing is committed before `switch-over-commit`."
   - switch-over-commit:
       call: switch-over-commit:0.0.18@fs
-      input:
+      with:
         repo: ${ .input.repo }
       export:
         as: '${ $context + { switch_over_commit: . } }'

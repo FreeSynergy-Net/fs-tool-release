@@ -224,14 +224,14 @@ do:
           namespace: freesynergy.net
           name: test-run
           version: 0.0.18
-        input:
-          repo: fs-components
-          branch: unreviewed/${ .input.target }
-          head: ${ $context.built.sha // "HEAD" }
-          delta: origin/main..HEAD
-          scope: gezielt
-          crate: ${ .input.crate }
-          profil: quick
+          input:
+            repo: fs-components
+            branch: unreviewed/${ .input.target }
+            head: ${ $context.built.sha // "HEAD" }
+            delta: origin/main..HEAD
+            scope: gezielt
+            crate: ${ .input.crate }
+            profil: quick
       export:
         as: '${ $context + { test: . } }'
       metadata:
@@ -290,12 +290,12 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: fs-components
-          branch: unreviewed/${ .input.target }
-          head: ${ $context.head_resolved.sha }
-          delta: origin/main..${ $context.head_resolved.sha }
-          scope: normal
+          input:
+            repo: fs-components
+            branch: unreviewed/${ .input.target }
+            head: ${ $context.head_resolved.sha }
+            delta: origin/main..${ $context.head_resolved.sha }
+            scope: normal
       export:
         as: '${ $context + { verdict: . } }'
       metadata:

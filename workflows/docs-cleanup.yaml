@@ -84,7 +84,8 @@ do:
         freesynergy.net:summary: "Control flow - skipped topic run = `skipped` (only reported, no escalation); all green and no changed page = `nothing_to_do` (end, nothing else runs); no changed page with findings = mark, then `befunde_offen` (end, report); otherwise on to the Opus check. Cost order: no AI unless a page changed."
   - marker-without-pages:
       run:
-        script: 'python3 -I scripts/docs-topics --write-marker ${ $context.topics.head } --repo ${ .input.repo }'
+        shell:
+          command: 'python3 -I scripts/docs-topics --write-marker ${ $context.topics.head } --repo ${ .input.repo }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service

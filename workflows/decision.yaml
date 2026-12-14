@@ -101,9 +101,9 @@ do:
           namespace: freesynergy.net
           name: user-decision
           version: 0.0.18
-        input:
-          topic: ${ .input.topic }
-          terms: ${ .input.terms }
+          input:
+            topic: ${ .input.topic }
+            terms: ${ .input.terms }
       if: ${ $context.verdict.open or $context.cut.open or $context.draft.open }
       metadata:
         freesynergy.net:actor: human

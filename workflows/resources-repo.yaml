@@ -348,12 +348,12 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ $context.head_resolved.head }
-          delta: ${ .input.delta }
-          expected_runs: ${ .input.expected_runs }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ $context.head_resolved.head }
+            delta: ${ .input.delta }
+            expected_runs: ${ .input.expected_runs }
       export:
         as: '${ $context + { verdict: . } }'
       metadata:

@@ -136,15 +136,15 @@ do:
         freesynergy.net:summary: "The agent writes the colour and shape tokens of the style for light AND dark in fs-components-styles on the branch (own worktree, local commit, no push). The OLD styles are not touched; their pictures must stay byte-identical (step `pictures`)."
   - building-blocks:
       for:
-        each: baustein
+        each: block
         in: ${ $context.contracted.building_blocks }
-        do:
-          - building-block:
-              call: style-block-ai:0.0.18@fs
-              with:
-                style: ${ .input.style }
-                building_block: ${ $baustein }
-                branch: ${ .input.branch }
+      do:
+        - building-block:
+            call: style-block-ai:0.0.18@fs
+            with:
+              style: ${ .input.style }
+              building_block: ${ $block }
+              branch: ${ .input.branch }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -275,11 +275,11 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ $context.head_resolved.head }
-          delta: ${ .input.delta }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ $context.head_resolved.head }
+            delta: ${ .input.delta }
       export:
         as: '${ $context + { review: . } }'
       metadata:
@@ -359,15 +359,15 @@ do:
           namespace: freesynergy.net
           name: release-flow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          tag: ${ .input.tag }
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            tag: ${ .input.tag }
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person

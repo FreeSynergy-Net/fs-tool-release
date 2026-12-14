@@ -94,68 +94,68 @@ do:
       for:
         each: repo
         in: ${ .input.repos }
-        do:
-          - tausch:
-              call: address-replace:0.0.18@fs
-              with:
-                repo: ${ $repo }
-                old_owner: ${ .input.old_owner }
-                new_owner: ${ .input.new_owner }
-                allow: ${ .input.allow }
-                branch: ${ "unreviewed/" + .input.branch }
-              metadata:
-                freesynergy.net:actor: ai
-                freesynergy.net:actor-type: Service
-                freesynergy.net:bot-seat: address-change.ersetzen-ohne-cargo
-                freesynergy.net:gate: none
-                freesynergy.net:kind: objective
-                freesynergy.net:summary: "Per repo, worker (Sonnet), one branch `unreviewed/<branch>`: `fs-release address replace <dir>` (safe forms only; never Cargo sources, `Cargo.lock`, `scripts/lock-sources.toml`, catalog data; the repo Catalog is refused), then the HAND LIST of this repo from the approved plan, then the fresh check `fs-release address after --ref HEAD` on the branch. Local commit only, no push. A repo without hits is `0 Dateien`, not an error."
-          - caller-check:
-              call: address-callers:0.0.18@fs
-              with:
-                repo: ${ $repo }
-                neutral: ${ .input.fs_release_neutral }
-                fs_release: ${ .input.fs_release_dir }
-                ref: HEAD
-              metadata:
-                freesynergy.net:actor: machine
-                freesynergy.net:actor-type: Service
-                freesynergy.net:gate: none
-                freesynergy.net:kind: objective
-                freesynergy.net:summary: "`fs-release address caller --neutral <fs_release_neutral> --fs-release <fresh clone, fetched> --ref HEAD <dir>` on the branch of this repo: every `uses:` of fs-release names exactly `FreeSynergy-Net`, a full SHA or an existing tag, the ref contains owner-neutral and lies on origin/main of fs-release, one ref per repo. rc 0 is required BEFORE the push (rc 1 red goes back to `tausch`, rc 2 is an error and never green). `address after --neutral .. --fs-release ..` runs the same rule."
-          - head:
-              call: resolve-head:0.0.18@fs
-              with:
-                repo: ${ $repo }
-                branch: ${ "unreviewed/" + .input.branch }
-              export:
-                as: '${ $context + { head_resolved: . } }'
-              metadata:
-                freesynergy.net:actor: machine
-                freesynergy.net:actor-type: Service
-                freesynergy.net:gate: none
-                freesynergy.net:kind: objective
-                freesynergy.net:summary: "Resolves the branch of THIS repo to the commit hash of its tip (git rev-parse, read only) after the work of `tausch`. From here on only this hash counts (gates, review, ff), never the branch name; a new commit means a new `head`, new gates and a new review."
-          - gates:
-              call: branch-ci:0.0.18@fs
-              with:
-                repo: ${ $repo }
-                branch: ${ "unreviewed/" + .input.branch }
-                head: ${ $context.head_resolved.head }
-              export:
-                as: '${ $context + { ci: . } }'
-              metadata:
-                freesynergy.net:actor: machine
-                freesynergy.net:actor-type: Service
-                freesynergy.net:gate: none
-                freesynergy.net:kind: objective
-                freesynergy.net:summary: "The branch CI of ALL workflows for exactly `head` of this repo (also Windows), read only (`scripts/check_job_status.py`, as in `ff-and-tag` step `zweig-ci`). Red goes back to `tausch` of this repo (a new head), the third red round ends in `escalation` (counter and `then` are not spelled out here: same style as the other specification flows)."
-          - review:
-              run:
-                workflow:
-                  namespace: freesynergy.net
-                  name: review
-                  version: 0.0.18
+      do:
+        - replace:
+            call: address-replace:0.0.18@fs
+            with:
+              repo: ${ $repo }
+              old_owner: ${ .input.old_owner }
+              new_owner: ${ .input.new_owner }
+              allow: ${ .input.allow }
+              branch: ${ "unreviewed/" + .input.branch }
+            metadata:
+              freesynergy.net:actor: ai
+              freesynergy.net:actor-type: Service
+              freesynergy.net:bot-seat: address-change.ersetzen-ohne-cargo
+              freesynergy.net:gate: none
+              freesynergy.net:kind: objective
+              freesynergy.net:summary: "Per repo, worker (Sonnet), one branch `unreviewed/<branch>`: `fs-release address replace <dir>` (safe forms only; never Cargo sources, `Cargo.lock`, `scripts/lock-sources.toml`, catalog data; the repo Catalog is refused), then the HAND LIST of this repo from the approved plan, then the fresh check `fs-release address after --ref HEAD` on the branch. Local commit only, no push. A repo without hits is `0 Dateien`, not an error."
+        - caller-check:
+            call: address-callers:0.0.18@fs
+            with:
+              repo: ${ $repo }
+              neutral: ${ .input.fs_release_neutral }
+              fs_release: ${ .input.fs_release_dir }
+              ref: HEAD
+            metadata:
+              freesynergy.net:actor: machine
+              freesynergy.net:actor-type: Service
+              freesynergy.net:gate: none
+              freesynergy.net:kind: objective
+              freesynergy.net:summary: "`fs-release address caller --neutral <fs_release_neutral> --fs-release <fresh clone, fetched> --ref HEAD <dir>` on the branch of this repo: every `uses:` of fs-release names exactly `FreeSynergy-Net`, a full SHA or an existing tag, the ref contains owner-neutral and lies on origin/main of fs-release, one ref per repo. rc 0 is required BEFORE the push (rc 1 red goes back to `replace`, rc 2 is an error and never green). `address after --neutral .. --fs-release ..` runs the same rule."
+        - head:
+            call: resolve-head:0.0.18@fs
+            with:
+              repo: ${ $repo }
+              branch: ${ "unreviewed/" + .input.branch }
+            export:
+              as: '${ $context + { head_resolved: . } }'
+            metadata:
+              freesynergy.net:actor: machine
+              freesynergy.net:actor-type: Service
+              freesynergy.net:gate: none
+              freesynergy.net:kind: objective
+              freesynergy.net:summary: "Resolves the branch of THIS repo to the commit hash of its tip (git rev-parse, read only) after the work of `replace`. From here on only this hash counts (gates, review, ff), never the branch name; a new commit means a new `head`, new gates and a new review."
+        - gates:
+            call: branch-ci:0.0.18@fs
+            with:
+              repo: ${ $repo }
+              branch: ${ "unreviewed/" + .input.branch }
+              head: ${ $context.head_resolved.head }
+            export:
+              as: '${ $context + { ci: . } }'
+            metadata:
+              freesynergy.net:actor: machine
+              freesynergy.net:actor-type: Service
+              freesynergy.net:gate: none
+              freesynergy.net:kind: objective
+              freesynergy.net:summary: "The branch CI of ALL workflows for exactly `head` of this repo (also Windows), read only (`scripts/check_job_status.py`, as in `ff-and-tag` step `zweig-ci`). Red goes back to `replace` of this repo (a new head), the third red round ends in `escalation` (counter and `then` are not spelled out here: same style as the other specification flows)."
+        - review:
+            run:
+              workflow:
+                namespace: freesynergy.net
+                name: review
+                version: 0.0.18
                 input:
                   repo: ${ $repo }
                   branch: ${ "unreviewed/" + .input.branch }
@@ -163,27 +163,27 @@ do:
                   delta: ${ "origin/main.." + $context.head_resolved.head }
                   scope: short
                   tests: none
-              export:
-                as: '${ $context + { review: . } }'
-              metadata:
-                freesynergy.net:actor: ai
-                freesynergy.net:actor-type: Service
-                freesynergy.net:bot-seat: address-change.review
-                freesynergy.net:gate: opus-yes
-                freesynergy.net:kind: subjective
-                freesynergy.net:summary: "`review.yaml` for exactly the `head` of this repo (parameters repo, branch, head, delta `origin/main..<head>`, scope, tests), per repo. Risk class NORMAL, fs-release and Catalog HIGH with Opus. The JA is bound to this hash by `bind`; NEIN goes back to `tausch` of this repo."
-          - ff:
-              call: merge-ff:0.0.18@fs
-              with:
-                into: main
-                repo: ${ $repo }
-                head: ${ $context.head_resolved.head }
-              metadata:
-                freesynergy.net:actor: human
-                freesynergy.net:actor-type: Person
-                freesynergy.net:gate: human
-                freesynergy.net:kind: objective
-                freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-maintenance` `to-main` and `rename` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-and-tag`: that flow always tags. The worker never pushes or merges."
+            export:
+              as: '${ $context + { review: . } }'
+            metadata:
+              freesynergy.net:actor: ai
+              freesynergy.net:actor-type: Service
+              freesynergy.net:bot-seat: address-change.review
+              freesynergy.net:gate: opus-yes
+              freesynergy.net:kind: subjective
+              freesynergy.net:summary: "`review.yaml` for exactly the `head` of this repo (parameters repo, branch, head, delta `origin/main..<head>`, scope, tests), per repo. Risk class NORMAL, fs-release and Catalog HIGH with Opus. The JA is bound to this hash by `bind`; NEIN goes back to `replace` of this repo."
+        - ff:
+            call: merge-ff:0.0.18@fs
+            with:
+              into: main
+              repo: ${ $repo }
+              head: ${ $context.head_resolved.head }
+            metadata:
+              freesynergy.net:actor: human
+              freesynergy.net:actor-type: Person
+              freesynergy.net:gate: human
+              freesynergy.net:kind: objective
+              freesynergy.net:summary: "The coordinator fast-forwards main of THIS repo to exactly the reviewed `head` (step `merge-ff`, as in `workflow-maintenance` `to-main` and `rename` `merge`: no merge commit, never forced, NO tag - no release comes out of an address change). Not `ff-and-tag`: that flow always tags. The worker never pushes or merges."
       if: ${ .input.part == 1 }
       metadata:
         freesynergy.net:actor: ai
@@ -191,16 +191,16 @@ do:
         freesynergy.net:bot-seat: address-change.ersetzen-ohne-cargo
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "PART 1, per repo (order of the repos free AFTER `fs-release-ref`, Catalog excluded): `tausch` (classes c, d, f, g, h; owner and the fs-release ref L together in the `uses:` lines), `caller-check`, `head`, `gates`, `review`, `ff` - all bound to the head of that repo. Repos without main are an error of `stock` and are not edited."
+        freesynergy.net:summary: "PART 1, per repo (order of the repos free AFTER `fs-release-ref`, Catalog excluded): `replace` (classes c, d, f, g, h; owner and the fs-release ref L together in the `uses:` lines), `caller-check`, `head`, `gates`, `review`, `ff` - all bound to the head of that repo. Repos without main are an error of `stock` and are not edited."
   - catalog-update:
       run:
         workflow:
           namespace: freesynergy.net
           name: catalog
           version: 0.0.18
-        input:
-          mode: adresse (Spezifikation, Werkzeug folgt)
-          branch: ${ .input.branch }
+          input:
+            mode: adresse (Spezifikation, Werkzeug folgt)
+            branch: ${ .input.branch }
       if: ${ .input.part == 1 }
       metadata:
         freesynergy.net:actor: human
@@ -233,8 +233,8 @@ do:
           namespace: freesynergy.net
           name: pin-cascade
           version: 0.0.18
-        input:
-          branch: ${ .input.branch }
+          input:
+            branch: ${ .input.branch }
       if: ${ .input.part == 2 }
       metadata:
         freesynergy.net:actor: ai
