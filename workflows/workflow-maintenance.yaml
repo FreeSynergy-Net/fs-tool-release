@@ -38,6 +38,14 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: python3 -I scripts/check_workflows.py workflows; red goes back to write, skipped (no PyYAML) is not green.
+  - import-round-trip:
+      call: import-round-trip:0.0.18@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Spec (the importer of fs-module-workflow, test `the_real_folder_is_read` with FS_WORKFLOWS_DIR=workflows, reads the flow files and lists in `left_out` what swf-core drops or refuses). A changed flow file must add NO left-out line of the off-spec classes: `input` beside `workflow` inside `run` (it belongs inside `run.workflow`), `do` inside `for` (it is beside `for`), `run.script` as a bare string (use `run.shell.command` for a command line), `input` on a call task (use `with`). Red goes back to write; the importer is never changed to hide a line."
   - caller-probe:
       call: caller-probe:0.0.18@fs
       with:
@@ -57,9 +65,9 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          head: ${ .input.branch }
-          scope: short
+          input:
+            head: ${ .input.branch }
+            scope: short
       if: ${ .input.new_gate_or_right }
       metadata:
         freesynergy.net:actor: ai

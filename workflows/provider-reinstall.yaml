@@ -221,7 +221,7 @@ do:
           namespace: freesynergy.net
           name: server-setup
           version: 0.0.18
-        input: ${ $context.server }
+          input: ${ $context.server }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person

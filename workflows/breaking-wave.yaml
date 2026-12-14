@@ -286,13 +286,13 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ $context.link.repo }
-          branch: ${ $context.branch.branch }
-          head: ${ $context.branch.head }
-          delta: ${ $context.branch.basis }..${ $context.branch.head }
-          scope: short
-          tests: ${ .input.tests // "targeted tests of the Glied (range, break list, gates)" }
+          input:
+            repo: ${ $context.link.repo }
+            branch: ${ $context.branch.branch }
+            head: ${ $context.branch.head }
+            delta: ${ $context.branch.basis }..${ $context.branch.head }
+            scope: short
+            tests: ${ .input.tests // "targeted tests of the Glied (range, break list, gates)" }
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
@@ -321,20 +321,20 @@ do:
           namespace: freesynergy.net
           name: ff-and-tag
           version: 0.0.18
-        input:
-          repo: ${ $context.link.repo }
-          branch: ${ $context.branch.branch }
-          head: ${ $context.branch.head }
-          tag: ${ $context.link.tag }
-          allow: ${ $context.link.allow }
-          workdir: ${ .input.workdir }
-          packages: ${ $context.link.packages }
-          registry_crate: ${ $context.link.kind == "library" and ($context.link.bezug // "registry") == "registry" }
-          index_wait_wired: ${ $context.link.kind == "library" and ($context.link.bezug // "registry") == "registry" }
-          caller: ${ $context.link.caller }
-          new_crate: ${ $context.link.new_crate // null }
-          first_chain_ok: ${ $context.link.first_chain_ok }
-          red_approval: ${ $context.link.red_approval }
+          input:
+            repo: ${ $context.link.repo }
+            branch: ${ $context.branch.branch }
+            head: ${ $context.branch.head }
+            tag: ${ $context.link.tag }
+            allow: ${ $context.link.allow }
+            workdir: ${ .input.workdir }
+            packages: ${ $context.link.packages }
+            registry_crate: ${ $context.link.kind == "library" and ($context.link.bezug // "registry") == "registry" }
+            index_wait_wired: ${ $context.link.kind == "library" and ($context.link.bezug // "registry") == "registry" }
+            caller: ${ $context.link.caller }
+            new_crate: ${ $context.link.new_crate // null }
+            first_chain_ok: ${ $context.link.first_chain_ok }
+            red_approval: ${ $context.link.red_approval }
       export:
         as: '${ $context + { ff: . } }'
       metadata:

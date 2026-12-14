@@ -19,13 +19,13 @@ do:
           namespace: freesynergy.net
           name: dossier
           version: 0.0.18
-        input:
-          reference: ${ .input.reference }
-          stock: ${ .input.stock }
-          blinc: ${ .input.blinc }
-          dossier: ${ .input.dossier }
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
+          input:
+            reference: ${ .input.reference }
+            stock: ${ .input.stock }
+            blinc: ${ .input.blinc }
+            dossier: ${ .input.dossier }
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -166,14 +166,14 @@ do:
           namespace: freesynergy.net
           name: picture-acceptance
           version: 0.0.18
-        input:
-          shared_part: null
-          program: ${ .input.frontend }
-          dossier: ${ .input.dossier }
-          model: ${ .input.model }
-          ours: ${ $context.images }
-          guard: ${ $context.guard }
-          installed: false
+          input:
+            shared_part: null
+            program: ${ .input.frontend }
+            dossier: ${ .input.dossier }
+            model: ${ .input.model }
+            ours: ${ $context.images }
+            guard: ${ $context.guard }
+            installed: false
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
@@ -361,16 +361,16 @@ do:
           namespace: freesynergy.net
           name: release-flow
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          tag: ${ .input.tag }
-          prerelease: true
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ .input.old }
-          new: ${ .input.new }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repo }
+            tag: ${ .input.tag }
+            prerelease: true
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ .input.old }
+            new: ${ .input.new }
+            allow: ${ .input.allow }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person

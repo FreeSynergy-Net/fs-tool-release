@@ -227,11 +227,11 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.target_repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          scope: ${ $context.decided.risk_class }
+          input:
+            repo: ${ .input.target_repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            scope: ${ $context.decided.risk_class }
       export:
         as: '${ $context + { review: . } }'
       metadata:
@@ -280,16 +280,16 @@ do:
           namespace: freesynergy.net
           name: ff-and-tag
           version: 0.0.18
-        input:
-          repo: ${ .input.target_repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          tag: ${ .input.tag }
-          workdir: ${ .input.workdir }
-          packages: ${ .input.packages }
-          registry_crate: ${ .input.registry_crate }
-          first_chain_ok: ${ .input.first_chain_ok }
-          red_approval: ${ .input.red_approval }
+          input:
+            repo: ${ .input.target_repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            tag: ${ .input.tag }
+            workdir: ${ .input.workdir }
+            packages: ${ .input.packages }
+            registry_crate: ${ .input.registry_crate }
+            first_chain_ok: ${ .input.first_chain_ok }
+            red_approval: ${ .input.red_approval }
       export:
         as: '${ $context + { tag: . } }'
       metadata:
@@ -304,10 +304,10 @@ do:
           namespace: freesynergy.net
           name: pin-cascade
           version: 0.0.18
-        input:
-          trigger-tag: ${ .input.tag }
-          links: ${ .input.users }
-          workdir: ${ .input.workdir }
+          input:
+            trigger-tag: ${ .input.tag }
+            links: ${ .input.users }
+            workdir: ${ .input.workdir }
       export:
         as: '${ $context + { user: . } }'
       metadata:

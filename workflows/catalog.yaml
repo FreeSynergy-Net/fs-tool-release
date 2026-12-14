@@ -125,13 +125,13 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: FreeSynergy-Net/Catalog
-          branch: ${ $context.chain.aktuell.branch }
-          head: ${ $context.chain.aktuell.head }
-          delta: '${ if $context.old then ($context.old.head + ".." + $context.chain.aktuell.head) else .input.delta end }'
-          scope: ${ .input.scope }
-          tests: ${ .input.tests }
+          input:
+            repo: FreeSynergy-Net/Catalog
+            branch: ${ $context.chain.aktuell.branch }
+            head: ${ $context.chain.aktuell.head }
+            delta: '${ if $context.old then ($context.old.head + ".." + $context.chain.aktuell.head) else .input.delta end }'
+            scope: ${ .input.scope }
+            tests: ${ .input.tests }
       export:
         as: '${ $context + { checked: . } }'
       metadata:

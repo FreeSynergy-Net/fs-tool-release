@@ -124,12 +124,12 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          scope: short
-          tests: ${ .input.tests // "targeted tests of the library; semver gate; package test" }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            scope: short
+            tests: ${ .input.tests // "targeted tests of the library; semver gate; package test" }
       export:
         as: '${ $context + { verdict: . } }'
       metadata:
@@ -158,17 +158,17 @@ do:
           namespace: freesynergy.net
           name: ff-and-tag
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          tag: ${ .input.tag }
-          allow: ${ .input.allow }
-          workdir: ${ .input.workdir }
-          registry_crate: true
-          index_wait_wired: true
-          first_chain_ok: ${ .input.first_chain_ok }
-          red_approval: ${ .input.red_approval }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            tag: ${ .input.tag }
+            allow: ${ .input.allow }
+            workdir: ${ .input.workdir }
+            registry_crate: true
+            index_wait_wired: true
+            first_chain_ok: ${ .input.first_chain_ok }
+            red_approval: ${ .input.red_approval }
       export:
         as: '${ $context + { ff: . } }'
       metadata:

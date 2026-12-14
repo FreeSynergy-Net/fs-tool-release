@@ -136,15 +136,15 @@ do:
           namespace: freesynergy.net
           name: docs-follow
           version: 0.0.18
-        input:
-          repo: ${ .input.repos[0] }
-          branch: ${ .input.branch }
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ [.input.old] }
-          new: ${ [.input.new] }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.repos[0] }
+            branch: ${ .input.branch }
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ [.input.old] }
+            new: ${ [.input.new] }
+            allow: ${ .input.allow }
       export:
         as: '${ $context + { docs_followed: . } }'
       metadata:
@@ -249,11 +249,11 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repos[0] }
-          branch: ${ .input.branch }
-          head: ${ $context.head_resolved.head }
-          delta: ${ .input.delta }
+          input:
+            repo: ${ .input.repos[0] }
+            branch: ${ .input.branch }
+            head: ${ $context.head_resolved.head }
+            delta: ${ .input.delta }
       export:
         as: '${ $context + { review: . } }'
       metadata:
@@ -378,16 +378,16 @@ do:
           namespace: freesynergy.net
           name: release-flow
           version: 0.0.18
-        input:
-          repo: ${ .input.new }
-          tag: ${ .input.tag }
-          prerelease: true
-          delta: ${ .input.delta }
-          docs: ${ .input.docs }
-          docs_base: ${ .input.docs_base }
-          old: ${ [.input.old] }
-          new: ${ [.input.new] }
-          allow: ${ .input.allow }
+          input:
+            repo: ${ .input.new }
+            tag: ${ .input.tag }
+            prerelease: true
+            delta: ${ .input.delta }
+            docs: ${ .input.docs }
+            docs_base: ${ .input.docs_base }
+            old: ${ [.input.old] }
+            new: ${ [.input.new] }
+            allow: ${ .input.allow }
       then: end
       metadata:
         freesynergy.net:actor: human

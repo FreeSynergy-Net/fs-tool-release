@@ -45,8 +45,8 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          head: ${ .input.branch }
+          input:
+            head: ${ .input.branch }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
