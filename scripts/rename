@@ -8,7 +8,8 @@
   python3 -I scripts/rename rename  --old fs-wiki --new fs-text --repos DIR... [--table FILE] [--keep JSON|FILE] [--allow GLOB]... [--pins]   (write mode; refuses on a dirty tree; --pins = only the pin URLs, after the GitHub rename)
   python3 -I scripts/rename retire  --old fs-wiki --new fs-text --retired FILE
   python3 -I scripts/rename dry-run|rename --map data/rename-stage2-map.toml [--repo R]... [--step N]... --repos DIR...   (stage 2, crate names)
-  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver]   (the pointer crates of the published old names)
+  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver [--semver-skip]] | --out DIR --verify
+  python3 -I scripts/rename index marks|last|snapshot --map data/rename-stage2-map.toml --index DIR | --snapshot data/crates-index-snapshot.tsv [--out FILE]   (the pointer crates of the published old names)
   python3 -I scripts/rename chain clone|plan|write --map data/rename-stage2-map.toml --work DIR [--json FILE]   (stage 2 over all repos, fresh scratch clones)
 
 STAGE 2 (`--map`, rename_lib/stage2.py): the crate table is DATA (data/rename-stage2-map.toml, one row per crate, no prefix rule; a name that is
@@ -59,7 +60,8 @@ from rename_lib.rename import rename  # noqa: E402
 from rename_lib.scan import CATS, scan, split  # noqa: E402
 from rename_lib.state import counter, private_state_dir  # noqa: E402
 from rename_lib.chain import chain  # noqa: E402
-from rename_lib.pointer import generate, read_last  # noqa: E402
+from rename_lib.pointer import generate, read_last, verify_dir  # noqa: E402
+from rename_lib.index import last_rows, load as index_load, marks as index_marks, snapshot_rows  # noqa: E402
 from rename_lib.stage2 import env_vars, load_map  # noqa: E402
 
 
@@ -112,20 +114,44 @@ def show(a, plan, warns):
         print(f"warn: {len(plan['untracked'])} untracked lines name the old name (not in git, not counted as hits)")
 
 
+def index_main(a):
+    """`index marks|last|snapshot`: the registry index (a checkout or the pinned snapshot) against the map."""
+    found = index_load(a, a.stage2)
+    if a.chain == "marks":
+        lines = index_marks(a.stage2, found)
+        print("\n".join(lines) or f"marks ok: every published mark agrees with the index ({len(a.stage2.data['pair'])} rows)")
+        print("red" if lines else "green")
+        return 1 if lines else 0
+    rows = last_rows(a.stage2, found) if a.chain == "last" else snapshot_rows(a.stage2, found)
+    if a.out:
+        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\n".join(rows) + "\n")
+    print("\n".join(rows))
+    return 0
+
+
 def stage2_main(a):
     """`--map`: the crate table is the map (selected by --repo/--step); the pair --old/--new and --table do not mix with it."""
     if a.old or a.new or a.table or a.pins or a.mode in ("after", "retire"):
         return bad(a, "--map is the table of its own (no --old/--new/--table/--pins; modes dry-run, rename, pointer, chain)")
-    if (a.mode == "chain") != bool(a.chain):
-        return bad(a, "chain takes one of clone, plan, write")
+    subs = {"chain": ("clone", "plan", "write"), "index": ("marks", "last", "snapshot")}
+    if (a.mode in subs) != bool(a.chain) or (a.mode in subs and a.chain not in subs[a.mode]):
+        return bad(a, "chain takes one of clone, plan, write; index takes one of marks, last, snapshot")
     try:
         a.stage2 = load_map(a.map, a.repo, a.step)
         a.renames = a.stage2.table()
         keep = load_keep(a.keep)
+        if a.mode == "index":
+            return index_main(a)
         if a.mode == "pointer":
+            if a.verify and a.out:
+                lines, red = verify_dir(a.stage2, a.out)
+                print("\n".join(lines))
+                print("red" if red else "green")
+                return 1 if red else 0
             if not a.out or not a.last:
                 return bad(a, "pointer needs --out DIR and --last FILE")
-            lines, red = generate(a.stage2, a.out, read_last(a.last), a.semver)
+            lines, red = generate(a.stage2, a.out, read_last(a.last), a.semver, a.semver_skip)
             print("\n".join(lines))
             print("red" if red else "green")
             return 1 if red else 0
@@ -153,8 +179,12 @@ def stage2_main(a):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain"])
-    p.add_argument("chain", nargs="?", choices=["clone", "plan", "write"])
+    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain", "index"])
+    p.add_argument("chain", nargs="?", choices=["clone", "plan", "write", "marks", "last", "snapshot"])
+    p.add_argument("--index")
+    p.add_argument("--snapshot")
+    p.add_argument("--verify", action="store_true")
+    p.add_argument("--semver-skip", action="store_true")
     p.add_argument("--map")
     p.add_argument("--repo", action="append", default=[])
     p.add_argument("--step", type=int, action="append", default=[])

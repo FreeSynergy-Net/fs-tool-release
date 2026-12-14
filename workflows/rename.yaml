@@ -524,7 +524,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script `scripts/rename pointer` - the generated pointer crate (`pub use <new>::*`, a PATCH of the last old version, depends on the new crate) for every PUBLISHED old name of the map, into a scratch folder; unpublished old names get none. `last` is the TSV `<old> <last old version> <new version>` read from the registry index. With --semver CI runs cargo semver-checks of the pointer against the last old version."
+        freesynergy.net:summary: "Script `scripts/rename pointer` - the generated pointer crate (`pub use <new>::*`, a PATCH of the last old version, depends on the new crate) for every PUBLISHED old name of the map, into a scratch folder; unpublished old names get none. `last` is the TSV `<old> <last old version> <new version>` read from the registry index. The pointer depends on the new crate on the registry (never crates.io), has `publish = [registry]` and forwards every feature of the old version; `--verify` refuses one that does not. With --semver cargo semver-checks --all-features runs against the last old version and is red without the tool (only a local dry run skips it with --semver-skip)."
   - chain-report:
       call: rename-chain-plan:0.0.18@fs
       with:

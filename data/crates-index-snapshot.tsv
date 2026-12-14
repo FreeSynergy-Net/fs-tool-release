@@ -1,0 +1,36 @@
+# Pinned snapshot of the registry index fs-crates (14.12.2026) for the OLD crate names of data/rename-stage2-map.toml: crate, last non-yanked version, features.
+# Read by `scripts/rename index marks|last --snapshot`, so the stage 2 tests need no network. Regenerate: scripts/rename index snapshot --index <fs-crates checkout> --out <this file>.
+fs-agreement-directory	0.6.17	-
+fs-ballot	0.1.0	serde
+fs-components-mf2	0.7.2	compile,default
+fs-components-words	0.7.2	-
+fs-conformance	0.1.10	-
+fs-document	0.0.1	-
+fs-event	0.4.0	-
+fs-event-service	0.4.0	default,maker,service
+fs-events	0.6.17	-
+fs-group	0.3.4	-
+fs-group-directory	0.6.17	-
+fs-group-service	0.3.4	default,maker,service
+fs-interfaces	0.6.17	conformance,fake
+fs-jscalendar	0.1.0	-
+fs-module	0.6.17	conformance,fake
+fs-modules-planning	0.6.0	default,fake-owner,maker,service
+fs-modules-planning-client	0.6.0	-
+fs-object-model	0.3.0	-
+fs-objects	0.3.0	testing,v5
+fs-person	0.6.5	-
+fs-person-directory	0.6.17	-
+fs-person-service	0.6.5	client,default,maker
+fs-proposal-directory	0.6.17	-
+fs-rank	0.3.2	-
+fs-records	0.1.10	conformance
+fs-rpc	0.6.7	-
+fs-setting	0.8.1	conformance
+fs-settings	0.7.2	conformance,xdg-files
+fs-settings-rpc	0.8.1	conformance
+fs-tally	0.4.0	condition,lots
+fs-tasks-core	0.6.0	contract
+fs-tasks-sample	0.6.0	-
+fs-trusted-path	0.6.7	test-support
+fs-types	0.1.10	conformance,serde,v7
