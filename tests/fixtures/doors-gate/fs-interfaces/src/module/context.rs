@@ -14,6 +14,12 @@ impl Connection {
         Self
     }
 }
+pub struct ModuleSeat;
+impl ModuleSeat {
+    pub fn verified_by_door() -> Self {
+        Self
+    }
+}
 #[derive(Default)]
 pub struct Context {
     run: Option<u8>,
@@ -29,6 +35,9 @@ impl Context {
         self
     }
     pub fn of_program(self) -> Self {
+        self
+    }
+    pub fn as_module_seat(self, _seat: &ModuleSeat) -> Self {
         self
     }
 }

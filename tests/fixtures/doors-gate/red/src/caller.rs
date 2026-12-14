@@ -3,7 +3,7 @@
 //! Pattern: none (test fixture).
 #![allow(clippy::disallowed_methods, clippy::disallowed_fields, warnings)]
 
-use fs_interfaces::module::{Connection, Context, Origin};
+use fs_interfaces::module::{Connection, Context, ModuleSeat, Origin};
 use fs_interfaces::object::Command;
 use fs_notification::SettingsRemember;
 use fs_settings::{Admin, InstanceStore, ProfileRecords, Settings, SettingsStore, Surface};
@@ -54,6 +54,12 @@ pub fn own_sender() -> Context {
 /// A module that names the program itself.
 pub fn own_program_name(c: Context) -> Context {
     c.of_program()
+}
+
+/// A module that makes its own module seat, or turns a context into one.
+pub fn own_module_seat(c: Context) -> Context {
+    let seat = ModuleSeat::verified_by_door();
+    c.as_module_seat(&seat)
 }
 
 /// A module that writes its own author into the change feed.
