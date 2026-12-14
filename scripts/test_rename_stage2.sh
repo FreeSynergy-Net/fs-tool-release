@@ -329,6 +329,17 @@ else
   echo "skip PR: cargo-semver-checks is not installed (the probe needs it for the item list)"
 fi
 
+# --- the probe baseline skips a published POINTER: after publication the newest `.crate` of the old name is the pointer (no items), the baseline is the newest real one
+nb="$n/nb"; mkdir -p "$nb/crates/fs-pb" "$nb/mk/real/fs-pb-0.1.10/src" "$nb/mk/ptr/fs-pb-0.1.11/src"
+printf 'pub fn f() {}\n' >"$nb/mk/real/fs-pb-0.1.10/src/lib.rs"
+printf '//! generated - do not edit. Pattern: Strangler Fig - the old name stays a thin pointer.\npub use fs_kernel_pb::*;\n' >"$nb/mk/ptr/fs-pb-0.1.11/src/lib.rs"
+(cd "$nb/mk/real" && tar -czf "$nb/crates/fs-pb/fs-pb-0.1.10.crate" fs-pb-0.1.10); (cd "$nb/mk/ptr" && tar -czf "$nb/crates/fs-pb/fs-pb-0.1.11.crate" fs-pb-0.1.11)
+check "NB1 the baseline is the newest REAL crate (0.1.10), not the published pointer 0.1.11" eval \
+  '[ "$(python3 -I -c "import sys; sys.path.insert(0, \"$here/rename_lib/..\"); from rename_lib.member import newest_crate; print(newest_crate(\"$nb\", \"fs-pb\")[0])")" = "(0, 1, 10)" ]'
+rm "$nb/crates/fs-pb/fs-pb-0.1.10.crate"
+check "NB2 only a pointer in the registry: no baseline (None), never the pointer itself" eval \
+  '[ "$(python3 -I -c "import sys; sys.path.insert(0, \"$here/rename_lib/..\"); from rename_lib.member import newest_crate; print(newest_crate(\"$nb\", \"fs-pb\"))")" = "None" ]'
+
 # --- Cargo.lock: a tracked lock names the workspace members; after write + version it is refreshed offline and committed (CI runs --locked)
 lo="$n/lko"; mkdir -p "$lo/fs-lib-lk/src" "$lo/fs-app-lk/src" "$n/lkidx/3/f"
 printf '[package]\nname = "fs-lk"\nversion = "0.2.0"\nedition = "2021"\n' >"$lo/fs-lib-lk/Cargo.toml"; : >"$lo/fs-lib-lk/src/lib.rs"
