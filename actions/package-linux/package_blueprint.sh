@@ -27,6 +27,13 @@ set_packages() {
   done < packaging/sets.list
 }
 
+# stage_set VERSION -> runs the optional packaging/stage.sh of a set repo (it fetches or copies files the repo cannot commit, e.g. flows pinned from another repo) from the checkout root, BEFORE set_packages. The script is data of the set repo; it runs with an empty environment: no secret, only PATH, HOME, RUNNER_TEMP and the tag version (FS_STAGE_VERSION).
+stage_set() {
+  [[ -e packaging/stage.sh || -L packaging/stage.sh ]] || return 0
+  { [[ ! -L packaging ]] && plain_file packaging/stage.sh; } || die "packaging/stage.sh is reached through a link: refused (it must stay inside the checkout)"
+  env -i PATH="$PATH" HOME="${HOME:-/tmp}" RUNNER_TEMP="${RUNNER_TEMP:-/tmp}" FS_STAGE_VERSION="$1" bash packaging/stage.sh </dev/null || die "packaging/stage.sh failed: no package is made"
+}
+
 # frontend_packages DIST -> one RPM fs-frontend-<program>-<id> per [[frontend]] of the blueprint: `fs-blueprint package frontend` reads the blueprint itself (no TOML parsed here; no frontend = 0 packages). kind data names the blueprint in the plan; kind module has one only when the repo carries a scaffold.toml.
 frontend_packages() {
   local bp; bp=$(plan_get blueprint)
@@ -49,6 +56,7 @@ blueprint_package() {
         { [[ ! -L packaging ]] && plain_file packaging/sets.list; } || die "packaging/sets.list is reached through a link: refused (it must stay inside the checkout)"
         [[ ! -f "$(plan_get blueprint)" ]] || die "packaging/sets.list and $(plan_get blueprint): a repo is a set repository or a program, not both"
         group "package set (data, noarch)"
+        stage_set "$v"
         set_packages "$dist" "$v"
       else
         group "package rpm (data, noarch)"
