@@ -195,7 +195,7 @@ jobs:
       - name: gates error list and partial check self test (stub cargo; two errors, injection, mutants)
         id: gates-error-list
         continue-on-error: true
-        run: bash scripts/test_gates_sammelliste.sh
+        run: bash scripts/test_gates_collect_list.sh
       - name: licence gate self test (stub cargo-deny, the pinned cargo-deny on an AGPL, an MIT-or-Apache and the exception fixtures exc-ok/exc-red, mutants)
         id: licence-gate-self
         continue-on-error: true
@@ -207,7 +207,7 @@ jobs:
       - name: CI collecting step self test (runs the step with made-up outcomes; mutants)
         id: ci-collecting-step
         continue-on-error: true
-        run: bash scripts/test_ci_sammelschritt.sh
+        run: bash scripts/test_ci_collect_step.sh
       - name: pin-cascade scripts self tests (local bare repos, fake build slot, mutants)
         id: pin-kaskade-scripts
         continue-on-error: true
