@@ -95,6 +95,14 @@ def run_repo(mode, repo, crates, s2, slot, target, logs):
         env.setdefault("CARGO_REGISTRIES_" + registry.upper().replace("-", "_") + "_INDEX", index)
     r = subprocess.run([*slot, *cmd], cwd=repo, capture_output=True, text=True, check=False, env=env)
     restore_lock(repo)
+    if mode == "check" and r.returncode == 0:  # CI runs `cargo fmt --check`: the renamed use lines must be sorted
+        f = subprocess.run(["cargo", "fmt", "--all", "--check"], cwd=repo, capture_output=True, text=True, check=False)
+        if f.returncode != 0:
+            return False, "cargo fmt --all --check is red (" + (f.stdout.strip().splitlines() or [""])[0][:120] + ")"
+    if mode == "check" and r.returncode == 0:  # information, never red: does the committed lock resolve offline as it is (CI runs --locked)?
+        locked = subprocess.run(["cargo", "metadata", "--format-version", "1", "--locked", "--offline"], cwd=repo, capture_output=True, text=True, check=False)
+        print(f"      locked: {'ok' if locked.returncode == 0 else 'at its step (the lock needs the new crates in the index)'}: {os.path.basename(repo)}")
+        restore_lock(repo)
     with open(os.path.join(logs, f"{os.path.basename(repo)}.{mode}.log"), "w", encoding="utf-8") as f:
         f.write(r.stderr + (r.stdout if mode == "check" else ""))
     return r.returncode == 0, first_error(r.stderr)

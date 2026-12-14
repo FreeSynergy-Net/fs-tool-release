@@ -10,6 +10,7 @@
   python3 -I scripts/rename dry-run|rename --map data/rename-stage2-map.toml [--repo R]... [--step N]... --repos DIR...   (stage 2, crate names)
   python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver [--semver-skip]] | --out DIR --verify
   python3 -I scripts/rename index marks|last|snapshot|retired --map data/rename-stage2-map.toml --index DIR | --snapshot data/crates-index-snapshot.tsv [--out FILE]   (the pointer crates of the published old names)
+  python3 -I scripts/rename probe --old X --new Y --pointer DIR --new-dir DIR --baseline DIR --work DIR [--feature F]...   (the compile probe of ONE pointer, probe.py)
   python3 -I scripts/rename chain clone|plan|write|lock|check|version|pointers --map data/rename-stage2-map.toml --work DIR [--json FILE]   (stage 2 over all repos, fresh scratch clones)
 
 STAGE 2 (`--map`, rename_lib/stage2.py): the crate table is DATA (data/rename-stage2-map.toml, one row per crate, no prefix rule; a name that is
@@ -179,13 +180,17 @@ def stage2_main(a):
 
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain", "index"])
+    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain", "index", "probe"])
     p.add_argument("chain", nargs="?", choices=["clone", "plan", "write", "lock", "check", "version", "pointers", "marks", "last", "snapshot", "retired"])
     p.add_argument("--index")
     p.add_argument("--snapshot")
     p.add_argument("--verify", action="store_true")
     p.add_argument("--build-slot")
     p.add_argument("--semver-skip", action="store_true")
+    p.add_argument("--pointer")
+    p.add_argument("--new-dir")
+    p.add_argument("--baseline")
+    p.add_argument("--feature", action="append", default=[])
     p.add_argument("--map")
     p.add_argument("--repo", action="append", default=[])
     p.add_argument("--step", type=int, action="append", default=[])
@@ -214,6 +219,14 @@ def main(argv):
         if d and not os.path.isdir(d):
             return bad(a, f"{d} is not a folder")
     a.stage2 = None
+    if a.mode == "probe":  # one pair, no map: python3 -I scripts/rename probe --old X --new Y --pointer DIR --new-dir DIR --baseline DIR --work DIR
+        from rename_lib.probe import run_probe
+        if not (a.old and a.new and a.pointer and a.new_dir and a.baseline and a.work):
+            return bad(a, "probe needs --old --new --pointer --new-dir --baseline --work")
+        ok, lines = run_probe(os.path.abspath(a.work), a.old, a.new, os.path.abspath(a.pointer), os.path.abspath(a.new_dir), os.path.abspath(a.baseline), a.feature, None)
+        print("\n".join(lines))
+        print("green" if ok else "red")
+        return 0 if ok else 1
     if a.map:
         return stage2_main(a)
     if bool(a.old) != bool(a.new):

@@ -12,7 +12,8 @@ requirement picks the pointer up and sees one type identity. The last version co
   4. `.github/workflows/semver.yml`: the `version:` value of the step of the renamed package;
   5. golden files under `tests/` that carry `<crate> <old version>` (the tool prints its own version).
 A repo whose rows are all unpublished (renamed in place) keeps its version. Idempotent: a tree that already has the new version is left alone.
-Not here: Cargo.lock (made after the tags: a lock that names path sources must never be committed), README lines that tell the version.
+  6. Cargo.lock (tracked ones): `cargo update --workspace --offline`, committed when it resolves, else 'at its step' (no commit).
+Not here: README lines that tell the version.
 """
 import os
 import re
@@ -224,6 +225,20 @@ def crates_of(repo, tracked):
     return names
 
 
+def refresh_lock(d):
+    """`cargo update --workspace --offline` in a clone whose Cargo.lock is tracked: the workspace members under their new names and versions (CI runs
+    `--locked`). True = the lock was refreshed and is committed by the caller; False = it does not resolve offline yet (a dependency on a renamed crate that
+    is not in the index before its tag): the lock stays untouched, 'at its step'. None = no tracked lock."""
+    tracked = git(d, "ls-files", "--error-unmatch", "Cargo.lock")
+    if tracked is None or tracked.returncode != 0 or not os.path.isfile(os.path.join(d, "Cargo.toml")):
+        return None
+    r = subprocess.run(["cargo", "update", "--workspace", "--offline"], cwd=d, capture_output=True, text=True, check=False)
+    if r.returncode != 0:
+        git(d, "checkout", "--", "Cargo.lock")
+        return False
+    return True
+
+
 def version(a, s2):
     """The driver: needs the branch of `chain write` in every clone; one commit per changed clone (message says what it is)."""
     found = index_load(a, s2)
@@ -259,7 +274,19 @@ def version(a, s2):
             what = f"version line continues at {versions[repo]}" if repo in versions else "pins on the continued versions"
             git(d, *IDENTITY, "commit", "-q", "-m", f"rename stage 2: {what} (scratch run, not pushed)")
             changed.append(repo)
+    locks = {}
+    for d in dirs:
+        repo = os.path.basename(d)
+        state = refresh_lock(d)
+        if state is not None:
+            locks[repo] = state
+        if state and git(d, "status", "--porcelain").stdout.strip():
+            git(d, "add", "-A")
+            git(d, *IDENTITY, "commit", "-q", "-m", "Cargo.lock: the workspace members under their new names (scratch run, not pushed)")
+            out.append(f"lock: {repo}: Cargo.lock refreshed offline and committed")
+        elif state is False:
+            out.append(f"lock: {repo}: Cargo.lock does not resolve offline yet, at its step (after the new crates are indexed)")
     print("\n".join(out) or "nothing to do")
     print(f"version commits in {len(changed)} clones on {BRANCH} (no push, no tag): {' '.join(changed)}")
     print("versions: " + ", ".join(f"{r} {v}" for r, v in sorted(versions.items())))
-    return [{"versions": versions, "changed": changed}], 0
+    return [{"versions": versions, "changed": changed, "locks": locks}], 0
