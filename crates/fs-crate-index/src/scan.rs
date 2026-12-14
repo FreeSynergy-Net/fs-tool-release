@@ -140,16 +140,18 @@ fn build_all(
     let mut staging = Staging::default();
     for u in order_units(units)? {
         let what = format!("{} {}", u.repo, u.tag.name);
-        let _staged = if u.from_run.is_empty() {
-            None
-        } else {
-            Some(
-                staging
-                    .offer(a, plan, &u.from_run)
-                    .with_context(|| what.clone())?,
-            )
-        };
-        build(a, &u, allow, plan, report).with_context(|| what)?;
+        if u.from_run.is_empty() {
+            build(a, &u, allow, plan, report).with_context(|| what)?;
+            continue;
+        }
+        // staged registry: one package at a time, each offered after the one before it was planned
+        let steps = if u.pending.len() > 1 { u.parts() } else { vec![u] };
+        for part in steps {
+            let _staged = staging
+                .offer(a, plan, &part.from_run)
+                .with_context(|| what.clone())?;
+            build(a, &part, allow, plan, report).with_context(|| what.clone())?;
+        }
     }
     Ok(())
 }

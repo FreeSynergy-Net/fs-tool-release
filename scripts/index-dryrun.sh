@@ -4,7 +4,8 @@
 # Why not a plain `cargo package -p ...`: it is GREEN on fs-kernel-interfaces v0.5.5, whose index run 47975937589 was red (two allow-list names of one repo, the second packaged against the staged registry).
 # Env (all optional): FS_DRYRUN_DIR (work root; never /tmp), FS_NAMES (allow-list names of this repo; default: asked from GitHub, a renamed repo has two), FS_ALLOW (allow list; default: of the registry; for a new
 # crate the file of the PR head), FS_REGISTRY (url or dir of fs-crates), FS_SOURCE (url or dir with the existing tags; default: origin), FS_INDEX_TOOL / FS_SOURCES_GATE (default: built from this checkout).
-# Not covered: the CI gate of the target tag (the run does not exist yet; faked green for its commit ONLY, all other tags are asked from GitHub), tags of OTHER repos pending in the same real run, the pinned toolchain and tool commit of fs-crates (local ones are used).
+# FS_ALSO_NAMES (optional): allow-list names of OTHER repos whose pending tags are in the same real run; their lines and real tags are scanned too, so a unit that needs the staged registry (and a sibling of its own tag, person 0.6.2) is exercised as in the real run. Their CI is asked from the real `gh`.
+# Not covered: the CI gate of the target tag (the run does not exist yet; faked green for its commit ONLY, all other tags are asked from GitHub), tags of OTHER repos pending in the same real run (unless FS_ALSO_NAMES lists them), the pinned toolchain and tool commit of fs-crates (local ones are used).
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd); repo=$(cd "${1:?usage: index-dryrun.sh <repo> <vX.Y.Z> <commit>}" && pwd); tag=${2:?tag}; commit=$(git -C "$repo" rev-parse --verify "${3:?commit}^{commit}")
 root=${FS_DRYRUN_DIR:-/srv/FreeSynergy/.scratch/index-dryrun}; mkdir -p "$root"; w=$(mktemp -d "$root/run.XXXXXX"); echo "index-dryrun: work dir $w"
@@ -22,12 +23,14 @@ fi
 [ -n "$names" ] || { echo "index-dryrun RED: no allow-list line for this repo (new crate: FS_ALLOW=<allow list of the PR head>)"; exit 1; }
 # source lines of this repo's names, plus the `semver-skip` lines whose checked-in= job lives in THIS repo (a skip line names the CI job that checks the feature; others belong to other repos)
 self=$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
-awk -v n=" $names " -v self="$self/" '/^[^#]/ && (index(n, " " $1 " ") || ($1=="semver-skip" && index($0, "checked-in=" self)))' "$allow" > "$w/allow.txt"
+also=${FS_ALSO_NAMES:-}
+awk -v n=" $names $also " -v self="$self/" '/^[^#]/ && (index(n, " " $1 " ") || ($1=="semver-skip" && index($0, "checked-in=" self)))' "$allow" > "$w/allow.txt"
 for n in $names; do
   b=$w/src/$n.git; git clone -q --bare "$origin" "$b"; git -C "$b" fetch -q "$repo" "$commit"; git -C "$b" update-ref refs/heads/main "$commit"
   git -C "$b" rev-parse -q --verify "refs/tags/$tag" >/dev/null || GIT_COMMITTER_NAME=FreeSynergy GIT_COMMITTER_EMAIL=support@freesynergy.net git -C "$b" tag -a -m dryrun "$tag" "$commit"
   [ "$(git -C "$b" rev-parse "$tag^{commit}")" = "$commit" ] || { echo "index-dryrun RED: tag $tag exists on another commit"; exit 1; }
 done
+for n in $also; do b=$w/src/$n.git; mkdir -p "$(dirname "$b")"; git clone -q --bare "https://github.com/$n" "$b"; done
 # the CI answers are faked green ONLY for the commit of the target tag (its run does not exist yet); every other call asks the real `gh`, as the real index run does (a rerun = dead tag is then skipped there too).
 # Fake: the run `check` of the tag, plus one run per workflow that a `semver-skip ... checked-in=<owner/repo>/<workflow>/<job>` line of this repo names, each with its job (K3 of the skip rule is faked green here and said so below).
 echo "index-dryrun: CI answers are FAKED green for tag $tag at commit $commit only (the real run reads the real CI; K3 jobs of semver-skip lines are faked, not proven here)"

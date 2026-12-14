@@ -78,6 +78,7 @@ pub(super) fn prepare(
         source_gate(a, &dir)?;
     }
     Ok(Some(Unit {
+        part: None,
         repo: s.repo.clone(),
         tag: t.clone(),
         commit: commit.clone(),
@@ -102,8 +103,10 @@ pub(super) fn build(
         &u.dir,
         &u.wanted,
         &u.tag.version.to_string(),
-        &a.work_dir
-            .join(format!("target-{}", name.to_string_lossy())),
+        &a.work_dir.join(match &u.part {
+            Some(p) => format!("target-{}-{p}", name.to_string_lossy()),
+            None => format!("target-{}", name.to_string_lossy()),
+        }),
     )?;
     for p in &u.pending {
         let (_, f) = u

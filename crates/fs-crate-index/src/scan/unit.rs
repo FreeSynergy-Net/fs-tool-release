@@ -19,7 +19,7 @@ pub(super) struct Dep {
 }
 
 /// One tag that passed all checks before packaging.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(super) struct Unit {
     pub repo: String,
     pub tag: TagInfo,
@@ -32,6 +32,8 @@ pub(super) struct Unit {
     pub deps: Vec<Dep>,
     /// Registries in which this unit needs a crate of an EARLIER unit of the same run.
     pub from_run: Vec<String>,
+    /// Set on the one-package parts of a unit that is packaged step by step (see `Unit::parts`).
+    pub part: Option<String>,
 }
 
 /// The own-registry dependencies (all kinds: the index checks all of them) of `packages` in the checkout.
@@ -61,6 +63,21 @@ pub(super) fn deps_of(dir: &Path, packages: &[String]) -> Result<Vec<Dep>> {
 }
 
 impl Unit {
+    /// A unit with several pending packages that needs the staged registry is packaged one package at a time: cargo's own overlay of the
+    /// packages of one call does not work under source replacement, so a package would not see its sibling of the same tag (person 0.6.2:
+    /// `fs-person-service` needs `fs-person ^0.6.2`). Each part is packaged after the sibling before it was entered into the staged registry.
+    pub(super) fn parts(&self) -> Vec<Unit> {
+        self.pending
+            .iter()
+            .map(|p| Unit {
+                wanted: vec![p.clone()],
+                pending: vec![p.clone()],
+                part: Some(p.clone()),
+                ..self.clone()
+            })
+            .collect()
+    }
+
     fn offers(&self, d: &Dep) -> bool {
         self.pending.contains(&d.name) && d.req.matches(&self.tag.version)
     }
