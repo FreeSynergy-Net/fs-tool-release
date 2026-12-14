@@ -16,6 +16,7 @@ use crate::publish::{git_out, lock_tracked, package};
 use crate::semver::{gate_skipping, work_for, Outcome, SemverArgs};
 use crate::skip_run::SkipRun;
 use crate::waiver;
+use fs_tool_pointer_text::PointerRules;
 
 fn in_index(reg: &Path, name: &str, version: &Version) -> Result<bool> {
     Ok(!reg_index::list(reg, name, Some(&format!("={version}")))?.is_empty())
@@ -215,8 +216,19 @@ fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outc
     let api = Gh {
         cmd: a.ci_cmd.clone(),
     };
+    let rules = if allow.package_skips.iter().any(|s| s.package == p) {
+        a.tool_data
+            .as_deref()
+            .map(PointerRules::load)
+            .transpose()
+            .map_err(anyhow::Error::msg)?
+    } else {
+        None
+    };
     let skip = SkipRun {
         skips: &allow.skips,
+        package_skips: &allow.package_skips,
+        pointers: rules.as_ref(),
         api: &api,
         repo: &u.repo,
         tag: &u.tag.name,

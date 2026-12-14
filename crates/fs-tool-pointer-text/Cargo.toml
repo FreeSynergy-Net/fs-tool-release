@@ -1,0 +1,11 @@
+[package]
+name = "fs-tool-pointer-text"
+version = "0.0.1"
+description = "The ONE definition of the text of a generated pointer crate (old crate name that re-exports the new one), with the data it is read from; shared by fs-release (check-pointers) and fs-crate-index (package-level semver skip)"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+toml = "1"

@@ -75,6 +75,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tool"
           cp "${{ steps.tools.outputs.tool }}" "$RUNNER_TEMP/tool/fs-crate-index"
           cp "$RUNNER_TEMP/gate-target/release/fs-release" "$RUNNER_TEMP/tool/fs-release"
+          # the data a `semver-skip-package` line is judged by (the pinned checkout, never the checked source)
+          mkdir -p "$RUNNER_TEMP/tool/data"
+          cp fs-release-src/data/rename-stage2-map.toml fs-release-src/data/retired-crate-names.tsv "$RUNNER_TEMP/tool/data/"
           echo "gate-sha256=$(sha256sum "$RUNNER_TEMP/tool/fs-release" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "$RUNNER_TEMP/tool/fs-crate-index" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "toolchain=$RUSTUP_TOOLCHAIN" >> "$GITHUB_OUTPUT"
@@ -84,6 +87,8 @@ jobs:
           path: |
             ${{ runner.temp }}/tool/fs-crate-index
             ${{ runner.temp }}/tool/fs-release
+            ${{ runner.temp }}/tool/data/rename-stage2-map.toml
+            ${{ runner.temp }}/tool/data/retired-crate-names.tsv
           if-no-files-found: error
 
   package:
@@ -138,7 +143,7 @@ jobs:
           set -euo pipefail
           rc=0
           "$RUNNER_TEMP/tool/fs-crate-index" scan --allow allowed-sources.txt --registry-dir . --work-dir "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/out" \
-            --semver-checks "${{ steps.tools.outputs.semver-checks }}" --sources-gate "$RUNNER_TEMP/tool/fs-release" --ci-gate check | tee "$RUNNER_TEMP/scan.log" || rc=$?
+            --semver-checks "${{ steps.tools.outputs.semver-checks }}" --sources-gate "$RUNNER_TEMP/tool/fs-release" --ci-gate check --tool-data "$RUNNER_TEMP/tool/data" | tee "$RUNNER_TEMP/scan.log" || rc=$?
           grep '^entries=' "$RUNNER_TEMP/scan.log" >> "$GITHUB_OUTPUT" || true
           { echo "### index scan: CI gate at the tag commit"; grep '^note \(CI green\|SKIPPED\)' "$RUNNER_TEMP/scan.log" || echo "(no tag looked at)"; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"

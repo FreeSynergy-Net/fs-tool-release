@@ -68,6 +68,8 @@ fn m8_a_waiver_never_covers_a_skipped_feature_and_a_skip_never_turns_red_green()
     let with_version = |w: &mut World, passes: &[Waiver], c: &Ctx| {
         let run = SkipRun {
             skips: c.skips,
+            package_skips: &[],
+            pointers: None,
             api: c.api,
             repo: "owner/demo",
             tag: "v0.0.8",

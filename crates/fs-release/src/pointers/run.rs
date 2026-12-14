@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 
 use clap::Args;
 
-use super::map::Map;
-use super::text::expected;
 use super::workspace::{add_glob, find, has_glob, version};
+use super::{expected, Map};
 
 #[derive(Args, Debug)]
 pub struct PointersArgs {

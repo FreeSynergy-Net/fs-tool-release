@@ -51,6 +51,9 @@ pub struct ScanArgs {
     /// File the notice of a `semver-skip` line is appended to (`$GITHUB_STEP_SUMMARY` of the job); unset = the job log only.
     #[arg(long, env = "GITHUB_STEP_SUMMARY")]
     pub step_summary: Option<PathBuf>,
+    /// The `data/` folder of the tool checkout (`rename-stage2-map.toml`, `retired-crate-names.tsv`): what a `semver-skip-package` line is judged by. Unset = such a line is RED.
+    #[arg(long)]
+    pub tool_data: Option<PathBuf>,
 }
 
 /// Result of a scan: how many crates are in the plan and the first problem (the scan stops there; earlier tags stay in the plan).

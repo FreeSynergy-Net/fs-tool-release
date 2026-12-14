@@ -1120,10 +1120,11 @@ checksum = "bf4470fcb206e4af05c2195145df7fdfe9b570d4e472a2c8b616e56d3c3a1f31"
 
 [[package]]
 name = "fs-crate-index"
-version = "0.0.19"
+version = "0.0.20"
 dependencies = [
  "anyhow",
  "clap",
+ "fs-tool-pointer-text",
  "petgraph",
  "reg-index",
  "semver",
@@ -1238,6 +1239,7 @@ dependencies = [
  "fs-program-rule",
  "fs-release-chain",
  "fs-texts-pack",
+ "fs-tool-pointer-text",
  "serde",
  "serde_json",
  "serde_norway",
@@ -1292,6 +1294,13 @@ dependencies = [
  "mf2-syntax",
  "tempfile",
  "zerovec",
+]
+
+[[package]]
+name = "fs-tool-pointer-text"
+version = "0.0.1"
+dependencies = [
+ "toml 1.2.1+spec-1.1.0",
 ]
 
 [[package]]

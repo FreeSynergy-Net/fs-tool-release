@@ -51,6 +51,8 @@ pub enum Outcome {
     Waived(Version, String),
     /// A baseline exists but no `cargo-semver-checks` binary was given: NOT checked (never green: `scan` and the subcommand `semver` are RED then).
     NotRun(Version),
+    /// A `semver-skip-package` line was validated (a generated pointer: the tool was NOT called, the pointer probe of the publisher CI is the check); green, said visibly.
+    PointerSkipped(Version),
 }
 
 impl Outcome {
@@ -67,6 +69,9 @@ impl Outcome {
             ),
             Self::Waived(b, why) => format!(
                 "semver {pkg}: compared with registry version {b}: green ONLY BY A ONE-TIME PASS (semver-waivers.toml):\n{why}"
+            ),
+            Self::PointerSkipped(v) => format!(
+                "semver {pkg} {v}: NOT checked here, generated pointer (semver-skip-package: shape byte-equal, CI job green): green"
             ),
             Self::NotRun(b) => {
                 format!("semver {pkg}: NOT RUN (baseline {b} exists, no --semver-checks)")
@@ -210,6 +215,13 @@ pub fn gate_skipping(
     skip: Option<&SkipRun>,
 ) -> Result<Outcome> {
     check_manifest_lints(&a.source)?;
+    if let Some(version) = skip
+        .map(|s| s.begin_package(&a.package, &a.source))
+        .transpose()?
+        .flatten()
+    {
+        return Ok(Outcome::PointerSkipped(version));
+    }
     let applied = skip
         .map(|s| s.begin(&a.package, &a.source))
         .transpose()?

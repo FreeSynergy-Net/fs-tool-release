@@ -1,6 +1,6 @@
 [package]
 name = "fs-crate-index"
-version = "0.0.19"
+version = "0.0.20"
 description = "Writes one crate version into the git index registry `freesynergy` (cargo registry format) - only from a tag run, never by hand"
 edition.workspace = true
 license.workspace = true
@@ -23,3 +23,5 @@ clap = { version = "4", features = ["derive", "env"] }
 tempfile = "3"
 # Existing first: the dependency order of one run is the strongly connected components of `petgraph` (MIT OR Apache-2.0), not an own sort.
 petgraph = { version = "0.8", default-features = false }
+# the ONE definition of the pointer text and the data it is judged by (shared with fs-release; no copy here)
+fs-tool-pointer-text = { path = "../fs-tool-pointer-text" }

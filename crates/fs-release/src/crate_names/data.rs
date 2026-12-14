@@ -5,8 +5,10 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
+use fs_tool_pointer_text::RetiredNames;
+
 pub const CONFIG_FILE: &str = "crate-names.toml";
-pub const RETIRED_FILE: &str = "retired-crate-names.tsv";
+pub use fs_tool_pointer_text::RETIRED_FILE;
 pub const BASELINE_FILE: &str = "crate-names-baseline.tsv";
 
 /// One line of the baseline: the kind of break (`keyword` or `old-use`), the repo and the name (`<crate>` or `<manifest> <old crate>`).
@@ -52,21 +54,7 @@ impl Data {
         if keywords.is_empty() {
             return Err(format!("{CONFIG_FILE}: `keywords` is empty"));
         }
-        let mut retired = BTreeMap::new();
-        for (n, line) in read(RETIRED_FILE)?.lines().enumerate() {
-            let line = line.split('#').next().unwrap_or_default().trim();
-            if line.is_empty() {
-                continue;
-            }
-            let cols: Vec<&str> = line.split('\t').collect();
-            if cols.len() != 3 {
-                return Err(format!(
-                    "{RETIRED_FILE} line {}: need `old<TAB>new<TAB>pointer version (or -)`",
-                    n + 1
-                ));
-            }
-            retired.insert(cols[0].to_string(), cols[1].to_string());
-        }
+        let retired = RetiredNames::parse(&read(RETIRED_FILE)?)?.into_rows();
         Ok(Self {
             keywords,
             exempt: list("exempt").into_iter().collect(),

@@ -13,10 +13,16 @@ use crate::ci_job::GitHubApi;
 use crate::features::FeatureGraph;
 use crate::manifest;
 use crate::skip::SemverSkip;
+use crate::skip_package::PackageSkip;
+use fs_tool_pointer_text::PointerRules;
 
 /// The skip lines of the allow file and where the tag being indexed stands.
 pub struct SkipRun<'a> {
     pub skips: &'a [SemverSkip],
+    /// The `semver-skip-package` lines (generated pointers).
+    pub package_skips: &'a [PackageSkip],
+    /// The data the pointer floors read (`scan --tool-data`); `None` = a package skip is RED (nothing to judge the pointer by).
+    pub pointers: Option<&'a PointerRules>,
     pub api: &'a dyn GitHubApi,
     pub repo: &'a str,
     pub tag: &'a str,
@@ -61,7 +67,7 @@ impl SkipRun<'_> {
     }
 
     /// Log and step summary (never silent, green or red).
-    fn announce(&self, lines: &[String]) -> Result<()> {
+    pub(crate) fn announce(&self, lines: &[String]) -> Result<()> {
         for l in lines {
             println!("{l}");
         }

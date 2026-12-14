@@ -1,4 +1,4 @@
-//! Pattern: none (the allow list of the registry repo and the tags of a source repo). Two line kinds: source lines and `semver-skip` lines ([`crate::skip`]).
+//! Pattern: none (the allow list of the registry repo and the tags of a source repo). Three line kinds (a small closed set): source lines, `semver-skip` lines ([`crate::skip`]) and `semver-skip-package` lines ([`crate::skip_package`]).
 
 use std::process::Command;
 
@@ -7,6 +7,7 @@ use semver::Version;
 
 use crate::guard::version_of_ref;
 use crate::skip::SemverSkip;
+use crate::skip_package::PackageSkip;
 
 /// One line of the allow list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,11 +27,12 @@ pub struct TagInfo {
     pub commit: Option<String>,
 }
 
-/// The whole allow file: the source lines and the `semver-skip` lines.
+/// The whole allow file: the source lines, the `semver-skip` lines and the `semver-skip-package` lines.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Allow {
     pub sources: Vec<Source>,
     pub skips: Vec<SemverSkip>,
+    pub package_skips: Vec<PackageSkip>,
 }
 
 /// A name of an owner, repo, package, feature, workflow or job: no spaces, no slash.
@@ -55,6 +57,7 @@ pub fn parse_allow(text: &str) -> Result<Vec<Source>> {
 pub fn parse_allow_file(text: &str) -> Result<Allow> {
     let mut out = Vec::new();
     let mut skips: Vec<SemverSkip> = Vec::new();
+    let mut package_skips: Vec<PackageSkip> = Vec::new();
     for (n, raw) in text.lines().enumerate() {
         let line = raw.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
@@ -73,6 +76,17 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
                 skip.feature
             );
             skips.push(skip);
+            continue;
+        }
+        if words[0] == PackageSkip::KEYWORD {
+            let skip = PackageSkip::parse(&words).with_context(|| format!("line {}", n + 1))?;
+            ensure!(
+                !package_skips.iter().any(|s| s.package == skip.package),
+                "line {}: duplicate semver-skip-package {}",
+                n + 1,
+                skip.package
+            );
+            package_skips.push(skip);
             continue;
         }
         let mut it = words.into_iter();
@@ -105,9 +119,22 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
             s.feature
         );
     }
+    for s in &package_skips {
+        ensure!(
+            out.iter().any(|l| l.packages.contains(&s.package)),
+            "semver-skip-package {}: the package is on no source line (stale line)",
+            s.package
+        );
+        ensure!(
+            !skips.iter().any(|f| f.package == s.package),
+            "semver-skip-package {}: the package also has a semver-skip (feature) line; a pointer has no feature",
+            s.package
+        );
+    }
     Ok(Allow {
         sources: out,
         skips,
+        package_skips,
     })
 }
 

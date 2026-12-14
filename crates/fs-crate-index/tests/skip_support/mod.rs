@@ -120,6 +120,8 @@ pub fn go(
 ) -> anyhow::Result<Outcome> {
     let run = SkipRun {
         skips: c.skips,
+        package_skips: &[],
+        pointers: None,
         api: c.api,
         repo: "owner/demo",
         tag: "v0.0.8",

@@ -2,7 +2,7 @@
 
 use std::fmt::Write as _;
 
-use super::map::{Pair, PointerData};
+use crate::map::{Pair, PointerData};
 
 /// The header every generated file carries.
 pub const HEADER: &str = "generated - do not edit";

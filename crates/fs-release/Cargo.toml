@@ -15,6 +15,7 @@ path = "src/main.rs"
 fs-texts-pack = { path = "../fs-texts-pack" }
 fs-program-rule = { path = "../fs-program-rule" }
 fs-gate = { path = "../fs-gate" }
+fs-tool-pointer-text = { path = "../fs-tool-pointer-text" }
 fs-neutral-check = { path = "../fs-neutral-check" }
 fs-release-chain = { path = "../fs-release-chain" }
 clap = { version = "4", features = ["derive"] }
