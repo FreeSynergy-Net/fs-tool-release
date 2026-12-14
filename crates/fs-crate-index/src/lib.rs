@@ -23,6 +23,7 @@ pub mod features;
 pub mod finding;
 pub mod guard;
 mod manifest;
+mod manifest_lints;
 pub mod plan;
 pub mod publish;
 pub mod scan;
