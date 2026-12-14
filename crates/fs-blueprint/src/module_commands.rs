@@ -1,14 +1,16 @@
 //! Pattern: Adapter (the declaration a person writes, `commands.toml`, becomes the ONE installed copy `catalog/commands.json`; every field is a row of a table, not a branch).
 //!
 //! Order OM-4c-4: the source lies in the module folder OUTSIDE `catalog/`; `catalog/commands.json` is generated, never written by hand beside it (two sources are refused) and never derived
-//! from the handlers. The JSON is what `fs_module::read_commands` reads, with `object`, `activity` and `human_only`. `version` is the version of the package (from the `Cargo.toml` of the folder),
+//! from the handlers. The JSON is what `fs_module::read_commands` reads, with `object`, `activity`, `human_only` and `seat_only`. `version` is the version of the package (from the `Cargo.toml` of the folder),
 //! so it is not typed twice; `contract_version` is written by the person. The reader is tolerant (a wrong or unknown word is read as missing), so the emitter is strict: a mistyped
 //! `human_only` must not open a door. The contract offers no list of the fields it knows, so that list stands here (the top-level `owner` is read by the service shell of fs-kernel-rpc);
 //! what the fields may hold is checked a last time by the reader of the host itself ([`fs_module::read_commands`], [`fs_module::read_kinds`]) on the finished text. A folder without `commands.toml` keeps its hand-written JSON.
 
 use crate::emit::dirstore::DirStore;
 use crate::emit::write::Store;
-use crate::module_commands_fields::{kinds_known, known, rows, COMMAND, PARAM, TOP};
+use crate::module_commands_fields::{
+    excludes, kinds_known, known, rows, COMMAND, COMMAND_EXCLUDES, PARAM, TOP,
+};
 use crate::package_module::read_plain;
 use fs_module::{read_commands, read_kinds, CommandKind};
 use fs_types::describe::{BaseKinds, PublishedKinds};
@@ -64,6 +66,7 @@ pub fn emit_with(
             .unwrap_or("(no capability)");
         let here = format!("command `{key}`");
         known(c, COMMAND, &here).map_err(at)?;
+        excludes(c, COMMAND_EXCLUDES, &here).map_err(at)?;
         for p in rows(c, "params") {
             known(p, PARAM, &format!("{here}, a parameter")).map_err(at)?;
         }
