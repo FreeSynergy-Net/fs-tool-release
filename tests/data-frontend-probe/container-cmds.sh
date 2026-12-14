@@ -10,6 +10,10 @@ echo '=== weak deps ON (default): dnf install fs-probe'; dnf install -y fs-probe
 rpm -q fs-probe fs-frontend-probe-board; ok $? weak-on
 echo '=== fs-starter from the channel, program installed with its frontend'; rpm -q fs-starter; timeout 30 fs-starter --program probe > /tmp/st.txt 2>&1; echo "starter rc=$? (no display in the container: the window fails, the reading of the package is what counts)"; head -20 /tmp/st.txt
 grep -q 'frontends board (opens: board, layout forms/board.toml)' /tmp/st.txt; ok $? starter-layout
+echo '=== command fs-<name> (every program package ships it as a link to fs-starter; never --program by hand)'
+[ "$(readlink /usr/bin/fs-probe)" = fs-starter ]; ok $? command-link
+command -v fs-probe >/dev/null; ok $? command-in-path
+timeout 30 fs-probe > /tmp/cmd.txt 2>&1; grep -q 'frontends board (opens: board, layout forms/board.toml)' /tmp/cmd.txt; ok $? command-starts
 dnf remove -y fs-probe fs-frontend-probe-board 2>&1 | tail -2
 echo '=== weak deps OFF'; dnf install -y --setopt=install_weak_deps=False fs-probe 2>&1 | tail -12
 rpm -q fs-probe && ! rpm -q fs-frontend-probe-board; ok $? weak-off
