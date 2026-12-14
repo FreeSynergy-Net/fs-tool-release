@@ -93,6 +93,7 @@ capabilities = [
     "render.html",
     # appended after the v0.4.0 list: key of fs-interfaces 0.5.4 (commit 1c6e5d828db10a24584a5bcf63715bfbdd5d597b), needed by the blueprint of fs-capture. The other keys added after v0.4.0 are not copied here.
     "capture",
+    "workflow",
 ]
 
 # Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
@@ -174,6 +175,14 @@ name = "files"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-files"
 crate = "fs-files-service"
+tags = []
+
+# Art 1 (standard): the workflows of the repo fs-module-workflow (the module is called `workflow`, service crate fs-workflow-service; read only in its first version). No tag yet (14.12.2026: main 6a9a9861). The capability keys `workflow`, `workflow.list`, `workflow.get` are in fs-kernel-interfaces 0.6.19; the program fs-workflows names the module and the capability `workflow`.
+[[module]]
+name = "workflow"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-workflow"
+crate = "fs-workflow-service"
 tags = []
 
 # Art 1 (standard): the secrets standard of the repo fs-module-vault (the module is called `vault`, the RPM `fs-module-vault`). The repo has NO tag yet (gh api repos/FreeSynergy-Net/fs-module-vault/tags, 2026-12-01: empty), so no version is listed: a blueprint that names a version is refused with `version-unknown` until the repo is tagged and the tag is added here.
