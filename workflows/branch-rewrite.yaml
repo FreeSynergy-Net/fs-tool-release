@@ -185,13 +185,13 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ $context.chain.aktuell.branch }
-          head: ${ $context.new.head }
-          delta: ${ $context.old.head }..${ $context.new.head }
-          scope: ${ .input.scope }
-          tests: ${ .input.tests }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ $context.chain.aktuell.branch }
+            head: ${ $context.new.head }
+            delta: ${ $context.old.head }..${ $context.new.head }
+            scope: ${ .input.scope }
+            tests: ${ .input.tests }
       export:
         as: '${ $context + { checked: . } }'
       metadata:

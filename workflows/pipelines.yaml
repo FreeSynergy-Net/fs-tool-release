@@ -175,13 +175,13 @@ do:
           namespace: freesynergy.net
           name: upstream-watch
           version: 0.0.18
-        input:
-          repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
-          last_check: ${ $context.upstream.last_check }
-          remembered: ${ $context.upstream.remembered }
-          own: ${ $context.upstream.own }
-          date: ${ now | strftime("%Y%m%d") }
-          docs: katalog-plan/blinc-prs
+          input:
+            repo: ${ $context.upstream.repo // "project-blinc/Blinc" }
+            last_check: ${ $context.upstream.last_check }
+            remembered: ${ $context.upstream.remembered }
+            own: ${ $context.upstream.own }
+            date: ${ now | strftime("%Y%m%d") }
+            docs: katalog-plan/blinc-prs
       export:
         as: '${ $context + { upstream: ($context.upstream + .) } }'
       metadata:

@@ -116,12 +116,12 @@ do:
           namespace: freesynergy.net
           name: test-run
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          delta: ${ .input.delta }
-          scope: end
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            delta: ${ .input.delta }
+            scope: end
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
@@ -136,12 +136,12 @@ do:
           namespace: freesynergy.net
           name: review
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          delta: ${ .input.delta }
-          scope: ${ .input.packages }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            delta: ${ .input.delta }
+            scope: ${ .input.packages }
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
@@ -168,13 +168,13 @@ do:
           namespace: freesynergy.net
           name: ff-and-tag
           version: 0.0.18
-        input:
-          repo: ${ .input.repo }
-          branch: ${ .input.branch }
-          head: ${ .input.head }
-          tag: ${ .input.tag }
-          allow: ${ .input.allow }
-          workdir: ${ .input.workdir }
+          input:
+            repo: ${ .input.repo }
+            branch: ${ .input.branch }
+            head: ${ .input.head }
+            tag: ${ .input.tag }
+            allow: ${ .input.allow }
+            workdir: ${ .input.workdir }
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person

@@ -111,12 +111,12 @@ do:
           namespace: freesynergy.net
           name: module-new
           version: 0.0.18
-        input:
-          name: ${ $context.protokoll.module }
-          category: ${ $context.protokoll.category }
-          kind: ${ $context.protokoll.kind }
-          user: ${ $context.protokoll.user }
-          standard: ${ $context.protokoll.standard }
+          input:
+            name: ${ $context.protokoll.module }
+            category: ${ $context.protokoll.category }
+            kind: ${ $context.protokoll.kind }
+            user: ${ $context.protokoll.user }
+            standard: ${ $context.protokoll.standard }
       export:
         as: '${ $context + { module: . } }'
       metadata:

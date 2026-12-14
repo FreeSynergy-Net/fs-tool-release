@@ -501,11 +501,11 @@ do:
           namespace: freesynergy.net
           name: release-environment-check
           version: 0.0.18
-        input:
-          repos: ${ .input.repo }
-          org: ${ .input.org // "FreeSynergy-Net" }
-          env: release-signing
-          strict: true
+          input:
+            repos: ${ .input.repo }
+            org: ${ .input.org // "FreeSynergy-Net" }
+            env: release-signing
+            strict: true
       if: ${ $context.first.erstes == true or $context.inputs.packages == true }
       export:
         as: '${ $context + { environment: . } }'
