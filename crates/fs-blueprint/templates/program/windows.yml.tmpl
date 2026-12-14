@@ -36,7 +36,9 @@ jobs:
           repository: FreeSynergy-Net/fs-documentation
           path: .fs-documentation
           persist-credentials: false
-      - run: cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev {{release_pin}} --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
+      - env:
+          CARGO_REGISTRIES_FREESYNERGY_INDEX: https://github.com/FreeSynergy-Net/fs-crates
+        run: cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev {{release_pin}} --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
       - run: '"$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$PWD/.fs-documentation" --drift'
   windows:
     needs: kind
