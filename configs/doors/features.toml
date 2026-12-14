@@ -29,3 +29,9 @@ reason = "press_confirm of the host window confirms for the person; it exists fo
 package = "fs-kernel-signing"
 feature = "conformance"
 reason = "the conformance kit of the signing contract and its fake signer (a toy MAC) are for dev-dependencies only and never ship"
+
+# The conformance kit of the MCP door (fs-kernel-interfaces 0.7.0): kits and fakes of Grants, Calls and RiskSource (FakeGrants, FakeCalls, FakeRisk) plus the canary test; same shape as the fs-kernel-signing entry above.
+[[feature]]
+package = "fs-mcp"
+feature = "conformance"
+reason = "test equipment: conformance kits and fakes of Grants, Calls and RiskSource (FakeGrants, FakeCalls, FakeRisk) plus the canary test; dev-dependencies only, never in a program or a release build"
