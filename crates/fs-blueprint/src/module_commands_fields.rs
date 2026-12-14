@@ -88,6 +88,13 @@ pub(crate) const TOP: &[Field] = &[
     Field("provides", false, plain),
     Field("owner", false, owner_need),
     Field("kinds", false, tables),
+    Field("parents", false, tables),
+];
+/// One `[[parents]]` row: the module that owns a parent kind, the exact version of its published catalog and the digest of that file (build time only, never written to `commands.json`).
+pub(crate) const PARENT: &[Field] = &[
+    Field("module", true, word),
+    Field("version", true, version),
+    Field("digest", true, word),
 ];
 const KIND: &[Field] = &[
     Field("kind", true, word),

@@ -137,6 +137,18 @@ pub(crate) fn check_plain_dir(p: &Path) -> Result<(), String> {
 /// # Errors
 /// A text when the name or CPU is unusable, a required file is missing, or a link is in the folder.
 pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
+    module_spec_with(folder, i, &fs_types::describe::BaseKinds)
+}
+
+/// [`module_spec`] with the kinds published elsewhere (the pinned parents of `commands.toml`, `ParentSource::published`).
+///
+/// # Errors
+/// As [`module_spec`], and the refusals of the sheet rules.
+pub fn module_spec_with(
+    folder: &Path,
+    i: &ModuleInput,
+    published: &dyn fs_types::describe::PublishedKinds,
+) -> Result<RpmSpec, String> {
     let pkg = module_package(i.name)?;
     check_arch(i.arch)?;
     let base = format!("{MODULES_LIBEXEC}/{}", i.name);
@@ -159,7 +171,7 @@ pub fn module_spec(folder: &Path, i: &ModuleInput) -> Result<RpmSpec, String> {
         }
     }
     // with a `commands.toml` the packaged `commands.json` is the generated one (OM-4c-4)
-    crate::module_commands::check(folder, Some(i.version))?;
+    crate::module_commands::check_with(folder, Some(i.version), published)?;
     // `catalog/settings.toml` is Pflicht (an empty list is valid), `catalog/settings.json` is refused; the file then goes with the rest of the folder
     crate::package_settings::checked(folder, crate::package_settings::Art::Module, i.name)?;
     tree(

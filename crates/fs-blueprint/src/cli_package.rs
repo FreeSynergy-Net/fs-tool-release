@@ -3,7 +3,9 @@
 use crate::cli::Options;
 use crate::cli_package_words::{split, Extra};
 use crate::package_msi::{self, Art};
-use crate::package_rpm::{filesystem_spec, module_spec, program_spec, release_spec, ModuleInput};
+use crate::package_rpm::{
+    filesystem_spec, module_spec_with, program_spec, release_spec, ModuleInput,
+};
 use crate::rpm_spec::RpmSpec;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -169,7 +171,7 @@ fn filesystem(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String
 
 fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     let [folder] = o.positional.as_slice() else {
-        return Err("package module needs the module folder: fs-blueprint package module FOLDER --name N --pkg-version V --binary FILE [--arch CPU] [--out DIR]".into());
+        return Err("package module needs the module folder: fs-blueprint package module FOLDER --name N --pkg-version V --binary FILE [--arch CPU] [--out DIR] [--parents-dir DIR] [--parent FILE]".into());
     };
     let name = x
         .name
@@ -191,7 +193,13 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
         binary,
         arch,
     };
-    finish(module_spec(Path::new(folder), &input)?, x, o, out)
+    let published = x.parents.published(Path::new(folder))?;
+    finish(
+        module_spec_with(Path::new(folder), &input, &published)?,
+        x,
+        o,
+        out,
+    )
 }
 
 /// `package` (the words AFTER `package`). Exit codes as the other commands: 0 made, 1 the blueprint has findings, 2 wrong words or an error.

@@ -1,16 +1,28 @@
 //! Pattern: Facade (the command `fs-blueprint commands`: generate `catalog/commands.json` of a module folder from its `commands.toml`, or only check it).
 
-use crate::pinned_kinds::PinnedKinds;
+use crate::parent_source::{CiSignal, ParentSource, ProcessEnv};
 use std::io::Write;
 use std::path::PathBuf;
 
-/// `commands [FOLDER] [--check] [--pkg-version V] [--parent FILE]...`: each `--parent` is the `catalog/commands.json` of another module at the version pinned, the source of parents named by `extends` that this folder does not hold. FOLDER defaults to the current one. Exit codes: 0 written or in order, 1 refused, 2 wrong words.
+/// `commands [FOLDER] [--check] [--pkg-version V] [--parents-dir DIR] [--parent FILE]...`: the parents named by `extends` that this folder does not hold come from the `[[parents]]` pins of its `commands.toml`, resolved by module and version in DIR and checked against the pinned digest (the CI way). `--parent` is the `catalog/commands.json` of another module, a local-dev override without a pin, refused when the CI signal is set. FOLDER defaults to the current one. Exit codes: 0 written or in order, 1 refused, 2 wrong words.
 ///
 /// # Errors
 /// A wrong word.
 pub(crate) fn run_commands(words: &[String], out: &mut dyn Write) -> Result<i32, String> {
+    run_commands_in(words, out, &ProcessEnv)
+}
+
+/// [`run_commands`] with the CI signal given (a test says it).
+///
+/// # Errors
+/// A wrong word, or `--parent` in the CI.
+pub(crate) fn run_commands_in(
+    words: &[String],
+    out: &mut dyn Write,
+    ci: &dyn CiSignal,
+) -> Result<i32, String> {
     let (mut folder, mut check, mut given) = (None::<PathBuf>, false, None::<&str>);
-    let mut parents = PinnedKinds::new();
+    let mut source = ParentSource::new(ci);
     let mut it = words.iter();
     while let Some(w) = it.next() {
         match w.as_str() {
@@ -20,8 +32,14 @@ pub(crate) fn run_commands(words: &[String], out: &mut dyn Write) -> Result<i32,
             }
             "--parent" => {
                 let file = it.next().ok_or("--parent needs a file")?;
-                let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
-                parents.pin(&text).map_err(|e| format!("{file}: {e}"))?;
+                source
+                    .add_override(PathBuf::from(file))
+                    .map_err(|r| r.to_string())?;
+            }
+            "--parents-dir" => {
+                source.set_store(PathBuf::from(
+                    it.next().ok_or("--parents-dir needs a folder")?,
+                ));
             }
             other if !other.starts_with("--") && folder.is_none() => {
                 folder = Some(PathBuf::from(other));
@@ -33,6 +51,13 @@ pub(crate) fn run_commands(words: &[String], out: &mut dyn Write) -> Result<i32,
     if given.is_some() && folder.join("Cargo.toml").exists() {
         return Err("--pkg-version: the folder has a Cargo.toml, its version is the one".into());
     }
+    let parents = match source.published(&folder) {
+        Ok(p) => p,
+        Err(m) => {
+            drop(writeln!(out, "error: {m}"));
+            return Ok(1);
+        }
+    };
     let done = if check {
         crate::module_commands::check_with(&folder, given, &parents)
     } else {

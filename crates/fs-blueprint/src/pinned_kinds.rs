@@ -1,6 +1,6 @@
 //! Pattern: Repository (`PublishedKinds` of fs-types over published catalogs: the base kind `Object` plus the resolved kinds of the `catalog/commands.json` of other modules, each at the version the caller pinned; cut module-sheet D6).
 //!
-//! The caller says which files are pinned (`fs-blueprint commands --parent FILE`); this crate does not fetch or choose versions. A published kind is read, never re-resolved: its JSON already carries the resolved `fields`. Limit: a published kind comes back without its own `extends` list (fs-types offers no constructor for a resolved description outside the registry), which the child does not need to resolve; a kind of a catalog without `fields` (a hand-written copy) is not a published kind and is skipped.
+//! The caller says which catalogs are pinned: the `[[parents]]` of `commands.toml` resolved in a `ParentStore` (digest-checked, `ParentSource`), or a local-dev `--parent FILE`; this crate does not fetch or choose versions. A published kind is read, never re-resolved: its JSON already carries the resolved `fields`. Limit: a published kind comes back without its own `extends` list (fs-types offers no constructor for a resolved description outside the registry), which the child does not need to resolve; a kind of a catalog without `fields` (a hand-written copy) is not a published kind and is skipped.
 
 use crate::module_kinds_fields::field_of_json;
 use fs_types::describe::{BaseKinds, PublishedKinds};

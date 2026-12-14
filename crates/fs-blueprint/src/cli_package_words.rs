@@ -2,6 +2,7 @@
 
 use crate::package_msi::Art;
 use crate::package_rpm::PAGES_URL;
+use crate::parent_source::{ParentSource, ProcessEnv};
 use std::path::PathBuf;
 
 /// The words that belong to `package` only; taken out before the general options.
@@ -20,6 +21,8 @@ pub(crate) struct Extra {
     pub msi: Option<Art>,
     pub bins: Vec<String>,
     pub product: Option<String>,
+    /// `module`: where the parent kinds come from (`--parents-dir`, `--parent`).
+    pub parents: ParentSource,
 }
 
 pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
@@ -39,6 +42,7 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
         msi: None,
         bins: Vec::new(),
         product: None,
+        parents: ParentSource::new(&ProcessEnv),
     };
     let (mut rest, mut it) = (Vec::new(), words.iter());
     while let Some(w) = it.next() {
@@ -59,6 +63,11 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
             "--arch" => x.arch = Some(v()?),
             "--bin" => x.bins.extend(v()?.split(',').map(str::to_string)),
             "--product" => x.product = Some(v()?),
+            "--parents-dir" => x.parents.set_store(PathBuf::from(v()?)),
+            "--parent" => x
+                .parents
+                .add_override(PathBuf::from(v()?))
+                .map_err(|r| r.to_string())?,
             "--source-date" => {
                 x.source_date = Some(
                     v()?.parse()

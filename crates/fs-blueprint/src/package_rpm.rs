@@ -12,8 +12,8 @@ use crate::rpm_spec::{Obsolete, RpmSpec, SpecFile};
 use std::path::{Path, PathBuf};
 
 pub use crate::package_module::{
-    filesystem_spec, module_package, module_spec, ModuleInput, FILESYSTEM, MODULES_LIBEXEC,
-    MODULES_SHARE,
+    filesystem_spec, module_package, module_spec, module_spec_with, ModuleInput, FILESYSTEM,
+    MODULES_LIBEXEC, MODULES_SHARE,
 };
 pub use crate::release_args::{check_fingerprint, checked_key, checked_pages_url};
 
