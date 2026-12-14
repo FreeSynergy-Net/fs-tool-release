@@ -176,6 +176,46 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-files"
 crate = "fs-files-service"
 tags = []
 
+# Art 1 (standard): the documents (CommonMark, a kind of CreativeWork). Branch unreviewed/d1b2-service 756c220 (reviewed, landing); no tag yet. The module is called `document`, the RPM `fs-module-document`; service crate fs-document-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+[[module]]
+name = "document"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-document"
+crate = "fs-document-service"
+tags = []
+
+# Art 1 (standard): the recipes (schema.org names, exact scaling of servings). Branch unreviewed/r1-recipe-kind-b; no tag yet. The module is called `recipe`, the RPM `fs-module-recipe`; service crate fs-recipe-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+[[module]]
+name = "recipe"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-recipe"
+crate = "fs-recipe-service"
+tags = []
+
+# Art 1 (standard): the drawings (shape objects, read-only first slice). Branch unreviewed/d1-drawing-kind b03a095 (reviewed, landing); no tag yet. The module is called `drawing`, the RPM `fs-module-drawing`; service crate fs-drawing-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+[[module]]
+name = "drawing"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-drawing"
+crate = "fs-drawing-service"
+tags = []
+
+# Art 1 (standard): the tables (typed columns as AS2 objects). Branch unreviewed/t1-table-kind; no tag yet. The module is called `table`, the RPM `fs-module-table`; service crate fs-table-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+[[module]]
+name = "table"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-table"
+crate = "fs-table-service"
+tags = []
+
+# Art 1 (standard): the movies with their credits. Branch unreviewed/first-slice; no tag yet. The module is called `movie`, the RPM `fs-module-movie`; service crate fs-movie-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+[[module]]
+name = "movie"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-movie"
+crate = "fs-movie-service"
+tags = []
+
 # Art 1 (standard): the secrets standard of the repo fs-module-vault (the module is called `vault`, the RPM `fs-module-vault`). The repo has NO tag yet (gh api repos/FreeSynergy-Net/fs-module-vault/tags, 2026-12-01: empty), so no version is listed: a blueprint that names a version is refused with `version-unknown` until the repo is tagged and the tag is added here.
 [[module]]
 name = "vault"
