@@ -256,6 +256,58 @@ printf '[[pair]]\nstep = 0\nrepo = "fs-app"\nold = "fs-module"\nnew = "fs-kernel
 "${tool[@]}" rename --map "$n/map-qual.toml" --repos "$q" >/dev/null 2>&1
 check "Q1 a file with <A as old::T> and use old::A is written (both paths)" eval 'has "$q/src/lib.rs" "use fs_kernel_module::A;" && has "$q/src/lib.rs" "<A as fs_kernel_module::T>"'
 
+# --- rustfmt: the renamed `use fs_..` lines sort differently; `chain write` runs `cargo fmt --all` in the changed Rust clones (CI: cargo fmt --check)
+fo="$n/fmto"; mkdir -p "$fo/fs-fmt-app/src"
+printf '[package]\nname = "fs-fmt-app"\nversion = "0.1.0"\nedition = "2021"\n[dependencies]\nfs-alpha = "1"\nfs-beta = "1"\n' >"$fo/fs-fmt-app/Cargo.toml"
+printf 'use fs_alpha::A;\nuse fs_beta::B;\n\npub fn f(_: A, _: B) {}\n' >"$fo/fs-fmt-app/src/lib.rs"; repo "$fo/fs-fmt-app"
+printf '[source]\nurl = "file://%s/{repo}"\n[[pair]]\nstep = 0\nrepo = "fs-fmt-app"\nold = "fs-alpha"\nnew = "fs-lib-zeta"\npublished = false\n' "$fo" >"$n/fmtmap.toml"
+expect 0 "cloned fs-fmt-app" "FM0 clone the fmt fixture" -- chain clone --map "$n/fmtmap.toml" --work "$n/fmtw"
+expect 0 "rustfmt: fs-fmt-app" "FM1 chain write formats the changed Rust clone" -- chain write --map "$n/fmtmap.toml" --work "$n/fmtw"
+check "FM1 the renamed use lines are sorted: cargo fmt --check is green and the tree is clean (one commit)" eval \
+  '(cd "$n/fmtw/fs-fmt-app" && cargo fmt --all --check && [ -z "$(git status --porcelain)" ] && [ "$(git rev-list --count HEAD)" -eq 2 ] && [ "$(grep -n "fs_lib_zeta" src/lib.rs | cut -d: -f1)" = 2 ])'
+
+# --- the compile PROBE of a pointer (T2, round b): a complete pointer is green, a pointer that misses a path or has its OWN type is red
+if command -v cargo-semver-checks >/dev/null 2>&1 && command -v cargo >/dev/null 2>&1; then
+  po="$n/probe"; mkdir -p "$po/old/src" "$po/new/src"
+  items='pub struct S { pub x: u8 }
+pub enum E { A }
+pub trait T { fn t(&self) {} }
+pub struct G<X>(pub X);
+pub struct L<'"'"'a>(pub &'"'"'a str);
+pub fn f() {}
+pub mod m { pub fn g() {} }
+'
+  printf '[package]\nname = "fs-pold"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n' >"$po/old/Cargo.toml"; printf '%s' "$items" >"$po/old/src/lib.rs"
+  printf '[package]\nname = "fs-lib-pnew"\nversion = "0.1.1"\nedition = "2021"\n[workspace]\n' >"$po/new/Cargo.toml"; printf '%s' "$items" >"$po/new/src/lib.rs"
+  mkptr() { rm -rf "$po/ptr"; mkdir -p "$po/ptr/src"
+    printf '[package]\nname = "fs-pold"\nversion = "0.1.1"\nedition = "2021"\n[workspace]\n[dependencies]\nfs-lib-pnew = { path = "../new" }\n' >"$po/ptr/Cargo.toml"; printf '%s\n' "$1" >"$po/ptr/src/lib.rs"; }
+  pargs=(probe --old fs-pold --new fs-lib-pnew --pointer "$po/ptr" --new-dir "$po/new" --baseline "$po/old" --work "$po/work")
+  mkptr 'pub use fs_lib_pnew::*;'
+  expect 0 "compiles" "PR1 a complete pointer (pub use new::*) passes the probe: paths, identity lines, generic type by name only" -- "${pargs[@]}"
+  expect 0 "1 name only" "PR1 the generic type with a type parameter is proven by its name only, the lifetime one gets an identity line" -- "${pargs[@]}"
+  mkptr 'pub use fs_lib_pnew::{E, G, L, S, T, f};'
+  expect 1 "does not compile" "PR2 a pointer that misses a path (mod m) is red" -- "${pargs[@]}"
+  mkptr 'pub use fs_lib_pnew::*;
+pub struct S { pub x: u8 }'
+  expect 1 "does not compile" "PR3 a pointer with its OWN struct S (same name, other type) is red: one identity, not only a name" -- "${pargs[@]}"
+else
+  echo "skip PR: cargo-semver-checks is not installed (the probe needs it for the item list)"
+fi
+
+# --- Cargo.lock: a tracked lock names the workspace members; after write + version it is refreshed offline and committed (CI runs --locked)
+lo="$n/lko"; mkdir -p "$lo/fs-lib-lk/src" "$lo/fs-app-lk/src" "$n/lkidx/3/f"
+printf '[package]\nname = "fs-lk"\nversion = "0.2.0"\nedition = "2021"\n' >"$lo/fs-lib-lk/Cargo.toml"; : >"$lo/fs-lib-lk/src/lib.rs"
+printf '[package]\nname = "fs-app-lk"\nversion = "0.1.0"\nedition = "2021"\n[dependencies]\nfs-lk = { version = "0.2.0", registry = "freesynergy" }\n' >"$lo/fs-app-lk/Cargo.toml"; : >"$lo/fs-app-lk/src/lib.rs"
+(cd "$lo/fs-lib-lk" && cargo generate-lockfile --offline >/dev/null 2>&1)
+repo "$lo/fs-lib-lk"; repo "$lo/fs-app-lk"
+mkdir -p "$n/lkidx/fs/-l"; printf '{"name":"fs-lk","vers":"0.2.0","yanked":false,"features":{}}\n' >"$n/lkidx/fs/-l/fs-lk"
+printf '[source]\nurl = "file://%s/{repo}"\nextra_repos = ["fs-app-lk"]\n[pointer]\nregistry = "freesynergy"\n[[pair]]\nstep = 0\nrepo = "fs-lib-lk"\nold = "fs-lk"\nnew = "fs-lib-lk"\npublished = true\n' "$lo" >"$n/lkmap.toml"
+expect 0 "cloned fs-lib-lk" "LK0 clone the lock fixture" -- chain clone --map "$n/lkmap.toml" --work "$n/lkw"
+expect 0 "committed locally in" "LK1 chain write" -- chain write --map "$n/lkmap.toml" --work "$n/lkw"
+expect 0 "lock: fs-lib-lk: Cargo.lock refreshed offline and committed" "LK2 chain version refreshes the tracked lock and commits it; a dependent that cannot resolve is 'at its step'" -- chain version --map "$n/lkmap.toml" --work "$n/lkw" --index "$n/lkidx"
+check "LK2 cargo metadata --locked --offline is green and the lock names the new member at the continued version" eval \
+  '(cd "$n/lkw/fs-lib-lk" && cargo metadata --format-version 1 --locked --offline >/dev/null 2>&1 && grep -q "name = \"fs-lib-lk\"" Cargo.lock && [ -z "$(git status --porcelain)" ])'
+
 # --- chain version (T1): the version line continues under the new name, pins in dependents, CHANGELOG, semver.yml, golden; `--step` and `only_repo`
 vo="$n/vorigin"; vw="$n/vwork"; mkdir -p "$vo"
 va="$vo/fs-lib-a"; vb="$vo/fs-app"; vc="$vo/fs-kernel-types"

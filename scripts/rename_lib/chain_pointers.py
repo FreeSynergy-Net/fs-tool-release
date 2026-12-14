@@ -8,7 +8,8 @@ and a committed copy would be a second definition (7a.8). The publish step of th
 The run here also proves that the pointer builds: `cargo check` of each pointer with the new crate patched to its sibling scratch clone
 (command line only, like `chain check`). `cargo semver-checks` of the pointer against the last old version runs here, with the same patch as a `.cargo/config.toml` in the generated folder
 
-FINDING (R-1 round a): `cargo semver-checks` (0.52) cannot prove the pointer. It does not follow a glob re-export of ANOTHER crate: against the old
+The compile PROBE (probe.py) is part of this run and required: it proves path resolution and one type identity per public type of the old
+crate. FINDING (R-1 round a): `cargo semver-checks` (0.52) cannot prove the pointer. It does not follow a glob re-export of ANOTHER crate: against the old
 tree it reports every public item of the old crate as removed (enum, struct, trait, function, module), although `pub use <new>::*` carries all of
 them (cargo check of the pointer is green). So `--semver` is opt-in here and the T2 proof needs another test (a rustdoc-JSON path-set comparison
 of the old tree against the new crate, or a compile probe that uses every old public path): open question for the advisors.
@@ -20,6 +21,7 @@ import subprocess
 from .chain import clones, frozen_of
 from .chain_cargo import config_args, first_error, pointer_crates, sibling_crates
 from .index import load as index_load
+from .probe import run_probe
 from .pointer import generate, patch_of, semver_line, verify_dir
 
 
@@ -56,12 +58,16 @@ def pointers(a, s2):
         cmd = [*(a.build_slot.split() if a.build_slot else []), "cargo", "check", "--all-features", *config_args(registry, patched)]
         r = subprocess.run(cmd, cwd=target, capture_output=True, text=True, check=False, env=env)
         ok = r.returncode == 0
-        if ok and a.semver:  # opt-in: see the module text, cargo-semver-checks 0.52 reports every item behind `pub use <crate>::*` as removed
-            baseline = os.path.join(a.work, ".baseline", p["repo"])  # the unrenamed head of the clone = the old crate (the registry cannot be the baseline of a private index)
+        baseline = os.path.join(a.work, ".baseline", p["repo"])  # the unrenamed head of the clone = the old crate (a private index cannot be a baseline)
+        if ok:
             shutil.rmtree(baseline, ignore_errors=True)
             os.makedirs(baseline)
             tar = subprocess.run(["git", "-C", os.path.join(a.work, p["repo"]), "archive", "origin/main"], capture_output=True, check=False)
             subprocess.run(["tar", "-x", "-C", baseline], input=tar.stdout, check=False)
+            ok, plines = run_probe(a.work, p["old"], p["new"], target, crates[p["new"]], baseline, last[p["old"]][2], env,
+                                   a.build_slot.split() if a.build_slot else [])  # REQUIRED: the compile probe of the pointer (T2, round b)
+            print("\n".join(plines))
+        if ok and a.semver:  # opt-in: cargo-semver-checks 0.52 reports every item behind `pub use <crate>::*` as removed
             line = semver_line(target, p["old"], last[p["old"]][0], skip=False, env=env, baseline_root=baseline)
             print(line)
             ok = not line.startswith("red")

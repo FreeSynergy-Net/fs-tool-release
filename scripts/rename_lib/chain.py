@@ -79,6 +79,16 @@ def plan(a, s2):
     return report, 0 if green == total else 1
 
 
+def fmt_clone(d):
+    """`cargo fmt --all` in a changed Rust clone (the renamed `use fs_..` lines sort differently, CI runs `cargo fmt --check`). True when it ran."""
+    if not os.path.isfile(os.path.join(d, "Cargo.toml")):
+        return False
+    r = subprocess.run(["cargo", "fmt", "--all"], cwd=d, capture_output=True, text=True, check=False)
+    if r.returncode != 0:
+        print(f"warn: cargo fmt --all failed in {d}: {r.stderr.strip()[-160:]}")
+    return r.returncode == 0
+
+
 def write(a, s2):
     dirs = clones(a.work, frozen_of(s2))
     for d in dirs:
@@ -93,6 +103,8 @@ def write(a, s2):
     changed = []
     for d in dirs:
         if git(d, "status", "--porcelain").stdout.strip():
+            if fmt_clone(d):
+                print(f"rustfmt: {os.path.basename(d)}")
             git(d, "add", "-A")
             git(d, *IDENTITY, "commit", "-q", "-m", "rename stage 2: crate names by data/rename-stage2-map.toml (scratch run, not pushed)")
             changed.append(os.path.basename(d))
