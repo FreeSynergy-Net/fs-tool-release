@@ -39,6 +39,7 @@ smap() { # smap <file> <fixtures mode>: a small map with the worst cases of the 
 [source]
 url = "file://$n/origin/{repo}"
 extra_repos = ["fs-app"]
+frozen = ["fs-frozen"]
 [defaults]
 allow = ["CHANGELOG*", "*/CHANGELOG*", "docs/adr/*"]
 fixtures = "$2"
@@ -89,6 +90,7 @@ printf '#!/bin/sh\ncargo clippy -p fs-module\nexport FS_MODULE_ROOT=/x\necho fs-
 printf '{"package": "fs-module", "name": "fs-module-board-service", "crate": "fs-module-board"}\n' >"$m/scripts/x.json"
 printf 'fs-module\nfs-module-board\n' >"$m/scripts/crates.txt"
 printf '# fs-module comment\n@0xabc;\n' >"$m/schema/a.capnp"
+printf 'kit = { crate = "fs-module", entry = "x" }\nlink = { path = "../fs-module" }\n' >"$m/data.toml"
 repo "$m"
 # fs-lib-group-nesting: a name without fs- (G6)
 g="$w/fs-lib-group-nesting"; mkdir -p "$g/src"; printf '[package]\nname = "group-nesting"\n' >"$g/Cargo.toml"; : >"$g/src/lib.rs"; repo "$g"
@@ -131,6 +133,8 @@ check "G7 the JSON package key and a list line are written; a JSON binary name a
 check "G7 a .capnp file is never written" has "$m/schema/a.capnp" "# fs-module comment"
 check "G4 CHANGELOG and ADR are never written" eval 'has "$m/CHANGELOG.md" "- fs-module 0.1 first" && has "$m/docs/adr/0001.md" "We chose fs-module."'
 check "G10 the fixture crate is skipped (contents and folder)" eval 'has "$m/tests/fixtures/doors/fs-module/Cargo.toml" "name = \"fs-module\"" && has "$m/tests/fixtures/doors/fs-module/src/lib.rs" "use fs_module::F;"'
+check "G7 a TOML data file: the key crate = is written, a path = folder stays and is classified" eval \
+  'has "$m/data.toml" "crate = \"fs-kernel-module\"" && has "$m/data.toml" "path = \"../fs-module\"" && has "$n/write.out" "(path or url (folder or repo name, stays))"'
 check "G9 FS_MODULE_ROOT stays" has "$m/scripts/x.sh" "FS_MODULE_ROOT=/x"
 check "G6 the old name group-nesting (no fs-) is renamed: package, consumer key and use path" eval \
   'has "$g/Cargo.toml" "name = \"fs-lib-group-nesting\"" && has "$a/Cargo.toml" "fs-lib-group-nesting = \"1\"" && has "$a/src/lib.rs" "use fs_lib_group_nesting::G;"'
@@ -176,9 +180,21 @@ expect 0 "summary: 3 of 3 pairs plan green" "C2 chain plan: one dry run per repo
 check "C2 the JSON has a row per repo with green" python3 -I -c '
 import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["mode"]=="plan" and len(d["repos"])==3 and all(r["green"] for r in d["repos"]) else 1)' "$n/chain.json"
 expect 2 "--work" "C2 chain without --work is bad input" -- chain plan --map "$n/map.toml"
+git clone -q "$o/fs-app" "$cw/fs-frozen" 2>/dev/null
+# shellcheck disable=SC2034  # used inside the eval of the check below
+frozen_head="$(git -C "$cw/fs-frozen" rev-parse HEAD)"
 expect 0 "committed locally in" "C3 chain write: branch, one all-or-nothing run, local commits" -- chain write --map "$n/map.toml" --work "$cw"
 check "C3 the clones are on the branch with the new names; the origins are untouched (no push)" eval \
   '[ "$(git -C "$cw/fs-app" rev-parse --abbrev-ref HEAD)" = unreviewed/rename-stage2 ] && has "$cw/fs-app/Cargo.toml" "fs-kernel-module = \"0.1\"" && [ "$before" = "$(heads)" ] && [ "$(git -C "$cw/fs-app" log -1 --format=%an)" = FreeSynergy ]'
+check "C3 a frozen legacy program is never written (head and content unchanged)" eval '[ "$(git -C "$cw/fs-frozen" rev-parse HEAD)" = "$frozen_head" ] && has "$cw/fs-frozen/Cargo.toml" "fs-module = \"0.1\"" && [ "$(git -C "$cw/fs-frozen" rev-parse --abbrev-ref HEAD)" != unreviewed/rename-stage2 ]'
 expect 0 "summary: 3 of 3 pairs plan green" "C3 the plan after the write is green again (idempotent)" -- chain plan --map "$n/map.toml" --work "$cw"
+
+# --- G2: a binary named only by its package gets its [[bin]] block from the tool (the old flow stays red, see test_rename.sh)
+b="$n/bin/fs-tool-door"; mkdir -p "$b/src"; printf '[package]\nname = "fs-door-check"\n' >"$b/Cargo.toml"; printf 'fn main() {}\n' >"$b/src/main.rs"; repo "$b"
+printf '[[pair]]\nstep = 0\nrepo = "fs-tool-door"\nold = "fs-door-check"\nnew = "fs-tool-door-check"\n' >"$n/map-bin.toml"
+expect 0 "added: " "G2 stage 2: the missing [[bin]] block is added (green)" -- rename --map "$n/map-bin.toml" --repos "$b"
+check "G2 the package is renamed, the binary keeps its name" eval 'has "$b/Cargo.toml" "name = \"fs-tool-door-check\"" && grep -A1 "^\[\[bin\]\]" "$b/Cargo.toml" | grep -qF "name = \"fs-door-check\""'
+git -C "$b" add -A; gitc "$b" commit -q -m r
+expect 0 "nothing to do" "G2 the second run adds nothing (idempotent)" -- rename --map "$n/map-bin.toml" --repos "$b"
 
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

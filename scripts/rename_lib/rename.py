@@ -110,9 +110,9 @@ def _aliases(a, repo, tracked):
     return aliases, paths
 
 
-def _binary_problems(a, repo, tracked):
-    """Binary names stay: a `src/main.rs` without its own `[[bin]]` is named after the package and would change with it."""
-    problems = []
+def _uncovered(a, repo, tracked):
+    """(manifest, package) of every table package whose binary gets its name from the package (a `src/main.rs` without its own `[[bin]]`)."""
+    found = []
     for rel in filter(_manifest, tracked):
         text = text_of(os.path.join(repo, rel)) or ""
         main = os.path.normpath(os.path.join(os.path.dirname(rel), "src/main.rs"))
@@ -130,9 +130,22 @@ def _binary_problems(a, repo, tracked):
                     bins[-1] += line + "\n"
         covered = any(re.search(r'path\s*=\s*"(?:\./)?src/main\.rs"', b) or re.search(rf'name\s*=\s*"{re.escape(package)}"', b) for b in bins)
         if package in a.renames and not covered:
-            problems.append(f"red: {repo}/{rel}: the binary {package!r} gets its name from the package; binary names stay, "
-                            f"add [[bin]] name = {package!r}, path = \"src/main.rs\" first")
-    return problems
+            found.append((rel, package))
+    return found
+
+
+def _binary_problems(a, repo, tracked):
+    """Binary names stay: a `src/main.rs` without its own `[[bin]]` is named after the package and would change with it."""
+    return [f"red: {repo}/{rel}: the binary {package!r} gets its name from the package; binary names stay, "
+            f"add [[bin]] name = {package!r}, path = \"src/main.rs\" first" for rel, package in _uncovered(a, repo, tracked)]
+
+
+def _add_bins(a, repo, tracked, out):
+    """Stage 2: the tool adds the missing `[[bin]]` block itself (data-driven decision 2: binaries keep their names), before the rewrite."""
+    for rel, package in _uncovered(a, repo, tracked):
+        with open(os.path.join(repo, rel), "a", encoding="utf-8", newline="") as f:
+            f.write(f'\n[[bin]]\nname = "{package}"\npath = "src/main.rs"\n')
+        out.append(f"added: {repo}/{rel}: [[bin]] name = {package!r} (the binary keeps its name)")
 
 
 class Manifest:
@@ -167,6 +180,8 @@ class RustSource:
 
     def rewrite(self, a, rel, text, aliases, paths):
         for old, new in a.renames.items():
+            if snake(old) not in text:  # a table of ~100 rows: most files name none of them, skip the costly string scan
+                continue
             s = re.escape(snake(old))
             if old in paths or re.search(rf"\bmod\s+{s}\b|\w::\s*{s}\s*[;,}}]|\bas\s+{s}\b", text):
                 continue
@@ -194,6 +209,8 @@ class PinUrls:
 
 
 def _rewrite(a, repo, keep, tracked, libraries, out):
+    if a.stage2:
+        _add_bins(a, repo, tracked, out)
     aliases, paths = _aliases(a, repo, tracked)
     paths = {**libraries, **paths}
     rewriters = (PinUrls(),) if a.pins else (Manifest(), RustSource(), *((TextFiles(),) if a.stage2 else ()))
@@ -271,7 +288,7 @@ def rename(a, keep):
             bad += 1
             continue
         tracked = file_lists(repo)[0]
-        problems = [] if a.pins else _binary_problems(a, repo, tracked)
+        problems = [] if a.pins or a.stage2 else _binary_problems(a, repo, tracked)
         if problems:
             out += problems
             bad += 1

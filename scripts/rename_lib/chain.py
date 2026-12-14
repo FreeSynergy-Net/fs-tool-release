@@ -25,12 +25,14 @@ def repos_of(s2, extra=True):
     return names, more
 
 
-def clones(work):
-    return sorted(os.path.join(work, d) for d in os.listdir(work) if os.path.isdir(os.path.join(work, d, ".git")))
+def clones(work, frozen=()):
+    """The scratch clones, without the frozen legacy programs (they keep their old pins: never given to the tool)."""
+    return sorted(os.path.join(work, d) for d in os.listdir(work) if os.path.isdir(os.path.join(work, d, ".git")) and d not in frozen)
 
 
 def clone(a, s2):
     names, more = repos_of(s2)
+    more = [r for r in more if r not in frozen_of(s2)]
     url = s2.data.get("source", {}).get("url", "")
     for repo in [*names, *more]:
         dest = os.path.join(a.work, repo)
@@ -40,6 +42,10 @@ def clone(a, s2):
         r = subprocess.run(["git", "clone", "-q", "--depth", "1", url.replace("{repo}", repo), dest], capture_output=True, text=True, check=False)
         print(f"cloned {repo}" if r.returncode == 0 else f"red: clone {repo}: {r.stderr.strip()[:200]}")
     return 0
+
+
+def frozen_of(s2):
+    return s2.data.get("source", {}).get("frozen", [])
 
 
 def run_tool(mode, a, *more):
@@ -52,7 +58,7 @@ def plan(a, s2):
     for repo in names:
         steps = sorted({p["step"] for p in s2.pairs if p["repo"] == repo})
         out = os.path.join(a.work, f".plan-{repo}.json")
-        r = run_tool("dry-run", a, "--repo", repo, "--repos", *clones(a.work), "--world", a.work, "--json", out)
+        r = run_tool("dry-run", a, "--repo", repo, "--repos", *clones(a.work, frozen_of(s2)), "--world", a.work, "--json", out)
         try:
             data = json.load(open(out, encoding="utf-8"))
         except (OSError, ValueError):
@@ -69,7 +75,7 @@ def plan(a, s2):
 
 
 def write(a, s2):
-    dirs = clones(a.work)
+    dirs = clones(a.work, frozen_of(s2))
     for d in dirs:
         if subprocess.run(["git", "-C", d, "checkout", "-q", "-B", BRANCH], capture_output=True, check=False).returncode != 0:
             print(f"red: cannot make the branch {BRANCH} in {d}")

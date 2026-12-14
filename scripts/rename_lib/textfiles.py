@@ -11,7 +11,7 @@ import os
 import re
 
 TEXT_EXT = (".sh", ".py", ".yml", ".yaml", ".json", ".txt", ".tsv", ".spec", ".service", ".in", ".ini", ".cfg", ".ps1", ".wxs", ".mk",
-            ".env", ".nix")
+            ".env", ".nix", ".toml")
 TEXT_NAMES = ("Dockerfile", "Containerfile", "Makefile", "justfile")
 LISTS = (".txt", ".tsv")
 
@@ -29,6 +29,8 @@ class TextFiles:
 
     def takes(self, rel):
         base = os.path.basename(rel)
+        if base == "Cargo.toml":  # the manifest has its own rewriter
+            return False
         return rel.endswith(TEXT_EXT) or base in TEXT_NAMES or rel.startswith("packaging/")
 
     def rewrite(self, a, rel, text, aliases, paths):

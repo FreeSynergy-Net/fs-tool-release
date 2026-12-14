@@ -8,6 +8,16 @@
 [source]
 url = "https://github.com/FreeSynergy-Net/{repo}"   # fresh scratch clones are made from here (never the local checkouts)
 
+# Frozen legacy programs keep their old pins (CHAIN section 2): the chain never clones, plans or writes them.
+# `extra_repos` = consumers that are written with the table (they name old crates in dependencies and code).
+frozen = ["fs-activities", "fs-broadcast", "fs-draw", "fs-files", "fs-maps", "fs-messages", "fs-resources", "fs-texts", "fs-settings",
+          "fs-capture", "fs-decisions", "fs-registry"]
+extra_repos = ["fs-catalog-appstream", "fs-lib-package-command", "fs-runner-html", "fs-packages", "fs-people", "fs-groups", "fs-os-deb",
+               "fs-os-rpm", "fs-os-targz", "fs-module-board", "fs-module-catalog", "fs-lib-rank", "fs-lib-system-program", "fs-calendars",
+               "fs-tasks", "fs-tool-capnpc", "fs-crates", "fs-lib-jscontact", "fs-lib-appstream", "fs-lib-a11y", "fs-lib-signature",
+               "fs-lib-tuf", "fs-tool-tuf-publish", "fs-signing-openpgp", "fs-scene-transport-shm", "fs-lib-scene-bevy",
+               "fs-service-kanidm", "fs-service-tuwunel", "fs-service-zentinel", "fs-icons-base", "fs-sounds-base", "fs-theme-base"]
+
 [defaults]
 # History is not rewritten (G4): hits in these files are listed as `allowed`, never written.
 allow = ["CHANGELOG*", "*/CHANGELOG*", "*HISTORY*", "docs/adr/*", "*/adr/*", "adr/*", "*/history/*", "RELEASE-NOTES*"]
