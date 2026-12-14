@@ -23,3 +23,9 @@ reason = "the conformance suite of the module contract never ships"
 package = "fs-forms-run"
 feature = "testing"
 reason = "press_confirm of the host window confirms for the person; it exists for the tests of fs-forms-run only and never ships"
+
+# The conformance kit of the signing contract (fs-kernel-interfaces 0.7.0): the rules every signer, verifier and stage must pass, and the fake that passes them (FakeSigning: a toy MAC, not a real signature). It is test equipment for implementors and never ships; a 0.7.0 tag gate.
+[[feature]]
+package = "fs-kernel-signing"
+feature = "conformance"
+reason = "the conformance kit of the signing contract and its fake signer (a toy MAC) are for dev-dependencies only and never ship"
