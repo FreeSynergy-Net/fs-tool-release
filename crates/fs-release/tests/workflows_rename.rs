@@ -216,3 +216,73 @@ fn counter_order_rounds_json_and_spec_marks_of_the_corrected_lessons_are_caught(
         &t.replace("wirksam am Schluss", "sofort")
     ));
 }
+
+fn chain_is_sound(text: &str) -> bool {
+    let order = [
+        "mode",
+        "dry-run",
+        "release",
+        "escalation",
+        "chain-clone",
+        "chain-plan",
+        "chain-plan-red",
+        "chain-write",
+        "chain-lock",
+        "chain-lock-next",
+        "chain-check",
+        "chain-check-next",
+        "chain-pointers",
+        "chain-report",
+    ];
+    in_order(text, &order)
+        && step_body(text, "mode").contains("then: chain-clone")
+        && step_body(text, "mode").contains("then: continue")
+        // the old flow ends at its release and never falls into the chain
+        && step_body(text, "release").contains("then: end")
+        // no step of the chain is a human or an AI step: it works in scratch clones and pushes nothing
+        && ["chain-clone", "chain-plan", "chain-write", "chain-pointers", "chain-report"]
+            .iter()
+            .all(|s| step_body(text, s).contains("actor: machine"))
+        // the chain reuses the lock call of the program flow (define once)
+        && step_body(text, "chain-lock").contains("call: rename-lock-check:")
+        && step_body(text, "chain-plan-red").contains("$context.plan.red != false")
+        && step_body(text, "chain-lock-next").contains("then: end")
+        && step_body(text, "chain-report").contains("then: end")
+        && step_body(text, "chain-write").contains("No push, no tag")
+}
+
+#[test]
+fn rename_has_a_stage_2_chain_that_works_in_scratch_clones_and_leaves_the_old_flow_alone() {
+    let t = read("rename");
+    assert!(chain_is_sound(&t));
+    assert!(rename_is_sound(&t));
+}
+
+#[test]
+fn counter_a_chain_that_falls_through_or_is_not_a_machine_step_is_caught() {
+    let t = read("rename");
+    // the release no longer ends: the program flow would run into the chain
+    let release = step_body(&t, "release");
+    assert!(!chain_is_sound(&t.replacen(
+        &release,
+        &release.replace("then: end", "then: continue"),
+        1
+    )));
+    // the red plan no longer stops the chain
+    assert!(!chain_is_sound(&t.replace(
+        "$context.plan.red != false }'\n            then: end\n        - green:\n            then: continue\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - a red or missing plan",
+        "$context.plan.red == true }'\n            then: end\n        - green:\n            then: continue\n      metadata:\n        freesynergy.net:actor: machine\n        freesynergy.net:actor-type: Service\n        freesynergy.net:gate: none\n        freesynergy.net:kind: objective\n        freesynergy.net:summary: \"Control flow - a red or missing plan"
+    )));
+    // the write step by an agent
+    let write = step_body(&t, "chain-write");
+    assert!(!chain_is_sound(&t.replacen(
+        &write,
+        &write.replace("actor: machine", "actor: ai"),
+        1
+    )));
+    // the lock step with an own call instead of the shared one
+    assert!(!chain_is_sound(&t.replace(
+        "call: rename-lock-check:0.0.18@fs\n      with:\n        work",
+        "call: chain-lock-own:0.0.18@fs\n      with:\n        work"
+    )));
+}

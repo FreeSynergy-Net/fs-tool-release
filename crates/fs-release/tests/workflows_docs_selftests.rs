@@ -31,6 +31,11 @@ fn the_rename_script_passes_its_self_test() {
 }
 
 #[test]
+fn the_rename_script_passes_its_stage_2_self_test() {
+    run_self_test("test_rename_stage2.sh");
+}
+
+#[test]
 fn the_background_test_script_passes_its_self_test() {
     run_self_test("test_workspace_test_background.sh");
 }

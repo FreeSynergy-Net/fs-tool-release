@@ -1,4 +1,5 @@
 """The rules of `dry-run`, `after` and `retire`: names, clashes, the catalog entry, the retired list."""
+import glob
 import os
 import re
 
@@ -51,6 +52,36 @@ def clashes(a):
                 break
         if a.catalog and new in toml_ids(text_of(os.path.join(a.catalog, "packages.toml"))):
             problems.append(f"red: the catalog already has an entry {new!r}")
+    return problems
+
+
+def packages_of(repo):
+    """The `[package] name`s of the tracked Cargo.toml files of a checkout."""
+    names = set()
+    for rel in file_lists(repo)[0]:
+        if os.path.basename(rel) == "Cargo.toml" and "fixtures" not in rel.split("/"):
+            for block in re.split(r"^(?=\s*\[)", text_of(os.path.join(repo, rel)) or "", flags=re.M):
+                m = block.lstrip().startswith("[package]") and re.search(r'^\s*name\s*=\s*"([^"]+)"', block, re.M)
+                if m:
+                    names.add(m.group(1))
+    return names
+
+
+def crate_clashes(a):
+    """Stage 2 (G5): a clash is a CRATE of the new name that already exists next to the crate of the old name - never a checkout folder
+    named like the new crate (stage 1 gave repos that name). New crate and old crate in the same or different checkouts = red; the new
+    crate alone = the pair is already done (idempotent)."""
+    dirs = [os.path.normpath(r) for r in a.repos]
+    world = world_dir(a)
+    if world:
+        dirs += [d for d in sorted(glob.glob(os.path.join(world, "fs-*"))) if os.path.isdir(d) and os.path.normpath(d) not in dirs]
+    held = {d: packages_of(d) for d in dirs}
+    problems = []
+    for old, new in sorted(a.renames.items()):
+        has_old = [d for d, p in held.items() if old in p]
+        has_new = [d for d, p in held.items() if new in p]
+        if has_new and has_old:
+            problems.append(f"red: the crate {new!r} already exists ({has_new[0]}) beside the crate {old!r} ({has_old[0]})")
     return problems
 
 

@@ -16,6 +16,8 @@ import os
 import re
 
 from .common import SECTION, file_lists, git, keep_for, kinds, lines_of, longer_names, olds, snake, text_of
+from .stage2 import classify, move_fixture_folders
+from .textfiles import TextFiles
 
 DEPS = r"(?:target\..+\.)?(?:workspace\.)?(?:dev-|build-)?dependencies|patch\.(?:\"[^\"]*\"|'[^']*'|[\w-]+)"
 DEP_SECTION = re.compile(rf"\[(?:{DEPS})\]")
@@ -194,10 +196,11 @@ class PinUrls:
 def _rewrite(a, repo, keep, tracked, libraries, out):
     aliases, paths = _aliases(a, repo, tracked)
     paths = {**libraries, **paths}
-    rewriters = (PinUrls(),) if a.pins else (Manifest(), RustSource())
+    rewriters = (PinUrls(),) if a.pins else (Manifest(), RustSource(), *((TextFiles(),) if a.stage2 else ()))
+    skip = [g for g, _ in a.stage2.skip_globs()] if a.stage2 else []
     for rel in tracked:
         takers = [r for r in rewriters if r.takes(rel)]
-        if not takers or any(fnmatch.fnmatch(rel, g) for g in (a.allow or [])):
+        if not takers or any(fnmatch.fnmatch(rel, g) for g in [*(a.allow or []), *skip]):
             continue
         if text_of(os.path.join(repo, rel)) is None:
             continue
@@ -215,6 +218,8 @@ def _rewrite(a, repo, keep, tracked, libraries, out):
             with open(os.path.join(repo, rel), "w", encoding="utf-8", newline="") as f:
                 f.write("\n".join(lines))
             out.append(f"changed: {repo}/{rel} ({changed} lines)")
+    if a.stage2:
+        move_fixture_folders(a, repo, tracked, out)
     return [f"not renamed (Rust paths of {old!r}): {why}" for old, why in sorted(paths.items())]
 
 
@@ -232,6 +237,13 @@ def _hand_list(a, repo, tracked, notes):
         if not hits:
             continue
         base = os.path.basename(rel)
+        if a.stage2:
+            classes = [classify(a.stage2, rel, line, names) for _, line in hits]
+            for why in sorted({c for c in classes if c}):
+                rows.append(f"{rel}: {classes.count(why)} lines ({why})")
+            hits = [h for h, c in zip(hits, classes) if not c]
+            if not hits:
+                continue
         if base == "Cargo.lock":
             rows.append(f"{rel}: {len(hits)} lines (cargo rewrites the lock)")
         elif base.upper().startswith("CHANGELOG"):
