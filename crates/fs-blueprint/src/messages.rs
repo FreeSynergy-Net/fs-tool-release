@@ -26,6 +26,7 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("contract-id-invalid", "{$found} is no file id (0x and 16 hexadecimal digits)"),
     ("module-unknown", "The module {$name} is not in the catalog"),
     ("bundle-unknown", "The bundle {$name} is not in the catalog"),
+    ("data-unknown", "The data set {$name} of kind {$kind} is not in the catalog"),
     ("version-unknown", "{$module} has no tag {$version}"),
     ("kind-unknown", "The kind {$found} of module {$module} is unknown"),
     ("kind-mismatch", "Module {$module} is declared as {$declared} but the catalog says {$catalog}"),

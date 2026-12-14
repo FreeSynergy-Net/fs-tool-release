@@ -33,6 +33,14 @@ struct ModuleRow {
     crate_name: Option<String>,
 }
 
+/// `[[data]]`: a data set (kind word of `package set`, set folder name) a program may need.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DataRow {
+    name: String,
+    kind: String,
+}
+
 /// `[host]`: the host of a standalone program.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +87,8 @@ struct File {
     contract: Vec<ContractRow>,
     #[serde(default)]
     module: Vec<ModuleRow>,
+    #[serde(default)]
+    data: Vec<DataRow>,
     #[serde(default)]
     bundle: Vec<BundleRow>,
     #[serde(default)]
@@ -186,6 +196,12 @@ impl KitCatalog for FileCatalog {
             crate_name: h.crate_name.clone(),
             version: h.version.clone(),
         })
+    }
+    fn data_known(&self, kind: &str, name: &str) -> bool {
+        self.file
+            .data
+            .iter()
+            .any(|d| d.kind == kind && d.name == name)
     }
     fn bundle(&self, name: &str) -> Option<BundleInfo> {
         let b = self.file.bundle.iter().find(|b| b.name == name)?;

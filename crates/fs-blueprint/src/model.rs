@@ -26,6 +26,9 @@ pub struct Blueprint {
     pub ci: Option<Ci>,
     #[serde(default)]
     pub module: Vec<Module>,
+    /// The data packages (resource sets) the program needs, one `[[data]]` table each. Not written when empty, so the blueprint hash of older manifests stays.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub data: Vec<Data>,
     #[serde(default)]
     pub bundle: Vec<Bundle>,
     #[serde(default, rename = "type")]
@@ -143,6 +146,18 @@ pub struct Module {
     /// `recommended = true` (kind `standard` only): the program works without it. The program package carries `Recommends:` instead of `Requires:`, and the module may feed no place's `source` (only `also`). Not written when false, so the blueprint hash of older manifests stays.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub recommended: bool,
+}
+
+/// A data package the program needs: a set of a kind (`theme`, `icons`, `sounds`, `workflows`) that `package set` makes; the package name comes from the kind (one place: `package_set`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Data {
+    /// The set folder name.
+    pub name: String,
+    /// The kind word of the set, as the catalog lists it.
+    pub kind: String,
+    /// `x.y.z`: the oldest version of the data package that is enough (`Requires: <package> >= x.y.z`).
+    pub version: String,
 }
 
 /// A bundle: a toolkit as a whole (its parts and the type it serves). There is no `[[component]]` table.

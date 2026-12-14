@@ -141,3 +141,23 @@ fn a_host_program_provides_the_level_and_a_zero_level_is_refused() {
     );
     assert!(bad.err().is_some_and(|e| e.contains("form_source_level")));
 }
+
+#[test]
+fn a_data_need_becomes_a_requires_of_the_set_package() {
+    if !have_rpm() {
+        return;
+    }
+    let ok = include_str!("data/repos/ok/scaffold.toml");
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/repos/ok");
+    let with = format!(
+        "{ok}\n[[data]]\nname = \"workflows\"\nkind = \"workflows\"\nversion = \"0.1.0\"\n"
+    );
+    let spec = program_spec(&Blueprint::from_toml(&with).unwrap(), &folder, None, "1").unwrap();
+    let out = scratch("rv-data");
+    std::fs::create_dir_all(&out).unwrap();
+    let req = rpm(&["-qpR"], &spec.write_into(&out).unwrap());
+    assert!(
+        req.lines().any(|l| l == "fs-workflow-flows >= 0.1.0"),
+        "{req}"
+    );
+}

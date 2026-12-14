@@ -19,6 +19,7 @@ blueprint-error-contract-unknown = Der Vertrag {$key} in Stufe {$version} steht 
 blueprint-error-contract-id-invalid = {$found} ist keine Datei-ID (0x und 16 Hexadezimalziffern)
 blueprint-error-module-unknown = Das Modul {$name} steht nicht im Katalog
 blueprint-error-bundle-unknown = Der Bausatz {$name} steht nicht im Katalog
+blueprint-error-data-unknown = Die Datenmenge {$name} der Art {$kind} steht nicht im Katalog
 blueprint-error-version-unknown = {$module} hat keinen Tag {$version}
 blueprint-error-kind-unknown = Die Art {$found} des Moduls {$module} ist unbekannt
 blueprint-error-kind-mismatch = Modul {$module} ist als {$declared} angegeben, der Katalog sagt {$catalog}

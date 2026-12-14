@@ -24,6 +24,7 @@ pub const CODES: &[(&str, &[&str])] = &[
     ("contract-unknown", &["key", "version"]),
     ("module-unknown", &["name"]),
     ("bundle-unknown", &["name"]),
+    ("data-unknown", &["name", "kind"]),
     ("version-unknown", &["module", "version"]),
     ("kind-unknown", &["module", "found"]),
     ("kind-mismatch", &["module", "declared", "catalog"]),

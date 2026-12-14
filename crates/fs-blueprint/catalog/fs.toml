@@ -199,6 +199,11 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-capture"
 tags = []
 
+# Data sets (resource packages made by `fs-blueprint package set`): `kind` is the set kind word, `name` the set folder; the package name comes from the kind (`fs-workflow-flows` for kind `workflows`), never from this file. A program names one in `[[data]]` and its package gets `Requires: <package> >= version`.
+[[data]]
+name = "workflows"
+kind = "workflows"
+
 # Art 3 (components): crates of fs-kernel-components (tag v0.0.29): `task_card` in fs-components-widgets, the board in fs-components-kanban.
 [[module]]
 name = "task-card"

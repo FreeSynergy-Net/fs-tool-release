@@ -83,6 +83,10 @@ pub trait KitCatalog {
     fn linked_host(&self) -> Option<ModuleSource> {
         None
     }
+    /// True when the catalog lists the data set `name` of the kind `kind` (`[[data]]`). Standard: none.
+    fn data_known(&self, _kind: &str, _name: &str) -> bool {
+        false
+    }
     fn bundle(&self, name: &str) -> Option<BundleInfo>;
     fn kit_known(&self, name: &str) -> bool;
     fn basic_known(&self, name: &str) -> bool;

@@ -28,6 +28,7 @@ pub fn check(
     ci(&mut s, bp);
     contract(&mut s, bp);
     modules(&mut s, bp);
+    crate::check_needs::data_sets(&mut s, bp);
     bundles(&mut s, bp);
     types(&mut s, bp);
     rulesets(&mut s, bp);

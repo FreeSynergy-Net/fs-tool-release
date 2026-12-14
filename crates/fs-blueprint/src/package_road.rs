@@ -2,8 +2,9 @@
 //! hooks and the road through the starter (noarch data package with the command `fs-<name>` as a link to the host, ADR 0094); the road with a linked binary is `package_bundle`.
 
 use crate::model::Blueprint;
-use crate::package_module::{module_package, FILESYSTEM};
-use crate::package_rpm::{needs_package, version_nums, STARTER_WITH_COMMAND};
+use crate::package_module::FILESYSTEM;
+use crate::package_needs::Requirement;
+use crate::package_rpm::{version_nums, STARTER_WITH_COMMAND};
 use crate::rpm_spec::{Link, Req, ReqKind, SpecFile};
 
 /// Template method: what one way of delivering a program puts into the shared package skeleton.
@@ -95,20 +96,13 @@ impl ProgramRoad for StarterRoad<'_> {
                 ..Req::default()
             },
         ];
-        for m in bp.module.iter().filter(|m| needs_package(&m.kind)) {
-            // a recommended row of a module another row requires says nothing: one hard `Requires`
-            if m.recommended && !bp.only_recommended(&m.name) {
-                continue;
-            }
-            requires.push(Req {
-                name: module_package(&m.name)?,
-                at_least: Some(m.version.clone()),
-                kind: if m.recommended {
-                    ReqKind::Recommends
-                } else {
-                    ReqKind::Requires
-                },
-            });
+        let needs = bp
+            .module
+            .iter()
+            .map(|m| m as &dyn Requirement)
+            .chain(bp.data.iter().map(|d| d as &dyn Requirement));
+        for need in needs {
+            requires.extend(need.requirement(bp)?);
         }
         if let Some(name) = crate::package_frontend::recommended_package(bp) {
             // a weak dependency: dnf takes the frontend along, the person may leave it out (`--setopt=install_weak_deps=False`)
