@@ -1,9 +1,9 @@
 # Stage 2 of the name wave (crate names): the exact mapping table old crate -> new crate, as DATA (CLAUDE.md 7a.10).
 # Pattern: Registry - one row per crate, read by scripts/rename (--map); no prefix rule: a name that is not a row is never touched.
-# Source: CHAIN-rename-stage2 section 5 (95 pairs of the dry run 07.12.) and CUT-rename-stage2-run section 1 (published marks, 14.12.).
+# Source: CHAIN-rename-stage2 section 5 (the pairs of the dry run 07.12.; `group-nesting` is gone: the repo crate is already fs-lib-group-nesting)
+# and the registry index fs-crates (published marks, checked 14.12. by `scripts/rename index marks`, test: scripts/test_rename_stage2.sh).
 # `step` = the order of CHAIN section 2 (0 = lowest); `repo` = the repo that holds the crate; `published = true` = the old name is in
-# the registry index and gets ONE generated pointer version; the mark is read from CUT section 1 and must be checked against fs-crates
-# before the first pointer is published. Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
+# the registry index and gets ONE generated pointer version. Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
 
 [source]
 url = "https://github.com/FreeSynergy-Net/{repo}"   # fresh scratch clones are made from here (never the local checkouts)
@@ -38,6 +38,8 @@ words = ["fs-site", "fs-release", "fs-release-chain", "fs-crate-index", "fs-star
 paths = [".fs-*", "*/.fs-*"]
 
 [pointer]
+# The registry of our crates: the pointer depends on the new crate THERE (never crates.io) and may only be published there (`publish = [<registry>]`).
+registry = "freesynergy"
 # The generated pointer crate of a published old name: lib.rs `pub use <new>::*;`, Cargo.toml depends on the new crate.
 edition = "2021"
 license = "MIT OR Apache-2.0"
@@ -104,13 +106,6 @@ step = 0
 repo = "fs-lib-document"
 old = "fs-site"
 new = "fs-lib-document-site"
-published = false
-
-[[pair]]
-step = 0
-repo = "fs-lib-group-nesting"
-old = "group-nesting"
-new = "fs-lib-group-nesting"
 published = false
 
 [[pair]]
@@ -468,7 +463,7 @@ step = 4
 repo = "fs-module-setting"
 old = "fs-setting"
 new = "fs-module-setting"
-published = false
+published = true
 
 [[pair]]
 step = 4

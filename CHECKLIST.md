@@ -2,6 +2,7 @@
 
 These are the open items for this repo, moved here from the program checklist.
 
+- [ ] 14.12. Delete the stage-2 Python of `scripts/rename` (`rename_lib/{stage2,textfiles,pointer,index,chain,rust_strings}.py`, the `--map`, `pointer`, `index`, `chain` modes and `scripts/test_rename_stage2.sh`) at R-7 of the name wave, when stage 2 is done; the gate and any further stage-2 check are Rust in the gate crate (CLAUDE.md section 7). `scripts/rename` goes on the Python inventory.
 - [ ] 14.12. Stage 2 of the name wave, round 2 of the tool (`scripts/rename`): version bump and pins in dependents, Cargo.lock regeneration and `cargo check` per repo in step order (`chain lock`/`chain check`), `--last` file read from the registry index, the gate (bare `fs-<name>` only in a `[program]` repo, keyword list as data, `data/retired-crate-names.tsv`, new use of an old name red, old-stock list only shrinks), CI step for `--semver`; round 1 (map, text files, pointer, chain clone/plan/write) is done (14.12.).
 - [ ] Catalog row for module settings is missing (no bundle can be generated); settings service still on fs-rpc 0.5.
 - [ ] Only the recommended frontend is installed with a program; decide that a second real frontend installs too and mark one in the people catalog.

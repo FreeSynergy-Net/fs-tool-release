@@ -48,6 +48,7 @@ fixture_globs = ["tests/fixtures/*"]
 words = ["fs-release", "fs-module-board-service"]
 paths = [".fs-*"]
 [pointer]
+registry = "freesynergy"
 license = "MIT OR Apache-2.0"
 repository = "https://example.invalid/{repo}"
 [[pair]]
@@ -153,14 +154,34 @@ check "G10 rewrite: the fixture folder is moved with its contents, the contents 
   '[ -d "$f/tests/fixtures/doors/fs-kernel-module/src" ] && [ ! -d "$f/tests/fixtures/doors/fs-module" ] && has "$f/tests/fixtures/doors/fs-kernel-module/Cargo.toml" "name = \"fs-kernel-module\"" && has "$f/tests/fixtures/doors/fs-kernel-module/src/lib.rs" "use fs_kernel_module::F;" && has "$n/rw.out" "moved:"'
 
 # --- the pointer generator (user 14.12.): only published old names, generated, a PATCH of the last old version
-printf 'fs-module 0.6.3 0.7.0\n' >"$n/last.tsv"
+printf 'fs-module 0.6.3 0.7.0 conformance,v7\n' >"$n/last.tsv"
 expect 0 "pointer fs-module 0.6.4 -> fs-kernel-module 0.7.0" "P1 a published pair gets a pointer (patch of the last old version, depends on the new crate)" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv"
 expect 0 "skip fs-release: not published" "P1 an unpublished pair gets none" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv"
 check "P1 the files: name, version, dependency, re-export, README; none for unpublished" eval \
-  'has "$n/ptr/fs-module/Cargo.toml" "name = \"fs-module\"" && has "$n/ptr/fs-module/Cargo.toml" "version = \"0.6.4\"" && has "$n/ptr/fs-module/Cargo.toml" "fs-kernel-module = \"0.7.0\"" && has "$n/ptr/fs-module/src/lib.rs" "pub use fs_kernel_module::*;" && has "$n/ptr/fs-module/README.md" "Moved to \`fs-kernel-module\`" && [ ! -e "$n/ptr/fs-release" ] && [ ! -e "$n/ptr/group-nesting" ]'
+  'has "$n/ptr/fs-module/Cargo.toml" "name = \"fs-module\"" && has "$n/ptr/fs-module/Cargo.toml" "version = \"0.6.4\"" && has "$n/ptr/fs-module/Cargo.toml" "fs-kernel-module = { version = \"0.7.0\", registry = \"freesynergy\" }" && has "$n/ptr/fs-module/Cargo.toml" "publish = [\"freesynergy\"]" && has "$n/ptr/fs-module/Cargo.toml" "conformance = [\"fs-kernel-module/conformance\"]" && has "$n/ptr/fs-module/Cargo.toml" "v7 = [\"fs-kernel-module/v7\"]" && has "$n/ptr/fs-module/src/lib.rs" "pub use fs_kernel_module::*;" && has "$n/ptr/fs-module/README.md" "Moved to \`fs-kernel-module\`" && [ ! -e "$n/ptr/fs-release" ] && [ ! -e "$n/ptr/group-nesting" ]'
 cp -r "$n/ptr" "$n/ptr1"; "${tool[@]}" pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" >/dev/null
 check "P1 the generator is deterministic (the second run equals the first byte for byte)" diff -r "$n/ptr" "$n/ptr1"
-expect 0 "semver fs-module: " "P2 --semver reports (skipped when cargo-semver-checks is missing: CI runs it)" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" --semver
+expect 0 "semver fs-module: skipped (local dry run, --semver-skip)" "P2 --semver-skip: a local dry run may skip the semver check" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" --semver --semver-skip
+mkdir -p "$n/nobin"
+out="$(env PATH="$n/nobin" "$(command -v python3)" -I "$here/rename" pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" --semver 2>&1)"; rc=$?
+if [ "$rc" -eq 1 ] && grep -qF "red: semver fs-module: cargo-semver-checks is not installed" <<<"$out"; then echo "ok   P2 --semver is RED without the tool (a publish never skips it)"; else echo "FAIL P2 semver without the tool: rc=$rc"; fails=$((fails + 1)); fi
+# M1: a pointer without the registry on the dependency, or without publish = [registry], is refused (it would resolve from or go to crates.io)
+expect 0 "ok fs-module" "M1 verify: the generated pointer passes" -- pointer --map "$n/map.toml" --out "$n/ptr" --verify
+sed -i 's/, registry = "freesynergy" }/ }/' "$n/ptr/fs-module/Cargo.toml"
+expect 1 "has no registry" "M1 verify: a dependency without registry is refused" -- pointer --map "$n/map.toml" --out "$n/ptr" --verify
+"${tool[@]}" pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" >/dev/null; sed -i '/^publish = /d' "$n/ptr/fs-module/Cargo.toml"
+expect 1 "no publish" "M1 verify: a pointer without publish = [registry] is refused" -- pointer --map "$n/map.toml" --out "$n/ptr" --verify
+grep -v '^registry' "$n/map.toml" >"$n/map-noreg.toml"
+expect 1 "no [pointer] registry" "M1 the generator refuses to write a pointer when the map has no registry" -- pointer --map "$n/map-noreg.toml" --out "$n/ptr3" --last "$n/last.tsv"
+# M3: the published marks against the registry index (pinned snapshot, offline); the real map must agree on every row
+snap="$here/../data/crates-index-snapshot.tsv"; realmap="$here/../data/rename-stage2-map.toml"
+expect 0 "marks ok: every published mark agrees with the index" "M3 every row of the real map agrees with the pinned fs-crates snapshot" -- index marks --map "$realmap" --snapshot "$snap"
+sed '0,/^published = true/s//published = false/' "$realmap" >"$n/map-wrong.toml"
+expect 1 "the map says published = False, the index says True" "M3 a flipped mark (published, but marked not) is red" -- index marks --map "$n/map-wrong.toml" --snapshot "$snap"
+expect 0 "fs-setting	" "M3 fs-setting has a pointer row (it is in the registry)" -- index last --map "$realmap" --snapshot "$snap"
+expect 2 "--index" "M3 index modes need --index or --snapshot" -- index marks --map "$realmap"
+mkdir -p "$n/idx/fs/-t"; printf '{"name":"fs-types","vers":"0.1.9","yanked":false,"features":{"a":[]}}\n{"name":"fs-types","vers":"0.1.10","yanked":false,"features":{"conformance":[],"serde":[]}}\n{"name":"fs-types","vers":"0.1.11","yanked":true,"features":{}}\n' >"$n/idx/fs/-t/fs-types"
+expect 0 "fs-types	0.1.10	0.1.11	conformance,serde" "M3 a real index checkout: the last NON-YANKED version and its features" -- index last --map "$realmap" --index "$n/idx"
 : >"$n/none.tsv"
 expect 1 "no line in --last" "P1 a published pair without versions is red" -- pointer --map "$n/map.toml" --out "$n/ptr2" --last "$n/none.tsv"
 printf 'fs-module 0.6 0.7.0\n' >"$n/badlast.tsv"
