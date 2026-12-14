@@ -71,14 +71,29 @@ def add_probe_step(clone, repo, pin):
     return f"pointer-probe step added to semver.yml (pin {pin[:8]})"
 
 
+POINTER_MARK = "//! generated - do not edit."
+
+
+def is_pointer_crate(path):
+    """Whether a `.crate` is itself a generated pointer (its `src/lib.rs` starts with the generated mark): such a crate re-exports the new name and has no
+    public items of its own, so it can never be the baseline of the old public API."""
+    names = subprocess.run(["tar", "-tzf", path], capture_output=True, text=True, check=True).stdout.split()
+    lib = next((n for n in names if n.endswith("/src/lib.rs") and n.count("/") == 2), None)
+    if lib is None:
+        return False
+    text = subprocess.run(["tar", "-xzOf", path, lib], capture_output=True, text=True, check=True).stdout
+    return text.startswith(POINTER_MARK)
+
+
 def newest_crate(registry, old):
-    """(version, path of the newest `.crate` of the old name in a registry checkout, yanked or not: the shape of the old public API is what counts), or None."""
+    """(version, path of the newest REAL `.crate` of the old name in a registry checkout, yanked or not: the shape of the old public API is what counts), or None.
+    A published pointer of the same name is skipped (it holds no items by design: after the pointers are published it would be the newest one and nothing could be proven)."""
     folder = os.path.join(registry, "crates", old)
     found = []
     if os.path.isdir(folder):
         for f in os.listdir(folder):
             m = re.fullmatch(re.escape(old) + r"-(\d+)\.(\d+)\.(\d+)\.crate", f)
-            if m:
+            if m and not is_pointer_crate(os.path.join(folder, f)):
                 found.append((tuple(int(x) for x in m.groups()), os.path.join(folder, f)))
     return max(found) if found else None
 
