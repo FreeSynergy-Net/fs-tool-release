@@ -18,11 +18,11 @@ fn every_kind_lands_below_its_root_and_a_set_without_its_main_file_is_refused() 
         license_files: &files,
         requires: &[],
     };
-    for kind in KINDS {
-        assert!(set_spec(kind, &input).is_err(), "{}", kind.word());
+    for kind in KINDS.iter().filter(|k| k.accepts("fs-demo")) {
+        assert!(set_spec(*kind, &input).is_err(), "{}", kind.word());
         let main = folder.join(kind.main_file("fs-demo"));
         std::fs::write(&main, "x").unwrap();
-        let spec = set_spec(kind, &input).unwrap();
+        let spec = set_spec(*kind, &input).unwrap();
         assert_eq!(spec.name, format!("fs-{}-demo", kind.word()));
         let wanted = format!("{}/fs-demo/{}", kind.root(), kind.main_file("fs-demo"));
         assert!(spec.files.iter().any(|f| f.dest == wanted), "{wanted}");
@@ -169,4 +169,37 @@ fn a_linked_licence_file_is_refused() {
     std::os::unix::fs::symlink(base.join("outside/LICENSE"), base.join("repo/COPYING")).unwrap();
     let said = said(&base, Path::new("fs-demo"), Path::new("COPYING")).expect("refused");
     assert!(said.contains("a link is not packaged"), "{said}");
+}
+
+#[test]
+fn the_workflows_kind_installs_flat_below_its_own_folder_and_refuses_any_other_name() {
+    let base =
+        Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("set-wf-{}", std::process::id()));
+    for name in ["workflows", "programs"] {
+        std::fs::create_dir_all(base.join(name)).unwrap();
+        std::fs::write(base.join(name).join("workflow-aliases.tsv"), "x").unwrap();
+    }
+    std::fs::write(base.join("LICENSE"), "text").unwrap();
+    let files = [PathBuf::from("LICENSE")];
+    let kind = KINDS.iter().find(|k| k.word() == "workflows").unwrap();
+    let make = |folder: &str| {
+        set_spec(
+            *kind,
+            &SetInput {
+                root: &base,
+                folder: Path::new(folder),
+                version: "0.0.1",
+                release: "1",
+                license: "MIT",
+                license_files: &files,
+                requires: &[],
+            },
+        )
+    };
+    let spec = make("workflows").unwrap();
+    assert_eq!(spec.name, "fs-workflow-flows");
+    let wanted = "/usr/share/freesynergy/workflows/workflow-aliases.tsv";
+    assert!(spec.files.iter().any(|f| f.dest == wanted), "{wanted}");
+    let said = make("programs").err().expect("refused");
+    assert!(said.contains("must be named exactly"), "{said}");
 }
