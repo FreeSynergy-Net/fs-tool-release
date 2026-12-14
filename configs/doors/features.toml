@@ -17,3 +17,9 @@ reason = "the fakes, among them FakeRules (allows nearly everything), never ship
 package = "fs-module"
 feature = "conformance"
 reason = "the conformance suite of the module contract never ships"
+
+# The test seam of the module-form window of the forms host (press_confirm confirms for the person: tests only).
+[[feature]]
+package = "fs-forms-run"
+feature = "testing"
+reason = "press_confirm of the host window confirms for the person; it exists for the tests of fs-forms-run only and never ships"
