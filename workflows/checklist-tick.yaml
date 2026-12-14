@@ -25,6 +25,8 @@ do:
       with:
         command: file.read
         module: files
+      export:
+        as: '${ $context + { read: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
