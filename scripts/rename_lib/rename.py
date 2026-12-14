@@ -117,12 +117,29 @@ def _binary_problems(a, repo, tracked):
             f"add [[bin]] name = {package!r}, path = \"src/main.rs\" first" for rel, package in _uncovered(a, repo, tracked)]
 
 
+# what ties `src/main.rs` to its folder: a `mod x;` file next to it, an include macro, a `#[path]`: moving the file would break it
+SIDE_FILES = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+\w+\s*;|\binclude(?:_str|_bytes)?!|#\[path\s*=", re.M)
+
+
 def _add_bins(a, repo, tracked, out):
-    """Stage 2: the tool adds the missing `[[bin]]` block itself (data-driven decision 2: binaries keep their names), before the rewrite."""
+    """Stage 2 (decision 2: binaries keep their names): a renamed package whose `src/main.rs` would change the binary name. Preferred (R-1 round c, found by the
+    fs-kernel-types run: a repo gate rejects a `[[bin]] path`): the file moves to the DEFAULT layout `src/bin/<binary>.rs` (cargo finds it, no `[[bin]]` block, no
+    path). A main.rs that cannot move (a `mod x;` file, an include macro, `#[path]`, a file already there) keeps the explicit `[[bin]] name + path` block, said in the report."""
     for rel, package in _uncovered(a, repo, tracked):
-        with open(os.path.join(repo, rel), "a", encoding="utf-8", newline="") as f:
-            f.write(f'\n[[bin]]\nname = "{package}"\npath = "src/main.rs"\n')
-        out.append(f"added: {repo}/{rel}: [[bin]] name = {package!r} (the binary keeps its name)")
+        folder = os.path.dirname(rel)
+        main, moved = os.path.join(folder, "src", "main.rs"), os.path.join(folder, "src", "bin", package + ".rs")
+        text = text_of(os.path.join(repo, main)) or ""
+        if SIDE_FILES.search(text) or moved in tracked or os.path.exists(os.path.join(repo, moved)):
+            with open(os.path.join(repo, rel), "a", encoding="utf-8", newline="") as f:
+                f.write(f'\n[[bin]]\nname = "{package}"\npath = "src/main.rs"\n')
+            out.append(f"added: {repo}/{rel}: [[bin]] name = {package!r}, path = src/main.rs (main.rs cannot move: side files, include or a file in src/bin; check the repo's gates)")
+            continue
+        os.makedirs(os.path.dirname(os.path.join(repo, moved)), exist_ok=True)
+        r = git(repo, "mv", main, moved)
+        if r is None or r.returncode != 0:
+            os.rename(os.path.join(repo, main), os.path.join(repo, moved))
+        (tracked.remove(main), tracked.append(moved)) if isinstance(tracked, list) else (tracked.discard(main), tracked.add(moved))
+        out.append(f"moved: {repo}/{main} -> {moved} (default layout, the binary {package!r} keeps its name, no [[bin]] block)")
 
 
 class Manifest:
@@ -156,13 +173,30 @@ class Manifest:
         return "\n".join(out)
 
 
+DOC_FILES = (".md", ".rst", ".adoc")
+TEST_FILE = re.compile(r"(?:^|/)tests?/|(?:^|/)tests?\.rs$|_tests?\.rs$")
+FOLDER_LINE = re.compile(r"(?i)folder|dir|path|join\(|format!")  # a folder key (`crates/<folder>`) keeps its name: a line that speaks of folders and paths is not written
+
+
+def _test_names(a, text):
+    """Stage 2, Rust test files: a string literal that is EXACTLY an old crate name (`const NAME: &str = "fs-types";`, an `ALLOWED_OWN` list) follows the rename (R-1 round c,
+    found by the fs-kernel-types run). Not on a line about folders or paths (those are keys of the layout), not a kept word, never a longer string (`"fs-types = 1"`)."""
+    names = {o: n for o, n in a.renames.items() if o not in a.stage2.keep_words}
+    if not names:
+        return text
+    literal = re.compile(r'"(' + "|".join(map(re.escape, sorted(names, key=len, reverse=True))) + r')"')
+    return "\n".join(line if FOLDER_LINE.search(line) else literal.sub(lambda m: f'"{names[m.group(1)]}"', line) for line in text.split("\n"))
+
+
 class RustSource:
-    """Pattern: Strategy - *.rs: crate paths only, never inside a string literal and never a module of the same name."""
+    """Pattern: Strategy - *.rs: crate paths only, never inside a string literal (except an exact crate name in a test file, `_test_names`) and never a module of the same name."""
 
     def takes(self, rel):
         return rel.endswith(".rs")
 
     def rewrite(self, a, rel, text, aliases, paths):
+        if a.stage2 and TEST_FILE.search(rel):
+            text = _test_names(a, text)
         for old, new in a.renames.items():
             if snake(old) not in text:  # a table of ~100 rows: most files name none of them, skip the costly string scan
                 continue
@@ -245,7 +279,9 @@ def _hand_list(a, repo, tracked, notes):
             hits = [h for h, c in zip(hits, classes) if not c]
             if not hits:
                 continue
-        if base == "Cargo.lock":
+        if a.stage2 and rel.endswith(DOC_FILES) and not base.upper().startswith("CHANGELOG"):
+            rows.append(f"docs-follow: {rel}: {len(hits)} lines name an old crate (listed for the docs flow, scripts/docs-follow; the tool never writes docs)")
+        elif base == "Cargo.lock":
             rows.append(f"{rel}: {len(hits)} lines (cargo rewrites the lock)")
         elif base.upper().startswith("CHANGELOG"):
             rows.append(f"{rel}: {len(hits)} lines (history, stays)")

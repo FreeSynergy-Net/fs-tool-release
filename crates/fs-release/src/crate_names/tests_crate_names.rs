@@ -94,6 +94,29 @@ fn the_pointer_crate_itself_and_a_frozen_repo_may_name_the_old_crate() {
 }
 
 #[test]
+fn a_pointer_member_is_exempt_only_through_the_retired_list() {
+    // the generated member (path + version + registry dependency on the new crate): green, its old name is in the retired list
+    let member = "[package]\nname = \"fs-types\"\nversion.workspace = true\n[dependencies]\nfs-kernel-types = { path = \"../../../crates/fs-types\", version = \"0.1.11\", registry = \"freesynergy\" }\n";
+    let t = tempfile::tempdir().unwrap();
+    manifest(t.path(), "crates/pointers/fs-types", member);
+    assert!(clean(check(t.path(), "fs-kernel-types", &data(""))));
+    // counter: the same shape under a bare old name that is NOT in the retired list is red (no hard-coded pointer flag)
+    let u = tempfile::tempdir().unwrap();
+    manifest(
+        u.path(),
+        "crates/pointers/fs-bare",
+        &member.replace("\"fs-types\"", "\"fs-bare\""),
+    );
+    assert_eq!(
+        check(u.path(), "fs-kernel-types", &data(""))
+            .unwrap()
+            .findings
+            .len(),
+        1
+    );
+}
+
+#[test]
 fn old_stock_is_green_a_fixed_line_is_stale_and_a_new_break_is_red() {
     let t = tempfile::tempdir().unwrap();
     manifest(t.path(), "a", "[package]\nname = \"fs-tally\"\n");

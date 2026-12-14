@@ -46,6 +46,8 @@ registry = "freesynergy"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/FreeSynergy-Net/{repo}"
+# Pointers written INTO the repo that owns the new crate (`fs-release check-pointers --write`): a workspace member under this folder, named by the old name.
+members_dir = "crates/pointers"
 
 [[pair]]
 step = 0

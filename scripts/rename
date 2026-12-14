@@ -9,6 +9,8 @@
   python3 -I scripts/rename retire  --old fs-wiki --new fs-text --retired FILE
   python3 -I scripts/rename dry-run|rename --map data/rename-stage2-map.toml [--repo R]... [--step N]... --repos DIR...   (stage 2, crate names)
   python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver [--semver-skip]] | --out DIR --verify
+  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --repo R --into-repo CLONE [--gate-bin PATH] [--tool-pin SHA]   (the pointers as workspace MEMBERS of the clone of R; text by `fs-release check-pointers --write`)
+  python3 -I scripts/rename probe --map data/rename-stage2-map.toml --repo R --into-repo CLONE --registry REGISTRY_CHECKOUT [--work DIR]   (T2 probe of every pointer member of the clone, member.py)
   python3 -I scripts/rename index marks|last|snapshot|retired --map data/rename-stage2-map.toml --index DIR | --snapshot data/crates-index-snapshot.tsv [--out FILE]   (the pointer crates of the published old names)
   python3 -I scripts/rename probe --old X --new Y --pointer DIR --new-dir DIR --baseline DIR --work DIR [--feature F]...   (the compile probe of ONE pointer, probe.py)
   python3 -I scripts/rename chain clone|plan|write|lock|check|version|pointers --map data/rename-stage2-map.toml --work DIR [--json FILE]   (stage 2 over all repos, fresh scratch clones)
@@ -61,6 +63,7 @@ from rename_lib.rename import rename  # noqa: E402
 from rename_lib.scan import CATS, scan, split  # noqa: E402
 from rename_lib.state import counter, private_state_dir  # noqa: E402
 from rename_lib.chain import chain  # noqa: E402
+from rename_lib.member import into_repo, probe_repo  # noqa: E402
 from rename_lib.pointer import generate, read_last, verify_dir  # noqa: E402
 from rename_lib.index import last_rows, load as index_load, marks as index_marks, retired_rows, snapshot_rows  # noqa: E402
 from rename_lib.stage2 import env_vars, load_map  # noqa: E402
@@ -139,7 +142,7 @@ def stage2_main(a):
     if (a.mode in subs) != bool(a.chain) or (a.mode in subs and a.chain not in subs[a.mode]):
         return bad(a, "chain takes one of clone, plan, write, lock, check, version, pointers; index takes one of marks, last, snapshot")
     try:
-        a.stage2 = load_map(a.map, a.repo, a.step)
+        a.stage2 = load_map(a.map, [] if a.into_repo else a.repo, a.step)  # --into-repo: the repo is looked up in the full map (no row = nothing to write)
         a.renames = a.stage2.table()
         keep = load_keep(a.keep)
         if a.mode == "index":
@@ -147,6 +150,11 @@ def stage2_main(a):
         if a.mode == "pointer":
             if a.verify and a.out:
                 lines, red = verify_dir(a.stage2, a.out)
+                print("\n".join(lines))
+                print("red" if red else "green")
+                return 1 if red else 0
+            if a.into_repo:
+                lines, red = into_repo(a, a.stage2)
                 print("\n".join(lines))
                 print("red" if red else "green")
                 return 1 if red else 0
@@ -182,6 +190,10 @@ def main(argv):
     p = argparse.ArgumentParser()
     p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain", "index", "probe"])
     p.add_argument("chain", nargs="?", choices=["clone", "plan", "write", "lock", "check", "version", "pointers", "marks", "last", "snapshot", "retired"])
+    p.add_argument("--into-repo")
+    p.add_argument("--gate-bin")
+    p.add_argument("--registry")
+    p.add_argument("--tool-pin")
     p.add_argument("--index")
     p.add_argument("--snapshot")
     p.add_argument("--verify", action="store_true")
@@ -219,6 +231,15 @@ def main(argv):
         if d and not os.path.isdir(d):
             return bad(a, f"{d} is not a folder")
     a.stage2 = None
+    if a.mode == "probe" and a.map:  # every pointer member of a clone: probe --map M --repo R --into-repo CLONE --registry DIR [--work DIR]
+        try:
+            a.stage2 = load_map(a.map, [], a.step)  # a repo without a row: nothing to probe, green
+            lines, red = probe_repo(a, a.stage2)
+        except BadInput as e:
+            return bad(a, str(e))
+        print("\n".join(lines))
+        print("red" if red else "green")
+        return 1 if red else 0
     if a.mode == "probe":  # one pair, no map: python3 -I scripts/rename probe --old X --new Y --pointer DIR --new-dir DIR --baseline DIR --work DIR
         from rename_lib.probe import run_probe
         if not (a.old and a.new and a.pointer and a.new_dir and a.baseline and a.work):
