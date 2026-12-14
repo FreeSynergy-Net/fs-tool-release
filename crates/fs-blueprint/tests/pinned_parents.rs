@@ -218,6 +218,10 @@ fn the_source_says_the_ci_through_its_signal() {
 }
 
 #[test]
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "rpm packaging is built on Linux only (as package_module.rs)"
+)]
 fn the_pins_reach_the_module_package() {
     if !have_rpm() {
         return;
