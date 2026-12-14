@@ -57,6 +57,15 @@ allow = ["OFL-1.1"]
 crate = "fs-components-render@0.0.20"
 allow = ["OFL-1.1"]
 
+# Advisories are NOT part of the gate (moving database; see scripts/licence-gate.sh). The list below records the decisions of the strategy for a run of
+# `cargo deny check advisories` by hand: each entry needs a reason and a review date; remove it as soon as the reason is gone.
+[advisories]
+ignore = [
+    # chrono 0.4.45, RUSTSEC-2026-0543 "unmaintained, all versions affected", no fix. An unmaintained notice, not a vulnerability: accepted by the strategy
+    # on 2026-12-14 for the rename / 0.7.0 window (no swap now). Review date 2026-12-28. Card: replace chrono by a maintained crate (time or jiff) if our AS2 and date code can move.
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained notice, no fix, no vulnerability; accepted 2026-12-14, review 2026-12-28 (replace chrono by time or jiff)" },
+]
+
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
