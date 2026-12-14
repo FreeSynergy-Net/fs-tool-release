@@ -59,7 +59,7 @@ def add_probe_step(clone, repo, pin):
     text = open(path, encoding="utf-8").read()
     if "actions/pointer-probe@" in text:
         return "pointer-probe step already in semver.yml"
-    step = (f"      - name: {PROBE_NAME} (T2: every pointer member compiles against the old public API)\n"
+    step = (f"      - name: {PROBE_NAME} (T2, every pointer member compiles against the old public API)\n"
             f"        uses: FreeSynergy-Net/fs-tool-release/actions/pointer-probe@{pin}\n        with:\n          repo: {repo}\n")
     m = re.search(r"^  semver:\n(?:(?: {4}.*|[ \t]*)\n)*", text, re.M)
     if not m:
