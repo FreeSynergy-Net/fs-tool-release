@@ -341,3 +341,9 @@ file = "crates/fs-settings-rpc/src/service/store.rs"
 path = "fs_settings::SettingsStore::update_index"
 count = 1
 reason = "after `Door::owner_writes` (PR-5b)"
+[[allow]]
+repo = "fs-kernel-starter"
+file = "crates/fs-starter-host/src/frontend_keep.rs"
+path = "fs_settings::Surface::own"
+count = 1
+reason = "the person's click in their own program: the frontend switch keeps the choice in the program's own profile (S-1b); the settings module decides again from the connection"
