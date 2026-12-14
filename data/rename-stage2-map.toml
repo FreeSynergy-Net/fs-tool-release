@@ -1,0 +1,699 @@
+# Stage 2 of the name wave (crate names): the exact mapping table old crate -> new crate, as DATA (CLAUDE.md 7a.10).
+# Pattern: Registry - one row per crate, read by scripts/rename (--map); no prefix rule: a name that is not a row is never touched.
+# Source: CHAIN-rename-stage2 section 5 (95 pairs of the dry run 07.12.) and CUT-rename-stage2-run section 1 (published marks, 14.12.).
+# `step` = the order of CHAIN section 2 (0 = lowest); `repo` = the repo that holds the crate; `published = true` = the old name is in
+# the registry index and gets ONE generated pointer version; the mark is read from CUT section 1 and must be checked against fs-crates
+# before the first pointer is published. Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
+
+[source]
+url = "https://github.com/FreeSynergy-Net/{repo}"   # fresh scratch clones are made from here (never the local checkouts)
+
+[defaults]
+# History is not rewritten (G4): hits in these files are listed as `allowed`, never written.
+allow = ["CHANGELOG*", "*/CHANGELOG*", "*HISTORY*", "docs/adr/*", "*/adr/*", "adr/*", "*/history/*", "RELEASE-NOTES*"]
+# Test fixtures hold crates on purpose (G10): "skip" = never written, listed; "rewrite" = contents written and the folder named like
+# an old crate is moved (git mv) so `path =` still points at it.
+fixtures = "skip"
+fixture_globs = ["tests/fixtures/*", "*/tests/fixtures/*", "*/testdata/*", "tests/data/*"]
+env_prefix = "FS_"   # environment variables FS_<X>_* are listed in the report, never renamed (G9)
+
+[keep]
+# Words that are binary, program or folder names and stay (decision 2, G2/G3). A hit on one of them that the tool does not write
+# is reported as `kept name`, not as hand work. A binary of a table crate is told apart by its context: `[[bin]] name`,
+# `--bin <word>`, `cargo install`, `ExecStart=`, `Exec=`; `-p <word>` and `--package <word>` name the PACKAGE and are written.
+words = ["fs-site", "fs-release", "fs-release-chain", "fs-crate-index", "fs-starter", "fs-forms-run", "fs-modules-planning",
+         "fs-modules-planning-fixed-owner", "fs-person-service", "fs-event-service", "fs-group-service", "fs-vault-service",
+         "fs-capture-service", "fs-module-board-service", "fs-settings", "fs-door-check", "fs-typing-inject"]
+# Paths where nothing is ever written (folder names of programs, the old tool folder).
+paths = [".fs-*", "*/.fs-*"]
+
+[pointer]
+# The generated pointer crate of a published old name: lib.rs `pub use <new>::*;`, Cargo.toml depends on the new crate.
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/FreeSynergy-Net/{repo}"
+
+[[pair]]
+step = 0
+repo = "fs-kernel-types"
+old = "fs-types"
+new = "fs-kernel-types"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-kernel-types"
+old = "fs-records"
+new = "fs-kernel-types-records"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-kernel-types"
+old = "fs-conformance"
+new = "fs-kernel-types-conformance"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-lib-ballot"
+old = "fs-ballot"
+new = "fs-lib-ballot"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-lib-ballot"
+old = "fs-ballot-testdata"
+new = "fs-lib-ballot-testdata"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-lib-tally"
+old = "fs-tally"
+new = "fs-lib-tally"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-lib-document"
+old = "fs-document"
+new = "fs-lib-document"
+published = true
+
+[[pair]]
+step = 0
+repo = "fs-lib-document"
+old = "fs-document-html"
+new = "fs-lib-document-html"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-lib-document"
+old = "fs-site"
+new = "fs-lib-document-site"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-lib-group-nesting"
+old = "group-nesting"
+new = "fs-lib-group-nesting"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-module-access"
+old = "fs-access"
+new = "fs-module-access"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-module-packages"
+old = "fs-package"
+new = "fs-module-packages"
+published = false
+
+[[pair]]
+step = 1
+repo = "fs-kernel-objects"
+old = "fs-objects"
+new = "fs-kernel-objects"
+published = true
+
+[[pair]]
+step = 1
+repo = "fs-kernel-objects"
+old = "fs-object-model"
+new = "fs-kernel-object-model"
+published = true
+
+[[pair]]
+step = 1
+repo = "fs-lib-jscalendar"
+old = "fs-jscalendar"
+new = "fs-lib-jscalendar"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-interfaces"
+new = "fs-kernel-interfaces"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-events"
+new = "fs-kernel-events"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-storage"
+new = "fs-kernel-storage"
+published = false
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-mcp"
+new = "fs-kernel-mcp"
+published = false
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-person-directory"
+new = "fs-kernel-person-directory"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-group-directory"
+new = "fs-kernel-group-directory"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-agreement-directory"
+new = "fs-kernel-agreement-directory"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-proposal-directory"
+new = "fs-kernel-proposal-directory"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-module"
+new = "fs-kernel-module"
+published = true
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-app"
+new = "fs-kernel-components-app"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-calendar-grid"
+new = "fs-kernel-components-calendar-grid"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-catalog"
+new = "fs-kernel-components-catalog"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-charts"
+new = "fs-kernel-components-charts"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-commands"
+new = "fs-kernel-components-commands"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-core"
+new = "fs-kernel-components-core"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-editor"
+new = "fs-kernel-components-editor"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-fields"
+new = "fs-kernel-components-fields"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-filepicker"
+new = "fs-kernel-components-filepicker"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-form"
+new = "fs-kernel-components-form"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-kanban"
+new = "fs-kernel-components-kanban"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-lists"
+new = "fs-kernel-components-lists"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-map"
+new = "fs-kernel-components-map"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-map-fuzz"
+new = "fs-kernel-components-map-fuzz"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-measures"
+new = "fs-kernel-components-measures"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-mf2"
+new = "fs-kernel-components-mf2"
+published = true
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-overlays"
+new = "fs-kernel-components-overlays"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-pictures"
+new = "fs-kernel-components-pictures"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-primitives"
+new = "fs-kernel-components-primitives"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-render"
+new = "fs-kernel-components-render"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-replay"
+new = "fs-kernel-components-replay"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-rich"
+new = "fs-kernel-components-rich"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-sound"
+new = "fs-kernel-components-sound"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-styles"
+new = "fs-kernel-components-styles"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-timeline"
+new = "fs-kernel-components-timeline"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-widgets"
+new = "fs-kernel-components-widgets"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-words"
+new = "fs-kernel-components-words"
+published = true
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components-workbenches"
+new = "fs-kernel-components-workbenches"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-components"
+new = "fs-kernel-components"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-notification"
+new = "fs-kernel-components-notification"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-settings"
+new = "fs-kernel-components-settings"
+published = true
+
+[[pair]]
+step = 3
+repo = "fs-kernel-components"
+old = "fs-admin-frontend"
+new = "fs-kernel-components-admin-frontend"
+published = false
+
+[[pair]]
+step = 3
+repo = "fs-lib-identity"
+old = "fs-identity-kanidm"
+new = "fs-lib-identity-kanidm"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-kernel-rpc"
+old = "fs-rpc"
+new = "fs-kernel-rpc"
+published = true
+
+[[pair]]
+step = 4
+repo = "fs-kernel-rpc"
+old = "fs-settings-rpc"
+new = "fs-kernel-settings-rpc"
+published = true
+
+[[pair]]
+step = 4
+repo = "fs-kernel-rpc"
+old = "fs-trusted-path"
+new = "fs-kernel-trusted-path"
+published = true
+
+[[pair]]
+step = 4
+repo = "fs-module-setting"
+old = "fs-setting"
+new = "fs-module-setting"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-release"
+new = "fs-tool-release"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-release-chain"
+new = "fs-tool-release-chain"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-blueprint"
+new = "fs-tool-blueprint"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-crate-index"
+new = "fs-tool-crate-index"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-neutral-check"
+new = "fs-tool-neutral-check"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-program-rule"
+new = "fs-tool-program-rule"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-texts-pack"
+new = "fs-tool-texts-pack"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-door-check"
+new = "fs-tool-door-check"
+published = false
+
+[[pair]]
+step = 4
+repo = "fs-tool-release"
+old = "fs-typing-inject"
+new = "fs-tool-typing-inject"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-module-person"
+old = "fs-person"
+new = "fs-module-person"
+published = true
+
+[[pair]]
+step = 5
+repo = "fs-module-person"
+old = "fs-person-service"
+new = "fs-module-person-service"
+published = true
+
+[[pair]]
+step = 5
+repo = "fs-module-vault"
+old = "fs-vault"
+new = "fs-module-vault"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-module-vault"
+old = "fs-vault-keyring"
+new = "fs-module-vault-keyring"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-module-vault"
+old = "fs-vault-service"
+new = "fs-module-vault-service"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-module-capture"
+old = "fs-capture-service"
+new = "fs-module-capture-service"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-bind"
+new = "fs-kernel-forms-bind"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-core"
+new = "fs-kernel-forms-core"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-exchange"
+new = "fs-kernel-forms-exchange"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-layout"
+new = "fs-kernel-forms-layout"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-run"
+new = "fs-kernel-forms-run"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-store"
+new = "fs-kernel-forms-store"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-forms-testdata"
+new = "fs-kernel-forms-testdata"
+published = false
+
+[[pair]]
+step = 5
+repo = "fs-kernel-forms"
+old = "fs-layouts-rpc"
+new = "fs-kernel-forms-layouts-rpc"
+published = false
+
+[[pair]]
+step = 6
+repo = "fs-module-event"
+old = "fs-event"
+new = "fs-module-event"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-event"
+old = "fs-event-service"
+new = "fs-module-event-service"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-group"
+old = "fs-group"
+new = "fs-module-group"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-group"
+old = "fs-group-service"
+new = "fs-module-group-service"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-planning"
+old = "fs-modules-planning"
+new = "fs-module-planning"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-planning"
+old = "fs-modules-planning-client"
+new = "fs-module-planning-client"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-planning"
+old = "fs-tasks-core"
+new = "fs-module-planning-tasks-core"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-planning"
+old = "fs-tasks-sample"
+new = "fs-module-planning-tasks-sample"
+published = true
+
+[[pair]]
+step = 6
+repo = "fs-module-planning"
+old = "fs-rank"
+new = "fs-lib-rank"
+manual = "a move, not a rename: fs-lib-rank exists in its own repo; users switch by hand (name wave 5, RF-6)"
+
+[[pair]]
+step = 6
+repo = "fs-kernel-starter"
+old = "fs-starter"
+new = "fs-kernel-starter"
+published = false
+
+[[pair]]
+step = 6
+repo = "fs-kernel-starter"
+old = "fs-starter-host"
+new = "fs-kernel-starter-host"
+published = false

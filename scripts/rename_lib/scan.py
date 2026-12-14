@@ -87,6 +87,7 @@ def split(hits, keep, allow):
     """Open hits per category, the hits kept on purpose (with reason and area), the allowed ones, and the stale keep patterns."""
     plan = {c: [] for c in CATS}
     kept, allowed, used = [], [], set()
+    allow = [g if isinstance(g, tuple) else (g, "allow") for g in allow]  # (glob, why): why = history, fixture, kept path
     for h in hits:
         hay = h.pop("hay")
         i = keep_for(keep, hay)
@@ -95,8 +96,9 @@ def split(hits, keep, allow):
             k = keep[i]
             kept.append({"category": h["cat"], "file": h["file"], "line": h["line"], "text": h["text"], "repo": h["repo"],
                          "pattern": k["pattern"], "reason": k["reason"], "area": k["area"]})
-        elif any(fnmatch.fnmatch(h["file"], g) for g in allow):
-            allowed.append({"category": h["cat"], "file": h["file"], "line": h["line"], "repo": h["repo"]})
+        elif any(fnmatch.fnmatch(h["file"], g) for g, _ in allow):
+            why = next(w for g, w in allow if fnmatch.fnmatch(h["file"], g))
+            allowed.append({"category": h["cat"], "file": h["file"], "line": h["line"], "repo": h["repo"], "why": why})
         else:
             plan[h.pop("cat")].append(h)
     stale = [k["pattern"] for i, k in enumerate(keep) if i not in used]

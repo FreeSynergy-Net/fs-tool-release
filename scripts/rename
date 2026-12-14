@@ -7,6 +7,16 @@
                                          [--retired FILE] [--keep JSON|FILE] [--allow GLOB]... [--state FILE] [--json FILE]
   python3 -I scripts/rename rename  --old fs-wiki --new fs-text --repos DIR... [--table FILE] [--keep JSON|FILE] [--allow GLOB]... [--pins]   (write mode; refuses on a dirty tree; --pins = only the pin URLs, after the GitHub rename)
   python3 -I scripts/rename retire  --old fs-wiki --new fs-text --retired FILE
+  python3 -I scripts/rename dry-run|rename --map data/rename-stage2-map.toml [--repo R]... [--step N]... --repos DIR...   (stage 2, crate names)
+  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver]   (the pointer crates of the published old names)
+  python3 -I scripts/rename chain clone|plan|write --map data/rename-stage2-map.toml --work DIR [--json FILE]   (stage 2 over all repos, fresh scratch clones)
+
+STAGE 2 (`--map`, rename_lib/stage2.py): the crate table is DATA (data/rename-stage2-map.toml, one row per crate, no prefix rule; a name that is
+not a row is never touched). Besides manifests and Rust paths the write mode also writes scripts, CI and workflow files, JSON, packaging
+and list files, but ONLY in a package context (`-p <old>`, `--package`, a `package:`/`crate:` key, a whole line of a list): a binary or
+program word stays (decision 2). History files (CHANGELOG, ADR), fixtures, kept paths and .capnp files are listed, never written. The clash
+check compares CRATE names (a checkout folder named like the new crate is no clash). `FS_<X>_*` variables are listed, never renamed.
+Not in this tool yet: version bump and pins, Cargo.lock regeneration and `cargo check` per repo, the gate that old names are not newly used.
 
 The CRATE TABLE is the only source of renames: `--table FILE` (one `old new` per line, `#` comments); without it the pair `--old/--new`
 is a table of one row. Names are exact: there is no prefix rule (`fs-module` never touches `fs-module-person` or `fs_module_x`), so every
@@ -42,12 +52,15 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 
-from rename_lib.checks import after_problems, clashes, keep_problems, name_problems, retire  # noqa: E402
+from rename_lib.checks import after_problems, clashes, crate_clashes, keep_problems, name_problems, packages_of, retire  # noqa: E402
 from rename_lib.common import BadInput, file_lists, load_keep, load_table, longer_names, olds, text_of  # noqa: E402
 from rename_lib.outside import outside_hits, world_dir  # noqa: E402
 from rename_lib.rename import rename  # noqa: E402
 from rename_lib.scan import CATS, scan, split  # noqa: E402
 from rename_lib.state import counter, private_state_dir  # noqa: E402
+from rename_lib.chain import chain  # noqa: E402
+from rename_lib.pointer import generate, read_last  # noqa: E402
+from rename_lib.stage2 import env_vars, load_map  # noqa: E402
 
 
 def write_json(path, data):
@@ -68,7 +81,7 @@ def make_plan(a, keep):
     if a.mode != "rename":
         out, warns = outside_hits(a)
         hits += out
-    plan, kept, allowed, stale = split(hits, keep, a.allow)
+    plan, kept, allowed, stale = split(hits, keep, [*a.allow, *(a.stage2.skip_globs() if a.stage2 else [])])
     total = sum(len(v) for v in plan.values()) + len(kept) + len(allowed)
     plan.update({"kept": kept, "allowed": allowed, "untracked": untracked})
     return plan, stale, warns, total
@@ -83,6 +96,11 @@ def show(a, plan, warns):
                 print("  " + ", ".join(f"{k}={v}" for k, v in it.items()))
     for w in warns:
         print(w)
+    if a.stage2:
+        for p in a.stage2.manual:
+            print(f"manual: {p['old']} -> {p['new']}: {p['manual']}")
+        for var, n in env_vars(a, a.stage2).items():
+            print(f"env: {var} in {n} files (listed, not renamed)")
     if a.mode == "dry-run":
         left = set()
         for repo in a.repos:
@@ -94,9 +112,56 @@ def show(a, plan, warns):
         print(f"warn: {len(plan['untracked'])} untracked lines name the old name (not in git, not counted as hits)")
 
 
+def stage2_main(a):
+    """`--map`: the crate table is the map (selected by --repo/--step); the pair --old/--new and --table do not mix with it."""
+    if a.old or a.new or a.table or a.pins or a.mode in ("after", "retire"):
+        return bad(a, "--map is the table of its own (no --old/--new/--table/--pins; modes dry-run, rename, pointer, chain)")
+    if (a.mode == "chain") != bool(a.chain):
+        return bad(a, "chain takes one of clone, plan, write")
+    try:
+        a.stage2 = load_map(a.map, a.repo, a.step)
+        a.renames = a.stage2.table()
+        keep = load_keep(a.keep)
+        if a.mode == "pointer":
+            if not a.out or not a.last:
+                return bad(a, "pointer needs --out DIR and --last FILE")
+            lines, red = generate(a.stage2, a.out, read_last(a.last), a.semver)
+            print("\n".join(lines))
+            print("red" if red else "green")
+            return 1 if red else 0
+    except BadInput as e:
+        return bad(a, str(e))
+    if a.mode == "chain":
+        return chain(a, a.stage2)
+    if a.mode == "rename":
+        return rename(a, keep)
+    plan, stale, warns, total = make_plan(a, keep)
+    problems = crate_clashes(a) + keep_problems(stale)
+    if not total:
+        held = set().union(*(packages_of(r) for r in a.repos)) if a.repos else set()
+        if set(a.renames.values()) <= held:
+            print("done: every crate of the selected rows already has its new name (nothing to do)")
+        else:
+            problems.append(f"red: nothing in the given places names a crate of {a.map} (wrong folders?)")
+    show(a, plan, warns)
+    print("\n".join(problems))
+    write_json(a.json, {"red": bool(problems), "runde": 0, "plan": plan, "problems": problems, "warnings": warns,
+                        "env": env_vars(a, a.stage2)})
+    print("red" if problems else "green")
+    return 1 if problems else 0
+
+
 def main(argv):
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename"])
+    p.add_argument("mode", choices=["dry-run", "after", "retire", "rename", "pointer", "chain"])
+    p.add_argument("chain", nargs="?", choices=["clone", "plan", "write"])
+    p.add_argument("--map")
+    p.add_argument("--repo", action="append", default=[])
+    p.add_argument("--step", type=int, action="append", default=[])
+    p.add_argument("--work")
+    p.add_argument("--out")
+    p.add_argument("--last")
+    p.add_argument("--semver", action="store_true")
     p.add_argument("--old")
     p.add_argument("--new")
     p.add_argument("--table")
@@ -117,6 +182,9 @@ def main(argv):
     for d in [*a.repos, a.catalog, a.docs, a.world]:
         if d and not os.path.isdir(d):
             return bad(a, f"{d} is not a folder")
+    a.stage2 = None
+    if a.map:
+        return stage2_main(a)
     if bool(a.old) != bool(a.new):
         return bad(a, "--old and --new come together")
     if not a.old and (a.mode in ("after", "retire") or a.pins or not a.table):
@@ -139,9 +207,9 @@ def main(argv):
     plan, stale, warns, total = make_plan(a, keep)
     problems = name_problems(a, check_retired=a.mode == "dry-run")
     if a.mode == "dry-run":
-        problems += clashes(a) + keep_problems(stale)
+        problems += (crate_clashes(a) if a.stage2 else clashes(a)) + keep_problems(stale)
         if not total:
-            problems.append(f"red: nothing in the given places names {a.old or a.table!r} (wrong folders?)")
+            problems.append(f"red: nothing in the given places names {a.old or a.table or a.map!r} (wrong folders?)")
     else:
         problems += after_problems(a, plan, stale)
     show(a, plan, warns)

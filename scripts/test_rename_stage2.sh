@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Self test of scripts/rename stage 2 (crate names, --map): the table as data, the gaps G1-G10, the pointer generator and the chain driver
+# (clone, plan, write in scratch clones), each with a counter-check. Throwaway fixtures only; no network, no cargo.
+#   bash scripts/test_rename_stage2.sh
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+tool=(python3 -I "$here/rename")
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+fails=0
+
+expect() { # expect <rc> <needle or -> <name> -- args...
+  local want="$1" needle="$2" name="$3"
+  shift 4
+  local out rc
+  out="$("${tool[@]}" "$@" 2>&1)"
+  rc=$?
+  if [ "$rc" -ne "$want" ] || { [ "$needle" != "-" ] && ! grep -qF -- "$needle" <<<"$out"; }; then
+    echo "FAIL $name: rc=$rc (want $want), needle '$needle'"
+    printf "    %s\n" "${out//$'\n'/$'\n    '}"
+    fails=$((fails + 1))
+  else
+    echo "ok   $name"
+  fi
+}
+check() { # check <name> <command...>: the command must succeed
+  local name="$1"; shift
+  if "$@" >/dev/null 2>&1; then echo "ok   $name"; else echo "FAIL $name"; fails=$((fails + 1)); fi
+}
+has() { grep -qF -- "$2" "$1"; }
+gitc() { git -C "$1" -c user.name=t -c user.email=t@example.invalid "${@:2}"; }
+mkrepo() { git init -q -b unreviewed/t "$1"; gitc "$1" add -A; gitc "$1" commit -q -m x; git -C "$1" update-ref refs/remotes/origin/main HEAD; }
+repo() { mkrepo "$1" >/dev/null 2>&1; }
+
+# === STAGE 2 (--map): the table as data, G1-G10, the pointer generator, the chain driver. Throwaway fixtures only.
+n="$tmp/s2"; mkdir -p "$n"
+smap() { # smap <file> <fixtures mode>: a small map with the worst cases of the real one
+  cat >"$1" <<MAP
+[source]
+url = "file://$n/origin/{repo}"
+extra_repos = ["fs-app"]
+[defaults]
+allow = ["CHANGELOG*", "*/CHANGELOG*", "docs/adr/*"]
+fixtures = "$2"
+fixture_globs = ["tests/fixtures/*"]
+[keep]
+words = ["fs-release", "fs-module-board-service"]
+paths = [".fs-*"]
+[pointer]
+license = "MIT OR Apache-2.0"
+repository = "https://example.invalid/{repo}"
+[[pair]]
+step = 0
+repo = "fs-kernel-interfaces"
+old = "fs-module"
+new = "fs-kernel-module"
+published = true
+[[pair]]
+step = 0
+repo = "fs-lib-group-nesting"
+old = "group-nesting"
+new = "fs-lib-group-nesting"
+published = false
+[[pair]]
+step = 1
+repo = "fs-tool-release"
+old = "fs-release"
+new = "fs-tool-release"
+published = false
+[[pair]]
+step = 1
+repo = "fs-lib-rank"
+old = "fs-rank"
+new = "fs-lib-rank"
+manual = "a move"
+MAP
+}
+smap "$n/map.toml" skip
+w="$n/w"; mkdir -p "$w"
+# fs-kernel-interfaces: the crate fs-module, a neighbour fs-module-board (G1), a binary word, a fixture, history, env, capnp
+m="$w/fs-kernel-interfaces"; mkdir -p "$m/crates/fs-module/src" "$m/crates/fs-module-board/src" "$m/tests/fixtures/doors/fs-module/src" "$m/docs/adr" "$m/.github/workflows" "$m/scripts" "$m/schema"
+printf '[package]\nname = "fs-module"\nversion = "0.1.0"\n' >"$m/crates/fs-module/Cargo.toml"
+printf '[package]\nname = "fs-module-board"\n[dependencies]\nfs-module = { path = "../fs-module" }\n[[bin]]\nname = "fs-module-board-service"\npath = "src/main.rs"\n' >"$m/crates/fs-module-board/Cargo.toml"
+printf 'fn main() {}\n' >"$m/crates/fs-module-board/src/main.rs"; printf 'use fs_module::A;\n' >"$m/crates/fs-module/src/lib.rs"
+printf '[package]\nname = "fs-module"\n' >"$m/tests/fixtures/doors/fs-module/Cargo.toml"; printf 'use fs_module::F;\n' >"$m/tests/fixtures/doors/fs-module/src/lib.rs"
+printf -- '- fs-module 0.1 first\n' >"$m/CHANGELOG.md"; printf 'We chose fs-module.\n' >"$m/docs/adr/0001.md"
+printf 'jobs:\n  b:\n    steps:\n      - run: cargo build -p fs-module -p fs-module-board\n      - run: cargo test --package=fs-module\n' >"$m/.github/workflows/ci.yml"
+printf '#!/bin/sh\ncargo clippy -p fs-module\nexport FS_MODULE_ROOT=/x\necho fs-module done\ncargo run --bin fs-module-board-service\n' >"$m/scripts/x.sh"
+printf '{"package": "fs-module", "name": "fs-module-board-service", "crate": "fs-module-board"}\n' >"$m/scripts/x.json"
+printf 'fs-module\nfs-module-board\n' >"$m/scripts/crates.txt"
+printf '# fs-module comment\n@0xabc;\n' >"$m/schema/a.capnp"
+repo "$m"
+# fs-lib-group-nesting: a name without fs- (G6)
+g="$w/fs-lib-group-nesting"; mkdir -p "$g/src"; printf '[package]\nname = "group-nesting"\n' >"$g/Cargo.toml"; : >"$g/src/lib.rs"; repo "$g"
+# fs-tool-release: the repo is named like the new crate (G5); a binary word stays (G2); a program folder stays (G3)
+t="$w/fs-tool-release"; mkdir -p "$t/src" "$t/.github/workflows" "$t/.fs-release"
+printf '[package]\nname = "fs-release"\n[[bin]]\nname = "fs-release"\npath = "src/main.rs"\n' >"$t/Cargo.toml"; printf 'fn main() {}\n' >"$t/src/main.rs"
+printf 'run: cargo run --bin fs-release -- plan\nrun: cargo build -p fs-release\n' >"$t/.github/workflows/ci.yml"; printf 'x\n' >"$t/.fs-release/cfg"
+repo "$t"
+a="$w/fs-app"; mkdir -p "$a/src"; printf '[package]\nname = "fs-app"\n[dependencies]\nfs-module = "0.1"\ngroup-nesting = "1"\n' >"$a/Cargo.toml"; printf 'use fs_module::A;\nuse group_nesting::G;\n' >"$a/src/lib.rs"; repo "$a"
+sargs=(--map "$n/map.toml" --repos "$m" "$g" "$t" "$a" --world "$w")
+expect 0 "green" "S0 stage 2 dry run is green (G5: the repo folder fs-tool-release holds the OLD crate, no clash)" -- dry-run "${sargs[@]}"
+expect 0 "manual: fs-rank" "S0 a manual row is shown, never written" -- dry-run "${sargs[@]}"
+expect 0 "env: FS_MODULE_ROOT in 1 files (listed, not renamed)" "G9 the environment variable is listed" -- dry-run "${sargs[@]}"
+"${tool[@]}" dry-run "${sargs[@]}" --json "$n/dry.json" >/dev/null 2>&1
+check "G4 history files are allowed (why=history), not open" python3 -I -c '
+import json,sys; p=json.load(open(sys.argv[1]))["plan"]
+a={(h["file"],h["why"]) for h in p["allowed"]}
+sys.exit(0 if ("CHANGELOG.md","history") in a and ("docs/adr/0001.md","history") in a else 1)' "$n/dry.json"
+check "G10 fixture hits are allowed (why=fixture), not open" python3 -I -c '
+import json,sys; p=json.load(open(sys.argv[1]))["plan"]
+sys.exit(0 if any(h["why"]=="fixture" for h in p["allowed"]) and not any("fixtures" in h["file"] for k,v in p.items() if k not in ("kept","allowed","untracked") for h in v) else 1)' "$n/dry.json"
+expect 2 "no row for repo" "S0 --repo without a row is bad input" -- dry-run --map "$n/map.toml" --repo fs-nope --repos "$m"
+expect 2 "table of its own" "S0 --map does not mix with --old/--new" -- dry-run --map "$n/map.toml" --old fs-a --new fs-b --repos "$m"
+printf 'x' >"$n/bad.toml"; expect 2 "--map" "S0 a map that is not TOML is bad input" -- dry-run --map "$n/bad.toml" --repos "$m"
+sed 's/^old = "fs-release"/old = "fs-module"/' "$n/map.toml" >"$n/dup.toml"; expect 2 "stands twice" "S0 a name twice in the map is bad input" -- dry-run --map "$n/dup.toml" --repos "$m"
+mkdir -p "$w/fs-dup"; printf '[package]\nname = "fs-kernel-module"\n' >"$w/fs-dup/Cargo.toml"; repo "$w/fs-dup"
+expect 1 "already exists" "G5 a CRATE of the new name beside the old crate is red" -- dry-run "${sargs[@]}"
+rm -rf "$w/fs-dup"
+"${tool[@]}" rename "${sargs[@]}" >"$n/write.out" 2>&1; rc=$?
+check "S1 the write run is green" test "$rc" -eq 0
+check "G1 only table names are written: fs-module-board keeps name and folder, the key and the use path follow" eval \
+  'has "$m/crates/fs-module-board/Cargo.toml" "name = \"fs-module-board\"" && has "$m/crates/fs-module-board/Cargo.toml" "fs-kernel-module = { path = \"../fs-module\" }" && has "$m/crates/fs-module/Cargo.toml" "name = \"fs-kernel-module\"" && has "$m/crates/fs-module/src/lib.rs" "use fs_kernel_module::A;" && [ -d "$m/crates/fs-module" ]'
+check "G2 [[bin]] name, binary commands and program words stay" eval \
+  'has "$m/crates/fs-module-board/Cargo.toml" "name = \"fs-module-board-service\"" && has "$m/scripts/x.sh" "cargo run --bin fs-module-board-service" && has "$t/.github/workflows/ci.yml" "cargo run --bin fs-release -- plan" && grep -A1 "^\[\[bin\]\]" "$t/Cargo.toml" | grep -qF "name = \"fs-release\""'
+check "G2 -p and --package name the PACKAGE and are written (CI, script)" eval \
+  'has "$m/.github/workflows/ci.yml" "cargo build -p fs-kernel-module -p fs-module-board" && has "$m/.github/workflows/ci.yml" "--package=fs-kernel-module" && has "$m/scripts/x.sh" "cargo clippy -p fs-kernel-module" && has "$t/.github/workflows/ci.yml" "cargo build -p fs-tool-release"'
+check "G3 the .fs-release folder and a bare word in a script stay" eval '[ -f "$t/.fs-release/cfg" ] && has "$m/scripts/x.sh" "echo fs-module done"'
+check "G7 the JSON package key and a list line are written; a JSON binary name and fs-module-board are not" eval \
+  'has "$m/scripts/x.json" "\"package\": \"fs-kernel-module\"" && has "$m/scripts/x.json" "\"name\": \"fs-module-board-service\"" && has "$m/scripts/x.json" "\"crate\": \"fs-module-board\"" && [ "$(sed -n 1p "$m/scripts/crates.txt")" = fs-kernel-module ] && [ "$(sed -n 2p "$m/scripts/crates.txt")" = fs-module-board ]'
+check "G7 a .capnp file is never written" has "$m/schema/a.capnp" "# fs-module comment"
+check "G4 CHANGELOG and ADR are never written" eval 'has "$m/CHANGELOG.md" "- fs-module 0.1 first" && has "$m/docs/adr/0001.md" "We chose fs-module."'
+check "G10 the fixture crate is skipped (contents and folder)" eval 'has "$m/tests/fixtures/doors/fs-module/Cargo.toml" "name = \"fs-module\"" && has "$m/tests/fixtures/doors/fs-module/src/lib.rs" "use fs_module::F;"'
+check "G9 FS_MODULE_ROOT stays" has "$m/scripts/x.sh" "FS_MODULE_ROOT=/x"
+check "G6 the old name group-nesting (no fs-) is renamed: package, consumer key and use path" eval \
+  'has "$g/Cargo.toml" "name = \"fs-lib-group-nesting\"" && has "$a/Cargo.toml" "fs-lib-group-nesting = \"1\"" && has "$a/src/lib.rs" "use fs_lib_group_nesting::G;"'
+check "S1 the hand list says what stays and why" eval \
+  'has "$n/write.out" "(fixture)" && has "$n/write.out" "(history)" && has "$n/write.out" "(capnp (read only))" && has "$n/write.out" "(env var (listed, not renamed))"'
+for d in "$m" "$g" "$t" "$a"; do git -C "$d" add -A; gitc "$d" commit -q -m r; done
+expect 0 "nothing to do" "S1 the second stage 2 run has nothing to do (idempotent)" -- rename "${sargs[@]}"
+# G10: fixtures = "rewrite" writes the contents and moves the fixture crate folder
+smap "$n/map-rw.toml" rewrite
+f="$n/f/fs-kernel-interfaces"; mkdir -p "$f/crates/fs-module/src" "$f/tests/fixtures/doors/fs-module/src"
+printf '[package]\nname = "fs-module"\n' >"$f/crates/fs-module/Cargo.toml"; : >"$f/crates/fs-module/src/lib.rs"
+printf '[package]\nname = "fs-module"\n' >"$f/tests/fixtures/doors/fs-module/Cargo.toml"; printf 'use fs_module::F;\n' >"$f/tests/fixtures/doors/fs-module/src/lib.rs"
+repo "$f"
+"${tool[@]}" rename --map "$n/map-rw.toml" --repo fs-kernel-interfaces --repos "$f" >"$n/rw.out" 2>&1
+check "G10 rewrite: the fixture folder is moved with its contents, the contents are written" eval \
+  '[ -d "$f/tests/fixtures/doors/fs-kernel-module/src" ] && [ ! -d "$f/tests/fixtures/doors/fs-module" ] && has "$f/tests/fixtures/doors/fs-kernel-module/Cargo.toml" "name = \"fs-kernel-module\"" && has "$f/tests/fixtures/doors/fs-kernel-module/src/lib.rs" "use fs_kernel_module::F;" && has "$n/rw.out" "moved:"'
+
+# --- the pointer generator (user 14.12.): only published old names, generated, a PATCH of the last old version
+printf 'fs-module 0.6.3 0.7.0\n' >"$n/last.tsv"
+expect 0 "pointer fs-module 0.6.4 -> fs-kernel-module 0.7.0" "P1 a published pair gets a pointer (patch of the last old version, depends on the new crate)" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv"
+expect 0 "skip fs-release: not published" "P1 an unpublished pair gets none" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv"
+check "P1 the files: name, version, dependency, re-export, README; none for unpublished" eval \
+  'has "$n/ptr/fs-module/Cargo.toml" "name = \"fs-module\"" && has "$n/ptr/fs-module/Cargo.toml" "version = \"0.6.4\"" && has "$n/ptr/fs-module/Cargo.toml" "fs-kernel-module = \"0.7.0\"" && has "$n/ptr/fs-module/src/lib.rs" "pub use fs_kernel_module::*;" && has "$n/ptr/fs-module/README.md" "Moved to \`fs-kernel-module\`" && [ ! -e "$n/ptr/fs-release" ] && [ ! -e "$n/ptr/group-nesting" ]'
+cp -r "$n/ptr" "$n/ptr1"; "${tool[@]}" pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" >/dev/null
+check "P1 the generator is deterministic (the second run equals the first byte for byte)" diff -r "$n/ptr" "$n/ptr1"
+expect 0 "semver fs-module: " "P2 --semver reports (skipped when cargo-semver-checks is missing: CI runs it)" -- pointer --map "$n/map.toml" --out "$n/ptr" --last "$n/last.tsv" --semver
+: >"$n/none.tsv"
+expect 1 "no line in --last" "P1 a published pair without versions is red" -- pointer --map "$n/map.toml" --out "$n/ptr2" --last "$n/none.tsv"
+printf 'fs-module 0.6 0.7.0\n' >"$n/badlast.tsv"
+expect 2 "--last line 1" "P1 a bad version line is bad input" -- pointer --map "$n/map.toml" --out "$n/ptr2" --last "$n/badlast.tsv"
+expect 2 "--out" "P1 pointer needs --out and --last" -- pointer --map "$n/map.toml"
+
+# --- the chain driver: clone, plan, write in fresh scratch clones; never push, never the real checkouts
+o="$n/origin"; mkdir -p "$o"
+for r in fs-kernel-interfaces fs-lib-group-nesting fs-tool-release fs-app; do git clone -q "$w/$r" "$o/$r" 2>/dev/null; git -C "$o/$r" reset -q --hard HEAD~1; done
+heads() { for r in fs-kernel-interfaces fs-app; do git -C "$o/$r" rev-parse HEAD; done; }
+# shellcheck disable=SC2034  # used inside the eval of the check below
+before="$(heads)"
+cw="$n/work"
+expect 0 "cloned fs-kernel-interfaces" "C1 chain clone makes fresh clones from the source url" -- chain clone --map "$n/map.toml" --work "$cw"
+expect 0 "kept   fs-app" "C1 a second clone run keeps what is there" -- chain clone --map "$n/map.toml" --work "$cw"
+expect 0 "summary: 3 of 3 pairs plan green" "C2 chain plan: one dry run per repo group, a green/red line per repo" -- chain plan --map "$n/map.toml" --work "$cw" --json "$n/chain.json"
+check "C2 the JSON has a row per repo with green" python3 -I -c '
+import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if d["mode"]=="plan" and len(d["repos"])==3 and all(r["green"] for r in d["repos"]) else 1)' "$n/chain.json"
+expect 2 "--work" "C2 chain without --work is bad input" -- chain plan --map "$n/map.toml"
+expect 0 "committed locally in" "C3 chain write: branch, one all-or-nothing run, local commits" -- chain write --map "$n/map.toml" --work "$cw"
+check "C3 the clones are on the branch with the new names; the origins are untouched (no push)" eval \
+  '[ "$(git -C "$cw/fs-app" rev-parse --abbrev-ref HEAD)" = unreviewed/rename-stage2 ] && has "$cw/fs-app/Cargo.toml" "fs-kernel-module = \"0.1\"" && [ "$before" = "$(heads)" ] && [ "$(git -C "$cw/fs-app" log -1 --format=%an)" = FreeSynergy ]'
+expect 0 "summary: 3 of 3 pairs plan green" "C3 the plan after the write is green again (idempotent)" -- chain plan --map "$n/map.toml" --work "$cw"
+
+if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

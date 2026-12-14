@@ -9,6 +9,7 @@
 # The head under review is NOT an input: it is resolved after the gates (step `head`); review, approval (`approval`) and the rename are bound to exactly this hash, the plan approval to the pair old -> new (subject of the event).
 # Order of the end: gates, head, review (NO goes back to `rebuild`), approval for this head, code merge, GitHub rename, docs merge (only after the rename), switch the remotes, redirect check, catalog with `replaces` (own LAST step `catalog`), release.
 # Marks: "(Spezifikation, Skript folgt)" = the script part does not exist yet (step `lock`, the lock part of `rename`, the FS_<X>_* environment variables); the rest (--keep, --world, `rename`, `id=` in the catalog) runs in scripts/rename.
+# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; round 1 has clone, plan, write, pointers and the report; the lock and the cargo check per repo are specifications (round 2).
 # Input table (file, one `old new` per line): the ONLY source of crate renames, no prefix rule; without it old -> new is the one row. Crate renames without a program (naming wave): `dry-run` and `rename` with `--table` alone, no GitHub rename, no `--pins`.
 document:
   dsl: 1.0.3
@@ -17,6 +18,19 @@ document:
   version: 0.0.18
   title: Rename a program - repo, crates, catalog with replaces, docs, pins - the old name is never given out again
 do:
+  - mode:
+      switch:
+        - stage-2:
+            when: '${ .input.map != null }'
+            then: chain-clone
+        - program:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - an input `map` (the data file data/rename-stage2-map.toml) starts the stage 2 chain over many repos (steps `chain-*` at the end of this file); without it the flow below renames ONE program as before (the old flow is unchanged). The two flows share the steps `dry-run`/`lock`/`rename-lock-check` by name (define once): the chain calls the same script modes with `--map` instead of the pair old/new."
   - dry-run:
       call: rename-dry-run:0.0.18@fs
       with:
@@ -374,6 +388,7 @@ do:
           old: ${ [.input.old] }
           new: ${ [.input.new] }
           allow: ${ .input.allow }
+      then: end
       metadata:
         freesynergy.net:actor: human
         freesynergy.net:actor-type: Person
@@ -390,3 +405,138 @@ do:
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "A check was red for the third time: the loop stops and the person decides. Nothing was renamed on GitHub. The report names the step and the last red lines. This flow ends."
+  - chain-clone:
+      call: rename-chain-clone:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+      export:
+        as: '${ $context + { chain_clone: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename chain clone` - fresh shallow clones of every repo of the map (and its `extra_repos`, the consumers) into the scratch folder `work`; clones that already exist are kept (re-runnable). Never the real checkouts, no write access needed."
+  - chain-plan:
+      call: rename-chain-plan:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        repo: ${ .input.repo }
+        step: ${ .input.step }
+        json: ${ .input.json }
+      export:
+        as: '${ $context + { plan: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename chain plan` - ONE dry run per repo group in the step order of the map (CHAIN section 2) over all clones, a line green/red per repo and `summary: N of M pairs plan green`; writes nothing. Red = a name problem (a crate of the new name beside the old one, a stale keep pattern, a table error); history, fixtures, kept paths, capnp files, binary words and FS_<X>_* variables are listed, never red. Run again after the write (idempotent)."
+  - chain-plan-red:
+      switch:
+        - red:
+            when: '${ $context.plan.red != false }'
+            then: end
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a red or missing plan ends the chain before anything is changed (the person fixes the map data/rename-stage2-map.toml, never the code around it)."
+  - chain-write:
+      call: rename-chain-write:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+      export:
+        as: '${ $context + { chain_write: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename chain write` - in the scratch clones only: branch `unreviewed/rename-stage2`, then ONE all-or-nothing `rename --map` over all clones (manifests, dependency keys, `package =`, Rust paths, and scripts, CI and workflow files, JSON, packaging and list files in a package context only; binary and program words stay; history, fixtures, .capnp never written), then one local commit per changed clone. No push, no tag, no version bump, Cargo.lock untouched."
+  - chain-lock:
+      call: rename-lock-check:0.0.18@fs
+      with:
+        work: ${ .input.work }
+      export:
+        as: '${ $context + { lock: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "(Spezifikation, Skript folgt - the same call as `lock` of the program flow, round 2) Regenerates Cargo.lock per clone in step order (`cargo generate-lockfile` offline-first, then `cargo metadata --locked`); red lines go back to the person, never into a hand edit."
+  - chain-lock-next:
+      switch:
+        - red:
+            when: '${ $context.lock.red != false }'
+            then: end
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a red lock check ends the chain (round 2: the lock driver does not exist yet, so this step stops here until it does)."
+  - chain-check:
+      call: rename-chain-check:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+      export:
+        as: '${ $context + { check: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "(Spezifikation, Skript folgt - round 2) `cargo check -p <crate>` per repo in the dependency order of the map (step 0..7 of CHAIN section 2, a repo only after the repos below it), one line green/red per repo; during work only `cargo check`, no tests (CLAUDE.md 4)."
+  - chain-check-next:
+      switch:
+        - red:
+            when: '${ $context.check.red != false }'
+            then: end
+        - green:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a red check ends the chain with the report of the repo that failed."
+  - chain-pointers:
+      call: rename-pointer:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        last: ${ .input.last }
+      export:
+        as: '${ $context + { pointers: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename pointer` - the generated pointer crate (`pub use <new>::*`, a PATCH of the last old version, depends on the new crate) for every PUBLISHED old name of the map, into a scratch folder; unpublished old names get none. `last` is the TSV `<old> <last old version> <new version>` read from the registry index. With --semver CI runs cargo semver-checks of the pointer against the last old version."
+  - chain-report:
+      call: rename-chain-plan:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        json: ${ .input.json }
+      export:
+        as: '${ $context + { report: . } }'
+      then: end
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The same script mode as `chain-plan`, run again on the written clones: the report per repo green/red is the result of the chain (the clones, the branch and the report are handed to the review; push, tag and the fs-crates pull request are separate steps of the person and the CI)."
