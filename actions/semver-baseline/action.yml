@@ -12,19 +12,14 @@ outputs:
 runs:
   using: composite
   steps:
-    # ONE place for the pinned version and its sha256 (cargo-semver-checks v0.51.0, x86_64-unknown-linux-musl, checksum as published by the GitHub release)
+    # the pinned cargo-semver-checks (version, sha256) lives ONLY in install-semver-checks.sh (shared with the action pointer-probe)
     - id: prep
       shell: bash
       env:
         TOOL: ${{ inputs.tool }}
-        SEMVER_CHECKS_VERSION: "0.51.0"
-        SEMVER_CHECKS_SHA256: "396c8508d973c83de52660943a057e971b586f7511c3ba695762373452b43d5b"
       run: |
         set -euo pipefail
-        f=cargo-semver-checks-x86_64-unknown-linux-musl.tar.gz
-        curl -fsSL --retry 3 -o "$RUNNER_TEMP/$f" "https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v${SEMVER_CHECKS_VERSION}/$f"
-        echo "$SEMVER_CHECKS_SHA256  $RUNNER_TEMP/$f" | sha256sum -c -
-        mkdir -p "$RUNNER_TEMP/semver-bin" && tar -xzf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP/semver-bin"
+        semver_bin="$("$GITHUB_ACTION_PATH/install-semver-checks.sh" "$RUNNER_TEMP/semver-bin")"
         if [ -z "$TOOL" ]; then
           # Build INSIDE this repo (not `--manifest-path` from the caller's checkout): cargo reads `.cargo/config.toml` (the registry
           # `freesynergy` that fs-blueprint needs) from the working directory, never from the manifest's directory.
@@ -32,7 +27,7 @@ runs:
           TOOL="$RUNNER_TEMP/semver-ci-target/release/fs-crate-index"
         fi
         echo "tool=$TOOL" >> "$GITHUB_OUTPUT"
-        echo "semver-checks=$RUNNER_TEMP/semver-bin/cargo-semver-checks" >> "$GITHUB_OUTPUT"
+        echo "semver-checks=$semver_bin" >> "$GITHUB_OUTPUT"
     - if: inputs.package != ''
       shell: bash
       env:

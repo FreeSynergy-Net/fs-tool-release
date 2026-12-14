@@ -65,6 +65,10 @@ jobs:
         id: crate-names
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-crate-names . --repo fs-tool-release
+      - name: generated pointer members equal the tool output (fs-release check-pointers; this repo owns no published row, so it is green by itself, the same gate runs in the repos that own pointers through actions/pointer-probe)
+        id: pointers
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- check-pointers . --repo fs-tool-release
       - name: iOS list loses nothing without a reason (fs-release platform-check --list-ratchet against origin/main)
         id: ios-ratchet
         continue-on-error: true
@@ -84,6 +88,7 @@ jobs:
             english-names ${{ steps.english-names.outcome }}
             crate-names-ratchet ${{ steps.crate-names-ratchet.outcome }}
             crate-names ${{ steps.crate-names.outcome }}
+            pointers ${{ steps.pointers.outcome }}
             ios-ratchet ${{ steps.ios-ratchet.outcome }}
             gate-ratchet ${{ steps.gate-ratchet.outcome }}
         run: |

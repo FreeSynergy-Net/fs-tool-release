@@ -244,10 +244,45 @@ check "K1 the double: fs-settings-rpc becomes fs-module-setting-rpc (the keyword
 # --- G2: a binary named only by its package gets its [[bin]] block from the tool (the old flow stays red, see test_rename.sh)
 b="$n/bin/fs-tool-door"; mkdir -p "$b/src"; printf '[package]\nname = "fs-door-check"\n' >"$b/Cargo.toml"; printf 'fn main() {}\n' >"$b/src/main.rs"; repo "$b"
 printf '[[pair]]\nstep = 0\nrepo = "fs-tool-door"\nold = "fs-door-check"\nnew = "fs-tool-door-check"\n' >"$n/map-bin.toml"
-expect 0 "added: " "G2 stage 2: the missing [[bin]] block is added (green)" -- rename --map "$n/map-bin.toml" --repos "$b"
-check "G2 the package is renamed, the binary keeps its name" eval 'has "$b/Cargo.toml" "name = \"fs-tool-door-check\"" && grep -A1 "^\[\[bin\]\]" "$b/Cargo.toml" | grep -qF "name = \"fs-door-check\""'
+expect 0 "moved: " "G2 stage 2: a plain main.rs moves to the default layout src/bin/<binary>.rs (green)" -- rename --map "$n/map-bin.toml" --repos "$b"
+check "G2 the package is renamed, the binary keeps its name through src/bin/fs-door-check.rs, NO [[bin]] block and no path" eval 'has "$b/Cargo.toml" "name = \"fs-tool-door-check\"" && [ -f "$b/src/bin/fs-door-check.rs" ] && [ ! -e "$b/src/main.rs" ] && ! grep -q "^\[\[bin\]\]" "$b/Cargo.toml"'
 git -C "$b" add -A; gitc "$b" commit -q -m r
 expect 0 "nothing to do" "G2 the second run adds nothing (idempotent)" -- rename --map "$n/map-bin.toml" --repos "$b"
+# a main.rs with a side file (`mod x;`) cannot move: the explicit [[bin]] name + path block is written and said
+b2="$n/bin2/fs-tool-door2"; mkdir -p "$b2/src"; printf '[package]\nname = "fs-door-two"\n' >"$b2/Cargo.toml"; printf 'mod x;\nfn main() { x::f(); }\n' >"$b2/src/main.rs"; printf 'pub fn f() {}\n' >"$b2/src/x.rs"; repo "$b2"
+printf '[[pair]]\nstep = 0\nrepo = "fs-tool-door2"\nold = "fs-door-two"\nnew = "fs-tool-door-two"\n' >"$n/map-bin2.toml"
+expect 0 "main.rs cannot move" "G2 a main.rs with a side file keeps src/main.rs and gets the explicit block (said)" -- rename --map "$n/map-bin2.toml" --repos "$b2"
+check "G2 the explicit block has name and path, main.rs stays" eval 'has "$b2/Cargo.toml" "path = \"src/main.rs\"" && [ -f "$b2/src/main.rs" ]'
+
+# --- crate names as plain strings in TEST files (R-1 round c): an exact literal follows, a folder line, a longer string and a non-test file do not
+sn="$n/strs/fs-strs"; mkdir -p "$sn/tests" "$sn/src"
+printf '[package]\nname = "fs-strs"\n[dependencies]\nfs-module = "1"\n' >"$sn/Cargo.toml"
+printf 'const ALLOWED_OWN: [&str; 2] = ["async-trait", "fs-module"];\nconst FOLDER: &str = "fs-module";\nconst LONG: &str = "fs-module = 1";\n' >"$sn/tests/placement.rs"
+printf 'pub const NAME: &str = "fs-module";\n' >"$sn/src/lib.rs"
+printf '# fs-strs\n\nRun `cargo run -p fs-module`, see fs-module.\n' >"$sn/README.md"; repo "$sn"
+printf '[[pair]]\nstep = 0\nrepo = "fs-strs"\nold = "fs-module"\nnew = "fs-kernel-module"\n' >"$n/map-strs.toml"
+"${tool[@]}" rename --map "$n/map-strs.toml" --repos "$sn" >"$n/strs.out" 2>&1
+check "B1 an exact crate-name literal in a test file follows the rename" has "$sn/tests/placement.rs" '["async-trait", "fs-kernel-module"]'
+check "C1 a README hit is listed for docs-follow, never written" has "$n/strs.out" "docs-follow: README.md: 1 lines name an old crate"
+check "C1 the README is untouched" has "$sn/README.md" "-p fs-module"
+check "B1 a folder line, a longer string and a non-test file keep the old text" eval 'has "$sn/tests/placement.rs" "FOLDER: &str = \"fs-module\"" && has "$sn/tests/placement.rs" "\"fs-module = 1\"" && has "$sn/src/lib.rs" "\"fs-module\""'
+
+# --- pointer MEMBERS (R-1 round c): `pointer --into-repo` calls the Rust gate (ONE definition of the text); needs the binary: $FS_RELEASE_BIN or target/debug of the tool
+gate_bin="${FS_RELEASE_BIN:-}"; [ -n "$gate_bin" ] || gate_bin="$(ls /srv/FreeSynergy/.scratch/target/tool/tool/debug/fs-release "$here/../target/debug/fs-release" 2>/dev/null | head -1)"
+if [ -n "$gate_bin" ] && [ -x "$gate_bin" ]; then
+  pm="$n/member/fs-own"; mkdir -p "$pm/crates/core/src"
+  printf '[workspace]\nresolver = "2"\nmembers = ["crates/core"]\n\n[workspace.package]\nversion = "0.2.5"\n' >"$pm/Cargo.toml"
+  printf '[package]\nname = "fs-kernel-own"\nversion.workspace = true\nedition = "2021"\n' >"$pm/crates/core/Cargo.toml"; : >"$pm/crates/core/src/lib.rs"; repo "$pm"
+  printf '[pointer]\nregistry = "freesynergy"\nedition = "2021"\nlicense = "MIT"\nrepository = "https://example.invalid/{repo}"\nmembers_dir = "crates/pointers"\n[[pair]]\nstep = 0\nrepo = "fs-own"\nold = "fs-own-old"\nnew = "fs-kernel-own"\npublished = true\n[[pair]]\nstep = 0\nrepo = "fs-own"\nold = "fs-own-unpub"\nnew = "fs-kernel-own2"\n' >"$n/map-member.toml"
+  expect 0 "pointers: fs-own: 1 published rows, 0 findings" "M1 pointer --into-repo writes the member and the gate is green" -- pointer --map "$n/map-member.toml" --repo fs-own --into-repo "$pm" --gate-bin "$gate_bin"
+  check "M1 the member: workspace version, path+version+registry dependency, publish list, header, glob in members, no member for the unpublished row" eval \
+    'f="$pm/crates/pointers/fs-own-old/Cargo.toml"; has "$f" "version.workspace = true" && has "$f" "fs-kernel-own = { path = \"../../../crates/core\", version = \"0.2.5\", registry = \"freesynergy\" }" && has "$f" "publish = [\"freesynergy\"]" && has "$f" "generated - do not edit" && has "$pm/Cargo.toml" "crates/pointers/*" && [ ! -e "$pm/crates/pointers/fs-own-unpub" ]'
+  printf 'pub fn hand() {}\n' >>"$pm/crates/pointers/fs-own-old/src/lib.rs"
+  gate_out="$("$gate_bin" check-pointers "$pm" --repo fs-own --map "$n/map-member.toml" 2>&1)"; rc=$?
+  if [ "$rc" -eq 1 ] && grep -qF "differs from the generated text" <<<"$gate_out"; then echo "ok   M1 counter: a hand edit of the member is red in the gate"; else echo "FAIL M1 hand edit not red (rc=$rc)"; fails=$((fails + 1)); fi
+else
+  echo "skip M1 pointer members: no fs-release binary (set FS_RELEASE_BIN)"
+fi
 
 # --- a qualified path `<T as old::Trait>` is no alias `use x as old`: the file is still written (it was skipped whole before)
 q="$n/qual/fs-app"; mkdir -p "$q/src"
