@@ -64,9 +64,13 @@ fn a_sibling_of_the_same_tag_is_visible_when_the_unit_needs_the_staged_registry(
     let mut w = World::new();
     kernel(&w);
     std::os::unix::fs::symlink(&w.src, w.root.join("owner/types.git")).unwrap();
+    // the allow line names the service BEFORE its core on purpose: the unit is ordered dependencies-first (order_units), so the parts follow that order
     let got = entered(
         &mut w,
         "owner/demo 0.5.4 fs-iface-service fs-interfaces\nowner/types 0.5.4 fs-kernel-registry\n",
     );
-    assert_eq!(got, ["fs-kernel-registry", "fs-interfaces", "fs-iface-service"]);
+    assert_eq!(
+        got,
+        ["fs-kernel-registry", "fs-interfaces", "fs-iface-service"]
+    );
 }

@@ -145,7 +145,11 @@ fn build_all(
             continue;
         }
         // staged registry: one package at a time, each offered after the one before it was planned
-        let steps = if u.pending.len() > 1 { u.parts() } else { vec![u] };
+        let steps = if u.pending.len() > 1 {
+            u.parts()
+        } else {
+            vec![u]
+        };
         for part in steps {
             let _staged = staging
                 .offer(a, plan, &part.from_run)
