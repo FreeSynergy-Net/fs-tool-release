@@ -1,0 +1,104 @@
+# search-replace: the generic job behind checklist ticking, renames and pin text changes. Input: scope (place, folder, include and exclude patterns), pattern, mode (literal | whole-name | regex), replacement.
+# Specification (OX-W0, PLAN-objects-everything section 1.4, user rule 14.12. CLAUDE.md section 7): a recurring job is a WORKFLOW over MODULE COMMANDS, not a tool. Every `call` below is a module command (`<command>@<module>`), not a script; a command a module lacks is a card in CHECKLIST.md (`module X lacks command Y`) and EXTENDS that module, never a script. Until the commands exist the job is done by hand and the hand work is the proof of the spec.
+# Order: `Workflow <name>, step <id>, parameters ...` (docs/prompt-template.md). FS profile: see README.md. Nothing here is runnable yet; the interim chains are the scripts named in the summaries.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: search-replace
+  version: 0.0.18
+  title: "Search and replace over files as module commands: scope, match, proposal, verdict, compare-and-swap write, commit"
+do:
+  - scope:
+      call: module-command:0.0.18@fs
+      with:
+        command: scope.list
+        module: files
+        scope: ${ .input.scope }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command of the files module (`Search.find` with a FileFilter: folder, name part, media type, size; `Folders.list`): the files of the scope as ids, with the include/exclude patterns of the INPUT as data (skip lists are data, never code). Needs the scope to be a PLACE: a repo checkout is not one yet (local-fs storage kind, card). Result `files`."
+  - read:
+      call: module-command:0.0.18@fs
+      with:
+        command: file.read
+        module: files
+        files: ${ $context.files }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (`Transfer.open` returns a `Blob` with `size` and `read(offset, length)`; marked `open = read` in fs-mcp marks): reads each file in pages and decodes it as UTF-8 text. Gap: no command answers a file AS a text value (card: files lacks `file.read-text`, bounded by size and media type)."
+  - match:
+      call: module-command:0.0.18@fs
+      with:
+        command: text.match
+        module: texts
+        pattern: ${ .input.pattern }
+        mode: ${ .input.mode }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: texts lacks `text.match(value, Pattern)`): the hits with spans per file. `Pattern` = objects behind ONE trait (literal, whole-name, regex over the pinned `regex` crate), never a `match` over a mode. A job needing exactly one hit (checklist-tick) stops on zero or more."
+  - propose:
+      call: module-command:0.0.18@fs
+      with:
+        command: text.replace
+        module: texts
+        replacement: ${ .input.replacement }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: texts lacks `text.replace(value, Pattern, replacement) -> Proposal`): NO write; the answer is the ONE proposal shape (per-file diff = the preview). Undo of the whole job = revert of its commit."
+  - verdict:
+      call: module-command:0.0.18@fs
+      with:
+        command: choice-gate
+        module: workflows
+      metadata:
+        freesynergy.net:actor: human
+        freesynergy.net:actor-type: Person
+        freesynergy.net:gate: opus-yes
+        freesynergy.net:kind: subjective
+        freesynergy.net:summary: "Gate: a person or a verdict row of the advisors by seat accepts or refuses the proposal; the accept names the proposal (head of the diff), never `all`. A refusal ends the job; nothing was written."
+  - write:
+      call: module-command:0.0.18@fs
+      with:
+        command: file.replace
+        module: files
+        expect: ${ $context.read.tag }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: files lacks `file.replace(expect)`, the planned CAS `StorageReplace`, offered by the local-fs and git kinds): writes the new bytes only if the stored version is the one that was read; on a mismatch it answers `changed` and nothing is lost (never a silent replace)."
+  - check:
+      call: module-command:0.0.18@fs
+      with:
+        command: build.check
+        module: cargo
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Optional command (cargo primitives): `cargo check -p <crate>` of the touched crates only (CLAUDE.md section 4), via the build slot. The result is read, not narrated."
+  - commit:
+      call: module-command:0.0.18@fs
+      with:
+        command: commit.draft
+        module: git
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: the git storage kind lacks write = commit with the honest author, AI marked): ONE commit per job on a branch `unreviewed/<name>`. The landing is the workflow `ff-and-tag` (rows by the advisors)."
