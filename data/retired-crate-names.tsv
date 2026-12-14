@@ -3,6 +3,8 @@
 fs-types	fs-kernel-types	0.1.11
 fs-records	fs-kernel-types-records	0.1.11
 fs-conformance	fs-kernel-types-conformance	0.1.11
+repo-gates	fs-kernel-types-repo-gates	-
+regenerate	fs-kernel-types-regenerate	-
 fs-ballot	fs-lib-ballot	0.1.1
 fs-ballot-testdata	fs-lib-ballot-testdata	-
 fs-tally	fs-lib-tally	0.4.1

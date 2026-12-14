@@ -3,7 +3,8 @@
 # Source: CHAIN-rename-stage2 section 5 (the pairs of the dry run 07.12.; `group-nesting` is gone: the repo crate is already fs-lib-group-nesting)
 # and the registry index fs-crates (published marks, checked 14.12. by `scripts/rename index marks`, test: scripts/test_rename_stage2.sh).
 # `step` = the order of CHAIN section 2 (0 = lowest); `repo` = the repo that holds the crate; `published = true` = the old name is in
-# the registry index and gets ONE generated pointer version. Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
+# the registry index and gets ONE generated pointer version. `only_repo = true`: the old name is ALSO the name of another crate in another
+# repo, so the row is written only in its own `repo` (a bare word like `regenerate`). Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
 
 [source]
 index = "https://github.com/FreeSynergy-Net/fs-crates"   # the registry the patch and the lock refer to
@@ -69,6 +70,21 @@ published = true
 
 [[pair]]
 step = 0
+repo = "fs-kernel-types"
+old = "repo-gates"
+new = "fs-kernel-types-repo-gates"
+published = false
+
+[[pair]]
+step = 0
+repo = "fs-kernel-types"
+old = "regenerate"
+new = "fs-kernel-types-regenerate"
+published = false
+only_repo = true   # the bare word `regenerate` is a crate of fs-kernel-interfaces too (step 2): this row is written only in the repo named here
+
+[[pair]]
+step = 0
 repo = "fs-lib-ballot"
 old = "fs-ballot"
 new = "fs-lib-ballot"
@@ -117,7 +133,7 @@ new = "fs-module-access"
 published = false
 
 [[pair]]
-step = 0
+step = 3
 repo = "fs-module-packages"
 old = "fs-package"
 new = "fs-module-packages"

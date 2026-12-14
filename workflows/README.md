@@ -154,7 +154,7 @@ A call `<name>:0.0.18@fs` is a **specification, not runnable** unless a script o
 | `@fs` name | script | self test |
 |---|---|---|
 | `docs-follow` | `scripts/docs-follow` (incl. the checklist check) | `scripts/test_docs_follow.sh` |
-| `rename-dry-run`, `rename-retire`, `rename-after` (`rename`); `rename-chain-clone`, `rename-chain-plan`, `rename-chain-write`, `rename-chain-lock`, `rename-chain-check`, `rename-pointer` (`rename`, steps `chain-*`, stage 2 of the name wave, input `map` = `data/rename-stage2-map.toml`) | `scripts/rename` (modes `dry-run`/`rename --map`, `chain clone|plan|write`, `pointer`) | `scripts/test_rename.sh` |
+| `rename-dry-run`, `rename-retire`, `rename-after` (`rename`); `rename-chain-clone`, `rename-chain-plan`, `rename-chain-write`, `rename-chain-version`, `rename-chain-pointers`, `rename-chain-lock`, `rename-chain-check`, `rename-pointer` (`rename`, steps `chain-*`, stage 2 of the name wave, input `map` = `data/rename-stage2-map.toml`) | `scripts/rename` (modes `dry-run`/`rename --map`, `chain clone|plan|write|version|pointers`, `pointer`) | `scripts/test_rename.sh` |
 | `workspace-test-background` | `scripts/workspace-test-background` (`start` / `wait`, result file contract) | `scripts/test_workspace_test_background.sh` |
 | `read-checklists` | `scripts/read-checklists` | `scripts/test_read_checklists.sh` |
 | `no-pkill-check` (`test-run`, rule [PROZESSE]) | `scripts/check-no-pkill` (red = `pkill`, `killall`, `fuser -k` or a kill fed by `pgrep` / `pidof` / `ps`, also through a variable, a backtick or `then`/`do`, in workflows/, scripts/, actions/, .github/, crates/) | `scripts/test_check_no_pkill.sh` |

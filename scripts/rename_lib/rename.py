@@ -167,7 +167,7 @@ class RustSource:
             if snake(old) not in text:  # a table of ~100 rows: most files name none of them, skip the costly string scan
                 continue
             s = re.escape(snake(old))
-            if old in paths or re.search(rf"\bmod\s+{s}\b|\w::\s*{s}\s*[;,}}]|\bas\s+{s}\b", text):
+            if old in paths or re.search(rf"\bmod\s+{s}\b|\w::\s*{s}\s*[;,}}]|\bas\s+{s}\b(?!\s*::)", text):
                 continue
 
             def path(m):
@@ -278,9 +278,12 @@ def rename(a, keep):
             bad += 1
             continue
         checked.append((repo, tracked))
+    full = a.renames
     for repo, tracked in [] if bad else checked:
+        a.renames = a.stage2.table_for(repo) if a.stage2 else full  # `only_repo` rows count in their own checkout only
         notes = _rewrite(a, repo, keep, tracked, libraries, out)
         hand += _hand_list(a, repo, tracked, notes)
+    a.renames = full
     print("\n".join(out) or "nothing to do")
     if unseen:
         print("warn: no given repository holds the crate, so a fixed [lib] name cannot be seen: " + ", ".join(unseen))

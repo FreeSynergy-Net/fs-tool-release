@@ -6,7 +6,10 @@ driver only calls the tool's own modes (`dry-run`, `rename`) per repo group in t
   chain lock|check --map M --work DIR [--step N]... [--repo R]... [--build-slot SCRIPT]   (round 2, see chain_cargo.py)
   chain write --map M --work DIR [--json F] branch `unreviewed/rename-stage2` in every clone, ONE all-or-nothing `rename` over all clones
                                             with the whole table, one local commit per changed clone. No push, no tag, never the real checkouts.
-Not here: version bump and pins (R-1).
+  chain version --map M --work DIR (--index DIR | --snapshot FILE)   after `write`: the version line continues (T1), pins in dependents, CHANGELOG,
+                                            semver.yml, golden files; one more commit per changed clone (see version.py)
+  chain pointers --map M --work DIR (--index DIR | --snapshot FILE)  the generated pointer crates of the published old names, into DIR/.pointers/<old>/
+                                            (NEVER into a repo: generated at publish time, so no copy is committed, 7a.8), cargo check against the sibling
 """
 import json
 import os
@@ -14,7 +17,7 @@ import subprocess
 import sys
 
 from .chain_cargo import run_all
-from .common import git
+from .common import BadInput, git
 
 BRANCH = "unreviewed/rename-stage2"
 IDENTITY = ("-c", "user.name=FreeSynergy", "-c", "user.email=support@freesynergy.net")
@@ -82,7 +85,8 @@ def write(a, s2):
         if subprocess.run(["git", "-C", d, "checkout", "-q", "-B", BRANCH], capture_output=True, check=False).returncode != 0:
             print(f"red: cannot make the branch {BRANCH} in {d}")
             return [], 1
-    r = run_tool("rename", a, "--repos", *dirs)
+    chosen = [x for n in a.step for x in ("--step", str(n))] + [x for r in a.repo for x in ("--repo", r)]  # the selection of rows is forwarded
+    r = run_tool("rename", a, *chosen, "--repos", *dirs)
     print(r.stdout.rstrip())
     if r.returncode != 0:
         return [], r.returncode
@@ -104,6 +108,17 @@ def chain(a, s2):
     os.makedirs(a.work, exist_ok=True)
     if a.chain == "clone":
         return clone(a, s2)
+    if a.chain in ("version", "pointers"):
+        from .version import version  # late: version.py imports this module
+        from .chain_pointers import pointers
+        try:
+            report, rc = (version if a.chain == "version" else pointers)(a, s2)
+        except BadInput as e:
+            print(f"bad input: {e}")
+            return 2
+        if a.json:
+            json.dump({"mode": a.chain, "repos": report}, open(a.json, "w", encoding="utf-8"))
+        return rc
     if a.chain in ("lock", "check"):
         repos, _ = repos_of(s2, extra=False)
         rows = [(r, min(p["step"] for p in s2.pairs if p["repo"] == r)) for r in repos]

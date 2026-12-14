@@ -249,4 +249,78 @@ check "G2 the package is renamed, the binary keeps its name" eval 'has "$b/Cargo
 git -C "$b" add -A; gitc "$b" commit -q -m r
 expect 0 "nothing to do" "G2 the second run adds nothing (idempotent)" -- rename --map "$n/map-bin.toml" --repos "$b"
 
+# --- a qualified path `<T as old::Trait>` is no alias `use x as old`: the file is still written (it was skipped whole before)
+q="$n/qual/fs-app"; mkdir -p "$q/src"
+printf '[package]\nname = "fs-app"\n[dependencies]\nfs-module = "1"\n' >"$q/Cargo.toml"; printf 'use fs_module::A;\nfn f() { let _ = <A as fs_module::T>::x(); }\n' >"$q/src/lib.rs"; repo "$q"
+printf '[[pair]]\nstep = 0\nrepo = "fs-app"\nold = "fs-module"\nnew = "fs-kernel-module"\n' >"$n/map-qual.toml"
+"${tool[@]}" rename --map "$n/map-qual.toml" --repos "$q" >/dev/null 2>&1
+check "Q1 a file with <A as old::T> and use old::A is written (both paths)" eval 'has "$q/src/lib.rs" "use fs_kernel_module::A;" && has "$q/src/lib.rs" "<A as fs_kernel_module::T>"'
+
+# --- chain version (T1): the version line continues under the new name, pins in dependents, CHANGELOG, semver.yml, golden; `--step` and `only_repo`
+vo="$n/vorigin"; vw="$n/vwork"; mkdir -p "$vo"
+va="$vo/fs-lib-a"; vb="$vo/fs-app"; vc="$vo/fs-kernel-types"
+mkdir -p "$va/crates/fs-a/src" "$va/crates/fs-a-bin/src" "$va/.github/workflows" "$va/crates/fs-a-bin/tests/golden" "$vb/src" "$vc/crates/regenerate/src" "$vo/fs-lib-keep/crates/regenerate/src" "$vo/fs-lib-keep/crates/fs-b/src"
+printf '[workspace]\nmembers = ["crates/fs-a", "crates/fs-a-bin"]\n[workspace.package]\nversion = "0.3.0"\n' >"$va/Cargo.toml"
+printf '[package]\nname = "fs-a"\nversion.workspace = true\n' >"$va/crates/fs-a/Cargo.toml"; : >"$va/crates/fs-a/src/lib.rs"
+printf '[package]\nname = "fs-a-bin"\nversion.workspace = true\n[dependencies]\nfs-a = { path = "../fs-a", version = "0.3.0" }\nserde = { version = "0.3.0" }\n' >"$va/crates/fs-a-bin/Cargo.toml"; : >"$va/crates/fs-a-bin/src/lib.rs"
+printf '{"tool": "fs-a-bin 0.3.0"}\n' >"$va/crates/fs-a-bin/tests/golden/m.json"
+printf '# Changelog\n\n## 0.3.0\n\n### English\n\n- first.\n' >"$va/CHANGELOG.md"
+printf 'jobs:\n  semver:\n    steps:\n      - name: semver fs-a\n        with:\n          package: fs-a\n          version: "0.3.0"\n' >"$va/.github/workflows/semver.yml"
+printf '[package]\nname = "fs-app"\nversion = "0.0.1"\n[dependencies]\nfs-a = { version = "0.3.0", registry = "freesynergy" }\nfs-g = { git = "https://example.invalid/fs-a", rev = "abc" }\n' >"$vb/Cargo.toml"; printf 'x\n' >"$vb/src/lib.rs"
+printf '[workspace]\nmembers = ["crates/regenerate"]\n[workspace.package]\nversion = "0.1.0"\n' >"$vc/Cargo.toml"; printf '[package]\nname = "regenerate"\nversion.workspace = true\n' >"$vc/crates/regenerate/Cargo.toml"; : >"$vc/crates/regenerate/src/lib.rs"
+printf '# Changelog\n\n## Unreleased\n\n- something\n' >"$vc/CHANGELOG.md"
+printf '[workspace]\nmembers = ["crates/regenerate"]\n[workspace.package]\nversion = "0.2.0"\n' >"$vo/fs-lib-keep/Cargo.toml"; printf '[package]\nname = "regenerate"\nversion.workspace = true\n' >"$vo/fs-lib-keep/crates/regenerate/Cargo.toml"; : >"$vo/fs-lib-keep/crates/regenerate/src/lib.rs"
+printf '[package]\nname = "fs-b"\nversion = "0.2.0"\n' >"$vo/fs-lib-keep/crates/fs-b/Cargo.toml"
+for r in "$va" "$vb" "$vc" "$vo/fs-lib-keep"; do repo "$r"; done
+cat >"$n/vmap.toml" <<MAP
+[source]
+url = "file://$vo/{repo}"
+extra_repos = ["fs-app", "fs-lib-keep"]
+[pointer]
+registry = "freesynergy"
+[[pair]]
+step = 0
+repo = "fs-lib-a"
+old = "fs-a"
+new = "fs-lib-a"
+published = true
+[[pair]]
+step = 0
+repo = "fs-lib-a"
+old = "fs-a-bin"
+new = "fs-lib-a-bin"
+published = false
+[[pair]]
+step = 0
+repo = "fs-kernel-types"
+old = "regenerate"
+new = "fs-kernel-types-regenerate"
+published = false
+only_repo = true
+[[pair]]
+step = 1
+repo = "fs-lib-keep"
+old = "fs-b"
+new = "fs-lib-b"
+published = false
+MAP
+mkdir -p "$n/vidx/3/f" "$n/vidx/fs/-a"; printf '{"name":"fs-a","vers":"0.2.9","yanked":false,"features":{}}\n{"name":"fs-a","vers":"0.3.0","yanked":false,"features":{"x":[]}}\n' >"$n/vidx/fs/-a/fs-a"
+expect 0 "cloned fs-lib-a" "V0 chain clone for the version fixture" -- chain clone --map "$n/vmap.toml" --work "$vw"
+expect 0 "committed locally in" "V0 chain write --step 0 forwards the step (the step 1 row is not written)" -- chain write --map "$n/vmap.toml" --step 0 --work "$vw"
+check "V0 --step: the step 1 crate keeps its name; only_repo: regenerate is renamed in its own repo only" eval \
+  'has "$vw/fs-lib-keep/crates/fs-b/Cargo.toml" "name = \"fs-b\"" && has "$vw/fs-lib-keep/crates/regenerate/Cargo.toml" "name = \"regenerate\"" && has "$vw/fs-kernel-types/crates/regenerate/Cargo.toml" "name = \"fs-kernel-types-regenerate\""'
+expect 0 "versions: fs-lib-a 0.3.1" "V1 chain version: the new version is the next patch of the LAST published old version" -- chain version --map "$n/vmap.toml" --step 0 --work "$vw" --index "$n/vidx"
+check "V1 workspace version, path dependency version and a non-path version of a foreign crate" eval \
+  'has "$vw/fs-lib-a/Cargo.toml" "version = \"0.3.1\"" && has "$vw/fs-lib-a/crates/fs-a-bin/Cargo.toml" "fs-lib-a = { path = \"../fs-a\", version = \"0.3.1\" }" && has "$vw/fs-lib-a/crates/fs-a-bin/Cargo.toml" "serde = { version = \"0.3.0\" }"'
+check "V1 the dependent pins the new name at the continued version; a git dependency is left alone" eval \
+  'has "$vw/fs-app/Cargo.toml" "fs-lib-a = { version = \"0.3.1\", registry = \"freesynergy\" }" && has "$vw/fs-app/Cargo.toml" "fs-g = { git"'
+check "V1 CHANGELOG line in the English part of the new section, semver.yml head version, golden tool version" eval \
+  'grep -q "^## 0.3.1" "$vw/fs-lib-a/CHANGELOG.md" && grep -q "Renamed (name wave, stage 2): \`fs-a\` is now \`fs-lib-a\`" "$vw/fs-lib-a/CHANGELOG.md" && has "$vw/fs-lib-a/.github/workflows/semver.yml" "version: \"0.3.1\"" && has "$vw/fs-lib-a/crates/fs-a-bin/tests/golden/m.json" "fs-a-bin 0.3.1"'
+check "V1 a repo of unpublished rows only keeps its version and an Unreleased heading is untouched" eval \
+  '! git -C "$vw/fs-kernel-types" show HEAD --stat | grep -q Cargo.toml || has "$vw/fs-kernel-types/CHANGELOG.md" "## Unreleased"'
+check "V1 one more commit in the changed clones, the origins untouched" eval '[ "$(git -C "$vw/fs-lib-a" rev-list --count HEAD)" -ge 3 ] && [ "$(git -C "$vo/fs-lib-a" rev-list --count HEAD)" -eq 1 ]'
+expect 0 "nothing to do" "V2 chain version is idempotent" -- chain version --map "$n/vmap.toml" --step 0 --work "$vw" --index "$n/vidx"
+expect 2 "--index" "V3 chain version needs the index" -- chain version --map "$n/vmap.toml" --step 0 --work "$vw"
+printf '{"name":"fs-a","vers":"0.3.0","yanked":false,"features":{}}\n' >"$n/vidx/fs/-a/fs-a"
+
 if [ "$fails" -eq 0 ]; then echo "all ok"; else echo "$fails failed"; exit 1; fi

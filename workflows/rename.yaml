@@ -9,7 +9,7 @@
 # The head under review is NOT an input: it is resolved after the gates (step `head`); review, approval (`approval`) and the rename are bound to exactly this hash, the plan approval to the pair old -> new (subject of the event).
 # Order of the end: gates, head, review (NO goes back to `rebuild`), approval for this head, code merge, GitHub rename, docs merge (only after the rename), switch the remotes, redirect check, catalog with `replaces` (own LAST step `catalog`), release.
 # Marks: "(Spezifikation, Skript folgt)" = the script part does not exist yet (step `lock`, the lock part of `rename`, the FS_<X>_* environment variables); the rest (--keep, --world, `rename`, `id=` in the catalog) runs in scripts/rename.
-# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; clone, plan, write, lock, check, pointers, semver and the report are scripts; the version bump and the pins are R-1.
+# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; clone, plan, write, lock, check, pointers, semver and the report are scripts; the version line and the pins are the step `chain-version`.
 # Input table (file, one `old new` per line): the ONLY source of crate renames, no prefix rule; without it old -> new is the one row. Crate renames without a program (naming wave): `dry-run` and `rename` with `--table` alone, no GitHub rename, no `--pins`.
 document:
   dsl: 1.0.3
@@ -460,6 +460,36 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Script `scripts/rename chain write` - in the scratch clones only: branch `unreviewed/rename-stage2`, then ONE all-or-nothing `rename --map` over all clones (manifests, dependency keys, `package =`, Rust paths, and scripts, CI and workflow files, JSON, packaging and list files in a package context only; binary and program words stay; history, fixtures, .capnp never written), then one local commit per changed clone. No push, no tag, no version bump, Cargo.lock untouched."
+  - chain-version:
+      call: rename-chain-version:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        index: ${ .input.index }
+        step: ${ .input.step }
+      export:
+        as: '${ $context + { chain_version: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename chain version` (R-1, advisor T1) - after the write, in the scratch clones only: the version line CONTINUES under the new name (new version = the next patch of the LAST published version of the old name, read from the registry index `index`, never from the tree): workspace version and path-dependency versions, the pin of every dependent on the new name at that version (a git dependency is listed, never guessed), one English line in CHANGELOG.md (an Unreleased heading becomes the version), the `version:` of semver.yml, golden files that print the tool version; one more local commit per changed clone, no push, no tag. A repo whose rows are all unpublished keeps its version. Idempotent. Cargo.lock is not written (made after the tags)."
+  - chain-pointers-check:
+      call: rename-chain-pointers:0.0.18@fs
+      with:
+        map: ${ .input.map }
+        work: ${ .input.work }
+        index: ${ .input.index }
+        step: ${ .input.step }
+      export:
+        as: '${ $context + { pointers_check: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Script `scripts/rename chain pointers` - generates the pointer crates of the published old names into `<work>/.pointers/<old>/` (never into a repo: generated at publish time, so no copy is committed), verifies them, runs cargo semver-checks against the last old version when the tool is installed, and `cargo check` of each pointer with the new crates patched to the sibling scratch clones. Runs BEFORE `chain-lock` and `chain-check`: those patch the pointers too, so a registry crate that still names an old crate sees the re-export (one type identity)."
   - chain-lock:
       call: rename-chain-lock:0.0.18@fs
       with:

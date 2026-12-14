@@ -33,6 +33,10 @@ class Stage2:
     def table(self):
         return {p["old"]: p["new"] for p in self.pairs}
 
+    def table_for(self, repo):
+        """The table as one checkout sees it: a row with `only_repo = true` counts only in the checkout named like its `repo`."""
+        return {p["old"]: p["new"] for p in self.pairs if not p.get("only_repo") or p["repo"] == os.path.basename(os.path.normpath(repo))}
+
     def skip_globs(self):
         """(glob, why) of every file that is listed but never written."""
         out = [(g, "history") for g in self.allow] + [(g, "kept path") for g in self.keep_paths]

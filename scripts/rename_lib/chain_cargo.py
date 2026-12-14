@@ -3,8 +3,8 @@ calls cargo, decides nothing.
 
 A renamed crate is not in the registry before its tag, so a dependent cannot resolve it. The run therefore patches EVERY renamed crate to its
 sibling scratch clone with `cargo --config 'patch.<registry>.<new>.path="<clone>/<crate dir>"'`: the patch lives on the command line only (no
-file of any repo is written, so it can never reach a commit or a push). The version stays (the bump is R-1), so the sibling satisfies the
-version requirement of the dependent. `lock` resolves the workspace under the patch (`cargo metadata`) and `check` runs `cargo check --workspace`
+file of any repo is written, so it can never reach a commit or a push). The sibling carries the continued version (`chain version`), so it satisfies the pins of the dependents; the generated pointers of the published old
+names (`chain pointers`, run before) are patched too, so a registry crate that still names an old crate sees the re-export. `lock` resolves the workspace under the patch (`cargo metadata`) and `check` runs `cargo check --workspace --all-targets --all-features`
 (no tests, CLAUDE.md 4); both restore Cargo.lock afterwards (the real lock is made after the tags, because a patched lock names path sources).
 Not covered: a dependency by `git` or `path` on a renamed crate (reported by cargo, not patched). One line per repo: green or red with the first error.
 """
@@ -31,6 +31,17 @@ def sibling_crates(s2, dirs):
                 continue
             if name in news and (name not in found or os.path.basename(d) == home[name]):
                 found[name] = os.path.dirname(os.path.join(d, rel))
+    return found
+
+
+def pointer_crates(s2, work, skip=""):
+    """{old crate name: its generated pointer folder} (`chain pointers` writes them to <work>/.pointers). A registry crate of ours that still
+    names the OLD crate (fs-interfaces on fs-types) then resolves it to the pointer, which re-exports the sibling: one type identity (T2)."""
+    found = {}
+    for p in s2.data.get("pair", []):
+        path = os.path.join(work, ".pointers", p["old"], "Cargo.toml")
+        if p.get("published") and not p.get("manual") and p["old"] != skip and os.path.isfile(path):
+            found[p["old"]] = os.path.dirname(path)
     return found
 
 
@@ -77,7 +88,7 @@ def restore_lock(repo):
 def run_repo(mode, repo, crates, s2, slot, target, logs):
     registry = s2.data.get("pointer", {}).get("registry", "")
     index = s2.data.get("source", {}).get("index", "")
-    cmd = ["cargo", "metadata", "--format-version", "1"] if mode == "lock" else ["cargo", "check", "--workspace"]
+    cmd = ["cargo", "metadata", "--format-version", "1"] if mode == "lock" else ["cargo", "check", "--workspace", "--all-targets", "--all-features"]
     cmd = [*cmd, *config_args(registry, crates, git_patches(repo, crates))]
     env = {**os.environ, "CARGO_TARGET_DIR": target}
     if index:
@@ -90,7 +101,7 @@ def run_repo(mode, repo, crates, s2, slot, target, logs):
 
 
 def run_all(mode, a, s2, repos, dirs, slot):
-    crates = sibling_crates(s2, dirs)
+    crates = {**sibling_crates(s2, dirs), **pointer_crates(s2, a.work)}
     target, logs = os.path.join(a.work, ".target"), os.path.join(a.work, ".logs")
     os.makedirs(logs, exist_ok=True)
     report = []

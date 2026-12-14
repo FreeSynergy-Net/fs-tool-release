@@ -11,6 +11,7 @@ crates.io), and every feature of the old version is forwarded (`f = ["<new>/f"]`
 that lacks the registry, the publish key or a feature is refused (`verify`). A row without a line in the file is red.
 `--semver` runs `cargo semver-checks --all-features` of the pointer against the last old version; without the tool it is red, unless the local
 dry-run flag `--semver-skip` is given (the publish path never passes it).
+FINDING (R-1 round a): cargo-semver-checks 0.52 does not follow `pub use <other crate>::*` and reports every item of the old crate as removed, so this check is red for every pointer even though the pointer builds (see chain_pointers.py); it is no proof of T2 until it is replaced.
 """
 import os
 import re
@@ -131,11 +132,12 @@ def generate(s2, out, last, semver=False, semver_skip=False):
     return lines, red
 
 
-def semver_line(target, old, last_old, skip=False):
+def semver_line(target, old, last_old, skip=False, env=None, baseline_root=None):
     if skip:
         return f"semver {old}: skipped (local dry run, --semver-skip)"
     if shutil.which("cargo-semver-checks") is None:
         return f"red: semver {old}: cargo-semver-checks is not installed, the check against {old} {last_old} cannot run (a publish never skips it)"
-    r = subprocess.run(["cargo", "semver-checks", "--manifest-path", os.path.join(target, "Cargo.toml"), "--baseline-version", last_old, "--all-features"],
-                       capture_output=True, text=True, check=False)
+    base = ["--baseline-root", baseline_root] if baseline_root else ["--baseline-version", last_old]
+    r = subprocess.run(["cargo", "semver-checks", "--manifest-path", os.path.join(target, "Cargo.toml"), *base, "--all-features"],
+                       capture_output=True, text=True, check=False, cwd=target, env=env)  # cwd: cargo reads `.cargo/config.toml` of the folder it runs in
     return f"semver {old}: ok" if r.returncode == 0 else f"red: semver {old}: " + ((r.stdout + r.stderr).strip().splitlines() or [""])[-1]
