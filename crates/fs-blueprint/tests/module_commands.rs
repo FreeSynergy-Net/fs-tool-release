@@ -212,3 +212,43 @@ fn the_version_is_given_only_for_a_folder_without_a_cargo_toml() {
     assert_eq!(run(&["commands", at, "--pkg-version", "9.9.9"]), 0);
     assert!(copy(&d).contains("\"version\": \"9.9.9\""));
 }
+
+const SEAT: &str = "[[commands]]\ncapability = \"note.facts\"\nobject = \"Note\"\nactivity = \"Read\"\nseat_only = true\n";
+
+fn with_seat(name: &str, extra: &str) -> PathBuf {
+    let d = folder(name);
+    std::fs::write(d.join("commands.toml"), format!("{TOML}\n{SEAT}{extra}")).unwrap();
+    d
+}
+
+#[test]
+fn a_seat_only_command_is_emitted_with_the_key_and_the_check_agrees() {
+    let d = with_seat("seat", "");
+    write(&d, None).unwrap();
+    let json: serde_json::Value = serde_json::from_str(&copy(&d)).unwrap();
+    assert_eq!(json["commands"][3]["seat_only"], true);
+    assert_eq!(json["commands"][0].get("seat_only"), None);
+    check(&d, None).unwrap();
+}
+
+#[test]
+fn seat_only_with_human_only_or_with_reads_is_refused_by_name() {
+    for (extra, says) in [
+        (
+            "human_only = true\n",
+            "`human_only` and `seat_only` exclude each other",
+        ),
+        (
+            "reads = \"Note\"\n",
+            "`seat_only` and `reads` exclude each other",
+        ),
+    ] {
+        let d = with_seat("seat-bad", extra);
+        let e = emit(
+            &std::fs::read_to_string(d.join("commands.toml")).unwrap(),
+            "0.3.2",
+        )
+        .unwrap_err();
+        assert!(e.contains(says), "{e}");
+    }
+}

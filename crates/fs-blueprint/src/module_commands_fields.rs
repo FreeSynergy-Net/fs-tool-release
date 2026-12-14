@@ -125,6 +125,7 @@ pub(crate) const COMMAND: &[Field] = &[
     Field("object", true, word),
     Field("activity", true, word),
     Field("human_only", false, flag),
+    Field("seat_only", false, flag),
     Field("reads", false, word),
     Field("access", false, word),
     Field("call", false, text),
@@ -137,6 +138,18 @@ pub(crate) const COMMAND: &[Field] = &[
     Field("import", false, flag),
     Field("expect", false, expect_word),
 ];
+/// Flags of a command that exclude each other (contract 0.7.0, `Declaration::of`): `human_only` with `seat_only`, and `seat_only` with `reads`. A flag counts as set when it is `true`; `reads` when it is there.
+pub(crate) const COMMAND_EXCLUDES: &[(&str, &str)] =
+    &[("human_only", "seat_only"), ("seat_only", "reads")];
+
+/// A command that sets two flags which exclude each other is refused here, early and by name (the contract refuses it too, later).
+pub(crate) fn excludes(t: &Table, pairs: &[(&str, &str)], at: &str) -> Result<(), String> {
+    let set = |k: &str| t.get(k).is_some_and(|v| v.as_bool().unwrap_or(true));
+    match pairs.iter().find(|(a, b)| set(a) && set(b)) {
+        Some((a, b)) => Err(format!("{at}: `{a}` and `{b}` exclude each other")),
+        None => Ok(()),
+    }
+}
 pub(crate) const PARAM: &[Field] = &[
     Field("path", true, word),
     Field("type", false, word),
