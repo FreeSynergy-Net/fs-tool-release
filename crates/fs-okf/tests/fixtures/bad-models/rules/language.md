@@ -8,4 +8,4 @@ sources:
 # Language
 
 English always. See [index](index.md) and [the root](/index.md) and [outside](https://example.org/x).
-Asked Opus.
+Asked Claude Opus about it.

@@ -33,6 +33,11 @@ fn role_pages_are_exempt_from_the_public_text_scan() {
 }
 
 #[test]
+fn ordinary_uses_of_the_words_pass() {
+    assert_eq!(check("ordinary-words"), (Vec::new(), 0));
+}
+
+#[test]
 fn each_rule_has_a_failing_fixture() {
     assert_red("bad-type-present", "rules/notype.md: type-present:");
     assert_red(
@@ -53,9 +58,16 @@ fn each_rule_has_a_failing_fixture() {
     assert_red("bad-duplicate-key", "rules/language.md: frontmatter:");
     assert_red(
         "bad-roles",
-        "rules/language.md: public-text-roles: controller",
+        "rules/language.md: public-text-roles: advisor 2, controller c3",
     );
-    assert_red("bad-models", "rules/language.md: public-text-models: opus");
+    assert_red(
+        "bad-models",
+        "rules/language.md: public-text-models: claude opus",
+    );
+    assert_red(
+        "bad-sessions",
+        "rules/language.md: public-text-sessions: freesynergy-b9",
+    );
     assert_red("bad-paths", "rules/language.md: public-text-paths:");
     assert_red(
         "bad-paths",

@@ -8,4 +8,4 @@ sources:
 # Language
 
 English always. See [index](index.md) and [the root](/index.md) and [outside](https://example.org/x).
-The controller decides.
+The controller C3 asked advisor 2.

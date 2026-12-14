@@ -1,13 +1,5 @@
 # Old stock of the bundle check: pages that fail today (path<TAB>rule). May only shrink; a line that no longer fails is red.
-# First taking 15.12.2026 against origin/main of fs-documentation (knowledge/, 78 files).
-decisions/ai-actors-in-person-module.md	public-text-roles
-decisions/artcraft-adapters.md	public-text-roles
-decisions/artcraft-gap-table.md	public-text-models
-decisions/drawing-and-whiteboard-programs.md	public-text-roles
-decisions/person-facts-seat-only.md	public-text-roles
-decisions/person-names-route.md	public-text-roles
-decisions/table-module-and-data-program.md	public-text-roles
-decisions/workflows-program-description.md	public-text-roles
+# Taking 15.12.2026 against origin/main of fs-documentation (knowledge/), narrowed internal patterns.
 repos/fs-data-holidays.md	generated-interim
 repos/fs-data.md	generated-interim
 repos/fs-draw.md	generated-interim
@@ -29,7 +21,6 @@ repos/fs-module-recipe.md	generated-interim
 repos/fs-module-rest.md	generated-interim
 repos/fs-module-table.md	generated-interim
 repos/fs-module-weather.md	generated-interim
-repos/fs-module-weather.md	public-text-roles
 repos/fs-module-workflow.md	generated-interim
 repos/fs-movies.md	generated-interim
 repos/fs-os-activity-wayland.md	generated-interim
@@ -41,11 +32,5 @@ repos/fs-whiteboard.md	generated-interim
 repos/fs-workflow-flows.md	generated-interim
 repos/fs-workflows.md	generated-interim
 repos/fs-writers.md	generated-interim
-repos/fs-writers.md	public-text-roles
-roles/index.md	public-text-models
-roles/index.md	public-text-roles
-rules/entry.md	public-text-roles
-rules/index.md	public-text-roles
-rules/technical-terms.md	public-text-roles
 terms/rename-map-0-7-0.md	generated-interim
 types.md	type-present

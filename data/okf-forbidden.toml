@@ -5,11 +5,15 @@
 
 exempt_types = ["Role"]
 
+# Internal patterns only: the bare words worker, reviewer, strategy, advisor, controller and Opus have honest public uses (technical terms, the audio codec) and are NOT listed.
 [[set]]
 id = "roles"
-kind = "words"
-items = ["controller", "controllers", "advisor", "advisors", "strategy", "worker", "workers", "reviewer", "reviewers"]
-strip = ["(?i)strategy pattern", "(?i)strategy/state", "(?i)strategy and state"]
+kind = "regex"
+items = [
+  '\badvisors? (?:[0-9]+|one|two)\b',
+  '\bcontrollers? C[1-7]\b',
+  '\bstrategy session\b',
+]
 
 [[set]]
 id = "slots"
@@ -19,12 +23,16 @@ items = ['\bC[1-7]\b']
 [[set]]
 id = "sessions"
 kind = "regex"
-items = ['\bfreesynergy-[0-9]+\b']
+items = ['\bfreesynergy-[0-9a-f]{2,}\b']
 
 [[set]]
 id = "models"
-kind = "words"
-items = ["opus", "sonnet", "haiku"]
+kind = "regex"
+items = [
+  '\bclaude (?:opus|sonnet|haiku)\b',
+  '\b(?:opus|sonnet|haiku) [0-9]+(?:\.[0-9]+)?\b',
+  '\bclaude-(?:opus|sonnet|haiku)-[0-9][0-9a-z.-]*',
+]
 
 # Internal paths and addresses: the patterns of fs-documentation scripts/check-public-paths.sh, as data.
 [[set]]

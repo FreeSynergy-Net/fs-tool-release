@@ -20,7 +20,9 @@ fn data_with_stock(stock: &str) -> tempfile::TempDir {
 
 #[test]
 fn listed_old_stock_is_accepted() {
-    let data = data_with_stock("# old\nrules/language.md\tpublic-text-roles\n");
+    let data = data_with_stock(
+        "# old\nrules/language.md\tpublic-text-roles\nrules/language.md\tpublic-text-slots\n",
+    );
     let o = run(&args("bad-roles", data.path(), Mode::Check));
     assert_eq!((o.lines, o.code), (Vec::new(), 0));
 }
@@ -68,7 +70,10 @@ fn list_old_stock_prints_the_list_and_write_old_stock_prints_what_is_needed() {
     let written = run(&args("bad-roles", data.path(), Mode::WriteOldStock));
     assert_eq!(
         written.lines,
-        vec!["rules/language.md\tpublic-text-roles".to_string()]
+        vec![
+            "rules/language.md\tpublic-text-roles".to_string(),
+            "rules/language.md\tpublic-text-slots".to_string()
+        ]
     );
     assert_eq!(written.code, 0);
 }
