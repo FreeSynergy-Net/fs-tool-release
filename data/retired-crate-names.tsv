@@ -57,7 +57,7 @@ fs-settings	fs-kernel-components-settings	0.7.3
 fs-admin-frontend	fs-kernel-components-admin-frontend	-
 fs-identity-kanidm	fs-lib-identity-kanidm	-
 fs-rpc	fs-kernel-rpc	0.6.8
-fs-settings-rpc	fs-kernel-settings-rpc	0.8.2
+fs-settings-rpc	fs-module-setting-rpc	0.8.2
 fs-trusted-path	fs-kernel-trusted-path	0.6.8
 fs-setting	fs-module-setting	0.8.2
 fs-release	fs-tool-release	-

@@ -450,10 +450,10 @@ step = 4
 repo = "fs-module-setting"
 # DOUBLE (R-0): the crate is a member of fs-kernel-rpc (0.6.7, a stale copy) AND of fs-module-setting (0.8.1). The registry has 0.2.0-0.8.1 published from
 # fs-module-setting (repository field and vcs path of 0.8.1), so that is the source and the row. The copy in fs-kernel-rpc must be removed first (card):
-# `chain plan` is red for this row until it is gone. Name: kept as decided by the name wave table; a module crate by its repo keyword would be
-# fs-module-setting-rpc (question to the advisors).
+# `chain plan` is red for this row until it is gone (publish = false there since bb888ecd; card). Name (advisors 14.12.): the crate carries the keyword
+# of its OWNING repo, so `fs-module-setting-rpc`, not the `fs-kernel-` name of the name wave table; the registry line follows fs-module-setting.
 old = "fs-settings-rpc"
-new = "fs-kernel-settings-rpc"
+new = "fs-module-setting-rpc"
 published = true
 
 [[pair]]

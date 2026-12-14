@@ -3,7 +3,9 @@
 # A `[package] name` carries one of these keywords (the kind of its repo); a bare `fs-<name>` is allowed only in a repo whose scaffold.toml has
 # `[program]`. data/program-code-data.toml `prefixes` is the same idea for REPO names and is a subset: merging the two lists into one is a card.
 keywords = ["fs-kernel-", "fs-lib-", "fs-module-", "fs-tool-", "fs-os-", "fs-connection-", "fs-service-", "fs-catalog-", "fs-signing-",
-            "fs-scene-transport-", "fs-theme-", "fs-sounds-", "fs-icons-", "fs-fonts-", "fs-weather-source-", "fs-frontend-"]
+            "fs-scene-transport-", "fs-theme-", "fs-sounds-", "fs-icons-", "fs-weather-source-", "fs-frontend-"]
+# `fs-frontend-` is in by the package rule (no crate has it yet); `fs-fonts-` was dropped: no crate of the stock (73 org clones, the registry index) uses it,
+# fonts are a foreign copy (repo `fonts`). Add a keyword when a crate really needs it.
 # Foreign crates and general names that are no part of the scheme (decided: capnp-compiler stays).
 exempt = ["capnp-compiler"]
 # Frozen legacy programs: they keep their old pins, a use of an old crate name there is no finding.

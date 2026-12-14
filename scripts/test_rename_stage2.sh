@@ -230,10 +230,16 @@ check "L1 the [lib] name follows the package and the consumer's Rust path follow
 # --- a crate that is a member of TWO repos (fs-settings-rpc) is red: one name cannot become the new name twice
 d1="$n/dbl/fs-kernel-rpc"; d2="$n/dbl/fs-module-setting"; mkdir -p "$d1" "$d2"
 printf '[package]\nname = "fs-settings-rpc"\n' >"$d1/Cargo.toml"; printf '[package]\nname = "fs-settings-rpc"\n' >"$d2/Cargo.toml"; repo "$d1"; repo "$d2"
-printf '[[pair]]\nstep = 0\nrepo = "fs-module-setting"\nold = "fs-settings-rpc"\nnew = "fs-kernel-settings-rpc"\n' >"$n/map-dbl.toml"
+printf '[[pair]]\nstep = 0\nrepo = "fs-module-setting"\nold = "fs-settings-rpc"\nnew = "fs-module-setting-rpc"\n' >"$n/map-dbl.toml"
 expect 1 "is a DOUBLE" "D1 a crate of the old name in two checkouts is red" -- dry-run --map "$n/map-dbl.toml" --repos "$d1" "$d2"
 rm -rf "$d1"
 expect 0 "green" "D1 and green once the stale copy is gone" -- dry-run --map "$n/map-dbl.toml" --repos "$d2"
+
+# --- the retired list of the gate is GENERATED from the map and the index snapshot, never hand-edited: it must equal `index retired`
+"${tool[@]}" index retired --map "$realmap" --snapshot "$snap" >"$n/retired.gen" 2>&1
+check "K1 data/retired-crate-names.tsv equals the output of index retired (generated, not hand-edited)" eval \
+  'grep -v "^#" "$here/../data/retired-crate-names.tsv" | diff - "$n/retired.gen"'
+check "K1 the double: fs-settings-rpc becomes fs-module-setting-rpc (the keyword of its owning repo)" has "$n/retired.gen" "fs-settings-rpc	fs-module-setting-rpc"
 
 # --- G2: a binary named only by its package gets its [[bin]] block from the tool (the old flow stays red, see test_rename.sh)
 b="$n/bin/fs-tool-door"; mkdir -p "$b/src"; printf '[package]\nname = "fs-door-check"\n' >"$b/Cargo.toml"; printf 'fn main() {}\n' >"$b/src/main.rs"; repo "$b"
