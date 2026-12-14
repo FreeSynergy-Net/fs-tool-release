@@ -29,7 +29,7 @@ fn required(callee: &str) -> Vec<&'static str> {
         .collect()
 }
 
-/// (callee, the keys of its input block) for every `run:` call of a workflow in the text.
+/// (callee, the keys of its input block) for every `run:` call of a workflow in the text (the input sits inside `workflow:`, as the spec says).
 fn calls(text: &str) -> Vec<(String, Vec<String>)> {
     let lines: Vec<&str> = text.lines().collect();
     let mut out = Vec::new();
@@ -45,9 +45,10 @@ fn calls(text: &str) -> Vec<(String, Vec<String>)> {
             .iter()
             .skip_while(|l| l.trim() != "input:")
             .skip(1)
-            .take_while(|l| l.starts_with("          "))
+            .take_while(|l| l.starts_with("            "))
             .filter_map(|l| {
-                l.strip_prefix("          ")?
+                l.strip_prefix("            ")
+                    .filter(|rest| !rest.starts_with(' '))?
                     .split_once(':')
                     .map(|(k, _)| k.to_string())
             })
@@ -92,7 +93,7 @@ fn counter_a_caller_without_the_new_input_is_red() {
     let bad = missing(|f| {
         let t = read(f);
         if f == "program-new" {
-            t.replace("          frontend_crate: ${ .input.frontend_crate }\n", "")
+            t.replace("            frontend_crate: ${ .input.frontend_crate }\n", "")
         } else {
             t
         }
