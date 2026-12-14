@@ -1,0 +1,48 @@
+# Public-text scan of the OKF bundle (fs-okf check). ONE list, owned by fs-tool-release; the German words are NOT here: kind "glossary"
+# reads the glossary and allow list of the English-names check (english-names-glossary.tsv, english-names-allow.tsv), so there is one German list for the repo.
+# Matching is case-insensitive. Pages of an exempt type define these words and are not scanned. A page that breaks a set is listed in data/okf-old-stock.tsv (that list may only shrink).
+# `strip` = regular expressions whose matches are cut out of the text before the set is matched (allowed phrases, allowed addresses).
+
+exempt_types = ["Role"]
+
+[[set]]
+id = "roles"
+kind = "words"
+items = ["controller", "controllers", "advisor", "advisors", "strategy", "worker", "workers", "reviewer", "reviewers"]
+strip = ["(?i)strategy pattern", "(?i)strategy/state", "(?i)strategy and state"]
+
+[[set]]
+id = "slots"
+kind = "regex"
+items = ['\bC[1-7]\b']
+
+[[set]]
+id = "sessions"
+kind = "regex"
+items = ['\bfreesynergy-[0-9]+\b']
+
+[[set]]
+id = "models"
+kind = "words"
+items = ["opus", "sonnet", "haiku"]
+
+# Internal paths and addresses: the patterns of fs-documentation scripts/check-public-paths.sh, as data.
+[[set]]
+id = "paths"
+kind = "regex"
+items = ['/srv/', '\.scratch', '(?:^|[^A-Za-z0-9_])/home/[A-Za-z0-9_.-]+']
+
+[[set]]
+id = "addresses"
+kind = "regex"
+items = ['[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}']
+strip = [
+  '(?i)[A-Za-z0-9._%+-]+@freesynergy\.net',
+  '(?i)[A-Za-z0-9._%+-]+@(?:[a-z0-9-]+\.)*example(?:\.[a-z]+)?',
+  '(?i)[A-Za-z0-9._%+-]+@[a-z0-9.-]+\.(?:example|test|invalid)',
+  '(?i)[A-Za-z0-9._%+-]+@localhost',
+]
+
+[[set]]
+id = "german"
+kind = "glossary"
