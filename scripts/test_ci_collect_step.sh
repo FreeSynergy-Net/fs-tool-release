@@ -3,7 +3,7 @@
 # [GATES-SAMMELLISTE] in the CI jobs: a step that can find something runs with `continue-on-error: true` and an id, and the job ends with ONE collecting step (`if: always()`) that reads every
 # `steps.<id>.outcome`, lists them (job summary) and turns the job red when one step was red. This test reads the real workflow files, RUNS the run block of every collecting step with
 # made-up outcomes (all green, one red, two red, skipped, cancelled) and checks mutants of the step (missing, always green, first red only, one id not collected, no `always()`).
-#   bash scripts/test_ci_sammelschritt.sh
+#   bash scripts/test_ci_collect_step.sh
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
@@ -98,5 +98,5 @@ mut "gates step not collected"          check.yml '            gates-fmt-clippy 
 mut "lint packaging job without collector" lint.yml '          RESULTS: |
             no-composite-action' '          NOTHING: |
             no-composite-action'
-if [ "$fails" -ne 0 ]; then echo; echo "test_ci_sammelschritt: $fails failures"; exit 1; fi
-echo; echo "test_ci_sammelschritt: all ok"
+if [ "$fails" -ne 0 ]; then echo; echo "test_ci_collect_step: $fails failures"; exit 1; fi
+echo; echo "test_ci_collect_step: all ok"
