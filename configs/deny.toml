@@ -87,3 +87,8 @@ allow-registry = [
 # the locks (fs-types, fs-people) until the address wave is through, `scripts/gates-lock.sh` (lock-sources) reports it separately. Nothing else is listed here.
 # TEMPORARY: the old name `FreeSynergy` is removed after the address wave / as soon as no lock uses the old organisation any more.
 allow-org = { github = ["FreeSynergy-Net", "FreeSynergy"] }
+# FOREIGN git source, one exact entry (decision AD3 of the ArtCraft adapters cut, advisors 14.12.2026): the UI-free core crates of the ArtCraft projects (MIT OR Apache-2.0,
+# notice and attribution files ship with our packages) are git-only and not on crates.io. Used only by UNPUBLISHED adapter crates inside a module repo (publish = false;
+# first user: fs-module-drawing, crate fs-drawing-geometry, craft-geom at one exact rev). Never changed or forked (CLAUDE.md section 10); the revision is bumped through the
+# foreign-pin-bump workflow. Remove this entry when upstream publishes the crates on crates.io.
+allow-git = ["https://github.com/storytold/craft-libs"]
