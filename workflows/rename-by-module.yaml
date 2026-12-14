@@ -1,0 +1,79 @@
+# rename-by-module: the module-command form of the flow `rename` / `scripts/rename` stage 2 (which stay until the commands exist). Input: map (pair objects), repos.
+# Specification (OX-W0, PLAN-objects-everything section 1.4, user rule 14.12. CLAUDE.md section 7): a recurring job is a WORKFLOW over MODULE COMMANDS, not a tool. Every `call` below is a module command (`<command>@<module>`), not a script; a command a module lacks is a card in CHECKLIST.md (`module X lacks command Y`) and EXTENDS that module, never a script. Until the commands exist the job is done by hand and the hand work is the proof of the spec.
+# Order: `Workflow <name>, step <id>, parameters ...` (docs/prompt-template.md). FS profile: see README.md. Nothing here is runnable yet; the interim chains are the scripts named in the summaries.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: rename-by-module
+  version: 0.0.18
+  title: "Rename of crates and tool names as search-replace runs plus cargo primitives (module-command form of `rename`)"
+do:
+  - pairs:
+      call: module-command:0.0.18@fs
+      with:
+        command: pair.list
+        module: workflows
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The pairs old name -> new name as OBJECTS (from `data/rename-stage2-map.toml` and `retired-crate-names.tsv`), one per run object; the scope excludes (history, CHANGELOG, fixtures, file kinds) are data of the pair list, not code."
+  - replace:
+      call: module-command:0.0.18@fs
+      with:
+        command: search-replace
+        module: workflows
+        pattern: ${ $pair.old }
+        replacement: ${ $pair.new }
+        mode: whole-name
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "One run of the flow `search-replace` per pair with the pattern variant WHOLE-NAME (gap G1 of CUT-rename-stage2-run); the verdict gate stays per round, not per file."
+  - bump:
+      call: module-command:0.0.18@fs
+      with:
+        command: crate.bump
+        module: cargo
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: cargo primitives lack `crate.bump`): the next patch of the last published version of the old name (gap G9; the interim is `rename chain version`)."
+  - lock:
+      call: module-command:0.0.18@fs
+      with:
+        command: lock.regenerate
+        module: cargo
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: lacks `lock.regenerate`): Cargo.lock for the new names, the third-party (name, version) pairs unchanged (the lock fix of the advisors, R-1)."
+  - pointer:
+      call: module-command:0.0.18@fs
+      with:
+        command: template.instantiate
+        module: workflows
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: a template-object instantiation): the generated pointer crate of an OLD published name from the pointer template (workspace member in the repo that owns the new crate, CLAUDE.md rows R-1)."
+  - probe:
+      call: module-command:0.0.18@fs
+      with:
+        command: pointer-probe
+        module: cargo
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "The T2 compile probe of every pointer (the action `pointer-probe`); a pointer without a green probe is never indexed."

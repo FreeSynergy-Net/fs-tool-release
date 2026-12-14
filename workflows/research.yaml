@@ -26,6 +26,32 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "GATE before any reading, same rule as `schnitt.read-stock` (finding 30.11.2026: a source list read a working tree 11 days old instead of main). Every OWN repo is read as `origin/main` WITH the head hash named (`git ls-remote origin refs/heads/main` or `gh api repos/FreeSynergy-Net/<repo>/commits/main --jq .sha`, then a fresh `git fetch`, contents via `git show origin/main:<path>`), never the local working tree. A foreign repo or registry is read at its default branch or named version, with the date or hash. Read only: GET requests, no write, no push, no issue, no comment in a foreign repo (CLAUDE.md 10). The hashes go into the head of the result file."
+  - count-or-collect:
+      switch:
+        - count-only:
+            when: '${ .input.count == true }'
+            then: count
+        - collect-facts:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a counting order (`count: true`, e.g. OX-0 and OX-1 of the plan) takes the step `count` and goes straight to `report`; every other order goes on with the licence gate and the facts."
+  - count:
+      call: count-read-only:0.0.18@fs
+      with:
+        stock: ${ $context.stock }
+        questions: ${ .input.questions }
+        out: ${ .input.result }
+      then: report
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Read only COUNTING (gap found by the OX-0 helper, plan section 2): counts of things in the stock (handlers, calls, files, lines of a kind), COUNTS ONLY, no quoted content (so the licence gate is not needed), every number with the command that produced it. The output file name is given by the order (`result`). Helper agents may not write report files (their rule), so the STRATEGY saves the table from the helper's answer; the step then only prints it. Specification: the `@fs` call has no script yet."
   - license-upfront:
       call: licence-first-ai:0.0.18@fs
       with:

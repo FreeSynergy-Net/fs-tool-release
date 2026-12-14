@@ -1,0 +1,80 @@
+# checklist-tick: replaces the hand edit of CHECKLIST.md / FEATURES-OFFEN. Interim until `task.end` with an outcome on the bound checklist (TV-2/TV-9). Input: file, line (the exact quoted `- [ ] ...` line).
+# Specification (OX-W0, PLAN-objects-everything section 1.4, user rule 14.12. CLAUDE.md section 7): a recurring job is a WORKFLOW over MODULE COMMANDS, not a tool. Every `call` below is a module command (`<command>@<module>`), not a script; a command a module lacks is a card in CHECKLIST.md (`module X lacks command Y`) and EXTENDS that module, never a script. Until the commands exist the job is done by hand and the hand work is the proof of the spec.
+# Order: `Workflow <name>, step <id>, parameters ...` (docs/prompt-template.md). FS profile: see README.md. Nothing here is runnable yet; the interim chains are the scripts named in the summaries.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: checklist-tick
+  version: 0.0.18
+  title: "Tick one existing checklist line (the first real session job on module commands)"
+do:
+  - scope:
+      call: module-command:0.0.18@fs
+      with:
+        command: scope.list
+        module: files
+        scope: ${ .input.file }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command: the ONE checklist file named by the order (`<repo>/CHECKLIST.md`, or the staging copy), scope of exactly one file."
+  - read:
+      call: module-command:0.0.18@fs
+      with:
+        command: file.read
+        module: files
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command: reads the file as text; the tag of what was read is kept for the write."
+  - match:
+      call: module-command:0.0.18@fs
+      with:
+        command: text.match
+        module: texts
+        pattern: ${ .input.line }
+        mode: literal
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command: a LITERAL match on the quoted `- [ ] ...` line of the order; exactly ONE hit, else the job stops (CLAUDE.md section 6: tick the EXISTING line, never append a new `[x]` line)."
+  - tick:
+      call: module-command:0.0.18@fs
+      with:
+        command: text.replace
+        module: texts
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command: the same line with `[ ]` replaced by `[x] <date>` as a proposal (one-line diff). The date comes from the clock object, not from the caller."
+  - write:
+      call: module-command:0.0.18@fs
+      with:
+        command: file.replace
+        module: files
+        expect: ${ $context.read.tag }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (CAS, same card as in `search-replace`): writes only if the file is as it was read; a concurrent edit by another session answers `changed` and the job reads again (the lesson of 24.11.: never write from a copy read earlier)."
+  - commit:
+      call: module-command:0.0.18@fs
+      with:
+        command: commit.draft
+        module: git
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (git kind, card): one commit per repo per round, never a push for the list alone (section 6); a checklist-only commit uses the light gate."

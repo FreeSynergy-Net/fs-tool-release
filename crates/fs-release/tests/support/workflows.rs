@@ -6,17 +6,19 @@ use std::process::Command;
 
 use super::{have_yaml, python};
 
-pub const FILES: [&str; 73] = [
+pub const FILES: [&str; 77] = [
     "address-change",
     "adr-write",
     "agent-run",
     "base-version",
     "branch-rewrite",
     "branches-cleanup",
+    "branches-propose",
     "breaking-wave",
     "bugfix",
     "catalog",
     "catalog-bump",
+    "checklist-tick",
     "cleanup-targets",
     "components-build",
     "coordination-round",
@@ -58,6 +60,7 @@ pub const FILES: [&str; 73] = [
     "release-environment-check",
     "release-flow",
     "rename",
+    "rename-by-module",
     "report-to-strategy",
     "repos-sync",
     "research",
@@ -67,6 +70,7 @@ pub const FILES: [&str; 73] = [
     "scaffold-expand",
     "scaffold-extract",
     "scaffold-version-lift",
+    "search-replace",
     "server-setup",
     "slot-check",
     "standalone-build",
