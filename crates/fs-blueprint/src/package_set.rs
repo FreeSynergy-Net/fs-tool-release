@@ -34,6 +34,7 @@ pub trait SetKind: Sync {
 struct Styles;
 struct Icons;
 struct Sounds;
+struct Flows;
 
 impl SetKind for Styles {
     fn word(&self) -> &'static str {
@@ -66,8 +67,24 @@ impl SetKind for Sounds {
     }
 }
 
+impl SetKind for Flows {
+    fn word(&self) -> &'static str {
+        "workflows"
+    }
+    // the folder fs-workflow-service reads by default (data/default-sources.txt of fs-module-workflow); the flow files lie directly in it
+    fn root(&self) -> &'static str {
+        "/usr/share/freesynergy"
+    }
+    fn package(&self, _set: &str) -> String {
+        "fs-workflow-flows".into()
+    }
+    fn main_file(&self, _set: &str) -> String {
+        "workflow-aliases.tsv".into()
+    }
+}
+
 /// Every kind there is.
-pub const KINDS: [&dyn SetKind; 3] = [&Styles, &Icons, &Sounds];
+pub const KINDS: [&dyn SetKind; 4] = [&Styles, &Icons, &Sounds, &Flows];
 
 /// What the package of a set is made of.
 pub struct SetInput<'a> {
@@ -171,7 +188,7 @@ pub fn set_spec(kind: &dyn SetKind, input: &SetInput) -> Result<RpmSpec, String>
     })
 }
 
-const USAGE: &str = "package set (theme|icons|sounds) FOLDER --pkg-version V --license SPDX --license-file FILE... [--requires PKG]... [--rpm-release N] [--source-date SECS] [--out DIR]";
+const USAGE: &str = "package set (theme|icons|sounds|workflows) FOLDER --pkg-version V --license SPDX --license-file FILE... [--requires PKG]... [--rpm-release N] [--source-date SECS] [--out DIR]";
 
 /// `package set ...` (the words AFTER `set`).
 ///
