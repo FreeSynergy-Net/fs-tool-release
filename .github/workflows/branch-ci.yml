@@ -57,6 +57,14 @@ jobs:
         id: english-names
         continue-on-error: true
         run: cargo run --locked -q -p fs-release -- check-english-names .
+      - name: crate-names baseline may only shrink (fs-release check-crate-names --list-ratchet against origin/main)
+        id: crate-names-ratchet
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- check-crate-names . --repo fs-tool-release --list-ratchet
+      - name: crate names carry a keyword, a bare fs-<name> only in a program repo, no new use of an old name (fs-release check-crate-names, a new finding is red even with an untouched baseline)
+        id: crate-names
+        continue-on-error: true
+        run: cargo run --locked -q -p fs-release -- check-crate-names . --repo fs-tool-release
       - name: iOS list loses nothing without a reason (fs-release platform-check --list-ratchet against origin/main)
         id: ios-ratchet
         continue-on-error: true
@@ -74,6 +82,8 @@ jobs:
             program-code-ratchet ${{ steps.program-code-ratchet.outcome }}
             english-names-ratchet ${{ steps.english-names-ratchet.outcome }}
             english-names ${{ steps.english-names.outcome }}
+            crate-names-ratchet ${{ steps.crate-names-ratchet.outcome }}
+            crate-names ${{ steps.crate-names.outcome }}
             ios-ratchet ${{ steps.ios-ratchet.outcome }}
             gate-ratchet ${{ steps.gate-ratchet.outcome }}
         run: |

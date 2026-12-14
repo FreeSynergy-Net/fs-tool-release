@@ -83,3 +83,8 @@ def last_rows(s2, found):
 
 def snapshot_rows(s2, found):
     return [f"{o}\t{v}\t{','.join(f) or '-'}" for o, (v, f) in sorted(found.items())]
+
+
+def retired_rows(s2, found):
+    """`data/retired-crate-names.tsv` (the old names of the name wave, for the gate `crate-names`): old, new, version of the pointer (or -)."""
+    return [f"{p['old']}\t{p['new']}\t{patch_of(found[p['old']][0]) if p['old'] in found else '-'}" for p in s2.pairs]

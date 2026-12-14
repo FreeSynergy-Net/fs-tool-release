@@ -232,6 +232,8 @@ fn chain_is_sound(text: &str) -> bool {
         "chain-check",
         "chain-check-next",
         "chain-pointers",
+        "chain-semver",
+        "chain-semver-next",
         "chain-report",
     ];
     in_order(text, &order)
@@ -240,11 +242,15 @@ fn chain_is_sound(text: &str) -> bool {
         // the old flow ends at its release and never falls into the chain
         && step_body(text, "release").contains("then: end")
         // no step of the chain is a human or an AI step: it works in scratch clones and pushes nothing
-        && ["chain-clone", "chain-plan", "chain-write", "chain-pointers", "chain-report"]
+        && ["chain-clone", "chain-plan", "chain-write", "chain-lock", "chain-check", "chain-pointers", "chain-report"]
             .iter()
             .all(|s| step_body(text, s).contains("actor: machine"))
-        // the chain reuses the lock call of the program flow (define once)
-        && step_body(text, "chain-lock").contains("call: rename-lock-check:")
+        // the lock and the check run as scripts of this repo, in the scratch clones
+        && step_body(text, "chain-lock").contains("call: rename-chain-lock:")
+        && step_body(text, "chain-check").contains("call: rename-chain-check:")
+        // a pointer that breaks its users ends the chain: the semver check is never skipped on this path
+        && step_body(text, "chain-semver").contains("semver: true")
+        && step_body(text, "chain-semver-next").contains("$context.semver.red != false")
         && step_body(text, "chain-plan-red").contains("$context.plan.red != false")
         && step_body(text, "chain-lock-next").contains("then: end")
         && step_body(text, "chain-report").contains("then: end")
@@ -280,9 +286,9 @@ fn counter_a_chain_that_falls_through_or_is_not_a_machine_step_is_caught() {
         &write.replace("actor: machine", "actor: ai"),
         1
     )));
-    // the lock step with an own call instead of the shared one
-    assert!(!chain_is_sound(&t.replace(
-        "call: rename-lock-check:0.0.18@fs\n      with:\n        work",
-        "call: chain-lock-own:0.0.18@fs\n      with:\n        work"
-    )));
+    // the lock step with another call, the semver step without the check
+    assert!(!chain_is_sound(
+        &t.replace("call: rename-chain-lock:", "call: chain-lock-own:")
+    ));
+    assert!(!chain_is_sound(&t.replace("        semver: true\n", "")));
 }

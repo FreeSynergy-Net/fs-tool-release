@@ -25,6 +25,7 @@ DEP_SECTION = re.compile(rf"\[(?:{DEPS})\]")
 DEP_TABLE = re.compile(rf"(\s*\[(?:{DEPS})\.\"?)([\w-]+)(\"?\].*)")
 DEP_KEY = re.compile(r"(\s*\"?)([\w-]+)(\"?\s*(?:\.\s*[\w-]+\s*)?=.*)")
 PACKAGE = re.compile(r"(?<![\w-])(package\s*=\s*\")([\w-]+)(\")")
+FEATURE_REF = re.compile(r'(["\'])(dep:)?([\w-]+)(\??/[^"\']*)?(["\'])')
 NAME_LINE = re.compile(r"(\s*name\s*=\s*\")([\w-]+)(\".*)")
 
 
@@ -68,7 +69,7 @@ def _libraries(a):
                 m = NAME_LINE.fullmatch(line)
                 if section == "[package]" and m:
                     seen.add(m.group(2))
-                if section == "[lib]" and m and m.group(2) in table:
+                if section == "[lib]" and m and m.group(2) in table and not a.stage2:  # stage 2: the lib follows its package (Manifest)
                     paths[table[m.group(2)]] = f"{repo}/{rel}: [lib] name = {m.group(2)!r} fixes the crate path (change it by hand, commit, run again)"
     return paths, seen
 
@@ -134,6 +135,8 @@ class Manifest:
         def new_of(name):
             return a.renames.get(name, name)
 
+        libs = {snake(o): snake(n) for o, n in a.renames.items()}
+
         out = []
         for _, line, section, key in _rows(text):
             if section == "[package]":
@@ -144,6 +147,11 @@ class Manifest:
                 line = k.group(1) + new_of(k.group(2)) + k.group(3)
             if key:
                 line = PACKAGE.sub(lambda m: m.group(1) + new_of(m.group(2)) + m.group(3), line)
+            if a.stage2 and section == "[lib]":  # stage 2: a `[lib] name` that is the snake form of an old crate follows it, so no Rust path is fixed any more
+                line = NAME_LINE.sub(lambda m: m.group(1) + libs.get(m.group(2), m.group(2)) + m.group(3), line)
+            if a.stage2 and section == "[features]":  # stage 2: `dep:old`, `old/f` and `old?/f` name the dependency key that was renamed
+                line = FEATURE_REF.sub(lambda m: m.group(1) + (m.group(2) or "") + new_of(m.group(3)) + (m.group(4) or "") + m.group(5)
+                                       if m.group(3) not in aliases else m.group(0), line)
             out.append(line)
         return "\n".join(out)
 

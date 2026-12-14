@@ -6,6 +6,7 @@
 # the registry index and gets ONE generated pointer version. Rows with `manual = "<reason>"` are not part of the table (the tool never writes them).
 
 [source]
+index = "https://github.com/FreeSynergy-Net/fs-crates"   # the registry the patch and the lock refer to
 url = "https://github.com/FreeSynergy-Net/{repo}"   # fresh scratch clones are made from here (never the local checkouts)
 
 # Frozen legacy programs keep their old pins (CHAIN section 2): the chain never clones, plans or writes them.
@@ -446,7 +447,11 @@ published = true
 
 [[pair]]
 step = 4
-repo = "fs-kernel-rpc"
+repo = "fs-module-setting"
+# DOUBLE (R-0): the crate is a member of fs-kernel-rpc (0.6.7, a stale copy) AND of fs-module-setting (0.8.1). The registry has 0.2.0-0.8.1 published from
+# fs-module-setting (repository field and vcs path of 0.8.1), so that is the source and the row. The copy in fs-kernel-rpc must be removed first (card):
+# `chain plan` is red for this row until it is gone. Name: kept as decided by the name wave table; a module crate by its repo keyword would be
+# fs-module-setting-rpc (question to the advisors).
 old = "fs-settings-rpc"
 new = "fs-kernel-settings-rpc"
 published = true
