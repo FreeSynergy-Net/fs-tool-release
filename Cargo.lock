@@ -1296,9 +1296,9 @@ dependencies = [
 
 [[package]]
 name = "fs-types"
-version = "0.1.8"
+version = "0.1.10"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "3d1578909789825e5bba90c232c7f0cf6ee10670997d4e318a5437e369dabf77"
+checksum = "edd688c0b9403561e55f7cf838119f22497e250ded545419140c1362c072872d"
 dependencies = [
  "capnp",
  "chrono",
