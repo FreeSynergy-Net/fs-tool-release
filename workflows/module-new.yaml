@@ -10,14 +10,14 @@
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, card 8): [LAYERS-PFLEGEN] a new module (crate) in fs-components gets its entry in `contract/layers.toml` in the SAME change (layer and allowed dependencies;
 #   a crate without an entry is red, see the gates of `test-run` [ENDE-GATES]); the module is part of the test run `-p fs-components-catalog` (the catalog reads the layers); the stage `ende` of `test-run` runs for the module with the
 #   gate options of gates.sh (clippy `--all-targets --all-features --locked -- -D warnings -W clippy::pedantic`, `check_rust_rules.py` with files <= 300 lines). A module that changes a generator also tests `cligen-fixtures`.
-# [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideen/RISK-ios.md section 6) Every new module follows them; reviewers say NO to a NEW violation, existing ones are cards.
+# [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideas/RISK-ios.md section 6) Every new module follows them; reviewers say NO to a NEW violation, existing ones are cards.
 #   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
 #   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.
 #   R1/R2 A module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO; that code belongs in the `main.rs` of its service binary.
 #   R3 Places come from ONE object; no absolute path and no environment variable in a module or the host.
 #   R4 What the catalog may install is data of the build; code packages can be absent.
 #   R5 A description never carries logic that is executed.
-# [KI-HELFER-EIGENER-NUTZER] (user 08.12.2026; decisions in .scratch/ideen/RISK-vault.md)
+# [KI-HELFER-EIGENER-NUTZER] (user 08.12.2026; decisions in .scratch/ideas/RISK-vault.md)
 #   KI-1 AI or bot helpers that are their own processes never run as the person's OS user (separate user or sandbox). Reviewers say NO to a design where such a process shares the person's OS user AND a secret is said to be safe from it.
 
 document:
