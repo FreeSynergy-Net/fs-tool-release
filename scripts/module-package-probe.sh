@@ -2,7 +2,7 @@
 # Pattern: none (short caller). Step `package-probe` before a module tag (ff-and-tag): the SAME `fs-blueprint package module` the release package jobs run, on a throw-away dummy binary, so a missing metainfo.xml / catalog/settings.toml / texts file is red BEFORE the tag (fs-module-table v0.0.1 and v0.0.2 were tagged dead).
 #   bash scripts/module-package-probe.sh <module repo checkout> [fs-blueprint binary]   (needs a built fs-blueprint on PATH or as 2nd argument)
 set -euo pipefail
-repo=$(cd "${1:?usage: module-package-probe.sh <module repo checkout> [fs-blueprint]}" && pwd); bp=${2:-$(command -v fs-blueprint)}
+repo=$(cd "${1:?usage: module-package-probe.sh <module repo checkout> [fs-blueprint]}" && pwd); bp=${2:-$(command -v fs-blueprint || true)}; [ -x "${bp:-/nonexistent}" ] || { echo "module-package-probe RED: fs-blueprint not found (build it or pass it as 2nd argument)"; exit 1; }
 name=${repo##*/}; name=${name#fs-module-}   # the host module name, as the plan gives it (not the repo name)
 d=${FS_PROBE_DIR:-/srv/FreeSynergy/.scratch/probe}; mkdir -p "$d"; w=$(mktemp -d "$d/run.XXXXXX"); trap 'rm -rf "$w"' EXIT
 cp /usr/bin/true "$w/bin"
