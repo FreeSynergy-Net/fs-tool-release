@@ -91,3 +91,5 @@ blueprint-error-catalog-invalid = Die Einstellungs-Datei {$file} ist nicht gült
 blueprint-error-settings-json-refused = {$path} wird abgelehnt: die Einstellungen stehen in catalog/settings.toml (TOML, gelesen von fs-settings)
 blueprint-error-module-not-linkable = Das Modul {$module} kann nicht in ein eigenständiges Programm eingebunden werden: Der Katalog nennt dafür keine Crate, kein Repo oder keine Version
 blueprint-error-host-unknown = Der Katalog nennt keinen Host für ein eigenständiges Programm
+blueprint-error-caller-target-missing = Ein Workflow ruft {$repo}/{$path}@{$sha} auf, aber diese Datei gibt es bei diesem Commit nicht (der Lauf wäre ungültig; Pfad und Commit prüfen)
+blueprint-error-caller-target-unverified = Die von einem Workflow aufgerufene Datei {$repo}/{$path} bei {$sha} konnte nicht geprüft werden: {$cause}

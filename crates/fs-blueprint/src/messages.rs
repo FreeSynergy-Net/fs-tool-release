@@ -98,6 +98,8 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("settings-json-refused", "{$path} is refused: the settings are declared in catalog/settings.toml (TOML, read by fs-settings)"),
     ("module-not-linkable", "The module {$module} cannot be linked into a standalone program: the catalog names no crate, repo or version for it"),
     ("host-unknown", "The catalog names no host for a standalone program"),
+    ("caller-target-missing", "A workflow calls {$repo}/{$path}@{$sha}, but that file does not exist at that commit (the run would be invalid; check the path and the commit)"),
+    ("caller-target-unverified", "The file {$repo}/{$path} at {$sha} called by a workflow could not be verified: {$cause}"),
 ];
 
 /// The German text of a code, read from the translation data.

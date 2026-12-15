@@ -166,7 +166,13 @@ fn new_writes_the_start_value_into_the_copy_in_the_canonical_place_and_the_drift
         "--check",
     ]);
     assert_eq!(code, 0, "fmt --check on what `new` wrote: {out}");
-    let (code, out) = cli(&["check", "--repo", &dir.to_string_lossy(), "--drift"]);
+    let (code, out) = cli(&[
+        "check",
+        "--repo",
+        &dir.to_string_lossy(),
+        "--drift",
+        "--offline",
+    ]);
     assert_eq!(code, 0, "{out}");
     assert!(!out.contains("generated-changed"), "{out}");
 }
@@ -183,7 +189,13 @@ fn new_release_writes_that_value_and_the_generated_files_follow_it() {
     let w = std::fs::read_to_string(dir.join(".github/workflows/windows.yml")).unwrap();
     assert!(w.contains(&format!("--rev {OTHER} --locked")), "{w}");
     assert!(!w.contains(DEFAULT_RELEASE), "{w}");
-    let (code, out) = cli(&["check", "--repo", &dir.to_string_lossy(), "--drift"]);
+    let (code, out) = cli(&[
+        "check",
+        "--repo",
+        &dir.to_string_lossy(),
+        "--drift",
+        "--offline",
+    ]);
     assert_eq!(code, 0, "{out}");
 }
 
@@ -193,7 +205,13 @@ fn changing_the_release_in_the_manifest_alone_is_drift_without_any_exception() {
     let p = dir.join("scaffold.toml");
     let t = std::fs::read_to_string(&p).unwrap();
     std::fs::write(&p, t.replace(OTHER, DEFAULT_RELEASE)).unwrap();
-    let (code, out) = cli(&["check", "--repo", &dir.to_string_lossy(), "--drift"]);
+    let (code, out) = cli(&[
+        "check",
+        "--repo",
+        &dir.to_string_lossy(),
+        "--drift",
+        "--offline",
+    ]);
     assert_eq!(code, 1, "{out}");
     assert!(out.contains("generated-changed"), "{out}");
 }

@@ -4,6 +4,7 @@ use crate::emit::header::class_of;
 use crate::emit::Class;
 use crate::form::is_repo_path;
 use crate::kit::RepoView;
+use crate::remote_file::RemoteFiles;
 use std::path::{Path, PathBuf};
 
 /// The view of a repo on disk. `generated` are the paths the generator makes for its blueprint; `talks` is a checkout of the documentation repo (the talk records).
@@ -11,6 +12,7 @@ pub struct FsRepo {
     root: PathBuf,
     generated: Vec<String>,
     talks: Option<PathBuf>,
+    remote: Option<Box<dyn RemoteFiles>>,
 }
 
 /// Folders that are not part of the repo's own files.
@@ -23,7 +25,15 @@ impl FsRepo {
             root: root.into(),
             generated,
             talks,
+            remote: None,
         }
+    }
+
+    /// The same view, but the check may ask other repos whether the files named by the `uses:` lines of the workflows exist (the network).
+    #[must_use]
+    pub fn with_remote(mut self, remote: impl RemoteFiles + 'static) -> Self {
+        self.remote = Some(Box::new(remote));
+        self
     }
 
     fn native(&self, path: &str) -> PathBuf {
@@ -120,5 +130,16 @@ impl RepoView for FsRepo {
             return false;
         };
         is_repo_path(path) && !path.ends_with('/') && Path::new(root).join(path).is_file()
+    }
+
+    fn workflow_files(&self) -> Vec<String> {
+        self.walk(".github/workflows", &[])
+            .into_iter()
+            .filter(|f| crate::check_uses::is_workflow_file(f))
+            .collect()
+    }
+
+    fn remote_files(&self) -> Option<&dyn RemoteFiles> {
+        self.remote.as_deref()
     }
 }

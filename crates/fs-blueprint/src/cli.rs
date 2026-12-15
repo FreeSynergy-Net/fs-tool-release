@@ -17,7 +17,7 @@ use std::path::PathBuf;
 
 const HELP: &str = "fs-blueprint new BAUPLAN [--out DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--rules NAME] [--release SHA]\n\
   new        check BAUPLAN (the file scaffold.toml; a folder forms/ next to it is part of it); when it is clean, make the program in DIR (default fs-<name>); on an error nothing is written\n\
-fs-blueprint check [--repo DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--drift] [--rules NAME]\n\
+fs-blueprint check [--repo DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--drift] [--offline] [--rules NAME]\n\
 fs-blueprint standalone SCAFFOLD.TOML --out DIR [--drift] [--catalog FILE] [--talks DIR] [--lang en|de]\n\
   standalone  generate the crate DIR/crates/fs-bundle-<name> (binary fs-<name>: the host with the modules linked in); --drift writes nothing and compares\n\
 fs-blueprint fmt [BAUPLAN] [--check] [--lang en|de]\n\
@@ -29,6 +29,7 @@ fs-blueprint package rpm BAUPLAN [--out DIR] [--starter-min V] [--rpm-release N]
   --talks    a checkout of the documentation repo: the talk records of the exceptions are looked for there\n\
   --lang     the language of the sentences (default en)\n\
   --drift    also compare the generated files of the repo with what the blueprint generates\n\
+  --offline  do not ask other repos (a workflow `uses:` of FreeSynergy-Net must name a file that exists at its commit; without the network this is a warning, with --offline it is not asked)\n\
 Exit codes: 0 no error (warnings are shown), 1 the check found errors, 2 wrong words or a file that cannot be read";
 
 pub(crate) struct Options {
@@ -41,6 +42,8 @@ pub(crate) struct Options {
     pub(crate) talks: Option<PathBuf>,
     pub(crate) lang: &'static str,
     pub(crate) drift: bool,
+    /// `--offline`: the files named by the `uses:` lines of the workflows are not looked up in their repos.
+    pub(crate) offline: bool,
     /// `--release SHA` of `new`: the fs-release state written as `[ci] release` of the program.
     pub(crate) release: Option<String>,
     pub(crate) rules: Rules,
@@ -55,6 +58,7 @@ pub(crate) fn parse(words: &[String]) -> Result<Options, String> {
         talks: None,
         lang: "en",
         drift: false,
+        offline: false,
         release: None,
         rules: Rules::projekt(),
     };
@@ -83,6 +87,7 @@ pub(crate) fn parse(words: &[String]) -> Result<Options, String> {
                     .ok_or_else(|| format!("the rule set {name} does not exist"))?;
             }
             "--drift" => o.drift = true,
+            "--offline" => o.offline = true,
             "--release" => o.release = Some(value()?),
             "--out" => o.out_dir = Some(PathBuf::from(value()?)),
             other if !other.starts_with("--") => o.positional.push(other.to_string()),
@@ -143,11 +148,14 @@ fn run_check(o: &Options, out: &mut dyn Write) -> Result<i32, String> {
             return Ok(1);
         }
     };
-    let view = FsRepo::new(
+    let mut view = FsRepo::new(
         &o.repo,
         planned_paths(&bp, &catalog as &dyn KitCatalog),
         o.talks.clone(),
     );
+    if !o.offline {
+        view = view.with_remote(crate::remote_file::RawGithub);
+    }
     let mut report = crate::check::check(&bp, &catalog, &view, &o.rules);
     if o.drift {
         // The drift needs a blueprint that is sound in its structure, not one that has no finding at all: a repo with hand-written files or a missing talk
@@ -269,6 +277,10 @@ impl RepoView for WithoutUnowned<'_> {
     fn read(&self, path: &str) -> Option<String> {
         self.0.read(path)
     }
+    fn workflow_files(&self) -> Vec<String> {
+        self.0.workflow_files()
+    }
+    // no `remote_files`: the structure gate of the drift needs no network and its findings are not shown
     fn talk_exists(&self, path: &str) -> bool {
         self.0.talk_exists(path)
     }

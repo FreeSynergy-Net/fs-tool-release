@@ -7,6 +7,7 @@ use crate::check_front::{frontend, rulesets};
 use crate::check_recommended::{recommended_feeds, recommended_kind};
 use crate::check_settings::settings;
 use crate::check_types::types;
+use crate::check_uses::uses;
 use crate::error::{Coded, Report};
 use crate::form::{is_file_id, is_kebab, is_major_minor, is_semver, MAIN_CATEGORIES};
 use crate::kit::{Kind, KitCatalog, RepoView};
@@ -26,6 +27,7 @@ pub fn check(
     let mut s = Sink::new(rules, catalog, view);
     program(&mut s, &bp.program);
     ci(&mut s, bp);
+    uses(&mut s);
     contract(&mut s, bp);
     modules(&mut s, bp);
     bundles(&mut s, bp);
