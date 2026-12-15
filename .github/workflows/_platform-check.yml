@@ -1,5 +1,6 @@
-# Reusable platform check (platform-check): does each crate of the caller pass `cargo check` for Android and iOS? INFORMATION ONLY: a crate that does not compile is a
-# row in the table of the job summary, never a red job. Red means only that the check itself could not run (toolchain, target, SDK, fetch, time limit): the table then
+# Reusable platform check (platform-check): does each crate of the caller pass `cargo check` (or, for macOS, `cargo clippy` + `cargo test`) for the targets of
+# data/platform-targets.toml (Android, iOS device and simulator, macOS, wasm32 unknown and wasip2, FreeBSD)? INFORMATION ONLY: a crate that does not compile is a
+# row in the table of the job summary (one table per target and step), never a red job. Red means only that the check itself could not run (toolchain, target, SDK, fetch, time limit): the table then
 # says NOT RUN, never green. No link, no tests, no signing, no Apple account, no APK. A caller is a few lines: examples/callers/platform.yml. No secrets.
 # `hold: true` is the GATE instead (job `hold`, Linux, no SDK): the crates data/ios-green.toml lists for the calling repo must compile for aarch64-apple-ios; anything not green is red
 # (examples/callers/ios-hold.yml; the list comes from the revision of this file, never from the caller).
@@ -20,17 +21,39 @@ env:
   CARGO_INCREMENTAL: "0"
 
 jobs:
+  targets:
+    # The matrix is DATA: data/platform-targets.toml of the revision of THIS file (never of the caller), printed by `fs-release platform-check --print-matrix`.
+    name: targets
+    if: '!inputs.hold'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@4e18575baab0f2806d77c928a11ec9a3ae177396
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-release at the revision of this workflow file
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-release
+      - id: matrix
+        run: echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-release" platform-check --print-matrix)" >> "$GITHUB_OUTPUT"
   platform:
     name: ${{ matrix.target }}
+    needs: targets
     if: '!inputs.hold'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { target: aarch64-linux-android, runner: ubuntu-24.04 } # NDK of the runner image
-          - { target: aarch64-apple-ios, runner: macos-15 } # iOS SDK of the runner image
+        include: ${{ fromJSON(needs.targets.outputs.matrix) }} # target, runner, steps (data/platform-targets.toml); NDK / Xcode SDK come from the runner image
     defaults:
       run:
         shell: bash
@@ -55,7 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: cargo check per crate (fs-release platform-check)
+      - name: cargo steps per crate (fs-release platform-check; the steps of the target come from data/platform-targets.toml)
         run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-check . --target "$TARGET" --packages="$PACKAGES" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform.md"'
       - name: Table in the job summary (without one from the check it says NOT RUN)
         if: always()

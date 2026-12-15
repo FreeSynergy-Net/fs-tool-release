@@ -1,0 +1,45 @@
+# The targets of the reusable workflow `_platform-check.yml` (information only, never a gate) and what is run for each. DATA: the matrix of the workflow is made from this
+# file by `fs-release platform-check --print-matrix` (from the revision of the workflow file, never from the caller); `steps` is read by `fs-release platform-check --target`.
+# A target here needs an object in `PLATFORMS` (crates/fs-release/src/platform_check/platforms.rs); a test compares both lists.
+#   name   the Rust target triple
+#   runner the GitHub runner label
+#   steps  cargo subcommands run per crate, in order: "check", "clippy", "test" (one table per step in the job summary)
+# Rust tier-2 targets with a prebuilt standard library: `rustup target add` works for all of them. A C part of a crate may not build for a target
+# without that target's C toolchain on the runner (wasm, FreeBSD on Linux): that is a row with the first error line, which is the worklist.
+
+[[target]]
+name = "aarch64-linux-android"
+runner = "ubuntu-24.04"
+steps = ["check"]
+
+[[target]]
+name = "aarch64-apple-ios"
+runner = "macos-15"
+steps = ["check"]
+
+[[target]]
+name = "aarch64-apple-ios-sim"
+runner = "macos-15"
+steps = ["check"]
+
+# macOS: the host of macos-15; clippy and the tests run natively (CUT-os-ladder-wasm P7)
+[[target]]
+name = "aarch64-apple-darwin"
+runner = "macos-15"
+steps = ["clippy", "test"]
+
+[[target]]
+name = "wasm32-unknown-unknown"
+runner = "ubuntu-24.04"
+steps = ["check"]
+
+[[target]]
+name = "wasm32-wasip2"
+runner = "ubuntu-24.04"
+steps = ["check"]
+
+# FreeBSD: cross `cargo check` on Linux (no link, no run); a crate with a C part may fail here for want of a FreeBSD sysroot
+[[target]]
+name = "x86_64-unknown-freebsd"
+runner = "ubuntu-24.04"
+steps = ["check"]

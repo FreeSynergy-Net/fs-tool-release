@@ -1,6 +1,6 @@
 //! Pattern: Strategy (one [`Platform`] object per target says which C toolchain its check needs; a new target is a new object in [`PLATFORMS`]).
 //!
-//! `fs-release platform-check [dir] --target T` (reusable workflow `_platform-check.yml`): `cargo check` for each crate on its own, one table.
+//! `fs-release platform-check [dir] --target T` (reusable workflow `_platform-check.yml`): for each crate on its own the steps `data/platform-targets.toml` lists for T (`cargo check`, or `clippy` then `test`), one table per step.
 //! Information only: a crate that does not compile is a row and rc 0. rc 1 means something could NOT RUN; such a row is never shown as green.
 //!
 //! `--hold` is the same check over the crates of `data/ios-green.toml` for the calling repo, without an SDK ([`LINUX_ONLY`]); there every row that is not green is rc 1.
@@ -15,6 +15,7 @@ use fs_release_chain::sys::{strip_ansi, Clock, Cmd, Out, Runner};
 mod cmd;
 pub mod hold;
 mod platforms;
+pub mod targets;
 
 pub use cmd::{run, PlatformArgs};
 pub use platforms::{Platform, LINUX_ONLY, PLATFORMS};
@@ -41,6 +42,8 @@ pub type Row = (String, Verdict);
 pub struct Request {
     pub root: PathBuf,
     pub target: String,
+    /// The cargo subcommand run for each crate: `check`, `clippy` or `test` (`data/platform-targets.toml` lists them per target).
+    pub step: String,
     /// The targets this run knows and what each needs: [`PLATFORMS`] or [`LINUX_ONLY`].
     pub platforms: &'static [&'static dyn Platform],
     /// Empty = every member of the workspace.
@@ -72,7 +75,8 @@ fn needed(run: &dyn Runner, c: &Cmd, what: &str) -> Result<Out, String> {
 fn first_error(o: &Out) -> String {
     let all = strip_ansi(&format!("{}\n{}", o.stderr, o.stdout));
     let hit = all.lines().map(str::trim).find(|l| {
-        l.starts_with("error:")
+        (l.starts_with("test ") && l.ends_with("FAILED"))
+            || l.starts_with("error:")
             || l.starts_with("error[")
             || l.contains(": error:")
             || l.contains(": error[")
@@ -155,7 +159,7 @@ fn one_crate(req: &Request, setup: &Setup, run: &dyn Runner, name: &str) -> Verd
         return Verdict::NotRun("not a member of this workspace".into());
     }
     let mut args = vec![
-        "check",
+        req.step.as_str(),
         "-p",
         name,
         "--target",
@@ -217,7 +221,14 @@ pub fn check(
 /// The table of one target, as Markdown for the job summary.
 #[must_use]
 pub fn table(target: &str, rows: &[Row]) -> String {
-    titled(&format!("{target} (cargo check only, information)"), rows)
+    step_table(target, "check", rows)
+}
+
+/// The table of one step (`check`, `clippy`, `test`) of one target; a target with several steps has one table per step.
+#[must_use]
+pub fn step_table(target: &str, step: &str, rows: &[Row]) -> String {
+    let only = if step == "check" { " only" } else { "" };
+    titled(&format!("{target} (cargo {step}{only}, information)"), rows)
 }
 
 /// The same table under another title.

@@ -25,7 +25,14 @@ pub trait Platform: Sync {
 }
 
 struct Android;
-struct Ios;
+/// An Apple target: needs the SDK of the runner image (`iphoneos`, `iphonesimulator`).
+struct Ios {
+    target: &'static str,
+    sdk: &'static str,
+}
+
+/// A target without a C toolchain of its own to look for (host macOS, wasm, FreeBSD): a C part of a crate then fails and shows as a row.
+struct Plain(&'static str);
 
 impl Platform for Android {
     fn target(&self) -> &'static str {
@@ -58,9 +65,23 @@ impl Platform for Android {
     }
 }
 
+impl Platform for Plain {
+    fn target(&self) -> &'static str {
+        self.0
+    }
+
+    fn environment(
+        &self,
+        _: &dyn Runner,
+        _: Option<&Path>,
+    ) -> Result<Vec<(String, String)>, String> {
+        Ok(Vec::new())
+    }
+}
+
 impl Platform for Ios {
     fn target(&self) -> &'static str {
-        "aarch64-apple-ios"
+        self.target
     }
 
     fn environment(
@@ -70,12 +91,12 @@ impl Platform for Ios {
     ) -> Result<Vec<(String, String)>, String> {
         match run.run(&command(
             "xcrun",
-            &["--sdk", "iphoneos", "--show-sdk-path"],
+            &["--sdk", self.sdk, "--show-sdk-path"],
             None,
             &[],
         )) {
             Ok(o) if o.ok() => Ok(Vec::new()),
-            _ => Err("no iOS SDK on this runner".into()),
+            _ => Err(format!("no {} SDK on this runner", self.sdk)),
         }
     }
 }
@@ -85,7 +106,7 @@ struct IosPureRust;
 
 impl Platform for IosPureRust {
     fn target(&self) -> &'static str {
-        Ios.target()
+        "aarch64-apple-ios"
     }
 
     fn environment(
@@ -100,5 +121,19 @@ impl Platform for IosPureRust {
 /// The targets `--hold` can check on a Linux runner.
 pub const LINUX_ONLY: &[&dyn Platform] = &[&IosPureRust];
 
-/// The registry of the targets; the matrix of the workflow names the same ones (a test compares them).
-pub const PLATFORMS: &[&dyn Platform] = &[&Android, &Ios];
+/// The registry of the targets; `data/platform-targets.toml` names the same ones (a test compares them).
+pub const PLATFORMS: &[&dyn Platform] = &[
+    &Android,
+    &Ios {
+        target: "aarch64-apple-ios",
+        sdk: "iphoneos",
+    },
+    &Ios {
+        target: "aarch64-apple-ios-sim",
+        sdk: "iphonesimulator",
+    },
+    &Plain("aarch64-apple-darwin"),
+    &Plain("wasm32-unknown-unknown"),
+    &Plain("wasm32-wasip2"),
+    &Plain("x86_64-unknown-freebsd"),
+];

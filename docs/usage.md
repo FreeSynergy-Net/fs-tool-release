@@ -7,7 +7,7 @@ fs-release offers two reusable workflows. A repo adds two tiny caller files; eve
 | `.github/workflows/ci.yml` | fmt, clippy, tests, our coding rules (ADR 0043), licence check |
 | `.github/workflows/check.yml` | the push gate: fmt, clippy pedantic, tests, coding rules (below) |
 | `.github/workflows/_windows-check.yml` | the Windows gate: fmt, clippy pedantic, tests on an explicit Windows runner (below); called through `examples/callers/windows.yml` |
-| `.github/workflows/_platform-check.yml` | information only: `cargo check` per crate for `aarch64-linux-android` and `aarch64-apple-ios`, a table in the job summary; red only for NOT RUN; called through `examples/callers/platform.yml`. With `hold: true` a gate: see "iOS hold" |
+| `.github/workflows/_platform-check.yml` | information only: per crate `cargo check` for the targets of `data/platform-targets.toml` (`aarch64-linux-android`, `aarch64-apple-ios`, `aarch64-apple-ios-sim`, `wasm32-unknown-unknown`, `wasm32-wasip2`, `x86_64-unknown-freebsd`) and `cargo clippy` + `cargo test` for `aarch64-apple-darwin` (macOS, runner macos-15), one table per target and step in the job summary (the matrix is made from that data file by `fs-release platform-check --print-matrix`); red only for NOT RUN; called through `examples/callers/platform.yml`. With `hold: true` a gate: see "iOS hold" |
 | `.github/workflows/release.yml` | plan, build per platform, SBOM, signatures, provenance, **draft** release |
 
 Internal building blocks (`_release-*.yml`, `actions/*`) are not meant to be called directly; the exceptions are `_windows-check.yml` (a caller of its own, see "Windows gate") and `_platform-check.yml`.

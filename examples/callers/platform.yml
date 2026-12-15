@@ -1,4 +1,4 @@
-# Copy to <repo>/.github/workflows/platform.yml - `cargo check` for Android and iOS, one row per crate in the job summary. Information only, so started by hand.
+# Copy to <repo>/.github/workflows/platform.yml - `cargo check` for Android, iOS (device, simulator), wasm32 (unknown, wasip2) and FreeBSD, `cargo clippy` + `cargo test` for macOS: one table per target (and step), one row per crate, in the job summary. Information only, so started by hand.
 # Pin to a fs-release commit or TAG that contains _platform-check.yml (never @main). No secrets, so no `secrets: inherit`.
 name: platform
 on:
