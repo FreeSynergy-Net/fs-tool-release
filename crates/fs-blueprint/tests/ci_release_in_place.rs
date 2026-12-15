@@ -75,7 +75,7 @@ fn new_in_place_needs_the_release_in_the_manifest_and_refuses_the_release_flag()
     // with the value in the manifest, in place works and the drift check is exact
     let (code, out) = cli(&["new", &m.to_string_lossy(), "--out", &d]);
     assert_eq!(code, 0, "{out}");
-    let (code, out) = cli(&["check", "--repo", &d, "--drift"]);
+    let (code, out) = cli(&["check", "--repo", &d, "--drift", "--offline"]);
     assert_eq!(code, 0, "{out}");
 }
 

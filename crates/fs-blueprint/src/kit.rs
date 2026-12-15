@@ -101,4 +101,12 @@ pub trait RepoView {
     fn read(&self, path: &str) -> Option<String>;
     /// The talk record of an exception (a path in the documentation repo).
     fn talk_exists(&self, path: &str) -> bool;
+    /// The workflow files of the repo (`.github/workflows/*.yml`, `*.yaml`), as repo paths. Standard: none.
+    fn workflow_files(&self) -> Vec<String> {
+        Vec::new()
+    }
+    /// Where the check asks other repos whether a file exists at a commit. Standard: nowhere (the check that needs it is then not run).
+    fn remote_files(&self) -> Option<&dyn crate::remote_file::RemoteFiles> {
+        None
+    }
 }

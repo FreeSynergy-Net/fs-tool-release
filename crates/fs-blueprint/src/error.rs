@@ -99,6 +99,11 @@ pub const CODES: &[(&str, &[&str])] = &[
     ("settings-json-refused", &["path"]),
     ("module-not-linkable", &["module"]),
     ("host-unknown", &[]),
+    ("caller-target-missing", &["repo", "path", "sha"]),
+    (
+        "caller-target-unverified",
+        &["repo", "path", "sha", "cause"],
+    ),
 ];
 
 /// One finding: a code of [`CODES`] and its named parameters.

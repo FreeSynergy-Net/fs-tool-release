@@ -121,6 +121,12 @@ impl RepoView for WithSeed<'_> {
             (path == crate::emit::settings::PATH).then(|| crate::emit::settings::EMPTY.to_string())
         })
     }
+    fn workflow_files(&self) -> Vec<String> {
+        self.repo.workflow_files()
+    }
+    fn remote_files(&self) -> Option<&dyn crate::remote_file::RemoteFiles> {
+        self.repo.remote_files()
+    }
     fn talk_exists(&self, path: &str) -> bool {
         self.repo.talk_exists(path)
     }
