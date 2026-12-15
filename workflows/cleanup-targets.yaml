@@ -2,10 +2,10 @@
 # SPECIFICATION of the commands below until the modules have them), caller `.scratch/build-slot.sh` (automatic, APPLY, at most every 10 min, never blocking a build),
 # test `.scratch/cleanup-targets.test.sh`. FS profile: see README.md.
 # Rule of this flow (strategy order, user yes, 15.12.): the cleaner covers EVERY cargo target folder on the machine, not only `.scratch/target`: the topmost folder that
-# holds a `CACHEDIR.TAG` (cargo signature) anywhere under /srv/FreeSynergy (same disk only), in `auto` mode oldest first until the disk use is below `low`.
-# Never deleted: anything that is not such a folder (no sources, reports, logs, worktrees, no `.cargo` home caches, no folder with `.git` or `Cargo.toml`), a symlink,
+# holds a `CACHEDIR.TAG` that says "created by cargo" anywhere under /srv/FreeSynergy (same disk only), OR is named like a target folder (data `target_names`, default `target`, `target-*`, `target[0-9]*`) and has a cargo-like layout (`debug`, `release` or `.rustc_info.json`); in `auto` mode oldest first until the disk use is below `low`.
+# Never deleted: anything that is not such a folder (no sources, reports, logs, worktrees, no `.cargo`/`.rustup`/sccache homes, no folder with `.git`, `Cargo.toml` or `src`, no folder without a cargo-like layout), a symlink,
 # a folder whose newest file (depth 3) is younger than `age_min`, a folder a process works in (cwd, command line or CARGO_TARGET_DIR of cargo, rustc, rustdoc, build-slot, bash), a folder with a held `.cargo-lock`.
-# Data, not code (CLAUDE.md 7a.10/11): the numbers `high` (start, percent), `low` (stop, percent) and `age_min` live in the named profile `default` of `data/cleanup-targets.toml`
+# Data, not code (CLAUDE.md 7a.10/11): the numbers `high` (start, percent), `low` (stop, percent), `age_min` and the folder name patterns `target_names` live in the named profile `default` of `data/cleanup-targets.toml`
 # (profile chosen by CLEANUP_PROFILE, file by CLEANUP_DATA; the environment HIGH/LOW/AGE_MIN overrides for tests; without the file the script falls back to 70/60/60 and says `source: fallback`).
 # Interim: the script reads the data file with sed/grep only (bash stays the interim; the module command `settings.profile.get` replaces it, card below).
 # Cards (module X lacks command Y; copy in `.scratch/c2/CT-CARDS.md`): files lacks `folder.find-marked(marker)`; processes (a new module) lacks `process.uses-folder(folder)`;
@@ -34,7 +34,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Command (card: files lacks `folder.find-marked(marker)`; interim: `cleanup-targets.sh --auto`, `find -xdev` for CACHEDIR.TAG under /srv/FreeSynergy, no `.git`): the TOPMOST folder of every branch that holds the marker with the cargo signature; refuses `.cargo`/`.rustup`/sccache homes, folders with `.git` or `Cargo.toml`, symlinks and paths that are not canonical under the root. Starts only when the disk use is at or above `high` of the data profile (card: settings lacks `profile.get(name, key)`; interim: `data/cleanup-targets.toml`, source shown as `source: data`). Result `targets`, oldest newest-file first."
+        freesynergy.net:summary: "Command (card: files lacks `folder.find-marked(marker)`; interim: `cleanup-targets.sh --auto`, `find -xdev` for CACHEDIR.TAG under /srv/FreeSynergy, no `.git`): the TOPMOST eligible folder of every branch: a folder with the marker file whose text says \"created by cargo\" (the signature line alone is the generic cachedir one and is not enough), or a TAGLESS folder named by a pattern of the data profile (`target_names`: `target`, `target-*`, `target[0-9]*`) that has a cargo-like layout (`debug`, `release` or `.rustc_info.json`). Eligibility is checked before the topmost choice, so a folder of sources named `target` never hides the real targets below it. Refuses `.cargo`/`.rustup`/sccache homes, folders with `.git`, `Cargo.toml` or `src`, symlinks and paths that are not canonical under the root. Starts only when the disk use is at or above `high` of the data profile (card: settings lacks `profile.get(name, key)`; interim: `data/cleanup-targets.toml`, source shown as `source: data`). Result `targets`, oldest newest-file first."
   - check-busy:
       call: module-command:0.0.18@fs
       with:
@@ -79,9 +79,9 @@ do:
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
-        freesynergy.net:gate: human
+        freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Command (card: files lacks `folder.remove-atomic(folder, expect-under)`; interim: `del()` of the script): one folder after the other, oldest first, until the disk use is below `low` of the data profile; per folder: renames it atomically (`mv -T`) to a `.del` name, then removes it; refuses a symlink and any path outside /srv/FreeSynergy. Without `apply` it only lists what it would do (dry run). Deletes build cache only, rebuildable."
+        freesynergy.net:summary: "Command (card: files lacks `folder.remove-atomic(folder, expect-under)`; interim: `del()` of the script): one folder after the other, oldest first, until the disk use is below `low` of the data profile; per folder: renames it atomically (`mv -T`) to a `.del` name, then removes it; refuses a symlink and any path outside /srv/FreeSynergy. Without `apply` it only lists what it would do (dry run). Deletes build cache only, rebuildable, therefore `gate: none`: the user said yes to the automatic delete on 15.12.2026 (strategy order), so no human gate waits in the build slot caller (the old human gate on this step never fired in the automatic run)."
   - log:
       call: module-command:0.0.18@fs
       with:
