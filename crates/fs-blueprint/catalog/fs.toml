@@ -94,6 +94,8 @@ capabilities = [
     # appended after the v0.4.0 list: key of fs-interfaces 0.5.4 (commit 1c6e5d828db10a24584a5bcf63715bfbdd5d597b), needed by the blueprint of fs-capture. The other keys added after v0.4.0 are not copied here.
     "capture",
     "workflow",
+    # appended: the topic key of fs-kernel-interfaces 0.7.0 (served tag v0.7.0, capabilities.txt: `recipe`), needed by the blueprint of the program fs-recipes (module recipe).
+    "recipe",
 ]
 
 # Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
