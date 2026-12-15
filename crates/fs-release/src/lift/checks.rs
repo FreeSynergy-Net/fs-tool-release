@@ -45,7 +45,14 @@ impl Task<LiftEnv<'_>> for Fmt {
 
 /// The lint flags of every clippy call here (the same as `GATES_CLIPPY_TAIL` in `scripts/lib_gates_list.sh`). `-A deprecated` stands AFTER `-D warnings`
 /// so it takes effect: a patch release that adds `#[deprecated]` must not turn a consumer red (CLAUDE.md 7a.13).
-pub const CLIPPY_LINTS: [&str; 6] = ["-D", "warnings", "-A", "deprecated", "-W", "clippy::pedantic"];
+pub const CLIPPY_LINTS: [&str; 6] = [
+    "-D",
+    "warnings",
+    "-A",
+    "deprecated",
+    "-W",
+    "clippy::pedantic",
+];
 
 /// The argument list of the clippy call (`locked`: the CI-strict run).
 fn clippy_args(locked: bool) -> Vec<&'static str> {
@@ -214,7 +221,10 @@ impl Task<LiftEnv<'_>> for ClippyStable {
     }
 
     fn run(&self, env: &LiftEnv) -> Result<String, Stop> {
-        verdict("clippy stable", &env.cargo_on(&clippy_args(true), Some("stable"))?)
+        verdict(
+            "clippy stable",
+            &env.cargo_on(&clippy_args(true), Some("stable"))?,
+        )
     }
 }
 
@@ -223,11 +233,23 @@ mod clippy_tests {
     use super::clippy_args;
 
     fn assert_allows_deprecated_after_deny(args: &[&str]) {
-        let tail = args.iter().position(|a| *a == "--").expect("a `--` before the lints");
+        let tail = args
+            .iter()
+            .position(|a| *a == "--")
+            .expect("a `--` before the lints");
         let lints = &args[tail + 1..];
-        let deny = lints.windows(2).position(|w| w == ["-D", "warnings"]).expect("-D warnings kept");
-        let allow = lints.windows(2).position(|w| w == ["-A", "deprecated"]).expect("-A deprecated present");
-        assert!(allow > deny, "-A deprecated must come after -D warnings: {lints:?}");
+        let deny = lints
+            .windows(2)
+            .position(|w| w == ["-D", "warnings"])
+            .expect("-D warnings kept");
+        let allow = lints
+            .windows(2)
+            .position(|w| w == ["-A", "deprecated"])
+            .expect("-A deprecated present");
+        assert!(
+            allow > deny,
+            "-A deprecated must come after -D warnings: {lints:?}"
+        );
         assert!(lints.windows(2).any(|w| w == ["-W", "clippy::pedantic"]));
     }
 
