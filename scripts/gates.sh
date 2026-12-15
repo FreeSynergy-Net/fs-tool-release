@@ -276,9 +276,9 @@ else
     if [ -z "$no_test" ] && [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
     msrv="$(grep -m1 -E '^rust-version[[:space:]]*=' Cargo.toml 2>/dev/null | sed 's/[^"]*"\([0-9.]*\)".*/\1/' || true)"
     # the floor is ONE data value (data/msrv.toml): a lower rust-version in Cargo.toml is red (step msrv-floor) and the msrv step then builds with the floor
-    msrv_floor="$(sed -n 's/^floor[[:space:]]*=[[:space:]]*"\([0-9.]*\)".*/\1/p' "$here/../data/msrv.toml" 2>/dev/null | head -1 || true)"
+    msrv_floor="$(sed -n 's/^floor[[:space:]]*=[[:space:]]*"\([0-9.]*\)".*/\1/p;T;q' "$here/../data/msrv.toml" 2>/dev/null || true)"
     if [ -n "$msrv" ] && [ -n "$msrv_floor" ]; then
-      if [ "$(printf '%s\n%s\n' "$msrv_floor" "$msrv" | sort -V | head -1)" != "$msrv_floor" ]; then step msrv-floor error bash -c 'echo "rust-version '"$msrv"' is below the floor '"$msrv_floor"' (data/msrv.toml): raise it"; exit 1'; msrv="$msrv_floor"; fi
+      if [ "$(printf '%s\n%s\n' "$msrv_floor" "$msrv" | sort -V | sed -n 1p)" != "$msrv_floor" ]; then step msrv-floor error bash -c 'echo "rust-version '"$msrv"' is below the floor '"$msrv_floor"' (data/msrv.toml): raise it"; exit 1'; msrv="$msrv_floor"; fi
     fi
     if [ -n "$msrv" ] && command -v rustup >/dev/null 2>&1; then step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv" bash -c 'if [ "$FS_GATES_LOCK_MODE" = library ]; then exec cargo check --all-targets; else exec cargo check --all-targets --locked; fi'; fi
   fi
