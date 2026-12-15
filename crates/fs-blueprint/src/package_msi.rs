@@ -2,7 +2,7 @@
 //!
 //! Links of an `RpmSpec` have no place in an MSI: a Windows package gets no command `fs-<name>` yet (open).
 //!
-//! ADR 0069 (Windows addendum, draft) and `ENTSCHEID-schnitt` (3): one MSI per machine below the anchor `C:\Program Files\FreeSynergy\`.
+//! ADR 0051 (Nachtrag 2026-11-30, Windows MSI per kind; accepted 2026-12-15) and `ENTSCHEID-schnitt` (3): one MSI per machine below the anchor `C:\Program Files\FreeSynergy\`.
 //! app → `FreeSynergy\<bin>.exe`, module → `FreeSynergy\modules\<name>\service.exe` (+ `catalog\`, texts), data → `FreeSynergy\programs\<name>\`.
 //! No `Permission` element anywhere: files inherit the folder rights of `Program Files` (measured in WH0: owner SYSTEM, users read and execute only).
 //! The `UpgradeCode` is fixed per kind and name (UUID version 5): the same package of a later version replaces the old one, a different package never does.
