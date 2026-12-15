@@ -1,6 +1,6 @@
-# Cleaning up the throw-away build folders (`target/`) of finished runs. Interim script: `.scratch/cleanup-targets.sh` (bash, not in git; it is the
-# SPECIFICATION of the commands below until the modules have them), caller `.scratch/build-slot.sh` (automatic, APPLY, at most every 10 min, never blocking a build),
-# test `.scratch/cleanup-targets.test.sh`. FS profile: see README.md.
+# Cleaning up the throw-away build folders (`target/`) of finished runs. Interim script: `scripts/cleanup-targets.sh` (bash, in this repo; it is the
+# SPECIFICATION of the commands below until the modules have them), caller `.scratch/build-slot.sh` (private, moves later; it calls the script of the live checkout of this repo; automatic, APPLY, at most every 10 min, never blocking a build),
+# test `scripts/test_cleanup_targets.sh`. FS profile: see README.md.
 # Rule of this flow (strategy order, user yes, 15.12.): the cleaner covers EVERY cargo target folder on the machine, not only `.scratch/target`: the topmost folder that
 # holds a `CACHEDIR.TAG` that says "created by cargo" anywhere under /srv/FreeSynergy (same disk only), OR is named like a target folder (data `target_names`, default `target`, `target-*`, `target[0-9]*`) and has a cargo-like layout (`debug`, `release` or `.rustc_info.json`); in `auto` mode oldest first until the disk use is below `low`.
 # Never deleted: anything that is not such a folder (no sources, reports, logs, worktrees, no `.cargo`/`.rustup`/sccache homes, no folder with `.git`, `Cargo.toml` or `src`, no folder without a cargo-like layout), a symlink,
