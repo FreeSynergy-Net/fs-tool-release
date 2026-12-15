@@ -58,7 +58,9 @@ pub fn uses(s: &mut Sink) {
 }
 
 fn has_workflow_ext(path: &str) -> bool {
-    path.ends_with(".yml") || path.ends_with(".yaml")
+    std::path::Path::new(path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("yml") || e.eq_ignore_ascii_case("yaml"))
 }
 
 /// Every `uses:` line of a workflow text that names a repo of the org at a full SHA (local `./` uses, other owners and `@v1`-style refs are not read).
