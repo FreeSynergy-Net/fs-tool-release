@@ -5,6 +5,8 @@ Every artefact gets a detached, ASCII-armoured signature (`file.asc`), and so do
 `GPG_PRIVATE_KEY` a release of every kind but `library` is **refused**: the tag run is red and nothing is published. Only `kind: library`
 (no artefacts) is released unsigned.
 
+**Purpose of a signature (SK-3).** The action `sign-files` has a required input `purpose` for the modes `packages` and `detached` (no default; `check` ignores it): what the caller signs, a name listed in `data/signing-purposes.toml` (`package`, `catalog`, `repo-metadata`, `release-index`; a new purpose is a new entry there, no code change). `sign.sh` refuses an empty, malformed or unlisted purpose with exit 2. Every detached `.asc` carries it as a hashed, NON-critical OpenPGP notation `purpose@freesynergy.net=<purpose>` (never with `!`, so dnf, rpm and apt still verify the same file; `freesynergy.net` is the project's own domain); a verifier of ours reads it from the hashed area only and compares it with the purpose it expects. The embedded kinds (`.deb` by dpkg-sig, `.rpm` by rpmsign) mean `package` implicitly, so mode `packages` accepts only `package`. A caller outside this repo pinned to an older commit of the action is not affected until it moves its pin; after that it must pass `purpose`. Test: `tests/packaging/sign.sh`. Decision: `DECISION-SK3-signing-purpose.md` (strategy notes).
+
 The key is created and kept by the owner. Nothing in this repo generates one.
 
 ## Create the key (once, on an offline machine)
