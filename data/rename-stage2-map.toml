@@ -732,6 +732,7 @@ repo = "fs-kernel-interfaces"
 old = "fs-actor-kinds"
 new = "fs-kernel-actor-kinds"
 published = true
+pointer_version = "0.7.0"   # the pointer is first published in the BREAKING line 0.7.0 (workspace version of the pointer crate): a patch after the last 0.6.x would be a break in a patch
 
 [[pair]]
 step = 2

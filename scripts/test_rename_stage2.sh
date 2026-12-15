@@ -117,6 +117,8 @@ expect 2 "no row for repo" "S0 --repo without a row is bad input" -- dry-run --m
 expect 2 "table of its own" "S0 --map does not mix with --old/--new" -- dry-run --map "$n/map.toml" --old fs-a --new fs-b --repos "$m"
 printf 'x' >"$n/bad.toml"; expect 2 "--map" "S0 a map that is not TOML is bad input" -- dry-run --map "$n/bad.toml" --repos "$m"
 sed 's/^old = "fs-release"/old = "fs-module"/' "$n/map.toml" >"$n/dup.toml"; expect 2 "stands twice" "S0 a name twice in the map is bad input" -- dry-run --map "$n/dup.toml" --repos "$m"
+{ cat "$n/map.toml"; printf '\n[[pair]]\nstep = 2\nrepo = "fs-other"\nold = "fs-release"\nnew = "fs-kernel-other"\npublished = false\nonly_repo = true\n'; } >"$n/both.toml"; expect 2 "global row AND an only_repo row" "S0 K2 an old name with a global row and an only_repo row is bad input" -- dry-run --map "$n/both.toml" --repos "$m"
+{ cat "$n/map.toml"; printf '\n[[pair]]\nstep = 2\nrepo = "fs-other"\nold = "fs-bad-pv"\nnew = "fs-kernel-bad-pv"\npublished = false\npointer_version = "seven"\n'; } >"$n/pv.toml"; expect 2 "pointer_version" "S0 a pointer_version that is not x.y.z is bad input" -- dry-run --map "$n/pv.toml" --repos "$m"
 mkdir -p "$w/fs-dup"; printf '[package]\nname = "fs-kernel-module"\n' >"$w/fs-dup/Cargo.toml"; repo "$w/fs-dup"
 expect 1 "already exists" "G5 a CRATE of the new name beside the old crate is red" -- dry-run "${sargs[@]}"
 rm -rf "$w/fs-dup"

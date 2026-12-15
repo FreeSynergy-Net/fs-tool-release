@@ -61,7 +61,13 @@ def _row_problems(rows):
         key = (p["old"], p["repo"]) if p.get("only_repo") else (p["old"], None)  # an `only_repo` word may stand once per repo
         if key in seen_old or p["new"] in seen_new:
             raise BadInput(f"--map row {i}: a name stands twice ({p['old']} -> {p['new']})")
+        if "pointer_version" in p and not re.fullmatch(r"\d+\.\d+\.\d+", str(p["pointer_version"])):
+            raise BadInput(f"--map row {i}: `pointer_version` must be x.y.z, got {p['pointer_version']!r}")
         seen_old[key], seen_new[p["new"]] = i, i
+    only = {k[0] for k in seen_old if k[1] is not None}
+    both = sorted(only & {k[0] for k in seen_old if k[1] is None})
+    if both:  # K2: the later row would win silently in table_for
+        raise BadInput(f"--map: an old name has a global row AND an only_repo row ({', '.join(both)}): mark every row of it only_repo")
     if {k[0] for k in seen_old} & set(seen_new):
         raise BadInput("--map: a new name is also an old name (a chain or a swap is not one run)")
 

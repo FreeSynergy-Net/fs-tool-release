@@ -87,4 +87,8 @@ def snapshot_rows(s2, found):
 
 def retired_rows(s2, found):
     """`data/retired-crate-names.tsv` (the old names of the name wave, for the gate `crate-names`): old, new, version of the pointer (or -)."""
-    return [f"{p['old']}\t{p['new']}\t{patch_of(found[p['old']][0]) if p['old'] in found else '-'}" for p in s2.pairs]
+    def column(p):  # the version of the pointer: `pointer_version` of the row (a pointer first published in a BREAKING line takes that line's version, a patch of the last version would be a break in a patch), else the patch after the last old version
+        if "pointer_version" in p:
+            return p["pointer_version"]
+        return patch_of(found[p["old"]][0]) if p["old"] in found else "-"
+    return [f"{p['old']}\t{p['new']}\t{column(p)}" for p in s2.pairs]
