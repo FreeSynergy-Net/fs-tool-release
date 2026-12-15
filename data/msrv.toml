@@ -1,0 +1,6 @@
+# The ONE minimum supported Rust version (MSRV) of every FreeSynergy repo. Data, not code (CLAUDE.md 7a.10).
+# Read by scripts/gates.sh (step msrv): the msrv step builds with this toolchain and a repo whose Cargo.toml
+# `rust-version` is LOWER than the floor is red ("raise rust-version to the floor").
+# Why 1.95: measured on the 0.7 tree (1.94 is red on calcard-next: if-let guards); every consumer of fs-kernel-module
+# depends on it, so a lower value goes msrv-red on interfaces 0.7.0.
+floor = "1.95"

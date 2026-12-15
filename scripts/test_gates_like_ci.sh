@@ -68,6 +68,7 @@ RUSTUP_HOME="$tmp/rh" run "$G" "$tmp/newer" --like-ci "$app"; rc=$?
 chk "pinned folder without clippy: rc 1, nothing runs (the clippy of another toolchain never runs unseen)" bash -c "[ $rc -eq 1 ] && grep -q 'is not installed here' '$tmp/o.txt' && ! grep -q '^gate ' '$tmp/o.txt'"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$pinned/cargo-clippy"; chmod +x "$pinned/cargo-clippy"
 chk "MSRV step gets the PATH of the caller back (rustup proxies), not the pinned folder" grep -q 'step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv"' "$here/gates.sh"
+chk "MSRV floor is ONE data value read by the gates (data/msrv.toml, step msrv-floor)" grep -q 'step msrv-floor error' "$here/gates.sh" && grep -qE '^floor = "[0-9.]+"' "$here/../data/msrv.toml"
 # 1. foreign toolchain in standard mode: NEIN + what did not run + counter-probe + head and time
 run "$G" "$tmp/bin" "$app"
 chk "foreign toolchain: NEIN, the proof is the branch CI incl. windows, toolchain named as not CI-equal" bash -c "grep -q 'CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg' '$tmp/o.txt' && grep -q 'lokal NICHT gelaufen: toolchain: Toolchain 1.0.0 nicht verfuegbar -> NICHT CI-gleich' '$tmp/o.txt' && grep -q 'lokal gelaufen: identity=[0-9]* fmt=0' '$tmp/o.txt' && ! grep -q 'CI-gleich: ja' '$tmp/o.txt'"
