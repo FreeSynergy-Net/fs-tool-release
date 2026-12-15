@@ -170,8 +170,16 @@ pub fn gate_skipping(
         .map(|s| s.begin(&a.package, &a.source))
         .transpose()?
         .flatten();
-    let (reg, _clone) = registry_checkout(a)?;
     let pkg = &a.package;
+    // define once: the manifest is the single source of the new version; a `version` that differs is RED (never silently "not a break")
+    if let Some(v) = &a.version {
+        let new = manifest_version(&a.source, pkg)?;
+        ensure!(
+            *v == new,
+            "semver gate RED for {pkg}: the given version {v} differs from the manifest version {new} (the manifest is the only source; drop the input or make them equal)"
+        );
+    }
+    let (reg, _clone) = registry_checkout(a)?;
     let all = reg_index::list(&reg, pkg, None)?;
     let published: Vec<Version> = all.iter().map(|p| p.vers.clone()).collect();
     let base = all
@@ -207,8 +215,7 @@ pub fn gate_skipping(
         krate.display()
     );
     let new = manifest_version(&a.source, pkg)?;
-    let breaking =
-        a.version.as_ref().is_none_or(|v| v == &new) && step::may_break(&published, &new);
+    let breaking = step::may_break(&published, &new);
     let flags = match &applied {
         Some(x) => x.flags(pkg, &into.join(format!("{pkg}-{base}")))?,
         None => Vec::new(),

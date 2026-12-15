@@ -128,7 +128,7 @@ fn the_shipped_pass_for_answer_is_green_for_exactly_this_step() {
 #[test]
 fn a_green_run_with_a_pass_for_the_step_is_red() {
     let mut w = World::new();
-    w.release("0.0.7", 42);
+    w.release("0.1.0", 42);
     let s = w.scan_args();
     scan(&s).unwrap();
     apply(&w.apply_args(&s)).unwrap();
@@ -136,14 +136,15 @@ fn a_green_run_with_a_pass_for_the_step_is_red() {
     fs::write(&bin, "#!/bin/sh\nexit 0\n").unwrap();
     ok(&run(&w.root, "chmod", &["+x", bin.to_str().unwrap()], &[]));
     let passes: Vec<Waiver> = waiver::parse(
-        "[[waiver]]\ncrate = \"demo-base\"\nversion = \"0.0.8\"\nbaseline = \"0.0.7\"\nlint = \"enum_missing\"\ntypes = [\"A\"]\nreason = \"r\"\n",
+        "[[waiver]]\ncrate = \"demo-base\"\nversion = \"0.1.1\"\nbaseline = \"0.1.0\"\nlint = \"enum_missing\"\ntypes = [\"A\"]\nreason = \"r\"\n",
     )
     .unwrap();
+    w.write_crates("0.1.1", 2);
     let args = SemverArgs {
         registry: w.reg.to_string_lossy().into_owned(),
         package: "demo-base".into(),
         source: w.src.clone(),
-        version: Some("0.0.8".parse().unwrap()),
+        version: Some("0.1.1".parse().unwrap()),
         semver_checks: Some(bin),
         work_dir: w.root.join("green-work"),
     };

@@ -256,3 +256,30 @@ fn an_empty_work_dir_deletes_nothing() {
     assert!(kept, "a foreign ./registry must stay");
     assert_eq!(r.unwrap(), Outcome::Compared("0.0.7".parse().unwrap()));
 }
+
+#[test]
+fn a_version_input_that_differs_from_the_manifest_is_red_and_an_equal_one_is_green() {
+    let mut w = World::new();
+    entered(&mut w);
+    let (bin, _log) = fake(&w, 0);
+    let reg = w.reg.to_string_lossy().into_owned();
+    // the manifest says 0.0.7 (the entered release); the tool itself would be green
+    for new in ["0.0.8", "0.1.0", "9.9.9"] {
+        let mut a = args(&mut w, &reg, Some(bin.clone()));
+        a.version = Some(new.parse().unwrap());
+        let e = format!("{:#}", gate(&a).unwrap_err());
+        assert!(
+            e.contains("semver gate RED") && e.contains("differs from the manifest version"),
+            "{new}: {e}"
+        );
+    }
+    // equal to the manifest: no earlier registry version exists below 0.0.7 -> checked, green
+    w.write_crates("0.0.8", 43);
+    let mut a = args(&mut w, &reg, Some(bin));
+    a.version = Some("0.0.8".parse().unwrap());
+    let o = gate(&a).unwrap();
+    assert!(
+        matches!(o, Outcome::BreakingStep(..)) || matches!(o, Outcome::Compared(_)),
+        "{o:?}"
+    );
+}

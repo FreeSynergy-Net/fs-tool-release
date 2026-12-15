@@ -44,6 +44,7 @@ reason = "test reason"
 
 fn call(w: &mut World, bin: PathBuf, version: &str, passes: &[Waiver]) -> anyhow::Result<Outcome> {
     w.n += 1;
+    w.write_crates(version, 2);
     gate_with(
         &SemverArgs {
             registry: w.reg.to_string_lossy().into_owned(),
