@@ -140,3 +140,34 @@ fn every_fs_release_pin_in_the_package_ci_is_the_full_sha_on_the_live_org() {
     }
     assert!(!workflow(".github/workflows/windows.yml").contains("FreeSynergy/"));
 }
+
+/// A finding of the blueprint check must not hide the rest of the Windows run (fs-recipes, 14.12.2026: `version-unknown` stopped the job at its only step): the check step keeps its outcome, the file-name check and the smoke step always run, and the LAST step fails the job when the check failed.
+#[test]
+fn the_windows_package_job_runs_on_after_a_finding_and_fails_at_the_end() {
+    let text = workflow(".github/workflows/windows.yml");
+    let package = job(&text, "package");
+    let at = |needle: &str| {
+        package
+            .find(needle)
+            .unwrap_or_else(|| panic!("no `{needle}` in {package}"))
+    };
+    let check = at("- id: check\n        continue-on-error: true\n");
+    let names = at("name: Tracked paths are legal Windows file names");
+    let smoke = at("fs-blueprint\" --version");
+    let last = at("name: Fail the job when the blueprint check failed");
+    assert!(check < names && names < smoke && smoke < last, "{package}");
+    assert!(at("(con|prn|aux|nul|com[1-9]|lpt[1-9])") > names);
+    // always-running steps: after the check, also when it failed, never when cancelled
+    assert_eq!(package.matches("if: ${{ !cancelled() }}").count(), 2, "{package}");
+    // the last step: only when the check step failed, and it fails the job
+    let tail = &package[last..];
+    assert!(
+        tail.contains("if: ${{ !cancelled() && steps.check.outcome == 'failure' }}"),
+        "{tail}"
+    );
+    assert!(tail.contains("exit 1"), "{tail}");
+    // it is the last step of the job
+    assert_eq!(package[last..].matches("\n      - ").count(), 0, "{tail}");
+    // the Rust-code job is untouched: it is still the reusable workflow
+    assert!(job(&text, "windows").contains("_windows-check.yml@"));
+}
