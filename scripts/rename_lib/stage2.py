@@ -58,10 +58,11 @@ def _row_problems(rows):
             raise BadInput(f"--map row {i}: need `old` (crate name) and `new` (fs-...) names, got {p['old']!r} -> {p['new']!r}")
         if p["old"] == p["new"]:
             raise BadInput(f"--map row {i}: old and new are equal ({p['old']})")
-        if p["old"] in seen_old or p["new"] in seen_new:
+        key = (p["old"], p["repo"]) if p.get("only_repo") else (p["old"], None)  # an `only_repo` word may stand once per repo
+        if key in seen_old or p["new"] in seen_new:
             raise BadInput(f"--map row {i}: a name stands twice ({p['old']} -> {p['new']})")
-        seen_old[p["old"]], seen_new[p["new"]] = i, i
-    if set(seen_old) & set(seen_new):
+        seen_old[key], seen_new[p["new"]] = i, i
+    if {k[0] for k in seen_old} & set(seen_new):
         raise BadInput("--map: a new name is also an old name (a chain or a swap is not one run)")
 
 

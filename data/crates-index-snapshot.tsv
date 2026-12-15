@@ -1,5 +1,6 @@
 # Pinned snapshot of the registry index fs-crates (14.12.2026) for the OLD crate names of data/rename-stage2-map.toml: crate, last non-yanked version, features.
 # Read by `scripts/rename index marks|last --snapshot`, so the stage 2 tests need no network. Regenerate: scripts/rename index snapshot --index <fs-crates checkout> --out <this file>.
+fs-actor-kinds	0.6.19	conformance
 fs-agreement-directory	0.6.17	-
 fs-ballot	0.1.0	serde
 fs-components-mf2	0.7.2	compile,default

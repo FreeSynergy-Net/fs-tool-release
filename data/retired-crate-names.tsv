@@ -95,3 +95,6 @@ fs-tasks-core	fs-module-planning-tasks-core	0.6.1
 fs-tasks-sample	fs-module-planning-tasks-sample	0.6.1
 fs-starter	fs-kernel-starter	-
 fs-starter-host	fs-kernel-starter-host	-
+fs-actor-kinds	fs-kernel-actor-kinds	0.6.20
+regenerate	fs-kernel-interfaces-regenerate	-
+fs-fixture-kit	fs-kernel-fixture-kit	-

@@ -725,3 +725,25 @@ repo = "fs-kernel-starter"
 old = "fs-starter-host"
 new = "fs-kernel-starter-host"
 published = false
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-actor-kinds"
+new = "fs-kernel-actor-kinds"
+published = true
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "regenerate"
+new = "fs-kernel-interfaces-regenerate"
+published = false
+only_repo = true   # the bare word `regenerate` is also a crate of fs-kernel-types: this row is written only in fs-kernel-interfaces
+
+[[pair]]
+step = 2
+repo = "fs-kernel-interfaces"
+old = "fs-fixture-kit"
+new = "fs-kernel-fixture-kit"
+published = false
