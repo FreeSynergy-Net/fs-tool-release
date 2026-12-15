@@ -2,6 +2,18 @@
 
 These are the open items for this repo, moved here from the program checklist.
 
+- [ ] 15.12. RL-2 (release lines, cut ideen/CUT-release-lines.md; start AFTER the 0.7.0 tags; FIRST package): gate rows 1-6 of the cut section 7, row 2 first: the semver job input `version` equals the crate's manifest version (or the job reads it from the manifest and the input goes); it cost a red tag on 15.12. (person/rpc left at 0.6.3). Old-stock list that may only get shorter.
+- [ ] 15.12. RL-2 gate row 1: a head that asks for a row has no `[patch]` and no `git+` source in the manifest or the lock (named exception with reason and end only).
+- [ ] 15.12. RL-2 gate row 3: after the freeze, semver against the freeze pre-release is additive (minor) or red.
+- [ ] 15.12. RL-2 gate row 4: a program/package release head depends on no pre-release; a crate that depends on a pre-release may publish only pre-releases (reads the LOCK, not only the manifest).
+- [ ] 15.12. RL-2 gate row 5: uses of deprecated items per repo do not grow (needs RL-3).
+- [ ] 15.12. RL-2 gate row 6: rust-version follows data/msrv.toml (the floor exists since b11209c4; open: a repo without rust-version and member crates' own rust-version are not read; a rust-version above the floor passes silently, a card only if "one value" means equal).
+- [ ] 15.12. RL-2 gate row 7: one line per kernel crate family per lock (two lines of one family = red, except during one named move).
+- [ ] 15.12. RL-0: profiles `release-next-open`, `release-next-frozen`, `release-current` as data; the test-run workflow reads the profile (no level enum in code, section 7a.11); freeze data in `data/release-lines.toml` (repo, line, stage, freeze version; the CHANGELOG line only echoes it).
+- [ ] 15.12. RL-1 (CODE change that lifts a fail-closed rule, level 3 review by 3d/b9 BEFORE landing): the index tool and `actions/semver-baseline` accept pre-releases `vX.Y.0-next.N` only (today `guard.rs version_of_ref` takes digits only; `step.rs may_break` is false for every pre-release, a test makes `0.2.0-rc.1` red on purpose); baseline chosen by STAGE from data: next-open may break (reported, not red), next-frozen = the freeze pre-release, additive only, final = the newest NON-pre-release below it with the major step allowed; yank `next.*` only after every consumer pins the final (R4).
+- [ ] 15.12. RL-3: `data/deprecated-stock.toml` (crate, item, since, removed-in, replaced-by) and the deprecated-use counter per repo (may only go down; the removal release is blocked while a catalog repo still uses the item).
+- [ ] 15.12. RL-4 (owner C3): first use: interfaces `next/0.8` opens with its interface pre-release `0.8.0-next.1`.
+- [ ] 15.12. RL-5 (owner C1): the user text "a newer version is available; this one gets no fixes" as a text object in the installer.
 - [ ] 15.12. define once: share the legal-Windows-file-name step between `crates/fs-blueprint/templates/program/windows.yml.tmpl` (job `package`) and `.github/workflows/_windows-check.yml` (data mode); today the grep is an exact copy in both places.
 - [ ] 15.12. blueprint catalog reads the interfaces capability list (card (c) of the order gate-uses-windows-r1; not done there): the catalog must know the capabilities from fs-interfaces instead of a copy, so a finding such as `version-unknown`/`capability-unknown` cannot come from a stale list.
 - [ ] 15.12. `fs-blueprint check`: a `uses: FreeSynergy-Net/<repo>/<path>@v1` (non-SHA ref of an own repo) is not read by the caller-target check; no existing rule demands a full-SHA pin for workflow callers (`pinned_kinds.rs` and `parent_pin.rs` are about module parents), so a typed error "own-repo callers must pin a full SHA" needs a decision first.
