@@ -13,3 +13,13 @@ age_min = 60
 # Folder names (shell patterns, space separated) that are treated as cargo target folders even without a CACHEDIR.TAG.
 # A folder is only touched when it also has a cargo-like layout (debug, release or .rustc_info.json) and holds no .git, Cargo.toml or src.
 target_names = "target target-* target[0-9]*"
+
+# The tmpfs pass (`cleanup-targets.sh --auto-tmp`; /tmp is RAM, user rule 15.12.): only cargo target folders below /tmp/claude-*/, same layout and safety checks.
+[profile.tmp]
+# Start cleaning when /tmp is at or above this many percent of its size; it is also the alarm line (a line `ALARM` and rc 4 when it stays above after cleaning).
+high = 25
+# Stop cleaning as soon as /tmp is below this many percent.
+low = 15
+age_min = 60
+target_names = "target target-* target[0-9]*"
+
