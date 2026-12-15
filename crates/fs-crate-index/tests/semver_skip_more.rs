@@ -20,7 +20,7 @@ fn m7_the_notice_goes_to_the_step_summary_green_and_red() {
     let (bin, _) = fake(&w, false);
     let sum = w.root.join("summary.md");
     let s = skips(&["demo-app xcap"]);
-    let want = "feature xcap of demo-app 0.0.7 NOT semver-checked here (checked in owner/demo/check/all): because it is checked there";
+    let want = "feature xcap of demo-app 0.1.0 NOT semver-checked here (checked in owner/demo/check/all): because it is checked there";
     let green = api("success");
     go(
         &mut w,
@@ -76,8 +76,19 @@ fn m8_a_waiver_never_covers_a_skipped_feature_and_a_skip_never_turns_red_green()
             commit: "abc",
             summary: None,
         };
+        // only the version moves (the features of the world stay in the manifests)
+        for c in ["demo-base", "demo-lib", "demo-app"] {
+            let m = w.src.join(c).join("Cargo.toml");
+            fs::write(
+                &m,
+                fs::read_to_string(&m)
+                    .unwrap()
+                    .replace("\"0.1.0\"", "\"0.1.1\""),
+            )
+            .unwrap();
+        }
         let mut x = args(w, "demo-app", &bin);
-        x.version = Some("0.0.8".parse().unwrap());
+        x.version = Some("0.1.1".parse().unwrap());
         gate_skipping(&x, passes, Some(&run))
     };
     // the finding the pass names would live only in the skipped feature: the tool is green, the pass matched nothing = RED
@@ -99,10 +110,10 @@ fn m8_a_waiver_never_covers_a_skipped_feature_and_a_skip_never_turns_red_green()
 #[test]
 fn scan_reads_the_skip_lines_and_applies_them_a_line_for_a_missing_feature_is_red() {
     let mut w = World::new();
-    w.release("0.0.7", 42);
+    w.release("0.1.0", 42);
     fs::write(
         &w.allow,
-        "owner/demo 0.0.7 demo-base demo-lib demo-app\nsemver-skip demo-app xcap checked-in=owner/demo/check/all because it is checked there\n",
+        "owner/demo 0.1.0 demo-base demo-lib demo-app\nsemver-skip demo-app xcap checked-in=owner/demo/check/all because it is checked there\n",
     )
     .unwrap();
     let s = w.scan_args();
@@ -125,7 +136,7 @@ fn m9_the_publisher_path_ignores_skips_even_with_an_allow_file_that_has_one() {
         "semver-skip demo-app xcap checked-in=owner/demo/check/all because it is checked there\n";
     for p in [w.allow.clone(), w.reg.join("allowed-sources.txt")] {
         let old = fs::read_to_string(&p)
-            .unwrap_or_else(|_| "owner/demo 0.0.7 demo-base demo-lib demo-app\n".into());
+            .unwrap_or_else(|_| "owner/demo 0.1.0 demo-base demo-lib demo-app\n".into());
         fs::write(&p, format!("{old}{line}")).unwrap();
     }
     let (bin, log) = fake(&w, false);

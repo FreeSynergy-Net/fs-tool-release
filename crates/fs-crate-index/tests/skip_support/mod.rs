@@ -48,7 +48,7 @@ pub fn api(conclusion: &str) -> Api {
 }
 
 pub fn skips(lines: &[&str]) -> Vec<SemverSkip> {
-    let mut text = String::from("owner/demo 0.0.7 demo-base demo-lib demo-app\n");
+    let mut text = String::from("owner/demo 0.1.0 demo-base demo-lib demo-app\n");
     for l in lines {
         writeln!(
             text,
@@ -77,10 +77,10 @@ pub fn fake(w: &World, picky: bool) -> (PathBuf, PathBuf) {
     (bin, log)
 }
 
-/// Baseline 0.0.7 in the registry; the source then gets the feature `xcap` on demo-app and demo-lib and `conf` renamed to `conf2` on demo-app.
+/// Baseline 0.1.0 in the registry; the source then gets the feature `xcap` on demo-app and demo-lib and `conf` renamed to `conf2` on demo-app.
 pub fn world() -> World {
     let mut w = World::new();
-    w.release("0.0.7", 42);
+    w.release("0.1.0", 42);
     let s = w.scan_args();
     assert_eq!(scan(&s).unwrap().entries, 3);
     apply(&w.apply_args(&s)).unwrap();
@@ -134,8 +134,8 @@ pub fn go(
 pub fn pass() -> Waiver {
     Waiver {
         krate: "demo-app".into(),
-        version: "0.0.8".parse().unwrap(),
-        baseline: "0.0.7".parse().unwrap(),
+        version: "0.1.1".parse().unwrap(),
+        baseline: "0.1.0".parse().unwrap(),
         lint: "enum_missing".into(),
         types: vec!["Hidden".into()],
         reason: "test".into(),

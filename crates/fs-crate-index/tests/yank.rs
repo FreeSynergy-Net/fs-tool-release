@@ -27,6 +27,7 @@ fn yank_args(w: &World, krate: &str, version: &str, reason: &str) -> YankArgs {
 
 fn semver_args(w: &mut World, version: &str) -> SemverArgs {
     w.n += 1;
+    w.write_crates(version, 2);
     SemverArgs {
         registry: w.reg.to_string_lossy().into_owned(),
         package: "demo-base".into(),
@@ -98,22 +99,22 @@ fn yank_sets_only_the_flag_keeps_line_and_crate_writes_the_reason_and_is_red_twi
 #[test]
 fn the_semver_baseline_skips_a_yanked_newest_version() {
     let mut w = World::new();
-    enter(&mut w, "0.0.7", 42);
-    enter(&mut w, "0.0.8", 42);
-    let a = semver_args(&mut w, "0.0.9");
+    enter(&mut w, "0.1.0", 42);
+    enter(&mut w, "0.1.1", 42);
+    let a = semver_args(&mut w, "0.1.2");
     assert_eq!(
         gate(&a).unwrap(),
-        Outcome::Compared("0.0.8".parse().unwrap())
+        Outcome::Compared("0.1.1".parse().unwrap())
     );
-    yank(&yank_args(&w, "demo-base", "0.0.8", "bad line")).unwrap();
-    let a = semver_args(&mut w, "0.0.9");
+    yank(&yank_args(&w, "demo-base", "0.1.1", "bad line")).unwrap();
+    let a = semver_args(&mut w, "0.1.2");
     assert_eq!(
         gate(&a).unwrap(),
-        Outcome::Compared("0.0.7".parse().unwrap()),
+        Outcome::Compared("0.1.0".parse().unwrap()),
         "the next older version that is not yanked"
     );
-    yank(&yank_args(&w, "demo-base", "0.0.7", "bad line")).unwrap();
-    let a = semver_args(&mut w, "0.0.9");
+    yank(&yank_args(&w, "demo-base", "0.1.0", "bad line")).unwrap();
+    let a = semver_args(&mut w, "0.1.2");
     let o = gate(&a).unwrap();
     assert_eq!(o, Outcome::NoBaseline);
     assert!(o.line("demo-base").contains("no baseline"));
