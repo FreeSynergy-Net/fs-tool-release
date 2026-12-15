@@ -89,6 +89,9 @@ gates_lint_selftests() {
   echo "selftests run: $n"
   return "$bad"
 }
+# GATES_CLIPPY_TAIL: the ONE definition of the clippy lint flags of every gate in the scripts (define once). `-A deprecated` comes AFTER `-D warnings` so it takes effect:
+# a patch release that adds #[deprecated] (CLAUDE.md 7a.13, Drupal way) must not turn the consumers red; the use counter of deprecated items is the gate for that (RL-3).
+GATES_CLIPPY_TAIL=(-D warnings -A deprecated -W clippy::pedantic)
 # gates_clippy_probe <root>: under a foreign toolchain the lints of the LIB errors (-D warnings) hide the test targets (AW18). Re-run clippy with -A ONLY for lints whose every location in the first run is in an
 # UNCHANGED file (changed against origin/main); a lint that also occurs in a changed file is never allowed. Findings of the probe are listed, files changed against origin/main marked "CHANGED file". Never green by
 # itself: the first clippy rc stays a finding. No origin/main = "NICHT GEPRUEFT" (and gates_ci_diff says NEIN).
@@ -106,7 +109,7 @@ gates_clippy_probe() {
   done < <(awk '/^ *--> /{f=$2; sub(/:.*/,"",f)} /index\.html#/{l=$0; sub(/.*#/,"",l); print l, f}' "$out")
   for l in "${!seen[@]}"; do if [ -z "${bad[$l]:-}" ]; then lints+=(-A "clippy::$l"); fi; done
   if [ "${#lints[@]}" -eq 0 ]; then echo "gates-evidence: clippy: Testziele nicht geprueft (no lint that is only in unchanged files to allow); lints in changed files: ${!bad[*]}"; return 0; fi
-  (cd "$root" && cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic "${lints[@]}") >"$po" 2>&1 || rc=$?
+  (cd "$root" && cargo clippy --workspace --all-targets --all-features --locked --keep-going -- "${GATES_CLIPPY_TAIL[@]}" "${lints[@]}") >"$po" 2>&1 || rc=$?
   echo "gates-evidence: clippy-gegenprobe rc=$rc with ${lints[*]} (only lints found solely in unchanged files; test targets checked; first clippy stays red)"
   if [ "$rc" = 0 ]; then echo "gates-evidence: clippy-gegenprobe: no finding beyond the foreign-toolchain lints in unchanged files"; return 0; fi
   echo "gates-evidence: clippy-gegenprobe ROT/gefunden: files with findings (never 'toolchain'):"
@@ -121,7 +124,7 @@ gates_beleg() {
   shift 4
   diff="$(gates_ci_diff "$want" "$have" "$root" "$like")"
   echo "gates-evidence: head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown); time=$(date -u +%Y-%m-%dT%H:%M:%SZ); mode=$([ -n "$like" ] && echo like-ci || echo standard)"
-  echo "gates-evidence: rustc=${have}; ci-toolchain=${want}; shellcheck=$(gates_tool_version shellcheck); actionlint=$(gates_tool_version actionlint -version); clippy=--workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic"
+  echo "gates-evidence: rustc=${have}; ci-toolchain=${want}; shellcheck=$(gates_tool_version shellcheck); actionlint=$(gates_tool_version actionlint -version); clippy=--workspace --all-targets --all-features --locked --keep-going -- ${GATES_CLIPPY_TAIL[*]}"
   echo "gates-evidence: CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg"
   echo "gates-evidence: lokal gelaufen: $*"
   while read -r l; do [ -z "$l" ] || echo "gates-evidence: lokal NICHT gelaufen: $l"; done <<<"$diff"

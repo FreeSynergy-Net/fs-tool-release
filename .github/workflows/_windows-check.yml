@@ -8,7 +8,7 @@ on:
       runner: { type: string, default: windows-2022, description: "Runner label, always an explicit version" }
       packages: { type: string, default: "", description: "Space separated crate names (-p each); empty = the whole workspace" }
       features: { type: string, default: "--all-features", description: "Feature flags for clippy and test, e.g. --all-features or --features a,b; empty = defaults" }
-      clippy-extra: { type: string, default: "-W clippy::pedantic", description: "Extra clippy lint flags after -D warnings; empty = none" }
+      clippy-extra: { type: string, default: "-W clippy::pedantic", description: "Extra clippy lint flags after -D warnings -A deprecated; empty = none" }
       timeout-minutes: { type: number, default: 90, description: "Job timeout in minutes (a hanging clippy or test must not run for hours)" }
       cache: { type: boolean, default: true, description: "Rust cache on (default); false = cold run (evidence for a tag, start by workflow_dispatch)" }
       no-fail-fast: { type: boolean, default: true, description: "cargo test --no-fail-fast (run every test, report all failures)" }
@@ -107,7 +107,7 @@ jobs:
           sel=(--workspace)
           if [ -n "$PACKAGES" ]; then sel=(); for p in $PACKAGES; do sel+=(-p "$p"); done; fi
           # shellcheck disable=SC2086
-          cargo clippy "${sel[@]}" --all-targets $FEATURES $LOCK_FLAG -- -D warnings $CLIPPY_EXTRA
+          cargo clippy "${sel[@]}" --all-targets $FEATURES $LOCK_FLAG -- -D warnings -A deprecated $CLIPPY_EXTRA
       - name: test
         if: steps.datamode.outputs.data != 'true'
         id: test

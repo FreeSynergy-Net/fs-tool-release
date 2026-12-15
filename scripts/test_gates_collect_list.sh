@@ -154,11 +154,11 @@ refused = ["cargo test --config=/tmp/evil.toml", "cargo test --manifest-path=/tm
            "cargo fmt -- --config-path=/tmp/x", "bash {SCRIPTS}/gates-lock.sh /etc", "scripts/gates-complete --repo-dir=/ --nur-fehlerliste=/tmp/x.md", "cargo test -C /tmp",
            "cargo test -p x RUSTC=evil", "cargo test /etc/passwd", "cargo test ../x", "cargo test -p /abs", "cargo test -- --test-threads=1;", "cargo test --config build.rustc-wrapper=x",
            "cargo test -Zunstable", "cargo test -p x -- --include-ignored", "python3 -I {SCRIPTS}/check_rust_rules.py /etc", "python3 -c x", "bash {SCRIPTS}/gates-lock.sh {ROOT} extra", "bash -c x", "bash {SCRIPTS}/licence-gate.sh /etc", "bash {SCRIPTS}/licence-gate.sh {ROOT} extra",
-           "cargo test -p x -- /etc/passwd", "cargo test -p x -- ../x", "cargo test it_works", "cargo test --workspace --", "cargo test -p x --", "cargo clippy -p x", "cargo clippy --workspace --all-targets", "cargo clippy -p x -- -D warnings", "cargo fmt -- --check", "cargo build", "cargo test -p x $(touch y)", "cargo test | touch y", "cargo clippy -p x -- -A warnings", "cargo clippy -- -D warnings --cap-lints allow", "cargo test --features=evil",
+           "cargo test -p x -- /etc/passwd", "cargo test -p x -- ../x", "cargo test it_works", "cargo test --workspace --", "cargo test -p x --", "cargo clippy -p x", "cargo clippy --workspace --all-targets", "cargo clippy -p x -- -D warnings", "cargo clippy -p x --all-targets -- -D warnings -W clippy::pedantic", "cargo clippy -p x -- -A deprecated -D warnings -W clippy::pedantic", "cargo fmt -- --check", "cargo build", "cargo test -p x $(touch y)", "cargo test | touch y", "cargo clippy -p x -- -A warnings", "cargo clippy -- -D warnings --cap-lints allow", "cargo test --features=evil",
            "cargo test --release", "cargo fmt --check --config-path=/x", "cargo test -p ../x", "cargo test -p x -p"]
-good = ["cargo fmt --check", "cargo clippy -p fs-demo --all-targets --all-features --locked -- -D warnings -W clippy::pedantic", "cargo test -p fs-demo --test gold --all-features --locked -- it_breaks mod_a::case",
+good = ["cargo fmt --check", "cargo clippy -p fs-demo --all-targets --all-features --locked -- -D warnings -A deprecated -W clippy::pedantic", "cargo test -p fs-demo --test gold --all-features --locked -- it_breaks mod_a::case",
         "cargo test --workspace --all-features --locked --no-fail-fast", "cargo test -p x --lib", "cargo test -p x --bin fs-x --locked -q", "python3 -I {SCRIPTS}/check_rust_rules.py {ROOT}",
-        "bash {SCRIPTS}/gates-lock.sh {ROOT}", "bash {SCRIPTS}/sources-gate.sh {ROOT}", "bash {SCRIPTS}/gates-files.sh {ROOT}", "bash {SCRIPTS}/licence-gate.sh {ROOT}", "bash {SCRIPTS}/doors-gate.sh {ROOT}", "cargo fmt --all --check", "cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic"]
+        "bash {SCRIPTS}/gates-lock.sh {ROOT}", "bash {SCRIPTS}/sources-gate.sh {ROOT}", "bash {SCRIPTS}/gates-files.sh {ROOT}", "bash {SCRIPTS}/licence-gate.sh {ROOT}", "bash {SCRIPTS}/doors-gate.sh {ROOT}", "cargo fmt --all --check", "cargo clippy --workspace --all-targets --all-features --locked --keep-going -- -D warnings -A deprecated -W clippy::pedantic"]
 bad = [c for c in refused if part.check_command(c, "/s", "/r") is not None]
 miss = [c for c in good if part.check_command(c, "/s", "/r") is None]
 assert not bad and not miss, (bad, miss)
@@ -276,7 +276,7 @@ mut "whitelist: cargo test unchecked" cascade_lib/part.py '    if w[0] == "cargo
         return True
 ' probes
 mut "whitelist: name regex loose"      cascade_lib/part.py 'NAME = r"[A-Za-z0-9_][A-Za-z0-9_-]*"' 'NAME = r"[^ ]+"' probes
-mut "whitelist: clippy tail not needed" cascade_lib/part.py 'and tail == ["-D", "warnings", "-W", "clippy::pedantic"]' 'and True' probes
+mut "whitelist: clippy tail not needed" cascade_lib/part.py 'and tail == ["-D", "warnings", "-A", "deprecated", "-W", "clippy::pedantic"]' 'and True' probes
 mut "whitelist: a bare -- allowed"    cascade_lib/part.py '(tail is None or (len(tail) > 0 and all(' '(tail is None or (all(' probes
 mut "whitelist: bash arguments free"  cascade_lib/part.py ' and w[2] == "{ROOT}"' '' probes
 mut "whitelist empty"                 cascade_lib/part.py '    if len(w) < 2:

@@ -50,7 +50,7 @@ jobs:
       - name: cargo clippy
         run: |
           # shellcheck disable=SC2086
-          cargo clippy --all-targets $FEATURE_FLAGS -- -D warnings
+          cargo clippy --all-targets $FEATURE_FLAGS -- -D warnings -A deprecated
       # tests through the nextest profiles like check.yml (tag -> release, else quick; a repo without that profile runs the default profile = everything, said in the log); doc tests as their own step
       - name: cargo test (nextest profile)
         uses: FreeSynergy-Net/fs-tool-release/actions/test-profile@370e77ed79fc8e973eeb30ae2b7759a41c5c5631
