@@ -2,6 +2,7 @@ name: sign-files
 description: OpenPGP signing, only when the key secret is present. Mode packages = deb/rpm + public key; detached = .asc per file; check = only fails when the key is missing (early job signing-check). A missing key is an error in a tag run, a warning otherwise.
 inputs:
   mode: { description: "packages, detached or check", required: true }
+  purpose: { description: "What is signed (REQUIRED for packages and detached, no default): a name listed in data/signing-purposes.toml, e.g. package, catalog, repo-metadata, release-index. Written into every detached signature as a hashed, non-critical notation purpose@freesynergy.net; mode packages accepts only package.", required: true }
   directory: { description: "Artefact directory", default: dist }
   private-key: { description: "ASCII-armoured secret key", default: "" }
   passphrase: { description: "Key passphrase", default: "" }
@@ -14,4 +15,5 @@ runs:
         GPG_PASSPHRASE: ${{ inputs.passphrase }}
         MODE: ${{ inputs.mode }}
         DIR: ${{ inputs.directory }}
-      run: '"$GITHUB_ACTION_PATH/sign.sh" "$MODE" "$DIR"'
+        PURPOSE: ${{ inputs.purpose }}
+      run: '"$GITHUB_ACTION_PATH/sign.sh" "$MODE" "$DIR" "$PURPOSE"'

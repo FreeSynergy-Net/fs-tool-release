@@ -1,0 +1,15 @@
+# Signing purposes (SK-3, DECISION-SK3-signing-purpose). One entry per purpose; actions/sign-files/sign.sh refuses a purpose that is not listed.
+# A new purpose is a new entry here, no code change. Purposes are lower-case words (letters, digits, `-`).
+# A detached signature carries its purpose as the hashed, non-critical notation purpose@freesynergy.net=<purpose>.
+
+[purpose.package]
+meaning = "A package or release artefact (deb, rpm, archive, SHA256SUMS.txt); the implicit purpose of embedded signatures."
+
+[purpose.catalog]
+meaning = "A FreeSynergy catalog file (for example catalog.xml)."
+
+[purpose.repo-metadata]
+meaning = "Package repository metadata (rpm repomd.xml, apt Release and InRelease)."
+
+[purpose.release-index]
+meaning = "An index of releases (which versions exist, with their digests)."
