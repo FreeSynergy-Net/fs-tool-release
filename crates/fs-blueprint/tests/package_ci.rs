@@ -158,7 +158,11 @@ fn the_windows_package_job_runs_on_after_a_finding_and_fails_at_the_end() {
     assert!(check < names && names < smoke && smoke < last, "{package}");
     assert!(at("(con|prn|aux|nul|com[1-9]|lpt[1-9])") > names);
     // always-running steps: after the check, also when it failed, never when cancelled
-    assert_eq!(package.matches("if: ${{ !cancelled() }}").count(), 2, "{package}");
+    assert_eq!(
+        package.matches("if: ${{ !cancelled() }}").count(),
+        2,
+        "{package}"
+    );
     // the last step: only when the check step failed, and it fails the job
     let tail = &package[last..];
     assert!(
