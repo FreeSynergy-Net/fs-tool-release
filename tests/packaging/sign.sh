@@ -31,11 +31,11 @@ if ! command -v gpg >/dev/null; then pass "sign: gpg missing, skipped"; else
   # a refused purpose never writes a signature and exits 2
   rm -f "$TS/dist/file.txt.asc"
   for bad in "" "Catalog" "has space" "-x" "x-" "a_b" "unlisted-word" "catalog;"; do
-    S detached "$TS/dist" "$bad"; rc=$?
+    rc=0; S detached "$TS/dist" "$bad" || rc=$?
     [[ $rc -eq 2 && ! -e "$TS/dist/file.txt.asc" ]] && pass "sign: purpose: refused with exit 2: '$bad'" || fail "sign: purpose '$bad' not refused (rc $rc)"
   done
-  S detached "$TS/dist"; [[ $? -eq 2 ]] && pass "sign: purpose: missing purpose argument refused (exit 2)" || fail "sign: missing purpose accepted"
-  S packages "$TS/dist" catalog; [[ $? -eq 2 ]] && grep -q "always 'package'" "$TS/out" && pass "sign: purpose: mode packages with purpose catalog refused" || fail "sign: packages accepted a purpose other than package"
+  rc=0; S detached "$TS/dist" || rc=$?; [[ $rc -eq 2 ]] && pass "sign: purpose: missing purpose argument refused (exit 2)" || fail "sign: missing purpose accepted"
+  rc=0; S packages "$TS/dist" catalog || rc=$?; [[ $rc -eq 2 ]] && grep -q "always 'package'" "$TS/out" && pass "sign: purpose: mode packages with purpose catalog refused" || fail "sign: packages accepted a purpose other than package"
   S packages "$TS/dist" package && [[ -s "$TS/dist/FreeSynergy-release-key.pgp" ]] && pass "sign: purpose: mode packages with package works" || fail "sign: packages/package failed: $(cat "$TS/out")"
   # the data file is the only list: every listed purpose has a meaning line
   grep -c '^\[purpose\.' "$ROOT/data/signing-purposes.toml" | grep -qx "$(grep -c '^meaning = ".' "$ROOT/data/signing-purposes.toml")" && pass "sign: purpose: every listed purpose has a meaning" || fail "sign: a purpose has no meaning"
