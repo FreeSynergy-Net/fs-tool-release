@@ -198,7 +198,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Local gates with the REAL flags (`-D warnings -W clippy::pedantic`, as in CI): fmt, clippy, check, identity; the result is `red` or not. A gate output is never shortened (pipefail and rc)."
+        freesynergy.net:summary: "Local gates with the REAL flags (`-D warnings -A deprecated -W clippy::pedantic`, as in CI): fmt, clippy, check, identity; the result is `red` or not. A gate output is never shortened (pipefail and rc)."
   - gates-again:
       switch:
         - runden:

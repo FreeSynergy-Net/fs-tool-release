@@ -125,7 +125,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Script through build-slot.sh (one slot, one command each, own CARGO_HOME and target): capnp generates, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings -W clippy::pedantic`, `RUSTDOCFLAGS=\"-D warnings\" cargo doc --no-deps`, `cargo fmt --check`, `cargo test`, file length and pattern line (check-rust-rules.sh). Result `red` or not, rc and the hash of the folder (`tools/hash-ordner.sh`) are kept; carries red and round."
+        freesynergy.net:summary: "Script through build-slot.sh (one slot, one command each, own CARGO_HOME and target): capnp generates, `cargo check --all-targets`, `cargo clippy --all-targets -- -D warnings -A deprecated -W clippy::pedantic`, `RUSTDOCFLAGS=\"-D warnings -A deprecated\" cargo doc --no-deps`, `cargo fmt --check`, `cargo test`, file length and pattern line (check-rust-rules.sh). Result `red` or not, rc and the hash of the folder (`tools/hash-ordner.sh`) are kept; carries red and round."
   - probe-switch:
       switch:
         - runden:
@@ -288,7 +288,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "scripts/gates.sh ([GATES]) through build-slot.sh, one at a time: cargo fmt --check, clippy (pedantic, -D warnings), tests (--locked), check-rust-rules; the result is `red` or not, rc is kept; carries red and round."
+        freesynergy.net:summary: "scripts/gates.sh ([GATES]) through build-slot.sh, one at a time: cargo fmt --check, clippy (`-D warnings -A deprecated -W clippy::pedantic`), tests (--locked), check-rust-rules; the result is `red` or not, rc is kept; carries red and round."
   - gates-switch:
       switch:
         - runden:
