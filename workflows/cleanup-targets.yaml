@@ -1,14 +1,17 @@
-# Cleaning up the throw-away build folders (`target/`) of finished runs. The script is named in the project handbook of the
-# machine; its path is deliberately not written here. FS profile: see README.md.
-# What is already shared (checked 25.11.): ONE folder per worktree under the build root (`<root>/<repo>/<worktree>`, set by the build slot helper
-# via CARGO_TARGET_DIR) and ONE compiler cache (sccache) for all of them; only the folder is per worktree. Two worktrees of the same repo could
-# share one target folder, but NOT safely: cargo locks the folder, so parallel builds would block each other, and different branches change the
-# same artifacts (rebuilds back and forth, the cache effect would be lost). Not changed; the answer to the disk is the cleanup below + less debug
-# info in dev builds (CARGO_PROFILE_DEV_DEBUG / _TEST_DEBUG = line-tables-only, set by the build slot helper unless the caller sets them).
-# Three modes of the same helper: `dry-run`/`apply` (old: top folders with a cache tag, older than a day), `worktree` (after landing a branch:
-# ONLY `<repo>/<worktree>`, refused for `..`, absolute or foreign paths, symlinks and while a cargo/rustc/build slot works there) and
-# `auto` (>= 70 % of the disk: oldest folders at level `<repo>/<worktree>` under the build root until < 60 %, at least 60 min old, never clones,
-# sccache or anything else; log `auto.log`; the build slot helper calls it by itself with APPLY, at most every 10 min, never blocking the build).
+# Cleaning up the throw-away build folders (`target/`) of finished runs. Interim script: `.scratch/cleanup-targets.sh` (bash, not in git; it is the
+# SPECIFICATION of the commands below until the modules have them), caller `.scratch/build-slot.sh` (automatic, APPLY, at most every 10 min, never blocking a build),
+# test `.scratch/cleanup-targets.test.sh`. FS profile: see README.md.
+# Rule of this flow (strategy order, user yes, 15.12.): the cleaner covers EVERY cargo target folder on the machine, not only `.scratch/target`: the topmost folder that
+# holds a `CACHEDIR.TAG` (cargo signature) anywhere under /srv/FreeSynergy (same disk only), in `auto` mode oldest first until the disk use is below `low`.
+# Never deleted: anything that is not such a folder (no sources, reports, logs, worktrees, no `.cargo` home caches, no folder with `.git` or `Cargo.toml`), a symlink,
+# a folder whose newest file (depth 3) is younger than `age_min`, a folder a process works in (cwd, command line or CARGO_TARGET_DIR of cargo, rustc, rustdoc, build-slot, bash), a folder with a held `.cargo-lock`.
+# Data, not code (CLAUDE.md 7a.10/11): the numbers `high` (start, percent), `low` (stop, percent) and `age_min` live in the named profile `default` of `data/cleanup-targets.toml`
+# (profile chosen by CLEANUP_PROFILE, file by CLEANUP_DATA; the environment HIGH/LOW/AGE_MIN overrides for tests; without the file the script falls back to 70/60/60 and says `source: fallback`).
+# Interim: the script reads the data file with sed/grep only (bash stays the interim; the module command `settings.profile.get` replaces it, card below).
+# Cards (module X lacks command Y; copy in `.scratch/c2/CT-CARDS.md`): files lacks `folder.find-marked(marker)`; processes (a new module) lacks `process.uses-folder(folder)`;
+# files lacks `lock.is-held(folder)`; files lacks `folder.newest-age(folder, depth)`; files lacks `folder.remove-atomic(folder, expect-under)`; logs (module) lacks `log.append(entry)`; settings lacks `profile.get(name, key)`.
+# Modes of the interim script: `dry-run`/`apply` (old: top folders with a cache tag, older than a day), `worktree` (after landing a branch: ONLY `<repo>/<worktree>` under the build root, refused for `..`, absolute or foreign paths, symlinks and while something works there), `auto` (the flow below).
+# Version: stays on the release line 0.0.18 of all workflows (the line is bumped by the release, not per file); the change is in CHANGELOG.md, Unreleased.
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
@@ -16,47 +19,91 @@ document:
   version: 0.0.18
   title: Remove the throw-away build targets of finished runs
 do:
-  - dry-run:
-      call: cleanup-targets:0.0.18@fs
+  - find-targets:
+      call: module-command:0.0.18@fs
       with:
-        mode: dry-run
+        command: folder.find-marked
+        module: files
+        root: ${ .input.root }
+        marker: CACHEDIR.TAG
+        profile: ${ .input.profile }
+      export:
+        as: '${ $context + { targets: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
-        freesynergy.net:kind: subjective
-        freesynergy.net:summary: Lists what would be deleted, deletes nothing.
-  - apply:
-      call: cleanup-targets:0.0.18@fs
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: files lacks `folder.find-marked(marker)`; interim: `cleanup-targets.sh --auto`, `find -xdev` for CACHEDIR.TAG under /srv/FreeSynergy, no `.git`): the TOPMOST folder of every branch that holds the marker with the cargo signature; refuses `.cargo`/`.rustup`/sccache homes, folders with `.git` or `Cargo.toml`, symlinks and paths that are not canonical under the root. Starts only when the disk use is at or above `high` of the data profile (card: settings lacks `profile.get(name, key)`; interim: `data/cleanup-targets.toml`, source shown as `source: data`). Result `targets`, oldest newest-file first."
+  - check-busy:
+      call: module-command:0.0.18@fs
       with:
-        mode: apply
+        command: process.uses-folder
+        module: processes
+        folders: ${ $context.targets }
+      export:
+        as: '${ $context + { free: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: processes, a new module, lacks `process.uses-folder(folder)`; card: files lacks `lock.is-held(folder)`; interim: `busy()` and `locked()` of the script): answers yes when a process of cargo, rustc, rustdoc, build-slot or bash has its working folder in the folder or a parent or child of its CARGO_TARGET_DIR, when a command line names the folder, or when a `.cargo-lock` is held (flock). A busy folder is skipped and logged, never waited for. Checked AGAIN right before `delete`."
+  - check-age:
+      call: module-command:0.0.18@fs
+      with:
+        command: folder.newest-age
+        module: files
+        folders: ${ $context.free }
+        depth: 3
+        min_minutes: ${ .input.age_min }
+      export:
+        as: '${ $context + { old: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Command (card: files lacks `folder.newest-age(folder, depth)`; interim: `find -maxdepth 3 -mmin`): keeps only folders whose newest file down to depth 3 is at least `age_min` minutes old (data profile; 60 by default); a folder touched by a waiting build slot stays young on purpose. Checked AGAIN right before `delete`."
+  - delete:
+      call: module-command:0.0.18@fs
+      with:
+        command: folder.remove-atomic
+        module: files
+        folders: ${ $context.old }
+        under: /srv/FreeSynergy
+        until_percent: ${ .input.low }
+        apply: ${ .input.apply }
+      export:
+        as: '${ $context + { removed: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Deletes the listed targets (APPLY); the coordinator looked at the dry run first.
-  - worktree:
-      call: cleanup-targets:0.0.18@fs
+        freesynergy.net:summary: "Command (card: files lacks `folder.remove-atomic(folder, expect-under)`; interim: `del()` of the script): one folder after the other, oldest first, until the disk use is below `low` of the data profile; per folder: renames it atomically (`mv -T`) to a `.del` name, then removes it; refuses a symlink and any path outside /srv/FreeSynergy. Without `apply` it only lists what it would do (dry run). Deletes build cache only, rebuildable."
+  - log:
+      call: module-command:0.0.18@fs
       with:
-        mode: worktree
-        target: ${ .input.target }
+        command: log.append
+        module: logs
+        entries: ${ $context.removed }
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "After landing a branch: deletes ONLY the build folder of this worktree (`<repo>/<worktree>` under the build root; build cache only, rebuildable); refuses a path with `..`, an absolute or foreign path, a symlink, or a worktree where cargo/rustc/the build slot still runs."
-  - auto:
-      call: cleanup-targets:0.0.18@fs
-      with:
-        mode: auto
-        from_percent: 70
-        to_percent: 60
-        min_age_minutes: 60
+        freesynergy.net:summary: "Command (card: logs, a module, lacks `log.append(entry)`; interim: `log()` of the script into `.scratch/cleaning/auto.log`): one line per folder (deleted with its size, busy, too new, refused), plus the thresholds and their source. Errors never block a build."
+  - done:
+      set:
+        status: done
+        removed: ${ $context.removed }
+      then: end
+      export:
+        as: '${ $context + { result: . } }'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Automatic, called by the build slot helper (APPLY, at most every 10 min, errors never block a build): from 70 % disk use deletes the oldest worktree build folders under the build root until below 60 %; protects running processes (cwd, command line, CARGO_TARGET_DIR); log in `auto.log`; touches nothing outside the build root."
+        freesynergy.net:summary: "The listed folders are gone (or listed in a dry run). Card (user order, 15.12.): every finished worker or job deletes its OWN target folder at the end (`--worktree <repo>/<worktree>` for the build root, or the folder of its own CARGO_TARGET_DIR), so the machine cleaner is the safety net, not the normal way."

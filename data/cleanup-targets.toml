@@ -1,0 +1,12 @@
+# Data of the workflow `cleanup-targets` (machine cleaner of throw-away build targets).
+# One named profile per stage; the script reads the profile named by CLEANUP_PROFILE (default: `default`).
+# Interim: the script is bash and reads this file with sed/grep only (no real TOML parser); keep one `key = number` per line.
+# Environment variables HIGH / LOW / AGE_MIN override a value (tests, the build slot helper's BUILD_CLEANUP_* settings).
+
+[profile.default]
+# Start cleaning when the disk use of the machine is at or above this many percent.
+high = 70
+# Stop cleaning as soon as the disk use is below this many percent.
+low = 60
+# A target folder is only touched when its newest file (down to depth 3) is at least this many minutes old.
+age_min = 60
