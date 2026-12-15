@@ -43,7 +43,25 @@ jobs:
       - env:
           CARGO_REGISTRIES_FREESYNERGY_INDEX: https://github.com/FreeSynergy-Net/fs-crates
         run: cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev {{release_pin}} --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
-      - run: '"$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$PWD/.fs-documentation" --drift'
+      # The check does not stop the job: its outcome is kept, the steps below always run, and the LAST step fails the job when the check failed (a finding must not hide what else is red on Windows).
+      - id: check
+        continue-on-error: true
+        run: '"$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$PWD/.fs-documentation" --drift'
+      # Same logic as the data mode of fs-tool-release/.github/workflows/_windows-check.yml (copied; card: define once, share this step).
+      - name: Tracked paths are legal Windows file names
+        if: ${{open}} !cancelled() {{close}}
+        run: |
+          bad="$(git -c core.quotePath=false ls-files | grep -i -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|/|$)' || true)"
+          if [ -n "$bad" ]; then echo "::error::tracked paths that are not legal Windows names: $bad"; exit 1; fi
+          echo "every tracked path is a legal Windows name"
+      - name: The installed fs-blueprint starts on Windows
+        if: ${{open}} !cancelled() {{close}}
+        run: '"$RUNNER_TEMP/fsbp/bin/fs-blueprint" --version'
+      - name: Fail the job when the blueprint check failed
+        if: ${{open}} !cancelled() && steps.check.outcome == 'failure' {{close}}
+        run: |
+          echo "::error::the blueprint check (step 'check' above) reported findings; the steps after it ran so that nothing else stays hidden"
+          exit 1
   windows:
     needs: kind
     if: needs.kind.outputs.code == 'true'
