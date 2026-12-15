@@ -10,3 +10,6 @@ high = 70
 low = 60
 # A target folder is only touched when its newest file (down to depth 3) is at least this many minutes old.
 age_min = 60
+# Folder names (shell patterns, space separated) that are treated as cargo target folders even without a CACHEDIR.TAG.
+# A folder is only touched when it also has a cargo-like layout (debug, release or .rustc_info.json) and holds no .git, Cargo.toml or src.
+target_names = "target target-* target[0-9]*"
