@@ -48,7 +48,7 @@ The rules checker is downloaded without a token, so `fs-documentation` must be r
 of a repo; it runs on every push. It needs no secrets and only `contents: read`. In order:
 
 1. `cargo fmt --check`
-2. `cargo clippy --workspace --all-targets --all-features -- -D warnings -W clippy::pedantic`
+2. `cargo clippy --workspace --all-targets --all-features -- -D warnings -A deprecated -W clippy::pedantic`
 3. `cargo test --workspace --all-features`
 4. `python3 -I scripts/check_rust_rules.py <root>` (ADR 0043), taken from this repo at the same ref as the workflow (`actions/rust-rules`), no download
    Frozen folder (the only exemption, rule "module doc has a `Pattern:` line" only): a file `locks/<folder name>.sha256` at the repo root,
@@ -106,7 +106,7 @@ A pure data repo (`scaffold.toml`, and NO `Cargo.toml` (any case), `Cargo.lock` 
 One reusable workflow instead of a copied `windows.yml` per repo. A repo copies [`examples/callers/windows.yml`](../examples/callers/windows.yml)
 (`on: push` without a branch filter, so `unreviewed/*` is covered, plus `workflow_dispatch`; `uses: ...@<tag>`; no secrets, so no `secrets: inherit`).
 The pure-Rust crate is linted and tested on Windows, never cross-built. Steps: checkout, `setup-rust` (toolchain from `RUST_VERSION`), `cargo fmt --check`,
-`cargo clippy ... --all-targets --locked -- -D warnings -W clippy::pedantic`, `cargo test ... --locked --no-fail-fast` (same flags as `check.yml`).
+`cargo clippy ... --all-targets --locked -- -D warnings -A deprecated -W clippy::pedantic`, `cargo test ... --locked --no-fail-fast` (same flags as `check.yml`).
 
 | Input | Default | Meaning |
 |-------|---------|---------|

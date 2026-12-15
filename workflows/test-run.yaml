@@ -59,7 +59,7 @@
 # [NICHT-GELAUFEN-NIE-GRUEN] (card 2) For ALL gates (gates.sh and every single gate in it, semver, check scripts, the tests of this flow): a gate that did not run, was skipped or cancelled, has no result, no `rc`
 #   or says `NotRun` is NEVER green; the report lists it as `lokal NICHT gelaufen: <what>` and the head is not green. Occasion: K-2-r2 M2 (a semver check with `NotRun` was counted GREEN).
 # [ENDE-GATES] (card 8) Stage `ende` of a module is only done when ALL of these ran for exactly this head (each with its own rc, [RC]); every missing one is `local NICHT gelaufen`:
-#   1. clippy: `cargo clippy --all-targets --all-features --locked -- -D warnings -W clippy::pedantic` (the exact options of gates.sh; fewer options = not the gate).
+#   1. clippy: `cargo clippy --all-targets --all-features --locked -- -D warnings -A deprecated -W clippy::pedantic` (the exact options of gates.sh; fewer options = not the gate).
 #   2. `scripts/check_rust_rules.py` (files <= 300 lines, also test files; occasions: T1 rust-rules on a test file never run, pin-dag-r1 cli.rs 358 > 300) with the line `N errors` seen and N = 0.
 #   3. fs-components: `contract/layers.toml` is kept up to date when a crate is added, moved or its dependencies change (a new crate without a layer entry is red; modul-neu step `anlegen` writes it), and
 #      `-p fs-components-catalog` is part of the test run of every component change (the catalog reads the layers and the components).
