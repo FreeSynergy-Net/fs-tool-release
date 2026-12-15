@@ -43,6 +43,21 @@ impl Task<LiftEnv<'_>> for Fmt {
     }
 }
 
+/// The lint flags of every clippy call here (the same as `GATES_CLIPPY_TAIL` in `scripts/lib_gates_list.sh`). `-A deprecated` stands AFTER `-D warnings`
+/// so it takes effect: a patch release that adds `#[deprecated]` must not turn a consumer red (CLAUDE.md 7a.13).
+pub const CLIPPY_LINTS: [&str; 6] = ["-D", "warnings", "-A", "deprecated", "-W", "clippy::pedantic"];
+
+/// The argument list of the clippy call (`locked`: the CI-strict run).
+fn clippy_args(locked: bool) -> Vec<&'static str> {
+    let mut args = vec!["clippy", "--workspace", "--all-targets", "--all-features"];
+    if locked {
+        args.push("--locked");
+    }
+    args.push("--");
+    args.extend(CLIPPY_LINTS);
+    args
+}
+
 /// The same clippy call as `scripts/gates.sh`.
 pub struct Clippy;
 
@@ -56,18 +71,7 @@ impl Task<LiftEnv<'_>> for Clippy {
     }
 
     fn run(&self, env: &LiftEnv) -> Result<String, Stop> {
-        let args = [
-            "clippy",
-            "--workspace",
-            "--all-targets",
-            "--all-features",
-            "--",
-            "-D",
-            "warnings",
-            "-W",
-            "clippy::pedantic",
-        ];
-        verdict("clippy pedantic", &env.cargo(&args)?)
+        verdict("clippy pedantic", &env.cargo(&clippy_args(false))?)
     }
 }
 
@@ -210,18 +214,32 @@ impl Task<LiftEnv<'_>> for ClippyStable {
     }
 
     fn run(&self, env: &LiftEnv) -> Result<String, Stop> {
-        let args = [
-            "clippy",
-            "--workspace",
-            "--all-targets",
-            "--all-features",
-            "--locked",
-            "--",
-            "-D",
-            "warnings",
-            "-W",
-            "clippy::pedantic",
-        ];
-        verdict("clippy stable", &env.cargo_on(&args, Some("stable"))?)
+        verdict("clippy stable", &env.cargo_on(&clippy_args(true), Some("stable"))?)
+    }
+}
+
+#[cfg(test)]
+mod clippy_tests {
+    use super::clippy_args;
+
+    fn assert_allows_deprecated_after_deny(args: &[&str]) {
+        let tail = args.iter().position(|a| *a == "--").expect("a `--` before the lints");
+        let lints = &args[tail + 1..];
+        let deny = lints.windows(2).position(|w| w == ["-D", "warnings"]).expect("-D warnings kept");
+        let allow = lints.windows(2).position(|w| w == ["-A", "deprecated"]).expect("-A deprecated present");
+        assert!(allow > deny, "-A deprecated must come after -D warnings: {lints:?}");
+        assert!(lints.windows(2).any(|w| w == ["-W", "clippy::pedantic"]));
+    }
+
+    #[test]
+    fn the_pinned_clippy_call_allows_deprecated_after_the_deny() {
+        assert_allows_deprecated_after_deny(&clippy_args(false));
+    }
+
+    #[test]
+    fn the_ci_strict_clippy_call_allows_deprecated_after_the_deny() {
+        let args = clippy_args(true);
+        assert!(args.contains(&"--locked"));
+        assert_allows_deprecated_after_deny(&args);
     }
 }

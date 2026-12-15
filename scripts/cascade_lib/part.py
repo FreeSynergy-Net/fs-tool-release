@@ -74,7 +74,7 @@ def _check_argv(w):
         rest, tail = _split(w)
         flags = {"-p": "name", "--package": "name", "--workspace": "flag", "--all-targets": "flag", "--all-features": "flag", "--locked": "flag", "--keep-going": "flag"}
         # the tail of the gate is MANDATORY and exact: without it clippy would pass what the gate refuses
-        return _options(rest, flags) and tail == ["-D", "warnings", "-W", "clippy::pedantic"]
+        return _options(rest, flags) and tail == ["-D", "warnings", "-A", "deprecated", "-W", "clippy::pedantic"]
     if w[0] == "cargo" and w[1] == "fmt":
         return _options(w[2:], {"--check": "flag", "--all": "flag", "-p": "name", "--package": "name"})
     if w[0] == "bash":

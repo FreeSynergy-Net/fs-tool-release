@@ -15,7 +15,7 @@ rules_ok() { # <workflow> <example>: 0 when every rule holds
   if grep -qE '[-]latest' <<< "$cwf$cex"; then return 1; fi
   if grep -qE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-(tool-)?release/[^ ]*@main' <<< "$cwf$cex"; then return 1; fi
   grep -q 'cargo fmt --check' "$wf" || return 1
-  grep -qF -- '-D warnings $CLIPPY_EXTRA' "$wf" || return 1
+  grep -qF -- '-D warnings -A deprecated $CLIPPY_EXTRA' "$wf" || return 1
   grep -q -- '--locked' "$wf" || return 1
   grep -qF "git -C \"\$root\" ls-files -- Cargo.lock" "$wf" || return 1 # library mode: only without a tracked lock
   grep -qF 'LOCK_FLAG=--locked' "$wf" || return 1 # and a tracked lock or a program keeps --locked

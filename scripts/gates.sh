@@ -113,7 +113,7 @@ nachpruefung_raw() {
     fmt) echo "cargo fmt --check" ;;
     clippy)
       crates="$(grep -oE -- '--> crates/[A-Za-z0-9_-]+' "$out" 2>/dev/null | sed 's|--> crates/||' | sort -u | awk '{ printf " -p %s", $0 }' || true)"
-      echo "cargo clippy$crates --all-targets --all-features --locked -- -D warnings -W clippy::pedantic"
+      echo "cargo clippy$crates --all-targets --all-features --locked -- ${GATES_CLIPPY_TAIL[*]}"
       ;;
     test|doctest|test-*)
       spec="$(awk '
@@ -237,7 +237,7 @@ else
     fi
   fi
   # clippy: the SAME selection as the test gate ([CI-TEMPO]: measured 49 s of the whole run; on `unreviewed/*` only the changed crates and their dependants, `main`/tags/unclear = --workspace).
-  step clippy lint cargo clippy "${testsel[@]}" --all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic
+  step clippy lint cargo clippy "${testsel[@]}" --all-targets --all-features --locked --keep-going -- "${GATES_CLIPPY_TAIL[@]}"
   if [ -n "$no_test" ]; then
     for what in test doctest selftests; do echo "gates-skipped: $what (--no-test)"; done | tee "$finding_work/no-test.out"
   else
@@ -272,7 +272,7 @@ else
     if [ -d .github/workflows ] && command -v actionlint >/dev/null 2>&1; then step actionlint lint gates_lint_actions "$root"; fi
     # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NICHT GEPRUEFT" in the Beleg (gates_ci_diff), never silently skipped
     wintarget="$(gates_windows_target)"
-    if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- -D warnings -W clippy::pedantic; fi
+    if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- "${GATES_CLIPPY_TAIL[@]}"; fi
     if [ -z "$no_test" ] && [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
     msrv="$(grep -m1 -E '^rust-version[[:space:]]*=' Cargo.toml 2>/dev/null | sed 's/[^"]*"\([0-9.]*\)".*/\1/' || true)"
     # the floor is ONE data value (data/msrv.toml): a lower rust-version in Cargo.toml is red (step msrv-floor) and the msrv step then builds with the floor

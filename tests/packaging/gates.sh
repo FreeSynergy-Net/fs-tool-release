@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Pattern: none (test). check.yml must not carry its own copy of the gate flags: it runs scripts/gates.sh (one definition) and the pinned toolchain.
 W="$ROOT/.github/workflows/check.yml"; G="$ROOT/scripts/gates.sh"
-grep -q -- '--all-targets --all-features --locked --keep-going -- -D warnings -W clippy::pedantic' "$G" && pass "gates: gates.sh defines clippy -D warnings + pedantic" || fail "gates: gates.sh lacks the clippy flags"
+grep -q -- '--all-targets --all-features --locked --keep-going -- "${GATES_CLIPPY_TAIL\[@\]}"' "$G" && pass "gates: gates.sh uses the one clippy tail" || fail "gates: gates.sh lacks the clippy tail"
+grep -qF -- 'GATES_CLIPPY_TAIL=(-D warnings -A deprecated -W clippy::pedantic)' "$ROOT/scripts/lib_gates_list.sh" && pass "gates: the clippy tail has -A deprecated after -D warnings" || fail "gates: the clippy tail lacks -A deprecated after -D warnings"
+grep -cF -- '-D warnings -W clippy::pedantic' "$G" "$ROOT/scripts/lib_gates_list.sh" | grep -qv ':0' && fail "gates: a clippy call has its own tail without -A deprecated" || pass "gates: no own clippy tail beside the one definition"
+grep -qF -- '-- -D warnings -A deprecated' "$ROOT/.github/workflows/ci.yml" && pass "gates: ci.yml clippy has -A deprecated after -D warnings" || fail "gates: ci.yml clippy lacks -A deprecated"
+grep -qF -- 'rustflags: -D warnings -A deprecated -W clippy::pedantic' "$ROOT/workflows/components-build.yaml" && pass "gates: components-build rustflags have -A deprecated" || fail "gates: components-build rustflags lack -A deprecated"
 grep -Eq 'cargo (fmt|clippy|test)' "$W" && fail "gates: check.yml has its own cargo command (must only call actions/gates)" || pass "gates: check.yml has no own cargo commands"
 grep -q 'actions/gates@' "$W" && pass "gates: check.yml calls actions/gates" || fail "gates: check.yml does not call actions/gates"
 grep -q 'gates.sh' "$ROOT/actions/gates/action.yml" && pass "gates: actions/gates runs gates.sh" || fail "gates: actions/gates does not run gates.sh"

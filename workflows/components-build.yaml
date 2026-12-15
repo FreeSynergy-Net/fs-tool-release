@@ -190,7 +190,7 @@ do:
       call: gates:0.0.18@fs
       with:
         repo: ${ $context.branch.worktree }
-        rustflags: -D warnings -W clippy::pedantic
+        rustflags: -D warnings -A deprecated -W clippy::pedantic
       export:
         as: '${ $context + { gates: . } }'
       metadata:
