@@ -33,27 +33,40 @@ fn msi_source(
     o: &Options,
     out: &mut dyn Write,
 ) -> Result<i32, String> {
-    let inner = match art {
-        Art::Module => x.name.clone().unwrap_or_default(),
-        _ => spec
-            .name
+    let inner = if art.inner_from_name() {
+        x.name.clone().unwrap_or_default()
+    } else {
+        spec.name
             .strip_prefix("fs-")
             .unwrap_or(&spec.name)
-            .to_string(),
+            .to_string()
     };
-    let files = package_msi::staged(art, &inner, spec)?;
+    let dir = o.out_dir.clone().ok_or("package msi needs --out DIR")?;
+    msi_into(art, &inner, spec, x, &dir, out)?;
+    Ok(0)
+}
+
+/// The `WiX` source and the stage folder of one package into `dir`; `inner` is the folder name of the package below its kind folder.
+fn msi_into(
+    art: Art,
+    inner: &str,
+    spec: &RpmSpec,
+    x: &Extra,
+    dir: &Path,
+    out: &mut dyn Write,
+) -> Result<(), String> {
+    let files = package_msi::staged(art, inner, spec)?;
     let product = x.product.clone().unwrap_or_else(|| spec.summary.clone());
     let old = crate::msi_upgrade::replaced(art, &spec.name, &spec.obsoletes)?;
     let wxs = package_msi::render(
         art,
         &spec.name,
-        &inner,
+        inner,
         &product,
         &package_msi::stage_entries(&files),
         &old,
     );
-    let dir = o.out_dir.clone().ok_or("package msi needs --out DIR")?;
-    package_msi::write(&dir, &wxs, &files)?;
+    package_msi::write(dir, &wxs, &files)?;
     drop(writeln!(
         out,
         "fs-blueprint: made {}/main.wxs and {} staged files (UpgradeCode {})",
@@ -61,7 +74,7 @@ fn msi_source(
         files.len(),
         package_msi::upgrade_code(art, &spec.name)
     ));
-    Ok(0)
+    Ok(())
 }
 
 /// `msi app --name N --bin B[,B...] --out DIR`: the `wix/main.wxs` that `cargo wix` builds (the binaries come from its build folder).
@@ -118,11 +131,8 @@ fn bundle(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     }
 }
 
-/// `frontend BAUPLAN`: one rpm `fs-frontend-<program>-<id>` per `[[frontend]]` (RPM only; the MSI of a frontend is a later work package).
+/// `frontend BAUPLAN`: one rpm `fs-frontend-<program>-<id>` per `[[frontend]]`; with `msi` the source of one MSI per frontend (`--out DIR/<package>/main.wxs` + `stage`).
 fn frontend(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
-    if x.msi.is_some() {
-        return Err("package frontend makes rpm only (no MSI yet)".into());
-    }
     let (bp, folder) = match crate::cli_frontend::load(o, "frontend", out)? {
         Ok(loaded) => loaded,
         Err(code) => return Ok(code),
@@ -135,6 +145,11 @@ fn frontend(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> 
     ));
     for f in &bp.frontend {
         let mut spec = crate::package_frontend::frontend_spec(&bp, f, &folder, &x.release)?;
+        if let Some(art) = x.msi {
+            let sub = o.out_dir.as_ref().ok_or("package msi needs --out DIR")?;
+            msi_into(art, &bp.program.name, &spec, x, &sub.join(&spec.name), out)?;
+            continue;
+        }
         spec.source_date = x.source_date;
         let path = spec.write_into(&dir)?;
         drop(writeln!(
@@ -221,11 +236,11 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
     if kind == "msi" {
         let (art, more) = rest
             .split_first()
-            .ok_or("package msi needs a kind: app | module | data")?;
-        msi = Some(
-            Art::parse(art)
-                .ok_or_else(|| format!("unknown msi kind {art} (app | module | data)"))?,
-        );
+            .ok_or("package msi needs a kind: app | module | data | frontend")?;
+        msi =
+            Some(Art::parse(art).ok_or_else(|| {
+                format!("unknown msi kind {art} (app | module | data | frontend)")
+            })?);
         (kind, rest) = (art, more);
     }
     let (mut x, rest) = split(rest)?;
