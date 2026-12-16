@@ -138,6 +138,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d"
 
 [[package]]
+name = "async-trait"
+version = "0.1.92"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82f6aeea286b8eb4dd3431a1be1b59d290ace00f5bfd8e2a159bc2a05e2c1667"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1095,6 +1106,7 @@ dependencies = [
 name = "fs-blueprint"
 version = "0.0.18"
 dependencies = [
+ "fs-kernel-interfaces",
  "fs-module",
  "fs-program-rule",
  "fs-settings",
@@ -1163,8 +1175,8 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "5c5a51bdd1c054718b0927df1b76e57d4371fbb8e2d43bf7c543f804e75510fa"
 dependencies = [
  "capnp",
- "fs-kernel-decision",
- "fs-kernel-formats",
+ "fs-kernel-decision 0.6.7",
+ "fs-kernel-formats 0.6.7",
  "fs-kernel-registry 0.6.7",
  "fs-types",
  "semver",
@@ -1181,12 +1193,48 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-decision"
+version = "0.7.4"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "7dd69fe71419b1c53ba7eb21162c4ee8ee966f31420b2192f0ca792c71882339"
+dependencies = [
+ "fs-kernel-registry 0.7.4",
+ "fs-types",
+]
+
+[[package]]
 name = "fs-kernel-formats"
 version = "0.6.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "1affb06db9caf055ee7868259288d735a735bfeeecce241e58dbacaa0573d6cf"
 dependencies = [
  "fs-kernel-registry 0.6.7",
+]
+
+[[package]]
+name = "fs-kernel-formats"
+version = "0.7.4"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "6d9248a225d5246b0b9bed263a6da057e96051ebdacb61f5b2608b57d11f0a07"
+dependencies = [
+ "fs-kernel-registry 0.7.4",
+ "fs-types",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.7.4"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "7a6c6de9a10a60bf90657b0510fc41186feedd7892e2555a295734efba940e02"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "fs-kernel-decision 0.7.4",
+ "fs-kernel-formats 0.7.4",
+ "fs-kernel-registry 0.7.4",
+ "fs-types",
+ "semver",
+ "toml 0.8.23",
 ]
 
 [[package]]
@@ -1200,6 +1248,12 @@ name = "fs-kernel-registry"
 version = "0.6.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "89803b50c8782b547f8343ab38aa80d28272a3ecb36ad27838b895e20c46d747"
+
+[[package]]
+name = "fs-kernel-registry"
+version = "0.7.4"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "9a0bf68c50c9fbc1f511f4be58fea06c03688cd53ba07deb814bcc7268c1253c"
 
 [[package]]
 name = "fs-module"
