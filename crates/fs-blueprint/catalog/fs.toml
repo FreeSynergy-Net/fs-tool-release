@@ -100,6 +100,8 @@ capabilities = [
     "tables",
     # appended: the topic key of fs-kernel-interfaces 0.7.4 (served, capabilities.txt: `sound`, planned), needed by the blueprint of the program fs-sound (module sound).
     "sound",
+    # appended: the topic key of fs-kernel-interfaces 0.7.x (served, capabilities.txt: `document`), needed by the blueprint of the program fs-writers (module document)
+    "document",
 ]
 
 # Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
