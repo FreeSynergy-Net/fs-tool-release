@@ -1,4 +1,4 @@
-//! The shipped catalog lists EXACTLY the capability keys of fs-interfaces tag v0.4.0 plus `forms` and the later keys `capture`, `workflow`, `recipe` and `tables` (the reference copy `data/capabilities-v0.4.0.txt` carries the source commit): a missing key, an extra key and a wrong order are red.
+//! The shipped catalog lists EXACTLY the capability keys of fs-interfaces tag v0.4.0 plus `forms` and the later keys `capture`, `workflow`, `recipe`, `tables` and `sound` (the reference copy `data/capabilities-v0.4.0.txt` carries the source commit): a missing key, an extra key and a wrong order are red.
 use fs_blueprint::{FileCatalog, KitCatalog};
 
 const REFERENCE: &str = include_str!("data/capabilities-v0.4.0.txt");
@@ -46,5 +46,7 @@ fn the_catalog_lists_exactly_forms_the_keys_of_fs_interfaces_in_that_order_and_c
     want.push("recipe".to_string());
     // appended later: the topic key `tables` (fs-kernel-interfaces 0.7.2, fs-module-table; needed by the blueprint of fs-data)
     want.push("tables".to_string());
+    // appended later: the topic key `sound` (fs-kernel-interfaces 0.7.4, fs-module-sound; needed by the blueprint of fs-sound)
+    want.push("sound".to_string());
     assert_eq!(listed(), want);
 }
