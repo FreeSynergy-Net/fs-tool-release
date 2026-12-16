@@ -57,8 +57,8 @@ The file list of a module or data MSI is the one of the RPM; the folder is the o
 The UpgradeCode is fixed per kind and name (UUID version 5 of `https://freesynergy.net/msi-upgrade/<kind>/<package>`), so a later version replaces the old one
 (`MajorUpgrade`) and a different package never does. A module MSI is not started in the smoke test (the service needs the host); the proof is the files at the anchor,
 their rights and the uninstall. The probe workflow `windows-msi-probe.yml` shows `Get-ChildItem` and `icacls` of a fixture in the log. Only x86_64: WiX 3 has no arm64 story.
-Command: `fs-blueprint package msi app --name N --bin B[,B] --out DIR`, `... module FOLDER --name N --pkg-version V --binary FILE --out DIR`, `... data BAUPLAN --out DIR`
-(writes `main.wxs`, for module/data also the folder `stage`).
+Command: `fs-blueprint package msi app --name N --bin B[,B] --out DIR`, `... module FOLDER --name N --pkg-version V --binary FILE --out DIR`, `... data BAUPLAN --out DIR`, `... frontend BAUPLAN --out DIR`
+(writes `main.wxs`, for module/data also the folder `stage`; `frontend` writes one folder `DIR/fs-frontend-<program>-<id>/` per `[[frontend]]` with both, installed to `FreeSynergy\frontends\<program>\`: the same files as the RPM, the licences in `licenses\<package>\`; the release plan does not build it yet).
 
 ## Install test (smoke)
 
