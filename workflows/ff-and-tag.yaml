@@ -614,7 +614,7 @@ do:
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - a dry run that is red, did not run or has no rc: no tag. A repo that is no registry crate passes (named in `inputs.hints`, never as green). Fix the cause (repo, allow list or index tool), then run again; never tag to find out."
   - package-probe:
-      call: module-package-probe:0.0.1@fs
+      call: module-package-probe:0.0.18@fs
       with:
         dir: ${ .input.workdir }
         head: ${ .input.head }
