@@ -10,6 +10,14 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../../scripts/lib.sh"
 
 smoke_args=${SMOKE_ARGS---version}
+# Real start (optional, zip only): START_ARGS non-empty -> the FIRST binary of the plan is started again with these arguments, from the checkout
+# (relative paths such as a description folder resolve there), must exit 0 within START_TIMEOUT seconds; `{picture}` in the arguments is replaced by
+# the path of the picture file in START_DIR, which must exist and hold more than START_MIN_BYTES bytes. The data lives in the package's caller (data, not code).
+start_args=${START_ARGS-}
+start_timeout=${START_TIMEOUT:-120}
+start_min_bytes=${START_MIN_BYTES:-1000}
+start_dir=${START_DIR:-smoke-start}
+start_picture_name=${START_PICTURE:-smoke-start.png}
 read -ra bins <<<"$(plan_get binaries | tr ',' ' ')"
 [[ ${#bins[@]} -gt 0 || "$(plan_get kind)" == data ]] || die "the plan lists no binaries - nothing to start"
 
@@ -26,6 +34,23 @@ start_one() {
   set +f
   [[ $rc -eq 0 ]] || die "$1 $smoke_args exited with $rc: $out"
   printf 'started %s -> %s\n' "$1" "$(head -n1 <<<"$out")"
+}
+
+# start_real EXE -> the real start described above; prints the command, fails on exit != 0, a missing or too small picture.
+start_real() {
+  local picture="$start_dir/$start_picture_name" cmd out rc=0 size
+  mkdir -p "$start_dir"; rm -f "$picture"
+  cmd=${start_args//\{picture\}/$picture}
+  printf 'real start: %s %s (timeout %s s)\n' "$1" "$cmd" "$start_timeout"
+  # shellcheck disable=SC2086  # the arguments are a word list on purpose; globbing is off
+  set -f
+  out=$(timeout "$start_timeout" "$1" $cmd </dev/null 2>&1) || rc=$?
+  set +f
+  printf '%s\n' "$out" | tail -n 40
+  [[ $rc -eq 0 ]] || die "real start of $1 exited with $rc"
+  [[ -f "$picture" ]] || die "real start of $1 made no picture at $picture"
+  size=$(stat -c %s "$picture"); [[ $size -gt $start_min_bytes ]] || die "picture $picture has $size bytes (need more than $start_min_bytes)"
+  echo "real start ok: $picture $size bytes"
 }
 
 # --- deb: inside the container -------------------------------------------------------------------------------------
@@ -74,6 +99,7 @@ zip_package() {
   for b in "${bins[@]}"; do
     exe=$(find "$tmp" -iname "$b.exe" | head -n1); [[ -n "$exe" ]] || die "$b.exe is not in ${z[0]}"
     start_one "$exe"
+    if [[ -n "$start_args" && "$b" == "${bins[0]}" ]]; then start_real "$exe"; fi
   done
   rm -rf "$tmp"; echo "zip ok"
 }
