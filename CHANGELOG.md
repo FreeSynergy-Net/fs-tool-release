@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New crate `fs-tool-allow-list`: the one reader of the registry allow list and the tag version, moved out of `fs-crate-index` (which re-exports it), so `fs-release-chain` no longer pulls in `reg-index`, libgit2 and openssl and compiles for iOS again. Changed (behaviour): `CheckedIn::verified_on` is now the trait method `ci_job::VerifiedOn` (workflow bugfix; AI-assisted by Claude Sonnet 5.5).
+
 - `fs-release-chain`: new commands `index-dryrun`, `index-run` and `crate-served` (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5). `ff-and-tag` tries the index run before it lands or tags, and after the tag's release run dispatches ONE index run of fs-crates (never while another is not completed; no dispatch when every planned version is served; an own run that ends `cancelled` is dispatched again while something is missing) and checks the planned `.crate` files. A repo that is no registry crate passes with a note; one without an allow line whose manifests publish to the registry is red (`allow line missing`). `tag` itself needs the green dry run of the head for a registry crate (also `step tag` and the `release` chain). New chain `ff-and-tag-layer.chain.yaml` stops before the index run (layered release). Changed (behaviour): `ff-and-tag` now needs `--reach public` rights on the index workflow and `cargo-semver-checks` for a registry crate, and a `tag` in a landing chain without `index-dryrun` before it is refused.
 - `fs-release-chain`: new command `package-probe`. `ff-and-tag` packs a module (release caller `kind: module`) from the head before it lands or tags, and `tag` calls the same guard; a head that does not pack is red.
 

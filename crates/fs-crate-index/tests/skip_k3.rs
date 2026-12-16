@@ -4,6 +4,7 @@ use std::collections::HashMap;
 
 use anyhow::{anyhow, Result};
 use fs_crate_index::ci_job::GitHubApi;
+use fs_crate_index::ci_job::VerifiedOn;
 use fs_crate_index::CheckedIn;
 
 pub struct Fake(pub HashMap<String, String>);

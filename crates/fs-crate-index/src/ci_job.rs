@@ -1,4 +1,4 @@
-//! Pattern: Adapter + Guard (the GitHub API sits behind the small trait [`GitHubApi`], so tests use a fake; [`CheckedIn::verified_on`] is fail closed).
+//! Pattern: Adapter + Guard (the GitHub API sits behind the small trait [`GitHubApi`], so tests use a fake; [`VerifiedOn::verified_on`] is fail closed).
 //!
 //! K3 of a `semver-skip` line: the publisher CI job named in `checked-in=` must have concluded `success` on the commit of the tag being indexed. Missing, running, not success,
 //! unreadable, or a job of another repo than the tag's = RED.
@@ -50,12 +50,23 @@ fn list<'v>(json: &'v Value, key: &str, what: &str) -> Result<&'v Vec<Value>> {
     Ok(all)
 }
 
-impl CheckedIn {
+/// The check of a `checked-in=` job: the index gate's own extension of the allow list's [`CheckedIn`].
+pub trait VerifiedOn {
     /// Tells whether the job concluded `success` in every run of the workflow on the tag at `commit`.
     ///
     /// # Errors
     /// Another repo than `source_repo`, the API is unreadable, no run of the workflow on the tag, a run not completed, no job of that name, or a job that is not `success`.
-    pub fn verified_on(
+    fn verified_on(
+        &self,
+        api: &dyn GitHubApi,
+        source_repo: &str,
+        commit: &str,
+        tag: &str,
+    ) -> Result<()>;
+}
+
+impl VerifiedOn for CheckedIn {
+    fn verified_on(
         &self,
         api: &dyn GitHubApi,
         source_repo: &str,

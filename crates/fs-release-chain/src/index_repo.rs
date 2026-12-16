@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-use fs_crate_index::{parse_allow, version_of_ref};
+use fs_tool_allow_list::{parse_allow, version_of_ref};
 
 use crate::ctx::Ctx;
 use crate::gh::{self, Run};

@@ -5,9 +5,9 @@ use std::process::Command;
 use anyhow::{ensure, Context, Result};
 use semver::Version;
 
-use crate::guard::version_of_ref;
 use crate::skip::SemverSkip;
 use crate::skip_package::PackageSkip;
+use crate::tag::version_of_ref;
 
 /// One line of the allow list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +36,8 @@ pub struct Allow {
 }
 
 /// A name of an owner, repo, package, feature, workflow or job: no spaces, no slash.
-pub(crate) fn name_ok(s: &str) -> bool {
+#[must_use]
+pub fn name_ok(s: &str) -> bool {
     !s.is_empty()
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
@@ -138,7 +139,9 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
     })
 }
 
-pub(crate) fn url_of(base: &str, repo: &str) -> String {
+/// The git address of `repo` below `base`.
+#[must_use]
+pub fn url_of(base: &str, repo: &str) -> String {
     format!("{}/{repo}.git", base.trim_end_matches('/'))
 }
 

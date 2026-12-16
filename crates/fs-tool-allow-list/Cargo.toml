@@ -1,0 +1,14 @@
+[package]
+name = "fs-tool-allow-list"
+version = "0.0.1"
+description = "The ONE reader of the registry allow list (allowed-sources.txt) and of the version of a release tag"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# Pure Rust on purpose: `fs-release-chain` reads the list too and has to compile for platforms without libgit2 and openssl,
+# so nothing of the index writer (`reg-index`) belongs here.
+[dependencies]
+anyhow = "1"
+semver = "1"

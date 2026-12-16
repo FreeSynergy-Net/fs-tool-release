@@ -14,7 +14,8 @@
 //! - `config.json` of the registry exists and its `dl` leads to exactly the place where the `.crate` is stored;
 //! - features with `dep:` or `?/` are written in index format v2 (`features2`, `v: 2`).
 
-pub mod allow;
+// The allow list has its own crate (the release chain reads it too); the old module paths stay.
+pub use fs_tool_allow_list::{allow, skip, skip_package};
 pub mod apply;
 pub mod ci;
 pub mod ci_job;
@@ -28,8 +29,6 @@ pub mod plan;
 pub mod publish;
 pub mod scan;
 pub mod semver;
-pub mod skip;
-pub mod skip_package;
 mod skip_pointer;
 pub mod skip_run;
 pub mod step;

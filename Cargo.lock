@@ -1136,6 +1136,7 @@ version = "0.0.20"
 dependencies = [
  "anyhow",
  "clap",
+ "fs-tool-allow-list",
  "fs-tool-pointer-text",
  "petgraph",
  "reg-index",
@@ -1306,8 +1307,8 @@ name = "fs-release-chain"
 version = "0.0.18"
 dependencies = [
  "clap",
- "fs-crate-index",
  "fs-kernel-registry 0.5.5",
+ "fs-tool-allow-list",
  "semver",
  "serde",
  "serde_json",
@@ -1350,6 +1351,14 @@ dependencies = [
  "mf2-syntax",
  "tempfile",
  "zerovec",
+]
+
+[[package]]
+name = "fs-tool-allow-list"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "semver",
 ]
 
 [[package]]

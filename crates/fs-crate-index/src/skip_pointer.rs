@@ -12,6 +12,7 @@ use fs_tool_pointer_text::{expected, PointerRules};
 use semver::Version;
 use serde_json::Value;
 
+use crate::ci_job::VerifiedOn;
 use crate::manifest;
 use crate::skip_run::SkipRun;
 

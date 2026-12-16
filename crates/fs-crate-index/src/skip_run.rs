@@ -10,6 +10,7 @@ use std::path::Path;
 use anyhow::{ensure, Context, Result};
 
 use crate::ci_job::GitHubApi;
+use crate::ci_job::VerifiedOn;
 use crate::features::FeatureGraph;
 use crate::manifest;
 use crate::skip::SemverSkip;

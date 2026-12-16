@@ -25,3 +25,5 @@ tempfile = "3"
 petgraph = { version = "0.8", default-features = false }
 # the ONE definition of the pointer text and the data it is judged by (shared with fs-release; no copy here)
 fs-tool-pointer-text = { path = "../fs-tool-pointer-text" }
+# the ONE reader of the allow list (shared with fs-release-chain; no copy here)
+fs-tool-allow-list = { path = "../fs-tool-allow-list" }
