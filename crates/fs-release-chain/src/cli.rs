@@ -261,6 +261,7 @@ fn start(
     let path = ledger.path().to_path_buf();
     let mut ctx = Ctx::new(target, reach, timing, runner, clock);
     ctx.verdict_kind.clone_from(&c.verdict_kind);
+    ctx.acks.clone_from(&c.acks);
     let outcome = runner::execute_calls(&ctx, &ledger, &names);
     let audit = ctx.audit.borrow().last().cloned();
     (outcome, Some(path), audit)

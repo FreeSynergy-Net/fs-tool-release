@@ -8,7 +8,7 @@
 # clone, checklist, approval for exactly this head, push without force, annotated tag, ls-remote proof, watch the release, tidy up.
 # Agents never push or tag. FS profile: see README.md.
 # CASE NO RELEASE RUN (workflow-pflege 07.12.; closes the gap of ENTSCHEID-ref, 23.11.): a repo whose tag starts no release (fs-kernel-rpc: `check`, `semver`, `windows` only; fs-tool-release: `release.yml` is `workflow_call` only) is found by the step `release-kind`; then no signing entries and no release run are expected, the proof of the tag is `ls-remote-evidence` (and `index-line` for a registry crate). The chain `ff-and-tag.chain.yaml` has no such case: it ends at `release-read` with `ci-missing` AFTER the tag and its proof; only there that halt is expected.
-# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-environment-check` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): tag, `check-index-lines` at the PR head, the user merges, read the index run; between that tag and the merge NO repo is tagged (step `tag-lock`).
+# [CHANGELOG-LAENGE] the length of the CHANGELOG section of the tag is reported before every tag (GitHub refuses a release text over 125000 characters). [UMGEBUNG-VOR-PAKET-TAG] `release-environment-check` runs before EVERY tag of a repo that builds packages, not only before the first one. [NEUE-CRATE] A new crate in an EXISTING workspace (input `new_crate` = `{ crates: [...], pr, pr_head }`): `check-index-lines` at the PR head, the allow line is merged on fs-crates main, then the dry run, then the tag, then read the index run. An open allow line whose tag already exists stops every tag (step `tag-lock`).
 # RULES ADDED BY workflow-pflege-1 (23.11.2026, cards of the strategy; each rule names its occasion):
 # [LANDUNG-ALLE-GRUEN] A push to main only when ALL CI workflows of the exact head (check, windows, semver, lint, every workflow the repo runs on the branch) are green (step `all-workflows-green`).
 #   A deliberately red gate is allowed only with the explicit release of the strategy, named in the report with run id and reason (input `red_approval`, with the run ids and the workflow NAMES of exactly the red branch runs; r2: on main the release holds by workflow NAME, because the runs on main get new ids at the push). Occasion: fs-types main 6f1ebcf0 landed with semver RED
@@ -556,6 +556,65 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - directly before `tag`: a caller whose `check-pin-chain` is red, did not run or has no rc goes to `escalation` (no tag); every non-caller passes (named as `caller` not set in the output, never as green)."
+  - new-crate-pr-check:
+      call: check-index-lines:0.0.18@fs
+      if: ${ .input.new_crate != null }
+      with:
+        registry_head: ${ .input.new_crate.pr_head }
+      export:
+        as: '${ $context + { indexzeilen: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "EXISTS: `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates at EXACTLY the PR head>`; result `indexzeilen.rc`. [NEUE-CRATE] step 1 (BEFORE the dry run and the tag; the other order is red, `index-dryrun` refuses a publishing crate without an allow line). HONEST: this command reads the index files and NOT `allowed-sources.txt` (`crates/fs-crate-index/src/yank.rs`, `check_lines`); rc 0 proves that no live index line is broken, not that the new line is right. The line itself is read in `tag-lock` and proven by the index run. SPECIFICATION (missing, card): a mode of `fs-crate-index` that checks the NEW lines of an allow-list PR (repo, tag on main, the packages package) – until it exists NO local run proves a new line."
+  - new-crate-pr-next:
+      switch:
+        - nothing-new:
+            when: '${ .input.new_crate == null }'
+            then: continue
+        - green:
+            when: '${ $context.indexzeilen.rc == 0 }'
+            then: continue
+        - sonst:
+            then: escalation
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - not rc 0 or not run: no merge and no tag, the person decides."
+  - new-crate-merge:
+      call: floater-merges-allow-line:0.0.18@fs
+      if: ${ .input.new_crate != null }
+      with:
+        pr: ${ .input.new_crate.pr }
+        head: ${ .input.new_crate.pr_head }
+      export:
+        as: '${ $context + { line_merge: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: opus-yes
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "[NEUE-CRATE] step 2: after a review YES for exactly this PR head (the YES is a full Opus review by a session that did not write the line) the floater merges itself (user 08.12.2026, question 22), `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `line_merge.merged` read from `gh pr view`, not from a claim. If the permission check refuses the command: name it to the user as one ready command, never work around it. Then the dry run and the tag; step 3 is `index-line`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
+  - new-crate-merge-next:
+      switch:
+        - nothing-new:
+            when: '${ .input.new_crate == null }'
+            then: continue
+        - gemerged:
+            when: '${ $context.line_merge.merged == true }'
+            then: continue
+        - sonst:
+            then: escalation
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - not merged: no tag."
   - tag-lock:
       call: open-crate-window:0.0.18@fs
       with:
@@ -570,11 +629,11 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "SPECIFICATION (no script yet; by hand: `gh pr list -R FreeSynergy-Net/fs-crates --state open`, per PR on `allowed-sources.txt` the added line and `git ls-remote --tags` of its repo). [NEUE-CRATE] Before EVERY tag of EVERY repo: is there an open `allowed-sources` line whose tag already exists? Then a window is open and NOTHING is tagged until the user has merged it. Result `lock` = { open: [{ pr, repo, version }], pr_da }. When THIS order has `new_crate`, `pr_da` is true only when the PR is already open at `new_crate.pr_head`, changes only `allowed-sources.txt` and its line names exactly this repo, the tag version and the new crates (so the window is as short as possible)."
+        freesynergy.net:summary: "SPECIFICATION (no script yet; by hand: `gh pr list -R FreeSynergy-Net/fs-crates --state open`, per PR on `allowed-sources.txt` the added line and `git ls-remote --tags` of its repo). [NEUE-CRATE] Before EVERY tag of EVERY repo: is there an open `allowed-sources` line whose tag already exists? Then a window is open and NOTHING is tagged until it is merged. Result `lock` = { open: [{ pr, repo, version }] }. The line of THIS order's `new_crate` is merged before this step (steps `new-crate-pr-check` to `new-crate-merge`), so the dry run below sees it."
   - lock-next:
       switch:
         - free:
-            when: '${ ($context.lock.open == []) and ((.input.new_crate == null) or ($context.lock.pr_da == true)) }'
+            when: '${ $context.lock.open == [] }'
             then: continue
         - sonst:
             then: escalation
@@ -583,7 +642,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - an open window, a missing PR for a new crate or no result: no tag."
+        freesynergy.net:summary: "Control flow - an open window or no result: no tag."
   - index-probe:
       call: index-dryrun:0.0.18@fs
       with:
@@ -668,65 +727,6 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Proof by `git ls-remote`: refs/heads/main equals the head, refs/tags/<tag> exists and its peeled commit (`^{}`) equals the head; both lines are the result `evidence` (`zeilen`) and appear in the `output` of the flow."
-  - new-crate-pr-check:
-      call: check-index-lines:0.0.18@fs
-      if: ${ .input.new_crate != null }
-      with:
-        registry_head: ${ .input.new_crate.pr_head }
-      export:
-        as: '${ $context + { indexzeilen: . } }'
-      metadata:
-        freesynergy.net:actor: machine
-        freesynergy.net:actor-type: Service
-        freesynergy.net:gate: none
-        freesynergy.net:kind: objective
-        freesynergy.net:summary: "EXISTS: `fs-crate-index check-index-lines --registry-dir <checkout of fs-crates at EXACTLY the PR head>`; result `indexzeilen.rc`. [NEUE-CRATE] step 2 (after the tag; step 1). HONEST: this command reads the index files and NOT `allowed-sources.txt` (`crates/fs-crate-index/src/yank.rs`, `check_lines`); rc 0 proves that no live index line is broken, not that the new line is right. The line itself is read in `tag-lock` and proven by the index run. SPECIFICATION (missing, card): a mode of `fs-crate-index` that checks the NEW lines of an allow-list PR (repo, tag on main, the packages package) – until it exists NO local run proves a new line."
-  - new-crate-pr-next:
-      switch:
-        - nothing-new:
-            when: '${ .input.new_crate == null }'
-            then: continue
-        - green:
-            when: '${ $context.indexzeilen.rc == 0 }'
-            then: continue
-        - sonst:
-            then: escalation
-      metadata:
-        freesynergy.net:actor: machine
-        freesynergy.net:actor-type: Service
-        freesynergy.net:gate: none
-        freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - not rc 0 or not run: no merge; the tag stands, so the window stays open and the person decides."
-  - new-crate-merge:
-      call: floater-merges-allow-line:0.0.18@fs
-      if: ${ .input.new_crate != null }
-      with:
-        pr: ${ .input.new_crate.pr }
-        head: ${ .input.new_crate.pr_head }
-      export:
-        as: '${ $context + { line_merge: . } }'
-      metadata:
-        freesynergy.net:actor: machine
-        freesynergy.net:actor-type: Service
-        freesynergy.net:gate: opus-yes
-        freesynergy.net:kind: objective
-        freesynergy.net:summary: "[NEUE-CRATE] step 3: after a review YES for exactly this PR head (the YES is a full Opus review by a session that did not write the line) the floater merges itself (user 08.12.2026, question 22), `gh pr merge <pr> -R FreeSynergy-Net/fs-crates --squash --match-head-commit <pr head>`. Result `line_merge.merged` read from `gh pr view`, not from a claim. If the permission check refuses the command: name it to the user as one ready command, never work around it. Step 4 is `index-line`: read the index run that follows (the workflow `index` has only `schedule` and `workflow_dispatch`, neither a tag nor a merge starts it)."
-  - new-crate-merge-next:
-      switch:
-        - nothing-new:
-            when: '${ .input.new_crate == null }'
-            then: continue
-        - gemerged:
-            when: '${ $context.line_merge.merged == true }'
-            then: continue
-        - sonst:
-            then: escalation
-      metadata:
-        freesynergy.net:actor: machine
-        freesynergy.net:actor-type: Service
-        freesynergy.net:gate: none
-        freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - not merged: the window stays open, no repo is tagged; red index runs of this window are named, not repaired by a new tag."
   - release-watch:
       call: release-watch:0.0.18@fs
       if: ${ $context.release_kind.run != false }

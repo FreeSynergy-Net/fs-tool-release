@@ -1,0 +1,167 @@
+//! Pattern: Value object – the verdict table (`| subject | sha cell | verdict | read |`) read into rows, and what one row
+//! says: approves, withdraws, or nothing. Cells are split at unescaped `|`; only the first three count. A row that cannot be
+//! read never approves; it withdraws whenever it can be read as one.
+
+use crate::approval::verdict::is_full_sha;
+
+/// What the verdict cell of a row says about its head.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Says {
+    Yes,
+    /// Takes an earlier approval of the same commit away.
+    No,
+    Nothing,
+}
+
+/// One table row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    pub subject: String,
+    pub sha_cell: String,
+    /// The verdict cell without markdown emphasis.
+    pub verdict: String,
+    /// Every cell after the subject, for a row whose columns have shifted.
+    rest: Vec<String>,
+}
+
+/// Splits at `|` that is not escaped; `\|` becomes a literal `|`.
+fn cells(line: &str) -> Vec<String> {
+    let mut all = vec![String::new()];
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&'|') => {
+                if let (Some(last), Some(pipe)) = (all.last_mut(), chars.next()) {
+                    last.push(pipe);
+                }
+            }
+            '|' => all.push(String::new()),
+            _ => {
+                if let Some(last) = all.last_mut() {
+                    last.push(c);
+                }
+            }
+        }
+    }
+    all.iter().map(|c| c.trim().to_string()).collect()
+}
+
+fn plain(text: &str) -> String {
+    text.replace(['*', '`'], "").trim().to_string()
+}
+
+fn hex_start(text: &str) -> &str {
+    let end = text
+        .find(|c: char| !c.is_ascii_hexdigit())
+        .unwrap_or(text.len());
+    &text[..end]
+}
+
+impl Row {
+    /// A table line with at least subject, sha cell and verdict.
+    #[must_use]
+    pub fn parse(line: &str) -> Option<Row> {
+        let c = cells(line.trim().strip_prefix('|')?);
+        if c.len() < 3 {
+            return None;
+        }
+        Some(Row {
+            subject: c[0].clone(),
+            sha_cell: plain(&c[1]),
+            verdict: plain(&c[2]),
+            rest: c[1..].iter().map(|x| plain(x)).collect(),
+        })
+    }
+
+    /// True when the subject names `repo` as a whole word (`fs-draw` is not in `fs-drawing`).
+    #[must_use]
+    pub fn about(&self, repo: &str) -> bool {
+        let part = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+        self.subject
+            .to_ascii_lowercase()
+            .split(|c| !part(c))
+            .any(|w| w.eq_ignore_ascii_case(repo))
+    }
+
+    /// The full sha the sha cell starts with: the only head a row can approve.
+    #[must_use]
+    pub fn head(&self) -> Option<&str> {
+        let first = hex_start(&self.sha_cell);
+        is_full_sha(first).then_some(first)
+    }
+
+    /// True when this row takes an approval of `commit` away: a cell that names it as a head, followed by a refusing
+    /// verdict (also in a row whose columns have shifted), or a `YES for .. NO for <it>`.
+    #[must_use]
+    pub fn withdraws(&self, commit: &str) -> bool {
+        self.rest
+            .windows(2)
+            .any(|w| names_head(&w[0], commit) && says(&w[1], commit) == Says::No)
+    }
+
+    /// `N commits on <base>` in the sha cell, when it is written so.
+    #[must_use]
+    pub fn range(&self) -> Option<(usize, &str)> {
+        let words: Vec<&str> = self.sha_cell.split_whitespace().collect();
+        let at = words.iter().position(|w| w.starts_with("commit"))?;
+        let count = words.get(at.checked_sub(1)?)?.trim_start_matches('(');
+        let mut after = words[at + 1..].iter();
+        if *after.next()? != "on" {
+            return None;
+        }
+        let base = after
+            .find(|w| !matches!(**w, "main" | "origin/main"))
+            .map(|w| hex_start(w))?;
+        (base.len() >= 7).then_some((count.parse().ok()?, base))
+    }
+
+    /// What the verdict cell says about `head`.
+    #[must_use]
+    pub fn says(&self, head: &str) -> Says {
+        says(&self.verdict, head)
+    }
+}
+
+/// What a verdict cell says about `head`.
+fn says(verdict: &str, head: &str) -> Says {
+    let low = verdict.to_ascii_lowercase();
+    let first: String = low.chars().take_while(char::is_ascii_alphabetic).collect();
+    if first == "yes" {
+        // `YES for a, b; NO for <head>` approves the others, not the head.
+        let not_this = head.get(..7).is_some_and(|h| {
+            low.contains(&format!("no for {h}")) || low.contains(&format!("not for {h}"))
+        });
+        return if not_this { Says::No } else { Says::Yes };
+    }
+    let refused = matches!(first.as_str(), "no" | "not" | "nein")
+        || ["withdraw", "correct", "retract", "content yes"]
+            .iter()
+            .any(|w| low.starts_with(w))
+        || low.contains("not yet")
+        || low.contains("withdraw");
+    if refused {
+        Says::No
+    } else {
+        Says::Nothing
+    }
+}
+
+/// True when `commit` is one of the heads a sha cell starts with (also short, also the further entries of a cell that lists
+/// several repos). Commits that only stand in the range text do not count.
+fn names_head(cell: &str, commit: &str) -> bool {
+    let outside_parens = cell.split(['(', ')']).step_by(2);
+    outside_parens
+        .flat_map(|p| p.split([';', '+']))
+        .any(|part| {
+            part.split_whitespace()
+                .map(hex_start)
+                .find(|h| h.len() >= 7)
+                .is_some_and(|h| commit.starts_with(h))
+        })
+}
+
+/// The rows of a file in the order they stand in it: a later row is further down.
+#[must_use]
+pub fn table(text: &str) -> Vec<Row> {
+    text.lines().filter_map(Row::parse).collect()
+}

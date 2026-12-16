@@ -3,8 +3,10 @@
 
 use fs_kernel_registry::{Keyed, Registry};
 
-use crate::approval::{RunnerProof, SessionVerdict};
+use crate::approval::verdict::{relation, Relation, Verdict};
+use crate::approval::{AdvisorRows, RunnerProof, SessionVerdict};
 use crate::ctx::Ctx;
+use crate::git::short;
 use crate::meta::Reach;
 use crate::outcome::Stop;
 
@@ -20,6 +22,8 @@ pub struct Proof {
     pub run_id: String,
     /// True when `approved` is not the head but has exactly the same tree.
     pub tree_equal: bool,
+    /// Commits somebody acknowledged with a reason because no verdict covers them (`sha=reason;...`).
+    pub acknowledged: Option<String>,
 }
 
 impl Proof {
@@ -50,6 +54,51 @@ pub trait VerdictKind: ApprovalVerifier + Keyed {
     /// As [`ApprovalVerifier::check`].
     fn shown(&self, ctx: &Ctx, head: &str) -> Result<(Proof, Option<String>), Stop> {
         Ok((self.check(ctx, head)?, None))
+    }
+
+    /// The quick look of `head-ff`: does the statement name this head at all? By default the first line of a verdict file,
+    /// naming the head or a commit with the same tree. The approval itself is [`ApprovalVerifier::check`].
+    ///
+    /// # Errors
+    /// As [`ApprovalVerifier::check`].
+    fn reviewed(&self, ctx: &Ctx, head: &str) -> Result<(), Stop> {
+        let Some(file) = &ctx.target.verdict else {
+            return Err(Stop::halt("review", "--verdict <file> of the review"));
+        };
+        let (v, _) = Verdict::load(file)?;
+        let named = v.sha.ok_or_else(|| {
+            Stop::red(format!(
+                "{}: first line is not `JA am <40 hex>`",
+                file.display()
+            ))
+        })?;
+        if relation(ctx, &named, head) == Relation::Other {
+            return Err(Stop::red(format!(
+                "verdict-mismatch: the verdict is for {}, the head is {} with another tree",
+                short(&named),
+                short(head)
+            )));
+        }
+        Ok(())
+    }
+
+    /// [`VerdictKind::shown`] before the command `command` publishes: a kind whose statement approves some publications
+    /// and not others refuses here.
+    ///
+    /// # Errors
+    /// As [`ApprovalVerifier::check`].
+    fn shown_for(
+        &self,
+        ctx: &Ctx,
+        head: &str,
+        _command: &str,
+    ) -> Result<(Proof, Option<String>), Stop> {
+        self.shown(ctx, head)
+    }
+
+    /// True for a kind that reads acknowledged commits (`--ack`); any other run with one is refused.
+    fn takes_acks(&self) -> bool {
+        false
     }
 
     /// What a reader of a DONE line must be told about this kind, for a kind that proves less than its JA suggests.
@@ -85,12 +134,13 @@ pub struct Approved {
 }
 
 impl Approved {
-    /// What every record says about the approval, in this order: `proof` (the kind) and, for a kind that has one,
-    /// `statement`. The audit line, the run log and the report all take it from here.
+    /// What every record says about the approval, in this order: `proof` (the kind) and, when there are any, `statement`
+    /// and `ack`. The audit line, the run log and the report all take it from here.
     #[must_use]
     pub fn record(&self) -> Vec<(&'static str, &str)> {
         std::iter::once(("proof", self.kind.as_str()))
             .chain(self.statement.as_deref().map(|s| ("statement", s)))
+            .chain(self.proof.acknowledged.as_deref().map(|s| ("ack", s)))
             .collect()
     }
 }
@@ -98,7 +148,11 @@ impl Approved {
 /// The kinds of verdict there are, by key. A new kind is another object here, nothing else changes.
 #[must_use]
 pub fn verifiers() -> Registry<dyn VerdictKind> {
-    let all: [Box<dyn VerdictKind>; 2] = [Box::new(RunnerProof), Box::new(SessionVerdict)];
+    let all: [Box<dyn VerdictKind>; 3] = [
+        Box::new(RunnerProof),
+        Box::new(SessionVerdict),
+        Box::new(AdvisorRows),
+    ];
     let mut kinds: Registry<dyn VerdictKind> = Registry::new();
     for kind in all {
         // A refused key (empty or taken) leaves that object out; nothing is ever replaced.
@@ -118,11 +172,26 @@ fn unknown(kinds: &Registry<dyn VerdictKind>, key: &str) -> Stop {
 ///
 /// # Errors
 /// [`Stop::Red`] for an unknown kind.
-pub fn known(key: &str) -> Result<(), Stop> {
+pub fn known(key: &str, acks: bool) -> Result<(), Stop> {
     let kinds = verifiers();
     match kinds.get(key) {
+        Some(kind) if acks && !kind.takes_acks() => {
+            Err(Stop::red(format!("--ack is not read by the kind `{key}`")))
+        }
         Some(_) => Ok(()),
         None => Err(unknown(&kinds, key)),
+    }
+}
+
+/// [`VerdictKind::reviewed`] of the ONE kind the run names.
+///
+/// # Errors
+/// [`Stop::Red`] for an unknown kind, otherwise what that kind says.
+pub fn reviewed(ctx: &Ctx, head: &str) -> Result<(), Stop> {
+    let kinds = verifiers();
+    match kinds.get(&ctx.verdict_kind) {
+        Some(kind) => kind.reviewed(ctx, head),
+        None => Err(unknown(&kinds, &ctx.verdict_kind)),
     }
 }
 
@@ -131,11 +200,26 @@ pub fn known(key: &str) -> Result<(), Stop> {
 /// # Errors
 /// [`Stop::Red`] for an unknown kind, otherwise what that kind says.
 pub fn verify(ctx: &Ctx, head: &str) -> Result<Approved, Stop> {
+    verified(ctx, head, None)
+}
+
+/// [`verify`] before the command `command` publishes.
+///
+/// # Errors
+/// As [`verify`].
+pub fn verify_publish(ctx: &Ctx, head: &str, command: &str) -> Result<Approved, Stop> {
+    verified(ctx, head, Some(command))
+}
+
+fn verified(ctx: &Ctx, head: &str, publishing: Option<&str>) -> Result<Approved, Stop> {
     let kinds = verifiers();
     let Some(kind) = kinds.get(&ctx.verdict_kind) else {
         return Err(unknown(&kinds, &ctx.verdict_kind));
     };
-    let (proof, statement) = kind.shown(ctx, head)?;
+    let (proof, statement) = match publishing {
+        Some(command) => kind.shown_for(ctx, head, command)?,
+        None => kind.shown(ctx, head)?,
+    };
     Ok(Approved {
         kind: kind.key().to_string(),
         floor: kind.reach_floor(),

@@ -17,7 +17,7 @@ use crate::steps::Frame;
 /// local reach).
 fn preflight(ctx: &Ctx) -> Result<Option<Preapproved>, Stop> {
     let t = &ctx.target;
-    approval::known(&ctx.verdict_kind)?;
+    approval::known(&ctx.verdict_kind, !ctx.acks.is_empty())?;
     crate::slug::validate_branch(&t.base).map_err(Stop::red)?;
     if t.branch == t.base {
         return Err(Stop::red(format!(
@@ -134,7 +134,8 @@ fn one(
         ));
     }
     let approved = if meta.risk == Risk::Publish {
-        let a = approval::verify(ctx, &head).map_err(|why| Stopped::at(&head, why))?;
+        let a = approval::verify_publish(ctx, &head, meta.name)
+            .map_err(|why| Stopped::at(&head, why))?;
         require_verdict_reach(list, &a, &meta).map_err(|why| Stopped::at(&head, why))?;
         Some(a)
     } else {

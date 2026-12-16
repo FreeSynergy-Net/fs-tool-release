@@ -65,22 +65,15 @@ impl VerdictKind for SessionVerdict {
             // No run of anything: the word of the kind stands where the runner kind has its run id.
             run_id: SESSION_KIND.to_string(),
             tree_equal,
+            acknowledged: None,
         };
         Ok((proof, Some(blob)))
     }
 }
 
 /// `git hash-object -w` of the file, then the content of exactly that blob.
-fn content_addressed(ctx: &Ctx, file: &Path) -> Result<(String, String), Stop> {
-    let missing = || {
-        Stop::halt(
-            "review",
-            format!(
-                "the verdict file {} (first line: JA am <sha>)",
-                file.display()
-            ),
-        )
-    };
+pub(super) fn content_addressed(ctx: &Ctx, file: &Path) -> Result<(String, String), Stop> {
+    let missing = || Stop::halt("review", format!("the verdict file {}", file.display()));
     if !file.is_file() {
         return Err(missing());
     }

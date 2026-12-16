@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::Args;
 
-use crate::approval::DEFAULT_KIND;
+use crate::approval::{Ack, DEFAULT_KIND};
 
 #[derive(Args)]
 pub struct Common {
@@ -53,6 +53,10 @@ pub struct Common {
     /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED.
     #[arg(long, default_value = DEFAULT_KIND)]
     pub verdict_kind: String,
+    /// Only for `advisor-rows-unproven`: a commit of `base..head` no row covers, named on purpose, `<sha>=<reason>`
+    /// (repeatable). It never stands in for the YES of the head.
+    #[arg(long = "ack", value_parser = Ack::parse)]
+    pub acks: Vec<Ack>,
     /// The run id of the review run (last column of the runner's cost log).
     #[arg(long)]
     pub run_id: Option<String>,

@@ -104,6 +104,9 @@ impl Step for Approval {
             .as_ref()
             .map_or_else(|| format!("run {}", p.run_id), |s| format!("statement {s}"));
         let mut text = format!("approved {} by {} {basis}", short(f.head), a.kind);
+        if let Some(ack) = &p.acknowledged {
+            text = text + " acknowledged " + ack;
+        }
         if let Some(line) = p.tree_equal_line(f.head) {
             text.push(' ');
             text.push_str(&line);
@@ -131,7 +134,7 @@ fn report_lines(ledger: &Ledger, head: &str, slug: &str, version: &str, kind: &s
     {
         let mut line = format!("{}: {}", e.step, e.detail);
         // The words of the log, printed as they are.
-        for key in ["proof", "statement"] {
+        for key in ["proof", "statement", "ack"] {
             if let Some(value) = e.data.get(key) {
                 line = line + " " + key + "=" + value;
             }

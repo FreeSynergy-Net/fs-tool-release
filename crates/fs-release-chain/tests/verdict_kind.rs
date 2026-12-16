@@ -5,7 +5,7 @@ mod support;
 use std::fs;
 use std::process::Command;
 
-use fs_release_chain::approval::{verifiers, DEFAULT_KIND, SESSION_KIND};
+use fs_release_chain::approval::{verifiers, DEFAULT_KIND, ROWS_KIND, SESSION_KIND};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::{runner, Ctx, Outcome, Timing};
@@ -25,12 +25,13 @@ fn checker_asked(w: &World) -> bool {
 }
 
 #[test]
-fn the_registry_holds_both_kinds_with_their_floors() {
+fn the_registry_holds_the_kinds_with_their_floors() {
     let kinds = verifiers();
     assert_eq!(
         kinds.keys().collect::<Vec<_>>(),
-        [DEFAULT_KIND, SESSION_KIND]
+        [ROWS_KIND, DEFAULT_KIND, SESSION_KIND]
     );
+    assert_eq!(kinds.get(ROWS_KIND).unwrap().reach_floor(), Reach::Public);
     assert_eq!(kinds.get("runner").unwrap().reach_floor(), Reach::Public);
     assert_eq!(
         kinds.get("session-unproven").unwrap().reach_floor(),

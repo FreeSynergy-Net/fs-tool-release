@@ -1,7 +1,7 @@
 //! Pattern: Facade – one command in front of the three facts that make a fast-forward safe: the clone is at the commit
 //! the caller named, the verdict names that commit (or one with the same tree), and `main` is its ancestor. Never forces.
 
-use crate::approval::{verdict::is_full_sha, Relation, Verdict};
+use crate::approval::{self, verdict::is_full_sha};
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
 use crate::outcome::{Note, StepResult, Stop};
@@ -34,23 +34,7 @@ impl Step for HeadFf {
                 short(want)
             )));
         }
-        let Some(file) = &t.verdict else {
-            return Err(Stop::halt("review", "--verdict <file> of the review"));
-        };
-        let (v, _) = Verdict::load(file)?;
-        let named = v.sha.ok_or_else(|| {
-            Stop::red(format!(
-                "{}: first line is not `JA am <40 hex>`",
-                file.display()
-            ))
-        })?;
-        if crate::approval::verdict::relation(f.ctx, &named, f.head) == Relation::Other {
-            return Err(Stop::red(format!(
-                "verdict-mismatch: the verdict is for {}, the head is {} with another tree",
-                short(&named),
-                short(f.head)
-            )));
-        }
+        approval::reviewed(f.ctx, f.head)?;
         git::fetch(f.ctx, &t.repo_dir, &t.base)?;
         let Some(base) = git::remote_branch(f.ctx, &t.repo_dir, &t.base)? else {
             return Err(Stop::red(format!(

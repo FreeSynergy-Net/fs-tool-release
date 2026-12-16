@@ -244,7 +244,7 @@ fn with_ctx(
     let Some(reach) = Reach::parse(&f.reach) else {
         return red(format!("--reach {}: use local, shared or public", f.reach));
     };
-    if let Err(stop) = approval::known(&f.verdict_kind) {
+    if let Err(stop) = approval::known(&f.verdict_kind, false) {
         return line(Outcome::from_stop("setup", stop));
     }
     let mut target = match flow::build_target(&runner, dir, release_dir, &f.version, &f.base, None)

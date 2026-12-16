@@ -74,6 +74,7 @@ impl ApprovalVerifier for RunnerProof {
             approved: named,
             run_id: run_id.clone(),
             tree_equal,
+            acknowledged: None,
         })
     }
 }

@@ -4,7 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use crate::approval::DEFAULT_KIND;
+use crate::approval::{Ack, DEFAULT_KIND};
 use crate::meta::Reach;
 use crate::sys::{Clock, Runner};
 
@@ -94,6 +94,8 @@ pub struct Ctx<'a> {
     pub reach: Reach,
     /// The kind of verdict this run names (`--verdict-kind`); only that kind is asked for the approval.
     pub verdict_kind: String,
+    /// Commits acknowledged by hand (`--ack`), read only by a kind that judges coverage.
+    pub acks: Vec<Ack>,
     pub timing: Timing,
     pub runner: &'a dyn Runner,
     pub clock: &'a dyn Clock,
@@ -116,6 +118,7 @@ impl<'a> Ctx<'a> {
             target,
             reach,
             verdict_kind: DEFAULT_KIND.to_string(),
+            acks: Vec::new(),
             timing,
             runner,
             clock,
