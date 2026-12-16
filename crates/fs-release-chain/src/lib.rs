@@ -24,6 +24,7 @@ pub mod packages;
 pub mod poll;
 pub mod preapproved;
 pub mod profile;
+pub mod publishes;
 pub mod registry;
 pub mod runner;
 pub mod slug;

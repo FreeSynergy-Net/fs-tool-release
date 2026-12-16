@@ -8,6 +8,7 @@ use crate::ctx::Ctx;
 use crate::gh::{self, Run};
 use crate::outcome::Stop;
 use crate::owner::same_repo;
+use crate::publishes;
 
 /// The registry repo.
 pub const INDEX_REPO: &str = "FreeSynergy-Net/fs-crates";
@@ -59,8 +60,9 @@ fn answer<T: for<'a> Deserialize<'a>>(what: &str, text: &str) -> Result<T, Stop>
 /// it.
 ///
 /// # Errors
-/// [`Stop::Red`] when the list cannot be read or parsed (never taken as "not a registry crate").
-pub fn is_registry_crate(ctx: &Ctx) -> Result<bool, Stop> {
+/// [`Stop::Red`] when the list cannot be read or parsed (never taken as "not a registry crate"), and when the repo has no line
+/// although a manifest at `head` publishes to the registry.
+pub fn is_registry_crate(ctx: &Ctx, head: &str) -> Result<bool, Stop> {
     let path = format!("repos/{INDEX_REPO}/contents/allowed-sources.txt");
     let raw = "Accept: application/vnd.github.raw+json";
     let o = read(ctx, &["api", &path, "-H", raw])?;
@@ -72,9 +74,19 @@ pub fn is_registry_crate(ctx: &Ctx) -> Result<bool, Stop> {
     let version = version_of_ref(&format!("refs/tags/{tag}"))
         .and_then(|v| Ok(semver::Version::parse(&v)?))
         .map_err(|e| Stop::red(format!("{tag}: {e:#}")))?;
-    Ok(sources
+    let ours: Vec<_> = sources
         .iter()
-        .any(|s| same_repo(&s.repo, &ctx.target.slug) && s.from <= version))
+        .filter(|s| same_repo(&s.repo, &ctx.target.slug))
+        .collect();
+    if ours.is_empty() {
+        if let Some(manifest) = publishes::to_registry(ctx, head)? {
+            return Err(Stop::red(format!(
+                "allow line missing: {manifest} publishes to the registry, {} has no line in allowed-sources.txt of fs-crates",
+                ctx.target.slug
+            )));
+        }
+    }
+    Ok(ours.iter().any(|s| s.from <= version))
 }
 
 /// The note of a repo the index does not take.

@@ -124,6 +124,7 @@ impl Step for Tag {
         // The first tag of a repo is never set on a guess, whatever way the step is started (also `step tag` alone).
         super::first_tag::check(f)?;
         super::package_probe::check(f)?;
+        super::index_dryrun::require(f)?;
         if git::remote_branch(f.ctx, &t.repo_dir, &t.base)?.as_deref() != Some(f.head) {
             return Err(Stop::red(format!(
                 "{} is not at {}: run merge-ff first",

@@ -20,7 +20,7 @@ impl Step for CrateServed {
     }
 
     fn run(&self, f: &Frame) -> StepResult {
-        if !index_repo::is_registry_crate(f.ctx)? {
+        if !index_repo::is_registry_crate(f.ctx, f.head)? {
             return Ok(Note::text(index_repo::not_a_crate(f.ctx)));
         }
         let planned = index_dryrun::planned(f)?;

@@ -143,6 +143,71 @@ fn index_run_without_a_dry_run_is_red() {
     assert_eq!(w.count("workflow run"), 0);
 }
 
+/// A head of a repo with NO allow line whose workspace member publishes to the registry (inherited from the workspace).
+fn publishing_without_a_line() -> (World, String) {
+    let (w, _) = ready();
+    let work = w.work();
+    fs::write(
+        work.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"m\"]\n[workspace.package]\nversion = \"0.0.9\"\npublish = [\"freesynergy\"]\n",
+    )
+    .unwrap();
+    fs::create_dir_all(work.join("m")).unwrap();
+    fs::write(
+        work.join("m/Cargo.toml"),
+        "[package]\nname = \"demo\"\nversion.workspace = true\npublish.workspace = true\n",
+    )
+    .unwrap();
+    support::git(&work, &["add", "."]);
+    support::git(&work, &["commit", "--quiet", "-m", "publish"]);
+    let sha = w.head();
+    // The working tree says otherwise; only the head counts.
+    fs::write(work.join("m/Cargo.toml"), "[package]\nname = \"demo\"\n").unwrap();
+    (w, sha)
+}
+
+#[test]
+fn a_publishing_repo_without_an_allow_line_is_red() {
+    let (w, sha) = publishing_without_a_line();
+    let o = step(&w, &sha, "index-dryrun", Reach::Local);
+    assert!(matches!(o, Outcome::Red { .. }), "{}", o.line());
+    assert!(o.line().contains("allow line missing"), "{}", o.line());
+}
+
+#[test]
+fn step_tag_alone_needs_the_green_dry_run_of_a_registry_crate() {
+    let (w, sha) = green();
+    w.approve(&sha, "JA");
+    support::git(&w.work(), &["push", "--quiet", "origin", "HEAD:main"]);
+    let o = step(&w, &sha, "tag", Reach::Public);
+    assert!(
+        o.line().contains("run step index-dryrun first"),
+        "{}",
+        o.line()
+    );
+    assert_eq!(support::git(&w.origin(), &["tag", "-l"]), "");
+    done(&step(&w, &sha, "index-dryrun", Reach::Local));
+    done(&step(&w, &sha, "tag", Reach::Public));
+    assert_eq!(support::git(&w.origin(), &["tag", "-l"]), "v0.0.9");
+}
+
+#[test]
+fn a_cancelled_own_run_is_dispatched_again() {
+    let (w, sha) = green();
+    fs::write(
+        w.fake().join("run-500.first"),
+        "{\"status\":\"completed\",\"conclusion\":\"cancelled\"}",
+    )
+    .unwrap();
+    // The first dispatch enters nothing; the second one does.
+    let enters = w.fake().join("index-enters");
+    fs::rename(&enters, w.fake().join("index-enters.later")).unwrap();
+    done(&step(&w, &sha, "index-dryrun", Reach::Local));
+    let o = step(&w, &sha, "index-run", Reach::Public);
+    done(&o);
+    assert_eq!(w.count("workflow run index.yml"), 2);
+}
+
 #[test]
 fn the_layer_chain_tags_and_leaves_the_index_run_to_a_later_step() {
     let (w, sha) = green();

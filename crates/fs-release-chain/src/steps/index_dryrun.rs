@@ -35,6 +35,15 @@ pub(super) fn planned(f: &Frame) -> Result<Vec<Planned>, Stop> {
     Ok(list)
 }
 
+/// The guard `Tag` calls: a registry crate is tagged only after a green dry run of this head, so neither `step tag` nor the
+/// release chain goes around it.
+pub(super) fn require(f: &Frame) -> Result<(), Stop> {
+    if index_repo::is_registry_crate(f.ctx, f.head)? {
+        planned(f)?;
+    }
+    Ok(())
+}
+
 impl Step for IndexDryrun {
     fn meta(&self) -> Meta {
         Meta {
@@ -48,7 +57,7 @@ impl Step for IndexDryrun {
 
     fn run(&self, f: &Frame) -> StepResult {
         let t = &f.ctx.target;
-        if !index_repo::is_registry_crate(f.ctx)? {
+        if !index_repo::is_registry_crate(f.ctx, f.head)? {
             return Ok(Note::text(index_repo::not_a_crate(f.ctx)));
         }
         // Green once for this head: after the index took the tag a second dry run would plan nothing.
