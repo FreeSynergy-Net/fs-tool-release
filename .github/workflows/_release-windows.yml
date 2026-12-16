@@ -9,6 +9,7 @@ on:
       # Real start of the unpacked zip (empty = skipped): arguments for the first binary, run from the caller's checkout; `{picture}` stands for the picture file,
       # e.g. `--description tests/data/fs-tasks --sample-data --picture {picture}`. Must exit 0 and leave a PNG larger than smoke-start-min-bytes.
       smoke-start-args: { type: string, default: "" }
+      smoke-start-env: { type: string, default: "" } # lines KEY=VALUE for the real start only
       smoke-start-timeout: { type: number, default: 120 }
       smoke-start-min-bytes: { type: number, default: 1000 }
 
@@ -89,6 +90,7 @@ jobs:
           format: zip
           args: ${{ inputs.smoke-args }}
           start-args: ${{ inputs.smoke-start-args }}
+          start-env: ${{ inputs.smoke-start-env }}
           start-timeout: ${{ inputs.smoke-start-timeout }}
           start-min-bytes: ${{ inputs.smoke-start-min-bytes }}
           start-dir: ${{ env.SMOKE_START_DIR }}
