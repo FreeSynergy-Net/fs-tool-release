@@ -2,7 +2,6 @@
 # Read by scripts/check_blinc_lock.py (the gate). Changed only by scripts/approve-blinc.sh, after the owner (Opus) approved the tag.
 # The sha is the commit the tag peels to (git rev-parse <tag>^{}); a moved tag therefore turns the gate red.
 fs-blinc-3.1 cf925af1230dafdb06598d8c33c4b1c9f00b13a9  # expires 2026-12-31
-fs-blinc-3 8a0251b2105a070626ad8390cd14d7ef7483c0f5  # expires 2026-12-15
 fs-blinc-3.2 cd3e196eca4dd68360bd5f86fa35355a7f5eec4a  # expires 2026-12-31
 extra blinc_noise fs-blinc_noise-0.1.0-1 38e109ac11845699e6537b8ed0170f44fe451fad  # base 38e109ac11845699e6537b8ed0170f44fe451fad
 extra blinc_canvas_kit fs-blinc_canvas_kit-0.5.1-1 d45fec2cd1991e4ce1a956826006ed5feb82570d  # base 09031aa934328313ed4488060b56f58897ae73bb
