@@ -60,6 +60,7 @@ do:
       set:
         registry: '${ (.input.repo | split("/") | last) as $r | if .input.registry_crate != null then (.input.registry_crate == true) else ((((.input.registry_crates // $context.allowed.repos) | index($r)) != null) and ((.input.registry_crates != null) or ((.input.tag | ltrimstr("v") | split(".") | map(tonumber)) >= ($context.allowed.from[$r] // [0,0,0])))) end }'
         packages: '${ .input.packages == true }'
+        module: '${ .input.module == true }'
         first_chain_ok: '${ .input.first_chain_ok == true }'
         hints: '${ (.input.repo | split("/") | last) as $r | (if .input.registry_crate != null then (.input.registry_crate == true) else ((((.input.registry_crates // $context.allowed.repos) | index($r)) != null) and ((.input.registry_crates != null) or ((.input.tag | ltrimstr("v") | split(".") | map(tonumber)) >= ($context.allowed.from[$r] // [0,0,0])))) end) as $reg | [ (if .input.packages == true then "paketname-gleich: runs" else "paketname-gleich: SKIPPED, input pakete is not true (a repo that builds rpm and deb sets pakete: true)" end), (if $reg then "index-zeile: runs (registry crate)" else "index-zeile: not applicable, the repo is not a registry crate or the tag is below the first version of its allow line (git case, no index line will come; input registry_crate or the list registry_crates)" end) ] }'
       export:
@@ -612,6 +613,33 @@ do:
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
         freesynergy.net:summary: "Control flow - a dry run that is red, did not run or has no rc: no tag. A repo that is no registry crate passes (named in `inputs.hints`, never as green). Fix the cause (repo, allow list or index tool), then run again; never tag to find out."
+  - package-probe:
+      call: module-package-probe:0.0.1@fs
+      with:
+        dir: ${ .input.workdir }
+        head: ${ .input.head }
+      if: ${ $context.inputs.module == true }
+      export:
+        as: '${ $context + { package_probe: . } }'
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "[MODULE-PACKAGE-PROBE] EXISTS as a script (scripts/module-package-probe.sh, called by hand until the tool call is registered), ONLY for a repo whose release run is kind `module` (input `module: true` of the order, like `packages: true`; not set = the step is skipped): runs the SAME `fs-blueprint package module` the package jobs run, on a dummy binary, on the clone at the head. A missing metainfo.xml, catalog/settings.toml or texts file is red BEFORE the tag (fs-module-table v0.0.1: settings.toml, v0.0.2: metainfo.xml were tagged dead). Result rc 0 with the line `module-package-probe GREEN`. Not covered: the Windows MSI inputs (card), the service build. Command: `bash scripts/module-package-probe.sh <clone at the head> <fs-blueprint>` (fs-release at origin/main)."
+  - package-probe-next:
+      switch:
+        - probe-red:
+            when: '${ ($context.inputs.module == true) and (($context.package_probe == null) or ($context.package_probe.rc != 0)) }'
+            then: escalation
+        - sonst:
+            then: continue
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Control flow - a module whose package probe is red, did not run or has no rc: no tag."
   - tag:
       call: tag-annotated:0.0.18@fs
       with:
