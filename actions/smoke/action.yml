@@ -7,6 +7,7 @@ inputs:
   image: { description: "deb only - container image to install in, e.g. debian:13", default: "" }
   args: { description: "Arguments for the start test of every binary", default: "--version" }
   start-args: { description: "zip only - arguments of a REAL start of the first binary (empty = no real start); {picture} stands for the picture file", default: "" }
+  start-env: { description: "Lines KEY=VALUE set for the real start only", default: "" }
   start-timeout: { description: "Seconds the real start may take", default: "120" }
   start-min-bytes: { description: "The picture of the real start must be larger than this", default: "1000" }
   start-dir: { description: "Directory (relative to the checkout) that receives the picture", default: "smoke-start" }
@@ -22,6 +23,7 @@ runs:
         IMAGE: ${{ inputs.image }}
         SMOKE_ARGS: ${{ inputs.args }}
         START_ARGS: ${{ inputs.start-args }}
+        START_ENV: ${{ inputs.start-env }}
         START_TIMEOUT: ${{ inputs.start-timeout }}
         START_MIN_BYTES: ${{ inputs.start-min-bytes }}
         START_DIR: ${{ inputs.start-dir }}
