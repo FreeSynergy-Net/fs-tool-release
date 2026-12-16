@@ -17,6 +17,7 @@ start_args=${START_ARGS-}
 start_timeout=${START_TIMEOUT:-120}
 start_min_bytes=${START_MIN_BYTES:-1000}
 start_dir=${START_DIR:-smoke-start}
+start_env=${START_ENV-}   # lines KEY=VALUE for the real start only (data of the caller, e.g. a renderer setting)
 start_picture_name=${START_PICTURE:-smoke-start.png}
 read -ra bins <<<"$(plan_get binaries | tr ',' ' ')"
 [[ ${#bins[@]} -gt 0 || "$(plan_get kind)" == data ]] || die "the plan lists no binaries - nothing to start"
@@ -38,13 +39,18 @@ start_one() {
 
 # start_real EXE -> the real start described above; prints the command, fails on exit != 0, a missing or too small picture.
 start_real() {
-  local picture="$start_dir/$start_picture_name" cmd out rc=0 size
+  local picture="$start_dir/$start_picture_name" cmd out rc=0 size line envs=()
+  while IFS= read -r line; do
+    line=${line%$'\r'}; [[ -z "$line" ]] && continue
+    [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || die "start-env line is not KEY=VALUE: $line"
+    envs+=("$line")
+  done <<<"$start_env"
   mkdir -p "$start_dir"; rm -f "$picture"
   cmd=${start_args//\{picture\}/$picture}
-  printf 'real start: %s %s (timeout %s s)\n' "$1" "$cmd" "$start_timeout"
+  printf 'real start: %s %s (timeout %s s, env: %s)\n' "$1" "$cmd" "$start_timeout" "${envs[*]:-none}"
   # shellcheck disable=SC2086  # the arguments are a word list on purpose; globbing is off
   set -f
-  out=$(timeout "$start_timeout" "$1" $cmd </dev/null 2>&1) || rc=$?
+  out=$(env "${envs[@]}" timeout "$start_timeout" "$1" $cmd </dev/null 2>&1) || rc=$?
   set +f
   printf '%s\n' "$out" | tail -n 40
   [[ $rc -eq 0 ]] || die "real start of $1 exited with $rc"
