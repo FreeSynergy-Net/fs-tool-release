@@ -13,6 +13,7 @@ pub mod evidence;
 pub mod gh;
 pub mod git;
 pub mod green;
+pub mod index_repo;
 pub mod ledger;
 pub mod meta;
 pub mod order;

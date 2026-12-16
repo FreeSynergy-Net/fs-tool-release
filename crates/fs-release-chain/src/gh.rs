@@ -31,7 +31,7 @@ pub struct ReleaseState {
     pub prerelease: bool,
 }
 
-fn gh(ctx: &Ctx, args: &[&str]) -> Result<Out, Stop> {
+pub(crate) fn gh(ctx: &Ctx, args: &[&str]) -> Result<Out, Stop> {
     let cmd = Cmd {
         program: "gh".into(),
         args: args.iter().map(|a| (*a).to_string()).collect(),
@@ -41,7 +41,7 @@ fn gh(ctx: &Ctx, args: &[&str]) -> Result<Out, Stop> {
 }
 
 /// Waits until the rate limit allows another query, then records the time. At most one run query per `poll` time.
-fn throttle(ctx: &Ctx) {
+pub(crate) fn throttle(ctx: &Ctx) {
     let now = ctx.clock.now();
     if let Some(last) = ctx.last_query.get() {
         let next = last + ctx.timing.poll;

@@ -1,6 +1,7 @@
 # The landing chain "ff-and-tag": fast-forward AND the annotated tag (one call: `fs-release-chain ff-and-tag --version 0.0.9 --reach public`).
-# Order: head-ff -> identity -> version -> package-probe -> approval -> all-green (branch) -> merge-ff -> all-green (main, same commit) -> first-tag
-# -> tag -> ls-remote-proof -> release-read (the release run of the tag is green and the release has its files, else red). The first tag of a repo halts without `--first-chain-ok`. The steps before `tag` that depend on the repo
+# Order: head-ff -> identity -> version -> package-probe -> index-dryrun -> approval -> all-green (branch) -> merge-ff -> all-green (main, same commit) -> first-tag
+# -> tag -> ls-remote-proof -> release-read (the release run of the tag is green and the release has its files, else red) -> index-run -> crate-served
+# (registry crates only; other repos pass these three with a note). The first tag of a repo halts without `--first-chain-ok`. The steps before `tag` that depend on the repo
 # (first release, release environment, pin chain) stay steps of the workflow ff-and-tag and halt `wait-human`; running again goes on.
 chain: ff-and-tag
 version: 0.0.18
@@ -10,6 +11,7 @@ steps:
   - { id: identity,        call: fs.identity,        risk: view,    reach: shared, actor: program }
   - { id: version,         call: fs.version,         risk: view,    reach: local,  actor: program }
   - { id: package-probe,   call: fs.package-probe,   risk: view,    reach: local,  actor: machine }
+  - { id: index-dryrun,    call: fs.index-dryrun,    risk: view,    reach: local,  actor: machine }
   - { id: approval,        call: fs.approval,        risk: view,    reach: local,  actor: llm }
   - { id: all-green,       call: fs.all-green,       risk: view,    reach: shared, actor: machine }
   - { id: merge-ff,        call: fs.merge-ff,        risk: publish, reach: public, actor: program }
@@ -18,3 +20,5 @@ steps:
   - { id: tag,             call: fs.tag,             risk: publish, reach: public, actor: program }
   - { id: ls-remote-proof, call: fs.ls-remote-proof, risk: view,    reach: shared, actor: machine }
   - { id: release-read,    call: fs.release-read,    risk: view,    reach: shared, actor: machine }
+  - { id: index-run,       call: fs.index-run,       risk: publish, reach: public, actor: program }
+  - { id: crate-served,    call: fs.crate-served,    risk: view,    reach: shared, actor: machine }

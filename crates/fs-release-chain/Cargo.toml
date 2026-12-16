@@ -12,6 +12,9 @@ name = "fs-release-chain"
 path = "src/main.rs"
 
 [dependencies]
+# The one reader of the registry allow list (and the version of a tag): no second parser in this tool.
+fs-crate-index = { path = "../fs-crate-index" }
+semver = "1"
 clap = { version = "4", features = ["derive", "env"] }
 # The one registry and its key trait (std only): no second one in this tool.
 fs-kernel-registry = { version = "0.5.5", registry = "freesynergy" }

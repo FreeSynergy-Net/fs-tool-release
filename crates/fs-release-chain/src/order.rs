@@ -6,6 +6,7 @@ const NEEDS: &[(&str, &[&str])] = &[
     ("identity", &["head-ff"]),
     ("version", &["head-ff"]),
     ("package-probe", &["head-ff"]),
+    ("index-dryrun", &["head-ff"]),
     ("approval", &["head-ff"]),
     ("all-green", &["approval"]),
     ("all-green-main", &["merge-ff"]),
@@ -23,11 +24,20 @@ const NEEDS: &[(&str, &[&str])] = &[
             "approval",
             "merge-ff",
             "first-tag",
+            "index-dryrun",
         ],
     ),
     ("ls-remote-proof", &["tag"]),
     ("release-read", &["ls-remote-proof"]),
+    (
+        "index-run",
+        &["index-dryrun", "ls-remote-proof", "release-read"],
+    ),
+    ("crate-served", &["index-run"]),
 ];
+
+/// `(command, command that must not stand before it)`: the dry run of the index comes before anything is landed.
+const BEFORE: &[(&str, &str)] = &[("index-dryrun", "merge-ff")];
 
 /// Commands that have to stand between another pair: `(command, after, needs one of these between)`.
 /// The tag only goes on a `main` whose CI was looked at for the same commit again.
@@ -49,6 +59,12 @@ pub fn check(commands: &[&str]) -> Result<(), String> {
     }
     for (i, c) in commands.iter().enumerate() {
         let before = &commands[..i];
+        if let Some((_, late)) = BEFORE
+            .iter()
+            .find(|(cmd, l)| cmd == c && before.contains(l))
+        {
+            return Err(format!("{c} stands after {late}: it has to come first"));
+        }
         for (cmd, needs) in NEEDS {
             if cmd != c {
                 continue;

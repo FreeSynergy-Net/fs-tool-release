@@ -1306,7 +1306,9 @@ name = "fs-release-chain"
 version = "0.0.18"
 dependencies = [
  "clap",
+ "fs-crate-index",
  "fs-kernel-registry 0.5.5",
+ "semver",
  "serde",
  "serde_json",
  "serde_norway",

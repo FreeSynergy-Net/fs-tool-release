@@ -28,6 +28,13 @@ case "$1 $2" in
   "release edit")
     f="$d/release-$key-$3.json"
     if [[ " $* " == *" --prerelease "* ]]; then echo '{"isDraft":false,"isPrerelease":true}' > "$f"; else echo '{"isDraft":false,"isPrerelease":false}' > "$f"; fi ;;
-  "workflow run") ;;
+  "workflow run")
+    echo "https://github.com/FreeSynergy-Net/fs-crates/actions/runs/500"
+    if [ -f "$d/index-enters" ]; then while read -r c v; do echo "[{\"name\":\"$c-$v.crate\"}]" > "$d/served-$c"; done < "$d/index-enters"; fi ;;
+  "api repos/FreeSynergy-Net/fs-crates/contents/allowed-sources.txt") cat "$d/allow.txt" 2>/dev/null || echo "# empty" ;;
+  "api repos/FreeSynergy-Net/fs-crates/contents/crates/"*)
+    c="${2##*/}"; c="${c%%\?*}"
+    if [ -f "$d/served-$c" ]; then cat "$d/served-$c"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
+  "api repos/FreeSynergy-Net/fs-crates/actions/runs/500") cat "$d/run-500.json" 2>/dev/null || echo '{"status":"completed","conclusion":"success"}' ;;
   *) echo "fake gh: not expected: $*" >&2; exit 2 ;;
 esac

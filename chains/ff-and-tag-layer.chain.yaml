@@ -1,0 +1,20 @@
+# The landing chain of ONE repo of a layered release: "ff-and-tag" without `index-run` and `crate-served`, for several repos that
+# share ONE index run. Use: `fs-release-chain ff-and-tag --chain chains/ff-and-tag-layer.chain.yaml ...` for every repo, then
+# `step index-run` (public reach) ONCE and `step index-run` / `step crate-served` for each further repo (done without a second run).
+chain: ff-and-tag-layer
+version: 0.0.18
+catalog: fs/0.0.18
+steps:
+  - { id: head-ff,         call: fs.head-ff,         risk: view,    reach: shared, actor: program }
+  - { id: identity,        call: fs.identity,        risk: view,    reach: shared, actor: program }
+  - { id: version,         call: fs.version,         risk: view,    reach: local,  actor: program }
+  - { id: package-probe,   call: fs.package-probe,   risk: view,    reach: local,  actor: machine }
+  - { id: index-dryrun,    call: fs.index-dryrun,    risk: view,    reach: local,  actor: machine }
+  - { id: approval,        call: fs.approval,        risk: view,    reach: local,  actor: llm }
+  - { id: all-green,       call: fs.all-green,       risk: view,    reach: shared, actor: machine }
+  - { id: merge-ff,        call: fs.merge-ff,        risk: publish, reach: public, actor: program }
+  - { id: all-green-main,  call: fs.all-green-main, risk: view,    reach: shared, actor: machine }
+  - { id: first-tag,       call: fs.first-tag,       risk: view,    reach: shared, actor: program }
+  - { id: tag,             call: fs.tag,             risk: publish, reach: public, actor: program }
+  - { id: ls-remote-proof, call: fs.ls-remote-proof, risk: view,    reach: shared, actor: machine }
+  - { id: release-read,    call: fs.release-read,    risk: view,    reach: shared, actor: machine }
