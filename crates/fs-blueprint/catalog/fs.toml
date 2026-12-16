@@ -212,7 +212,7 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-drawing"
 crate = "fs-drawing-service"
 tags = []
 
-# Art 1 (standard): the tables (typed columns as AS2 objects). Branch unreviewed/t1-table-kind; no tag yet. The module is called `table`, the RPM `fs-module-table`; service crate fs-table-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
+# Art 1 (standard): the tables (typed columns as AS2 objects). Landed on main; tagged v0.0.3 (v0.0.1 and v0.0.2 have no assets). The module is called `table`, the RPM `fs-module-table`; service crate fs-table-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
 [[module]]
 name = "table"
 kind = "standard"
@@ -233,6 +233,20 @@ tags = []
 name = "vault"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-vault"
+tags = []
+
+# Art 1 (standard): the surveys (questions, answers, ballot box, results) of the repo fs-module-survey (the module is called `survey`). The repo is a library crate today (no service binary, so no module RPM yet); tagged v0.0.1 as a library. Added 16.12.2026 so that the blueprint check of the program repo fs-surveys stops reporting `module-unknown`.
+[[module]]
+name = "survey"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-survey"
+tags = []
+
+# Art 1 (standard): the decision kinds of the repo fs-module-decision (the module is called `decision`). A library crate today (no service binary, no module RPM yet); tagged v0.0.1 as a library. Added 16.12.2026 for the blueprint check of fs-surveys.
+[[module]]
+name = "decision"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-decision"
 tags = []
 
 # Art 1 (standard): the screenshots of the repo fs-module-capture (the module is called `capture`, the RPM `fs-module-capture`). No version is listed: the tags are asked from the repo (git ls-remote). Needed so that a program package (fs-capture) gets `Requires: fs-module-capture >= 0.0.1`.
