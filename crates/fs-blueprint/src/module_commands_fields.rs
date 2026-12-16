@@ -56,6 +56,11 @@ fn source(v: &Value) -> bool {
         .is_some_and(|t| known(t, PARAM_SOURCE, "source").is_ok())
 }
 
+fn vault(v: &Value) -> bool {
+    v.as_table()
+        .is_some_and(|t| known(t, VAULT, "vault").is_ok())
+}
+
 /// A set version as the contract counts it: a whole number from 1.
 fn counted(v: &Value) -> bool {
     v.as_integer()
@@ -89,7 +94,10 @@ pub(crate) const TOP: &[Field] = &[
     Field("owner", false, owner_need),
     Field("kinds", false, tables),
     Field("parents", false, tables),
+    Field("vault", false, vault),
 ];
+/// The `[vault]` table (cut vault-door-V0 D3): the entry kinds this module runs with, as signed package data. The words themselves are checked by [`crate::module_vault::declared`].
+pub(crate) const VAULT: &[Field] = &[Field("runs_with", true, words)];
 /// One `[[parents]]` row: the module that owns a parent kind, the exact version of its published catalog and the digest of that file (build time only, never written to `commands.json`).
 pub(crate) const PARENT: &[Field] = &[
     Field("module", true, word),

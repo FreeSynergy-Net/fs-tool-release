@@ -37,6 +37,7 @@ pub mod module_commands;
 mod module_commands_fields;
 mod module_kinds;
 mod module_kinds_fields;
+pub mod module_vault;
 pub mod msi_upgrade;
 pub mod package_bundle;
 pub mod package_frontend;
