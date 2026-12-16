@@ -6,6 +6,11 @@ on:
       plan: { type: string, required: true }
       smoke: { type: boolean, default: true }
       smoke-args: { type: string, default: "--version" }
+      # Real start of the unpacked zip (empty = skipped): arguments for the first binary, run from the caller's checkout; `{picture}` stands for the picture file,
+      # e.g. `--description tests/data/fs-tasks --sample-data --picture {picture}`. Must exit 0 and leave a PNG larger than smoke-start-min-bytes.
+      smoke-start-args: { type: string, default: "" }
+      smoke-start-timeout: { type: number, default: 120 }
+      smoke-start-min-bytes: { type: number, default: 1000 }
 
 permissions:
   contents: read
@@ -63,6 +68,8 @@ jobs:
     needs: build
     if: inputs.smoke
     runs-on: ${{ matrix.runner }}
+    env:
+      SMOKE_START_DIR: smoke-start
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +88,18 @@ jobs:
           plan: ${{ inputs.plan }}
           format: zip
           args: ${{ inputs.smoke-args }}
+          start-args: ${{ inputs.smoke-start-args }}
+          start-timeout: ${{ inputs.smoke-start-timeout }}
+          start-min-bytes: ${{ inputs.smoke-start-min-bytes }}
+          start-dir: ${{ env.SMOKE_START_DIR }}
+      # the picture of the real start, so a human can look at it (also when the start failed after drawing)
+      - if: ${{ !cancelled() && inputs.smoke-start-args != '' && contains(fromJSON(inputs.plan).windows_formats, 'zip') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: smoke-start-${{ matrix.arch }}
+          path: ${{ env.SMOKE_START_DIR }}/*
+          if-no-files-found: warn
+          retention-days: 3
       - if: contains(fromJSON(inputs.plan).windows_formats, 'msi') && matrix.arch == 'x86_64'
         uses: FreeSynergy-Net/fs-tool-release/actions/smoke@5c7f8f74db1bdd53756de4c717a807d93c402158
         with:
