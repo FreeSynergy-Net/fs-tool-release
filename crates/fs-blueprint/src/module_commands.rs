@@ -75,7 +75,7 @@ pub fn emit_with(
         }
     }
     kinds_known(&doc).map_err(at)?;
-    crate::module_vault::declared(&doc).map_err(at)?;
+    crate::module_vault::declared(&doc).map_err(|p| at(p.to_string()))?;
     let mut json = serde_json::to_value(&doc).map_err(|e| at(e.to_string()))?;
     // the pins are build-time data: the published catalog never carries them
     json.as_object_mut().map(|o| o.remove("parents"));
