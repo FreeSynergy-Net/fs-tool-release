@@ -5,6 +5,7 @@
 const NEEDS: &[(&str, &[&str])] = &[
     ("identity", &["head-ff"]),
     ("version", &["head-ff"]),
+    ("package-probe", &["head-ff"]),
     ("approval", &["head-ff"]),
     ("all-green", &["approval"]),
     ("all-green-main", &["merge-ff"]),

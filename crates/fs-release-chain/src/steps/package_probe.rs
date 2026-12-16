@@ -1,0 +1,130 @@
+//! Pattern: Guard (a precondition in front of landing and `tag`): a module whose release caller builds a package must pack
+//! BEFORE it is tagged. The same `fs-blueprint package module` the release jobs run, at the head, on a throw-away binary.
+
+use std::fs;
+use std::path::PathBuf;
+
+use serde_norway::Value;
+
+use crate::git::{self, short};
+use crate::meta::{Meta, Reach, Risk};
+use crate::outcome::{Note, StepResult, Stop};
+use crate::steps::{Frame, Step};
+use crate::sys::Cmd;
+
+const CALLER: &str = ".github/workflows/release.yml";
+
+/// A repo without a module release caller passes; a module has to pack at the head.
+pub struct PackageProbe;
+
+impl Step for PackageProbe {
+    fn meta(&self) -> Meta {
+        Meta {
+            name: "package-probe",
+            risk: Risk::View,
+            reach: Reach::Local,
+            preview: "A module of {{repo}} is packed from the head with a dummy binary; nothing is published.",
+            undo: "none",
+        }
+    }
+
+    fn run(&self, f: &Frame) -> StepResult {
+        check(f)
+    }
+}
+
+/// The host module name, when the caller at the head releases `kind: module`.
+fn module_name(caller: &str) -> Result<Option<String>, String> {
+    let doc: Value = serde_norway::from_str(caller).map_err(|e| format!("{CALLER}: {e}"))?;
+    let Some(jobs) = doc.get("jobs").and_then(Value::as_mapping) else {
+        return Ok(None);
+    };
+    for job in jobs.values() {
+        let with = job.get("with");
+        let word = |key| with.and_then(|w| w.get(key)).and_then(Value::as_str);
+        if word("kind") == Some("module") {
+            return word("name")
+                .map(|n| Some(n.to_string()))
+                .ok_or_else(|| format!("{CALLER}: kind module without a name"));
+        }
+    }
+    Ok(None)
+}
+
+/// `fs-blueprint` of the same build as this program, else the one on `PATH`.
+fn blueprint() -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .map(|p| p.with_file_name("fs-blueprint"))
+        .filter(|p| p.is_file())
+        .unwrap_or_else(|| "fs-blueprint".into())
+}
+
+/// The guard itself; `Tag` calls it too, so `step tag` alone does not go around it.
+pub(super) fn check(f: &Frame) -> StepResult {
+    let t = &f.ctx.target;
+    let shown = git::raw(
+        f.ctx,
+        &t.repo_dir,
+        &["show", &format!("{}:{CALLER}", f.head)],
+    )?;
+    if !shown.ok() {
+        return Ok(Note::text("no release caller, nothing to pack".to_string()));
+    }
+    let Some(name) = module_name(&shown.stdout).map_err(Stop::red)? else {
+        return Ok(Note::text(
+            "not a module release, nothing to pack".to_string(),
+        ));
+    };
+    let work = t.state_dir.join(format!("probe-{}", short(f.head)));
+    let tree = work.join("tree");
+    let tree_text = tree.display().to_string();
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(|e| Stop::red(format!("{}: {e}", work.display())))?;
+    let bin = work.join("bin");
+    fs::copy("/usr/bin/true", &bin).map_err(|e| Stop::red(format!("probe binary: {e}")))?;
+    git::out(f.ctx, &t.repo_dir, &["worktree", "prune"])?;
+    git::out(
+        f.ctx,
+        &t.repo_dir,
+        &["worktree", "add", "--quiet", "--detach", &tree_text, f.head],
+    )?;
+    let args = [
+        "package",
+        "module",
+        ".",
+        "--name",
+        &name,
+        "--pkg-version",
+        "0.0.0",
+        "--arch",
+        "x86_64",
+    ];
+    let mut args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
+    args.extend(["--binary".into(), bin.display().to_string()]);
+    args.extend(["--out".into(), work.join("out").display().to_string()]);
+    let packed = f.ctx.runner.run(&Cmd {
+        program: blueprint().display().to_string(),
+        args,
+        cwd: Some(tree),
+        ..Cmd::default()
+    });
+    git::out(
+        f.ctx,
+        &t.repo_dir,
+        &["worktree", "remove", "--force", &tree_text],
+    )?;
+    let _ = fs::remove_dir_all(&work);
+    let out = packed?;
+    if !out.ok() {
+        return Err(Stop::red(format!(
+            "module {name} does not pack at {}: {}",
+            short(f.head),
+            out.first_error()
+        )));
+    }
+    Ok(Note::text(format!(
+        "module {name} packs at {}",
+        short(f.head)
+    )))
+}

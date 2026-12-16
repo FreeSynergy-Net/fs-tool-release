@@ -2,7 +2,8 @@
 
 use crate::steps::{
     AllGreen, AllGreenMain, Approval, Bump, Check, FirstTag, Gates, HeadFf, Identity,
-    LsRemoteProof, MergeFf, Push, Release, ReleaseRead, Report, Sign, Step, Tag, Version, WaitCi,
+    LsRemoteProof, MergeFf, PackageProbe, Push, Release, ReleaseRead, Report, Sign, Step, Tag,
+    Version, WaitCi,
 };
 
 /// The commands of the release chain in order. `release.chain.yaml` has to list exactly these (a test keeps both equal).
@@ -30,6 +31,7 @@ pub fn landing() -> Vec<Box<dyn Step>> {
         Box::new(HeadFf),
         Box::new(Identity),
         Box::new(Version),
+        Box::new(PackageProbe),
         Box::new(AllGreen),
         Box::new(AllGreenMain),
         Box::new(FirstTag),
