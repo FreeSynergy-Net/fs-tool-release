@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Neutral check and blueprint check installs (workflow release-flow, step lift; bugfix; AI-assisted by Claude Sonnet 5.5): `check.yml` (steps `neutral-check`, `blueprint-check-fs`) and `_platform-check.yml` drop `$CARGO_HOME/registry/index` and `registry/cache` right before `cargo install --git ... --locked`, so a restored cargo cache can no longer serve an old copy of the `freesynergy` index (fs-workflows and fs-surveys: `failed to select a version for fs-kernel-registry ^0.7.4`, candidates only up to 0.6.19, though the lock at 55aca0ac has 0.7.4). The neutral check stays on (`warn`). Test: `stale_registry_index_is_dropped_before_install` in `crates/fs-release/tests/check_yml_neutral.rs`.
+
 - Blueprint catalog: the capability key `drawing` (fs-kernel-interfaces `data/capabilities.txt`), for the program fs-draw (module drawing); without it the release of fs-draw is red with `capability-unknown`. Additive data line (AI-assisted by Claude Sonnet 5.5).
 
 - New crate `fs-tool-allow-list`: the one reader of the registry allow list and the tag version, moved out of `fs-crate-index` (which re-exports it), so `fs-release-chain` no longer pulls in `reg-index`, libgit2 and openssl and compiles for iOS again. Changed (behaviour): `CheckedIn::verified_on` is now the trait method `ci_job::VerifiedOn` (workflow bugfix; AI-assisted by Claude Sonnet 5.5).

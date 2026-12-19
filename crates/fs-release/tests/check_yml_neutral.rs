@@ -86,6 +86,7 @@ fn run(mode: &str, rev: &str, job: &str) -> (i32, String) {
         .env("INPUT_REV", rev)
         .env("JOB", job)
         .env("RUNNER_TEMP", &tmp)
+        .env("CARGO_HOME", d.path().join("cargo-home"))
         .status()
         .unwrap()
         .code()
@@ -95,6 +96,15 @@ fn run(mode: &str, rev: &str, job: &str) -> (i32, String) {
 
 fn job(repo: &str, sha: &str) -> String {
     format!("{{\"workflow_repository\": \"{repo}\", \"workflow_sha\": \"{sha}\"}}")
+}
+
+/// Regression (fs-workflows / fs-surveys, `failed to select a version for fs-kernel-registry ^0.7.4`, candidates up to 0.6.19):
+/// the stale cargo index of a restored cache is dropped BEFORE the install; the test never touches the real CARGO_HOME.
+#[test]
+fn stale_registry_index_is_dropped_before_install() {
+    let b = block();
+    let rm = b.find("rm -rf \"${CARGO_HOME:-$HOME/.cargo}\"/registry/index").expect("index refresh");
+    assert!(rm < b.find("cargo install").unwrap(), "refresh before install");
 }
 
 #[test]
