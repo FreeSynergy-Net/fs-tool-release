@@ -103,8 +103,13 @@ fn job(repo: &str, sha: &str) -> String {
 #[test]
 fn stale_registry_index_is_dropped_before_install() {
     let b = block();
-    let rm = b.find("rm -rf \"${CARGO_HOME:-$HOME/.cargo}\"/registry/index").expect("index refresh");
-    assert!(rm < b.find("cargo install").unwrap(), "refresh before install");
+    let rm = b
+        .find("rm -rf \"${CARGO_HOME:-$HOME/.cargo}\"/registry/index")
+        .expect("index refresh");
+    assert!(
+        rm < b.find("cargo install").unwrap(),
+        "refresh before install"
+    );
 }
 
 #[test]
