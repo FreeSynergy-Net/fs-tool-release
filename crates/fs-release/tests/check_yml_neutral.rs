@@ -99,7 +99,7 @@ fn job(repo: &str, sha: &str) -> String {
 }
 
 /// Regression (fs-workflows / fs-surveys, `failed to select a version for fs-kernel-registry ^0.7.4`, candidates up to 0.6.19):
-/// the stale cargo index of a restored cache is dropped BEFORE the install; the test never touches the real CARGO_HOME.
+/// the stale cargo index of a restored cache is dropped BEFORE the install; the test never touches the real `CARGO_HOME`.
 #[test]
 fn stale_registry_index_is_dropped_before_install() {
     let b = block();
