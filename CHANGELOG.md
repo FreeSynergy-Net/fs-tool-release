@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Blueprint catalog: the capability key `drawing` (fs-kernel-interfaces `data/capabilities.txt`), for the program fs-draw (module drawing); without it the release of fs-draw is red with `capability-unknown`. Additive data line (AI-assisted by Claude Sonnet 5.5).
+
 - New crate `fs-tool-allow-list`: the one reader of the registry allow list and the tag version, moved out of `fs-crate-index` (which re-exports it), so `fs-release-chain` no longer pulls in `reg-index`, libgit2 and openssl and compiles for iOS again. Changed (behaviour): `CheckedIn::verified_on` is now the trait method `ci_job::VerifiedOn` (workflow bugfix; AI-assisted by Claude Sonnet 5.5).
 
 - `fs-release-chain`: new verdict kind `advisor-rows-unproven` (`--verdict-kind`, `--verdict <table file>`; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5). A head is approved only by a table row of this repo that names exactly that head and whose verdict starts with `YES`, no later row withdrawing it; every commit of `main..head` needs a standing YES row (range `N commits on <base>`, confirmed by git) or `--ack <sha>=<reason>`; every publication beyond `push` and `merge-ff` needs a row granting `TAG v<version>`. The kind proves nothing about who wrote the file and counts for local reach only until `[verdict-reach]` in `.fs/preapproved.toml` names it. The two existing kinds are unchanged.
