@@ -47,6 +47,7 @@ pub mod package_msi_art;
 mod package_road;
 pub mod package_rpm;
 pub mod package_set;
+mod package_set_cli;
 mod package_settings;
 mod package_texts;
 mod parent_pin;

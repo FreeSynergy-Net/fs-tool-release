@@ -229,7 +229,7 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
         );
     };
     if kind == "set" {
-        return crate::package_set::run(rest, out);
+        return crate::package_set_cli::run(rest, out);
     }
     let (mut kind, mut rest) = (kind, rest);
     let mut msi = None;
@@ -242,7 +242,7 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
         })?);
         (kind, rest) = (art, more);
         if art == "set" {
-            return crate::package_set::run_msi(rest, out);
+            return crate::package_set_cli::run_msi(rest, out);
         }
     }
     let (mut x, rest) = split(rest)?;
