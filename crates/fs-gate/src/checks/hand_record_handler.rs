@@ -12,7 +12,7 @@ use crate::syntax::{each_item, string_literals};
 /// The write words of the function sets (`records`, `records.trash`): fixed by the standard, append-only.
 pub(super) const WRITE_WORDS: [&str; 5] = ["create", "update", "delete", "restore", "purge"];
 
-/// OL-1: a `Handler` impl whose key is `<kind>.create` / `.update` / `.delete` / `.restore` / `.purge` is hand-written CRUD.
+/// OL-1: a command object (`impl Keyed` with the key `<kind>.create` / `.update` / `.delete` / `.restore` / `.purge` `.update` ...) is hand-written CRUD.
 pub struct HandRecordHandler;
 
 impl HandRecordHandler {
@@ -35,7 +35,7 @@ impl Check for HandRecordHandler {
     }
 
     fn rule(&self) -> RuleText {
-        RuleText("No hand-written handler of a record write word (create, update, delete, restore, purge): the shared words of fs-record-words serve every kind (looks at `impl Handler<..>` whose `key` names such a command; blind for keys built at run time).")
+        RuleText("No hand-written record write (create, update, delete, restore, purge): the shared words of fs-record-words serve every kind (looks for the command key as a string literal in non-test code; blind for keys built at run time, and it also counts a declaration that names the key).")
     }
 
     fn fix(&self) -> Fix {
@@ -47,34 +47,28 @@ impl Check for HandRecordHandler {
         for member in repo.members() {
             for file in member.sources() {
                 each_item(file, &mut |scope, item| {
-                    let Item::Impl(imp) = item else { return };
-                    let is_handler = imp.trait_.as_ref().is_some_and(|(path, _)| {
-                        path.segments.last().is_some_and(|s| s.ident == "Handler")
-                    });
-                    if scope.test || !is_handler {
+                    if scope.test {
                         return;
                     }
-                    for member_item in &imp.items {
-                        let syn::ImplItem::Fn(f) = member_item else {
-                            continue;
-                        };
-                        if f.sig.ident != "key" {
-                            continue;
-                        }
-                        let literals = string_literals(&f.block, |v, b| v.visit_block(b));
-                        for (text, at) in literals.into_iter().filter(|(t, _)| is_write_key(t)) {
-                            found.push(Finding {
-                                place: Place {
-                                    krate: member.name().clone(),
-                                    item: ItemPath(scope.item(&text)),
-                                },
-                                spot: Spot {
-                                    file: file.path().clone(),
-                                    line: at,
-                                },
-                                seen: Evidence(format!("a handler of `{text}` written by hand")),
-                            });
-                        }
+                    let literals = match item {
+                        Item::Fn(f) => string_literals(f, |v, f| v.visit_item_fn(f)),
+                        Item::Impl(i) => string_literals(i, |v, i| v.visit_item_impl(i)),
+                        Item::Const(c) => string_literals(c, |v, c| v.visit_item_const(c)),
+                        Item::Static(c) => string_literals(c, |v, c| v.visit_item_static(c)),
+                        _ => return,
+                    };
+                    for (text, at) in literals.into_iter().filter(|(t, _)| is_write_key(t)) {
+                        found.push(Finding {
+                            place: Place {
+                                krate: member.name().clone(),
+                                item: ItemPath(scope.item(&text)),
+                            },
+                            spot: Spot {
+                                file: file.path().clone(),
+                                line: at,
+                            },
+                            seen: Evidence(format!("the write command `{text}` is named in code")),
+                        });
                     }
                 });
             }

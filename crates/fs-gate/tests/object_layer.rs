@@ -6,7 +6,7 @@ use fs_gate::names::{RepoId, RepoName};
 use fs_gate::subject::Repo;
 use support::*;
 
-const HAND: &str = "pub struct Mine;\nimpl Handler<S> for Mine {\n fn key(&self) -> &'static str { \"recipe.create\" }\n}\npub struct Special;\nimpl Handler<S> for Special {\n fn key(&self) -> &'static str { \"recipe.scale\" }\n}\n#[cfg(test)]\nmod t { struct T; impl Handler<S> for T { fn key(&self) -> &str { \"note.delete\" } } }\n";
+const HAND: &str = "pub struct Mine;\nimpl Mine {\n fn key(&self) -> &'static str { \"recipe.create\" }\n}\npub struct Special;\nimpl Keyed for Special {\n fn key(&self) -> &'static str { \"recipe.scale\" }\n}\n#[cfg(test)]\nmod t { struct T; impl Keyed for T { fn key(&self) -> &str { \"note.delete\" } } }\n";
 
 #[test]
 fn a_hand_written_write_handler_is_found_a_special_one_and_a_test_are_not() {

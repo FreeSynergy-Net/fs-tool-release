@@ -9439,3 +9439,310 @@ repo = "FreeSynergy-Net/fs-kernel-types"
 repository_id = 1460547980
 check = "decision-shape"
 places = []
+
+# Taken 21.12.2026 (object layer 1a), check `hand-record-handler` only, origin/main of the module repos: the record write commands named in code by hand.
+# Only shrinks: every module that moves to the object host loses its places.
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-board"
+repository_id = 1486449892
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-module-board-service"
+item = "boards::board.create"
+
+[[entry.places]]
+crate = "fs-module-board-service"
+item = "boards::column.create"
+
+[[entry.places]]
+crate = "fs-module-board-service"
+item = "commands_board::board.create"
+
+[[entry.places]]
+crate = "fs-module-board-service"
+item = "commands_board::board.delete"
+
+[[entry.places]]
+crate = "fs-module-board-service"
+item = "commands_column::column.create"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-broadcast"
+repository_id = 1495682523
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-broadcast-service"
+item = "forms::stream.create"
+
+[[entry.places]]
+crate = "fs-broadcast-service"
+item = "forms::stream.delete"
+
+[[entry.places]]
+crate = "fs-broadcast-store"
+item = "service::caps::stream.create"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-capture"
+repository_id = 1486426609
+check = "hand-record-handler"
+places = []
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-decision"
+repository_id = 1487306182
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "command::trash::decision.delete"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "command::trash::decision.purge"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "command::trash::decision.restore"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "core::decision.delete"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "rules::decision.delete"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "rules::decision.purge"
+
+[[entry.places]]
+crate = "fs-module-decision"
+item = "rules::decision.restore"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-document"
+repository_id = 1496661290
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-document-service"
+item = "forms::document.create"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-drawing"
+repository_id = 1495682612
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-drawing-service"
+item = "forms::drawing.create"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-packages"
+repository_id = 1486416534
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "actions::package.update"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-picture"
+repository_id = 1488630556
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-picture-service"
+item = "forms::picture.create"
+
+[[entry.places]]
+crate = "fs-picture-service"
+item = "forms::picture.update"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-planning"
+repository_id = 1462640380
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "board_cmds::board.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "board_cmds::board.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "boards::board.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "boards::column.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "commands::board.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "commands::board.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "commands::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "commands::task.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "items::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "items::task.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "projection::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "root::board.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "root::board.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "root::column.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "root::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "root::task.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "rules::board.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "write::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning"
+item = "write::task.delete"
+
+[[entry.places]]
+crate = "fs-modules-planning-client"
+item = "model::column.create"
+
+[[entry.places]]
+crate = "fs-modules-planning-client"
+item = "model::task.create"
+
+[[entry.places]]
+crate = "fs-modules-planning-client"
+item = "planning::board.create"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "interface::items::relation.create"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "interface::items::task.create"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "repo::items::board.create"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "repo::items::board.delete"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "repo::items::column.create"
+
+[[entry.places]]
+crate = "fs-tasks-core"
+item = "repo::items::task.delete"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-recipe"
+repository_id = 1495665458
+check = "hand-record-handler"
+places = []
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-survey"
+repository_id = 1487306109
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::question::survey.question.update"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::survey::survey.create"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::survey::survey.update"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::trash::survey.delete"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::trash::survey.purge"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "command::trash::survey.restore"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "pages::list::survey.create"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "rules::survey.create"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "state::survey.delete"
+
+[[entry.places]]
+crate = "fs-module-survey"
+item = "state::survey.update"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-table"
+repository_id = 1496661384
+check = "hand-record-handler"
+
+[[entry.places]]
+crate = "fs-table-module"
+item = "names::table.record.delete"
+
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-workflow"
+repository_id = 1496604261
+check = "hand-record-handler"
+places = []
