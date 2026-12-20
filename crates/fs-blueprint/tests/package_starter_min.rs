@@ -1,6 +1,6 @@
 #![cfg(target_os = "linux")]
 //! Pattern: none (test). `starter_min` of `[program]` is the lowest `fs-starter` the program needs: the made RPM says `Requires: fs-starter >= <highest of floor, manifest, option>`
-//! (read back with the system `rpm -qpR`); a value below the floor or no `x.y.z` stops the package with a code and no file. fs-blueprint builds no deb (checked: no deb code in `src/`).
+//! (read back with the system `rpm -qpR`); a value below the floor or no `x.y.z` stops the package with a code and no file. (The deb of the same spec is tested in `package_deb.rs`.)
 mod common;
 use common::{cli, data, have_rpm, rpm, scratch};
 use std::path::{Path, PathBuf};

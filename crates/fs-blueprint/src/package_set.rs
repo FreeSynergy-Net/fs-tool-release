@@ -248,7 +248,7 @@ pub(crate) fn run(words: &[String], out: &mut dyn Write) -> Result<i32, String> 
         },
     )?;
     spec.source_date = x.source_date;
-    let path = spec.write_into(&to)?;
+    let path = x.format().write_into(&spec, &to)?;
     drop(writeln!(
         out,
         "fs-blueprint: made {} (not signed: signing is the CI)",
