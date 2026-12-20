@@ -12,7 +12,7 @@ on:
       app-id: { type: string, default: "", description: "Reverse-DNS id, e.g. net.freesynergy.CapnpCompiler (AppImage, Flatpak, macOS bundle)" }
       app-name: { type: string, default: "", description: "Human readable name (default - project name)" }
       description: { type: string, default: "", description: "One line (default - Cargo description)" }
-      kind: { type: string, default: cli, description: "cli, daemon, app, module (Linux RPM fs-module-<name> and, with windows-targets x86_64, one Windows MSI; name = host module name) or data (noarch RPM of scaffold.toml and, with windows-targets x86_64, one Windows MSI) - selects the default formats; library = pure library (library mode, binaries must be empty)" }
+      kind: { type: string, default: cli, description: "cli, daemon, app, module (Linux RPM fs-module-<name> and, with windows-targets x86_64, one Windows MSI; name = host module name) or data (noarch RPM of scaffold.toml, or of every line of packaging/sets.list for a set repository, and, with windows-targets x86_64, one Windows MSI per package) - selects the default formats; library = pure library (library mode, binaries must be empty)" }
       name: { type: string, default: "", description: "Artefact base name (default - Cargo package)" }
       ignore-binaries: { type: string, default: "", description: "Binaries under crates/ that are deliberately not packaged (* = all)" }
       cargo-package: { type: string, default: "", description: "Cargo package (-p) in a workspace" }

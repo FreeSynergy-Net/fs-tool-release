@@ -118,6 +118,28 @@ copy_docs() {
 }
 
 # in_workdir -> cd into the caller-selected working directory.
+# plain_file FILE -> success only for a regular file that is no link (K7/K8 of the review of INST-4a r2: the path comes from OUR build output, never from the module repo).
+plain_file() { [[ -f "$1" && ! -L "$1" ]]; }
+
+# stage_set VERSION -> runs the optional packaging/stage.sh of a set repo (it fetches or copies files the repo cannot commit, e.g. flows pinned from another repo) from the checkout root, BEFORE the packages are made (Linux and Windows alike). The script is data of the set repo; it runs with an empty environment: no secret, only PATH, HOME, RUNNER_TEMP and the tag version (FS_STAGE_VERSION).
+stage_set() {
+  [[ -e packaging/stage.sh || -L packaging/stage.sh ]] || return 0
+  { [[ ! -L packaging ]] && plain_file packaging/stage.sh; } || die "packaging/stage.sh is reached through a link: refused (it must stay inside the checkout)"
+  env -i PATH="$PATH" HOME="${HOME:-/tmp}" RUNNER_TEMP="${RUNNER_TEMP:-/tmp}" FS_STAGE_VERSION="$1" bash packaging/stage.sh </dev/null || die "packaging/stage.sh failed: no package is made"
+}
+
+# set_each VERSION OUT WORD... -> `fs-blueprint package WORD... KIND FOLDER ...` for every line `KIND|FOLDER|SPDX|LICENCE-FILE[,...]|REQUIRES[,...]` of packaging/sets.list (`#` lines and empty lines are skipped). The list is data of the set repo, nothing about a set is written here; one place for the Linux RPMs (`set`) and the Windows MSIs (`msi set`).
+set_each() {
+  local v=$1 out=$2 kind folder license files requires x; local -a args list; shift 2
+  while IFS='|' read -r kind folder license files requires || [[ -n "$kind" ]]; do
+    [[ -z "$kind" || "$kind" == \#* ]] && continue
+    args=(--pkg-version "$v" --license "$license" --out "$out")
+    IFS=, read -ra list <<<"$files"; for x in "${list[@]}"; do args+=(--license-file "$x"); done
+    IFS=, read -ra list <<<"$requires"; for x in "${list[@]}"; do args+=(--requires "$x"); done
+    fs-blueprint package "$@" "$kind" "$folder" "${args[@]}" </dev/null
+  done < packaging/sets.list
+}
+
 in_workdir() { cd "${GITHUB_WORKSPACE:-.}/$(plan_get workdir)"; }
 
 dist_dir() { mkdir -p "${GITHUB_WORKSPACE:-$PWD}/dist"; printf '%s/dist\n' "${GITHUB_WORKSPACE:-$PWD}"; }

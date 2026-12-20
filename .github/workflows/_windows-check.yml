@@ -37,19 +37,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # [SET-MODE] a set repository (packaging/sets.list, no scaffold.toml, no Cargo.toml: themes, icons, sounds, flow files) is a kind of data repo: it takes the same path below, so its own repo needs no hand-written windows job.
       # [DATA-MODE] same rule as gates.sh (its data-mode step; the old German tag there is cleaned when that file is touched): a pure data repo (scaffold.toml, NO Cargo.toml in the root) has nothing for fmt, clippy and test. Said out loud, never silently green.
-      # A scaffold.toml without Cargo.toml but with ANY Cargo.toml, Cargo.lock or *.rs file (git ls-files) is RED (no dodging the gates by losing the manifest). What runs on Windows for data: the checkout
+      # A scaffold.toml (or packaging/sets.list) without Cargo.toml but with ANY Cargo.toml, Cargo.lock or *.rs file (git ls-files) is RED (no dodging the gates by losing the manifest). What runs on Windows for data: the checkout
       # and the check that every tracked path is a legal Windows name. The rust-rules and files gates of a data repo run in the Linux job `check` (check.yml, same data mode); they need no Windows runner.
       - name: Data mode (scaffold.toml, no Cargo.toml) and legal Windows file names
         id: datamode
         run: |
           set -euo pipefail
           data=false
-          if [ ! -f Cargo.toml ] && [ -f scaffold.toml ]; then
+          if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f packaging/sets.list ]; }; then
             found="$(git -c core.quotePath=false ls-files | grep -i -E '(^|/)(Cargo\.toml|Cargo\.lock)$|\.rs$' || true)"
-            if [ -n "$found" ]; then echo "::error::scaffold.toml without a root Cargo.toml, but Rust files are tracked (no data repo): $found"; exit 1; fi
+            if [ -n "$found" ]; then echo "::error::scaffold.toml or packaging/sets.list without a root Cargo.toml, but Rust files are tracked (no data repo): $found"; exit 1; fi
             data=true
-            echo "windows-skipped: fmt, clippy, test (data mode: no Cargo.toml, scaffold.toml present)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            echo "windows-skipped: fmt, clippy, test (data mode: no Cargo.toml, scaffold.toml or packaging/sets.list present)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
             bad="$(git -c core.quotePath=false ls-files | grep -i -E '[<>:"|?*\\]|[. ](/|$)|(^|/)(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|/|$)' || true)"
             if [ -n "$bad" ]; then echo "::error::tracked paths that are not legal Windows names: $bad"; exit 1; fi
             echo "data mode: every tracked path is a legal Windows name"

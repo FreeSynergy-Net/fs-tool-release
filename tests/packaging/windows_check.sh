@@ -88,3 +88,9 @@ d=yaml.safe_load(open(sys.argv[1]))
 print([s for s in d['jobs']['windows']['steps'] if s.get('id')=='datamode'][0]['run'])" "$WF" > "$TW/dm-step.sh"
 ( cd "$T2" && git init -q . && touch scaffold.toml "Übersicht.md" && git add -A && GITHUB_OUTPUT="$T2/out" bash "$TW/dm-step.sh" >/dev/null 2>&1 ) && grep -q 'data=true' "$T2/out" && pass "windows_check: data mode accepts an umlaut file name" || fail "windows_check: data mode rejects an umlaut file name (false red)"
 ( cd "$T2" && touch lib.rs && git add -A && GITHUB_OUTPUT="$T2/out2" bash "$TW/dm-step.sh" >/dev/null 2>&1 ) && fail "windows_check: data mode accepts a tracked Rust file" || pass "windows_check: data mode rejects a tracked Rust file"
+
+# set mode (packaging/sets.list, no scaffold.toml, no Cargo.toml): the same path as data mode, so a set repository needs no hand-written windows job
+sm_ok() { grep -qF '[ -f packaging/sets.list ]' "$1" && grep -qF 'packaging/sets.list present' "$1"; }
+if sm_ok "$WF"; then pass "windows_check: set mode (packaging/sets.list) takes the data mode path"; else fail "windows_check: set mode missing"; fi
+sed -E 's#\|\| \[ -f packaging/sets.list \]##' "$WF" > "$TW/no-set-mode.yml"
+if sm_ok "$TW/no-set-mode.yml"; then fail "windows_check: mutant 'no-set-mode' stays green"; else pass "windows_check: mutant 'no-set-mode' is red"; fi

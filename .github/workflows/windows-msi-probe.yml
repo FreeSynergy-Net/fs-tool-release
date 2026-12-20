@@ -1,7 +1,7 @@
-# Probe for actions/package-windows (WiX template per kind: app, module, data): builds the MSI of a small fixture with THIS commit's actions
+# Probe for actions/package-windows (WiX template per kind: app, module, data, set repository): builds the MSI of a small fixture with THIS commit's actions
 # (fs-blueprint, candle, light), installs it as a person would (PowerShell, msiexec /i /qn, not from git-bash), and prints the proof into the log:
 # Get-ChildItem and icacls of C:\Program Files\FreeSynergy\... and the uninstall. The fixtures are tests/module-probe (service / app) and
-# crates/fs-blueprint/tests/data/repos/ok (data); the fixture module only borrows the NAME planning (the path in the log), it is not the real module. On a push to `unreviewed/win-w3-*` and by hand. No secrets.
+# crates/fs-blueprint/tests/data/repos/ok (data) and tests/set-probe (a set repository); the fixture module only borrows the NAME planning (the path in the log), it is not the real module. On a push to `unreviewed/win-w3-*` and by hand. No secrets.
 name: windows-msi-probe
 on:
   push:
@@ -31,6 +31,7 @@ jobs:
           - { kind: module, workdir: tests/module-probe, name: planning, binaries: probe-service }
           - { kind: data, workdir: crates/fs-blueprint/tests/data/repos/ok, name: fs-demo, binaries: "" }
           - { kind: app, workdir: tests/module-probe, name: probe, binaries: probe-service }
+          - { kind: data, workdir: tests/set-probe, name: fs-workflow-flows, binaries: "" } # a set repository (packaging/sets.list): one MSI per set
     defaults:
       run:
         shell: bash
