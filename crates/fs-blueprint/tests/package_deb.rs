@@ -23,21 +23,21 @@ fn members(deb: &[u8]) -> Vec<(String, Vec<u8>)> {
 
 /// The entries of a `.tar.gz`: path (without a leading `./`) -> (kind, mode, bytes or link target).
 fn unpack(gz: &[u8]) -> BTreeMap<String, (tar::EntryType, u32, Vec<u8>)> {
-    let mut t = tar::Archive::new(flate2::read::GzDecoder::new(gz));
-    let mut m = BTreeMap::new();
-    for e in t.entries().unwrap() {
-        let mut e = e.unwrap();
-        let p = e
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(gz));
+    let mut found = BTreeMap::new();
+    for entry in archive.entries().unwrap() {
+        let mut entry = entry.unwrap();
+        let path = entry
             .path()
             .unwrap()
             .to_string_lossy()
             .trim_start_matches("./")
             .to_string();
-        let kind = e.header().entry_type();
-        let mode = e.header().mode().unwrap();
-        let mut b = Vec::new();
+        let kind = entry.header().entry_type();
+        let mode = entry.header().mode().unwrap();
+        let mut body = Vec::new();
         if kind.is_symlink() {
-            b = e
+            body = entry
                 .link_name()
                 .unwrap()
                 .unwrap()
@@ -45,11 +45,11 @@ fn unpack(gz: &[u8]) -> BTreeMap<String, (tar::EntryType, u32, Vec<u8>)> {
                 .as_bytes()
                 .to_vec();
         } else {
-            e.read_to_end(&mut b).unwrap();
+            entry.read_to_end(&mut body).unwrap();
         }
-        m.insert(p, (kind, mode, b));
+        found.insert(path, (kind, mode, body));
     }
-    m
+    found
 }
 
 fn spec() -> RpmSpec {
