@@ -70,3 +70,8 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 14.12. MS-5 gate line: kind sheets carry no commands, so D8 rebinding and "child redefines an inherited command" never run at emit; the MS-5 acceptance must show the set's commands of a kind that is only a `[[kinds]]` entry.
 - [ ] 14.12. Toolchain: local clippy pedantic on rustc 1.100 reports 5 older `map_unwrap_or` errors (catalog_file.rs, emit/dirstore.rs, shape.rs, slot.rs, standalone.rs); CI on 1.99.1 decides; install the pinned toolchain locally or fix the five.
 - [ ] 14.12. chrono -> a maintained replacement (`time` or `jiff`): RUSTSEC-2026-0543 (unmaintained, no fix) is accepted in `configs/deny.toml` until 2026-12-28; check that our AS2 and date code can move, then remove the ignore entry (advisors evaluate after the rename wave).
+- [ ] 19.12. (user 19.12., deb) Data packages are built as noarch rpm + MSI only; add a noarch .deb for `kind: data` and the deb leg for modules (the deb/zip of fs-files v0.0.11 came from the old code program). An apt channel is needed too, so the user's yes comes first.
+- [ ] 19.12. land: a create-main path for a repo's first landing (row YES to create main, CI green at the sha, no force).
+- [ ] 19.12. Set repos (package set): an MSI for a set (fs-workflow-flows has none) and a set mode in `_windows-check.yml`.
+- [ ] 19.12. `check.yml` identity job in fs-workflow-flows is a copy: make it the shared caller.
+- [ ] 19.12. `tag.sh` prints "accepts 1 arg(s), received 2" once before a 422 (check).
