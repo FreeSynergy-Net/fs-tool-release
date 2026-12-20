@@ -19,6 +19,8 @@ PLAN=$(plan v0.1.1); [[ "$(jq -r .kind <<<"$PLAN")" == data ]] || fail "plan kin
 package "$PLAN" >/dev/null
 prog=$(find dist -name 'fs-probe-0.1.1-*.rpm'); fe=$(find dist -name 'fs-frontend-probe-board-0.1.1-*.rpm')
 [[ -n "$prog" && -n "$fe" && "$(find dist -name '*.rpm' | wc -l)" == 2 ]] || fail "dist must hold exactly the program RPM and the frontend RPM of 0.1.1: $(ls dist)"
+# D-2: the same two packages as debs (plan rpm,deb), named <name>_<version>-<release>_all.deb; the virtual RPM capability fs-frontend(probe) is the deb virtual package fs-frontend-probe
+[[ -n "$(find dist -name 'fs-probe_0.1.1-1_all.deb')" && -n "$(find dist -name 'fs-frontend-probe-board_0.1.1-1_all.deb')" && "$(find dist -name '*.deb' | wc -l)" == 2 ]] || fail "dist must hold exactly the two debs of 0.1.1: $(ls dist)"
 q() { rpm -qp "$@"; }
 [[ "$(q --qf '%{NAME} %{VERSION} %{ARCH}' "$prog")" == "fs-probe 0.1.1 noarch" ]] || fail "program RPM name/version/arch"
 [[ "$(q --qf '%{NAME} %{VERSION} %{ARCH}' "$fe")" == "fs-frontend-probe-board 0.1.1 noarch" ]] || fail "frontend RPM name/version/arch"

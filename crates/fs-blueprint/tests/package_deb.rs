@@ -98,7 +98,7 @@ fn spec() -> RpmSpec {
                 kind: ReqKind::Recommends,
             },
         ],
-        provides: vec![("fs-form".into(), "2".into())],
+        provides: vec![("fs-form".into(), "2".into()), ("fs-frontend(probe)".into(), "1.2.3".into())],
         obsoletes: vec![Obsolete {
             name: "fs-old".into(),
             below: "1.0".into(),
@@ -130,7 +130,7 @@ fn the_control_file_carries_every_relation_of_the_spec() {
         "Architecture: all",
         "Depends: fs-starter (>= 0.0.14)",
         "Recommends: fs-extra",
-        "Provides: fs-form (= 2)",
+        "Provides: fs-form (= 2), fs-frontend-probe (= 1.2.3)",
         "Replaces: fs-old (<< 1.0)",
         "Breaks: fs-old (<< 1.0)",
         "Conflicts: fs-other",

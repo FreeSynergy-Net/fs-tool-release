@@ -40,7 +40,17 @@ fn plain(what: &str, word: &str, extra: &str) -> Result<(), String> {
     }
 }
 
+/// An RPM capability `fs-frontend(probe)` has no Debian spelling (no brackets in a package name): it becomes the virtual package `fs-frontend-probe`, the same word on both sides of a relation (Provides and Requires pass through here).
+fn deb_name(name: &str) -> String {
+    match name.strip_suffix(')').and_then(|n| n.split_once('(')) {
+        Some((base, inner)) if !base.is_empty() && !inner.is_empty() => format!("{base}-{inner}"),
+        _ => name.to_string(),
+    }
+}
+
 fn relation(name: &str, op: &str, version: Option<&str>) -> Result<String, String> {
+    let name = deb_name(name);
+    let name = name.as_str();
     plain("package name", name, "+-.")?;
     match version {
         Some(v) => {
