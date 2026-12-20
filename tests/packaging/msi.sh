@@ -4,7 +4,8 @@ X=x86_64-pc-windows-msvc
 printf '#!/usr/bin/env bash\nexit 0\n' > "$T/bin/7z"; chmod +x "$T/bin/7z"
 # stubs of the WiX path: fs-blueprint (recording), candle and light (recording; light makes the file of -out), cygpath (git-bash only: the last word as it is)
 mkdir -p "$T/wixbin" "$T/wix/bin"
-printf '#!/usr/bin/env bash\necho "fs-blueprint $*" >> "$STUB_LOG"\n' > "$T/wixbin/fs-blueprint"
+# `package msi set KIND FOLDER ... --out DIR` makes DIR/fs-KIND-FOLDER/main.wxs (as the tool does: one folder per package)
+printf '#!/usr/bin/env bash\necho "fs-blueprint $*" >> "$STUB_LOG"\nif [[ "$*" == "package msi set "* ]]; then a=("$@"); for ((i=0; i<${#a[@]}; i++)); do [[ ${a[i]} == --out ]] && o=${a[i+1]}; done; mkdir -p "$o/fs-$4-$5"; : > "$o/fs-$4-$5/main.wxs"; fi\n' > "$T/wixbin/fs-blueprint"
 printf '#!/usr/bin/env bash\necho "${@: -1}"\n' > "$T/wixbin/cygpath"
 printf '#!/usr/bin/env bash\necho "candle $*" >> "$STUB_LOG"\n' > "$T/wix/bin/candle.exe"
 printf '#!/usr/bin/env bash\necho "light $*" >> "$STUB_LOG"\nwhile [[ $# -gt 0 ]]; do case "$1" in -out) echo msi > "$2" ;; esac; shift; done\n' > "$T/wix/bin/light.exe"
@@ -79,6 +80,21 @@ out=$(run_wkind "$T/wnone" "$wdplan"); [[ $(cat "$T/wrc") -eq 0 ]] && pass "msi 
 check_has "msi kinds: data source from scaffold.toml" "$out" "fs-blueprint package msi data scaffold.toml --out @T@/wix-data"
 check_has "msi kinds: data MSI name" "$out" "light -nologo -out @R@/dist/fs-tasks-0.1.1-windows-x86_64.msi @T@/wix-data/obj\\main.wixobj"
 check_lacks "msi kinds: data never calls cargo" "$out" "cargo "
+# a set repository (packaging/sets.list, no scaffold.toml): stage.sh first, then one MSI per listed set, named by the package the tool made (kind data, one place for the line reader: scripts/lib.sh)
+TWS="$T/wset"; rm -rf "$TWS"; mkdir -p "$TWS/packaging"
+printf '#!/usr/bin/env bash\ntouch staged.marker\n' > "$TWS/packaging/stage.sh"
+printf '# a comment\nworkflows|workflows|MIT OR Apache-2.0|LICENSE-MIT,LICENSE-APACHE|fs-module-workflow\n\nicons|fs-demo|MIT|LICENSE-MIT|\n' > "$TWS/packaging/sets.list"
+wsplan=$(make_plan "$TWS" KIND=data NAME=fs-workflow-flows)
+out=$(run_wkind "$TWS" "$wsplan"); [[ $(cat "$T/wrc") -eq 0 ]] && pass "msi kinds: set repository packaging succeeds" || fail "msi kinds: set repository rc=$(cat "$T/wrc"): $(cat "$T/err")"
+[[ -f "$TWS/staged.marker" ]] && pass "msi kinds: set repository runs packaging/stage.sh first" || fail "msi kinds: stage.sh did not run"
+check_has "msi kinds: set line one goes to package msi set" "$out" "fs-blueprint package msi set workflows workflows --pkg-version 0.1.1 --license MIT OR Apache-2.0 --out @T@/wix-data --license-file LICENSE-MIT --license-file LICENSE-APACHE --requires fs-module-workflow"
+check_has "msi kinds: set line two goes to package msi set" "$out" "fs-blueprint package msi set icons fs-demo --pkg-version 0.1.1 --license MIT --out @T@/wix-data --license-file LICENSE-MIT"
+check_has "msi kinds: one MSI per set, named by its package (workflows)" "$out" "light -nologo -out @R@/dist/fs-workflows-workflows-0.1.1-windows-x86_64.msi @T@/wix-data/fs-workflows-workflows/obj\\main.wixobj"
+check_has "msi kinds: one MSI per set, named by its package (icons)" "$out" "light -nologo -out @R@/dist/fs-icons-fs-demo-0.1.1-windows-x86_64.msi @T@/wix-data/fs-icons-fs-demo/obj\\main.wixobj"
+check_lacks "msi kinds: a set repository never runs package msi data" "$out" "package msi data"
+# a repo that is both a set repository and a program is refused
+: > "$TWS/scaffold.toml"; out=$(run_wkind "$TWS" "$(make_plan "$TWS" KIND=data NAME=fs-workflow-flows)")
+[[ $(cat "$T/wrc") -ne 0 ]] && pass "msi kinds: sets.list together with scaffold.toml is refused" || fail "msi kinds: set and program together must fail"
 # no Windows jobs without a target, and aarch64 is dropped out loud (WiX 3 has no arm64)
 check_in "msi kinds: no windows-targets -> no Windows job" "$(make_plan "$TWM" BINARIES=planning-service KIND=module NAME=planning WINDOWS_TARGETS= | jq -c '[.has_windows,.windows_matrix]')" '[false,[]]'
 check_in "msi kinds: aarch64 is dropped (x86_64 stays)" "$(make_plan "$TWM" BINARIES=planning-service KIND=module NAME=planning WINDOWS_TARGETS=x86_64,aarch64 | jq -c '[.windows_matrix[].arch]')" '["x86_64"]'

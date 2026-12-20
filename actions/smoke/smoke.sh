@@ -115,6 +115,8 @@ zip_package() {
 msi_kind_package() {
   local m=("$DIST"/*.msi) f want n root="/c/Program Files/FreeSynergy"
   n=$(plan_get name)
+  # a set repository (packaging/sets.list; the checkout is there): the place of every set comes from its kind, so the smoke does not know the file, it compares the files below the anchor before and after
+  if [[ "$(plan_get kind)" == data && -f "$(plan_get workdir)/packaging/sets.list" ]]; then set_msi_package "${m[@]}"; return; fi
   if [[ "$(plan_get kind)" == module ]]; then want="$root/modules/$n/service.exe"; else want="$root/programs/${n#fs-}/scaffold.toml"; fi
   for f in "${m[@]}"; do ps_run msiexec /i "$(cygpath -w "$f")" /qn /norestart "/l*v" "$(cygpath -w "$RUNNER_TEMP")\\msi-install.log" || die "msiexec /i $f failed (see msi-install.log)"; done
   [[ -f "$want" ]] || die "$want is missing after installing the msi"
@@ -123,6 +125,24 @@ msi_kind_package() {
   for f in "${m[@]}"; do ps_run msiexec /x "$(cygpath -w "$f")" /qn /norestart || die "msiexec /x $f failed"; done
   [[ ! -e "$want" ]] || die "$want is still there after uninstalling the msi"
   echo "msi ok ($(plan_get kind)): $want"
+}
+
+# set_msi_package MSI... -> install the MSIs of a set repository: files appear below the anchor, users cannot write them, uninstalling removes exactly those files.
+set_msi_package() {
+  local root="/c/Program Files/FreeSynergy" f first before after added
+  before=$(mktemp); after=$(mktemp); added=$(mktemp)
+  { [[ -d "$root" ]] && find "$root" -type f | sort; } > "$before" || true
+  for f in "$@"; do ps_run msiexec /i "$(cygpath -w "$f")" /qn /norestart "/l*v" "$(cygpath -w "$RUNNER_TEMP")\\msi-install.log" || die "msiexec /i $f failed (see msi-install.log)"; done
+  find "$root" -type f | sort > "$after"
+  comm -13 "$before" "$after" > "$added"
+  [[ -s "$added" ]] || die "no file appeared below $root after installing the msi"
+  first=$(head -n1 "$added")
+  powershell -NoProfile -Command "Get-Content '$(cygpath -w "$added")' | Out-String -Width 200; icacls '$(cygpath -w "$first")'"
+  powershell -NoProfile -Command "\$bad = (Get-Acl '$(cygpath -w "$first")').Access | Where-Object { \$_.IdentityReference -match 'Users\$|Everyone|Authenticated Users' -and \$_.FileSystemRights -match 'Write|Modify|FullControl|Delete|ChangePermissions|TakeOwnership' }; if (\$bad) { \$bad | Format-List | Out-String; exit 1 }" || die "$first is writable for users"
+  for f in "$@"; do ps_run msiexec /x "$(cygpath -w "$f")" /qn /norestart || die "msiexec /x $f failed"; done
+  while IFS= read -r f; do [[ ! -e "$f" ]] || die "$f is still there after uninstalling the msi"; done < "$added"
+  echo "msi ok (set): $(wc -l < "$added") files below $root"
+  rm -f "$before" "$after" "$added"
 }
 
 msi_package() {

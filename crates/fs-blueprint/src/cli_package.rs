@@ -236,12 +236,14 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
     if kind == "msi" {
         let (art, more) = rest
             .split_first()
-            .ok_or("package msi needs a kind: app | module | data | frontend")?;
-        msi =
-            Some(Art::parse(art).ok_or_else(|| {
-                format!("unknown msi kind {art} (app | module | data | frontend)")
-            })?);
+            .ok_or("package msi needs a kind: app | module | data | frontend | set")?;
+        msi = Some(Art::parse(art).ok_or_else(|| {
+            format!("unknown msi kind {art} (app | module | data | frontend | set)")
+        })?);
         (kind, rest) = (art, more);
+        if art == "set" {
+            return crate::package_set::run_msi(rest, out);
+        }
     }
     let (mut x, rest) = split(rest)?;
     x.msi = msi;

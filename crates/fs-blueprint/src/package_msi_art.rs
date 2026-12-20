@@ -13,6 +13,8 @@ pub enum Art {
     Module,
     Data,
     Frontend,
+    /// A resource set (theme, icon set, sound set, flow files): a kind of data package whose folder below the anchor comes from the set kind (`package_set`).
+    Set,
 }
 
 /// The one folder below `Program Files` that holds every `FreeSynergy` file (the anchor of the starter, `FOLDERID_ProgramFiles` + this word).
@@ -63,10 +65,24 @@ impl Art {
                 inner_from_name: false,
                 licence_dir: true,
             },
+            // the entries carry their whole place below the anchor (as an app's), so no `rpm_base`; the licences sit in `licenses\<package>\` like a frontend's
+            Self::Set => &Kind {
+                word: "set",
+                rpm_base: None,
+                own: "",
+                inner_from_name: false,
+                licence_dir: true,
+            },
         }
     }
 
-    const ALL: [Self; 4] = [Self::App, Self::Module, Self::Data, Self::Frontend];
+    const ALL: [Self; 5] = [
+        Self::App,
+        Self::Module,
+        Self::Data,
+        Self::Frontend,
+        Self::Set,
+    ];
 
     /// `app`, `module`, `data` or `frontend`.
     #[must_use]
