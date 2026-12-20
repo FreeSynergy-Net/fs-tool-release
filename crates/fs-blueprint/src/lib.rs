@@ -40,6 +40,8 @@ mod module_kinds_fields;
 pub mod module_vault;
 pub mod msi_upgrade;
 pub mod package_bundle;
+pub mod package_deb;
+pub mod package_format;
 pub mod package_frontend;
 pub mod package_module;
 pub mod package_msi;

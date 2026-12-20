@@ -19,6 +19,8 @@ pub(crate) struct Extra {
     pub arch: Option<String>,
     /// `msi KIND`: the files go to an MSI source folder instead of an RPM.
     pub msi: Option<Art>,
+    /// `--deb`: the package is written as a `.deb` instead of an `.rpm` (same spec, other container).
+    pub deb: bool,
     pub bins: Vec<String>,
     pub product: Option<String>,
     /// `module`: where the parent kinds come from (`--parents-dir`, `--parent`).
@@ -40,6 +42,7 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
         name: None,
         arch: None,
         msi: None,
+        deb: false,
         bins: Vec::new(),
         product: None,
         parents: ParentSource::new(&ProcessEnv),
@@ -52,6 +55,7 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
                 .ok_or_else(|| format!("{w} needs a value"))
         };
         match w.as_str() {
+            "--deb" => x.deb = true,
             "--starter-min" => x.starter_min = Some(v()?),
             "--rpm-release" => x.release = v()?,
             "--pages-url" => x.pages = v()?,
@@ -78,4 +82,15 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
         }
     }
     Ok((x, rest))
+}
+
+impl Extra {
+    /// The container the words ask for (the RPM unless `--deb`).
+    pub(crate) fn format(&self) -> &'static dyn crate::package_format::PackageFormat {
+        if self.deb {
+            &crate::package_deb::DebFormat
+        } else {
+            &crate::package_format::RpmFormat
+        }
+    }
 }
