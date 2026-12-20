@@ -98,7 +98,10 @@ fn spec() -> RpmSpec {
                 kind: ReqKind::Recommends,
             },
         ],
-        provides: vec![("fs-form".into(), "2".into()), ("fs-frontend(probe)".into(), "1.2.3".into())],
+        provides: vec![
+            ("fs-form".into(), "2".into()),
+            ("fs-frontend(probe)".into(), "1.2.3".into()),
+        ],
         obsoletes: vec![Obsolete {
             name: "fs-old".into(),
             below: "1.0".into(),
