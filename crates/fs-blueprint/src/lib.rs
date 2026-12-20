@@ -41,6 +41,7 @@ pub mod module_vault;
 pub mod msi_upgrade;
 pub mod package_bundle;
 pub mod package_deb;
+mod package_deb_tar;
 pub mod package_format;
 pub mod package_frontend;
 pub mod package_module;
