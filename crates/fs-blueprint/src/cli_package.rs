@@ -16,7 +16,7 @@ fn finish(mut spec: RpmSpec, x: &Extra, o: &Options, out: &mut dyn Write) -> Res
     }
     spec.source_date = x.source_date;
     let dir = o.out_dir.clone().unwrap_or_else(|| PathBuf::from("."));
-    let path = spec.write_into(&dir)?;
+    let path = x.format().write_into(&spec, &dir)?;
     drop(writeln!(
         out,
         "fs-blueprint: made {} (not signed: signing is the CI)",
@@ -151,7 +151,7 @@ fn frontend(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> 
             continue;
         }
         spec.source_date = x.source_date;
-        let path = spec.write_into(&dir)?;
+        let path = x.format().write_into(&spec, &dir)?;
         drop(writeln!(
             out,
             "fs-blueprint: made {} (not signed: signing is the CI)",
@@ -247,6 +247,9 @@ pub fn run_package(words: &[String], out: &mut dyn Write) -> Result<i32, String>
     }
     let (mut x, rest) = split(rest)?;
     x.msi = msi;
+    if x.msi.is_some() && x.deb {
+        return Err("--deb and package msi exclude each other".into());
+    }
     let o = crate::cli::parse(&rest)?;
     match kind.as_str() {
         "app" if x.msi.is_some() => msi_app(&x, &o, out),
