@@ -25,7 +25,7 @@ WINDOWS = {
     "aarch64": ("windows-11-arm", "aarch64-pc-windows-msvc"),
 }
 DEFAULT_FORMATS = {
-    "linux": {"app": "tar.gz,deb,rpm,appimage,arch", "cli": "tar.gz,deb,rpm,arch", "daemon": "tar.gz,deb,rpm,arch", "module": "rpm", "data": "rpm"},
+    "linux": {"app": "tar.gz,deb,rpm,appimage,arch", "cli": "tar.gz,deb,rpm,arch", "daemon": "tar.gz,deb,rpm,arch", "module": "rpm", "data": "rpm,deb"},
     # module/data: Linux RPM and, per machine, ONE Windows MSI (`fs-blueprint package msi`: modules\\<name>\\service.exe, programs\\<name>\\; x86_64 only, WiX 3 has no arm64). macOS is not built: no job, never a silent half release.
     "windows": {"app": "zip,msi,exe", "cli": "zip,msi", "daemon": "zip,msi", "module": "msi", "data": "msi"},
     "macos": {"app": "dmg", "cli": "tar.gz", "daemon": "tar.gz", "module": "", "data": ""},
@@ -95,7 +95,7 @@ def main():
         plan = {
             "tag": tag, "version": version, "version_core": core, "prerelease": "-" in version, "kind": "data",
             "name": name, "binaries": [], "workdir": env("WORKDIR", "."), "blueprint": "scaffold.toml",
-            "linux_formats": "rpm", "windows_formats": DEFAULT_FORMATS["windows"]["data"], "macos_formats": "",
+            "linux_formats": DEFAULT_FORMATS["linux"]["data"], "windows_formats": DEFAULT_FORMATS["windows"]["data"], "macos_formats": "",
             # the RPM is noarch: ONE Linux job (x86_64) builds it, no aarch64 twin
             "linux_matrix": [{"arch": "x86_64", "runner": LINUX["x86_64"][0], "triple": LINUX["x86_64"][1]}], "windows_matrix": wmatrix,
             "has_linux": True, "has_windows": bool(wmatrix), "has_macos": False, "has_arch": False,

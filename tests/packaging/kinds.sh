@@ -7,12 +7,18 @@ make_pkg "$TK/mod" fs-modules-planning 0.1.1 planning-service
 cat > "$T/bin/fs-blueprint" <<'STUB'
 #!/usr/bin/env bash
 echo "fs-blueprint $*" >> "$STUB_LOG"
-out=""; ver=""; arch=noarch; name=""; bin=""
+out=""; ver=""; arch=noarch; name=""; bin=""; deb=0
 a=("$@")
 for ((i = 0; i < ${#a[@]}; i++)); do
-  case "${a[i]}" in --out) out=${a[i+1]} ;; --pkg-version) ver=${a[i+1]} ;; --arch) arch=${a[i+1]} ;; --name) name=${a[i+1]} ;; --binary) bin=${a[i+1]} ;; esac
+  case "${a[i]}" in --out) out=${a[i+1]} ;; --pkg-version) ver=${a[i+1]} ;; --arch) arch=${a[i+1]} ;; --name) name=${a[i+1]} ;; --binary) bin=${a[i+1]} ;; --deb) deb=1 ;; esac
 done
-if [[ "$2" == module ]]; then : > "$out/fs-module-$name-${ver/\~/-}-1.$arch.rpm"
+darch=all; [[ "$arch" == x86_64 ]] && darch=amd64; [[ "$arch" == aarch64 ]] && darch=arm64
+if [[ $deb == 1 ]]; then   # the deb name is <name>_<version>-<release>_<arch>.deb
+  if [[ "$2" == module ]]; then : > "$out/fs-module-${name}_${ver}-1_$darch.deb"
+  elif [[ "$2" == frontend ]]; then { grep -q '^\[\[frontend\]\]' "$3" && : > "$out/fs-frontend-tasks-board_${STUB_FVER:-${STUB_BPVER:-0.0.4}}-1_all.deb"; } || echo "fs-blueprint: 0 frontend packages"
+  elif [[ "$2" == set ]]; then : > "$out/fs-$3-${4##*/}_$ver-1_all.deb"
+  else : > "$out/fs-tasks_${STUB_BPVER:-0.0.4}-1_all.deb"; fi
+elif [[ "$2" == module ]]; then : > "$out/fs-module-$name-${ver/\~/-}-1.$arch.rpm"
 elif [[ "$2" == frontend ]]; then { grep -q '^\[\[frontend\]\]' "$3" && : > "$out/fs-frontend-tasks-board-${STUB_FVER:-${STUB_BPVER:-0.0.4}}-1.noarch.rpm"; } || echo "fs-blueprint: 0 frontend packages"
 elif [[ "$2" == set ]]; then : > "$out/fs-$3-${4##*/}-$ver-1.noarch.rpm"
 else : > "$out/fs-tasks-${STUB_BPVER:-0.0.4}-1.noarch.rpm"; fi
@@ -29,7 +35,7 @@ for bad in "KIND=module BINARIES=planning-service NAME=fs-planning" "KIND=module
   if make_plan "$TK/mod" $bad >/dev/null 2>&1; then fail "kinds: plan must fail for $bad"; else pass "kinds: plan fails for $bad"; fi
 done
 mkdir -p "$T/none"; dplan=$(make_plan "$T/none" KIND=data NAME=fs-tasks)
-check_in "kinds: data plan is noarch (one Linux job)" "$(jq -c '[(.linux_matrix|length), .has_windows, .has_macos, .has_arch, .linux_formats]' <<<"$dplan")" '[1,true,false,false,"rpm"]'
+check_in "kinds: data plan is noarch (one Linux job), rpm and deb" "$(jq -c '[(.linux_matrix|length), .has_windows, .has_macos, .has_arch, .linux_formats]' <<<"$dplan")" '[1,true,false,false,"rpm,deb"]'
 if make_plan "$T/none" KIND=data NAME=fs-tasks BINARIES=x >/dev/null 2>&1; then fail "kinds: data with binaries must fail"; else pass "kinds: data with binaries fails"; fi
 if make_plan "$T/none" KIND=bogus NAME=x BINARIES=x >/dev/null 2>&1; then fail "kinds: unknown kind must fail"; else pass "kinds: unknown kind fails"; fi
 
@@ -47,6 +53,11 @@ out=$(STUB_ELF=3e run_kind "$TK/mod" "$plan"); KRC=$(cat "$T/krc")
 check_has "kinds: module builds the service" "$out" "cargo build --release --locked --target $X --bin planning-service"
 check_has "kinds: module RPM from the build output (target/<triple>/release), not from the repo" "$out" "fs-blueprint package module . --name planning --pkg-version 0.1.1 --binary @R@/target/$X/release/planning-service --arch x86_64 --out @R@/dist"
 check_has "kinds: module RPM is the only artefact" "$out" "fs-module-planning-0.1.1-1.x86_64.rpm"
+out=$(STUB_ELF=3e run_kind "$TK/mod" "$(jq -c '.linux_formats = "rpm,deb"' <<<"$plan")"); KRC=$(cat "$T/krc")
+[[ $KRC -eq 0 ]] && pass "kinds: module with deb in the formats (D-3 path) packages" || fail "kinds: module rpm,deb rc=$KRC"
+check_has "kinds: module deb per arch: name_version-release_arch" "$out" "fs-module-planning_0.1.1-1_amd64.deb"
+check_has "kinds: module deb is the same command with --deb" "$out" "fs-blueprint package module . --name planning --pkg-version 0.1.1 --binary @R@/target/$X/release/planning-service --arch x86_64 --out @R@/dist --deb"
+out=$(STUB_ELF=3e run_kind "$TK/mod" "$plan"); KRC=$(cat "$T/krc")
 check_lacks "kinds: module makes no tar.gz" "$out" ".tar.gz"
 check_lacks "kinds: module makes no deb" "$out" "cargo deb"
 # the built service is checked: wrong CPU, no ELF and a link are refused BEFORE fs-blueprint runs
@@ -70,7 +81,15 @@ out=$(STUB_BPVER=0.1.1 run_kind "$T/none" "$dplan"); KRC=$(cat "$T/krc")
 check_has "kinds: data uses package rpm" "$out" "fs-blueprint package rpm scaffold.toml --out @R@/dist"
 check_lacks "kinds: data never calls cargo" "$out" "cargo "
 check_has "kinds: data RPM in dist" "$out" "fs-tasks-0.1.1-1.noarch.rpm"
+check_has "kinds: data deb in dist (D-2: the second call, same command with --deb)" "$out" "fs-tasks_0.1.1-1_all.deb"
+check_has "kinds: data deb is made by package rpm --deb" "$out" "fs-blueprint package rpm scaffold.toml --out @R@/dist --deb"
+check_lacks "kinds: data never starts cargo-deb (the cargo-deb kinds only)" "$out" "cargo deb"
+# a plan without deb in linux_formats makes no deb; a plan with deb only makes no RPM
+out=$(STUB_BPVER=0.1.1 run_kind "$T/none" "$(jq -c '.linux_formats = "rpm"' <<<"$dplan")"); check_lacks "kinds: formats rpm = no deb call" "$out" "--deb"
+out=$(STUB_BPVER=0.1.1 run_kind "$T/none" "$(jq -c '.linux_formats = "deb"' <<<"$dplan")"); check_lacks "kinds: formats deb = no rpm file" "$out" ".rpm"; check_has "kinds: formats deb = the deb" "$out" "fs-tasks_0.1.1-1_all.deb"
+# a deb of another version than the tag fails (rpm of the right version, deb of another: the stub makes both of STUB_BPVER, so make the tag differ)
 out=$(STUB_BPVER=9.9.9 run_kind "$T/none" "$dplan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && pass "kinds: data RPM of another version than the tag fails" || fail "kinds: version mismatch must fail"
+out=$(STUB_BPVER=9.9.9 run_kind "$T/none" "$(jq -c '.linux_formats = "deb"' <<<"$dplan")"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && pass "kinds: data deb of another version than the tag fails" || fail "kinds: deb version mismatch must fail"
 
 # a set repository: packaging/sets.list instead of scaffold.toml -> one `package set` per line, comments skipped, a last line without newline counts
 mkdir -p "$T/set/packaging"; printf '# c\n\nicons|sets/a|MIT OR Apache-2.0|L1,L2|\nicons|sets/b|MIT|L1|fs-icons-a' > "$T/set/packaging/sets.list"
@@ -79,6 +98,8 @@ out=$(run_kind "$T/set" "$dplan"); KRC=$(cat "$T/krc")
 check_has "kinds: set with two licence files and no requires" "$out" "fs-blueprint package set icons sets/a --pkg-version 0.1.1 --license MIT OR Apache-2.0 --out @R@/dist --license-file L1 --license-file L2"
 check_has "kinds: set with requires (last line without newline)" "$out" "fs-blueprint package set icons sets/b --pkg-version 0.1.1 --license MIT --out @R@/dist --license-file L1 --requires fs-icons-a"
 check_lacks "kinds: set repo calls no package rpm" "$out" "package rpm"
+check_has "kinds: set repo: the deb of a set is made by the same line with --deb" "$out" "fs-blueprint package set icons sets/a --pkg-version 0.1.1 --license MIT OR Apache-2.0 --out @R@/dist --license-file L1 --license-file L2 --deb"
+check_has "kinds: set repo: the deb of a set is in dist" "$out" "fs-icons-a_0.1.1-1_all.deb"
 : > "$T/set/scaffold.toml"; run_kind "$T/set" "$dplan" >/dev/null; [[ $(cat "$T/krc") -ne 0 ]] && pass "kinds: sets.list beside scaffold.toml is refused" || fail "kinds: sets.list with scaffold.toml must fail"
 # the list itself must not lead outside the checkout: a linked sets.list or a linked packaging folder is refused before it is read
 mkdir -p "$T/outlist" "$T/lfile/packaging" "$T/ldir"; printf 'icons|sets/a|MIT|L1|\n' > "$T/outlist/sets.list"
@@ -113,23 +134,24 @@ out=$(STUB_BPVER=0.1.1 run_kind "$T/fe" "$dplan"); KRC=$(cat "$T/krc")
 check_has "kinds: frontend RPM from the same blueprint" "$out" "fs-blueprint package frontend scaffold.toml --out @R@/dist"
 check_has "kinds: the program RPM and the frontend RPM both in dist" "$out" "fs-frontend-tasks-board-0.1.1-1.noarch.rpm"
 check_has "kinds: ... the program RPM is still there" "$out" "fs-tasks-0.1.1-1.noarch.rpm"
-check_in "kinds: the program RPM is made BEFORE the frontend RPM" "$(grep -n '^fs-blueprint package' "$T/log" | sed 's/^[0-9]*://;s/ scaffold.*//' | paste -sd,)" "fs-blueprint package rpm,fs-blueprint package frontend"
+check_in "kinds: the program RPM is made BEFORE the frontend RPM, then the same for the deb" "$(grep -n '^fs-blueprint package' "$T/log" | sed 's/^[0-9]*://;s/ scaffold.*//' | paste -sd,)" "fs-blueprint package rpm,fs-blueprint package frontend,fs-blueprint package rpm,fs-blueprint package frontend"
+check_has "kinds: the deb of the program and of the frontend are in dist too" "$out" "fs-frontend-tasks-board_0.1.1-1_all.deb"
+check_has "kinds: ... the deb call is the same command with --deb" "$out" "fs-blueprint package frontend scaffold.toml --out @R@/dist --deb"
 out=$(STUB_BPVER=0.1.1 STUB_FVER=0.2.0 run_kind "$T/fe" "$dplan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && pass "kinds: a frontend RPM of another version than the tag fails" || fail "kinds: frontend version mismatch must fail"
 out=$(STUB_BPVER=0.1.1 run_kind "$T/none" "$dplan"); check_has "kinds: a blueprint without [[frontend]] is asked too and answers 0 packages (no TOML parsed in the script)" "$out" "fs-blueprint package frontend scaffold.toml --out @R@/dist"; check_lacks "kinds: ... and no frontend RPM comes of it" "$out" "fs-frontend-"
 # mutants of package_blueprint.sh: call removed (frontend RPM missing), version check back to "one RPM of the version" (a frontend of another version passes)
 mkdir -p "$T/mut/actions/package-linux" "$T/mut/scripts"; cp -r "$ROOT/scripts/." "$T/mut/scripts/"; cp "$ROOT"/actions/package-linux/*.sh "$ROOT"/actions/package-linux/*.py "$T/mut/actions/package-linux/"
 run_mut() { rm -rf "$T/fe/dist"; : > "$T/log"; local rc=0; (cd "$T/fe" && PATH="$T/bin:$PATH" PLAN="$dplan" ARCH=x86_64 TRIPLE=$X RUNNER_TEMP="$T" GITHUB_WORKSPACE="$T/fe" STUB_LOG="$T/log" env "$@" \
   bash "$T/mut/actions/package-linux/package.sh" >/dev/null 2>&1) || rc=$?; echo $rc; }
-sed 's/^  frontend_packages "\$dist"$/  true/' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"; cmp -s "$T/mut/actions/package-linux/package_blueprint.sh" "$ROOT/actions/package-linux/package_blueprint.sh" && fail "kinds: mutant N1b-1 changed nothing"
+sed 's/^  frontend_packages "\$dist" "\$@"$/  true/' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"; cmp -s "$T/mut/actions/package-linux/package_blueprint.sh" "$ROOT/actions/package-linux/package_blueprint.sh" && fail "kinds: mutant N1b-1 changed nothing"
 run_mut STUB_BPVER=0.1.1 >/dev/null; check_lacks "kinds: mutant (frontend call removed) loses the frontend RPM = the real check (frontend RPM in dist) would be red on it" "$(ls "$T/fe/dist")" "fs-frontend-tasks-board"
-sed '/^  local r$/,/^  done < <(find/c\
-  [[ -n "$(find "$dist" -maxdepth 1 -name "*-$v-*.rpm" -print -quit)" ]] || die "no RPM of version $v"' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"
+sed 's/^      \*\.rpm) .*$/      *.rpm) : ;;/;s/^      \*\.deb) .*$/      *.deb) : ;;/' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"
 rc=$(run_mut STUB_BPVER=0.1.1 STUB_FVER=0.2.0); [[ $rc -eq 0 ]] && pass "kinds: mutant (only one RPM checked for the version) lets the frontend of another version pass = the test sees it" || fail "kinds: mutant N1b-2 stays red (rc=$rc)"
 # mutant 3: the order swapped (frontend before the program RPM): the order check above must see it
-sed '/^  frontend_packages "\$dist"$/s//  true/;/^blueprint_package() {$/a\
-  frontend_packages "$(dist_dir)"' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"
+sed '/^  frontend_packages "\$dist" "\$@"$/s//  true/;/^blueprint_format() {$/a\
+  frontend_packages "$(dist_dir)" "$@"' "$ROOT/actions/package-linux/package_blueprint.sh" > "$T/mut/actions/package-linux/package_blueprint.sh"
 rc=$(run_mut STUB_BPVER=0.1.1); order=$(grep -n '^fs-blueprint package' "$T/log" | sed 's/^[0-9]*://;s/ scaffold.*//' | paste -sd,)
-[[ "$order" != "fs-blueprint package rpm,fs-blueprint package frontend" ]] && pass "kinds: mutant (frontend first) changes the order = the test sees it" || fail "kinds: mutant N1b-3 kept the order"
+[[ "$order" != "fs-blueprint package rpm,fs-blueprint package frontend,fs-blueprint package rpm,fs-blueprint package frontend" ]] && pass "kinds: mutant (frontend first) changes the order = the test sees it" || fail "kinds: mutant N1b-3 kept the order"
 
 # K-T1: the ELF magic is checked on its own: a file that is NOT an ELF but has the e_machine bytes 3e 00 at byte 18 must be refused
 out=$(STUB_MAGIC=XYZ STUB_ELF=3e run_kind "$TK/mod" "$plan"); KRC=$(cat "$T/krc")

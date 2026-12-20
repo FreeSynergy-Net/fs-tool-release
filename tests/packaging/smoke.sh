@@ -12,3 +12,7 @@ check_has "smoke: artefacts read-only" "$(tr ' ' '\n' <<<"$call")" "$TS/dist:/di
 if run_smoke FORMAT=deb IMAGE=; then fail "smoke: deb without image must fail"; else pass "smoke: deb without image fails"; fi
 if run_smoke FORMAT=rpm IMAGE=x; then fail "smoke: unknown format must fail"; else pass "smoke: unknown format fails"; fi
 if run_smoke FORMAT=zip; then fail "smoke: zip without a zip must fail"; else pass "smoke: zip without a zip fails"; fi
+# D-2: a package kind (data, module) has no binary to start: the deb smoke still starts the container, and the package branch of the script is valid shell
+plan='{"kind":"data","binaries":[],"version":"0.1.1"}'; rm -f "$TS/call"
+run_smoke FORMAT=deb IMAGE=ubuntu:24.04 && check_has "smoke: kind data deb starts the container" "$(tr ' ' '\n' <<<"$(cat "$TS/call")")" "ubuntu:24.04" || fail "smoke: kind data deb must start the container"
+grep -q '^deb_inside_package() {' "$ROOT/actions/smoke/smoke.sh" && bash -n "$ROOT/actions/smoke/smoke.sh" && pass "smoke: the package branch exists and parses" || fail "smoke: package branch missing or broken"

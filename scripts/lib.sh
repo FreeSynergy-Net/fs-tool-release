@@ -128,15 +128,17 @@ stage_set() {
   env -i PATH="$PATH" HOME="${HOME:-/tmp}" RUNNER_TEMP="${RUNNER_TEMP:-/tmp}" FS_STAGE_VERSION="$1" bash packaging/stage.sh </dev/null || die "packaging/stage.sh failed: no package is made"
 }
 
-# set_each VERSION OUT WORD... -> `fs-blueprint package WORD... KIND FOLDER ...` for every line `KIND|FOLDER|SPDX|LICENCE-FILE[,...]|REQUIRES[,...]` of packaging/sets.list (`#` lines and empty lines are skipped). The list is data of the set repo, nothing about a set is written here; one place for the Linux RPMs (`set`) and the Windows MSIs (`msi set`).
+# set_each VERSION OUT WORD... [-- FLAG...] -> `fs-blueprint package WORD... KIND FOLDER ... FLAG...` (FLAG, e.g. `--deb`, comes last: the container of the package is a flag of the same command) for every line `KIND|FOLDER|SPDX|LICENCE-FILE[,...]|REQUIRES[,...]` of packaging/sets.list (`#` lines and empty lines are skipped). The list is data of the set repo, nothing about a set is written here; one place for the Linux RPMs (`set`) and the Windows MSIs (`msi set`).
 set_each() {
-  local v=$1 out=$2 kind folder license files requires x; local -a args list; shift 2
+  local v=$1 out=$2 kind folder license files requires x; local -a args list words=() flags=(); shift 2
+  while [[ $# -gt 0 && "$1" != -- ]]; do words+=("$1"); shift; done
+  [[ $# -eq 0 ]] || { shift; flags=("$@"); }
   while IFS='|' read -r kind folder license files requires || [[ -n "$kind" ]]; do
     [[ -z "$kind" || "$kind" == \#* ]] && continue
     args=(--pkg-version "$v" --license "$license" --out "$out")
     IFS=, read -ra list <<<"$files"; for x in "${list[@]}"; do args+=(--license-file "$x"); done
     IFS=, read -ra list <<<"$requires"; for x in "${list[@]}"; do args+=(--requires "$x"); done
-    fs-blueprint package "$@" "$kind" "$folder" "${args[@]}" </dev/null
+    fs-blueprint package "${words[@]}" "$kind" "$folder" "${args[@]}" "${flags[@]}" </dev/null
   done < packaging/sets.list
 }
 

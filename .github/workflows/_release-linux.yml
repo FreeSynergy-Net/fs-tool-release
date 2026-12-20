@@ -38,7 +38,7 @@ jobs:
           working-directory: ${{ fromJSON(inputs.plan).workdir }}
           cache-key: release-${{ matrix.arch }}
           cache: ${{ fromJSON(inputs.plan).kind == 'data' && 'false' || 'true' }} # kind data has no Cargo.toml: nothing for rust-cache to read
-      - if: contains(fromJSON(inputs.plan).linux_formats, 'deb')
+      - if: contains(fromJSON(inputs.plan).linux_formats, 'deb') && !contains(fromJSON('["module","data"]'), fromJSON(inputs.plan).kind)   # cargo-deb reads Cargo metadata: only for the binary kinds; a package kind is written by fs-blueprint (`--deb`)
         uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@13710af2f30609806fee1d98ebd6cbc46c062174
         with:
           tools: cargo-deb@3.8.0

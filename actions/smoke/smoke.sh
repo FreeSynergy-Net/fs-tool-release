@@ -60,7 +60,35 @@ start_real() {
 }
 
 # --- deb: inside the container -------------------------------------------------------------------------------------
+# deb_inside_package -> kind module/data (a package, not a program): the Depends (fs-starter, freesynergy-filesystem, fs-module-*) are not in the Debian or Ubuntu archives, so apt cannot resolve them (cut CUT-deb-and-apt-channel, advisors' answer (a)): look at every .deb, install with `dpkg -i --force-depends`, `dpkg --verify` (the files are as the md5sums say), start a module's service with $SMOKE_ARGS, remove, check the files are gone. The real install from our own testing suite is step D-4.
+deb_inside_package() {
+  local debs=("$DIST"/*.deb) pkgs=() d b p ver want files f
+  [[ -e "${debs[0]}" ]] || die "no .deb in $DIST"
+  want=$(plan_get version); want=${want/-/\~}   # the deb version is the tag version, '-' of a pre-release as tilde, then -<release>
+  for d in "${debs[@]}"; do
+    p=$(dpkg-deb -f "$d" Package); ver=$(dpkg-deb -f "$d" Version)
+    [[ "$ver" == "$want"-* ]] || die "${d##*/}: the control file says version $ver, the tag is $want"   # the version comes from the control file, never from the file name
+    dpkg-deb -I "$d" >/dev/null || die "dpkg-deb -I $d failed"
+    dpkg-deb -c "$d" >/dev/null || die "dpkg-deb -c $d failed"
+    pkgs+=("$p")
+  done
+  dpkg -i --force-depends "${debs[@]}" >/dev/null || die "dpkg -i failed"
+  for p in "${pkgs[@]}"; do dpkg --verify "$p" || die "dpkg --verify $p: a file differs from the md5sums"; done
+  files=$(for p in "${pkgs[@]}"; do dpkg -L "$p"; done | while IFS= read -r f; do [[ -f "$f" && ! -L "$f" ]] && printf '%s\n' "$f"; done)
+  [[ -n "$files" ]] || die "the packages ${pkgs[*]} install no file"
+  useradd --create-home smoke
+  runas=(runuser -u smoke --)
+  for b in "${bins[@]}"; do
+    command -v "$b" >/dev/null || die "$b is not on PATH after installing ${pkgs[*]}"
+    start_one "$(command -v "$b")"
+  done
+  dpkg -r "${pkgs[@]}" >/dev/null || die "dpkg -r ${pkgs[*]} failed"
+  while IFS= read -r f; do [[ ! -e "$f" ]] || die "$f is still there after removing ${pkgs[*]}"; done <<<"$files"
+  echo "deb (package) ok on $(. /etc/os-release && echo "$PRETTY_NAME"): ${pkgs[*]}"
+}
+
 deb_inside() {
+  case "$(plan_get kind)" in module|data) deb_inside_package; return ;; esac
   local debs=("$DIST"/*.deb) pkgs=() d b
   [[ -e "${debs[0]}" ]] || die "no .deb in $DIST"
   export DEBIAN_FRONTEND=noninteractive
