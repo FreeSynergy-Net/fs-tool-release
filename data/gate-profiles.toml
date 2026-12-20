@@ -9,7 +9,7 @@
 name = "report"
 builds = false
 block = []
-warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place", "decision-shape"]
+warn = ["extends", "kit-run", "bare-primitive", "pattern-line", "one-decision-place", "decision-shape", "hand-record-handler", "kind-in-host"]
 
 [profile.allow]
 # values without a meaning of their own. Facts about itself (`is_*`, `has_*`, `contains`) are the rule of the check, not an entry here.
@@ -25,3 +25,11 @@ decision-shape = [
     "forms::types::Count::allows->",      # a range check; goes when renamed to `contains`
     "forms::Count::allows->",             # the same range check, second copy
 ]
+
+# The object host (object layer step 1, order 1b): a command key of a kind in host code is red at once; the stock of hand-written
+# record handlers is taken by `report` and may only shrink.
+[[profile]]
+name = "object-host"
+builds = false
+block = ["kind-in-host"]
+warn = ["hand-record-handler", "pattern-line"]

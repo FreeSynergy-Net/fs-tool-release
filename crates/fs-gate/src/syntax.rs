@@ -93,3 +93,22 @@ fn walk<'a>(items: &'a [Item], scope: &Scope, see: &mut impl FnMut(&Scope, &'a I
 pub fn line(span: proc_macro2::Span) -> usize {
     span.start().line
 }
+
+/// Every string literal below `node`, with its line (a `Visit` over the literals only).
+pub fn string_literals<'a, T>(
+    node: &'a T,
+    walk: impl FnOnce(&mut Literals, &'a T),
+) -> Vec<(String, usize)> {
+    let mut found = Literals(Vec::new());
+    walk(&mut found, node);
+    found.0
+}
+
+/// The literals a [`string_literals`] walk collected.
+pub struct Literals(Vec<(String, usize)>);
+
+impl<'ast> syn::visit::Visit<'ast> for Literals {
+    fn visit_lit_str(&mut self, lit: &'ast syn::LitStr) {
+        self.0.push((lit.value(), line(lit.span())));
+    }
+}

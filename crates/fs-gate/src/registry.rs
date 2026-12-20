@@ -2,7 +2,8 @@
 
 use crate::check::Check;
 use crate::checks::{
-    DecisionShape, ExtendsSomething, KitRun, NoBarePrimitive, OneDecisionPlace, PatternLine,
+    DecisionShape, ExtendsSomething, HandRecordHandler, KindInHost, KitRun, NoBarePrimitive,
+    OneDecisionPlace, PatternLine,
 };
 use crate::contracts::Contracts;
 use crate::names::CheckId;
@@ -17,6 +18,8 @@ pub fn all(contracts: &Contracts) -> Vec<Box<dyn Check>> {
         Box::new(PatternLine),
         Box::new(OneDecisionPlace),
         Box::new(DecisionShape),
+        Box::new(HandRecordHandler),
+        Box::new(KindInHost),
     ]
 }
 
