@@ -118,3 +118,36 @@ fn a_missing_asset_file_or_an_unknown_destination_is_refused() {
     std::fs::write(d2.join("Cargo.toml"), t).unwrap();
     assert_ne!(args(&d2), 0);
 }
+
+#[test]
+fn a_source_or_destination_that_leaves_its_folder_is_refused() {
+    let run = |name: &str, toml: String| {
+        let d = repo(name);
+        std::fs::write(d.join("Cargo.toml"), toml).unwrap();
+        cli(&[
+            "package",
+            "msi",
+            "app",
+            "--name",
+            "n",
+            "--bin",
+            "n",
+            "--assets",
+            d.join("Cargo.toml").to_str().unwrap(),
+            "--assets-root",
+            d.to_str().unwrap(),
+            "--out",
+            d.join("wix").to_str().unwrap(),
+        ])
+        .0
+    };
+    let up_dest = TOML.replace(
+        "/usr/share/freesynergy/starter/forms",
+        "/usr/share/freesynergy/../../x/forms",
+    );
+    assert_ne!(run("msi_app_assets_up_dest", up_dest), 0);
+    let up_src = TOML.replace("packaging/LICENSE-X", "../LICENSE-X");
+    assert_ne!(run("msi_app_assets_up_src", up_src), 0);
+    let abs_src = TOML.replace("packaging/LICENSE-X", "/etc/passwd");
+    assert_ne!(run("msi_app_assets_abs_src", abs_src), 0);
+}

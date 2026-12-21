@@ -23,15 +23,29 @@ pub struct AppAssets {
     pub notes: Vec<String>,
 }
 
+/// Whether `path` stays below its start: no `..` part, no empty or drive-like part, not absolute (in `/` or `\` form).
+fn stays_below(path: &str) -> bool {
+    !path.starts_with(['/', '\\'])
+        && path
+            .split(['/', '\\'])
+            .all(|part| part != ".." && !part.contains(':'))
+}
+
 /// Where one destination (of a file below a folder) lies below the anchor; `None` = left out.
 fn place(dest: &str) -> Result<Option<String>, String> {
     if LEFT_OUT.iter().any(|p| dest.starts_with(p)) {
         return Ok(None);
     }
     if let Some(rest) = dest.strip_prefix(SHARE) {
+        if !stays_below(rest) {
+            return Err(format!("destination {dest} leaves the anchor"));
+        }
         return Ok(Some(rest.to_string()));
     }
     if let Some(rest) = dest.strip_prefix(LICENCES) {
+        if !stays_below(rest) {
+            return Err(format!("destination {dest} leaves the anchor"));
+        }
         return Ok(Some(format!("licenses/{rest}")));
     }
     Err(format!("no Windows place for {dest}"))
@@ -39,6 +53,11 @@ fn place(dest: &str) -> Result<Option<String>, String> {
 
 /// The files a `source` names: the file itself, or those of a pattern with one `*` folder (`(relative path below the static prefix, file)`).
 fn expand(root: &Path, source: &str) -> Result<Vec<(String, PathBuf)>, String> {
+    if !stays_below(source) {
+        return Err(format!(
+            "asset {source}: the source leaves the working folder"
+        ));
+    }
     let Some((head, tail)) = source.split_once("/*/") else {
         let file = root.join(source);
         if !file.is_file() {
