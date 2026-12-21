@@ -37,7 +37,7 @@ do:
         freesynergy.net:bot-seat: restart-handoff.read-handoff
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-HANDOFF.md` (`.scratch/sonnet/CONTROLLER-REGELN.md`)."
+        freesynergy.net:summary: "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-HANDOFF.md` (`.scratch/sonnet/CONTROLLER-RULES.md`)."
   - read-memory:
       call: read-memory:0.0.18@fs
       metadata:

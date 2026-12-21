@@ -35,6 +35,7 @@ jobs:
           if [ "$REF" = refs/heads/main ]; then
             # The same workflow file of THIS repository, event push, exactly this sha, on another branch, conclusion success, and not one job
             # of it skipped or cancelled (a light or partial run proves nothing). Otherwise lint in full.
+            # shellcheck disable=SC2016  # $ENV is a jq variable, not a shell one
             for id in $(gh api "repos/$REPO/actions/workflows/lint.yml/runs?head_sha=$SHA&status=success&event=push&per_page=20" \
               -q '.workflow_runs[] | select(.head_sha == $ENV.SHA and .head_branch != "main" and .repository.full_name == $ENV.REPO and .head_repository.full_name == $ENV.REPO) | .id'); do
               bad=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" -q '[.jobs[] | select(.conclusion != "success")] | length')
