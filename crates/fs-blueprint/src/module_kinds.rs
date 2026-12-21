@@ -47,6 +47,42 @@ fn sheet_of(row: &Table, module: &str, contract: &str) -> Result<KindSheet, Stri
     Ok(sheet)
 }
 
+/// The fields of `row` that own their parts, the ones inherited through `extends` first (a parent of this sheet is read by its `object`
+/// name; a parent from another package is read by the host from that package's own catalog entry). Only a `reference` field owns parts.
+///
+/// # Errors
+/// A text naming the kind and the field when `owned` stands on a field that is no reference.
+fn owned_parts(doc: &Table, row: &Table, walked: &mut Vec<String>) -> Result<Vec<String>, String> {
+    let key = text(row, "kind").unwrap_or_default();
+    if walked.iter().any(|k| k == key) {
+        return Ok(Vec::new());
+    }
+    walked.push(key.to_owned());
+    let mut owned = Vec::new();
+    let parents = row.get("extends").and_then(Value::as_array);
+    for parent in parents.into_iter().flatten().filter_map(Value::as_str) {
+        if let Some(up) = rows(doc, "kinds").find(|r| text(r, "object") == Some(parent)) {
+            for name in owned_parts(doc, up, walked)? {
+                if !owned.contains(&name) {
+                    owned.push(name);
+                }
+            }
+        }
+    }
+    for field in rows(row, "field").filter(|f| flag(f, "owned")) {
+        let name = text(field, "name").unwrap_or_default();
+        if text(field, "basic") != Some("reference") {
+            return Err(format!(
+                "kind `{key}`: field `{name}` is `owned` but is no `reference` field (only a reference owns parts)"
+            ));
+        }
+        if !owned.iter().any(|o| o == name) {
+            owned.push(name.to_owned());
+        }
+    }
+    Ok(owned)
+}
+
 /// Resolves every sheet row of `doc` in one batch against `published` and writes the result into `json` (`kinds[i]`: `extends`, `fields`, `standard`, `label`; the own `field` rows are gone).
 ///
 /// # Errors
@@ -81,14 +117,10 @@ pub(crate) fn resolve_into(
         for word in SHEET_ONLY {
             entry.remove(*word);
         }
-        let owned: Vec<&str> = rows(
-            rows(doc, "kinds").nth(i).ok_or("a kind row is missing")?,
-            "field",
-        )
-        .filter(|f| flag(f, "owned"))
-        .filter_map(|f| text(f, "name"))
-        .collect();
+        let row = rows(doc, "kinds").nth(i).ok_or("a kind row is missing")?;
+        let owned = owned_parts(doc, row, &mut Vec::new())?;
         if !owned.is_empty() {
+            let owned: Vec<&str> = owned.iter().map(String::as_str).collect();
             entry.insert("owned".into(), owned.into());
         }
         entry.insert("standard".into(), done.standard.as_str().into());

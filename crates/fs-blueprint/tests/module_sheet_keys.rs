@@ -100,3 +100,25 @@ fn a_dimension_on_another_basic_type_or_a_bad_name_is_refused() {
         assert!(emit(&broken, "0.0.1").is_err());
     }
 }
+
+#[test]
+fn owned_on_a_field_that_is_no_reference_is_refused() {
+    let broken = SHEET.replace(
+        "name = \"title\"\nbasic = \"text\"",
+        "name = \"title\"\nbasic = \"text\"\nowned = true",
+    );
+    let error = emit(&broken, "0.0.1").expect_err("refused");
+    assert!(
+        error.contains("title") && error.contains("reference"),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_owned_field_of_a_parent_of_the_sheet_is_owned_by_the_child() {
+    let child = format!(
+        "{SHEET}\n[[kinds]]\nkind = \"drafts\"\nobject = \"Draft\"\nextends = [\"Workflow\"]\n"
+    );
+    let out = json(&child);
+    assert_eq!(out["kinds"][1]["owned"], serde_json::json!(["steps"]));
+}
