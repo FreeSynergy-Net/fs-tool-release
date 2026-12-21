@@ -38,7 +38,7 @@ impl Check for KindInHost {
         let mut found = Vec::new();
         for member in repo.members() {
             for file in member.sources() {
-                let literals = string_literals(file.tree(), |v, t| v.visit_file(t));
+                let literals = string_literals(file.tree(), Visit::visit_file);
                 for (text, at) in literals.into_iter().filter(|(t, _)| is_write_key(t)) {
                     found.push(Finding {
                         place: Place {

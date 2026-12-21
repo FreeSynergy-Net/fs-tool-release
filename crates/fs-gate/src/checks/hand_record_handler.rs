@@ -51,10 +51,10 @@ impl Check for HandRecordHandler {
                         return;
                     }
                     let literals = match item {
-                        Item::Fn(f) => string_literals(f, |v, f| v.visit_item_fn(f)),
-                        Item::Impl(i) => string_literals(i, |v, i| v.visit_item_impl(i)),
-                        Item::Const(c) => string_literals(c, |v, c| v.visit_item_const(c)),
-                        Item::Static(c) => string_literals(c, |v, c| v.visit_item_static(c)),
+                        Item::Fn(f) => string_literals(f, Visit::visit_item_fn),
+                        Item::Impl(i) => string_literals(i, Visit::visit_item_impl),
+                        Item::Const(c) => string_literals(c, Visit::visit_item_const),
+                        Item::Static(c) => string_literals(c, Visit::visit_item_static),
                         _ => return,
                     };
                     for (text, at) in literals.into_iter().filter(|(t, _)| is_write_key(t)) {
