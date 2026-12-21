@@ -14,6 +14,8 @@ use crate::reader::{Answer, ReaderProfile, Request, Source, Via, Wall};
 
 #[derive(Serialize, Deserialize)]
 struct Entry {
+    /// The full path this answer belongs to; a file whose path differs is a miss (a collision can never serve another's answer).
+    path: String,
     at: u64,
     etag: Option<String>,
     finished: bool,
@@ -27,22 +29,12 @@ pub struct Cached<'a, S: Source> {
     pub wall: &'a dyn Wall,
 }
 
-/// The file name of a path: letters, digits and `-_.` stay, everything else becomes `_`; long names are cut with their length kept.
+/// The file name of a path: the sha256 of the FULL path in hex, so two paths never share a file.
 fn file_of(path: &str) -> String {
-    let safe: String = path
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || "-_.".contains(c) {
-                c
-            } else {
-                '_'
-            }
-        })
-        .collect();
-    format!(
-        "{}.toml",
-        safe.chars().take(180).collect::<String>() + &format!("-{}", path.len())
-    )
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(path.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    format!("{hex}.toml")
 }
 
 /// Is every run of a run list finished (and is there at least one)? Anything that is not a run list is not "finished".
@@ -74,7 +66,9 @@ impl<S: Source> Cached<'_, S> {
     }
 
     fn read(&self, path: &str) -> Option<Entry> {
-        toml::from_str(&fs::read_to_string(self.dir.join(file_of(path))).ok()?).ok()
+        let e: Entry =
+            toml::from_str(&fs::read_to_string(self.dir.join(file_of(path))).ok()?).ok()?;
+        (e.path == path).then_some(e)
     }
 
     fn write(&self, path: &str, e: &Entry) {
@@ -123,6 +117,7 @@ impl<S: Source> Source for Cached<'_, S> {
                 self.write(
                     &request.path,
                     &Entry {
+                        path: request.path.clone(),
                         at: now,
                         etag: answer.etag.clone(),
                         finished,

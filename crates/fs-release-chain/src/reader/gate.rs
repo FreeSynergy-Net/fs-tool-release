@@ -45,12 +45,15 @@ impl<S: Source> Source for Gated<'_, S> {
             if let Some(k) = known(&self.dir).filter(|k| k.reset > now) {
                 // a conditional call that ends in 304 costs nothing, but a refusal must not guess: below the floor even it waits
                 if k.remaining < self.profile.floor {
-                    return Err(Stop::red(format!(
-                        "github-budget: {} calls left, the floor is {}; no answer yet, retry-after={}",
-                        k.remaining,
-                        self.profile.floor,
-                        k.reset - now
-                    )));
+                    return Err(Stop::halt(
+                        "github-budget",
+                        format!(
+                            "{} calls left, the floor is {}; no answer yet, retry-after={}",
+                            k.remaining,
+                            self.profile.floor,
+                            k.reset - now
+                        ),
+                    ));
                 }
             }
         }

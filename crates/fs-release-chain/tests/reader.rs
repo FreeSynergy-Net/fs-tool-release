@@ -1,62 +1,15 @@
 //! Pattern: Arrange-Act-Assert (each layer of the GitHub reader alone, over a scripted fake source; the rules of the advisor row).
 
-use std::cell::{Cell, RefCell};
-use std::collections::VecDeque;
+use std::cell::Cell;
 
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::reader::{
-    summary, Answer, Cached, Counted, Gated, ReaderProfile, Request, Source, Via, Wall,
+    summary, Cached, Counted, Gated, ReaderProfile, Request, Source, Via,
 };
 
-struct Fixed(Cell<u64>);
-impl Wall for Fixed {
-    fn secs(&self) -> u64 {
-        self.0.get()
-    }
-}
-
-/// Scripted answers; remembers the `If-None-Match` of every call.
-#[derive(Default)]
-struct Fake {
-    answers: RefCell<VecDeque<Answer>>,
-    calls: Cell<u32>,
-    etags: RefCell<Vec<Option<String>>>,
-}
-impl Source for &Fake {
-    fn get(&self, _r: &Request, etag: Option<&str>) -> Result<Answer, Stop> {
-        self.calls.set(self.calls.get() + 1);
-        self.etags.borrow_mut().push(etag.map(str::to_owned));
-        Ok(self
-            .answers
-            .borrow_mut()
-            .pop_front()
-            .expect("a scripted answer"))
-    }
-}
-
-fn ok(body: &str, etag: &str, remaining: u32) -> Answer {
-    Answer {
-        status: 200,
-        etag: Some(etag.into()),
-        body: body.into(),
-        remaining: Some(remaining),
-        reset: Some(10_000),
-        ..Answer::default()
-    }
-}
-fn not_modified() -> Answer {
-    Answer {
-        status: 304,
-        remaining: Some(900),
-        reset: Some(10_000),
-        ..Answer::default()
-    }
-}
-
-const RUNS: &str =
-    "repos/o/n/actions/runs?head_sha=0123456789abcdef0123456789abcdef01234567&per_page=100";
-const FINISHED: &str = r#"{"workflow_runs":[{"status":"completed","conclusion":"success"}]}"#;
-const RUNNING: &str = r#"{"workflow_runs":[{"status":"in_progress","conclusion":null}]}"#;
+#[allow(dead_code)]
+mod reader_fake;
+#[allow(unused_imports)]
+use reader_fake::{not_modified, ok, Fake, Fixed, FINISHED, RUNNING, RUNS};
 
 fn profile() -> ReaderProfile {
     ReaderProfile::standard()
