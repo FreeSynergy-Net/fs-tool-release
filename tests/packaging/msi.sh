@@ -26,8 +26,8 @@ printf '[workspace]\nmembers = ["app", "server"]\nresolver = "2"\n' > "$TM/Cargo
 plan=$(make_plan "$TM" BINARIES=wapp-bin,wserver-bin KIND=app NAME=wx)
 out=$(run_win "$TM" "$plan" | sed "s#$TM#@R@#g")
 # kind app: OUR template (anchor C:\Program Files\FreeSynergy\), not `cargo wix init`
-check_has "msi: app template for app" "$out" "fs-blueprint package msi app --name wapp --bin wapp-bin --out @R@/app/wix"
-check_has "msi: app template for server" "$out" "fs-blueprint package msi app --name wserver --bin wserver-bin --out @R@/server/wix"
+check_has "msi: app template for app" "$out" "fs-blueprint package msi app --name wapp --bin wapp-bin --assets @R@/app/Cargo.toml --out @R@/app/wix"
+check_has "msi: app template for server" "$out" "fs-blueprint package msi app --name wserver --bin wserver-bin --assets @R@/server/Cargo.toml --out @R@/server/wix"
 check_lacks "msi: kind app never runs cargo wix init" "$out" "cargo wix init"
 check_has "msi: app msi" "$out" "cargo wix --no-build --nocapture --target $X -p wapp --install-version 0.1.1 --output @R@/dist/wapp-0.1.1-windows-x86_64.msi"
 check_has "msi: server msi" "$out" "cargo wix --no-build --nocapture --target $X -p wserver --install-version 0.1.1 --output @R@/dist/wserver-0.1.1-windows-x86_64.msi"
