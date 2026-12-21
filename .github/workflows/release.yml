@@ -36,6 +36,7 @@ on:
       ios: { type: boolean, default: false, description: "TODO - iOS build (build only)" }
       smoke: { type: boolean, default: true, description: "Install each package on its system (Debian 13, Ubuntu 24.04, Windows) and start every binary; a red linux or signing-check stops the release, a red Windows smoke only drops the Windows package (it stays red in the run and the notes say so)" }
       smoke-args: { type: string, default: "--version", description: "Arguments for that start test; the binary must exit 0" }
+      smoke-args-zip: { type: string, default: "--version", description: "Arguments for the start test of the Windows ZIP only (a bare binary without description files); the other formats use smoke-args" }
       attest: { type: boolean, default: true, description: "SLSA provenance (private repos need GitHub Enterprise)" }
       dry-run: { type: boolean, default: false, description: "Check what publish would do (guards) but change nothing" }
     secrets:
@@ -114,6 +115,7 @@ jobs:
       plan: ${{ needs.plan.outputs.plan }}
       smoke: ${{ inputs.smoke }}
       smoke-args: ${{ inputs.smoke-args }}
+      smoke-args-zip: ${{ inputs.smoke-args-zip }}
 
   macos:
     needs: [plan, signing-check]

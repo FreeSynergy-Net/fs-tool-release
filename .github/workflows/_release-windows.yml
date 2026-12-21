@@ -6,6 +6,7 @@ on:
       plan: { type: string, required: true }
       smoke: { type: boolean, default: true }
       smoke-args: { type: string, default: "--version" }
+      smoke-args-zip: { type: string, default: "--version", description: "Arguments of the start test of the ZIP only: the portable zip is a bare binary and carries no description files, so a check of the shipped files (--check-shipped) belongs to the other formats" }
       # Real start of the unpacked zip (empty = skipped): arguments for the first binary, run from the caller's checkout; `{picture}` stands for the picture file,
       # e.g. `--description tests/data/fs-tasks --sample-data --picture {picture}`. Must exit 0 and leave a PNG larger than smoke-start-min-bytes.
       smoke-start-args: { type: string, default: "" }
@@ -88,7 +89,7 @@ jobs:
         with:
           plan: ${{ inputs.plan }}
           format: zip
-          args: ${{ inputs.smoke-args }}
+          args: ${{ inputs.smoke-args-zip }}
           start-args: ${{ inputs.smoke-start-args }}
           start-env: ${{ inputs.smoke-start-env }}
           start-timeout: ${{ inputs.smoke-start-timeout }}
