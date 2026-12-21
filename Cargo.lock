@@ -1124,16 +1124,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-tool-bin-build"
-version = "0.0.18"
-dependencies = [
- "cargo_metadata",
- "serde",
- "tempfile",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
 name = "fs-blueprint"
 version = "0.0.18"
 dependencies = [
@@ -1427,6 +1417,16 @@ version = "0.0.1"
 dependencies = [
  "anyhow",
  "semver",
+]
+
+[[package]]
+name = "fs-tool-bin-build"
+version = "0.0.18"
+dependencies = [
+ "cargo_metadata",
+ "serde",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]

@@ -23,6 +23,9 @@ pub(crate) struct Extra {
     pub deb: bool,
     pub bins: Vec<String>,
     pub product: Option<String>,
+    /// `msi app`: the `Cargo.toml` whose `generate-rpm` assets are the extra files of the MSI (`--assets`), and the folder their sources are read from (`--assets-root`, default the working folder).
+    pub assets: Option<PathBuf>,
+    pub assets_root: Option<PathBuf>,
     /// `module`: where the parent kinds come from (`--parents-dir`, `--parent`).
     pub parents: ParentSource,
 }
@@ -45,6 +48,8 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
         deb: false,
         bins: Vec::new(),
         product: None,
+        assets: None,
+        assets_root: None,
         parents: ParentSource::new(&ProcessEnv),
     };
     let (mut rest, mut it) = (Vec::new(), words.iter());
@@ -67,6 +72,8 @@ pub(crate) fn split(words: &[String]) -> Result<(Extra, Vec<String>), String> {
             "--arch" => x.arch = Some(v()?),
             "--bin" => x.bins.extend(v()?.split(',').map(str::to_string)),
             "--product" => x.product = Some(v()?),
+            "--assets" => x.assets = Some(PathBuf::from(v()?)),
+            "--assets-root" => x.assets_root = Some(PathBuf::from(v()?)),
             "--parents-dir" => x.parents.set_store(PathBuf::from(v()?)),
             "--parent" => x
                 .parents

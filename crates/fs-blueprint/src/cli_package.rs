@@ -77,7 +77,7 @@ fn msi_into(
     Ok(())
 }
 
-/// `msi app --name N --bin B[,B...] --out DIR`: the `wix/main.wxs` that `cargo wix` builds (the binaries come from its build folder).
+/// `msi app --name N --bin B[,B...] [--assets CARGO_TOML [--assets-root DIR]] --out DIR`: the `wix/main.wxs` that `cargo wix` builds (the binaries come from its build folder).
 fn msi_app(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
     let name = x
         .name
@@ -87,14 +87,19 @@ fn msi_app(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
         return Err("package msi app needs at least one --bin".into());
     }
     let product = x.product.clone().unwrap_or_else(|| name.to_string());
-    let wxs = package_msi::render(
-        Art::App,
-        name,
-        name,
-        &product,
-        &package_msi::app_entries(&x.bins),
-        &[],
-    );
+    let mut entries = package_msi::app_entries(&x.bins);
+    if let Some(toml) = &x.assets {
+        let root = x
+            .assets_root
+            .clone()
+            .map_or_else(|| std::env::current_dir().map_err(|e| e.to_string()), Ok)?;
+        let found = crate::package_msi_assets::app_assets(toml, &root)?;
+        for n in &found.notes {
+            drop(writeln!(out, "fs-blueprint: {n}"));
+        }
+        entries.extend(found.entries);
+    }
+    let wxs = package_msi::render(Art::App, name, name, &product, &entries, &[]);
     let dir = o.out_dir.clone().ok_or("package msi needs --out DIR")?;
     package_msi::write(&dir, &wxs, &[])?;
     drop(writeln!(

@@ -48,6 +48,7 @@ pub mod package_frontend;
 pub mod package_module;
 pub mod package_msi;
 pub mod package_msi_art;
+pub mod package_msi_assets;
 mod package_road;
 pub mod package_rpm;
 pub mod package_set;
