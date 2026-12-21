@@ -2,6 +2,7 @@
 
 These are the open items for this repo, moved here from the program checklist.
 
+- [x] 21.12. `fs-blueprint types-fields FILE` (vault-facts chain): fields per kind of `catalog/types.bin` for the catalog generator (identity = KindName). Branch `unreviewed/types-fields`; level 3 review of the tool change still to come.
 - [x] 20.12. Windows MSI of a set repository (cards of fs-workflow-flows 19.12.): `fs-blueprint package msi set KIND FOLDER ...` (kind `set` of the MSI table, a kind of data package; same file list as the RPM, below `FreeSynergy\<root of the set kind below /usr/share[/freesynergy]>\<set>\`, licences in `licenses\<package>\`), the release `data` leg builds one MSI per line of `packaging/sets.list` (stage.sh first, one line reader `set_each` in `scripts/lib.sh` for Linux and Windows) and the smoke compares the files below the anchor before and after the install; `_windows-check.yml` data mode also for a set repo (packaging/sets.list). Branch `unreviewed/set-msi`; level 3 review of the tool change still to come.
 - [ ] 20.12. Set MSI: the first real run (probe `windows-msi-probe` row `tests/set-probe` on windows, then the first tag of fs-workflow-flows) must show the install listing and the uninstall of the set MSI; the Windows install path of a set (`windows_root`, derived from the RPM root) is a decision for the advisors.
 - [ ] 20.12. Set repos: move the hand-written `windows` job of fs-workflow-flows/check.yml to the shared caller of `_windows-check.yml` (needs a tag with the set mode; the repo's own checklist card).

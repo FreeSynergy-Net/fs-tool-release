@@ -24,6 +24,7 @@ pub mod cli_new;
 pub mod cli_package;
 mod cli_package_words;
 mod cli_standalone;
+mod cli_types_fields;
 pub mod emit;
 pub mod error;
 pub mod fmt_order;
