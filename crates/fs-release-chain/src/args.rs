@@ -63,6 +63,9 @@ pub struct Common {
     /// The full sha that is to be released; `head-ff` stops when the clone is somewhere else.
     #[arg(long)]
     pub head: Option<String>,
+    /// The directory of the run files (BW-3); default: `dir` of `data/runs.toml`.
+    #[arg(long)]
+    pub runs_dir: Option<PathBuf>,
     /// Publish the release as a full release, not a pre-release.
     #[arg(long)]
     pub full_release: bool,

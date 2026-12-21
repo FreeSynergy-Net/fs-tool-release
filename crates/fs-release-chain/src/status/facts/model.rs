@@ -1,6 +1,7 @@
 //! Pattern: Value object – the facts of one branch the predicates look at, as plain values.
 
 use super::{Catalog, Shipped, Sibling};
+use crate::runs::RunView;
 
 /// What the CI says about the head.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -40,6 +41,8 @@ pub struct Facts {
     pub catalog: Catalog,
     /// Open branches on the same base that are not landed.
     pub siblings: Vec<Sibling>,
+    /// The run of the branch (BW-3), `None` when there is none: steps 1-5 then have no fact reader.
+    pub run: Option<RunView>,
 }
 
 impl Facts {
@@ -53,6 +56,7 @@ impl Facts {
             shipped: Shipped::NoTag,
             catalog: Catalog::Unread,
             siblings: Vec::new(),
+            run: None,
         }
     }
 }

@@ -1,42 +1,43 @@
 # The steps of the build workflow (CUT-build-workflow.md section 1), in order, as DATA for `fs-release-chain status`.
 # `title` and `actor` are word keys of data/build-status-words.toml; `done-when` names a predicate object of the program;
 # `arg` is the word key a predicate may need (the card of a missing reader). Step 3b (trait review) applies only when a trait
-# changes and has no fact of its own today, so it is not listed. Steps 1-5 leave no fact until the run object (BW-3) exists.
+# changes and has no fact of its own today, so it is not listed. Steps 1-5 read the notes of the run object (BW-3: `run-note`, step 3 `run-extend`; the arg is the note word); a branch
+# without a run keeps "no fact reader yet".
 
 [[step]]
 id = "1"
 title = "step.need"
 actor = "actor.ai"
-done-when = "no-fact-source"
-arg = "card.run-object"
+done-when = "run-note"
+arg = "need"
 
 [[step]]
 id = "2"
 title = "step.have"
 actor = "actor.ai"
-done-when = "no-fact-source"
-arg = "card.run-object"
+done-when = "run-note"
+arg = "stock"
 
 [[step]]
 id = "3"
 title = "step.extend"
 actor = "actor.ai"
-done-when = "no-fact-source"
-arg = "card.run-object"
+done-when = "run-extend"
+arg = "extends"
 
 [[step]]
 id = "4"
 title = "step.think"
 actor = "actor.ai"
-done-when = "no-fact-source"
-arg = "card.run-object"
+done-when = "run-note"
+arg = "plan"
 
 [[step]]
 id = "5"
 title = "step.wiki"
 actor = "actor.ai"
-done-when = "no-fact-source"
-arg = "card.run-object"
+done-when = "run-note"
+arg = "wiki"
 
 [[step]]
 id = "6"

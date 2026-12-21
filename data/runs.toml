@@ -1,0 +1,16 @@
+# The profile of the run store (`fs-release-chain runs ...`, CUT-build-workflow.md section 2). Data, not code: the directory,
+# the workflows that count as kinds, the words of the notes and the parts of the required `what-is-it` line.
+# The directory is INTERIM: a directory of one TOML file per run; object-layer step 1 replaces the store. `--runs-dir` wins.
+
+dir = "/srv/FreeSynergy/.scratch/runs"
+# Relative to the release checkout (`--release-dir`): the workflow files; a kind is a file name that starts with the prefix.
+workflows-dir = "workflows"
+kind-prefix = "build"
+# The facts of steps 1-5 that leave no other trace (a step of data/build-status-steps.toml names the word it waits for).
+notes = ["need", "stock", "extends", "plan", "wiki"]
+
+[what-is-it]
+# The REQUIRED line of step 3: object|value|variant|profile; used by 2 to 3 users; a kind of.
+object-kinds = ["object", "value", "variant", "profile"]
+min-users = 2
+max-users = 3

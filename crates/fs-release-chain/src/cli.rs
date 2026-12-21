@@ -67,6 +67,10 @@ enum Sub {
         #[command(flatten)]
         common: Common,
     },
+    /// The runs of the build workflow: start, note, list, show (the interim file store of BW-3).
+    Runs(crate::runs::RunsArgs),
+    /// List the facts that belong to no run (unreviewed branches, verdict rows); read only, a warning, exit code 0.
+    Observer(crate::observer::ObserverArgs),
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     /// List the commands with risk and reach.
@@ -106,6 +110,8 @@ pub fn main_with(args: Vec<String>) -> i32 {
             markdown,
         }),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
+        Sub::Runs(args) => crate::runs::run(&args),
+        Sub::Observer(args) => crate::observer::run(&args),
         Sub::Run(c) => go(&c, None),
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
         Sub::FfAndTag(c) => go_file(c, "chains/ff-and-tag.chain.yaml"),
