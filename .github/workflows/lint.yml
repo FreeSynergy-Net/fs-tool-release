@@ -12,7 +12,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # CI relief CR-7 (22.12.): the push of a sha to main after a fast-forward is the SAME commit that was linted green on its branch. This job
+  # asks GitHub for that run; when it exists the heavy jobs below are skipped (the run on main stays green and names the reused run), so
+  # the tag guard of the chain still finds a green run ON main for the tagged commit. Any other ref (branch, tag) always lints in full.
+  reuse:
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      covered: ${{ steps.look.outputs.covered }}
+    steps:
+      - name: is this sha already linted green on another ref
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+        run: |
+          covered=false
+          if [ "$REF" = refs/heads/main ]; then
+            found=$(gh api "repos/$REPO/actions/workflows/lint.yml/runs?head_sha=$SHA&status=success&per_page=20" \
+              -q '[.workflow_runs[] | select(.head_sha == $ENV.SHA and .head_branch != "main")] | first | .html_url // empty')
+            if [ -n "$found" ]; then covered=true; echo "reused: $found" >> "$GITHUB_STEP_SUMMARY"; echo "::notice::same commit already linted green: $found"; fi
+          fi
+          echo "covered=$covered" >> "$GITHUB_OUTPUT"
   actionlint:
+    needs: reuse
+    if: needs.reuse.outputs.covered != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,6 +94,8 @@ jobs:
   # Released history is never rewritten: this job needs ALL history and tags (a flat clone is "skipped", rc 2, and the job is red). It exists only in
   # the CI of fs-release itself: the reusable ci.yml / check.yml run in the CALLING repos, keep their flat clone and do not call this script.
   changelog-released:
+    needs: reuse
+    if: needs.reuse.outputs.covered != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,6 +127,8 @@ jobs:
           cat "$list" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
           exit "$red"
   packaging-tests:
+    needs: reuse
+    if: needs.reuse.outputs.covered != 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -290,6 +322,8 @@ jobs:
   # REPORTS (--melden): after every change of a reached file main is red until the second pin round. It runs HARD (no --melden) before the re-pin wave of
   # the callers and before the tag (workflow release-flow, step attestation-identitaet). Red = `bash scripts/pin-refs.sh <sha of the head>`, at most 2 rounds.
   pin-chain:
+    needs: reuse
+    if: needs.reuse.outputs.covered != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
