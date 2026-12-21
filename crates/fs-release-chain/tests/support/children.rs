@@ -12,7 +12,6 @@ use fs_release_chain::status::words::Words;
 use crate::helpers::data;
 use crate::support::SLUG;
 
-pub const SCRATCH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tmp");
 pub const PARENT: &str = "fs-demo-unreviewed-feat";
 pub const HEAD: &str = "abcdef1234";
 pub const OTHER: &str = "1234567abc";
@@ -27,7 +26,7 @@ pub struct Setup {
 
 impl Setup {
     pub fn with(targets: &str) -> Setup {
-        let tmp = tempfile::tempdir_in(SCRATCH).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
         let wf = tmp.path().join("workflows");
         fs::create_dir_all(&wf).unwrap();
         fs::write(wf.join("build.yaml"), "x: 1\n").unwrap();
