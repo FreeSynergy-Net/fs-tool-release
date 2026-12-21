@@ -6,6 +6,7 @@
 
 pub mod address;
 pub mod approval;
+pub mod ci_cancel;
 pub mod ci_tools;
 pub mod cli;
 pub mod crate_names;
