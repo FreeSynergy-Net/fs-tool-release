@@ -1,0 +1,17 @@
+# The no-dev-features build gate (advisor 1, 22.12.2026; step `bin-build` of scripts/gates.sh): every crate of a repo that has a binary target is built on its own with
+# `cargo build -p <crate> --bins`: default features only, no `--all-features`, no tests, so a binary that only compiles because a dev or test feature switched
+# something on is red here (clippy and test run with all features and never see it). One row per platform, DATA: a new platform is a new row.
+#   name    the label in the report
+#   os      std::env::consts::OS of the machine the row is for (linux, windows, macos)
+#   runner  the GitHub runner label (documentation of where the row runs; read by the platforms workflow)
+#   skip    crates this platform does not build, each with the reason (a security reason decided by the user, CLAUDE.md section 4)
+
+[[platform]]
+name = "linux"
+os = "linux"
+runner = "ubuntu-24.04"
+
+[[platform]]
+name = "windows"
+os = "windows"
+runner = "windows-2022"
