@@ -123,7 +123,7 @@ const KIND: &[Field] = &[
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
 /// The facts of one generated word of a kind (tighten-only: `human_only` can only be set, `expect` can only say `required`; `ask` = the NAME of the text object of the confirm question). A row that would weaken a word is refused at build time.
-const WORD_FACT: &[Field] = &[
+pub(crate) const WORD_FACT: &[Field] = &[
     Field("word", true, word),
     Field("human_only", false, flag),
     Field("expect", false, word),
@@ -227,44 +227,6 @@ pub(crate) fn rows<'a>(t: &'a Table, key: &str) -> impl Iterator<Item = &'a Tabl
     list.into_iter().flatten().filter_map(Value::as_table)
 }
 
-/// The words the kind has: the functions of the sets it joined, less what it declares absent.
-fn words_of_kind(kind: &Table) -> BTreeSet<String> {
-    let shipped = fs_kernel_interfaces::function_sets::FunctionSets::shipped();
-    let mut words = BTreeSet::new();
-    for set in rows(kind, "sets") {
-        let name = set.get("set").and_then(Value::as_str).unwrap_or_default();
-        let version = set
-            .get("version")
-            .and_then(Value::as_integer)
-            .and_then(|v| u32::try_from(v).ok())
-            .unwrap_or_default();
-        for function in shipped.functions_of(name, version) {
-            words.insert(function.word.clone());
-        }
-    }
-    for absent in rows(kind, "absent") {
-        if let Some(f) = absent.get("function").and_then(Value::as_str) {
-            words.remove(f);
-        }
-    }
-    words
-}
-
-/// A fact row only tightens: `human_only = false` and an `expect` other than `required` would weaken the word (the host refuses to start on one, so the build says it first).
-fn tighten_only(row: &Table, at: &str) -> Result<(), String> {
-    if row.get("human_only").and_then(Value::as_bool) == Some(false) {
-        return Err(format!(
-            "{at}: `human_only = false` would weaken the word (a fact can only be set)"
-        ));
-    }
-    match row.get("expect").and_then(Value::as_str) {
-        None | Some("required") => Ok(()),
-        Some(other) => Err(format!(
-            "{at}: `expect = \"{other}\"` would weaken the word (only `required` raises it)"
-        )),
-    }
-}
-
 /// Every `[[kinds]]` entry and its rows are known; no kind stands twice.
 pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
     let mut seen = BTreeSet::new();
@@ -291,21 +253,7 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
                 ));
             }
         }
-        let mut worded = BTreeSet::new();
-        for w in rows(k, "words") {
-            let at = format!("{here}, the facts of a word");
-            known(w, WORD_FACT, &at)?;
-            tighten_only(w, &at)?;
-            let word = w.get("word").and_then(Value::as_str).unwrap_or_default();
-            if !words_of_kind(k).contains(word) {
-                return Err(format!(
-                    "{here}: the facts name the word `{word}`, which the kind does not have (a typo would leave the word unprotected)"
-                ));
-            }
-            if !worded.insert(word) {
-                return Err(format!("{here}: the facts of `{word}` are listed twice"));
-            }
-        }
+        crate::module_word_facts::check(k, &here)?;
         for f in rows(k, "field") {
             known(f, KIND_FIELD, &format!("{here}, a field"))?;
         }
