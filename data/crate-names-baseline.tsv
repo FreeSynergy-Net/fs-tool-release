@@ -685,7 +685,6 @@ old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-module
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-program-rule
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-settings
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-texts-pack
-old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-types
 old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-crate-index
 old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-neutral-check
 old-use	fs-tool-release	crates/fs-release/Cargo.toml fs-program-rule
