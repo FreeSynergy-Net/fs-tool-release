@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use crate::approval::{Ack, DEFAULT_KIND};
 use crate::meta::Reach;
+use crate::reader::ReaderProfile;
 use crate::sys::{Clock, Runner};
 
 /// The GitHub rate limit is tight: never more than one run query per this time.
@@ -87,6 +88,16 @@ impl Target {
     }
 }
 
+/// What the GitHub reader needs to count and cache a read of this run (set by the command line; a test leaves it out and keeps the plain `gh` calls).
+#[derive(Debug, Clone)]
+pub struct ReaderSetup {
+    pub profile: ReaderProfile,
+    /// The private state folder (records, cache, budget note).
+    pub dir: PathBuf,
+    /// The session name for the records (`FS_SESSION`).
+    pub session: String,
+}
+
 /// The run context handed to every command.
 pub struct Ctx<'a> {
     pub target: Target,
@@ -103,6 +114,8 @@ pub struct Ctx<'a> {
     pub last_query: Cell<Option<Duration>>,
     /// Audit lines written during this run (for the output).
     pub audit: RefCell<Vec<String>>,
+    /// When set, the run lists go through the counted, cached reader instead of a plain `gh run list`.
+    pub reader: Option<ReaderSetup>,
 }
 
 impl<'a> Ctx<'a> {
@@ -124,6 +137,14 @@ impl<'a> Ctx<'a> {
             clock,
             last_query: Cell::new(None),
             audit: RefCell::new(Vec::new()),
+            reader: None,
         }
+    }
+
+    /// The same context with the GitHub reader on.
+    #[must_use]
+    pub fn with_reader(mut self, setup: ReaderSetup) -> Ctx<'a> {
+        self.reader = Some(setup);
+        self
     }
 }

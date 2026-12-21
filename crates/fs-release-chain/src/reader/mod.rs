@@ -6,6 +6,7 @@
 mod cache;
 mod count;
 mod gate;
+mod lock;
 mod profile;
 mod raw;
 mod stack;
@@ -14,7 +15,8 @@ mod types;
 pub use cache::Cached;
 pub use count::{summary, Counted};
 pub use gate::{known, Gated, Known};
+pub use lock::{take, Lease, Taken};
 pub use profile::ReaderProfile;
 pub use raw::{parse as parse_http, RawGh};
-pub use stack::{read, state_dir};
+pub use stack::{read, setup, state_dir};
 pub use types::{session_name, Answer, Request, Source, SystemWall, Via, Wall};

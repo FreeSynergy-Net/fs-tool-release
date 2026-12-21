@@ -14,3 +14,7 @@ backoff-factor-percent = 150
 backoff-max-seconds = 600
 # How many real calls one session should make per hour; only reported at first.
 per-session-per-hour = 200
+# One shared wait per head: the lease of the waiting process lasts this many seconds without a refresh (a dead holder is taken over after it);
+# a follower looks at the result of the holder this often (seconds).
+lock-seconds = 900
+follower-poll-seconds = 20

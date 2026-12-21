@@ -14,7 +14,6 @@ use crate::meta::Reach;
 pub use crate::origin::check_slug;
 use crate::origin::{configured_slug, now_secs};
 use crate::outcome::Outcome;
-use crate::registry;
 use crate::runner::{self, Call};
 use crate::sys::{Cmd, Runner, SystemClock, SystemRunner};
 
@@ -63,6 +62,11 @@ enum Sub {
         #[command(flatten)]
         common: Common,
     },
+    /// Wait for the CI runs of ONE head (`--head` the FULL sha): many askers share one loop and the reader's cache; green 0, red 1, halt 10.
+    Wait {
+        #[command(flatten)]
+        common: Common,
+    },
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     /// List the commands with risk and reach.
@@ -85,8 +89,9 @@ pub fn main_with(args: Vec<String>) -> i32 {
         }
     };
     match cli.command {
-        Sub::List => list(),
+        Sub::List => crate::cli_list::list(),
         Sub::Budget => crate::budget::print(),
+        Sub::Wait { common } => crate::wait::run(&common),
         Sub::Status {
             repo,
             wanted,
@@ -100,43 +105,11 @@ pub fn main_with(args: Vec<String>) -> i32 {
             language: &language,
             markdown,
         }),
-        Sub::Verify { chain } => verify(&chain),
+        Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Run(c) => go(&c, None),
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
         Sub::FfAndTag(c) => go_file(c, "chains/ff-and-tag.chain.yaml"),
         Sub::Step { name, common } => go(&common, Some(name)),
-    }
-}
-
-fn list() -> i32 {
-    for s in registry::every() {
-        let m = s.meta();
-        println!(
-            "{} risk={} reach={} undo={}",
-            m.name,
-            m.risk.word(),
-            m.reach.word(),
-            m.undo
-        );
-    }
-    0
-}
-
-fn verify(path: &Path) -> i32 {
-    match Chain::load(path) {
-        Ok(c) => {
-            println!(
-                "DONE chain {} {} matches the program ({} commands)",
-                c.chain,
-                c.version,
-                c.steps.len()
-            );
-            0
-        }
-        Err(e) => {
-            println!("RED verify {e}");
-            1
-        }
     }
 }
 
@@ -294,6 +267,10 @@ fn start(
     let mut ctx = Ctx::new(target, reach, timing, runner, clock);
     ctx.verdict_kind.clone_from(&c.verdict_kind);
     ctx.acks.clone_from(&c.acks);
+    // the real run reads GitHub through the counted, cached reader; the test mode (a fake wrapper) keeps the plain `gh` calls
+    if !ctx.target.fake {
+        ctx.reader = crate::reader::setup().ok();
+    }
     let outcome = runner::execute_calls(&ctx, &ledger, &names);
     let audit = ctx.audit.borrow().last().cloned();
     (outcome, Some(path), audit)

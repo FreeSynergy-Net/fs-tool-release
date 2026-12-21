@@ -27,6 +27,10 @@ pub struct ReaderProfile {
     pub backoff_max: u64,
     #[serde(rename = "per-session-per-hour")]
     pub per_session_per_hour: u32,
+    #[serde(rename = "lock-seconds")]
+    pub lock_seconds: u64,
+    #[serde(rename = "follower-poll-seconds")]
+    pub follower_poll: u64,
 }
 
 impl ReaderProfile {

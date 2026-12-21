@@ -52,11 +52,74 @@ pub(crate) fn throttle(ctx: &Ctx) {
     ctx.last_query.set(Some(ctx.clock.now()));
 }
 
-/// The newest runs of a repo (one query, throttled).
+/// One run as the REST list (`actions/runs`) reports it.
+#[derive(Debug, Deserialize)]
+struct RestRun {
+    id: u64,
+    #[serde(default)]
+    name: String,
+    status: String,
+    #[serde(default)]
+    conclusion: Option<String>,
+    #[serde(default)]
+    head_sha: String,
+    #[serde(default)]
+    head_branch: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct RestRuns {
+    workflow_runs: Vec<RestRun>,
+}
+
+/// The runs of a REST query through the reader (counted, cached, gated by the budget).
+///
+/// # Errors
+/// [`Stop::Red`] when the answer is not the expected JSON; the gate's [`Stop::Halt`] (`github-budget`, with `retry-after`) passes through.
+fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Stop> {
+    let Some(setup) = &ctx.reader else {
+        return Ok(None);
+    };
+    let path = format!("repos/{slug}/actions/runs?{query}");
+    let answer = crate::reader::read(
+        ctx.runner,
+        &setup.profile,
+        &crate::reader::SystemWall,
+        &setup.dir,
+        &setup.session,
+        &crate::reader::Request::of(path),
+    )?;
+    if answer.status != 200 {
+        return Err(Stop::red(format!(
+            "gh api actions/runs: HTTP {}",
+            answer.status
+        )));
+    }
+    let rest: RestRuns = serde_json::from_str(&answer.body)
+        .map_err(|e| Stop::red(format!("gh api actions/runs: bad answer ({e})")))?;
+    Ok(Some(
+        rest.workflow_runs
+            .into_iter()
+            .map(|r| Run {
+                id: r.id,
+                workflow: r.name,
+                status: r.status,
+                conclusion: r.conclusion.unwrap_or_default(),
+                head_sha: r.head_sha,
+                head_branch: r.head_branch.unwrap_or_default(),
+            })
+            .collect(),
+    ))
+}
+
+/// The newest runs of a repo (one query, throttled; through the reader when the context has one).
 ///
 /// # Errors
 /// [`Stop::Red`] when `gh` fails or answers something that is not the expected JSON.
 pub fn list_runs(ctx: &Ctx, slug: &str) -> Result<Vec<Run>, Stop> {
+    if let Some(runs) = rest_runs(ctx, slug, "per_page=50")? {
+        return Ok(runs);
+    }
     throttle(ctx);
     let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch";
     let o = gh(
@@ -71,12 +134,15 @@ pub fn list_runs(ctx: &Ctx, slug: &str) -> Result<Vec<Run>, Stop> {
     serde_json::from_str(&o.stdout).map_err(|e| Stop::red(format!("gh run list: bad answer ({e})")))
 }
 
-/// Every run of ONE commit (`--commit`, high limit): runs of the head are never pushed out of the window by newer runs of
+/// Every run of ONE commit (`head_sha`, the FULL sha, high limit): runs of the head are never pushed out of the window by newer runs of
 /// other commits.
 ///
 /// # Errors
 /// As [`list_runs`].
 pub fn list_runs_of(ctx: &Ctx, slug: &str, sha: &str) -> Result<Vec<Run>, Stop> {
+    if let Some(runs) = rest_runs(ctx, slug, &format!("head_sha={sha}&per_page=100"))? {
+        return Ok(runs);
+    }
     throttle(ctx);
     let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch";
     let o = gh(

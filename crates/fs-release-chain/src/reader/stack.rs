@@ -59,3 +59,15 @@ pub fn read(
     }
     .get(request, None)
 }
+
+/// The reader setup of a real run: the shipped profile, the state folder, the session name from `FS_SESSION`.
+///
+/// # Errors
+/// [`Stop::Red`] when no state folder can be named or made.
+pub fn setup() -> Result<crate::ctx::ReaderSetup, Stop> {
+    Ok(crate::ctx::ReaderSetup {
+        profile: ReaderProfile::standard(),
+        dir: state_dir()?,
+        session: super::session_name(),
+    })
+}
