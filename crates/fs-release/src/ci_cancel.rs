@@ -46,9 +46,7 @@ fn block(rule: &Rule, caller: &Caller) -> String {
     }
     out.push_str(&format!(
         "concurrency:\n  group: {}-${{{{ github.workflow }}}}-{}\n  cancel-in-progress: {}\n",
-        caller.prefix,
-        rule.group_ref,
-        rule.cancel
+        caller.prefix, rule.group_ref, rule.cancel
     ));
     out
 }
