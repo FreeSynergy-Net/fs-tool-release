@@ -16,8 +16,7 @@ pub type Rename = fn(&Path, &Path) -> std::io::Result<()>;
 fn temp_of(file: &Path) -> PathBuf {
     let name = file
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|n| n.to_string_lossy().into_owned());
     file.with_file_name(format!(".{name}.fs-blueprint-tmp"))
 }
 

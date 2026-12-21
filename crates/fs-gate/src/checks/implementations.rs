@@ -47,8 +47,7 @@ fn own_traits(member: &Member) -> Vec<String> {
 pub(super) fn of<'a>(member: &'a Member, contracts: &Contracts) -> Vec<Implementation<'a>> {
     let own = contracts
         .interface(&member.name().0)
-        .map(|_| own_traits(member))
-        .unwrap_or_default();
+        .map_or_default(|_| own_traits(member));
     let mut out = Vec::new();
     for file in member.sources() {
         let uses = Uses::of(file);

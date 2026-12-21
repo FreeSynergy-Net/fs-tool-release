@@ -98,6 +98,5 @@ pub(crate) fn render(current: &BTreeMap<Entry, String>) -> String {
 pub fn declared_kinds(text: &str) -> Vec<String> {
     text.lines()
         .find_map(|l| l.strip_prefix("# kinds:"))
-        .map(|k| k.split_whitespace().map(str::to_string).collect())
-        .unwrap_or_default()
+        .map_or_default(|k| k.split_whitespace().map(str::to_string).collect())
 }

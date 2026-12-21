@@ -67,6 +67,5 @@ pub fn snake(name: &str) -> String {
 pub fn pascal(name: &str) -> String {
     let mut c = name.chars();
     c.next()
-        .map(|f| f.to_ascii_uppercase().to_string() + c.as_str())
-        .unwrap_or_default()
+        .map_or_default(|f| f.to_ascii_uppercase().to_string() + c.as_str())
 }

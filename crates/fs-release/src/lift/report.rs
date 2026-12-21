@@ -52,8 +52,7 @@ fn git(runner: &dyn Runner, dir: &Path, args: &[&str]) -> String {
     };
     runner
         .run(&cmd)
-        .map(|o| o.stdout.trim().to_string())
-        .unwrap_or_default()
+        .map_or_default(|o| o.stdout.trim().to_string())
 }
 
 /// `rustc --version` on one toolchain ("unknown" when it cannot be asked).
@@ -146,9 +145,7 @@ impl Report {
         .lines()
         .map(|l| l.trim().to_string())
         .collect();
-        self.pins = fs::read_to_string(dir.join("Cargo.lock"))
-            .map(|t| pins_of(&t))
-            .unwrap_or_default();
+        self.pins = fs::read_to_string(dir.join("Cargo.lock")).map_or_default(|t| pins_of(&t));
         self.ok = ok;
         self.secs = secs;
         let out = opts.report_dir();

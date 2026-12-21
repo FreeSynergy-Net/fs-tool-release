@@ -150,8 +150,7 @@ impl KitCatalog for FileCatalog {
             .skeleton
             .iter()
             .find(|s| s.version == version)
-            .map(|s| s.pending.clone())
-            .unwrap_or_default()
+            .map_or_default(|s| s.pending.clone())
     }
     fn capability_known(&self, key: &str) -> bool {
         self.file.capabilities.iter().any(|c| c == key)

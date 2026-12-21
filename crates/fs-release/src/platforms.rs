@@ -89,7 +89,9 @@ fn run_inner(a: &PlatformsArgs) -> Result<i32, String> {
     }
     let want = required(&f.check_name, &f.platform);
     let Some(file) = &a.have else {
-        want.iter().for_each(|w| println!("{w}"));
+        for w in &want {
+            println!("{w}");
+        }
         return Ok(0);
     };
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
@@ -97,10 +99,13 @@ fn run_inner(a: &PlatformsArgs) -> Result<i32, String> {
         serde_json::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))?;
     have.sort();
     let diff = differences(&want, &have);
-    diff.iter().for_each(|d| println!("{d}"));
+    for d in &diff {
+        println!("{d}");
+    }
     Ok(i32::from(!diff.is_empty()))
 }
 
+#[must_use]
 /// Runs the command; rc 0 = ok, 1 = the required checks differ, 2 = bad input.
 pub fn run(a: &PlatformsArgs) -> i32 {
     run_inner(a).unwrap_or_else(|e| {
@@ -132,6 +137,6 @@ mod tests {
             d,
             vec!["missing: platform / windows", "not in the rows: windows"]
         );
-        assert!(differences(&want, &want).is_empty());
+        assert_eq!(differences(&want, &want), Vec::<String>::new());
     }
 }

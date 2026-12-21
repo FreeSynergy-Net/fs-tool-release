@@ -92,8 +92,7 @@ pub(crate) fn pascal(name: &str) -> String {
         .map(|p| {
             let mut c = p.chars();
             c.next()
-                .map(|f| f.to_ascii_uppercase().to_string() + c.as_str())
-                .unwrap_or_default()
+                .map_or_default(|f| f.to_ascii_uppercase().to_string() + c.as_str())
         })
         .collect()
 }

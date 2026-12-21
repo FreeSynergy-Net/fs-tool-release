@@ -5,6 +5,7 @@
 //! of `data/ci-cancel.toml` (template K1). Without `--write` it only reports (rc 1 = a caller differs); a caller file that is not there is
 //! skipped (a repo has the callers it needs). Nothing but the top-level `concurrency:` block is touched.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -44,10 +45,11 @@ fn block(rule: &Rule, caller: &Caller) -> String {
         out.push_str(line);
         out.push('\n');
     }
-    out.push_str(&format!(
+    let _ = write!(
+        out,
         "concurrency:\n  group: {}-${{{{ github.workflow }}}}-{}\n  cancel-in-progress: {}\n",
         caller.prefix, rule.group_ref, rule.cancel
-    ));
+    );
     out
 }
 
@@ -56,22 +58,19 @@ fn patched(text: &str, rule: &Rule, caller: &Caller) -> Option<String> {
     let want = block(rule, caller);
     let lines: Vec<&str> = text.lines().collect();
     let top = |l: &&str, key: &str| l.starts_with(key);
-    let (from, to) = match lines.iter().position(|l| top(l, "concurrency:")) {
-        Some(start) => {
-            let mut from = start;
-            while from > 0 && lines[from - 1].starts_with('#') {
-                from -= 1;
-            }
-            let end = lines[start + 1..]
-                .iter()
-                .position(|l| !(l.starts_with(' ') || l.starts_with('\t')))
-                .map_or(lines.len(), |n| start + 1 + n);
-            (from, end)
+    let (from, to) = if let Some(start) = lines.iter().position(|l| top(l, "concurrency:")) {
+        let mut from = start;
+        while from > 0 && rule.comment.iter().any(|c| c == lines[from - 1]) {
+            from -= 1;
         }
-        None => {
-            let jobs = lines.iter().position(|l| top(l, "jobs:"))?;
-            (jobs, jobs)
-        }
+        let end = lines[start + 1..]
+            .iter()
+            .position(|l| !(l.starts_with(' ') || l.starts_with('\t')))
+            .map_or(lines.len(), |n| start + 1 + n);
+        (from, end)
+    } else {
+        let jobs = lines.iter().position(|l| top(l, "jobs:"))?;
+        (jobs, jobs)
     };
     let mut out: Vec<String> = lines[..from].iter().map(|l| (*l).to_owned()).collect();
     out.extend(want.lines().map(str::to_owned));
@@ -105,6 +104,7 @@ fn one(dir: &Path, rule: &Rule, write: bool) -> Result<usize, String> {
     Ok(differ)
 }
 
+#[must_use]
 /// Runs the command; rc 0 = all callers carry the rule (or were written), 1 = a caller differs, 2 = bad input.
 pub fn run(args: &CiCancelArgs) -> i32 {
     let rule: Rule = match toml::from_str(RULE) {

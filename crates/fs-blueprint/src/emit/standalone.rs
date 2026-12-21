@@ -89,7 +89,7 @@ impl Emitter for BundleManifest {
             );
         };
         // only the way `linked`: the binary starts no module process
-        let host_tag = host.version.as_deref().map(tag).unwrap_or_default();
+        let host_tag = host.version.as_deref().map_or_default(tag);
         dependency(&host.crate_name, &host.repo, host_tag, "linked");
         for m in linked(bp, catalog)? {
             dependency(
