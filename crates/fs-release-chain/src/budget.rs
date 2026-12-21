@@ -29,8 +29,7 @@ pub fn print() -> i32 {
     match answer {
         Ok(a) => {
             let core = serde_json::from_str::<serde_json::Value>(&a.body)
-                .map(|v| v["resources"]["core"].clone())
-                .unwrap_or_default();
+                .map_or(serde_json::Value::Null, |v| v["resources"]["core"].clone());
             let (limit, left, reset) = (
                 core["limit"].as_u64(),
                 core["remaining"].as_u64(),

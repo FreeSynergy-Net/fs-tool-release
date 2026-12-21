@@ -1,9 +1,10 @@
-//! The cache: an answer is reused while it can still be true, and revalidated by its ETag afterwards.
+//! The cache: an answer is reused while it can still be true, and revalidated by its `ETag` afterwards.
 //!
 //! Pattern: Proxy (caching) – keyed by the FULL path (the full head sha is in it), never by a branch name or a short sha. How long an answer
 //! lives depends on what can change: a run list whose runs are all finished cannot change for an exact head, a running one and a branch head can.
 //! A `fresh` request is never served from the cache without a conditional call.
 
+use std::fmt::Write as _;
 use std::fs;
 use std::path::PathBuf;
 
@@ -33,8 +34,12 @@ pub struct Cached<'a, S: Source> {
 fn file_of(path: &str) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(path.as_bytes());
-    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
-    format!("{hex}.toml")
+    let mut name = String::with_capacity(70);
+    for b in digest {
+        write!(name, "{b:02x}").expect("writing to a String cannot fail");
+    }
+    name.push_str(".toml");
+    name
 }
 
 /// Is every run of a run list finished (and is there at least one)? Anything that is not a run list is not "finished".
