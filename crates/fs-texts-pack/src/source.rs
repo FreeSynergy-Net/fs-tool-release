@@ -88,6 +88,18 @@ pub fn ids(text: &str) -> Vec<String> {
 /// # Errors
 /// The folder or a file cannot be read, a file name is no language tag, two files name the same language, or a text object is not sound.
 pub fn read_dir(dir: &Path) -> Result<Vec<Source>, PackError> {
+    read(dir, true)
+}
+
+/// Only the `*.mf2` files of `dir`, no text object (what the fold reads: objects folded earlier are not folded again).
+///
+/// # Errors
+/// As [`read_dir`].
+pub fn read_mf2_dir(dir: &Path) -> Result<Vec<Source>, PackError> {
+    read(dir, false)
+}
+
+fn read(dir: &Path, objects: bool) -> Result<Vec<Source>, PackError> {
     let io = |what: &Path, e: std::io::Error| PackError::Io(format!("{}: {e}", what.display()));
     let mut found: Vec<Source> = Vec::new();
     let mut problems = Vec::new();
@@ -111,7 +123,9 @@ pub fn read_dir(dir: &Path) -> Result<Vec<Source>, PackError> {
             Err(why) => problems.push(format!("{}: {why}", path.display())),
         }
     }
-    crate::as2::add_dir(dir, &mut found, &mut problems)?;
+    if objects {
+        crate::as2::add_dir(dir, &mut found, &mut problems)?;
+    }
     if found.is_empty() && problems.is_empty() {
         problems.push(format!("{}: no *.mf2 or *.as2.json file", dir.display()));
     }

@@ -62,6 +62,8 @@ enum Sub {
     Gate(crate::gate::GateArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
     PackTexts(crate::texts_pack::TextsPackArgs),
+    /// Fold the .mf2 pairs of a module into one file of AS2 text objects (one `fs:Text` per id, all languages inside); the check of pack-texts runs first (CUT-text-objects 3.7).
+    TextsFold(crate::texts_fold::TextsFoldArgs),
     /// Owner swap in GitHub addresses: stock, replace, after, caller (workflow address-change).
     Address(crate::address::cmd::AddressArgs),
     /// lift --commit, review-request, tag, push, bump in one run; halts until the approval and the Pre-release exist, run again to go on.
@@ -148,6 +150,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Lift(a) => lift_cmd(&a),
         Sub::Address(a) => crate::address::cmd::run(&a),
         Sub::PackTexts(a) => crate::texts_pack::run(&a),
+        Sub::TextsFold(a) => crate::texts_fold::run(&a),
         Sub::ReviewRequest(s) => one(&s, 0),
         Sub::Tag(s) => one(&s, 1),
         Sub::Push(s) => one(&s, 2),

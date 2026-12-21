@@ -22,4 +22,5 @@ pub mod program_code;
 mod release_path;
 pub mod sources;
 pub mod task;
+pub mod texts_fold;
 pub mod texts_pack;
