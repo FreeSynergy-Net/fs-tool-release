@@ -9,14 +9,17 @@ runs:
     - shell: bash
       run: '"$GITHUB_ACTION_PATH/../ensure-unzip/ensure-unzip.sh"'
     # ONE retry of this step only: on the Windows runner it fails now and then at the START of the shell ("bash startup failure", actions/partner-runner-images#169;
-    # four release tags of fs-tool-capture were burned by it on 21.12.2026). A second try after a failed first one; never a retry after a real tool failure further down.
-    - id: first
+    # four release tags of fs-tool-capture were burned by it on 21.12.2026). A second try after a failed first one (with the unzip stand-in again); never a retry after a real tool failure further down.
+    - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      id: first
       continue-on-error: true
-      uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
       with:
         tool: cargo-binstall@1.28.0
     - if: steps.first.outcome == 'failure'
-      uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/../ensure-unzip/ensure-unzip.sh"'
+    - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+      if: steps.first.outcome == 'failure'
       with:
         tool: cargo-binstall@1.28.0
     - shell: bash
