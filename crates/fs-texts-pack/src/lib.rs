@@ -11,6 +11,7 @@
 #![warn(clippy::pedantic)]
 #![allow(clippy::module_name_repetitions)]
 
+mod as2;
 mod catalog;
 mod check;
 mod dates;

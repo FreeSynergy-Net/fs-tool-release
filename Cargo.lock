@@ -1405,6 +1405,7 @@ dependencies = [
  "mf2-locale-data",
  "mf2-model",
  "mf2-syntax",
+ "serde_json",
  "tempfile",
  "zerovec",
 ]

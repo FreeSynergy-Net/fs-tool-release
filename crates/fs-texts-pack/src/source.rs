@@ -26,7 +26,7 @@ pub(crate) struct Entry {
     pub line: usize,
 }
 
-fn id_ok(id: &str) -> bool {
+pub(crate) fn id_ok(id: &str) -> bool {
     !id.is_empty()
         && id
             .bytes()
@@ -82,10 +82,11 @@ pub fn ids(text: &str) -> Vec<String> {
     entries(text).0.into_iter().map(|e| e.id).collect()
 }
 
-/// All `*.mf2` files of `dir` (the language is the file name without the extension), sorted by name. No file at all is an error.
+/// All `*.mf2` files of `dir` (the language is the file name without the extension), sorted by name, and the text objects of its
+/// `*.as2.json` files (`as2.rs`) added to the same languages. No text at all is an error.
 ///
 /// # Errors
-/// The folder or a file cannot be read, a file name is no language tag, or two files name the same language.
+/// The folder or a file cannot be read, a file name is no language tag, two files name the same language, or a text object is not sound.
 pub fn read_dir(dir: &Path) -> Result<Vec<Source>, PackError> {
     let io = |what: &Path, e: std::io::Error| PackError::Io(format!("{}: {e}", what.display()));
     let mut found: Vec<Source> = Vec::new();
@@ -110,8 +111,9 @@ pub fn read_dir(dir: &Path) -> Result<Vec<Source>, PackError> {
             Err(why) => problems.push(format!("{}: {why}", path.display())),
         }
     }
+    crate::as2::add_dir(dir, &mut found, &mut problems)?;
     if found.is_empty() && problems.is_empty() {
-        problems.push(format!("{}: no *.mf2 file", dir.display()));
+        problems.push(format!("{}: no *.mf2 or *.as2.json file", dir.display()));
     }
     if !problems.is_empty() {
         return Err(PackError::Check(problems));
