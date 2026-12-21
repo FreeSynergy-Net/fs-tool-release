@@ -153,12 +153,14 @@ jobs:
       android: ${{ inputs.android }}
       ios: ${{ inputs.ios }}
 
-  # finalize waits for every target but depends only on signing-check and linux: a red or skipped additional target (windows, macos, flatpak, container, mobile)
-  # stays red in the run and is named in the release notes, it does not hold back the Linux release, and ITS package is not signed or published (select-dist in
-  # _release-finalize.yml; scripts/test_finalize_condition.sh, win-finalize-probe.yml). Without linux in the plan (has_linux false: linux-targets empty) the old rule holds: no failure, no cancelled.
+  # finalize waits for every target. A PLANNED windows leg must succeed (CLAUDE.md section 4, Windows always on): when it is red, skipped or cancelled nothing is published, so a
+  # flaked leg is fixed with `gh run rerun --failed` and the tag is not burned (fs-tool-capture v0.0.5/v0.0.6: Linux published alone, no Windows file could be added). The other
+  # additional targets (macos, flatpak, container, mobile) stay optional: a red or skipped one stays red in the run and is named in the release notes, it does not hold back the
+  # Linux release, and ITS package is not signed or published (select-dist in _release-finalize.yml; scripts/test_finalize_condition.sh, win-finalize-probe.yml).
+  # Without linux in the plan (has_linux false: linux-targets empty) the old rule holds: no failure, no cancelled.
   finalize:
     needs: [plan, signing-check, linux, windows, macos, flatpak, container, mobile]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) && (!fromJSON(needs.plan.outputs.plan).has_windows || needs.windows.result == 'success') }}
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_release-finalize.yml@99dc853c94d5c0392ea18e8859e66edda59503bb
     permissions:
       contents: write

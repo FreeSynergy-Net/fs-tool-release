@@ -1,9 +1,9 @@
-# Probe: a red additional target (here windows, on purpose red AFTER it uploaded its package, like the real build/smoke split) must not hold back finalize, and its package must
+# Probe: a PLANNED windows leg that is not green (here red on purpose AFTER it uploaded its package, like the real build/smoke split) must hold finalize back: nothing is published, so `gh run rerun --failed` can complete the tag (CLAUDE.md section 4, Windows always on; the tag of fs-tool-capture v0.0.5/v0.0.6 was burned when Linux published alone). An OPTIONAL target (macos) that is red must not hold finalize back, and its package must
 # not reach dist. The `if:` of `finalize` is the one of release.yml, word for word, and the block `select-dist` is the one of _release-finalize.yml
 # (scripts/test_finalize_condition.sh compares both and evaluates the real condition on a table of cases and mutants). It does NOT call release.yml (that would sign, draft and
 # publish a tag): only the needs/if logic and the package selection run here.
-# Two cases in one run: (1) linux green, windows red, macos skipped: finalize MUST run and dist has the Linux file only; (2) linux red (`linux-neg`): finalize-neg MUST NOT run.
-# The job `verdict` is green only when both behaved as wanted and windows stayed visibly red.
+# Three cases in one run: (1) linux green, windows (planned) red: finalize MUST NOT run; (2) linux red (`linux-neg`): finalize-neg MUST NOT run; (3) linux green, windows green (`windows-ok`), macos red (`macos-red`): finalize-opt MUST run.
+# The job `verdict` is green only when all three behaved as wanted and windows stayed visibly red. Proving the re-run completes the tag (the skipped finalize runs as a dependent after `gh run rerun --failed`) is done once live on this probe before the first real tag relies on it.
 # The push trigger exists because a workflow_dispatch needs the workflow on the default branch; after the merge the entry for the branch is harmless (the branch is gone).
 name: win-finalize-probe
 on:
@@ -25,7 +25,7 @@ jobs:
       plan: ${{ steps.p.outputs.plan }}
     steps:
       - id: p
-        run: echo 'plan={"library":false,"has_linux":true}' >> "$GITHUB_OUTPUT"
+        run: echo 'plan={"library":false,"has_linux":true,"has_windows":true}' >> "$GITHUB_OUTPUT"
 
   signing-check:
     needs: plan
@@ -66,7 +66,7 @@ jobs:
 
   finalize:
     needs: [plan, signing-check, linux, windows, macos]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) && (!fromJSON(needs.plan.outputs.plan).has_windows || needs.windows.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -136,14 +136,36 @@ jobs:
 
   finalize-neg:
     needs: [plan, signing-check, linux-neg, windows]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux-neg.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux-neg.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) && (!fromJSON(needs.plan.outputs.plan).has_windows || needs.windows.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - run: echo "::error::finalize ran although linux was red"; exit 1
 
+  windows-ok:
+    needs: [plan, signing-check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "windows green (probe, case 3)"
+
+  macos-red:
+    needs: [plan, signing-check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "::error::macos red on purpose (probe, case 3, an optional target)"; exit 1
+
+  finalize-opt:
+    needs: [plan, signing-check, linux, windows-ok, macos-red]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !fromJSON(needs.plan.outputs.plan).library && !contains(fromJSON('["failure","cancelled"]'), needs.signing-check.result) && (needs.linux.result == 'success' || (!fromJSON(needs.plan.outputs.plan).has_linux && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled'))) && (!fromJSON(needs.plan.outputs.plan).has_windows || needs.windows-ok.result == 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "ok - the optional macos target is red, finalize still ran (windows green)"
+
   verdict:
-    needs: [linux, windows, finalize, finalize-neg]
+    needs: [linux, windows, finalize, finalize-neg, finalize-opt]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -154,9 +176,11 @@ jobs:
           WINDOWS: ${{ needs.windows.result }}
           FINALIZE: ${{ needs.finalize.result }}
           FINALIZE_NEG: ${{ needs.finalize-neg.result }}
+          FINALIZE_OPT: ${{ needs.finalize-opt.result }}
         run: |
-          echo "linux=$LINUX windows=$WINDOWS finalize=$FINALIZE finalize-neg=$FINALIZE_NEG"
+          echo "linux=$LINUX windows=$WINDOWS finalize=$FINALIZE finalize-neg=$FINALIZE_NEG finalize-opt=$FINALIZE_OPT"
           [ "$WINDOWS" = failure ] || { echo "::error::windows must stay visibly red"; exit 1; }
-          [ "$FINALIZE" = success ] || { echo "::error::case 1: finalize is $FINALIZE, wanted success"; exit 1; }
+          [ "$FINALIZE" = skipped ] || { echo "::error::case 1: finalize is $FINALIZE, wanted skipped (a planned windows leg is red: nothing may be published)"; exit 1; }
+          [ "$FINALIZE_OPT" = success ] || { echo "::error::case 3: finalize-opt is $FINALIZE_OPT, wanted success (an optional target red does not hold Linux back)"; exit 1; }
           [ "$FINALIZE_NEG" = skipped ] || { echo "::error::case 2: finalize-neg is $FINALIZE_NEG, wanted skipped"; exit 1; }
-          echo "ok: windows red, finalize ran, no windows package in dist; linux red, finalize did not run"
+          echo "ok: planned windows red, finalize did not run; linux red, finalize did not run; optional macos red, finalize ran"
