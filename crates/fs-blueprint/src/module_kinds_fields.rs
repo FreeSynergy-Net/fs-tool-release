@@ -6,7 +6,7 @@ use fs_types::{BasicType, FieldDescription};
 use serde_json::{Map, Value as Json};
 use toml::{Table, Value};
 
-fn flag(row: &Table, key: &str) -> bool {
+pub(crate) fn flag(row: &Table, key: &str) -> bool {
     row.get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 

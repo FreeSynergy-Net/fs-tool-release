@@ -95,6 +95,8 @@ pub(crate) const TOP: &[Field] = &[
     Field("kinds", false, tables),
     Field("parents", false, tables),
     Field("vault", false, vault),
+    // object layer 1b S2: the NAME of the rights rule of the whole package (`owner-only`); a sheet only names a rule
+    Field("rights", false, word),
 ];
 /// One `[[parents]]` row: the module that owns a parent kind, the exact version of its published catalog and the digest of that file (build time only, never written to `commands.json`).
 pub(crate) const PARENT: &[Field] = &[
@@ -112,6 +114,13 @@ const KIND: &[Field] = &[
     Field("field", false, tables),
     Field("standard", false, word),
     Field("label", false, word),
+    Field("rules", false, tables),
+];
+/// One record rule of a kind (object layer 1b S2): the function `word` it guards, `says` = the NAME of the text object that gives the reason, `spec` = the condition as flat `path = text` pairs.
+const RULE: &[Field] = &[
+    Field("word", true, word),
+    Field("says", true, word),
+    Field("spec", true, plain),
 ];
 /// One own field of a kind sheet (cut module-sheet D1): the same words as `FieldDescription` of fs-types.
 pub(crate) const KIND_FIELD: &[Field] = &[
@@ -123,6 +132,8 @@ pub(crate) const KIND_FIELD: &[Field] = &[
     Field("target", false, word),
     Field("choices", false, words),
     Field("read_only", false, flag),
+    // the records of a reference field with `owned = true` go with their owner (trash, restore, purge); written as the kind's `owned` list
+    Field("owned", false, flag),
 ];
 const SET: &[Field] = &[Field("set", true, word), Field("version", true, counted)];
 const ABSENT: &[Field] = &[Field("function", true, word), Field("reason", true, word)];
@@ -213,6 +224,9 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
         }
         for a in rows(k, "absent") {
             known(a, ABSENT, &format!("{here}, an absent function"))?;
+        }
+        for r in rows(k, "rules") {
+            known(r, RULE, &format!("{here}, a rule"))?;
         }
         for f in rows(k, "field") {
             known(f, KIND_FIELD, &format!("{here}, a field"))?;
