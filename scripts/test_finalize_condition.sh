@@ -18,7 +18,7 @@ grep -q "extra-targets: windows=\${{ needs.windows.result }} macos=\${{ needs.ma
 block "$rel" publish | grep -q "needs.finalize.result == 'success'" && ok "publish still needs finalize success" || bad "publish condition changed"
 
 # --- evaluator: GitHub expression (the forms of this one condition) -> bash
-declare -A R; PLAN_LIB=false; HAS_LINUX=true; CANC=0
+declare -A R; PLAN_LIB=false; HAS_LINUX=true; HAS_WIN=true; CANC=0
 cancelled() { [ "$CANC" = 1 ]; }
 always() { true; }
 inlist() { local x; for x in failure cancelled; do [ "$1" = "$x" ] && return 0; done; return 1; }
@@ -33,32 +33,38 @@ translate() {
     -e "s/needs\.([a-z-]+)\.result != '([a-z]+)'/[ \"\${R[\1]}\" != \2 ]/g" \
     -e "s/fromJSON\(needs\.plan\.outputs\.plan\)\.library/[ \"\$PLAN_LIB\" = true ]/g" \
     -e "s/fromJSON\(needs\.plan\.outputs\.plan\)\.has_linux/[ \"\$HAS_LINUX\" = true ]/g" \
+    -e "s/fromJSON\(needs\.plan\.outputs\.plan\)\.has_windows/[ \"\$HAS_WIN\" = true ]/g" \
     -e 's/!cancelled\(\)/! cancelled/g' -e 's/always\(\)/always/g' -e 's/!([a-z[])/! \1/g' <<<"$e")
   if grep -qE 'needs\.|fromJSON|contains\(|\$\{\{' <<<"$e"; then echo "UNTRANSLATED: $e" >&2; return 1; fi
   printf '%s' "$e"
 }
 # shellcheck disable=SC2034  # PLAN_LIB and HAS_LINUX are read by the translated expression (eval)
-run_case() { # signing linux windows plan lib has_linux canc -> 0 = finalize runs
-  R=([plan]=$4 [signing-check]=$1 [linux]=$2 [windows]=$3 [macos]=skipped [flatpak]=skipped [container]=skipped [mobile]=skipped)
-  PLAN_LIB=$5; HAS_LINUX=$6; CANC=$7
+run_case() { # signing linux windows plan lib has_linux canc [has_windows=true] [macos=skipped] -> 0 = finalize runs
+  R=([plan]=$4 [signing-check]=$1 [linux]=$2 [windows]=$3 [macos]=${9:-skipped} [flatpak]=skipped [container]=skipped [mobile]=skipped)
+  PLAN_LIB=$5; HAS_LINUX=$6; CANC=$7; HAS_WIN=${8:-true}
   eval "$expr"
 }
-# name | signing linux windows plan lib has_linux canc | expect (1 runs, 0 not)
-cases='windows red, linux green|success success failure success false true 0|1
-windows skipped|success success skipped success false true 0|1
-windows cancelled|success success cancelled success false true 0|1
-no signing-check (not a tag), linux green|skipped success failure success false true 0|1
+# name | signing linux windows plan lib has_linux canc [has_windows macos] | expect (1 runs, 0 not). A PLANNED windows leg must succeed (CLAUDE.md section 4); the other targets are optional.
+cases='planned windows red, linux green: nothing is published|success success failure success false true 0|0
+planned windows skipped (an upstream skip): nothing is published|success success skipped success false true 0|0
+windows not planned and skipped: linux publishes|success success skipped success false true 0 false|1
+optional macos red, windows green: linux publishes|success success success success false true 0 true failure|1
+planned windows cancelled: nothing is published|success success cancelled success false true 0|0
+no signing-check (not a tag), planned windows red|skipped success failure success false true 0|0
+no signing-check (not a tag), windows green|skipped success success success false true 0|1
 signing-check red|failure success success success false true 0|0
 signing-check cancelled|cancelled success success success false true 0|0
 linux red|success failure success success false true 0|0
 linux cancelled|success cancelled success success false true 0|0
 linux skipped, plan has linux|success skipped success success false true 0|0
 plan red|success success success failure false true 0|0
-library mode|skipped skipped skipped success true false 0|0
+library mode (no windows in the plan)|skipped skipped skipped success true false 0 false|0
 run cancelled|success success success success false true 1|0
 no linux in plan, windows green|success skipped success success false false 0|1
 no linux in plan, windows red|success skipped failure success false false 0|0
-no linux in plan, windows cancelled|success skipped cancelled success false false 0|0'
+no linux in plan, windows cancelled|success skipped cancelled success false false 0|0
+no linux in plan, no windows planned, macos cancelled|success skipped skipped success false false 0 false cancelled|0
+no linux in plan, no windows planned, macos green|success skipped skipped success false false 0 false success|1'
 table() { # evaluates $expr on all cases; prints the results as one string
   local name args want out=""
   while IFS='|' read -r name args want; do
@@ -92,12 +98,15 @@ mut "plan check removed" "s/ && needs.plan.result == 'success'//"
 mut "signing-check guard removed" "s/ && !contains\(fromJSON\('\[\"failure\",\"cancelled\"\]'\), needs.signing-check.result\)//"
 mut "linux must only be not-red (skipped passes)" "s/\(needs.linux.result == 'success' \|\| /(needs.linux.result != 'failure' || /"
 mut "no-linux branch ignores cancelled" "s/ && !contains\\(needs\\.\\*\\.result, 'cancelled'\\)//"
+mut "windows guard removed (a planned windows leg may be red again)" "s/ && \\(!fromJSON\\(needs.plan.outputs.plan\\).has_windows \\|\\| needs.windows.result == 'success'\\)//"
+mut "windows guard: planned is ignored" "s/!fromJSON\\(needs.plan.outputs.plan\\).has_windows \\|\\| //"
 mut "old rule: any failure stops" "s/ && !contains\(fromJSON.*/ \&\& !contains(needs.*.result, 'failure') }}/"
 expr=$(translate "$base")
 # --- probe and select-dist
-norm() { sed 's/needs\.linux-neg\./needs.linux./g'; }
+norm() { sed 's/needs\.linux-neg\./needs.linux./g; s/needs\.windows-ok\./needs.windows./g'; }
 [ "$(ifline "$rel" finalize)" = "$(ifline "$probe" finalize)" ] && ok "probe finalize has the same if: line" || bad "probe finalize if differs"
 [ "$(ifline "$rel" finalize)" = "$(ifline "$probe" finalize-neg | norm)" ] && ok "probe finalize-neg has the same if: line (linux-neg = linux)" || bad "probe finalize-neg if differs"
+[ "$(ifline "$rel" finalize)" = "$(ifline "$probe" finalize-opt | norm)" ] && ok "probe finalize-opt has the same if: line (windows-ok = windows)" || bad "probe finalize-opt if differs"
 sel() { awk '/# >>> select-dist/ {f=1; next} /# <<< select-dist/ {f=0} f' "$1" | grep -v '^      # '; }
 [ -n "$(sel "$fwf")" ] && [ "$(sel "$fwf")" = "$(sel "$probe")" ] && ok "probe carries the same select-dist block" || bad "select-dist block differs"
 # select-dist evaluated: patterns downloaded for an EXTRA_TARGETS value
