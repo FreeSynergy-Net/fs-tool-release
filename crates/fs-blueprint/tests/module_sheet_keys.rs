@@ -143,3 +143,37 @@ fn an_owned_field_of_a_parent_of_the_sheet_is_owned_by_the_child() {
     let out = json(&child);
     assert_eq!(out["kinds"][1]["owned"], serde_json::json!(["steps"]));
 }
+
+fn with_words(rows: &str) -> String {
+    SHEET.replace(
+        "sets = [{ set = \"records\", version = 1 }]",
+        &format!("sets = [{{ set = \"records\", version = 1 }}]\nwords = [{rows}]"),
+    )
+}
+
+#[test]
+fn word_facts_reach_commands_json() {
+    let out = json(&with_words(
+        "{ word = \"delete\", human_only = true, expect = \"required\", ask = \"person.ask.delete\" }",
+    ));
+    let fact = &out["kinds"][0]["words"][0];
+    assert_eq!(fact["word"], "delete");
+    assert_eq!(fact["human_only"], true);
+    assert_eq!(fact["expect"], "required");
+    assert_eq!(fact["ask"], "person.ask.delete");
+}
+
+#[test]
+fn a_fact_that_would_weaken_a_word_or_is_listed_twice_is_refused() {
+    for broken in [
+        with_words("{ word = \"delete\", human_only = false }"),
+        with_words("{ word = \"delete\", expect = \"optional\" }"),
+        with_words(
+            "{ word = \"delete\", human_only = true }, { word = \"delete\", human_only = true }",
+        ),
+        with_words("{ human_only = true }"),
+        with_words("{ word = \"delete\", unknown = true }"),
+    ] {
+        assert!(emit(&broken, "0.0.1").is_err(), "{broken}");
+    }
+}

@@ -117,9 +117,18 @@ const KIND: &[Field] = &[
     Field("rules", false, tables),
     // object layer 1e (person): the OLD command keys of a joined word, `[{ word, key }]`; the primary key stays `<kind>.<word>`
     Field("old_keys", false, tables),
+    // object layer 1f (person G3): per-word facts of the generated words, TIGHTEN-ONLY `[{ word, human_only, expect, ask }]`
+    Field("words", false, tables),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
+/// The facts of one generated word of a kind (tighten-only: `human_only` can only be set, `expect` can only say `required`; `ask` = the NAME of the text object of the confirm question). A row that would weaken a word is refused at build time.
+const WORD_FACT: &[Field] = &[
+    Field("word", true, word),
+    Field("human_only", false, flag),
+    Field("expect", false, word),
+    Field("ask", false, word),
+];
 /// One record rule of a kind (object layer 1b S2): the function `word` it guards, `says` = the NAME of the text object that gives the reason, `spec` = the condition as flat `path = text` pairs.
 const RULE: &[Field] = &[
     Field("word", true, word),
@@ -218,6 +227,21 @@ pub(crate) fn rows<'a>(t: &'a Table, key: &str) -> impl Iterator<Item = &'a Tabl
     list.into_iter().flatten().filter_map(Value::as_table)
 }
 
+/// A fact row only tightens: `human_only = false` and an `expect` other than `required` would weaken the word (the host refuses to start on one, so the build says it first).
+fn tighten_only(row: &Table, at: &str) -> Result<(), String> {
+    if row.get("human_only").and_then(Value::as_bool) == Some(false) {
+        return Err(format!(
+            "{at}: `human_only = false` would weaken the word (a fact can only be set)"
+        ));
+    }
+    match row.get("expect").and_then(Value::as_str) {
+        None | Some("required") => Ok(()),
+        Some(other) => Err(format!(
+            "{at}: `expect = \"{other}\"` would weaken the word (only `required` raises it)"
+        )),
+    }
+}
+
 /// Every `[[kinds]]` entry and its rows are known; no kind stands twice.
 pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
     let mut seen = BTreeSet::new();
@@ -242,6 +266,16 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
                 return Err(format!(
                     "{here}: the old key `{key}` is listed twice in the package"
                 ));
+            }
+        }
+        let mut worded = BTreeSet::new();
+        for w in rows(k, "words") {
+            let at = format!("{here}, the facts of a word");
+            known(w, WORD_FACT, &at)?;
+            tighten_only(w, &at)?;
+            let word = w.get("word").and_then(Value::as_str).unwrap_or_default();
+            if !worded.insert(word) {
+                return Err(format!("{here}: the facts of `{word}` are listed twice"));
             }
         }
         for f in rows(k, "field") {
