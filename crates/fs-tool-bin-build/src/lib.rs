@@ -1,4 +1,4 @@
-//! Pattern: none (module list of `fs-bin-build`).
+//! Pattern: none (module list of `fs-tool-bin-build`).
 //!
 //! The rows are DATA (`data/platforms.toml`); [`rows`] reads them, [`plan`] picks the builds of one row: one
 //! `cargo build -p <crate> --bins` per binary crate, default features only. Planning is pure (no process), so it has tests; `main.rs` runs the plan.

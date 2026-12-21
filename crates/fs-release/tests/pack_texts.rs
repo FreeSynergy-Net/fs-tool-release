@@ -83,5 +83,5 @@ fn an_unknown_language_and_an_empty_folder_are_errors() {
     let empty = tempfile::tempdir().unwrap();
     let (rc, err) = run(empty.path(), out.path(), &[]);
     assert_eq!(rc, 1);
-    assert!(err.contains("no *.mf2 file"), "{err}");
+    assert!(err.contains("no *.mf2 or *.as2.json file"), "{err}");
 }

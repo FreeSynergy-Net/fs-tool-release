@@ -1124,7 +1124,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-bin-build"
+name = "fs-tool-bin-build"
 version = "0.0.18"
 dependencies = [
  "cargo_metadata",

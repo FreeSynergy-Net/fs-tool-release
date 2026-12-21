@@ -1,5 +1,5 @@
 # The platform rows (CUT-ci-per-platform, advisors 22.12.2026): ONE list of where a repo is checked, read by the platforms workflow (`fs-release platforms --print-matrix`),
-# by the required-check generator (`fs-release platforms --required-checks`) and by the no-dev-features build gate (crates/fs-bin-build, step `bin-build` of scripts/gates.sh).
+# by the required-check generator (`fs-release platforms --required-checks`) and by the no-dev-features build gate (crates/fs-tool-bin-build, step `bin-build` of scripts/gates.sh).
 # A new platform is a new row, never a workflow edit.
 #   name    the label of the leg; its check name is `check_name` with {name} filled in (stable: a renamed check would drop out of the required list unseen)
 #   os      std::env::consts::OS of the machine of the row (linux, windows, macos)

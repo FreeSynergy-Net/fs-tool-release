@@ -1,6 +1,6 @@
 //! Pattern: none (tests of the plan over a real two-crate workspace made in a temp folder).
 
-use fs_bin_build::{plan, rows};
+use fs_tool_bin_build::{plan, rows};
 
 fn workspace() -> tempfile::TempDir {
     let d = tempfile::tempdir().expect("tempdir");
@@ -55,7 +55,7 @@ fn a_skip_is_said_with_its_reason() {
         .expect("meta");
     let all = rows(ROWS).expect("rows");
     let p = plan(&meta, &all[1], false);
-    assert_eq!(p.builds, Vec::<fs_bin_build::Build>::new());
+    assert_eq!(p.builds, Vec::<fs_tool_bin_build::Build>::new());
     assert_eq!(
         p.skipped,
         vec![("a".to_owned(), "no screen code".to_owned())]

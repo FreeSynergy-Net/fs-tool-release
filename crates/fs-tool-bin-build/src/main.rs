@@ -1,11 +1,11 @@
-//! `fs-bin-build <repo root> --conf <file> [--locked] [--os <os>]`: rc 0 green (or no row for this OS), 1 a binary crate does not build, 2 could not run.
+//! `fs-tool-bin-build <repo root> --conf <file> [--locked] [--os <os>]`: rc 0 green (or no row for this OS), 1 a binary crate does not build, 2 could not run.
 //!
-//! Pattern: none (the command line around [`fs_bin_build::plan`]).
+//! Pattern: none (the command line around [`fs_tool_bin_build::plan`]).
 
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
-use fs_bin_build::{plan, rows};
+use fs_tool_bin_build::{plan, rows};
 
 fn run() -> Result<bool, String> {
     let (mut root, mut conf, mut locked) = (None, None, false);
@@ -19,7 +19,7 @@ fn run() -> Result<bool, String> {
             _ => root = Some(PathBuf::from(a)),
         }
     }
-    let root = root.ok_or("usage: fs-bin-build <repo root> --conf <file> [--locked]")?;
+    let root = root.ok_or("usage: fs-tool-bin-build <repo root> --conf <file> [--locked]")?;
     let conf = conf.ok_or("--conf <platforms.toml> is required")?;
     let text = std::fs::read_to_string(&conf).map_err(|e| format!("{}: {e}", conf.display()))?;
     let all = rows(&text)?;

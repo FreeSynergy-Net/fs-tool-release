@@ -1,7 +1,7 @@
 [package]
-name = "fs-bin-build"
+name = "fs-tool-bin-build"
 version = "0.0.18"
-description = "fs-bin-build: every binary crate of a repo builds with default features only (no dev or test feature), one row per platform from data"
+description = "fs-tool-bin-build: every binary crate of a repo builds with default features only (no dev or test feature), one row per platform from data"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
