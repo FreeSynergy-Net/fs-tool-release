@@ -1,0 +1,30 @@
+# The profile of `fs-release-chain publish` (the channel publish of the package repository). Data, not code: every slug, file, name and number
+# the command uses stands here, the code holds none. The command reads it from `<--release-dir>/data/publish.toml`.
+
+# The Repository whose workflow rebuilds the whole channel from the repos of ONE run, and its list of repos (the ONE source of truth).
+repository = "FreeSynergy-Net/Repository"
+workflow = "publish.yml"
+list-file = "data/rpm-repos.txt"
+# The branch the workflow is dispatched on and the list is read at.
+ref = "main"
+# The catalog whose signing must be settled before a publish, and the workflow that signs it.
+catalog = "FreeSynergy-Net/Catalog"
+catalog-workflow = "sign.yml"
+# The commit of fs-release the publish reads the public key from (40 lower-case hex); `--key-ref` overrides it.
+key-ref = "1ff2e85094271fb0d5859c7f1fd6ae109fc678e6"
+# Whether the run deploys to the pages (`-f deploy=...`).
+deploy = true
+
+# The words of the messages (one table per language), relative to the release checkout.
+words-file = "data/publish-words.toml"
+
+# How many runs / releases one read asks for.
+runs-per-page = 5
+releases-per-page = 5
+# The run states of the GitHub API: those that mean "still going", the one that means "finished", and the conclusion that means "good".
+in-flight = ["queued", "in_progress", "waiting", "requested", "pending"]
+finished-status = "completed"
+success-conclusion = "success"
+# After the dispatch the new run needs a moment to show up: how often to look and how long to wait between two looks.
+settle-attempts = 5
+settle-seconds = 5

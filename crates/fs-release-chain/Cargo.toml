@@ -24,6 +24,8 @@ serde_norway = "0.9"
 toml = "0.9"
 # The cache file name is the digest of the FULL path (one file per path, never two paths in one file).
 sha2 = "0.11"
+# GitHub hands a file out as base64 text; the decoder of the publish command (an existing crate, no own decoder).
+base64 = "0.22"
 
 [dev-dependencies]
 tempfile = "3"
