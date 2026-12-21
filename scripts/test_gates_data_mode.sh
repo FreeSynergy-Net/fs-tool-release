@@ -23,7 +23,7 @@ export STUBLOG="$tmp/cargo.log"
 # mkrepo <dir> <gates.sh to copy or empty>: a repo with its own copy of the scripts (no fs-release tag is pinned), identity base = HEAD
 mkrepo() {
   rm -rf "$1"; mkdir -p "$1/configs"; cp -r "$here" "$1/scripts"; cp "$here/../configs/nextest.toml" "$1/configs/"; rm -rf "$1/scripts/__pycache__" "$1/scripts/typing-test"; : # the helper crate of fs-release is not part of a data repo
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/bin-build-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
   [ -z "${2:-}" ] || cp "$2" "$1/scripts/gates.sh"
   git init -q -b main "$1"; echo "__pycache__/" >"$1/.gitignore"
 }
