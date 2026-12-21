@@ -164,6 +164,10 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Branch CI dry-run of the package step · Branch CI should dry-run the package step as a card
 - [ ] 21.12. Branch-rewrite step cancels queued runs of the replaced branch · When a branch is replayed under a new name, the queued runs of the old name stay alive; the branch-rewrite spec needs a step that cancels queued and running runs of the replaced branch, until the git host module offers the command
 - [ ] 21.12. Build and release frontend MSI packages · `actions/package-windows` and `plan.py` must build one MSI per frontend and release it, with a matrix row in `windows-msi-probe.yml` that installs it and lists the frontends folder; a smoke check must find starter, module and program (started)
+- [ ] 21.12. B2-0 build-slot into the repo: `scripts/build-slot.sh` (byte-equal copy of the private `.scratch/build-slot.sh`) with the self test `scripts/test_build_slot.sh`. Branch `unreviewed/b2-0-build-slot`. Not landed.
+- [ ] 21.12. B2-1 build-slot: fix the known gaps in the repo copy (nextest jobs flag, repo-root build folder, XDG_RUNTIME_DIR pass-through, sweep by flock; see the cards below), each with a case in `scripts/test_build_slot.sh`.
+- [ ] 21.12. B2-2 build-slot: switch the callers (`.scratch/build-slot.sh` and the controllers' calls) to the checkout of this repo, one real pass, then delete the private copy (CLAUDE.md §7: one implementation).
+- [ ] 21.12. B2-3 build-slot: move the logic into Rust (a command of `fs-release-chain` or a module command) and retire the shell script.
 - [ ] 21.12. Build slot script adds jobs flag to nextest · The build-slot script appends a parallel jobs flag to every cargo call, which nextest list rejects; no jobs flag for nextest; move the script to Rust when touched.
 - [ ] 21.12. Build the noarch deb package for kind data (deb, zip and setup.exe)
 - [ ] 21.12. Build-slot sweep and sccache temp folder · Sweep by flock instead of kill -0 (PID namespace, other user); sccache server inherits TMPDIR of the run folder (build-slot.sh:301, to check)
