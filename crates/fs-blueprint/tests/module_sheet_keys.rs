@@ -100,3 +100,24 @@ fn a_dimension_on_another_basic_type_or_a_bad_name_is_refused() {
         assert!(emit(&broken, "0.0.1").is_err());
     }
 }
+
+fn with_old_keys(rows: &str) -> String {
+    SHEET.replace(
+        "sets = [{ set = \"records\", version = 1 }]",
+        &format!("sets = [{{ set = \"records\", version = 1 }}]\nold_keys = [{rows}]"),
+    )
+}
+
+#[test]
+fn old_keys_reach_commands_json_and_a_key_listed_twice_is_refused() {
+    let one = with_old_keys("{ word = \"create\", key = \"workflow.old.create\" }");
+    let out = json(&one);
+    assert_eq!(out["kinds"][0]["old_keys"][0]["word"], "create");
+    assert_eq!(out["kinds"][0]["old_keys"][0]["key"], "workflow.old.create");
+    let twice = with_old_keys(
+        "{ word = \"create\", key = \"workflow.old.create\" }, { word = \"update\", key = \"workflow.old.create\" }",
+    );
+    assert!(emit(&twice, "0.0.1").is_err());
+    let unknown = with_old_keys("{ word = \"create\", key = \"a.b\", deprecated = true }");
+    assert!(emit(&unknown, "0.0.1").is_err());
+}

@@ -115,7 +115,11 @@ const KIND: &[Field] = &[
     Field("standard", false, word),
     Field("label", false, word),
     Field("rules", false, tables),
+    // object layer 1e (person): the OLD command keys of a joined word, `[{ word, key }]`; the primary key stays `<kind>.<word>`
+    Field("old_keys", false, tables),
 ];
+/// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
+const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
 /// One record rule of a kind (object layer 1b S2): the function `word` it guards, `says` = the NAME of the text object that gives the reason, `spec` = the condition as flat `path = text` pairs.
 const RULE: &[Field] = &[
     Field("word", true, word),
@@ -217,6 +221,7 @@ pub(crate) fn rows<'a>(t: &'a Table, key: &str) -> impl Iterator<Item = &'a Tabl
 /// Every `[[kinds]]` entry and its rows are known; no kind stands twice.
 pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
     let mut seen = BTreeSet::new();
+    let mut old_keys = BTreeSet::new();
     for k in rows(doc, "kinds") {
         let name = k.get("kind").and_then(Value::as_str).unwrap_or("(no kind)");
         let here = format!("kind `{name}`");
@@ -229,6 +234,15 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
         }
         for r in rows(k, "rules") {
             known(r, RULE, &format!("{here}, a rule"))?;
+        }
+        for o in rows(k, "old_keys") {
+            known(o, OLD_KEY, &format!("{here}, an old key"))?;
+            let key = o.get("key").and_then(Value::as_str).unwrap_or_default();
+            if !old_keys.insert(key) {
+                return Err(format!(
+                    "{here}: the old key `{key}` is listed twice in the package"
+                ));
+            }
         }
         for f in rows(k, "field") {
             known(f, KIND_FIELD, &format!("{here}, a field"))?;
