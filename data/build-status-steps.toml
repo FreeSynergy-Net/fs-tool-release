@@ -1,0 +1,90 @@
+# The steps of the build workflow (CUT-build-workflow.md section 1), in order, as DATA for `fs-release-chain status`.
+# `title` and `actor` are word keys of data/build-status-words.toml; `done-when` names a predicate object of the program;
+# `arg` is the word key a predicate may need (the card of a missing reader). Step 3b (trait review) applies only when a trait
+# changes and has no fact of its own today, so it is not listed. Steps 1-5 leave no fact until the run object (BW-3) exists.
+
+[[step]]
+id = "1"
+title = "step.need"
+actor = "actor.ai"
+done-when = "no-fact-source"
+arg = "card.run-object"
+
+[[step]]
+id = "2"
+title = "step.have"
+actor = "actor.ai"
+done-when = "no-fact-source"
+arg = "card.run-object"
+
+[[step]]
+id = "3"
+title = "step.extend"
+actor = "actor.ai"
+done-when = "no-fact-source"
+arg = "card.run-object"
+
+[[step]]
+id = "4"
+title = "step.think"
+actor = "actor.ai"
+done-when = "no-fact-source"
+arg = "card.run-object"
+
+[[step]]
+id = "5"
+title = "step.wiki"
+actor = "actor.ai"
+done-when = "no-fact-source"
+arg = "card.run-object"
+
+[[step]]
+id = "6"
+title = "step.code"
+actor = "actor.ai"
+done-when = "branch-head"
+
+[[step]]
+id = "7"
+title = "step.test"
+actor = "actor.machine"
+done-when = "no-fact-source"
+arg = "card.build-record"
+
+[[step]]
+id = "8"
+title = "step.ci"
+actor = "actor.machine"
+done-when = "ci-green"
+
+[[step]]
+id = "9"
+title = "step.review"
+actor = "actor.advisor"
+done-when = "review-row"
+
+[[step]]
+id = "10"
+title = "step.land"
+actor = "actor.machine"
+done-when = "landed"
+
+[[step]]
+id = "11"
+title = "step.release"
+actor = "actor.machine"
+done-when = "tagged-released"
+
+[[step]]
+id = "12"
+title = "step.catalog"
+actor = "actor.machine"
+done-when = "catalog-tag"
+arg = "card.catalog"
+
+[[step]]
+id = "13"
+title = "step.done"
+actor = "actor.machine"
+done-when = "no-fact-source"
+arg = "card.task-end"

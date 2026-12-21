@@ -28,6 +28,7 @@ pub mod publishes;
 pub mod registry;
 pub mod runner;
 pub mod slug;
+pub mod status;
 pub mod steps;
 pub mod sys;
 

@@ -36,7 +36,7 @@ impl ApprovalVerifier for AdvisorRows {
 }
 
 /// The last row that decides about `head`: a YES of this repo, or a withdrawal.
-fn standing<'a>(rows: &'a [Row], repo: &str, head: &str) -> Result<&'a Row, Stop> {
+pub(crate) fn standing<'a>(rows: &'a [Row], repo: &str, head: &str) -> Result<&'a Row, Stop> {
     let approves = |r: &Row| r.says(head) == Says::Yes && r.head() == Some(head) && r.about(repo);
     let last = rows.iter().rev().find(|r| r.withdraws(head) || approves(r));
     match last {
