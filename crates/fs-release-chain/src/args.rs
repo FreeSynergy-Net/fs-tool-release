@@ -6,7 +6,7 @@ use clap::Args;
 
 use crate::approval::{Ack, DEFAULT_KIND};
 
-#[derive(Args)]
+#[derive(Args, Clone)]
 pub struct Common {
     /// Release version without `v` (0.0.9); not needed for `ff` (no tag).
     #[arg(long, default_value = "")]
