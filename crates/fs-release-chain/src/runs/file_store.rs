@@ -84,8 +84,7 @@ mod tests {
 
     #[test]
     fn a_record_makes_the_round_trip_in_a_directory() {
-        let tmp =
-            tempfile::tempdir_in(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tmp")).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
         let store = FileRunStore::new(tmp.path().join("runs"));
         assert_eq!(store.all().unwrap().len(), 0);
         let rec = record();

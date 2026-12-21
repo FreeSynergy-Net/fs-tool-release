@@ -1,5 +1,5 @@
 //! The run object (BW-3): start refuses duplicates and non-build kinds, notes need the profile's words, the status reads the
-//! notes of a run, the observer lists what belongs to no run. Temp directories under the scratch tree, never /tmp.
+//! notes of a run, the observer lists what belongs to no run. Temp directories from `tempfile` like the other tests of the crate.
 
 #[path = "support/status.rs"]
 mod helpers;
@@ -25,7 +25,6 @@ use fs_release_chain::status::{steps, Status};
 use helpers::{data, state, status_of};
 use support::{World, SLUG};
 
-const SCRATCH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../tmp");
 
 struct Setup {
     tmp: tempfile::TempDir,
@@ -35,7 +34,7 @@ struct Setup {
 
 impl Setup {
     fn new() -> Setup {
-        let tmp = tempfile::tempdir_in(SCRATCH).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
         let wf = tmp.path().join("workflows");
         fs::create_dir_all(&wf).unwrap();
         for name in ["build.yaml", "build-module.yaml", "review.yaml"] {
