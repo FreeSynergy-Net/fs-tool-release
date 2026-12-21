@@ -101,5 +101,4 @@ newdir; echo v2 >"$BUILD_DIR/build.wait/5-1000000000000-$$"
 o="$(BUILD_TEST=1 BUILD_NOW_NS=1000000000000 bash "$tool" --status 2>&1)"
 grep -q " live" <<<"$o" && ok "--status lists a live waiter" || bad "--status lists a live waiter"
 
-echo "failures: $fails"
-[ "$fails" -eq 0 ]
+if [ "$fails" = 0 ]; then echo "test_build_slot: all ok"; else echo "test_build_slot: $fails failures"; exit 1; fi
