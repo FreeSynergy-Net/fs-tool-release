@@ -158,7 +158,7 @@ mod tests {
         let c = &r.caller[1];
         let text = "on:\n  push:\n# old\nconcurrency:\n  group: a-${{ github.ref }}\n  cancel-in-progress: true\n\njobs:\n  w:\n    uses: y\n";
         let new = patched(text, &r, c).expect("changes");
-        assert!(!new.contains("# old"));
+        assert!(new.contains("# old"), "an unrelated comment stays");
         assert!(!new.contains("cancel-in-progress: true"));
         assert!(new.contains("fs-windows-"));
         assert_eq!(new.matches("concurrency:").count(), 1);
