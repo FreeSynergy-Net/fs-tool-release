@@ -49,7 +49,7 @@ make_msi() {
     # kind app: our template (anchor C:\Program Files\FreeSynergy\, fixed UpgradeCode); cli and daemon keep the cargo-wix default.
     if [[ ! -f "$dir/wix/main.wxs" ]]; then
       if [[ "$(plan_get kind)" == app ]]; then
-        fs-blueprint package msi app --name "$p" --bin "${g#*$'\t'}" --out "$dir/wix"
+        fs-blueprint package msi app --name "$p" --bin "${g#*$'\t'}" --assets "$dir/Cargo.toml" --out "$dir/wix"
       else cargo wix init ${sel[@]+"${sel[@]}"}; fi
     fi
     cargo wix --no-build --nocapture --target "$TRIPLE" ${sel[@]+"${sel[@]}"} --install-version "$core" --output "$out"
