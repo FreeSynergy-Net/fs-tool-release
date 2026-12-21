@@ -108,7 +108,7 @@ fn a_reach_word_nobody_knows_is_red() {
 }
 
 #[test]
-fn the_shipped_list_has_the_two_lines() {
+fn the_shipped_list_has_its_three_lines() {
     let p: Preapproved = toml::from_str(include_str!("../../../.fs/preapproved.toml")).unwrap();
     let lines: Vec<(&str, Reach)> = p
         .verdict_reach
@@ -118,6 +118,7 @@ fn the_shipped_list_has_the_two_lines() {
     assert_eq!(
         lines,
         [
+            ("advisor-rows-unproven", Reach::Public),
             ("runner", Reach::Public),
             ("session-unproven", Reach::Shared)
         ]

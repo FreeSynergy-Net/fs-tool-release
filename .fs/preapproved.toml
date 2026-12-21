@@ -68,7 +68,7 @@ repos = [
 catalog_targets = ["FreeSynergy-Net/Catalog"]
 
 # Public reach (`--reach public`) stays locked until the reference of the Opus JA that lifts the lock stands here.
-public_ok = ""
+public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's order of 22.12. (sessions land, tag and publish; nothing waits for him). Still required per run: the advisor rows for the exact head, green CI asked live, CI-built release from the tag, the audit log. Pre-releases marked 'working version'. CLAUDE.md section 4 limit 2 (full test + Opus review before V1) unchanged. Release-signing / deployment review stays human-only."
 
 # The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
 # the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.
@@ -76,3 +76,4 @@ public_ok = ""
 [verdict-reach]
 runner = "public"
 session-unproven = "shared"
+advisor-rows-unproven = "public"
