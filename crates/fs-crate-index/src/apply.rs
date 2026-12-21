@@ -23,6 +23,29 @@ pub struct ApplyArgs {
     pub index_url: String,
     #[arg(long, default_value = "https://github.com")]
     pub source_base: String,
+    /// A version the run must have entered, `<package>@<version>` (repeatable). One that is not entered (also when the plan was empty) is RED: "success" never means "nothing was entered".
+    #[arg(long = "expect")]
+    pub expect: Vec<String>,
+    /// File the entered versions are appended to (`$GITHUB_STEP_SUMMARY` of the job); unset = the job log only.
+    #[arg(long, env = "GITHUB_STEP_SUMMARY")]
+    pub summary: Option<PathBuf>,
+}
+
+/// The `<package>@<version>` of `expect` that `entered` (the plan lines that were entered) does not hold. A version that is entered starts the message of `publish` with `<package> <version> `.
+#[must_use]
+pub fn not_entered(entered: &[String], expect: &[String]) -> Vec<String> {
+    expect
+        .iter()
+        .filter(|e| {
+            let Some((pkg, version)) = e.split_once('@') else {
+                return true;
+            };
+            !entered
+                .iter()
+                .any(|m| m.starts_with(&format!("{pkg} {version} ")))
+        })
+        .cloned()
+        .collect()
 }
 
 fn source_line(repo: &str, t: &TagInfo, commit: &str) -> String {
@@ -89,4 +112,36 @@ pub fn apply(a: &ApplyArgs) -> Result<Vec<String>> {
         done.push(msg);
     }
     Ok(done)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::not_entered;
+
+    fn entered() -> Vec<String> {
+        vec!["fs-interfaces 0.7.14 cksum ab -> crates/fs-interfaces-0.7.14.crate".into()]
+    }
+
+    #[test]
+    fn an_expected_version_that_was_not_entered_is_named() {
+        let want = vec![
+            "fs-interfaces@0.7.15".to_owned(),
+            "fs-interfaces@0.7.14".to_owned(),
+        ];
+        assert_eq!(not_entered(&entered(), &want), vec!["fs-interfaces@0.7.15"]);
+    }
+
+    #[test]
+    fn an_empty_run_enters_nothing_and_every_expectation_is_missing() {
+        assert_eq!(not_entered(&[], &["a@1.0.0".to_owned()]), vec!["a@1.0.0"]);
+        assert_eq!(not_entered(&[], &[]), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_version_prefix_is_not_a_match() {
+        assert_eq!(
+            not_entered(&entered(), &["fs-interfaces@0.7.1".to_owned()]),
+            vec!["fs-interfaces@0.7.1"]
+        );
+    }
 }

@@ -2,7 +2,7 @@
 
 use clap::{Parser, Subcommand};
 
-use crate::apply::{apply, ApplyArgs};
+use crate::apply::{apply, not_entered, ApplyArgs};
 use crate::publish::{publish, PublishArgs};
 use crate::scan::{scan, ScanArgs};
 use crate::semver::{gate, SemverArgs};
@@ -38,6 +38,30 @@ enum Sub {
     CheckIndexLines(CheckLinesArgs),
 }
 
+/// `apply`, then the check that every `--expect` version was entered; the entered versions also go to the job summary.
+fn apply_expected(a: &ApplyArgs) -> anyhow::Result<Vec<String>> {
+    let entered = apply(a)?;
+    if let Some(file) = &a.summary {
+        use std::io::Write as _;
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(file)?;
+        writeln!(f, "### crate-index apply: {} entered", entered.len())?;
+        for line in &entered {
+            writeln!(f, "- {line}")?;
+        }
+    }
+    let missing = not_entered(&entered, &a.expect);
+    anyhow::ensure!(
+        missing.is_empty(),
+        "expected but NOT entered: {} ({} entered)",
+        missing.join(", "),
+        entered.len()
+    );
+    Ok(entered)
+}
+
 fn report<T>(what: &str, r: anyhow::Result<T>, ok: impl FnOnce(T) -> String) -> i32 {
     match r {
         Ok(v) => {
@@ -63,7 +87,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
     };
     match cli.command {
         Sub::Publish(a) => report("crate-index", publish(&a), |l| l),
-        Sub::Apply(a) => report("crate-index apply", apply(&a), |v| {
+        Sub::Apply(a) => report("crate-index apply", apply_expected(&a), |v| {
             format!("{} entered\n{}", v.len(), v.join("\n"))
         }),
         Sub::Semver(a) => report(

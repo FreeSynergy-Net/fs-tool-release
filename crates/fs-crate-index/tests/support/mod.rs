@@ -223,6 +223,8 @@ impl World {
             registry_dir: self.reg.clone(),
             index_url: self.url.clone(),
             source_base: scan.source_base.clone(),
+            expect: Vec::new(),
+            summary: None,
         }
     }
     pub fn head(&self) -> String {
