@@ -6,14 +6,11 @@ name: blueprint-e2e
 on:
   push:
     branches: ['unreviewed/**']
-    # CI relief CR-1 (22.12.): only a change that can alter what this run proves starts it (a checklist, docs, script or lint change does not).
-    paths:
-      - 'crates/**'
-      - 'data/**'
-      - 'actions/package-*/**'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - '.github/workflows/blueprint-e2e.yml'
+    # CI relief CR-1 (22.12., both advisors): fail-safe paths-IGNORE. Only pure text (markdown, the docs folder) does not start this run; a new
+    # kind of file runs it by default (an include list always misses something: actions/**, scripts/**, tests/packaging/**, configs/** ...).
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:

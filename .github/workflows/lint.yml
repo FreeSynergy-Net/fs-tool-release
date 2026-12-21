@@ -33,9 +33,18 @@ jobs:
         run: |
           covered=false
           if [ "$REF" = refs/heads/main ]; then
-            found=$(gh api "repos/$REPO/actions/workflows/lint.yml/runs?head_sha=$SHA&status=success&per_page=20" \
-              -q '[.workflow_runs[] | select(.head_sha == $ENV.SHA and .head_branch != "main")] | first | .html_url // empty')
-            if [ -n "$found" ]; then covered=true; echo "reused: $found" >> "$GITHUB_STEP_SUMMARY"; echo "::notice::same commit already linted green: $found"; fi
+            # The same workflow file of THIS repository, event push, exactly this sha, on another branch, conclusion success, and not one job
+            # of it skipped or cancelled (a light or partial run proves nothing). Otherwise lint in full.
+            for id in $(gh api "repos/$REPO/actions/workflows/lint.yml/runs?head_sha=$SHA&status=success&event=push&per_page=20" \
+              -q '.workflow_runs[] | select(.head_sha == $ENV.SHA and .head_branch != "main" and .repository.full_name == $ENV.REPO and .head_repository.full_name == $ENV.REPO) | .id'); do
+              bad=$(gh api "repos/$REPO/actions/runs/$id/jobs?per_page=100" -q '[.jobs[] | select(.conclusion != "success")] | length')
+              if [ "$bad" = 0 ]; then
+                covered=true
+                echo "reused: https://github.com/$REPO/actions/runs/$id" >> "$GITHUB_STEP_SUMMARY"
+                echo "::notice::same commit already linted green: https://github.com/$REPO/actions/runs/$id"
+                break
+              fi
+            done
           fi
           echo "covered=$covered" >> "$GITHUB_OUTPUT"
   actionlint:
