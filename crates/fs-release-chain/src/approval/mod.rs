@@ -14,6 +14,7 @@ pub mod tag_grant;
 pub mod verdict;
 
 pub use ack::Ack;
+pub(crate) use advisor_rows::standing;
 pub use advisor_rows::{AdvisorRows, ROWS_KIND};
 pub use proof::{
     known, reviewed, verifiers, verify, verify_publish, ApprovalVerifier, Approved, Proof,

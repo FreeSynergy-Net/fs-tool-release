@@ -47,6 +47,22 @@ enum Sub {
         #[command(flatten)]
         common: Common,
     },
+    /// Print the 13 steps of the build workflow for a real branch (done, running, waits for, red) and the percent done, read only.
+    Status {
+        /// The repo (name or owner/name) the clone in `--repo-dir` has to be.
+        repo: String,
+        /// The branch on the remote to look at.
+        #[arg(value_name = "BRANCH")]
+        wanted: String,
+        /// The language of the words file.
+        #[arg(long, default_value = "en")]
+        language: String,
+        /// Print the generated markdown checklist page instead of the text.
+        #[arg(long)]
+        markdown: bool,
+        #[command(flatten)]
+        common: Common,
+    },
     /// List the commands with risk and reach.
     List,
     /// Check the chain file against the commands in the program.
@@ -68,6 +84,19 @@ pub fn main_with(args: Vec<String>) -> i32 {
     };
     match cli.command {
         Sub::List => list(),
+        Sub::Status {
+            repo,
+            wanted,
+            language,
+            markdown,
+            common,
+        } => crate::status::run::print(&crate::status::run::Request {
+            common: &common,
+            repo: &repo,
+            branch: &wanted,
+            language: &language,
+            markdown,
+        }),
         Sub::Verify { chain } => verify(&chain),
         Sub::Run(c) => go(&c, None),
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
@@ -117,7 +146,7 @@ fn wrapper(c: &Common) -> Vec<String> {
     }
 }
 
-fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, String> {
+pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, String> {
     if let Some(s) = &c.slug {
         crate::slug::validate(s)?;
     }
