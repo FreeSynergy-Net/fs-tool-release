@@ -51,12 +51,50 @@ impl Common {
         Ok(Self(all))
     }
 
+    /// How the texts of a form row (`messages`: language -> message) relate to the shared set: `Exact` when one shared text says the same in
+    /// every language of the row and has no other; else `Partial` for the shared text that agrees in the most languages (at least one) and
+    /// differs in another; else `None`. The first shared id (ascending) wins a tie, so the answer never depends on the order of the file.
+    pub(crate) fn relation(&self, messages: &BTreeMap<String, String>) -> Relation {
+        if let Some(id) = self.same_as(messages) {
+            return Relation::Exact(id.to_owned());
+        }
+        let mut best: Option<(usize, &str)> = None;
+        for (id, shared) in &self.0 {
+            let agree = messages
+                .iter()
+                .filter(|(tag, m)| shared.get(*tag) == Some(*m))
+                .count();
+            if agree > 0 && best.is_none_or(|(most, _)| agree > most) {
+                best = Some((agree, id));
+            }
+        }
+        best.map_or(Relation::None, |(_, id)| Relation::Partial(id.to_owned()))
+    }
+
     /// The id of the shared text that says exactly `messages` in every language it has and in no other, if there is one.
     fn same_as(&self, messages: &BTreeMap<String, String>) -> Option<&str> {
         self.0
             .iter()
             .find(|(_, shared)| *shared == messages)
             .map(|(id, _)| id.as_str())
+    }
+}
+
+/// How a text relates to the common set.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Relation {
+    /// The same in every language.
+    Exact(String),
+    /// The same in some languages, different in others: a person decides.
+    Partial(String),
+    /// Nothing in common.
+    None,
+}
+
+/// The shared text `id` says in language `tag` (for the fold of a form).
+impl Common {
+    pub(crate) fn says(&self, id: &str, tag: &str) -> Option<&str> {
+        self.0.get(id)?.get(tag).map(String::as_str)
     }
 }
 

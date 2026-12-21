@@ -17,6 +17,7 @@ mod check;
 mod dates;
 mod error;
 mod fold;
+mod fold_form;
 mod locale;
 mod names;
 mod names_source;
@@ -25,5 +26,6 @@ mod source;
 
 pub use error::PackError;
 pub use fold::{fold, Common, Folded, TODO_MEANING};
+pub use fold_form::{fold_form, FoldedForm};
 pub use pack::{pack, Packed};
 pub use source::{ids, read_dir, read_mf2_dir, Source};
