@@ -121,17 +121,27 @@ impl Step for Tag {
                 )))
             };
         }
+        // The commit is on the base branch: at its head, or below it when the base moved on (two releases in a row).
+        let base_head = git::remote_branch(f.ctx, &t.repo_dir, &t.base)?;
+        if base_head.as_deref() != Some(f.head) {
+            git::fetch(f.ctx, &t.repo_dir, &t.base)?;
+            let below = base_head.is_some()
+                && git::is_ancestor(f.ctx, &t.repo_dir, f.head, &format!("origin/{}", t.base))?;
+            if !below {
+                return Err(Stop::red(format!(
+                    "{} is not at {} and {} is not below it: run merge-ff first",
+                    t.base,
+                    short(f.head),
+                    short(f.head)
+                )));
+            }
+        }
+        // Never tag a commit whose push CI on the base branch is not finished and green (no run yet is a halt).
+        super::all_green::judge_head(f, Some(&t.base), false)?;
         // The first tag of a repo is never set on a guess, whatever way the step is started (also `step tag` alone).
         super::first_tag::check(f)?;
         super::package_probe::check(f)?;
         super::index_dryrun::require(f)?;
-        if git::remote_branch(f.ctx, &t.repo_dir, &t.base)?.as_deref() != Some(f.head) {
-            return Err(Stop::red(format!(
-                "{} is not at {}: run merge-ff first",
-                t.base,
-                short(f.head)
-            )));
-        }
         match git::rev(f.ctx, &t.repo_dir, &format!("refs/tags/{tag}^{{commit}}")) {
             Ok(local) if local != f.head => {
                 return Err(Stop::red(format!(

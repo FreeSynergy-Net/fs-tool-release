@@ -133,6 +133,8 @@ fn runner_dns_failure_is_retried_once_and_then_green() {
                 (1, "check", "feat", "completed", "success"),
                 (4, "lint", "feat", "completed", "success"),
                 (2, "release", "v0.0.9", "completed", "success"),
+                (5, "check", "main", "completed", "success"),
+                (6, "lint", "main", "completed", "success"),
             ],
         ),
     )
