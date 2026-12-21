@@ -18,6 +18,7 @@ pub mod neutral;
 pub mod pin_chain;
 mod pin_chain_text;
 pub mod platform_check;
+pub mod platforms;
 pub mod pointers;
 pub mod program_code;
 mod release_path;

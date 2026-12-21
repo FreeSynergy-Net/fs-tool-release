@@ -1,0 +1,66 @@
+# Reusable platforms workflow (CUT-ci-per-platform, advisors 22.12.2026): ONE leg per platform row of data/platforms.toml, each with its own check name `platform / <name>`
+# (the caller's job id must be `platform`), `fail-fast: false`, so a red or interrupted leg never stops another and `gh run rerun --failed` re-runs only the red leg.
+# The rows are DATA of the revision of THIS file (never of the caller); a new platform is a new row. The required checks of the branch protection are generated from the same rows
+# (`fs-release platforms --required-checks`), never by hand. No path filters (a skipped workflow never reports and its required check goes missing).
+# STATE: written, NOT yet run on GitHub (no Actions here): the proof is the first run through one caller (CUT order 1: one red leg leaves the other green and re-runs alone). No caller uses it yet.
+name: platforms
+on:
+  workflow_call:
+    inputs:
+      working-directory: { type: string, default: ".", description: "Directory of the workspace" }
+      profile: { type: string, default: "quick", description: "Gates profile of every leg" }
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@99dc853c94d5c0392ea18e8859e66edda59503bb
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-release at the revision of this workflow file
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platforms runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspl" fs-release
+      - id: matrix
+        run: echo "matrix=$("$RUNNER_TEMP/fspl/bin/fs-release" platforms --print-matrix)" >> "$GITHUB_OUTPUT"
+  platform:
+    name: ${{ matrix.name }}
+    needs: plan
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }} # name, os, runner, family, gate, why (data/platforms.toml)
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@99dc853c94d5c0392ea18e8859e66edda59503bb
+        with:
+          toolchain: pinned
+      - name: Gates (fmt, clippy pedantic, test, coding rules; the same step list on every platform)
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@99dc853c94d5c0392ea18e8859e66edda59503bb
+        with:
+          working-directory: ${{ inputs.working-directory }}
+          profile: ${{ inputs.profile }}

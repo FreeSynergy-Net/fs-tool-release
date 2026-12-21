@@ -1,0 +1,28 @@
+# The platform rows (CUT-ci-per-platform, advisors 22.12.2026): ONE list of where a repo is checked, read by the platforms workflow (`fs-release platforms --print-matrix`),
+# by the required-check generator (`fs-release platforms --required-checks`) and by the no-dev-features build gate (crates/fs-bin-build, step `bin-build` of scripts/gates.sh).
+# A new platform is a new row, never a workflow edit.
+#   name    the label of the leg; its check name is `check_name` with {name} filled in (stable: a renamed check would drop out of the required list unseen)
+#   os      std::env::consts::OS of the machine of the row (linux, windows, macos)
+#   runner  the GitHub runner label, always an explicit version
+#   family  Unix-like, Windows, Web, iOS, Android, Harmony (what the platform is a kind of; the plan job skips a child whose fact is already green for the exact head)
+#   gate    land = must be green to land AND to tag; tag = must be green to tag; optional = reported only (a young platform moves up by data when it was green a while)
+#   why     one sentence
+#   skip    crates this platform does not build, each `{ crate, reason }` (only a security reason decided by the user, CLAUDE.md section 4)
+
+check_name = "platform / {name}"
+
+[[platform]]
+name = "linux"
+os = "linux"
+runner = "ubuntu-24.04"
+family = "Unix-like"
+gate = "land"
+why = "the platform of the servers and the CI; CLAUDE.md section 4"
+
+[[platform]]
+name = "windows"
+os = "windows"
+runner = "windows-2022"
+family = "Windows"
+gate = "land"
+why = "Windows is always on (CLAUDE.md section 4, user 09.12.2026)"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pattern: none. Step `bin-build` of scripts/gates.sh: every binary crate builds with default features only (data: configs/bin-build/platforms.toml); the tool is crates/fs-bin-build.
+# Pattern: none. Step `bin-build` of scripts/gates.sh: every binary crate builds with default features only (data: data/platforms.toml); the tool is crates/fs-bin-build.
 #   bash scripts/bin-build-gate.sh <repo root>
 # The tool is built from THIS checkout with --locked, the rows come from it too. rc 0 green, 1 a crate does not build, 2 NOT RUN (never green).
 set -uo pipefail
@@ -10,4 +10,4 @@ made=""; [ -e "$root/Cargo.lock" ] || made=1
 trap 'if [ -n "$made" ]; then rm -f "$root/Cargo.lock"; fi' EXIT # a lock this run made is not left behind
 tool="$(cd "$here/.." && cargo build --locked --quiet -p fs-bin-build --message-format=json | sed -n 's/.*"executable":"\([^"]*fs-bin-build[^"]*\)".*/\1/p')"
 [ -x "$tool" ] || { echo "bin-build gate NOT RUN: fs-bin-build could not be built" >&2; exit 2; }
-"$tool" "$root" --conf "$here/../configs/bin-build/platforms.toml" ${lock[@]+"${lock[@]}"}
+"$tool" "$root" --conf "$here/../data/platforms.toml" ${lock[@]+"${lock[@]}"}

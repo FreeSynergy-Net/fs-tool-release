@@ -44,6 +44,8 @@ enum Sub {
     },
     /// The cancel rule (template K1) in the callers check.yml, windows.yml and semver.yml of a checkout: report, or `--write` (rc 1 = a caller differs).
     CiCancel(crate::ci_cancel::CiCancelArgs),
+    /// The platform rows of data/platforms.toml: the matrix of the plan job (`--print-matrix`) and the required check names (`--required-checks [--have FILE]`, rc 1 = they differ).
+    Platforms(crate::platforms::PlatformsArgs),
     CheckNeutral(crate::neutral::NeutralArgs),
     PlatformCheck(crate::platform_check::PlatformArgs),
     /// Chain gate: the code reached through the self-pins (release.yml -> _release-publish.yml -> publish-release ...) equals the code at the start head, except the pins (rc 1 = red, 2 = bad input).
@@ -160,6 +162,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Flow { lift, flow } => full(&lift, &flow),
         Sub::CheckCiTools { dir } => crate::ci_tools::run(&dir),
         Sub::CiCancel(a) => crate::ci_cancel::run(&a),
+        Sub::Platforms(a) => crate::platforms::run(&a),
         Sub::CheckNeutral(a) => crate::neutral::run(&a),
         Sub::PlatformCheck(a) => crate::platform_check::run(&a),
         Sub::CheckPinChain(a) => crate::pin_chain::run(&a),
