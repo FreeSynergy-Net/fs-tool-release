@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::runs::{RunError, RunId, RunRecord, RunStore};
+use crate::runs::{ErrorEntry, Head, RunError, RunId, RunRecord, RunStore};
 
 /// The runs of one directory.
 #[derive(Debug, Clone)]
@@ -20,6 +20,12 @@ impl FileRunStore {
 
     fn file(&self, id: &RunId) -> PathBuf {
         self.dir.join(format!("{}.toml", id.as_str()))
+    }
+
+    /// The errors file of a run at a head: `<id>.<head>.errors` (no `.toml` ending, so `all` never reads it as a run).
+    fn errors_file(&self, id: &RunId, head: &Head) -> PathBuf {
+        self.dir
+            .join(format!("{}.{}.errors", id.as_str(), head.as_str()))
     }
 }
 
@@ -48,6 +54,22 @@ impl RunStore for FileRunStore {
         } else {
             Ok(None)
         }
+    }
+
+    fn save_errors(&self, id: &RunId, head: &Head, errors: &[ErrorEntry]) -> Result<(), RunError> {
+        fs::create_dir_all(&self.dir).map_err(|e| io(&self.dir, &e))?;
+        let path = self.errors_file(id, head);
+        let text = ErrorEntry::write_list(errors, &path.display().to_string())?;
+        fs::write(&path, text).map_err(|e| io(&path, &e))
+    }
+
+    fn errors(&self, id: &RunId, head: &Head) -> Result<Vec<ErrorEntry>, RunError> {
+        let path = self.errors_file(id, head);
+        if !path.is_file() {
+            return Ok(Vec::new());
+        }
+        let text = fs::read_to_string(&path).map_err(|e| io(&path, &e))?;
+        ErrorEntry::parse_list(&text, &path.display().to_string())
     }
 
     fn all(&self) -> Result<Vec<RunRecord>, RunError> {

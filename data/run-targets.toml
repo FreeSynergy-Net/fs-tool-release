@@ -1,0 +1,37 @@
+# The child targets of a `build` run (CUT-build-workflow.md section 2b), as DATA: one row per platform FAMILY. INTERIM: the OS object
+# (fs-kernel-os, CUT-os-ladder-wasm section 1b) will answer "which families does this package target"; its implementation of the
+# trait `TargetSource` replaces the reader of this file, nothing else changes.
+#   family    the word of the family (the `target` of a child run)
+#   required  true: the parent run is done only when this child is green at the head; false: the child never blocks
+#   default   true: the family applies to a package that has no `[[package]]` row
+# A `[[package]]` row lists the families of one repo (the name of the repo, no owner) and replaces the default list for it.
+
+[[family]]
+word = "unix-like"
+required = true
+default = true
+
+[[family]]
+word = "windows"
+required = true
+default = true
+
+[[family]]
+word = "web"
+required = false
+default = false
+
+[[family]]
+word = "ios"
+required = false
+default = false
+
+[[family]]
+word = "android"
+required = false
+default = false
+
+[[family]]
+word = "harmony"
+required = false
+default = false

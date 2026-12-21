@@ -3,7 +3,7 @@
 
 use super::{
     BranchHead, CatalogTag, CiGreen, Landed, NoFactSource, ReviewRow, RunExtend, RunNote,
-    TaggedReleased,
+    TaggedReleased, TargetsGreen,
 };
 use crate::status::facts::Facts;
 use crate::status::state::StepState;
@@ -33,6 +33,7 @@ pub fn every() -> Vec<Box<dyn DoneWhen>> {
         Box::new(NoFactSource),
         Box::new(RunNote),
         Box::new(RunExtend),
+        Box::new(TargetsGreen),
         Box::new(CiGreen),
         Box::new(ReviewRow),
         Box::new(Landed),

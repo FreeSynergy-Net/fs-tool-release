@@ -49,7 +49,7 @@ done-when = "branch-head"
 id = "7"
 title = "step.test"
 actor = "actor.machine"
-done-when = "no-fact-source"
+done-when = "targets-green"
 arg = "card.build-record"
 
 [[step]]

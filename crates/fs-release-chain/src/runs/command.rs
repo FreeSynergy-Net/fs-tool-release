@@ -5,7 +5,9 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
-use crate::runs::{actions, FileRunStore, RunError, RunRules};
+use crate::runs::{
+    actions, children, ChildCx, DataTargets, FileRunStore, RunError, RunRules, Verdict,
+};
 use crate::status::run::WORDS_FILE;
 use crate::status::words::Words;
 
@@ -59,6 +61,48 @@ pub enum Action {
         /// `what-is-it`: what it is a kind of.
         #[arg(long)]
         kind_of: Option<String>,
+    },
+    /// Create a child run of a `build` run for one target (a re-run is a new child; the old ones stay as history).
+    Child {
+        parent: String,
+        /// A family word of `data/run-targets.toml` that applies to the package.
+        target: String,
+        /// The children this one waits for (ids of children of the same parent).
+        #[arg(long)]
+        depends_on: Vec<String>,
+    },
+    /// Create every missing child for the targets that apply to the package (existing children stay).
+    Spawn { parent: String },
+    /// Record the result of a child at exactly one head (interim for BW-5).
+    Result {
+        child: String,
+        #[arg(long)]
+        head: String,
+        #[arg(long, conflicts_with = "red")]
+        green: bool,
+        #[arg(long)]
+        red: bool,
+        /// A TOML list of `[[error]]` entries (crate, file, line, message), kept next to the record.
+        #[arg(long)]
+        errors_file: Option<PathBuf>,
+    },
+    /// Print which children must run now at a head, read only.
+    Plan {
+        parent: String,
+        #[arg(long)]
+        head: String,
+    },
+    /// Print ONE merged, sorted list of the errors of all targets at a head, read only.
+    Errors {
+        parent: String,
+        #[arg(long)]
+        head: String,
+    },
+    /// Print whether the run is done at a head: every required child green; read only.
+    Done {
+        parent: String,
+        #[arg(long)]
+        head: String,
     },
     /// List the runs, read only.
     List,
@@ -127,6 +171,50 @@ fn execute(args: &RunsArgs, words: &Words) -> Result<Vec<String>, RunError> {
             },
         ),
         Action::List => actions::list(&ctx),
+        Action::Child { .. }
+        | Action::Spawn { .. }
+        | Action::Result { .. }
+        | Action::Plan { .. }
+        | Action::Errors { .. }
+        | Action::Done { .. } => {
+            let targets = DataTargets::load(&args.release_dir)?;
+            execute_child(
+                &ChildCx {
+                    shared: &ctx,
+                    targets: &targets,
+                },
+                &args.action,
+            )
+        }
         Action::Show { id } => actions::show(&ctx, id),
+    }
+}
+
+fn execute_child(cx: &ChildCx, action: &Action) -> Result<Vec<String>, RunError> {
+    match action {
+        Action::Child {
+            parent,
+            target,
+            depends_on,
+        } => children::child(cx, parent, target, depends_on),
+        Action::Spawn { parent } => children::spawn(cx, parent),
+        Action::Result {
+            child,
+            head,
+            green,
+            red,
+            errors_file,
+        } => {
+            let verdict = match (green, red) {
+                (true, false) => Verdict::Green,
+                (false, true) => Verdict::Red,
+                _ => return Err(RunError::new("err.verdict", &[])),
+            };
+            children::result(cx, child, head, verdict, errors_file.as_deref())
+        }
+        Action::Plan { parent, head } => children::plan(cx, parent, head),
+        Action::Errors { parent, head } => children::errors(cx, parent, head),
+        Action::Done { parent, head } => children::done(cx, parent, head),
+        _ => Ok(Vec::new()),
     }
 }

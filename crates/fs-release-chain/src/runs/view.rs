@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use crate::runs::{FileRunStore, RunError, RunRecord, RunRules, RunStore};
+use crate::runs::{Children, FileRunStore, Head, RunError, RunRecord, RunRules, RunStore};
 
 /// What a note step finds.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,12 +31,17 @@ pub enum ExtendState {
 pub struct RunView {
     record: RunRecord,
     rules: RunRules,
+    children: Vec<RunRecord>,
 }
 
 impl RunView {
     #[must_use]
     pub fn new(record: RunRecord, rules: RunRules) -> RunView {
-        RunView { record, rules }
+        RunView {
+            record,
+            rules,
+            children: Vec::new(),
+        }
     }
 
     /// The run of `branch` in `repo` of the store the profile (and `--runs-dir`) names; `None` when there is none.
@@ -51,9 +56,38 @@ impl RunView {
     ) -> Result<Option<RunView>, RunError> {
         let rules = RunRules::load(release_dir)?;
         let store = FileRunStore::new(rules.dir_for(runs_dir));
-        Ok(store
-            .find(repo, branch)?
-            .map(|record| RunView::new(record, rules)))
+        let Some(record) = store.find(repo, branch)? else {
+            return Ok(None);
+        };
+        let all = store.all()?;
+        Ok(Some(RunView::new(record, rules).with_children(all)))
+    }
+
+    /// The same view with the child runs among `records` (the others are ignored).
+    #[must_use]
+    pub fn with_children(mut self, records: Vec<RunRecord>) -> RunView {
+        self.children = records
+            .into_iter()
+            .filter(|r| r.parent() == Some(self.record.id()))
+            .collect();
+        self
+    }
+
+    /// True when the run has child runs.
+    #[must_use]
+    pub fn has_children(&self) -> bool {
+        !self.children.is_empty()
+    }
+
+    /// (green, all) targets at exactly `head`, the newest child of each target; `None` when the run has no children.
+    #[must_use]
+    pub fn targets_green(&self, head: &str) -> Option<(usize, usize)> {
+        let children = Children::of(self.record.id(), &self.children);
+        if children.is_empty() {
+            return None;
+        }
+        let head = Head::parse(head).ok()?;
+        Some(children.green_count(&head))
     }
 
     #[must_use]

@@ -28,6 +28,9 @@ pub struct RunRules {
     workflows_dir: PathBuf,
     kind_prefix: String,
     notes: Vec<String>,
+    child_kind: String,
+    budget_dimensions: Vec<String>,
+    task_field_names: Vec<String>,
     pub what_is_it: WhatIsItRules,
 }
 
@@ -74,6 +77,24 @@ impl RunRules {
         self.notes.iter().map(String::as_str)
     }
 
+    /// The kind word of a child run (`build.target`).
+    #[must_use]
+    pub fn child_kind(&self) -> &str {
+        &self.child_kind
+    }
+
+    /// The words a budget dimension may have.
+    #[must_use]
+    pub fn dimensions(&self) -> &[String] {
+        &self.budget_dimensions
+    }
+
+    /// The Task field names the schedule parts of a record must keep.
+    #[must_use]
+    pub fn task_field_names(&self) -> &[String] {
+        &self.task_field_names
+    }
+
     /// The note words, for a sentence.
     #[must_use]
     pub fn listing(&self) -> String {
@@ -85,7 +106,7 @@ impl RunRules {
 mod tests {
     use super::RunRules;
 
-    pub(crate) const SAMPLE: &str = "dir = \"d\"\nworkflows-dir = \"w\"\nkind-prefix = \"build\"\nnotes = [\"need\", \"stock\", \"extends\", \"plan\", \"wiki\"]\n[what-is-it]\nobject-kinds = [\"object\", \"value\"]\nmin-users = 2\nmax-users = 3\n";
+    pub(crate) const SAMPLE: &str = "dir = \"d\"\nworkflows-dir = \"w\"\nkind-prefix = \"build\"\nnotes = [\"need\", \"stock\", \"extends\", \"plan\", \"wiki\"]\nchild-kind = \"build.target\"\nbudget-dimensions = [\"money-eur\"]\ntask-field-names = [\"start\"]\n[what-is-it]\nobject-kinds = [\"object\", \"value\"]\nmin-users = 2\nmax-users = 3\n";
 
     #[test]
     fn reads_the_profile_and_refuses_unknown_keys() {

@@ -9,6 +9,16 @@ kind-prefix = "build"
 # The facts of steps 1-5 that leave no other trace (a step of data/build-status-steps.toml names the word it waits for).
 notes = ["need", "stock", "extends", "plan", "wiki"]
 
+# Child runs per target (BW-3b, CUT-build-workflow.md section 2b).
+# The kind word of a child run; it is no workflow file name, so it is data here.
+child-kind = "build.target"
+# The dimensions a `budget` may have (the same words the Task kind uses, CUT-task-module.md section 2b: the capacity profile
+# proposes one, the budget keeps its own).
+budget-dimensions = ["percent-weekly-limit", "money-eur"]
+# The names of the schedule parts of a run record; they must equal the Task field names of CUT-task-module.md sections 2a and 2b
+# (a test compares them with the keys of a serialized record, so the Gantt display needs ONE data kind).
+task-field-names = ["depends_on", "start", "due", "budget"]
+
 [what-is-it]
 # The REQUIRED line of step 3: object|value|variant|profile; used by 2 to 3 users; a kind of.
 object-kinds = ["object", "value", "variant", "profile"]
