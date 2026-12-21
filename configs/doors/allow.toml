@@ -363,25 +363,25 @@ file = "crates/fs-package-service/src/switch.rs"
 path = "fs_interfaces::module::Connection::new"
 count = 1
 reason = "a set install outlives the connection of its command: switch.rs builds the sender of an in_person caller over the job's own connection (advisor 17.12.2026, VIEW-advisor1-set-install-job-connection)"
-removed-by = "card: a contract maker for the same sender on another connection (fs-interfaces), then job_sender is deleted"
+removed-by = "fs-kernel-interfaces Context::reconnected (additive, interfaces 0.7.19), then job_sender calls sender.reconnected(&own) and these four entries go"
 [[open]]
 repo = "fs-module-packages"
 file = "crates/fs-package-service/src/switch.rs"
 path = "fs_interfaces::module::Context::from_connection"
 count = 1
 reason = "a set install outlives the connection of its command: switch.rs builds the sender of an in_person caller over the job's own connection (advisor 17.12.2026, VIEW-advisor1-set-install-job-connection)"
-removed-by = "card: a contract maker for the same sender on another connection (fs-interfaces), then job_sender is deleted"
+removed-by = "fs-kernel-interfaces Context::reconnected (additive, interfaces 0.7.19), then job_sender calls sender.reconnected(&own) and these four entries go"
 [[open]]
 repo = "fs-module-packages"
 file = "crates/fs-package-service/src/switch.rs"
 path = "fs_interfaces::module::Context::of_program"
 count = 1
 reason = "a set install outlives the connection of its command: switch.rs builds the sender of an in_person caller over the job's own connection (advisor 17.12.2026, VIEW-advisor1-set-install-job-connection)"
-removed-by = "card: a contract maker for the same sender on another connection (fs-interfaces), then job_sender is deleted"
+removed-by = "fs-kernel-interfaces Context::reconnected (additive, interfaces 0.7.19), then job_sender calls sender.reconnected(&own) and these four entries go"
 [[open]]
 repo = "fs-module-packages"
 file = "crates/fs-package-service/src/switch.rs"
 path = "fs_interfaces::module::Context::over"
 count = 1
 reason = "a set install outlives the connection of its command: switch.rs builds the sender of an in_person caller over the job's own connection (advisor 17.12.2026, VIEW-advisor1-set-install-job-connection)"
-removed-by = "card: a contract maker for the same sender on another connection (fs-interfaces), then job_sender is deleted"
+removed-by = "fs-kernel-interfaces Context::reconnected (additive, interfaces 0.7.19), then job_sender calls sender.reconnected(&own) and these four entries go"
