@@ -63,6 +63,8 @@ enum Sub {
         #[command(flatten)]
         common: Common,
     },
+    /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
+    Budget,
     /// List the commands with risk and reach.
     List,
     /// Check the chain file against the commands in the program.
@@ -84,6 +86,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
     };
     match cli.command {
         Sub::List => list(),
+        Sub::Budget => crate::budget::print(),
         Sub::Status {
             repo,
             wanted,

@@ -1,0 +1,16 @@
+# The numbers of the GitHub reader (settings profile `github-reader`, shipped default; the tool reads this file, the code holds no number).
+# A new stage = another profile of the same shape; nothing picks or changes its own profile.
+name = "github-reader"
+
+# Calls the reader keeps free: below this many remaining calls a real call is delayed with a retry-after (a cache hit is never gated).
+floor = 300
+# Seconds a read is reused without asking GitHub (a later ask is a conditional request: a 304 costs no budget).
+cache-seconds-running = 60      # a run list with a run that is not finished, a branch head
+cache-seconds-finished = 86400  # a run list whose runs are all finished: it cannot change for an exact head
+cache-seconds-other = 300
+# Waiting (`wait`): first interval, growth factor, longest interval, in seconds.
+wait-interval-seconds = 240
+backoff-factor-percent = 150
+backoff-max-seconds = 600
+# How many real calls one session should make per hour; only reported at first.
+per-session-per-hour = 200

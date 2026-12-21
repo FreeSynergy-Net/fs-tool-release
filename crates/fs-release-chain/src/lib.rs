@@ -6,6 +6,7 @@
 pub mod approval;
 pub mod args;
 pub mod audit;
+pub mod budget;
 pub mod chain;
 pub mod cli;
 pub mod ctx;
@@ -25,6 +26,7 @@ pub mod poll;
 pub mod preapproved;
 pub mod profile;
 pub mod publishes;
+pub mod reader;
 pub mod registry;
 pub mod runner;
 pub mod slug;
