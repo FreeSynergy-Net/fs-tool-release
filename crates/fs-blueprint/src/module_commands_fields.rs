@@ -134,6 +134,8 @@ pub(crate) const KIND_FIELD: &[Field] = &[
     Field("read_only", false, flag),
     // the records of a reference field with `owned = true` go with their owner (trash, restore, purge); written as the kind's `owned` list
     Field("owned", false, flag),
+    // for a `measure`: the dimension its unit belongs to (a lower kebab name, checked by fs-types)
+    Field("dimension", false, word),
 ];
 const SET: &[Field] = &[Field("set", true, word), Field("version", true, counted)];
 const ABSENT: &[Field] = &[Field("function", true, word), Field("reason", true, word)];

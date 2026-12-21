@@ -63,3 +63,40 @@ fn a_rule_without_says_or_with_an_unknown_key_is_refused() {
         assert!(emit(&broken, "0.0.1").is_err());
     }
 }
+
+const MEASURE: &str = r#"
+module = "recipe"
+contract = "recipe@1.0.0"
+contract_version = "1.0.0"
+
+[[commands]]
+capability = "recipe.scale"
+object = "recipes"
+activity = "Update"
+
+[[kinds]]
+kind = "recipes"
+object = "Recipe"
+
+[[kinds.field]]
+name = "recipeYield"
+basic = "measure"
+dimension = "number"
+label = "recipe.recipe-yield"
+"#;
+
+#[test]
+fn the_dimension_of_a_measure_reaches_commands_json() {
+    let out = json(MEASURE);
+    assert_eq!(out["kinds"][0]["fields"][0]["dimension"], "number");
+}
+
+#[test]
+fn a_dimension_on_another_basic_type_or_a_bad_name_is_refused() {
+    for broken in [
+        MEASURE.replace("basic = \"measure\"", "basic = \"text\""),
+        MEASURE.replace("dimension = \"number\"", "dimension = \"Not A Name\""),
+    ] {
+        assert!(emit(&broken, "0.0.1").is_err());
+    }
+}

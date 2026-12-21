@@ -2,7 +2,7 @@
 //!
 //! The words are those of `FieldDescription`; the basic type is spelled by `BasicType::word`/`from_word` of fs-types, so there is no second word list. A default (optional, single, editable, no label) is not written.
 
-use fs_types::{BasicType, FieldDescription};
+use fs_types::{BasicType, CheckedName as _, DimensionName, FieldDescription};
 use serde_json::{Map, Value as Json};
 use toml::{Table, Value};
 
@@ -45,6 +45,16 @@ pub(crate) fn field_of_row(row: &Table) -> Result<FieldDescription, String> {
     if let Some(target) = text(row, "target") {
         field = field.target(target);
     }
+    if let Some(dimension) = text(row, "dimension") {
+        if basic != BasicType::Measure {
+            return Err(format!(
+                "field `{name}`: `dimension` belongs to a `measure` only"
+            ));
+        }
+        let dimension = DimensionName::parse(dimension)
+            .map_err(|e| format!("field `{name}`: `dimension` is no dimension name ({e})"))?;
+        field = field.dimension(dimension);
+    }
     if let Some(keys) = row.get("choices").and_then(Value::as_array) {
         let keys: Vec<&str> = keys.iter().filter_map(Value::as_str).collect();
         field = field.choices(&keys);
@@ -70,6 +80,9 @@ pub(crate) fn field_json(field: &FieldDescription) -> Json {
         if !value.is_empty() {
             o.insert(key.into(), value.as_str().into());
         }
+    }
+    if let Some(dimension) = &field.dimension {
+        o.insert("dimension".into(), dimension.as_str().into());
     }
     if !field.choices.is_empty() {
         o.insert("choices".into(), field.choices.clone().into());

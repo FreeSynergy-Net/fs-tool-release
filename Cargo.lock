@@ -1130,11 +1130,11 @@ dependencies = [
  "ar",
  "flate2",
  "fs-kernel-interfaces",
+ "fs-kernel-types",
  "fs-module",
  "fs-program-rule",
  "fs-settings",
  "fs-texts-pack",
- "fs-types",
  "md-5",
  "pgp",
  "roxmltree",
@@ -1283,9 +1283,9 @@ checksum = "9a0bf68c50c9fbc1f511f4be58fea06c03688cd53ba07deb814bcc7268c1253c"
 
 [[package]]
 name = "fs-kernel-types"
-version = "0.1.17"
+version = "0.1.19"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0b2fb70b07e33e096db2277962fe176e41e9062a6c65532e0ff29171085aff9a"
+checksum = "471f4f86959bc4094e49199d0718db64d74ec8d23329e8e91ce6f7ee5f76a811"
 dependencies = [
  "capnp",
  "chrono",
