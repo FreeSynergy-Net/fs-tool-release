@@ -6,6 +6,14 @@ name: blueprint-e2e
 on:
   push:
     branches: ['unreviewed/**']
+    # CI relief CR-1 (22.12.): only a change that can alter what this run proves starts it (a checklist, docs, script or lint change does not).
+    paths:
+      - 'crates/**'
+      - 'data/**'
+      - 'actions/package-*/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/blueprint-e2e.yml'
   workflow_dispatch:
 
 permissions:
