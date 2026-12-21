@@ -12,3 +12,14 @@ check_has "smoke: artefacts read-only" "$(tr ' ' '\n' <<<"$call")" "$TS/dist:/di
 if run_smoke FORMAT=deb IMAGE=; then fail "smoke: deb without image must fail"; else pass "smoke: deb without image fails"; fi
 if run_smoke FORMAT=rpm IMAGE=x; then fail "smoke: unknown format must fail"; else pass "smoke: unknown format fails"; fi
 if run_smoke FORMAT=zip; then fail "smoke: zip without a zip must fail"; else pass "smoke: zip without a zip fails"; fi
+# A binary that does not start: the layout of its folder is printed, and the program's own message is in the error line.
+if command -v 7z >/dev/null 2>&1 && command -v zip >/dev/null 2>&1; then
+  zs="$TS/zip"; rm -rf "$zs"; mkdir -p "$zs/dist" "$zs/in/share"
+  printf '#!/usr/bin/env bash\necho "the description this package installs (share/missing.toml) is not there" >&2\nexit 1\n' > "$zs/in/a.exe"; chmod +x "$zs/in/a.exe"
+  : > "$zs/in/share/present.toml"
+  (cd "$zs/in" && zip -qr "$zs/dist/a.zip" .)
+  out=$(cd "$zs" && env -u INSIDE PLAN='{"binaries":["a"]}' DIST="$zs/dist" FORMAT=zip bash "$ROOT/actions/smoke/smoke.sh" 2>&1) && fail "smoke: a failing binary must fail" || pass "smoke: a failing binary fails"
+  check_in "smoke: the program's own message is in the output" "$out" "share/missing.toml"
+  check_in "smoke: the installed layout is printed" "$out" "installed layout below"
+  check_in "smoke: the layout names the files that are there" "$out" "share/present.toml"
+fi

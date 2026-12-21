@@ -26,6 +26,15 @@ read -ra bins <<<"$(plan_get binaries | tr ',' ' ')"
 # run as root (fs-packages does), so deb_inside starts them as a plain user, like a person would.
 runas=()
 
+# show_layout PATH -> what lies next to the binary that failed to start (files of its folder, at most 200 lines), so a red leg
+# names the cause at once: the program's own message says which file it misses, this list says what the package really put there.
+show_layout() {
+  local dir; dir=$(dirname "$1")
+  printf '::group::installed layout below %s (what the package put there)\n' "$dir"
+  find "$dir" -maxdepth 6 -type f 2>/dev/null | sort | head -n 200 || true
+  printf '::endgroup::\n'
+}
+
 # start_one PATH -> the binary starts and exits 0 (stdin closed, so a program waiting for input ends instead of hanging).
 start_one() {
   local out rc=0
@@ -33,7 +42,7 @@ start_one() {
   set -f
   out=$("${runas[@]}" timeout 30 "$1" $smoke_args </dev/null 2>&1) || rc=$?
   set +f
-  [[ $rc -eq 0 ]] || die "$1 $smoke_args exited with $rc: $out"
+  if [[ $rc -ne 0 ]]; then show_layout "$1"; die "$1 $smoke_args exited with $rc: $out"; fi
   printf 'started %s -> %s\n' "$1" "$(head -n1 <<<"$out")"
 }
 
