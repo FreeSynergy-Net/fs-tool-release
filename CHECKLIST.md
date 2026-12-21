@@ -974,3 +974,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 22.12. `RunId::of` can collide (repo `fs-demo` + branch `unreviewed/x` against repo `fs-demo-unreviewed` + branch `x`): keep repo and branch apart (a separator no name can hold, or a folder per repo)
 - [ ] 22.12. The run store saves in place: write to a temp file and rename, under a lock, so two sessions noting at once do not lose a note
 - [ ] 22.12. The store test makes its temp folder next to the checkout (`../../../tmp`): make sure CI has it, or use the target folder
+- [ ] 22.12. Once the Task field `depends_on` exists, a run reads the task's edges (one dependency graph, not two): drop `depends_on` from the run record (BW-3b interim stand-in)
+- [ ] 22.12. Once the CI-per-platform rows exist, `required` and the families come from them and `data/run-targets.toml` goes (`DataTargets::is_required` is the one place)
+- [ ] 22.12. Child run ids `<parent>-<target>[-<round>]` inherit the RunId collision of the run id grammar: fix both together (keep repo, branch and target apart by a separator no name can hold)

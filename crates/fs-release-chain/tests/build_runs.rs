@@ -25,7 +25,6 @@ use fs_release_chain::status::{steps, Status};
 use helpers::{data, state, status_of};
 use support::{World, SLUG};
 
-
 struct Setup {
     tmp: tempfile::TempDir,
     rules: RunRules,
