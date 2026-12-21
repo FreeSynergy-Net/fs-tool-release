@@ -121,3 +121,25 @@ fn old_keys_reach_commands_json_and_a_key_listed_twice_is_refused() {
     let unknown = with_old_keys("{ word = \"create\", key = \"a.b\", deprecated = true }");
     assert!(emit(&unknown, "0.0.1").is_err());
 }
+
+#[test]
+fn owned_on_a_field_that_is_no_reference_is_refused() {
+    let broken = SHEET.replace(
+        "name = \"title\"\nbasic = \"text\"",
+        "name = \"title\"\nbasic = \"text\"\nowned = true",
+    );
+    let error = emit(&broken, "0.0.1").expect_err("refused");
+    assert!(
+        error.contains("title") && error.contains("reference"),
+        "{error}"
+    );
+}
+
+#[test]
+fn an_owned_field_of_a_parent_of_the_sheet_is_owned_by_the_child() {
+    let child = format!(
+        "{SHEET}\n[[kinds]]\nkind = \"drafts\"\nobject = \"Draft\"\nextends = [\"Workflow\"]\n"
+    );
+    let out = json(&child);
+    assert_eq!(out["kinds"][1]["owned"], serde_json::json!(["steps"]));
+}
