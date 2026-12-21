@@ -55,7 +55,7 @@ fn a_skip_is_said_with_its_reason() {
         .expect("meta");
     let all = rows(ROWS).expect("rows");
     let p = plan(&meta, &all[1], false);
-    assert!(p.builds.is_empty());
+    assert_eq!(p.builds, Vec::<fs_bin_build::Build>::new());
     assert_eq!(
         p.skipped,
         vec![("a".to_owned(), "no screen code".to_owned())]
