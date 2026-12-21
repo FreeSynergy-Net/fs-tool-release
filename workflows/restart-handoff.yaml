@@ -20,24 +20,24 @@ do:
   - handoff-size:
       run:
         shell:
-          command: 'scripts/check-handoff-size "${ .input.workspace // ".." }/${ .input.handoff // ".scratch/UEBERGABE-strategie-2026-11-30.md" }"'
+          command: 'scripts/check-handoff-size "${ .input.workspace // ".." }/${ .input.handoff // ".scratch/HANDOFF-strategy-current.md" }"'
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The handoff holds the current state only, under 30 KB; replaced text goes to a history file. Applies to the strategy handoff and to every controller handoff (`.scratch/sonnet/C<N>-UEBERGABE.md`), when it is written and when it is taken over. Red: move the replaced text, unchanged, to the end of a history file beside it (strategy `.scratch/HANDOFF-strategy-history-*.md`, controller `.scratch/sonnet/HANDOFF-C<N>-history-*.md`), delete nothing, run `scripts/check-handoff-size <file>` again until green."
+        freesynergy.net:summary: "The handoff holds the current state only, under 30 KB; replaced text goes to a history file. Applies to the strategy handoff and to every controller handoff (`.scratch/sonnet/C<N>-HANDOFF.md`), when it is written and when it is taken over. Red: move the replaced text, unchanged, to the end of a history file beside it (strategy `.scratch/HANDOFF-strategy-history-*.md`, controller `.scratch/sonnet/HANDOFF-C<N>-history-*.md`), delete nothing, run `scripts/check-handoff-size <file>` again until green."
   - read-handoff:
       call: read-file:0.0.18@fs
       with:
-        file: '${ .input.handoff // ".scratch/UEBERGABE-strategie-2026-11-30.md" }'
+        file: '${ .input.handoff // ".scratch/HANDOFF-strategy-current.md" }'
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: restart-handoff.read-handoff
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-UEBERGABE.md` (`.scratch/sonnet/CONTROLLER-REGELN.md`)."
+        freesynergy.net:summary: "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-HANDOFF.md` (`.scratch/sonnet/CONTROLLER-REGELN.md`)."
   - read-memory:
       call: read-memory:0.0.18@fs
       metadata:
