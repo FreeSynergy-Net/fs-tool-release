@@ -85,3 +85,868 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12.2026 Gate check `hand-record-handler` (object layer 1a) is blind to a write command key built at run time (`format!("{kind}.create")`), to a key held in a non-literal constant expression and to the declarations in `commands.toml`; add the declaration side (read the sheet) so the counter also sees modules that declare a hand-written write. Checked: fs-module-recipe shows 0 honestly (it has only read and `scale`; create and edit are cards in its checklist), fs-module-workflow 0 (read-only core).
 - [ ] 21.12.2026 (C5) The reusable `.github/workflows/_platform-check.yml` could not print its matrix at its pinned revision 24d0f425 (job `targets`, step printing `fs-release platform-check --print-matrix`: "Usage: fs-release platform-check --print-matrix --target <TARGET> [DIR]", so no per-target job was created; run 50702136376 in fs-kernel-types, branch unreviewed/c5-p1-time-zone). Fix the call or the installed program, then fs-kernel-types replaces its own `platform.yml` wasm job with the reusable caller.
 - [ ] 21.12.2026 Pointer (user decision): who approves a release becomes a changeable permit/settings profile, preselected "only a human approves releases"; the card is in fs-module-setting CHECKLIST.md. Until it exists the Claude settings line stays as the default; nobody removes it.
+- [ ] 21.12. A crate depending on a pre-release publishes pre-releases only · the lock is read transitively for pre-release dependencies; the gate row is read on the lock, not on the manifest
+- [ ] 21.12. A gates run with no tests is never proof for landing · Rule for the landing check.
+- [ ] 21.12. Accept only https repo addresses in the tag check · git would also accept other transports; accept only https at the next change of the tag check
+- [ ] 21.12. Add a picture-acceptance gate before the release flow · Changed pictures are shown and accepted before a tag is set; the gate runs before the release flow
+- [ ] 21.12. Add a push gate that asserts remote and branch and pushes with an explicit refspec · A gate or tool asserts the remote URL and branch before every push and always pushes with an explicit refspec, never a bare git push
+- [ ] 21.12. Add a step baustein-zuordnung to the frontend round · Each part of a one-to-one rebuild first decides which existing component family it uses, before layout work starts
+- [ ] 21.12. Add the existing-first step "existing-check" to every build workflow · Each build workflow starts with a search of existing repositories, branches and notes; something new is built only with proof that nothing fitting exists
+- [ ] 21.12. Add the fs-name command link to deb packages · No deb builder exists yet; when it does, the same link must be added to its packages
+- [ ] 21.12. Add the fs-name command link to the Windows installer · The Windows installer prints "no command fs-<name> yet" because the link is not added to the MSI package builder (package_msi.rs)
+- [ ] 21.12. ADR 0051 amendment item 9 status update · Change item 9 of the amendment from open to decided on 30.11. during the next doc run
+- [ ] 21.12. Affected-crates script: all-features and clippy config · The Python script that finds affected crates must run metadata with all features (an optional dependency missed by the default set slipped through), needs a fixture and a mutant, the clippy config must sit in the global place, the whole-run message must name clippy, the grep in the gate script must be narrower, and the changelog needs English and German entries.
+- [ ] 21.12. AI-collaboration line in hook commit
+- [ ] 21.12. Alias table cleanup after next tag · the alias table of 49 old-to-new pairs says it can be removed after the next tag; one release of fallback is kept
+- [ ] 21.12. Android and iOS platform check · the platform check for android and ios landed in the tool, but its pin round is still open
+- [ ] 21.12. Approval script approve-blinc.sh: a trap for the temp directory, and BLINC_TODAY also applies in the real run · Small script fixes.
+- [ ] 21.12. Approval verifier trait with reach floor and named kind · one trait per approval kind with a reach floor in code, looked up by key; the kind is named by a flag with default runner; an unknown kind is refused; no fallback between kinds
+- [ ] 21.12. Approve the Blinc 3.4 pin · The approval script must add the 3.4 tag to the approved list (add, not replace); 22 rule errors stay until then
+- [ ] 21.12. Apt side of program packages (D-5) · The release package that installs the key and the sources list as a deb, or the documented key steps stay
+- [ ] 21.12. Arch checks counts rose (one-decision-place 713→883, bare 1264→1274, decision-shape 50) · report only
+- [ ] 21.12. Architecture check for the same content in two or more places · Find duplicate texts (grouped by meaning and normalised value) and duplicate asset files (content hash, SVG normalised) across all organisation repos; shrink-only old list, a new duplicate is red; can start at once
+- [ ] 21.12. Architecture check: new code against a shape marked to be replaced · Flag new code written against a shape already decided to be replaced
+- [ ] 21.12. Architecture checks: module without module trait, library exposing a foreign type · Two shrink-only checks
+- [ ] 21.12. Architecture gate old-stock list · The old-stock list holds 2304 items (1185 bare primitives, 430 decision places, 470 kit runs); it may only shrink; the components repo holds 734
+- [ ] 21.12. Architecture test for decisions and old-stock list (DC-12) · Gate rows: no public bool methods named may, can, allow or decide; no public allow-deny or keep-release enum outside the standard; old-stock list only shrinks
+- [ ] 21.12. Ban for internal Mf2 and ICU crates in the policy file · Add a ban rule for the message-format and ICU data crates with a wrapper that exempts only the texts packer; read the policy tool's docs for transitive edges first; self-test: packer green, another crate with the same dependency red; only after the texts wave C.
+- [ ] 21.12. Baseline entries kept for cross-repo formats · German-headed tables, topic state formats, the lock-file key in other repos, the run-rule state key and the installer flag remain in the baseline; need a cross-repo decision and a new step (decision needed)
+- [ ] 21.12. Binary names kept while packages are renamed · the package names change but binary names stay; two tool crates need an explicit binary name line and their install commands follow the package
+- [ ] 21.12. Binary packages must derive their library requirements from the binary · both binary road packages should write Requires from the ELF needed libraries and glibc symbol versions (or a CI check with readelf), one place for both roads; required before the first non-stub bundle release
+- [ ] 21.12. Blinc approval branch: a repeat run is untested · Add a test for a repeat.
+- [ ] 21.12. Blinc approval branch: description of the actions rust rules says "No network", which is outdated · Update the text.
+- [ ] 21.12. Blinc approval branch: lift and chain judgements after an own checkout, CI after main · Ordering fix.
+- [ ] 21.12. Blinc approval branch: test for the own switch (the mutants for own=true and own=false survive) · Add the test.
+- [ ] 21.12. Blinc approval branch: the approved-from path is relative · Make it absolute or validated.
+- [ ] 21.12. Blinc approval branch: the design doc and the URL use the wrong org name (FreeSynergy vs FreeSynergy-Net) · Correct the name.
+- [ ] 21.12. Blinc approval branch: the test uses python3 -m http.server, to be replaced in the Rust move · Replace with a Rust server in the test.
+- [ ] 21.12. Blinc approval hardening: load the approval only when the lock file contains Blinc (avoids rate-limit risk for all repos with a lock) and read the header line "blinc-approved: read from ... at sha" in the first real caller · Hardening before merge.
+- [ ] 21.12. Blinc lock gate hard-codes the old URL · the lock check script hard-codes the old Blinc URL and rejects revision sources, so the gate must first allow the upstream source by revision; decision whether to keep Python or write a Rust gate (decision needed)
+- [ ] 21.12. Blinc mirror cleanup lock scan: 0 of 316 local pins hit the 35 only-on-old-branches commits; nothing deleted (decision needed)
+- [ ] 21.12. Blinc registry probe one · Publish the Blinc fork crates to a throw-away index to test whether package paths allow it; decides the Blinc line in the migration
+- [ ] 21.12. Block mode for the check workflow is red by construction · setting the check workflow to block makes the generated-file check fail, because the generator template hard-codes warn; options: the tool emits block, a new pin, or accept the error as old stock (decision needed)
+- [ ] 21.12. Blueprint and module export gates · Export of known command fields in the blueprint, a release gate for module-versus-starter settings version, and a gate against the layout manifest of data repos
+- [ ] 21.12. Blueprint capability key missing for drawing and whiteboard · the drawing windows job waits for a capability key in the next interfaces patch and a catalog row
+- [ ] 21.12. Blueprint catalog keys from fs-interfaces 0.4.1 · The fs-blueprint catalog does not know the event and calendar keys yet; generate it from fs-interfaces
+- [ ] 21.12. Blueprint catalog lacks modules catalog and packages · The blueprint checker's built-in catalog has no module rows for catalog and packages, so the installer fails with two module errors; a patch with two module rows is planned
+- [ ] 21.12. Blueprint catalog lacks the capability and module "workflow" · packaging the program fails with capability-unknown and module-unknown; a catalog entry is needed (the integration run used a local, uncommitted catalog patch)
+- [ ] 21.12. Blueprint check drift warning on Windows file · The blueprint drift check still reports the Windows workflow drift (warn mode, green in CI)
+- [ ] 21.12. Blueprint check for declared modules · the blueprint check verifies that every source's module is a declared module row, and the host refuses the same at run time
+- [ ] 21.12. blueprint check for seat_only and --check · The blueprint tool must learn the seat_only setting and a --check option before the short package after the lane steps LN-2 to LN-4
+- [ ] 21.12. Blueprint check mode from the CI data block (default: block) · card to add a check mode to the blueprint tool that reads the CI data
+- [ ] 21.12. Blueprint check of the capture module · the packaging step refuses unknown capability and module names until the block catalog has an entry
+- [ ] 21.12. Blueprint check: new generates the contract id itself and check requires the top bit · Today new copies a fixed id from the template and check does not verify the top bit or uniqueness; separate follow-up order
+- [ ] 21.12. Blueprint commands: reads words checked against the three read words · Check the reads field of commands.json against the three read words
+- [ ] 21.12. Blueprint end-to-end check checks out a branch that no longer exists (bug) · the end-to-end workflow checks out the old contacts branch, which runs into empty space
+- [ ] 21.12. Blueprint event module review · first review said NO (only after a tag); revision 2 CI green; revision 3 review was running at log end
+- [ ] 21.12. Blueprint field-coverage test and fs-module pin bump · The blueprint tool needs its fs-module pin bumped and a test that every module field is covered; not small
+- [ ] 21.12. Blueprint gold header hash · the header hash of generated gold files must be recomputed after a head change; the full blueprint test must run before push
+- [ ] 21.12. Blueprint kinds field line waits for its emitter · The field line must come after the emitter package
+- [ ] 21.12. Blueprint lint and Windows probe on blueprint branch still queued · Runs of blueprint end-to-end, lint and branch CI were queued at report time; to be read again
+- [ ] 21.12. blueprint recommended check (module recommends) · Checks that [[module]] entries are recommended and package Recommends lines; landed as 454c9628; remaining cards R1 to R4; the calendars pins need a redo afterwards (started)
+- [ ] 21.12. Blueprint standalone road review conditions · the bundle road was reviewed YES on green CI at head 896b271b; CI at that head must be green before landing (started)
+- [ ] 21.12. Blueprint templates still use the old workflow path · generated windows.yml and packaging are missing; the drift check warns in CI; no Windows check of the data package
+- [ ] 21.12. Blueprint turns the module contract major into a package requirement · needed so an old host refuses a newer module as "too old", not "unreadable"
+- [ ] 21.12. Blueprint version-unknown error for capture · A blueprint check of fs-capture gives version-unknown for capture 0.0.1 until the tag exists; three skeleton warnings remain
+- [ ] 21.12. board.toml from one source (decision 32) · board.toml only in the frontend package; virtual capability (frontend Provides fs-frontend(tasks) from covers; program Requires plus Recommends the standard frontend; deb alternative); the generator runs once in the packaging tool; check against the existing cut and review a2 first
+- [ ] 21.12. Bot-seat values are placeholders; re-run the fill script once the mandate key of ADR 0091 is known; decision 2=B: a missing bot seat turns red from the release date; after that remove the application kind for AI from the actor list (started)
+- [ ] 21.12. Branch CI dry-run of the package step · Branch CI should dry-run the package step as a card
+- [ ] 21.12. Branch-rewrite step cancels queued runs of the replaced branch · When a branch is replayed under a new name, the queued runs of the old name stay alive; the branch-rewrite spec needs a step that cancels queued and running runs of the replaced branch, until the git host module offers the command
+- [ ] 21.12. Build and release frontend MSI packages · `actions/package-windows` and `plan.py` must build one MSI per frontend and release it, with a matrix row in `windows-msi-probe.yml` that installs it and lists the frontends folder; a smoke check must find starter, module and program (started)
+- [ ] 21.12. Build slot script adds jobs flag to nextest · The build-slot script appends a parallel jobs flag to every cargo call, which nextest list rejects; no jobs flag for nextest; move the script to Rust when touched.
+- [ ] 21.12. Build the noarch deb package for kind data (deb, zip and setup.exe)
+- [ ] 21.12. Build-slot sweep and sccache temp folder · Sweep by flock instead of kill -0 (PID namespace, other user); sccache server inherits TMPDIR of the run folder (build-slot.sh:301, to check)
+- [ ] 21.12. Build-slot wrapper fails when XDG_RUNTIME_DIR is set by the caller · The build-slot script fails when the caller sets its own XDG_RUNTIME_DIR, because systemd-run finds no user bus; the working form passes the variable through env
+- [ ] 21.12. build-slot.sh picks build folder by working directory · The build folder is chosen by the working directory, not by the built repo; a reviewer in a foreign clone contaminated the builder's folder (test binary with deleted path); switch to the repo root (git rev-parse --show-toplevel), together with limited.sh and the XDG runtime gap (needs the real user bus)
+- [ ] 21.12. Bundle F: blueprint check on fs-calendars and fs-people is not enforced · The CI check does not read the frontend list with the pinned blueprint, and a warn level hides it; raise to block at the next pin move to fs-release main before blocking
+- [ ] 21.12. Calendars pin round r3 review and landing · Branch pin-round-calendars-r3 (2cd8e954, on main 454c9628) must land first, fast-forward only, then the calendars pin generator
+- [ ] 21.12. Caller and callee permission check · A release caller without the actions read permission made the tag run fail at startup; add a check of caller permissions against callee permissions
+- [ ] 21.12. Caller pins in the next wave · The CI jobs for the K1 to K3 items need their callers pinned in the next wave
+- [ ] 21.12. Caller probe of the lock rule on a real repo with a Windows job (fs-objects) · Only a self test exists today.
+- [ ] 21.12. caller-probe@fs is a spec without a script; move it to Rust · Part of the Rust-first rule.
+- [ ] 21.12. Caller-target check of private repos · A private or renamed repo answers 404 on raw.githubusercontent.com and is read as `caller-target-missing`; if a private caller target ever exists, the check should ask the API with a token instead of anonymous `curl`
+- [ ] 21.12. Callers of Python were found only by name search, not checked at runtime paths · inventory must be verified before moving
+- [ ] 21.12. Capture key capture.list not copied into catalog · The catalog branch copies only the capture key of fs-interfaces 0.5.4, not capture.list; a decision is needed at the rebase, and the hand-kept key list is known debt (decision needed)
+- [ ] 21.12. Capture-tool and blueprint fix pins · CI and gates for the blueprint branch ran green at 9f556135; the pin steps run after review (started)
+- [ ] 21.12. Cargo primitives: crate bump and lock regeneration · The cargo primitives lack `crate.bump` (next patch of the last published version), `lock.regenerate` (third-party pairs unchanged) and a template-object instantiation command for the pointer crate; today `rename chain version` and `pointers` do this work
+- [ ] 21.12. cargo-binstall version pin ignored (install-action warning) · Our pin is ignored; either pin the tool with a checksum or delete the dead input.
+- [ ] 21.12. Cargo-deny source line for the craft-libs git source in configs/deny.toml · Landing separately; the Windows job must show fs-format-svg green.
+- [ ] 21.12. Catalog and sign run and docs deploy red · catalog cbfdc19e and docs landed; sign run green; docs deploy red, card, one rerun
+- [ ] 21.12. Catalog check for dependency rings · A needs B and B needs A must be detected in the catalog check
+- [ ] 21.12. Catalog check for duplicate or contradictory requires
+- [ ] 21.12. Catalog entries for documents, recipes and module sets · the document capability (catalog-document d987828f), recipe and drawing entries, catalog-modules-2 and -3 (started)
+- [ ] 21.12. Catalog entries for sound, tables, survey and decision · catalog-sound 470ecc4d, catalog-tables 1d902c34, catalog-survey-decision 99d3ae02; the sound line waits for the capability from the interfaces release (started)
+- [ ] 21.12. Catalog entry for the workflow capability · catalog entry for the workflow capability and module was split from the recipe entry; the landing job had started, result not recorded (started)
+- [ ] 21.12. Catalog field and standalone generator in the blueprint tool · New catalog field for the crate name; a standalone command with two emitters and a drift check; reuse the existing module filter
+- [ ] 21.12. Catalog generator copies declarations and gate for closed formats · The catalog generator copies the package's format declaration into the index; the gate refuses a closed format that writes (F-3)
+- [ ] 21.12. Catalog requires the module files at 0.7.0 · A guess until the files module names its version; check when it is tagged.
+- [ ] 21.12. Catalog row for module resource and capability resource · Waits for the tag of fs-module-resource; the capability key is still open (see the marketplace cards).
+- [ ] 21.12. catalog-capture branch · Branch catalog-capture-r2 waits for CI and a review match; land when green
+- [ ] 21.12. Chain file for the fast-forward and tag workflow (one call) · Replace separate steps by one call of the release chain tool with a chain data file: head fast-forward, identity, version, approval proof, all green, merge, tag, remote tag proof; halts and reruns are idempotent
+- [ ] 21.12. Chain pins the old name's patch version · The rename chain pins a dependency at the next patch of the old crate name (0.1.12) although the new name is published at 0.1.11; a kit row is needed before the chain is used for the remaining tags
+- [ ] 21.12. CHANGELOG line for the index fix missing · the fix in fs-release main 20d2f794 has no changelog entry
+- [ ] 21.12. CHANGELOG line of the publish gate has a German closing sentence and a wrong mutant count
+- [ ] 21.12. Channel fetch would publish pre-release planning 0.2.0 · the fetch script takes the three newest releases per repo, including pre-releases; the next publish would make dnf upgrade to schema 6 and drop 0.0.8 (derived from script and metadata, not run)
+- [ ] 21.12. Channel publish keeps only three releases per repo · publish.yml keeps only 3 releases per repo; older versions drop out at every publish.
+- [ ] 21.12. Channel publishing of the packages in the chain · waiting for a row before a tool tag; the layered tag day · layers L1 interfaces (done), L2 rpc and components, L3 forms, L4 modules, L5 starter, L6 storage and group; one index run per layer (started)
+- [ ] 21.12. Channel still serves legacy fs-files 0.0.10 and 0.0.11 · fs-files is in the repository list, so the old arch packages are served again (user Q61: no serving of legacy packages); fix with a filter in publish or a first-served-version column in data/rpm-repos.txt, with tests; delete no release
+- [ ] 21.12. Check job for caller repositories · A check job for repositories that call the tool is still missing
+- [ ] 21.12. Check of a data program must load each description with the host's range rule; today CI is green on a range the host refuses
+- [ ] 21.12. Check of own-repo workflow callers without full SHA · The `fs-blueprint check` does not read a `uses:` of an own repo with a non-SHA ref in the caller-target check; a typed error "own-repo callers must pin a full SHA" needs a decision first, since no existing rule demands it (decision needed)
+- [ ] 21.12. Check that a new program's main calls enable_motion_promotion · Add this as a checklist item for new programs and the host.
+- [ ] 21.12. Check tool: check_blinc_lock.py is to be moved to Rust (tool inventory); until then it is a small Python script
+- [ ] 21.12. Check whether the bot may start the index workflow · Not verified: whether the bot token may run the workflow in the registry repo (docs say maintain)
+- [ ] 21.12. Check workflow pins gates action · The check workflow pins the gates action at sha 367cde14, so a branch pin cannot fix the doors check; the pin round must point to a gates sha that contains the row
+- [ ] 21.12. check-neutral false positives in prose · The gate can flag words such as Iced, bevy or Stateful used as normal words; add an exception with a reason when it happens, maybe a context rule later
+- [ ] 21.12. Check-sources gate for publish=false library crates: exempt or change regenerate · check-sources --kind library --mode block reports two old findings in fs-types (crates/regenerate git dependency on fs-capnpc, publish=false); decide: exempt such crates in the gate, or change regenerate. (decision needed)
+- [ ] 21.12. check-system shows wrong package versions · it prints person 0.0.3 and planning 0.1.1; clarify what is printed (interface version or an old constant); package version from one source only
+- [ ] 21.12. checklist-archive script untracked in fs-tool-release · scripts/checklist-archive.sh is untracked from the checklist split; decide whether to bring it in as a branch with review or leave it; do not delete (decision needed)
+- [ ] 21.12. Checks not run by the reviewer on the sealed run · the rc 90 path, kill from outside, seccomp, SELinux labels and CI-runner behaviour were not run; the E0c check was not re-run in revision 2
+- [ ] 21.12. Checks not run for the capture-tool branch · the full local gates script, the licence workflow dispatch and the copy and old-branch checks across all repos were not run
+- [ ] 21.12. check_run_rules.py IndexError · a crash in the run-rules check script (the script is Python; a Rust port is a later step)
+- [ ] 21.12. CI check gap: generated capnp files not diffed · CI does not regenerate and diff the generated capnp files; add the gate card
+- [ ] 21.12. CI data-mode review cards · K10: find error in the symlink check is swallowed (test and mutant); K11: symlink check also looks in ignored folders (only links git sees); K12: submodules in data mode (gitlinks red or documented); K2: Python block in check.yml to be a Rust tool
+- [ ] 21.12. CI flake in the 1000 rebuilds test · the test failed on the 0.2.0 tag run; flake noted as a card
+- [ ] 21.12. Cleanup workflow version not bumped · Stays at 0.0.18 until the next release round
+- [ ] 21.12. Cleanup-auto review follow-ups S13–S16: the busy check lacks a local variable, a relative target directory is not recognised, a move without a protocol on error, and the S10 test does not check the lock alone
+- [ ] 21.12. Clippy toolchain difference · local clippy 1.100 gives six map_unwrap_or findings while CI uses 1.99.1; do not change, report only
+- [ ] 21.12. Commit identity checked by workflows · Every build or commit step sets the project git identity before committing and checks the author and committer afterwards; a wrong identity turns the identity check red; a force push to correct it is refused, so the way out is a new branch with a revision suffix.
+- [ ] 21.12. Commit identity gate and worktree default · Worktree creation sets FreeSynergy and support address; gate identity (local and CI, from base SHA per repo; a foreign address turns it red); exception for the existing stock noted in usage.md; a point in the tag-chain review template
+- [ ] 21.12. Common Workflow Language as import and export candidate for pure compute chains · Not as storage; research by a helper
+- [ ] 21.12. Components build workflow leftovers · The test run ignores the crate and profile inputs, the head and delta point to HEAD instead of a fixed commit, and the CI loop, identity check and landing should be separate steps with their own scripts.
+- [ ] 21.12. Components build workflow still a draft · the components build workflow uses @-names without a script and is marked DRAFT (started)
+- [ ] 21.12. Conformance and nextest runs too slow (conformance about 110 s; quick run limit 300 s) · open: shrink the runs
+- [ ] 21.12. Conformance feature of fs-mcp as dev-dependency only · In `configs/doors/features.toml` list the `conformance` feature of `fs-mcp` as a dev-dependency feature only, like the entry for `fs-kernel-signing`; this is step K1/G-1 of the signing kit
+- [ ] 21.12. Consumer CI turns red when a patch deprecates an item (latent bug) · the gates run clippy with warnings as errors, so the deprecation lint makes every consumer using the item red; fix: allow only the deprecated lint and count uses per item from the deprecating release; removal only at zero uses
+- [ ] 21.12. Contract check exceptions for calendar block names · Calendar block names need entries in the mapping or the legacy exceptions
+- [ ] 21.12. Converter that folds old text files into objects · A Rust subcommand rewrites old form message rows and language file pairs into the new text objects, points equal texts to the common ones, and marks partial matches with a reason TODO that the gate keeps red
+- [ ] 21.12. Copies across repos check · Files or functions of one module repo that are nearly the same as in another module repo are listed with both places, red above a threshold in the profiles; existing crate first
+- [ ] 21.12. Count line for unlisted programs mixes two counts · The line for unlisted programs mixes two different counts.
+- [ ] 21.12. Count step missing in research workflow · The research workflow has no count step; a card for the floater in the workflow work
+- [ ] 21.12. Data packages need a deb leg · Data and module packages build only as noarch rpm and MSI; a deb package for data kinds and module kinds (amd64, arm64) is a tool card, not a program card
+- [ ] 21.12. Data state in the package for one-way steps (fs-blueprint) · Provides freesynergy-store-schema = N in the RPM and the same property in the MSI, so app.update notices a one-way change before running
+- [ ] 21.12. Data-mode tag for the release repo: the data mode is missing from tag v0.0.18 · A new release tag with the data mode and the blueprint template on the tag, then regenerate the vault CI files.
+- [ ] 21.12. Deb for modules per architecture (D-3) · One deb per architecture (amd64 and arm64) for the module kind through the same path, with the module smoke
+- [ ] 21.12. Deb package step D-2: wire data packages into the release · Wire kind `data` into the release (plan, `package_blueprint.sh`, a cargo-deb step only for its kinds, and a smoke check for package kinds)
+- [ ] 21.12. Deb package step D-4: first pre-release deb and apt channel line · Publish the first pre-release deb and add its line to `data/deb-repos.txt` in Repository; the `apt-signing` approval belongs to the owner (decision needed)
+- [ ] 21.12. Deb package step D-5: deb of the release package · Build the deb of the release package
+- [ ] 21.12. Deb package step D-6: gate "data or module needs a deb" · A gate must fail when a data or module package has no deb
+- [ ] 21.12. Deb packages not built since v0.0.11 · The release tool's deb job is skipped for every kind, so no deb has been built since v0.0.11; a tool work package, plus an apt channel with signed release file in the repository
+- [ ] 21.12. Deb packages unsigned: dpkg-sig unavailable · Check whether the deb channel signs the apt metadata (InRelease, Release.gpg); if yes remove the dpkg-sig step; if no close the gap. Until then release texts must say the .deb is unsigned, the detached signature sits beside it. (decision needed)
+- [ ] 21.12. Deb version string form · Version written as version, a dash and release (1.2.3-1), with the tilde kept for pre-releases (0.7.0~rc.1-1), or a native version without revision (decision needed)
+- [ ] 21.12. Debug line-table variable side effects · Setting the variable overrides the debug profile everywhere and forces one full rebuild per target and cache misses; mention it in the report and the workflow
+- [ ] 21.12. Decide: does the release wait for the tag's windows.yml · open point of the release gate review (decision needed)
+- [ ] 21.12. Decide: may a tag run a test that no main run of the same commit ran · open question from the release check (decision needed)
+- [ ] 21.12. Default release-line policy needs no tool change · only two gate rows and the deprecation fix are needed; the pre-release tool change is off the critical path
+- [ ] 21.12. Define once: Windows file name step shared · The legal-Windows-file-name step is an exact copy in `crates/fs-blueprint/templates/program/windows.yml.tmpl` and in `.github/workflows/_windows-check.yml`; it must be shared once
+- [ ] 21.12. Delete the private landing and release scripts · After the chain run and the owner decision, the private landing and release scripts must be deleted so only one implementation remains (CLAUDE.md section 7)
+- [ ] 21.12. Delete the second copy of the module package probe · The shell script `scripts/module-package-probe.sh` duplicates the `package-probe` command of `fs-release-chain`; delete the script so only one implementation remains
+- [ ] 21.12. Delete the stage-2 Python of the rename script · At rename step R-7, delete the stage-2 Python (`rename_lib/*.py`, modes `--map`, `pointer`, `index`, `chain`, and `scripts/test_rename_stage2.sh`); the gate becomes Rust in the gate crate; `scripts/rename` goes on the Python inventory
+- [ ] 21.12. Deprecated-item list and use counter · a list of deprecated items per crate with since and replacement, and a counter of their uses per repo that may only go down; the deprecation lint is switched off for gates (only that lint)
+- [ ] 21.12. Destinations, mirrors and pending (D-1 to D-3) · Destinations, mirrors and pending list; D-2 is proof 2: destination own-mirror, a static mirror served through Zentinel (question 52 yes, 06.12.); pull model, the server fetches and checks itself, no server access from CI
+- [ ] 21.12. Disallowed-methods gate · branch was under review; a CI line was to follow (started)
+- [ ] 21.12. dnf installs of local RPMs skip OpenPGP checks ("skipped OpenPGP checks"): prove the channel install runs with gpgcheck
+- [ ] 21.12. Documentation and workflows for reach and verdict · a section on reach and verdict in the usage guide; the release workflows say which kind is used; the wording says reviewer equal to author compares two claims only
+- [ ] 21.12. Documentation-only CI lane · First step of every CI job decides if only the checklist or readme changed; then only the public-text, markdown and English-names checks run; required checks still report
+- [ ] 21.12. Doors allow-list needs a lasting row for the settings write in the frontend keep step · the one write view has no row, so the doors gate and CI stay red; a temporary pin did not help
+- [ ] 21.12. Doors allow-list open block for the packages program · a block of open items in the doors allow file for a desk function still to land after review and CI (started)
+- [ ] 21.12. Doors gate still lists the attested-context caller · The doors gate of fs-tool-release lists the attested-context function as the only caller of the module-seat conversion; check that it still passes now that the neighbour seat makes no own call.
+- [ ] 21.12. Doors gate: a stale list line is not red (G4) · after a pin round a stale line should turn red
+- [ ] 21.12. Doors gate: cfg(windows) and macOS code is not guarded (G3) · the gate runs on Linux only; run it in the Windows job or say so in the list header
+- [ ] 21.12. Doors gate: four PR-3 entries below 0.3.0 must be removed when the bundle is pinned
+- [ ] 21.12. Doors gate: pass the repo name explicitly in CI (G6) · key of the exception list must not depend on the checkout folder
+- [ ] 21.12. doors list fs-settings-rpc sites move from fs-kernel-rpc to fs-module-setting · pushed 03f4e9aa; waits for verdict row before landing (started) (decision needed)
+- [ ] 21.12. doors-old-save YES, land, then pin rounds (started)
+- [ ] 21.12. doppelt.py copy-finder tool moves to fs-release scripts · The small read-only tool doppelt.py (finds copies) in the datenmodell tools folder moves to fs-release scripts and gets hooked to a workflow step
+- [ ] 21.12. Emitter for command declaration files · the declaration file (commands.toml) generates the installed commands.json with the new object, activity and human-only fields; a check fails on a command without object or activity
+- [ ] 21.12. Emitter reads kinds sheets and resolves at build · the blueprint tool reads the kinds sheet in each module's command file, resolves against pinned parent catalogs and writes the catalog; a conflict is a build error
+- [ ] 21.12. Every build order runs gates.sh --like-ci before push · three red CI runs came from narrower local checks; the card asks to put this step into the build workflow
+- [ ] 21.12. Every offered program needs a release signed with a purpose before packages 0.3.0 tag · Installer 0.0.2 and the next file-module release use it; the signing caller is pinned to a specific commit
+- [ ] 21.12. Exec line replaced by string replace in the desktop entry · the program package replaces the Exec value by text replace; move it into the desktop template so a template change cannot silently break it
+- [ ] 21.12. Extra Blinc approvals with own commits on forks · three extra Blinc approvals (canvas kit, portal UI, node editor) point at own commits on forks of foreign repos, the same case as the project's rule 10; a separate cut is needed (decision needed)
+- [ ] 21.12. Feature checklists visible publicly · Every pipeline builds components too; feature checklists are public in readme and help so helpers can pick a topic
+- [ ] 21.12. ff-and-tag checks the notes length before the tag · The length check before the tag is open (the shortening landed on main f2079c14). (started)
+- [ ] 21.12. File names and version ordering in the apt pool · GitHub rewrites the tilde and the release tool turns it into a dash; apt reads the version from the control file, so ordering is right; accept the pool file name difference? (decision needed)
+- [ ] 21.12. Files slice entries · the branch files-slice-entries adds a preapproved entry and a catalog module row; the ios-green file and the repo rows are not done on purpose (started)
+- [ ] 21.12. Finalize fix for the Windows job (WIN-FINALIZE): remaining steps · Landed 02.12 on main 32c2b55b; open S1 (probe run by hand), S3 (precedence &&/|| from review r2), K1–K3, and extra-targets on a real module tag. (started)
+- [ ] 21.12. First module tag run to observe · Observe the first module tag run of fs-release 6798dba1 (signing check, linux, finalize, publish); fallback 05a4a6a4 is ready; afterwards note "tested in module tag" in PINS.md
+- [ ] 21.12. First real run of the set MSI on Windows · The probe row `tests/set-probe` in `windows-msi-probe` must show the install listing and the uninstall of the set MSI on the first tag of fs-workflow-flows
+- [ ] 21.12. Fix the 4 off-spec workflow files and the run.input spelling before the switch WO-8 · Off-spec files: address-change, style-new (do inside for), coordinator-round and docs-cleanup (run.script as bare string).
+- [ ] 21.12. Fix the run.input key in our workflow files through workflow-maintenance · Our files write run.input beside workflow, about 55 tasks; the spec puts it inside run.workflow.input; do not post an upstream issue.
+- [ ] 21.12. Fixed pin for the release caller of the caller template · the release caller must pin the tool commit d2a5b2da until a self-pin round on main, not d218552d
+- [ ] 21.12. Fixture consumers outside the current repo · Consumers of renamed fixture names in other repositories were not searched
+- [ ] 21.12. Flaky rename self test in CI · The rename self test case "table crate is renamed" failed once in CI on both heads, passed on rerun, not reproducible locally; print the rename output when it fails
+- [ ] 21.12. Flaky test test_pin_refs.sh (pin_refs_passes_its_self_test): red on one head, green on rerun · Make it deterministic.
+- [ ] 21.12. Frame generator for library repos · The blueprint tool only makes program packages, so a library repo's frame is copied by hand
+- [ ] 21.12. FreeBSD test job on a virtual machine · Use the VM action (v1 tag, QEMU, runs shell scripts) for FreeBSD tests; cross-build of the FreeBSD target needs Docker or Podman
+- [ ] 21.12. Freeze of a release line as data per kernel crate · a data file holds line, stage and freeze point; the changelog line is only the human echo
+- [ ] 21.12. Frontend MSI (N8) and deb for data packages (deb has no generator; only rpm and MSI today)
+- [ ] 21.12. Frontend MSI table check on Windows · The generated `main.wxs` must be built with candle and light on the Windows runner, and the Component and Directory tables must be listed; this cannot be proven on a Linux machine without WiX
+- [ ] 21.12. Frontend MSI: where it belongs · Whether the per-program frontend MSI belongs in the package frontend command with a flag or as a fourth kind (decision needed)
+- [ ] 21.12. fs-bundle repo empty on GitHub; local clone has tasks, people, calendars but no installer
+- [ ] 21.12. Fs-name command (fs-<name>) landed in tool · command per program landed tool main 8cf115a4; open: new pin round (catalog and two self-pin rounds) before calendars 0.0.6; fs-tasks 0.0.18 after (started)
+- [ ] 21.12. fs-registry and fs-icons stay red for program-code gate (cards)
+- [ ] 21.12. fs-release BLOCKER fs-interfaces v0.5.4 semver red at tag · Cross-crate re-export of Keyed, Refused and Registry from fs-kernel-registry; not in the registry; decision 32: waiver as data, landed; index run red only on order (PR #25), fix PR fs-crates #27. (started)
+- [ ] 21.12. fs-tool-capnpc v0.0.1 was published with a red tag check
+- [ ] 21.12. Full build log in one run · All errors and warnings at once (keep-going build with JSON messages), fix all, restart once
+- [ ] 21.12. Further targets: Redox, Android packager, WASM components · X-1 proof 3 with Redox toolchain; X-2 research on Android packager; X-3 check the idea of WASM components
+- [ ] 21.12. Gap: no module offers "read a repository's files from the host" · Card for the generate step
+- [ ] 21.12. Gaps against the old pin cascade: evidence-free gate, special cases, board card, Windows caller reason; the --kind flag per crate; rule "library without lock" · Gap list from the W1 workflow review.
+- [ ] 21.12. Gate 1 must derive own crates from the allowed-sources file, not from the name pattern fs-* (false alarm on fs-set-times) before --mode block · Blocks the switch to block mode.
+- [ ] 21.12. Gate 4 and the package line of the publish gate must bind to the allow-list line (check-sources --allow) and use --locked for repos with a lock; other repos without a publish field would fail · Changes the publish gate for repos with a lock.
+- [ ] 21.12. Gate also names the conformance feature (IB9-R1) · Review finding: the gate for features must name conformance too
+- [ ] 21.12. Gate and tests: the module template for tests from the blueprint (round trip per data type, texts in German and English, help entry, required parts) is an idea
+- [ ] 21.12. Gate bug: the program-code check does not know the families fs-catalog-, fs-os- and fs-signing- as code repos, so fs-catalog-appstream is red (run 47741061243); this blocks landing appstream and os-targz
+- [ ] 21.12. Gate check uses paths · the gate check must confirm that paths resolve
+- [ ] 21.12. Gate check: a gpg detach-sign line outside the sign-files action is red · Gate with an old-stock list (catalog signing script, repository scripts) that may only shrink
+- [ ] 21.12. Gate design: one check object per rule with profiles · Each gate check is one object behind a `Check` trait, a registry maps id to object, and strictness comes from stored profiles (block or warn); new checks are new objects plus one registry line
+- [ ] 21.12. Gate doors red on the starter main · The gate for doors (version f554896e) is red on the starter main: four settings doors do not resolve, and the pin in CI does not have the gate yet, so the next pin bump will be red.
+- [ ] 21.12. Gate doors SOLL review: G3–G7 · G3 Windows job or head note; G4 stale entries red after a pin round; G5 disallowed-types for GrantedLockRights; G6 --repo from GITHUB_REPOSITORY; G7 Context::run private at the next break (a2). PR-5b permissions only in the same commit that pins the bundle.
+- [ ] 21.12. Gate for bare-number quantity fields · A new public field that holds a bare number named like a quantity is red; old stock may only shrink
+- [ ] 21.12. Gate for changed signatures · a changed signature keeps its name, so it cannot be deprecated in place; a changed signature gets a new name, and a new trait method always gets a default body
+- [ ] 21.12. Gate for command keys · every command key of a module is a set function or an own key with a stated reason; a new key without it is red; the gate catches a re-invented function word with another access
+- [ ] 21.12. Gate for legacy programs: a program repo with code is red; the legacy list carries an end date · Rust gate; legacy stock listed with its end date.
+- [ ] 21.12. Gate for old references: new references to blinc-app-fix or blinc-layout-fix turn red; the four old programs are listed with "replaced by"; the gate is built only when a pipeline waits
+- [ ] 21.12. Gate for redeclared base fields and descriptions outside the sheets · an old-stock list that may only shrink
+- [ ] 21.12. Gate for text objects · Red for new local copies of common texts, overrides without reason, new message rows in forms, bare labels in public component signatures, and objects that do not cover the release languages; the old-stock list may only shrink
+- [ ] 21.12. Gate for the connection-stamp and in-run rules · a gate that allows stamped-by-connection and in-run calls only in crates that hold a connection, plus the disallowed-method list for raw storage writes
+- [ ] 21.12. Gate for the operating system package list · the fs-kernel-os allowed-sources line must exist before the interfaces 0.7.x tag
+- [ ] 21.12. Gate for uses lines and windows job · every uses line must resolve to an existing file at its commit; the Windows job should run build and smoke test even after a version-unknown finding
+- [ ] 21.12. Gate G1: a YES grants landing only with a clear first sentence · A verdict YES may grant landing only when its first sentence says so ("to land", "land ff", "merge"), and a holding phrase always wins, because rows such as "YES to the direction; not yet to land" count as approval today
+- [ ] 21.12. Gate G2: "withdraw" holds a tag and "NOT YET" inside a YES row is a refusal · The word "withdraw" must hold a tag, and "NOT YET for <sha>" inside a YES row must count as a refusal
+- [ ] 21.12. Gate G3: `--ack` only for version-only commits at public reach · At public reach the `--ack` option may be used only for commits that touch nothing but version, pin, lock, CHANGELOG or CHECKLIST files
+- [ ] 21.12. Gate G4: test over frozen real-shaped verdict rows · A test must run over a frozen copy of real-shaped verdict rows, with the expected answer for each odd row, before the public reach is allowed
+- [ ] 21.12. Gate gates-komplett runs cargo fmt with the PATH rustc · gates.sh checks fmt afterwards with the pinned toolchain; fix so one toolchain formats.
+- [ ] 21.12. Gate lock stays at strict=false (warning only) · After TASKS-C, set strict=true.
+- [ ] 21.12. Gate profiles and selection from facts · Seven gate profiles list check ids as block or warn; the profile is picked from facts a pull request cannot write (event, fork, repo kind) (CG-8)
+- [ ] 21.12. Gate program-no-code effect on callers only after the pin round for the test tooling · Wait for the pin round.
+- [ ] 21.12. Gate program-no-code: const, struct and enum also match JavaScript and C, and the message says "Rust code" wrongly · Narrow the detector.
+- [ ] 21.12. Gate program-no-code: the pin round must check that the pinned SHA is on the release repo main · Add the check.
+- [ ] 21.12. Gate program-no-code: the S6 test blocks a folder and a file at once, so the test needs two cases; flatten silently drops single errors · Test and error reporting fixes.
+- [ ] 21.12. Gate program-no-code: the toolchain in the job comes from a fixed pin, not from $REV · Pin the toolchain.
+- [ ] 21.12. Gate runs fs-release built from the action checkout on every CI run · each library CI run spends minutes rebuilding the tool
+- [ ] 21.12. Gate test that parses every module's forms.json with the starter reader before a tag · would have caught the catalog "flag" word; not built
+- [ ] 21.12. Gate toolchain and identity bugs · Gate toolchain PATH card, clone step must set user.email, and the test-packaging MSI job is red when CARGO_TARGET_DIR is exported
+- [ ] 21.12. Gate: a product crate enabling the fake feature is red · One gate line in the doors features list stops a product build from enabling fake (IB-9 gate line)
+- [ ] 21.12. Gate: a program release fails when its RPM lacks /usr/bin/fs-<name> · check on the built RPM in the release workflow; the owner of the release workflow must add it
+- [ ] 21.12. Gate: every module runs the conformance check (D3) · Review item: a gate that forces every module with revert to run the conformance check
+- [ ] 21.12. Gate: no other repo may name the engine · The check that no other repo names the engine crate exists only as a note in one repo; needs a card for the release tool
+- [ ] 21.12. Gate: only the host may use the vault client · Module, component or library crates that use the vault client or introduce are red; no crate may create a stamp that says "person" for itself
+- [ ] 21.12. Gate: path dependencies must point to the registry, and the index line must match · open
+- [ ] 21.12. Gate: publish allow-lines match packages · Add a gate that every package with publish = ["freesynergy"] has a name on an allow line of its repository and the reverse; today gate 4 checks only the key.
+- [ ] 21.12. Gate: the 0.2.0 crate index line issue — a workspace path dependency with a version must carry registry freesynergy and every crate must be publish freesynergy; the check of the finished index line exists, the manifest check is still only a spec in the build step (started)
+- [ ] 21.12. Gate: the branch CI fetches the crates of all platforms in the affected-crates script, main does not, so a test can be green on the branch and red on main (starter run 48118622427); the test fix on branch starter-0.0.16-fix is not landed (started)
+- [ ] 21.12. Gate: workflow files do not count as program code · yaml and json files in a program repo's workflows folder do not count as code in the program-code gate; add the workflows folder as a data row in data/program-code-data.toml (fs-release), not under .github/workflows; W1 can run only once the runner exists
+- [ ] 21.12. Gate: yellow warnings for bare strings and if-else chains, red later · Sprint later, not now: gate checks mark bare user-visible strings and if-else or match chains that an object could own as yellow (warning, old-stock list that may only shrink), red later; rules in CLAUDE.md section 7a.12
+- [ ] 21.12. gates.sh accepts paths with dots in lint.yml whitelist; run line by line · gates.sh --like-ci in the multi-line lint.yml whitelist accepts a path with .. (could start a file outside the repo), so harden it; "run: >" is executed line by line instead of one line as in CI; locally the toolchain is 1.99.1, the Windows job and actionlint did not run (user installs rustup 1.99.1 and actionlint, or accept)
+- [ ] 21.12. gates.sh checks its own head against origin/main of fs-tool-release · Forces the [GATES-ORIGIN] check in the tool, not in text; blocks nothing.
+- [ ] 21.12. Generated Windows caller for data kind · Generated windows.yml for kind data is a plain caller
+- [ ] 21.12. Generated Windows install line lacks registry index variable · the generated windows install line lacks the registry index environment variable; the fix landed in the tool, but the install lines in the recipes and workflows programs must be regenerated after it (started)
+- [ ] 21.12. Generated Windows workflow install step is broken · The generated data-mode Windows workflow runs a cargo install of the blueprint tool that fails with "could not find fs-blueprint"; the Windows file was kept in the old form; still reports drift
+- [ ] 21.12. Generated-file drift in the settings package · the committed Windows workflow and packaging layout differ from what the blueprint tool generates; drift was already on main before the change and was not touched
+- [ ] 21.12. Generator bugs card · generator bugs open as a card
+- [ ] 21.12. Generator drops hand-written lines in .gitattributes · The template should carry the binary markers for png and asc files
+- [ ] 21.12. Generator fix for the standalone bundle link (known) · Branch blueprint-standalone (896b271b) fixes the link generator; known and not yet landed (started)
+- [ ] 21.12. Generator for generated bundle pages · one small tool that writes the repo, module, library, program, workflow and term pages from origin heads and renders each repo's open checklist items
+- [ ] 21.12. Generator template writes warn mode · The generator template hard-writes the blueprint mode as warn
+- [ ] 21.12. Generator writes layout files with the old package name · Calendar notes say the generator writes packaging layout files with [package] and the program-code check goes red; note this conflicts with the done card above, so verify which is current
+- [ ] 21.12. German error text in sign.sh · The error text "Secrets fehlen" in `actions/sign-files/sign.sh` is German and must be written in English
+- [ ] 21.12. German names in release tool scripts · gates.sh daten-modus step and tag names, test_gates_data_mode.sh; rename when touched
+- [ ] 21.12. German printed output still in scripts · Printed values like "NICHT GEPRUEFT", the "nicht-gelaufen" and "tuev-maengel" words, a German file name in the gate, German docstrings in Python and German in two docs remain
+- [ ] 21.12. German step ids and values renamed to English before import · step ids, set values and loop names in the workflow files are German and would be frozen into the objects; rename before the importer step, with an english-names check on the import report
+- [ ] 21.12. German tool and test names · Standing rule: a German tool, script or test name is renamed when touched; the english-tool-names branch landed (21611d08, see the landing line), but test function names form_neu_* and stil_neu_* and the marker [GATES-SAMMELLISTE] are still German
+- [ ] 21.12. German wording in the research workflow file · the workflow requires a German first line and German words; the English rule applies
+- [ ] 21.12. Guard compares only some sockets and names · the guard compares the bus, accessibility, Wayland and X11 sockets only; the other users' runtime folders are checked through the socket list; name differences only warn
+- [ ] 21.12. Hook packaging documented · packaging/prepare.sh is documented in usage.md
+- [ ] 21.12. Icon job for aarch64 with SHA check · The icons job also runs for aarch64, with a SHA check
+- [ ] 21.12. Identity check accepts a foreign author · With the committer and a voucher from our side, the identity check accepts an outside author instead of demanding our identity (CG-3)
+- [ ] 21.12. Identity check: branch CI proof · The script side of branch-ci returns runs with id, name, headSha and conclusion only as a spec today; agent-run ci-beleg and review ci-lesen rely on it; an empty conclusion means not proven
+- [ ] 21.12. Identity check: separate job · Caller code runs before the gate in the same job (rust-toolchain.toml path, unquoted apt-packages); identity becomes its own job without caller tools, RUSTUP_TOOLCHAIN job-wide, allowlist for apt-packages (branch fsrel-bundle-8)
+- [ ] 21.12. Identity check: test-environment lock · test-env can switch the gate off with CI=false, GIT_DIR or GATES_ONLY_GUARD; lock test-env in check.yml and bind identity-check to GITHUB_ACTIONS; must be before the pin is raised
+- [ ] 21.12. Identity step should be one shared caller · the identity step is copied per caller; a card asks for one shared caller
+- [ ] 21.12. Identity token tests · Test that token and base64 never appear in the output, plus a set -x mutant; subshell untested; empty GH_TOKEN at identity-check:42 has no test; CHANGELOG.md:6 "two mutants" is outdated
+- [ ] 21.12. Index and yank jobs: the template workflow for the registry index is outdated (no sources gate, no gate hash check, no main-only condition on enter) · Align the template and add a test in the next release round.
+- [ ] 21.12. Index run helper script · Small helper to start the index workflow of the registry repo, find its run id and wait for the index line; under 30 lines
+- [ ] 21.12. Index run script: the check on the exact tag commit in fail-closed mode is in a branch (see _cross-repo.md) (started)
+- [ ] 21.12. Index steps need one real run · one real run of the index steps (the K3 check) is still open
+- [ ] 21.12. Index template header says three jobs · index.yml header lines 8–11 must say four jobs (yank); README gets one line each for the yank run and the sources gate
+- [ ] 21.12. Index tool scan: the working folder name can collide (a_b/c vs a/b_c) so the scan turns red instead of silently wrong; choose a clearer separator or hash
+- [ ] 21.12. Index tool scan: two lines with the same start version and no tag report "NOT CHECKED" twice (cosmetic; deduplicate)
+- [ ] 21.12. Installed program link in the package · A program package installs a command link named after the program; the starter minimum version must be raised for that
+- [ ] 21.12. Interim rename script to be replaced by workflow · The rename script is an interim; it must become a workflow over module commands and be deleted at the removal step
+- [ ] 21.12. Internal pins must carry the feature used · before a tag, check that the internal pins of the pinned release workflow contain the feature relied on (a grep check)
+- [ ] 21.12. Inventory of private scripts · first pass lists 66 rows with the module column unknown; still to do: cards "module X lacks command Y", the move order, and a card for a git tool (gix) that would replace git and gh once it can push, merge and pull, with a weekly upstream check
+- [ ] 21.12. Items to be decided in the tool for the workflows gate · the rename workflow needs an extension before the program part, and the tool gates may only get shorter in old stock
+- [ ] 21.12. Cascade scripts (cascade-*, cascade_lib) must be checked against fs-release-chain before moving to Rust
+- [ ] 21.12. Keep GPL and AGPL crates out of every build · two crates named in the checklist (an AGPL and a GPL crate) must stay out; for iOS this is a wall
+- [ ] 21.12. Keep the author-set embed declaration when the person chooses freely · Lean: required only for embeds the author sets (decision needed)
+- [ ] 21.12. Kernel-sweep count per crate daily from 09.12, and per deprecated shape count remaining uses across org repos
+- [ ] 21.12. Keyword list versus program prefixes · The keyword list must match the prefixes in program-code-data.toml
+- [ ] 21.12. Land action cannot create a main branch · the land step has no create-main path; a plain create was used by hand for the flows repo; a card asks the tool to support it
+- [ ] 21.12. Land check is fragile about verdict row format · the land scripts reject rows that look valid (a word before the base sha, a count that differs from the sha list, a number-like word in the subject, short shas) and fail with "uncovered"; the rules should be checked by a validator before a row is sent, or the parser should accept these forms
+- [ ] 21.12. Land check must accept plain YES wording only · the land tool accepts only a plain "YES to land ff" (or "to merge") in the first 300 characters with no hold wording, and reads CI itself; the rule is in the note but the tool does not explain the rejection
+- [ ] 21.12. Land check reads only the last row that names a sha · a later "not yet" row (for example for a tag) naming the land head hides an earlier land YES; the check should handle this or the rows should be separated
+- [ ] 21.12. Land-coverage parser · the coverage check cuts the subject cell at the word "on" and misreads rows; parse the table cells instead
+- [ ] 21.12. land-covered must check every commit · Landing must check every commit between base and head; the check is wired into land.sh and land-branch.sh; the wrapper branch wf-land-covered needs a rebase and landing (started)
+- [ ] 21.12. Landing log cites run · Write the rename-only output line also into the landing log so a row can cite the run
+- [ ] 21.12. Landing profile subcommand · a new subcommand per the cut for a rename-only profile, after the CI concurrency fix
+- [ ] 21.12. Landing profiles as data · landing profiles full, checklist-only, rename-only and pin-only are data; a range is always proven to fit one profile, never chosen by its author
+- [ ] 21.12. Landing rule · no merge into the registry index while an index run is in flight, to become a check in the landing step
+- [ ] 21.12. Landing tool refuses red semver jobs · the land step refuses a red semver job, so a red landing needs a manual branch update after a row; wanted: a clean path
+- [ ] 21.12. Landing workflow: release red after 60 minutes · wait for the tag check, then restart the release job; test the selection logic with saved JSON cases
+- [ ] 21.12. Layout words defined in several places · Folder words and the FreeSynergy name are repeated in the blueprint package code and in the starter; they should be one table read by both
+- [ ] 21.12. leftover dry-run folders and an untracked old script · About 100 run folders under the index dry-run scratch folder and an untracked old copy of the dry-run script (scripts/index-dryrun-skip.sh) must be deleted once confirmed as the author's own leftovers
+- [ ] 21.12. Legacy list entry: fs-capture replaced by fs-module-capture · the entry in the legacy program list gets the replacement; done on capture-tool branch commit 4a6a440 (started)
+- [ ] 21.12. Legacy list for program code (data/program-code-legacy.toml) · Keep a TOML list of old programs still holding code, with per-repo file and line maxima and an end date (2027-01-31) that may only shrink, checked by a ratchet step in CI
+- [ ] 21.12. Legacy list for the eight repos · one data line per repo: its exact tag and "replaced by" its description program, no end date; no new feature release on the old tag; a line leaves when the replacement is released
+- [ ] 21.12. Legacy target layout still holds old folders · Older folders directly under the target root are treated as cache; one components debug folder is 29 GB
+- [ ] 21.12. Libraries with old names need a library marker · Old-named libraries (fs-calendar, fs-files, fs-capnpc) have no scaffold.toml and no name prefix, so they must be listed as libraries to avoid being taken for programs
+- [ ] 21.12. Library mode of the release repo: a kind value of "bin" written as text in metadata turns a library into a program wrongly (safe direction: stays locked) · Parse the kind value strictly.
+- [ ] 21.12. Licence gate (cargo-deny) is missing from the check file and the gates script in 28 of 29 Rust repos calling the release tool; the gate branch licence-gate-r4 was rejected once for a wrong number in the changelog (gate itself works); the old org name in the deny config goes after the address move (started)
+- [ ] 21.12. Licences of all dependencies in each package · the packaging copy step must copy the licence files of every Rust dependency
+- [ ] 21.12. Light gate must skip the semver job for checklist-only commits · checklist-only commits run the semver job today
+- [ ] 21.12. Lint workflow calls check-sources without --allow, so own crates from crates.io no longer fall through · Required before --mode block.
+- [ ] 21.12. Loader sandbox inside the sealed run · loupe warns that the image loaders run without their own sandbox because nested user namespaces are disabled; WebKit programs were not tried (decision needed)
+- [ ] 21.12. Local toolchain (rustc 1.100) differs from CI (1.99.1) · clippy findings in lift/report.rs come from the newer toolchain; no rustup locally
+- [ ] 21.12. Lock file missing in data repos: Actions cache never changes · Data repos have no lock file, so the Actions cache key never changes and goes stale (fs-kernel-registry ^0.7.4 not found in fs-files); the cache was deleted by hand once
+- [ ] 21.12. lockless test comment claims it covers the release bug · the test guards the publish path only; comment should say what it guards
+- [ ] 21.12. Log line of the caller probe must read "lock rule: library" as the rule says; the check workflow prints "gates: LIBRARY MODE" · Align the two texts.
+- [ ] 21.12. Logic-in-object rule has no machine check · Reviewers say no to logic outside its object; no honest machine check is known, so the rule stays a review item
+- [ ] 21.12. Looks repos theme, icons, sounds · theme 0b62ffe8 and sounds 4da4ab1b on main; icons waits for CI run; no release path yet (card)
+- [ ] 21.12. Maintainer and section are constants · The maintainer and section of every deb are fixed constants today; the data rule says they become fields of the description or profile, now or with the first catalog consumer (decision needed)
+- [ ] 21.12. Mandatory tool-main pin for every package release · one tool commit for all release, check and windows callers plus the scaffold ci release value
+- [ ] 21.12. Module check workflow runs the blueprint commands check (OM-4c-4 rest) · Add a check workflow step that runs commands --check for each module (also the EM-3 card)
+- [ ] 21.12. Module command list generated for everyone · the blueprint tool writes one list of all command keys with kind, access, parameters and set, so a new command is checked against it
+- [ ] 21.12. Module commands for files, processes, logs and settings · The cleanup workflow lists commands these modules still lack; until they exist an interim bash script does the steps
+- [ ] 21.12. Module creation needs step init-remote
+- [ ] 21.12. Module kinds emitter follow-ups · naming question PublishedKinds versus ParentSheets; the constructor that keeps extends; the store layout check; the CI step must fill the parents directory and parent rows in real modules (card in each repo's checklist)
+- [ ] 21.12. Module package probe registered as a tool call · The probe `scripts/module-package-probe.sh` is run by hand; it must be registered as the tool call `module-package-probe:0.0.1@fs` and read the module name from the repo manifest, not from the checkout directory name (started)
+- [ ] 21.12. Module sheet gate: commands of a kind that is only a catalog entry · Kind sheets carry no commands, so the rebinding and "child redefines inherited command" checks never run at emit; the acceptance of MS-5 must show the commands of a kind that is only a `[[kinds]]` entry
+- [ ] 21.12. Module sheet limit: kind sheets carry no commands · A kind sheet has no commands, no `marks` or `targets`, and a pinned parent comes back without its own `extends`; extend this once fs-types offers a constructor and the cut needs it
+- [ ] 21.12. Module versions should come from published packages · tags do not prove a published package (planning v0.3.0 had a tag and no release); the catalog of published packages should be the source
+- [ ] 21.12. Move container-probe.sh into fs-tool-release/scripts · the helper script for container install checks belongs in the tool repo
+- [ ] 21.12. Move gates and Python out of fs-release into Rust · D6: G-1 gates and Python in fs-release move to Rust
+- [ ] 21.12. Move the seven workflows and cascade-link-done from fs-tasks to fs-starter call planning · M5 after M3 and M4; only then move fs-tasks onto the agent machine.
+- [ ] 21.12. MSRV value as data · The minimum supported Rust version (1.95) is set by hand in each head; one value must move into the tool data
+- [ ] 21.12. MUST-2 doors-seat gate · A doors-module seat change (branch head 67b2f7ef, later a replay) waits for CI and a verdict row naming its exact head; it counts only where a repo's tool pin is at or past that commit (started)
+- [ ] 21.12. Mutant "sha256 check removed" is caught by nothing automatic · Add the test.
+- [ ] 21.12. Mutation tests and fake runner for chain steps · Fake runner tests per step (green, red, missing run, skipped, foreign commit, moved tag, moved main); mutation tool run on the steps; surviving mutants reported honestly
+- [ ] 21.12. Name of the voucher trailer · The trailer that names the registered member who vouches for an unregistered helper is to be settled in the package (decision needed)
+- [ ] 21.12. Named test profiles as data (fast, security, time, platform, release), stored like settings profiles and following the nextest and JUnit/TAP standards; later also for the doctor and status commands
+- [ ] 21.12. Names catalog and lookup command · Package manifests declare the names they provide with a one-line meaning; the catalog copies them; a find command searches names and meanings in all languages; the gate reports unknown names with nearest matches
+- [ ] 21.12. Naming family for scene transports · The naming document and decision record need the prefix family for scene transports added
+- [ ] 21.12. Native iOS build target now · The iOS build is a real native target from now on (compile checks, linked way, rules R1 to R5), not only after the browser version; browser first only until a signing key exists
+- [ ] 21.12. Neutral check cannot install from a data-only repo at the pinned commit · the pinned tool commit cannot install the neutral check from a repo without its own cargo config; the same failure hits the surveys repo
+- [ ] 21.12. Neutral-crate check gate extended: no desktop-only assumptions (cargo check for wasm32 plus clippy disallowed methods, warn first)
+- [ ] 21.12. New workflows library-version and breaking-wave · Replace the pin cascade workflow with an additive library release workflow (tag, index line, done) and a break-wave workflow for major changes
+- [ ] 21.12. nextest not installed locally, no .config/nextest.toml in fs-module-group; decide on nextest (decision needed)
+- [ ] 21.12. Nightly CI profile not landed · The nightly CI profile was not landed because nothing calls it, and three slow tests were never in the quick profile
+- [ ] 21.12. No MSRV check in check.yml · no minimum-supported-Rust-version check in check.yml for any caller; one decision needed (tool or caller) (decision needed)
+- [ ] 21.12. Normalise repository URL forms fully · URL forms with www. and ssh must all normalise to one form; planned as a card
+- [ ] 21.12. Old crate and repo names in tool setup files · the blueprint catalog, the signing-secret defaults, the release environment check and the preapproved list still use old names; the release repo name in the workflow for the release environment check must follow
+- [ ] 21.12. Old packages fs-files and fs-packages own real files at the launcher names · they conflict with the links of the new packages
+- [ ] 21.12. Old-name check for the settings program in the program-code gate · names contains settings, so fs-settings (a program with Rust code) is exempt by name instead of through the legacy list with replaced_by; decide if intended. (decision needed)
+- [ ] 21.12. One common version for all crates · At the next change run of the release tool, set all crates to one common version and tag it; no extra run needed
+- [ ] 21.12. One policy file for all repos versus the texts packer · The policy file is one policy for all repos, so a ban would hit the packer itself; decide: an exception for the packer only, or a separate policy per crate. (decision needed)
+- [ ] 21.12. One real chain run on a registry crate · Run `fs-release-chain` once for real on a registry crate and keep its log (step K3) before the private `release.sh` is deleted; the commands `index-dryrun`, `index-run` and `crate-served` already exist (started)
+- [ ] 21.12. One runner name as data · The Windows runner name lives in one place, the reusable workflow, and should be data in the tool's reusable workflows
+- [ ] 21.12. One Windows installer per package kind, machine-wide by default · Each kind (app, module, data) gets its own installer from one template, installing machine-wide with one admin prompt; per-user install only as the person's own choice with a weaker-line notice and a digest check
+- [ ] 21.12. One-decision-place check stays report-only until the name merge is fixed
+- [ ] 21.12. Open tool-side cards for the function-set cut · stock step for the audit of which commands are reads, the data file for sets, and the blueprint check that reads the data file
+- [ ] 21.12. Open workflow cards for the release workflows · cards: timing-dependent test on a tag needs the test-run step; workflow list check on a branch of its own; caller permission check against the shared release workflow; new version of an allow line needs no PR; clean-runner probe has no gate
+- [ ] 21.12. Optional status check on pull requests · Publish the gate result as a status on each pull request (CG-12, only if the sweep question is answered yes)
+- [ ] 21.12. Order of the deb steps versus the first release round · May the first data deb ride on the next programs release as a pre-release, or only after the deb steps are reviewed (decision needed)
+- [ ] 21.12. Ordering of the release-chain gate · the hard gate for the naming chain and the release chain (runner-proven verdicts) is a user decision; the chain may run by hand until then (decision needed)
+- [ ] 21.12. Other German keys in same scripts · Other German JSON keys inside the same scripts (ziel, anker, offen, erledigt, gehoert_zu and more) are not in the baseline; a next round if wanted
+- [ ] 21.12. Other install callers without a restored cache · The other callers of the same install line (`_release-linux.yml`, `_release-windows.yml`, `blueprint-e2e.yml`) have no restored cache before the install and may show the same stale index error
+- [ ] 21.12. Other repos' reading of old script keys not checked · Other repositories that read the old script JSON keys were not checked; only the current repository was searched
+- [ ] 21.12. Owner check and remote tag proof missing in release chain · The slug check does not check the owner, and the remote tag proof with peeled reference is not built
+- [ ] 21.12. Owner name constant in the release chain tool · the release repo name is hard-coded in one constant of the release-chain crate and breaks after the rename; fix in one place, replace old names in the preapproved list, no loosening
+- [ ] 21.12. Owner of the public-text forbidden-word list · One data file owned by the release tool; the knowledge check reads it (decision needed)
+- [ ] 21.12. Package blueprint cannot say it replaces another package (bug) · The program blueprint has no replaces field and the RPM spec has no obsoletes entry, so a new package cannot declare that it removes an old one
+- [ ] 21.12. Package command for bundles · One package with the binary and a dependency only on the filesystem package; conflicts with the old program package
+- [ ] 21.12. Package writer writes only minimum versions for dependencies · exact pairs cannot be enforced; the checklist line about pairing is impossible with the current builder; an exact pin would block later person updates (decision needed)
+- [ ] 21.12. package-line tests miss metadata errors and a missing jq · two mutants survive (metadata error swallowed, jq missing treated as skip)
+- [ ] 21.12. Packages desk.rs open-entry card · the doors open entry for the packages desk (card C-PKG-2) is an open card
+- [ ] 21.12. Packages under SELinux enforcing and crash isolation · Packages must run under SELinux enforcing; the container gate of the package stack is to be extended with a start under enforcing and an audit check; rpm probes run only in a container (the host RPM database was blocked); core dumps off for abort tests; the fix proposal is written but not landed; the review of bundle 1 and bundle 3 said NO; the rpm watcher part is still missing. (started)
+- [ ] 21.12. packaging dry run before a tag · A workflow step: packaging dry run before any registry tag; needed before the 0.5.6 interfaces tag
+- [ ] 21.12. Packaging step for crates: unpack the crate file and run cargo test locked inside it before each registry tag (cargo package only verifies the library)
+- [ ] 21.12. Picture acceptance tool takes no picture by itself · the picture-acceptance step runs the sealed run but does not take pictures
+- [ ] 21.12. Picture-acceptance round 1: a frontend is accepted if it runs and looks similar to its model picture · No required comparison sheet yet.
+- [ ] 21.12. Picture-acceptance round 2 (later): a comparison sheet of picture pairs per view and per menu is required before "done", with a Rust tool that places the pairs side by side and marks differences · Model pictures stay on disk and are never deleted.
+- [ ] 21.12. Picture-diff tool: draw every description of a forms folder before and after a change and compare each pair with ImageMagick (metric AE), output a table name, AE, return code, log empty · Call it as one step in the review and picture-acceptance workflows; a short caller of 20 lines or less is allowed.
+- [ ] 21.12. Pin cascade stopped by licence gate in about 19 repos · The pin wave e0aa772a: 35 caller branches pushed but not landed; CI red because of the licence gate and because check.yml at e0aa772a uses actions/gates da28d83f without licence exceptions (90d3a88c missing); details packages/BERICHT-pin-welle-e0aa772a.md
+- [ ] 21.12. Pin chain check red (check-pin-chain on 7659dcc1): nested pins differ in 12 files, and workflow pins were set by sed · Run one pin round in this repo until green, then lift all callers in one wave; required before any tag of the starter or planning.
+- [ ] 21.12. Pin chain red on tool main · internal pins reach an old commit; callers pin the older tool commit by hand until a self-pin round lands on main
+- [ ] 21.12. Pin check for stale internal references of reusable workflows · A machine check must report internal references of the reusable workflows that are older than the newest allow row of main; this class of red caused pin rounds 2 and 3
+- [ ] 21.12. Pin generated callers by tag only · Generated callers must pin the tool by tag, because a commit pin makes the drift check report a generated change; needs a tool tag at or after the named commit
+- [ ] 21.12. Pin round for signing purpose in reusable workflows · The inner `sign-files@4e18575b` pins in the reusable workflows ignore `purpose` until the pin round moves them; the first real release log must show the notation (checked with `gpg --list-packets` on a release `.asc`)
+- [ ] 21.12. Pin round in the tool repo before forms 0.3.0 (shortening long release notes only works after that round) · Do not shorten the changelog to stay under a limit.
+- [ ] 21.12. Pin round on fs-release b71b39f6 · Correction 9f (previously 72fc21ce): nextest profiles and licence gate for fs-interfaces, fs-rpc, fs-starter, planning and settings with the next wave; template fs-components 216594c0; name filter only; lists with all features; path and git dependencies without version checked first
+- [ ] 21.12. Pin round: callers pin tool-release 3edc6622 and actions read (started)
+- [ ] 21.12. Pin round: Windows and MSRV callers · the same question as above for the caller path
+- [ ] 21.12. Pin rounds R1/R2 for 2ef8072a and SHA in scripts/release-path-fixes.txt · Only the sign-files text is affected; the container lock works once a caller pins release.yml of at least 2ef8072a.
+- [ ] 21.12. Pin steps after the blueprint fix · pin rounds, pin check, the tasks repo pin and the new tasks tag are still to do in five steps
+- [ ] 21.12. Pin wave 2 leaves red repos · The pin wave left about 14 red repos: wildcard bans in program repos, the publish field of jscontact and jscalendar, and the registry program-code gate; the Repository pin is green
+- [ ] 21.12. Pin wave of the drawing and the record of old names · legacy git dependencies still use old names; module callers pin the new tool commit after each change
+- [ ] 21.12. Pin wave: bundle roots · One wave only when all pending root landings (fs-types, fs-interfaces, fs-components) have passed; add as a step in pin-cascade
+- [ ] 21.12. Pin wave: motion guard check · Pin-cascade and the new-program checklist must check enable_motion_promotion() before any pin
+- [ ] 21.12. Pin wave: pin-refs CI references · Caller CI references 7659dcc1 move to fs-release 704cdb32 (pin-refs.sh --dir), after check-pin-chain is green on the target
+- [ ] 21.12. Pin wave: remaining tag lift · After the tag of fs-release 0.0.x, raise every caller pin of actions/gates to the new tag, so the identity gate works in check.yml
+- [ ] 21.12. Pin-cascade header is outdated · the header still names fs-calendars-app and fs-interfaces v0.0.22 pins in fs-people and fs-tasks
+- [ ] 21.12. pin-cascade: CHANGELOG entries via existing tool, not Python inline · Workflow step changed so that CHANGELOG entries are written by the existing tool or Rust (CLAUDE.md section 7)
+- [ ] 21.12. Pin-only rules for pin swaps to the registry · a git pin becomes a registry version only under four rules: same crate and repo, a served version built from a tag, patch rows only with the DEV-ONLY marker, no other lock or manifest change; full CI still required
+- [ ] 21.12. pin-refs.sh does not catch the FreeSynergy-Net path form · bug: the pin script misses the new org path
+- [ ] 21.12. Pin-requires-fix review items · (1) tests for choosing the release path (mutants "on_release_path true" and "release.yml only" survive); (2) check pins from the whole tree generally instead of a list (a missing list is a silent check); (3) fix-in-release step as own function instead of a double attestation check; the dry run without REQUIRES_PIN_TMP builds in /tmp (machine rule: never /tmp); (4) callers must pin only via pin-refs.sh --dir, written into the pin-cascade and ff-and-tag docs; (5) header comment of blueprint-e2e.yml; actionlint local or container path to clarify (permission was refused)
+- [ ] 21.12. Pin-round extra branch resting · Branch not landed since pin waves were abolished; decide whether to delete (decision needed)
+- [ ] 21.12. Pinned kinds skip silently a catalog entry without fields · `PinnedKinds::pin` silently skips a catalog entry without `fields`; it must refuse the entry as `parent-invalid` ("catalog holds no published kind")
+- [ ] 21.12. pin_refs_passes_its_self_test flake · The branch-ci check goes red on the mutation test "dirignored" under load; rerun once, otherwise a card and cause
+- [ ] 21.12. Planning client and missing required flag · The planning client takes a missing required as true while fs-blueprint rejects it; unify
+- [ ] 21.12. Platform check gate: mask pipes and line breaks in the table cell (see PL2-1 card in process list) · Repo for the check tool
+- [ ] 21.12. Platform check of the remaining crates for iOS simulator, iOS device and Android · only the 16 interface crates were checked; the 75-crate list is still open on the checklist
+- [ ] 21.12. Platform check workflow for Android and iOS compile targets · reusable workflow in the release tool with matrix of targets, check only, as information first
+- [ ] 21.12. Pointer crates for old names · a generator writes one pointer crate per old name that re-exports the new crate, with its own test; never hand-written
+- [ ] 21.12. Pointer identification rule · identify a pointer crate by its published pointer version or by byte equality with the expected text, not by a prefix mark; the generated mark currently lives in two places
+- [ ] 21.12. Pointer proof from rustdoc JSON · Compare the public path sets of the old tree and the new crate from rustdoc JSON, so the proof needs neither the semver-checks item list nor an empty stub; then the `chain pointers --semver` option can go, because cargo-semver-checks 0.52 cannot follow `pub use <crate>::*`
+- [ ] 21.12. Port the pointer probe to Rust · `actions/pointer-probe` calls the Python `scripts/rename probe`; the probe must be ported to Rust together with the pointer-members work
+- [ ] 21.12. Port the rule checks to Rust objects · Structure, pattern line, foreign code, match spread, level enum, standard field, crate growth, docs, terms, language, tests touched, gate files and security path checks are ported one package each (CG-5a to CG-7c); the Python rules script goes when the ports are green
+- [ ] 21.12. Portability rules as gate checks · no spawn of a module by a module, no absolute system path outside the one places object, no Linux-only unix check, neutral crate check, no program requiring a component; warn first
+- [ ] 21.12. Printed German in address command moved out · The German output of the address command was dropped; a text-object runtime for fs-release is a later card if wanted
+- [ ] 21.12. Probe at the exact tagged head for every module tag · The pre-tag step must run the module package probe at the exact tagged head for every module tag, not only the first, and must check `commands.json` against the version being tagged; dead tags of this kind were fs-module-workflow v0.0.2 and fs-module-table v0.0.1 and v0.0.2
+- [ ] 21.12. Probe branches on library repos (pin and caller probes) stay on branches without a clean-up card
+- [ ] 21.12. Probe cards N1 and N3 · N1: module name read from the manifest; N3: MSI inputs
+- [ ] 21.12. Probe folder left behind after a failed step · When a step fails before the cleanup, the `probe-<sha>` folder stays in the state folder; cleanup must run on failure too
+- [ ] 21.12. Probe names the fs-blueprint binary it ran · The probe must name the `fs-blueprint` binary it used (path and version), because the release uses the one its caller pins
+- [ ] 21.12. Probe packs with version 0.0.0 and misses old versions · The probe packs the module as 0.0.0, so an old version left in `metainfo.xml` is not seen; the probe must pack with the version being tagged
+- [ ] 21.12. Probe reports a failing `git show` as "no release caller" · When `git show` fails the probe treats it as "no release caller"; it must first ask `ls-tree` whether the file exists, and every other failure must turn the probe red
+- [ ] 21.12. Probe script build of starter binary through tools · The probe binary was built through a private script; the command is missing from the tool
+- [ ] 21.12. Probe starter gate check of components dependencies · the release job must run the feature tree check on the shipped graph before the starter 0.7.0 tag
+- [ ] 21.12. Probe test should parse generated YAML · the gate test that checks pointer workflows should parse the generated YAML instead of matching with a regex; one YAML parse check over every generated or edited workflow
+- [ ] 21.12. Program end date and successor fields · Add end and superseded_by fields to the program manifest so a program can end and a new data-only package can replace it (example: fs-people ends, fs-contacts begins), with the RPM Obsoletes/Provides rule
+- [ ] 21.12. Program gate: check_release_env.sh recognises only fs-release callers, not fs-tool-release · A repo without an environment looks like "not needed"; part of the name-list fix.
+- [ ] 21.12. Program release builds from the tool's own internal pin · a program that needs a newer capability or module needs a tool revision whose internals already contain it; a known trap that must be guarded
+- [ ] 21.12. Program-code count ignores cargo files in some places · The count of program code must count the Cargo manifest and lock file only where cargo does not read them itself.
+- [ ] 21.12. Program-code gate: name signal must not exempt repos with scaffold.toml · Whatever the prefix.
+- [ ] 21.12. Program-no-code gate (check-program-code) · Build a new gate in fs-tool-release that fails any Rust, Cargo or build file in a program repo, so CLAUDE.md §12 is enforced by machine; the existing check still lets .rs files through via an exception, which contradicts §12
+- [ ] 21.12. Prove the open Windows installer items · The addendum lists items not yet proven: the admin prompt on a non-admin account, upgrade from one version to the next, and the Windows download warning (SmartScreen) before signing
+- [ ] 21.12. Proven kind with in-toto and DSSE · a later verdict kind proven by a key that is not shared, using an in-toto statement in a DSSE envelope; no crate chosen; a card
+- [ ] 21.12. Provenance E-1 · Provenance record for release artifacts (E-1)
+- [ ] 21.12. Publish rule for contract 0.6 modules without starter 0.0.17 · no publish run that names planning 0.6.0, person 0.5.0 or event 0.4.0 until starter 0.0.17 exists (decision needed)
+- [ ] 21.12. Publish run drops earlier packages · The rpm stable channel is rebuilt only from the repos of the last publish run, so packages published earlier disappear; publishing must not silently drop packages
+- [ ] 21.12. Publish-field gate (gate 4) and package-line do not run for publishing repos with a committed lock · fs-components v0.1.1 type of error would still reach the tag run
+- [ ] 21.12. Pushed container image is unsigned and goes out before finalize · Decide with the installer page; container-push stays default false until then. (decision needed)
+- [ ] 21.12. Python files without a running caller that may be deleted (fill_botseat.py, measure-prompts.py) · decision needed on whether to delete or keep (decision needed)
+- [ ] 21.12. Python in test_tag_check.sh moves to Rust · section 7 of the rules; also API pace and backoff, and test gaps from the review
+- [ ] 21.12. Ratchet test line for the new prefix · Optional test line in the ratchet test file for the prefix
+- [ ] 21.12. Reach table in the preapproved file · reach per kind is data in a file read from the main branch of the origin; a kind without a line reaches local only
+- [ ] 21.12. Reader may come from any executable under the scratch folder · about 3800 executable files qualify; narrow to the build output folder of the a11y library
+- [ ] 21.12. README job blueprint-e2e does not run on tag · the readme check in tag mode runs nowhere automatically; the README tag v0.0.18 does not match the example, so release v0.0.19 was planned
+- [ ] 21.12. Rebase of the tuev branch onto the library-mode change has three conflicts · conflicts in gates.sh option parser, end of lib_gates_list.sh and CHANGELOG; both sides must be kept
+- [ ] 21.12. Recommended module that may only feed additional sources · a module marked recommended is a weak requirement, may feed only additional sources, and its absence is never a start error; package carries Recommends
+- [ ] 21.12. recurring jobs as workflows · Landing, tag and index chains, branch cleanup and pin rounds run as interim scripts; each kind must become a workflow spec with a card for every missing module command
+- [ ] 21.12. Registry and index accept pre-release versions · the tool refuses pre-releases today (fail-closed rule); lifting it needs a level-3 review; fallback only
+- [ ] 21.12. Release args checked_key against container probes 04, 05 and 14 · Does it reject them? Subkey without binding, probe 14 is an approximation
+- [ ] 21.12. Release artifacts expire after three days · build artifacts keep three days, so a release approved late fails on finalize with zero artifacts; fix is a rerun before approval, and the workflow needs a clear finalize message
+- [ ] 21.12. Release caller pin too old for purpose signatures · The workflow module's release caller pin is too old: it signs without the purpose package, so packages 0.3.0 would refuse the package
+- [ ] 21.12. Release chain did not check the release run · the release-observe step only printed text; the chain ended at the tag proof; fix adds a release-read command to the chain on the same branch (started)
+- [ ] 21.12. Release chain not wired into any workflow · The release chain tool is only mentioned, not used in any workflow
+- [ ] 21.12. Release check for the tool itself halts · the release-read check halts with "ci missing" on the tool repo, which has no release run; repos without a release workflow need a clean end
+- [ ] 21.12. Release gate for starter and module skew: compare the module's fs-settings version with the starter that ships the scaffold file
+- [ ] 21.12. Release gate narrowing: build workspace binaries and run tests of changed crates at run time · Stale binary risk; ensure_server_binary in fs-texts tests can go afterwards; before V1
+- [ ] 21.12. Release gate rows 1 to 9 · no patch dependency or git source on a head that asks for a row; version input equals manifest version; no pre-release dependency in a release; deprecated uses may only go down; removal only after a deprecation release; behaviour change needs a changelog line; never in a patch
+- [ ] 21.12. Release gate: 29 repos published without any test gate until self-pin plus caller pin round with actions read (started)
+- [ ] 21.12. Release gate: a branch with the tag's name must not count · check with ls-remote --heads and abort
+- [ ] 21.12. Release items R-1 to R-4 (plan and reconcile), T-1, P-1, P-2 proof 1, P-3 to P-10, C-1 · plan and reconcile with eight stages and a record (R-1 to R-4); proof 1: Linux tar.gz and MSI as objects with the same output (T-1, P-1, P-2); remaining packagers P-3 to P-10; one CI workflow (C-1)
+- [ ] 21.12. Release line gate 1: no patch or git source in a head that asks for a row · A head that asks for a release line row may have no `[patch]` and no `git+` source in the manifest or the lock, unless a named exception with reason and end exists
+- [ ] 21.12. Release line gate 2: semver version equals the manifest version · The semver job input `version` must equal the crate manifest version, or the job reads the version from the manifest; this failure cost a red tag on 15.12. (person and rpc left at 0.6.3)
+- [ ] 21.12. Release line gate 3: semver after freeze is additive or red · After the freeze, a semver check against the freeze pre-release must be additive (minor) or turn red
+- [ ] 21.12. Release line gate 4: no release depends on a pre-release · A program or package release head may depend on no pre-release; a crate that depends on a pre-release may publish only pre-releases, read from the lock and not only the manifest
+- [ ] 21.12. Release line gate 5: deprecated uses may not grow · Uses of deprecated items per repo may not grow; this needs the deprecation counter of release line item RL-3 first
+- [ ] 21.12. Release line gate 6: rust-version follows the minimum version file · `rust-version` must follow `data/msrv.toml`; open points: a repo without `rust-version` and member crates' own `rust-version` are not read, and a `rust-version` above the floor passes silently (a card only if "one value" means equal)
+- [ ] 21.12. Release line gate 7: one line per kernel crate family in each lock · Two lines of one kernel crate family in one lock must turn red, except during one named move
+- [ ] 21.12. Release line gate 8: removal only after an earlier deprecation · A removed public item must be listed in `data/deprecated-stock.toml` with a `since` version that is an earlier released version, otherwise red; a changed signature counts as removal plus addition
+- [ ] 21.12. Release line gate 9: CHANGELOG must say behaviour changes · A minor or major release needs a "Changed (behaviour):" or "Removed:" CHANGELOG line for each such item, and a patch release with such a line turns red
+- [ ] 21.12. Release line next/0.7.0 needs main merged before its tag · next/0.7.0 = 871db589 must merge main before tagging; new crates need allow-lines; conditions AK
+- [ ] 21.12. Release line RL-0: one profile `release-current` as data · The default release line needs one profile `release-current` with full tests, as data; the other profiles only when the fallback is chosen; the freeze data goes into `data/release-lines.toml` (repo, line, stage, freeze version)
+- [ ] 21.12. Release line RL-3: deprecated stock and counter · `data/deprecated-stock.toml` (crate, item, since, removed-in, replaced-by) and a deprecated-use counter per repo that may only go down; the removal release is blocked while a catalog repo still uses the item
+- [ ] 21.12. Release MSI probe as a fixed step in the tag workflow · Windows packaging check (MSI probe) becomes a fixed step.
+- [ ] 21.12. Release notes: notes.py WORKDIR and open details block · If WORKDIR is absolute or runs from the repo, the CHANGELOG link is guessed; prefer ::error::. An open details tag or ~~~ can swallow the closing sentence.
+- [ ] 21.12. Release plan does not build the frontend MSI · The release plan and Windows MSI probe do not build or install the frontend MSI yet; a WiX build proof and the real install smoke test are needed
+- [ ] 21.12. Release probe: a dry run up to the package step without a tag (input probe); the tilde boundary person@~0.1.0 becomes ">= 0.1.0" with no upper bound in the RPM
+- [ ] 21.12. Release RPM signature · Release RPMs are only detached-signed (.asc) and have no embedded signature, so dnf cannot check the signature of a local file
+- [ ] 21.12. release run after the pin round not yet observed · The first release run after the pin round (tool 3edc6622) is not yet seen; the result must be written here
+- [ ] 21.12. Release run of the components tag red · release run 46931437798 for components 0.2.1 was red because the gate does not wait for the run
+- [ ] 21.12. Release signing tag pusher setting · Set-signing-secrets script gets a tag pusher argument, required when self-review is prevented, because the bot pushes the tag and not the admin; test extended with three cases
+- [ ] 21.12. release tag checks · The ff-and-tag steps should check the release environment, resolve uses lines, record gates evidence and the changelog before a tag
+- [ ] 21.12. Release tool conformance list in features file · K1 conformance list for interfaces lives in the release tool features file
+- [ ] 21.12. Release tool dry run of the publish step · The release tool must run the crates publish dry run, because the automatic-mode classifier denies cargo publish dry-run calls; never work around it
+- [ ] 21.12. Release tool German script names · Old German names in gates scripts (daten-modus, DATEN-MODUS, test_gates_data_mode.sh) must be renamed when touched
+- [ ] 21.12. Release workflow calls an old pinned workflow · release.yml calls _release-linux.yml at d68860e1, so fs-blueprint is built from the old SHA before the requires fix 13b680a and tagged RPMs lack Requires; fix: internal pins at 13b680a or later, and a dry run that builds from the pinned SHA
+- [ ] 21.12. Release writes text export and digest into each package · The release pipeline writes the text export and its digest into every package as data
+- [ ] 21.12. Release-chain wait step reads too little · wait-ci reads required runs from a profile file that some repos lack, and counts skipped and neutral runs as green; review reads .ok files, not the runner proof
+- [ ] 21.12. Release-environment-check before the first tag of the workflow module
+- [ ] 21.12. Release-flow workflow has no step named prepare · The workflow release-flow.yaml has no step with the id used in the order; a card for workflow maintenance was noted
+- [ ] 21.12. Release-line cut editorial fixes · one section is printed twice; the list of gate rows differs between sections; the gate change needs a senior review named in the cut
+- [ ] 21.12. Release-line tool carry-overs · the semver.yml version input must go into the next pin commit; baseline filtering by manifest version; a toolchain PATH gate; the clone step must set the git user email; the msi test is red when the target directory is exported
+- [ ] 21.12. Release-line work (steps RL-2 to RL-6, RL-0 profile) · release-line tooling still to do: row 2 of the release gate, a deprecation counter, rows 8 and 9, a sixth step, the RL-0 profile; the fallback step RL-1 is only for real rewrites; starts after the program chain
+- [ ] 21.12. Release-repo cleanup: 18 files are older main states, one file holds real work (upstream first-contact line for the calcard-next project from 24.11.) that is missing on main · Bring that line to main or discard it.
+- [ ] 21.12. release-signing environment protection missing in 14 repos · The release-signing environment has no protection rule in fourteen repos; kept as a card to do before V1 and before the first real users, with a gate in the signing check
+- [ ] 21.12. Release-signing step in the program and library workflows · New step release-signing before release in the new-program workflow and before the tag in the library-move workflow; dry run first, then the admin runs the same call
+- [ ] 21.12. release-waits-tag-check landed; self-pin round · release-waits-tag-check (e5044bf2) landed; a self-pin round (scripts/pin-refs.sh) is needed, then ios-rules replays and lands; every release from main fails until the pin round lands (started)
+- [ ] 21.12. release.yml takes any green check run of the commit · only the check run of the tag may count; wait longer for it
+- [ ] 21.12. release.yml: plan without linux, windows cancelled, select-dist and fail-closed fallback · Table case "plan without linux, windows cancelled"; select-dist to read instead of grep; fallback fail-closed; K2 container image pushed public before upload; K3 plan without any target gives release only with SBOM; the release note must say honestly "Windows not built".
+- [ ] 21.12. Remaining Windows job rule · Windows job runs build and smoke after an unknown version and fails at the end; to be fixed
+- [ ] 21.12. Remove leftover worktree and target folder from the catalog pin dry run · the worktree and its build folder stay until deleted
+- [ ] 21.12. Remove the dead approval line · one commit removes the unused old tag; nothing is loosened; the checks turn green again
+- [ ] 21.12. Remove the four not-yet entries in configs/doors/allow.toml after fs-blueprint is raised · Waits for fs-blueprint at fs-settings 0.3.
+- [ ] 21.12. Remove the retired-names list · User dropped the retired-names list; remove its check from the rename script and workflow, delete the file, add an ADR addendum saying GitHub redirects are enough
+- [ ] 21.12. Remove the workflow alias table after the next fs-tool-release tag · Delete data/workflow-aliases.tsv, scripts/workflow-path, the alias lookup in its test and the test file; delete scripts/rename-ids.py and rename-workflows.py at the end of step 4.
+- [ ] 21.12. Rename chain of crates to new names · the rename chain continues with fs-lib-ballot, fs-lib-tally, fs-lib-document, fs-module-access, fs-kernel-objects and fs-lib-jscalendar; each needs pointer crates, a registry line and one index run
+- [ ] 21.12. Rename collision check per file · The rename tool must check collisions per file against all ids, English ones included, and the same for input keys and context variables; collision list includes bauen to build, doku to docs-follow, pruefen to check
+- [ ] 21.12. Rename fs-release to fs-tool-release · Rename the release tool and its crates (release-chain, blueprint, crate-index, neutral-check, program-rule, texts-pack) to fs-tool-* names; CI files of every repo name fs-release and need one sed run
+- [ ] 21.12. Rename map changes are full landings · Rename-only reproduction must use the map pinned by the CI's tool version; a change of the map itself is a full landing; public text check runs in the light profiles too
+- [ ] 21.12. Rename of German workflow ids and keys to English · Decided glossary: step zustimmung-weiche becomes consent-audit-switch, the nachblick word becomes post-check, bare zustimmung becomes assent; the rename is not applied yet
+- [ ] 21.12. Rename the sealed-run profile folder option · the option is a home seed, not a capture profile; rename it to avoid a clash
+- [ ] 21.12. Rename tool bugs found by the first real run · Bracket-bin entries with a path for a renamed package keep the bin name wrong; plain-text crate names in test data; folder versus crate-name keys mix up
+- [ ] 21.12. Rename tool gaps G1 to G11 · the rename tool must match whole names only (no prefix capture), keep binaries and install lines, skip listed pairs, never rewrite history, cover more file kinds, bump versions and regenerate locks, handle fixtures, and get a new rename workflow; must be fixed before any write run
+- [ ] 21.12. rename tool: dirty repos block only partly · When one run covers several repositories, a dirty repository is refused and the clean ones are still written; a known limit to fix
+- [ ] 21.12. Rename-only and pin-only landings prove the pin target · Pin-only landing must show where each new pin points, a landed head or a CI-built registry version with a yes row; a pin change that adds a source is a full landing
+- [ ] 21.12. Rename-only and pin-only run the public-text check and log the profile · landing log records the profile line for every landing
+- [ ] 21.12. Replace unmaintained chrono crate · chrono is unmaintained (RUSTSEC-2026-0543, no fix) and is accepted in `configs/deny.toml` until 2026-12-28; check whether AS2 and date code can move to `time` or `jiff`, then remove the ignore entry after the rename wave
+- [ ] 21.12. Repo with a new second publishing crate is not noticed · In `fs-release-chain` `index-dryrun`, a repo that already has an allow line but gains a second publishing crate without a line for it is not noticed; only a repo with no line at all turns red
+- [ ] 21.12. Repositories pin the tag, not a branch · Repositories that pin the release tool through a branch switch to the tag at their next lift
+- [ ] 21.12. Repository channel floor for old program releases · add an optional second column to the channel list giving the first version served; the fetch script skips older releases; tests for below-floor, malformed and floor-not-reached cases; no release deleted
+- [ ] 21.12. Repository map from origin only · The checklist-move repository map takes evidence only from origin, never a local checkout; a crate name is not a repository name
+- [ ] 21.12. Repository scripts move to sign-files (purpose repo-metadata) · Plain signing scripts in the repository stay for now; move with the nightly workflow's package purpose in the next pin round
+- [ ] 21.12. Rerun path for release.yml · a workflow_dispatch with a tag input that builds only from the tag with the same gates; only the card now, check the stuck run 46931437798 tomorrow (409 on cancel and rerun)
+- [ ] 21.12. Research workflow has no count step · The research workflow lists read, license, collect, sources, cards and report steps; add a count step (rule: a failure changes the workflow)
+- [ ] 21.12. Resource repo workflow and rule runner crash · Workflow file for the resource repo is under review; the run-rules check script crashes with an index error; workflow files move from YAML to TOML after the calendar work (question 72), new ones stay YAML until then. (started)
+- [ ] 21.12. Rest module safety floors · no lock during a call, screen share or a declared safety task; a one-time two-minute exit; assistive technology never locked out; emergency numbers never blocked
+- [ ] 21.12. Retire private cleanup and build-slot scripts · once the cleanup tool lands, switch the build-slot caller to the live checkout, run one real pass, and delete the old cleanup scripts
+- [ ] 21.12. Retire scripts/rename after the stage-2 rename is done (it was a one-time tool) · Remove it once no longer needed.
+- [ ] 21.12. Retire the carried-value parameter at 0.7.0 · refuse it when the pin moves; the person module drops its carried flag
+- [ ] 21.12. Retired names must stay out of new repos · The names fs-release, fs-interfaces and fs-components must never be given to a new repo; check they are in the retired-names file
+- [ ] 21.12. Retired-name list and gate for old-name users · a data file lists old and new names with pointer version; a new use of an old name turns the gate red; the old-stock list may only shrink
+- [ ] 21.12. Reusable package dry-run workflow or action in fs-release (same parts as release.yml, without finalize and publish, contents read only); the fs-starter package-probe becomes a thin caller; v0.0.6 is tagged only after deb, rpm and msi build and the smoke tests pass (the rpm was red before, cargo-generate-rpm dir = true)
+- [ ] 21.12. Reviewer approval appears twice per tag run · The reviewer approval is needed twice per tag run (signing check and finalize); check whether that is intended (user to say) (decision needed)
+- [ ] 21.12. rpm package drops frontend layouts from the program package (RPM only; MSI keeps them until N8) and probe proves the file is read from frontends/ and weak-off gives the coded line
+- [ ] 21.12. rpm package has no smoke test · The rpm path has no smoke test at all
+- [ ] 21.12. Rule-of-two kind: "bare values with a meaning" check · Public signatures of contract crates with bare string, boolean or integer types could be checked in the build bundle; decision pending
+- [ ] 21.12. Runner for workflow call names missing · none of the 537 distinct call names has a same-named script, and no runner was found (the search was not exhaustive over all repos) (decision needed)
+- [ ] 21.12. Rust writer for the apt index only as a card · The apt index tool stays apt-ftparchive; a Rust writer is a card only if the build image loses apt-utils
+- [ ] 21.12. Saved cascade state from before the rename unreadable · saved cascade-state JSON written before the rename cannot be read by the new cascade plan; the gate needs widening for dict and JSON literal keys
+- [ ] 21.12. SBOM warning in the plan job ("kind module: no SBOM for now") must point to the existing SBOM card; add the note
+- [ ] 21.12. Scaffold file format change bumps its version · A format change of the scaffold file must bump its version, and the release gate must compare the module settings version with the starter version
+- [ ] 21.12. Screenshot from the virtual compositor not proven · whether a picture can be taken out of the virtual compositor is open; rendering was never looked at
+- [ ] 21.12. Script main-next-version:0.0.18@fs is a specification only · Build it as a small tool once the step is done a third time by hand.
+- [ ] 21.12. sealed-run is about 120 lines of bash · at the upper end of the small-tool exception; decide whether it moves to Rust
+- [ ] 21.12. sealed-run is not shellchecked by the lint job · the lint job selects scripts by shebang /bin or env; the bash path in the shebang is not matched
+- [ ] 21.12. Sealed-run script ported to a Rust tool for users · Card
+- [ ] 21.12. sealed-run works only on this machine layout · the root path of the scratch folder is fixed in the script; a CI runner cannot use it as is; accepted for now
+- [ ] 21.12. Semver baseline compares with the wrong version (if-072-must 9) · the semver baseline with version 0.7.1 counts only older registry versions, so on branches it compares with 0.7.0; check whether the comparison should be less-than or less-than-or-equal
+- [ ] 21.12. Semver baseline fetch uses curl without retry, so a network hang turns the semver gate red · Add retry and a timeout.
+- [ ] 21.12. Semver baseline filter uses the wrong input · the baseline filter reads the input instead of the manifest (semver.rs:187)
+- [ ] 21.12. Semver checks need a runner · Semver checks cannot run on the local machine; they must run in CI on a runner
+- [ ] 21.12. semver gate: a cross-crate re-export is verified by machine (S4) · Same item id in the dependency rustdoc JSON, instead of a hand-confirmed entry.
+- [ ] 21.12. Semver job on next/* branches should expect a major version (only breaks named in the changelog are allowed) · CI change.
+- [ ] 21.12. Semver of the branch must check against the same base as the tag · Otherwise a break is seen only after the tag.
+- [ ] 21.12. Semver one-time pass (waiver for enum_missing Answer on cross-crate re-export) · a1e912bc landed; re-pin of semver.yml on dc-1-4-on-main and one fs-crates PR (allow line fs-kernel-decision, index pin) still to do (started)
+- [ ] 21.12. Semver pass 0.6.1 to 0.6.3 in tool-release · one-time semver pass needed for interfaces releases 0.6.1 to 0.6.3 in tool-release, with fs-crates index-tool pin PR
+- [ ] 21.12. Semver question · why a 0.1.0 to 0.4.0 bump is reported as a new major; in 0.x releases a minor bump is breaking, so the rule needs checking
+- [ ] 21.12. semver waiver parser gaps · An auto-trait line is not read; an unreadable line ends the list silently.
+- [ ] 21.12. semver waiver S1: confirmed_by mandatory for each entry · Each semver waiver entry needs a confirmed_by.
+- [ ] 21.12. semver waiver S2: supertrait entry names the trait without path · Also the file of the line goes into its identity.
+- [ ] 21.12. semver waiver S3: deeper-indented line ends the list silently · Must fail red instead.
+- [ ] 21.12. Semver workflow has no step for the registry crate · the semver workflow has no step for the registry crate; needs a uses line when CI is repaired
+- [ ] 21.12. semver-break-list call missing in breaking-wave · breaking-wave needs the break list by hand (--release-type minor); add the missing call semver-break-list.
+- [ ] 21.12. semver-version-step gate · The gate fix for the version step (branch semver-version-step) is not yet reviewed; the index pin pull request depends on it
+- [ ] 21.12. semver-waivers.toml: delete four outdated entries at the next change · Four entries are out of date.
+- [ ] 21.12. semver: all versions yanked or below all gives no baseline, green without check · Should be red or compare with the newest yanked one.
+- [ ] 21.12. semver: two new compatible versions in one run only compared with the registry top · Every second new version of a crate is held back.
+- [ ] 21.12. Serverless workflow spec: 65 workflow files declare a version but none uses the "use" section · Open conformance item (W-2)
+- [ ] 21.12. Set has no MSI equivalent for its requirement · a requirement of a package set has no MSI equivalent, so the catalog or installer must name the dependency
+- [ ] 21.12. Set MSI and deb packaging branches not yet tagged · set-msi-r2 and deb-data-r3 are pending and a deb card is open (started)
+- [ ] 21.12. Set-kind check before first flows release · refuse a set name other than workflows, with one test
+- [ ] 21.12. Settings and calendars tool steps after rpc release · list of starter and publish steps after each release
+- [ ] 21.12. Settings-doors bundle red on the blueprint tool · Branch CI red: the release tool itself uses settings 0.1.3, so four removed paths do not resolve; decide: keep them as not-yet below 0.2.0, or move the blueprint tool to settings 0.3.0 first (decision needed)
+- [ ] 21.12. Settings-doors gate lower bound for four entries · The four profile-store entries are "below 0.3.0"; remove them when the profile-store change lands
+- [ ] 21.12. Settings-doors gate misses uses inside the defining crate · Uses inside the defining crate, in tests, in cfg-off code and in the run field reads versus writes are not separated; consider making the field private
+- [ ] 21.12. Settings-doors gate not run on the decisions repo · The decisions repo does not compile, so the gate could not run there; it would be red in CI
+- [ ] 21.12. Settings-doors gate open sites in two other repos · Open sites in the board module's root service and the person module's bootstrap: decide a lasting allow or a function in the rpc crate (decision needed)
+- [ ] 21.12. Settings-doors gate STALE lines · A listed method used less often than listed is not red, so the free place could be taken again; lower the counts later
+- [ ] 21.12. Settings-doors gate: connection holders need entries · Only the rpc holder is listed; a new connection holder needs an entry
+- [ ] 21.12. Shared test helpers · module_folder and make_module are duplicated in tests/package_module*.rs; move to tests/common
+- [ ] 21.12. Signing blocker: SignPath and Apple identity missing · S-3: SignPath and the Apple identity are missing (blocker) (decision needed)
+- [ ] 21.12. Signing check proves only that the key is set, not that it works · Needs a real test signature in the check, or the push comes only after finalize; must be done before the first release with container-push.
+- [ ] 21.12. Signing check review cards (K1 to K4) · Docs wording about organization secrets must say "not bound to the environment's reviewer"; sign.sh test checks a trivial value and the tag-run cases do not check the message; script test needs a case and a counter-case for the exception _release-signing-check; at the first run in fs-starter, prove whether org or repo secrets reach the environment job, then replace "not checked" in the docs
+- [ ] 21.12. Signing docs say release files ship unsigned · fix docs/signing.md lines 3–4 to match _release-signing-check.yml (red without secrets)
+- [ ] 21.12. Signing implementation stays `sign-files` until the vault signs · `actions/sign-files` stays the interim signing implementation and is written down as the workflow spec until the vault module offers the `sign(purpose)` command
+- [ ] 21.12. Signing purposes equality gate · a gate that the purposes list equals the signing purposes file; the vault does not yet sign by purpose
+- [ ] 21.12. Signing script takes a required purpose · The signing script takes a required purpose input and passes the notation without a critical flag; a test asserts there is no exclamation mark
+- [ ] 21.12. Single Windows MSI build proof for frontends · The frontend MSI is only generated as WiX XML; no WiX build has run; a build on the Windows runner is needed
+- [ ] 21.12. Smoke test for package kinds · The deb's dependencies cannot be resolved from the Debian or Ubuntu archives; choose a dpkg-based smoke (install forced, verify, remove) or our own apt channel in the smoke container (decision needed)
+- [ ] 21.12. Stage 2 of name wave: crate-names job for every caller repo · Every caller repo needs the job `crate-names` in its check file, because the baseline lines of a renamed repo become stale there
+- [ ] 21.12. Stage 2 of name wave: git dependency revisions after landing · Git dependencies on a renamed repo get their `rev` only after the landing, found by `chain version` and set by hand today
+- [ ] 21.12. Stage 2 of name wave: install cargo-semver-checks in CI · The `chain-semver` step needs cargo-semver-checks installed in CI
+- [ ] 21.12. Stage 2 of name wave: merge the keyword list with program code data · The keyword list of the rename tool must be merged with the `prefixes` of `data/program-code-data.toml`
+- [ ] 21.12. Stage 2 of name wave: round b of the rename tool · Round b of `scripts/rename` is listed as done (compile probe per pointer, `cargo fmt` in changed clones, offline lock refresh, `cargo fmt --check` red) and round 3 is still open; the status of round 3 is not clear from the source (started)
+- [ ] 21.12. Stage 3: real device, test flight, then one store submission · needs a paid Apple developer membership (99 USD a year, or a fee waiver for a nonprofit entity) and signing secrets in CI; reviewed by the strongest review level (decision needed)
+- [ ] 21.12. Stale access-holder entry in the doors configuration · after component 0.6.0 an outdated holder entry in the doors file must be lowered
+- [ ] 21.12. Stale doors entry for the board · The doors entry for the board root.rs in the tool is stale
+- [ ] 21.12. Stale folder name in checklist · two mentions of the old folder name for ideas in the tool checklist must change to the new name
+- [ ] 21.12. Stale inner pin check before every tag · the tag probe should catch a stale pin of an inner crate
+- [ ] 21.12. Standalone blueprint follow-up · the event catalog row needs crate = fs-event-service; the CHANGELOG entry and workflows/standalone-build.yaml still say that standalone and bundle do not exist yet
+- [ ] 21.12. Standalone emitter writes a literal host path · the emitter writes the host function path literally while the crate name comes from the catalog; derive it from the catalog data
+- [ ] 21.12. Standalone workflow red until event maker exists on main · The standalone-build workflow is red at cargo check until the event module's maker is on main
+- [ ] 21.12. Starter 0.0.17 dependencies · starter 0.0.17 needs components 0.5.6, forms 0.4.1, rpc 0.6.2 and planning 0.6.0; publish runs after
+- [ ] 21.12. Starter minimum version for multi-module descriptions · Open question: must starter_min rise for descriptions with a second module; recommendation is the check sets the lower bound and install does not refuse (decision needed)
+- [ ] 21.12. Starter package version must be bumped before a real release · the locally built starter has the same version as the channel build, 0.0.29
+- [ ] 21.12. Starter pin round for allow row · Starter callers pin the tool to sha 75d96558, which lacks the allow row on tool main 4e18575b; a pin round to a newer tool sha is needed
+- [ ] 21.12. Sweep of all open outside pull requests · A scheduled sweep every 15 minutes scans open pull requests of all organisation repos without secrets and reports one issue; nightly, an outside pull request merged without a green sweep raises a red issue (CG-9)
+- [ ] 21.12. Sweep result posted on each pull request · Needs a write token for all repos as a secret; recommendation is to do it later (decision needed)
+- [ ] 21.12. Switch from workflow files to generated exports · Until the objects import all 73 files with an empty foreign list, the YAML files are a transitional working copy; then they become generated read-only exports checked byte for byte; the header in the process text changes at the same step
+- [ ] 21.12. Symlinks break the rename script: it fails with "checkout named <new> already exists" and counts hits twice; skip symlinks or compare real paths; never run the bump script without a repo name (it picks up symlinks and folders without Cargo.toml) · Found 07.12. before the stage-2 rename.
+- [ ] 21.12. Table of ArtCraft spreadsheet format kinds (csv, ods, odf read and write; xlsx, docx, doc read only) on the released format trait · Each with our bounds, a proposal of commands, left-out reasons; macros and scripts dropped
+- [ ] 21.12. Tag pusher without default or fixed bot name · Decision: the tag pusher argument has no default, or it is fixed to the bot account from a file (decision needed)
+- [ ] 21.12. Tag v0.1.1 waits for registry PR merge · the release tool tag v0.1.1 must follow the merge of registry PR 4
+- [ ] 21.12. Tag workflow derives registry case from allow list · The tag workflow hard-codes the three registry crates; it should read them from the allow list file
+- [ ] 21.12. Tags that differ from the origin for seven repos · seven tags exist locally and on origin with different commits; none can be decided because the event feed does not reach back far enough; the coordinator needs the server tag history (decision needed)
+- [ ] 21.12. Target-directory cleanup risk · the first live cleanup run at 70 percent disk removes every idle build target older than 60 minutes, including main checkouts; open cards cover name matching, moving the script into the tool, German words in its test script and a slow dry run
+- [ ] 21.12. TASKS-C K-a: caller templates pin by tag only, a new fs-release tag at or after 6798dba is needed · Drift compares bytes, SHA pins give generated-changed; either a tag bundle or RELEASE_TAG may be a SHA.
+- [ ] 21.12. TASKS-C K-c: windows.yml.tmpl owner moves to FreeSynergy-Net · Check cargo install --tag for the data case.
+- [ ] 21.12. TASKS-C K3: Rust cache off in data mode (cargo exit code 101 in the log) · Rust cache is switched off in data mode so the exit code noise disappears.
+- [ ] 21.12. Template for the registry index is outdated · the template lacks --sources-gate, both sha256 checks and the main condition on enter; a new install from it would be red for every library without a lock; test wanted
+- [ ] 21.12. Test cleanup step · a step must remove temporary test leftovers (the /tmp leak)
+- [ ] 21.12. Test command file has the wrong shape · The module-probe test catalog has a top-level array with no commands key
+- [ ] 21.12. Test fails on shallow clone · The default-release-in-history blueprint test needs full git history and fails on a shallow clone
+- [ ] 21.12. Test profile "schnelltest" as a tool: cargo-nextest profiles and cargo profile; nextest 0.9.152 is installed since 20.11 (no dnf package; the list of tools without dnf is in WERKZEUGE-OHNE-DNF.md)
+- [ ] 21.12. Test run workflow: mutation tests with cargo-mutants instead of own Python scripts (REVIEW-sw6-r1 SOLL 4, CLAUDE.md section 7)
+- [ ] 21.12. Test-run and check workflows still specifications · the test-run and check workflows are specifications, not yet runners; until they run, the checklist is applied by hand
+- [ ] 21.12. Test-support feature gate in release job · The release job must prove with a dependency-tree check that the test-support feature of the starter host is off in the shipped binary; the CI half is still pending
+- [ ] 21.12. Tests should parse generated YAML · The probe test uses a regex; it should parse the generated workflow YAML, and every generated or edited workflow needs one YAML parse check
+- [ ] 21.12. Text packer reads the new text objects · Let the packer that writes the compiled text catalogs read the new one-object-per-meaning files as well as the old language file pairs
+- [ ] 21.12. Texts packer follow-up K5 · The pack-texts follow-up: use the locale crate instead of a own tag check; a malformed locales option must exit with 2, not 1; write first, clean up afterwards; the main commit with the first part landed on 24 Nov.
+- [ ] 21.12. The release repo has no nextest config, so the gates tuev run is always red there · Only if the run is wanted. (decision needed)
+- [ ] 21.12. The semver parser in the waiver code reads only lines of the form "<kind> <type> in …"; a line "type X is no longer Y, in …" is missed, and an unreadable line after a readable one is silently skipped (should turn red)
+- [ ] 21.12. Tool for landed unreviewed branches (cleanup, user YES 80) · Read-only check: branches with zero commits ahead go to a user script; others with open requests or worktrees are listed; run as a step of ff-and-tag or a cleanup workflow.
+- [ ] 21.12. Tool must accept pre-release tags on the next line with stage-aware baselines · today the tag guard and the semver step refuse pre-releases; the change needs baselines by stage (open next line reports breaks, frozen next line uses the freeze pre-release from data, final uses newest non-pre-release); a fail-closed rule is reversed, so a senior review is needed
+- [ ] 21.12. Tool tag waits for step three in the index · the tool repo depends on components and types, so its tag waits until step three is indexed
+- [ ] 21.12. Tool-level stale binaries (rebuild before use)
+- [ ] 21.12. Toolchain raise from 1.99.1 to 1.100 gives new clippy lints (map followed by unwrap_or_default) in lift/report.rs and the blueprint tool · Red locally; green in CI with the pinned toolchain.
+- [ ] 21.12. Trial run lists all old folders · The auto trial run does not compute how much space it would free
+- [ ] 21.12. Trusted publishing for crates.io · Publish to crates.io from GitHub without a token
+- [ ] 21.12. tuev fixtures must also copy lock-mode.sh · gates_lock_mode fails with rc 2 in fixtures that do not copy the script
+- [ ] 21.12. Two approval paths · Decision: abolish the ok-file approval of the chain, or require both the ok file and the runner proof (decision needed)
+- [ ] 21.12. Two matching OsBackend choices must name the key · OM-19: if two OsBackend match, the package format names the key, never "the first"; to clarify with the release work
+- [ ] 21.12. Two new arch checks (shrink-only): module must implement module trait; lib must not expose foreign type in public signature
+- [ ] 21.12. Two parsers for requires · deny_unknown_fields breaks on fallback or contract version; one shared parser per ADR 0104 open point 7
+- [ ] 21.12. Two-claimants refusal and folder rules for the kind table · starter must refuse both claimants of a doubled kind and read the table only from system-checked folders; tests per refusal
+- [ ] 21.12. Two-line fallback with pre-releases · only for a real rewrite that adapters cannot bridge; two lines current and next, pre-releases X.Y.0-next.N in our registry
+- [ ] 21.12. Typing test probe checks out the old components repo name · the typing test probe checks out the components repo under its old name
+- [ ] 21.12. inspection test run as a tool: numbered tests, one run without stopping, defect list; then fix only the defects and test only those again; profiles choose the tests (no secret, so no canary test) · Depends on the named test profiles further down the file
+- [ ] 21.12. Uncommitted changes in two scratch clones · the checklist and workflow README were modified in two scratch clones and need classifying
+- [ ] 21.12. Unquoted root in the profile path check · the dots in the scratch root match any character in the regular expression; fix with a quoted match
+- [ ] 21.12. Untracked scripts/checklist-archive.sh in shared checkout not mine
+- [ ] 21.12. Upstream request step pr-nach-antwort: pr-first as data per upstream · Target rule per upstream as data (pr-first yes or no, with source); Blinc is pr-first; without an entry an issue comes first; no if per project.
+- [ ] 21.12. Usage doc: module and Windows still TODO · docs/usage.md of fs-tool-release still shows module and Windows as TODO (outdated)
+- [ ] 21.12. Uses-path gate · every "uses:" line in caller repos (repo/path@sha) must point to an existing file at that commit
+- [ ] 21.12. Vault access emitter (step V0-c) · the release tool writes vault access rules into the catalog through the same emitter as the kind emitter; a secret field becomes a person field spec; waits for the vault contract step
+- [ ] 21.12. Vault declarations in module command file · A module declares the secret kinds it runs with in its command file; the catalog reads them through the same emitter as the module sheet; a secret field becomes a person-field spec
+- [ ] 21.12. Verdict kind printed in every output · the kind is printed in the first line of each step output and in the report
+- [ ] 21.12. Verdict reach needs gates first · four security gates (G1 to G4) must hold before verdict reach goes public; the owner must answer question Q64 (decision needed)
+- [ ] 21.12. Verdict row coverage check · The land coverage check failed because of the row range format (first cell must not contain the standalone word "on"); the check must accept the format
+- [ ] 21.12. Verify rulesets, fork approval and landing path · Not verified yet: rulesets on the free plan, the fork pull request approval setting, whether landing pushes straight to the main branch, and the sweep's rate limit; fs-tasks main is unprotected
+- [ ] 21.12. Version constraint card: do not raise the minimum in planning without checking contract-versus-package version
+- [ ] 21.12. Version-bump step runs blueprint commands in the release workflows · Without it the first release after a bump stops at packaging
+- [ ] 21.12. W1 remainder: breaking-wave workflow, pin-cascade marked superseded, allowed-sources lines for the W1 repos, Rust gates for lock, git dependencies on own repos and committed patch · the order asked for all of these; the review does not show them finished (started)
+- [ ] 21.12. Waiting for the first "doors: … 0 red" line of a re-pinned caller to a2
+- [ ] 21.12. Walker must be its own step object, not a third flag · the sealed-run flags are if-statements; the walker of the next work packages comes in as its own step
+- [ ] 21.12. Warning gates for windows-red exception · the windows job continues after a windows-red exception and the exception is limited to the version-unknown error
+- [ ] 21.12. Weekly upstream rhythm for Blinc and Blitz (Mondays) runs through workflow upstream-update; first run was due 07.12. · The decision is yes; the run needs its tag and landing. (started)
+- [ ] 21.12. Who set version 0.0.15 and how · not proven; the question of who tagged the tasks repo and by which route is open (decision needed)
+- [ ] 21.12. WIN-FINALIZE follow-ups · The extra-targets check needs one real module tag before the temporary Windows fallback can be lifted; the probe branch needs a rebase and a probe run on planning, person and event (started)
+- [ ] 21.12. Windows and CI profile leftovers · The windows-check workflow still uses the plain test command instead of the test profile; a hint about the test profile in the pin file; the main CI workflow is not checked by any caller run; the Windows workflow comment says one platform (Linux only), replay of card pictures happens only on tag, and the profile variable quoting needs fixing.
+- [ ] 21.12. Windows check for the packages repo switched off · fs-packages stays off Windows with a reason comment and a checklist card; the list of library repos without a Windows workflow must be written down (decision needed)
+- [ ] 21.12. Windows generator fails on fs-blueprint install · the generated windows job runs cargo install of fs-blueprint and fails with "could not find fs-blueprint" in groups, calendars and others
+- [ ] 21.12. Windows job after version-unknown finding · The windows job should run build and smoke even after a version-unknown finding
+- [ ] 21.12. Windows job of fs-workflow-flows moves to the shared caller · The hand-written `windows` job in the check file of fs-workflow-flows must become a call of the shared `_windows-check.yml`, which needs a tag with the set mode first
+- [ ] 21.12. Windows MSI probe: the windows-msi-probe workflow gets inputs repository, ref, name and binaries, and runs on planning, person and event; the module Windows target waits for this proof
+- [ ] 21.12. Windows package-probe flake · The Windows package probe fails when the runner tool install is flaky; a flaky test counts as a defect and must be made robust
+- [ ] 21.12. Windows package: ship an fs-<name>.exe copy of the starter for every program · the MSI builder has no launcher yet; the starter already strips .exe from the name
+- [ ] 21.12. Windows packages W1–W8 · work packages for Windows installers (MSI and zip per package kind, WiX template per kind, addendum to ADR-0069), replacing the old Windows plan
+- [ ] 21.12. Windows template lacks the registry index variable · windows.yml.tmpl does not set CARGO_REGISTRIES_FREESYNERGY_INDEX, so cargo install fails on Windows; does not block the Linux release
+- [ ] 21.12. Work packages B1, B2, A1 to A5 for the signing and landing tools · Seven packages of at most 60 minutes each: signing tag pusher, signing workflow steps, all-green step, runner approval proof, identity and version proof, chain file and wiring, index helper
+- [ ] 21.12. Workflow alias table removal · Old workflow and script names resolve through the alias table for one release, then the aliases and their file go
+- [ ] 21.12. Workflow library-version step yank: reads yank inputs that the order header does not provide, and the check takes only one crate while the step passes a list; marked "not wired"
+- [ ] 21.12. Workflow library-version: add the sentence that a first registry version has no baseline, so the semver gate is green and needs no waiver · Waivers only apply to breaks against an existing registry version.
+- [ ] 21.12. Workflow ff-and-tag: add the case "registry library" (release equals index line appearing; a cargo package locked step before the tag; annotated tag only, checked with ls-remote)
+- [ ] 21.12. Workflow file count is 73, not 71 · the cut's count is stale; the gate compares against the folder content, not a fixed number
+- [ ] 21.12. Workflow flow for the data-package end-to-end path (blueprint new, package rpm, install, starter opens it) · Priority set by the review; the build is assigned after wave W1 (the planned pin-removal wave).
+- [ ] 21.12. Workflow for foreign pin bumps · Recurring step: bump storytold pins in a short rhythm, run the adapter kit; a red kit means an adapter fix
+- [ ] 21.12. Workflow for picture acceptance of tasks · the click path, an upgrade with a running old service, 0/1/2 boards; to add to the workflow maintenance in fs-tool-release
+- [ ] 21.12. Workflow for standalone bundle build · Generate, check, local build, tag, CI
+- [ ] 21.12. Workflow for the stage-2 rename wave (after the N-3 gap list) · Needed before the rename runs.
+- [ ] 21.12. Workflow gap: a joint review target let cargo keep an old test file (4 tests instead of 10 counted); give each review head its own target subfolder or check the test count with --list
+- [ ] 21.12. Workflow gaps for the calendars chain · the chain needs a channel step (freeze, acceptance, one publish run), a link kind for git tags, a library tag without release run, the release time limit, and several steps still marked as spec only
+- [ ] 21.12. Workflow lesson: gates on the committed head · Add to the workflow: gates.sh runs on the committed head, git status clean, git -c user.name and user.email on cherry-pick and rebase before every push; gates-lock.sh uses org FreeSynergy-Net
+- [ ] 21.12. Workflow modul-befehl-ergaenzen (add a module command) · Workflow to write: capabilities.txt first, then commands.json, four test places, changelog pair and pin order from interfaces to rpc to person
+- [ ] 21.12. Workflow module-new and catalog: for a module of kind module, name the step "package module" instead of check or package rpm, and add a step "dnf install in a container before the tag" · Proves the package installs before it is tagged.
+- [ ] 21.12. Workflow module-new must add the new repo to .fs/preapproved.toml · Keeps the allowed-repo list complete for new modules.
+- [ ] 21.12. Workflow owner pattern: the release-environment check does not match the tool repo name (shows "release: no" and reads a repo without environment as "not needed"); also reports 0 tag rulesets on the release repo
+- [ ] 21.12. Workflow workflow-maintenance test run "build against local heads": a [patch] has no effect while Cargo.lock keeps the registry version · Add a step "cargo update -p <patched crates>" and a proof line "built against <rev> per cargo tree -i"; without it no test counts as proof.
+- [ ] 21.12. Workflow workflow-maintenance: a tool for the self-review check of set-signing-secrets and a step "set up release-signing" · A recurring manual chore.
+- [ ] 21.12. Workflow workflow-maintenance: one tool call for the check chain "ff and tag" · A recurring manual chore that should be a single step.
+- [ ] 21.12. Workflow workflow-maintenance: the release workflow starts the repository publish run after a green release, so only the apt signing approval stays manual · Today the publish run is started by hand at every update.
+- [ ] 21.12. Workflow pin-cascade.yaml to be marked as replaced · the order says it stays but carries a note "replaced by library-version / breaking-wave"
+- [ ] 21.12. Workflow profiles: freesynergy.net profile mode and max per automation, run id in the CloudEvent against ping-pong, keep runs without a human step · Automation rules for the workflows.
+- [ ] 21.12. Workflow program-new lacks the step "read the CI run at the head" · Gap found while the data package for the vault was checked.
+- [ ] 21.12. Workflow proofs: always check the packed package (package module, then dnf install in a container), never only the checkout · Applies to every proof run of a program.
+- [ ] 21.12. Workflow research missing · Create the level 1 read-only workflow research: each claim cites its source (read, or search hit only), licence and date per crate, no decision.
+- [ ] 21.12. Workflow release-flow: step "version" is missing (the next step is called version-abgleich) and prompts still say version; align the names
+- [ ] 21.12. Workflow set kind · The workflows set kind branch needs an approval row and landing, and the workflow-flows release setup needs the stage hook
+- [ ] 21.12. workflow step main-next-version · Branch wf-version-after-tag (step main-naechste-version; tests pass locally): CI, verdict, then fast-forward
+- [ ] 21.12. Workflow step PR-vorbereiten for upstream requests · clones the upstream, pushes to a personal fork by explicit URL, checks the remote contains the personal login before pushing, never pushes to the organisation
+- [ ] 21.12. Workflow steps added after the picture test · Add a step that checks the layout runs with a real return code (error box in the picture means an error); add a step that checks every block is built (sample for each block); the rules for the picture step's exit code must match the help text.
+- [ ] 21.12. Workflow steps module-new and program-new name the signing setup · The "create" step of workflows module-new.yaml and program-new.yaml should mention the signing setup (org-wide secrets or environment release-signing with reviewer)
+- [ ] 21.12. workflow-maintenance cards for the load rule and landing · Cards: a load rule in module-new.yaml and review.yaml; the stale-sha question in the fs-crates index job; the landing workflow must check running index runs first
+- [ ] 21.12. Workflow-maintenance index: unchanged registry crates keep their version in a tag · So a break elsewhere in the workspace does not force them
+- [ ] 21.12. Workflow-maintenance: cargo --config clippy discards the patch and relocks · The correct form is cargo clippy --config; a private runtime dir belongs inside the build-slot environment
+- [ ] 21.12. Workflow-maintenance: the workflow file module-new.yaml gets the load-path rule (core as library with a capability factory, thin serve/main) and review.yaml gets it in its checklist; reviewers say NO when logic sits in serve/main
+- [ ] 21.12. Workflows idea-to-repo and checklist-move · Register two workflows (English names) and their call names; draft specs exist
+- [ ] 21.12. Workspace glob and removal mode · Workspace add_glob must match members at line start; port the probe script to Rust; add the removal mode for pointer members (step R-7)
+- [ ] 21.12. Yank pre-releases only after their consumers have published finals · otherwise a still-current pre-release points at a yanked version
+- [ ] 21.12. Yank tool follow-up K1: the docs and index check say "before the line is committed", but the local commit is already made; reword to "before it is pushed; the local commit is discarded with the red run"
+- [ ] 21.12. Yank tool follow-up K2: a dependency check recognises our own crates by the fs- prefix, which also matches foreign crates like fs-err and fs-set-times; use the allowed-sources list or the index file instead
+- [ ] 21.12. Yank tool follow-up K3: the crate name is not checked, a non-ASCII name panics (index slicing), and ".." is only caught indirectly; check names against letters, digits, underscore and dash first
+- [ ] 21.12. Yank tool follow-up K5: if git commit --amend fails, the yank commit stays without a reason (nothing pushed); acceptable, but document it
+- [ ] 21.12. Yank tool follow-up K6: the template for the crate workflow does not get the yank proposal, and template and live file already differ (pin head, gate checksum); update the template
+- [ ] 21.12. `tag.sh` prints an argument error before a 422 · `tag.sh` prints "accepts 1 arg(s), received 2" once before a 422 response; this needs a check
+- [ ] 21.12. Check the signing-secrets script after the address move · set-signing-secrets.sh expects a login as the organisation and needs admin rights; secrets do not reliably follow a transfer, so re-collect the list per repo.
+- [ ] 21.12. API runner: build mode without credentials · Like review mode; python in isolated mode in the build script; gates only from the pinned tag; self-test that gh auth status and git push fail from the worker.
+- [ ] 21.12. Approval reads verdict rows only after owner decision · The `approval` command reads verdict rows (`--verdict-kind <unproven-rows>`) but may land only after the owner sets the unproven-rows setting to "public" in `[verdict-reach]` and fills `public_ok`. (decision needed)
+- [ ] 21.12. Architecture checks AT-1..AT-6 (contributor gate, ratchet, shrink-only) · Interface review for M1–M10 asked; check bodies exist on a branch; first run report-only; take the stock, run gate --list-ratchet in CI; the one-decision-place name merge is still open. (started)
+- [ ] 21.12. Architecture check: icon or SVG asset inside a code crate · Shrink-only check that flags icon and SVG assets or an icon enum in a code crate.
+- [ ] 21.12. Protect the main branch of the release repo · The main branch has no protection rule, so a push to main takes effect at once for all repos; turn on the ruleset (admin step).
+- [ ] 21.12. Blinc approval expired in the release tool check · The lock-file check fails because the approval for the Blinc source expired on 2026-12-15; the approval file needs renewing.
+- [ ] 21.12. Blinc licence expiry · Daily check a week ahead; gate warnings in unrelated repos need a card.
+- [ ] 21.12. Blueprint field import (IB-8 part) · The blueprint must learn the import field of commands.
+- [ ] 21.12. Blueprint reads a hand-kept list of module versions · The list ends at planning 0.0.8 and does not see the repo tags (v0.1.0 to v0.3.0); the same gap hits person and event; a fix exists on a reviewed branch. (started)
+- [ ] 21.12. Branch clean-up tool · A tool to clean up branches; remote branch deletion is refused by the auto mode, so it needs a manual run.
+- [ ] 21.12. Build contract branch waits for the interfaces branch · The build-contract work uses path dependencies into a worktree, so its CI cannot be green until the interfaces branch lands; then switch to a git or registry pin.
+- [ ] 21.12. Catalog row for module drawing and capability drawing in schema/capabilities.txt · Until then no generated packaging, desktop entry or Windows check job.
+- [ ] 21.12. CI step that fills the parents folder from pinned tags · It must fill the `--parents-dir` folder fresh from the tag of each pinned parent; the `[[parents]]` rows of real modules are not written yet (this repo only reads them).
+- [ ] 21.12. Cleanup of old build folders · 718 folders were listed in a dry run; the apply step is still to be run.
+- [ ] 21.12. CLI subcommand names still German · Several subcommands (aufrufer, bestand, ersetzen, nachher and the ff-und-tag chain) keep German names with hidden aliases; final English names must be decided. (decision needed)
+- [ ] 21.12. Command-link lint red on test_tag_check.sh · The lint is red on the test "green passes" outside the change, probably a flake; rerun once, and escalate if red again.
+- [ ] 21.12. Commit roles for outside helpers and a contributor gate · Commits from outside helpers are not squashed under our identity. Author, committer, reviewer, builder (CI provenance), maintainer and the person who vouches for an unregistered helper are shown as separate roles, using existing standards (git author and committer, trailers such as Reviewed-by, a vouching trailer, CODEOWNERS or a MAINTAINERS file); not needed now, it belongs in the contributor-gate design.
+- [ ] 21.12. Contributor gate CG-1 and CG-2 · 48 branches wait for the pull-request trigger; the gate holds until the runner list is empty; CG-3 (accept a foreign author when committer and voucher are ours) comes later.
+- [ ] 21.12. Data-package requirements in the blueprint · A data need in the package scaffold becomes a requires of the set package; the work is tested and waits for review. (started)
+- [ ] 21.12. Deb build step D-1 · Built: format trait, rpm and deb adapters, the deb flag on every spec path, eight integration tests and a real dpkg install, verify and remove run on debian 13 and ubuntu 24.04; CI green; not landed, no tag, no signing. (started)
+- [ ] 21.12. Decide the Windows install path of a set · The install path (`windows_root`, derived from the RPM root) needs a decision before the first real MSI run. (decision needed)
+- [ ] 21.12. Decision before the first published module RPM · Requires makes a missing module impossible, and dnf remove of the person module also removes planning; Recommends are installed by weak dependencies on Fedora; ADR 0104 E9.5 says never install silently. Options: (a) keep, dnf confirmation is consent; (b) required false becomes Suggests; (c) ask only at runtime. (decision needed)
+- [ ] 21.12. Decision workflow: draft step scope · The draft step exists on main and a new verification step is on a branch; open: should the draft step match the scope of the drafts (three questions, verifications). (decision needed)
+- [ ] 21.12. Adopt the new generated Windows job? · The generator's new windows job (data-package kind, install by revision) was not adopted. (decision needed)
+- [ ] 21.12. May verdict rows of reviewers reach the public in the release chain? · Open question for the maintainer. (decision needed)
+- [ ] 21.12. Define once, refer everywhere, on workflows · Count repeated steps and near-copies in the tool's workflows, then make one shared step or an extends relation (or a card if the format cannot do it); report the count before and after.
+- [ ] 21.12. Doors gate for G-3 must land before interfaces 0.6.5 · Doors-of-program check; review is recorded. (started)
+- [ ] 21.12. Doors gate: "doors … 0 red" line from a re-pinned caller · The pinned check path is read on the first real caller run.
+- [ ] 21.12. Doors gate: [[holder]] proposal for door crates that flag themselves on clippy 1.99.1 · Build only after approval.
+- [ ] 21.12. Doors list text for person bootstrap still says "no caller" · Fix the text for person bootstrap.rs in the doors list.
+- [ ] 21.12. Drawing pin-chain commit · The tool must pin the drawing module's check to a tool commit that has the deny policy; make the pin-chain commit on the tool main.
+- [ ] 21.12. Every package ships the licences of all its Rust dependencies as one generated file · The tool generates the file.
+- [ ] 21.12. Exception lists compiled into the gate · The exception lists live in the tool's data folder, compiled in, changed only through the landing chain with a review verdict; ratchets only shrink.
+- [ ] 21.12. Finish the sign-files purpose branch · Test fix and review lines; every detached signature carries a purpose and package mode accepts only the package purpose. (started)
+- [ ] 21.12. FL-1 generator step 2 · The generator step (requires and id) needs a review before it lands.
+- [ ] 21.12. Foreign images never enter a repo (workflow step) · Foreign pictures must never go into a repo; a check step in the frontend description workflow marks them; earlier revisions failed review (a deletion commit left the picture in history); the sixth revision rewrites local commits and checks every commit, and waits for CI and a second review. (started)
+- [ ] 21.12. Frontend MSI slice in blueprint · Frontend MSI support (per-program folder under frontends, one table of kinds) is built on a branch, not landed. (started)
+- [ ] 21.12. Full security bundle review for the session verdict · Tests and mutants by the reviewer; by hand until it lands.
+- [ ] 21.12. Gate check-neutral G1 and G2 · G1 and G2 are built with CI green; the rules file is on a branch in four repos. (started)
+- [ ] 21.12. Wrapper-integration step and orders do not match · The order names a step (trait-delta) that does not exist in the wrapper workflow; the step list must match the orders.
+- [ ] 21.12. Gate shows the W7 skip as yellow for modules with per-record rights · The W7 skip "no hidden record" shows yellow for modules with rights per record.
+- [ ] 21.12. Gate walks git ls-files · The rename gate should walk git ls-files instead of the file system.
+- [ ] 21.12. gates.sh cannot remove old gates-run folders · Every run prints warnings; find the cause.
+- [ ] 21.12. Halt wording for signing approval · A run waiting for approval halts with "ci-queue"; it should say "wait-human: release-signing".
+- [ ] 21.12. Identity step before the first commit in a fresh clone · A small script sets the FreeSynergy identity before the first commit; two clones committed with the machine identity and failed the CI identity check.
+- [ ] 21.12. Index run fails on overlapping runs (non-fast-forward push) · Two overlapping index runs make the second push non-fast-forward; rerun once after the other run ends.
+- [ ] 21.12. Installer: clear message when rights are missing · One sentence telling the user what to do when admin rights are missing.
+- [ ] 21.12. Interface review of the check trait first · AT-1: review the check trait and the old-stock list format before any body.
+- [ ] 21.12. iOS platform check and ratchet · The iOS ratchet landed after review; the iOS table shows 137 green, 54 red and 12 not run; the macOS build minutes (70 to 170 runner minutes) need approval before they are spent. (started)
+- [ ] 21.12. iOS review rules and per-repo callers · The iOS review rules branch lands after approval; the remaining iOS callers per repo are still open.
+- [ ] 21.12. Landing of outside pull requests · No merge button on outside pull requests; they land through the landing chain with a review verdict (profile landing).
+- [ ] 21.12. Landing-profile proof as a Rust subcommand · Reproduces a rename on the base tree in memory and compares it byte for byte; pin-only proves value-only changes of version, rev and tag; the output line goes to the job summary.
+- [ ] 21.12. Launcher test cases in the container probe are not run · The cases (link, command in PATH, command starts) exist on a branch; only bash syntax was checked. (started)
+- [ ] 21.12. Licence gate does not check yanked crates or security advisories · The gate runs licence, ban and source checks only; add advisory and yanked checks to the gate or to the tag checklist.
+- [ ] 21.12. Licence matrix includes fs-module-capture · The commit adding the module to the matrix is on a branch. (started)
+- [ ] 21.12. Like-CI toolchain check branch · Needs a verdict, landing and a pin round.
+- [ ] 21.12. Memory limit of the sealed run · No total memory limit; per-tmpfs limits and a 16 GiB address limit per process are set; a cgroup needs the user's service manager; a 16 GiB address limit could break engines that reserve address space.
+- [ ] 21.12. Module-kit smaller items · CommandWord kit in the types crate, MK-7 to MK-13, KA-2, RN-6, fs-module-text, F-8, busy-day sample prefix in fs-events, and vault V-1 (never started).
+- [ ] 21.12. Noarch deb for data and deb leg for modules · Add a noarch deb for `kind: data` and the deb leg for modules, because the deb of fs-files v0.0.11 came from the old code program; an apt channel is also needed, so approval comes first. (decision needed)
+- [ ] 21.12. OKF check not pushed · The check (crate fs-tool-okf) exists only locally; treat generated-interim pages as a warning until they are regenerated. (started)
+- [ ] 21.12. Old release and landing scripts move into the tool · The old private release, layer-tag and landing scripts are to move into the tool when touched.
+- [ ] 21.12. One build queue with N pipes · One build queue with a configurable number of pipes; builds run as workflows that report back with the full log; no session waits; release builds stay CI only.
+- [ ] 21.12. One verdict file per commit in file form · Existing table rows are not converted; from the landing of the session verdict on, the file form is used for everything that goes through the chain.
+- [ ] 21.12. Review before the signing and landing tools ship · Security module (rights, approval): full test and review of the bundle before release.
+- [ ] 21.12. OX-W0 specs and gap cards · Spec-only workflows (landing by fast-forward, tag and index run, pin round, branch cleanup), a research step "count", five gap cards for missing module commands (file replace with expect, text match and replace with preview, git branch listing, cargo version bump) and a card for messages between sessions as objects; the first commit was red and a fix waits for review. (started)
+- [ ] 21.12. Package-set path escape security fix (package_set.rs) · Fix and the r4 revision are reviewed and rebased on the tool main. (started)
+- [ ] 21.12. Pin cascade lesson: CHANGELOG check before commit · A check that the CHANGELOG is updated before a pin commit. (started)
+- [ ] 21.12. Pin of the rpm package-builder configuration · The blueprint's data-package requirements and the new set kind are on branches that need review and landing. (started)
+- [ ] 21.12. Pin round wildcard finding · The pin-round gates branch is not landed; the wildcard finding: these are git dependencies, and allow-wildcard-paths does not work.
+- [ ] 21.12. Pin wave lesson: lock diff check · The pin step must not use cargo update --precise; lock the base and run cargo metadata; check that the lock diff touches only the source lines of the raised fs crates, else stop.
+- [ ] 21.12. Pin wave: ring order from Cargo.toml · Read the ring order from the Cargo.toml files of all repos as the first step, not from memory.
+- [ ] 21.12. Pin-refs commit for the unzip fix · A commit raising the fixed action pins of the release tool to a sha containing the unzip fix.
+- [ ] 21.12. Platform check LD-1: first run on GitHub · The platform check for iOS device and simulator, macOS clippy and test, Android, wasm32 targets and FreeBSD (`data/platform-targets.toml`) has never run on GitHub; the first run through the five callers is the proof. (started)
+- [ ] 21.12. Windows MSI probe inputs · Lint, branch-ci and blueprint-e2e are green; the probe itself has not run; still to do: review the input check for shell injection, rebase on the new main, then run it. (started)
+- [ ] 21.12. program-code ratchet red on the scene transport branch · The branch is red on purpose in the program-code ratchet; landing only with an explicit OK. (decision needed)
+- [ ] 21.12. Proof field in audit line and ledger · Every new line carries proof=runner or proof=session-unproven; a line without the field counts as an old runner line; a new session verdict without the field must turn the suite red.
+- [ ] 21.12. Prove a real run of the branches cleanup · The cleanup only builds a list; the delete commands exist as text in a script, and a real run is not proven.
+- [ ] 21.12. Public-text check rules · Red on secret patterns, paths inside .scratch, internal session names, the private-name list, and German words in checklists.
+- [ ] 21.12. Publish channel takes new packages automatically · The publish workflow repository list is typed by hand; new packages should be added automatically, while the release click stays manual.
+- [ ] 21.12. Reader process can be read by the captured program · The reader and the program share a user id and ptrace is allowed, so the program can read the reader's memory; harmless today, a condition for navigation.
+- [ ] 21.12. Real lock for shared registry writes · The index step of `release.sh` and of landing only waits until no fs-crates index run is in flight, so two sessions can race; the tool needs a real single-holder lock with holder and age visible, covering registry PRs, index runs and channel publishes.
+- [ ] 21.12. Release gate lock demands github.com/FreeSynergy/fs-types (V1+) while locks point to FreeSynergy-Net · Gate or locks may be wrong; red in fs-rpc against fresh main; check before repos lift to the new release.
+- [ ] 21.12. Release line RL-6: record fallback decisions in release lines data · `data/release-lines.toml` (repo, way default or fallback, reason, end) is read by the gates to see which rows apply; a fallback is recorded there after the decision.
+- [ ] 21.12. One build workflow for release and catalog · RELEASE and CATALOG become one build workflow (target = toolchain x architecture x packager; the catalog declares targets, the workflow matches them); results, work packages and ADR drafts A to F exist; also replaces the "CI gates to Rust" card for plan.py. (started)
+- [ ] 21.12. Release workflow needs a session bus for secret service tests · Add a session-bus input (dbus-run-session with gnome-keyring) to the check workflow so real secret service tests can run; the Windows workflow must also call the ignored test.
+- [ ] 21.12. Remove the semver waiver for fs-module once a version above 0.5.0 exists · Delete the waiver.
+- [ ] 21.12. Rename tool writes semver step labels (R2-3) · The rename tool must write the semver workflow step labels; the map mode must also accept a consumer repo.
+- [ ] 21.12. Rule for the decision-shape check (DC-12) · One more rule in the architecture-check bundle: decision-shaped bool returns on public traits; needs an old-stock list.
+- [ ] 21.12. Sealed run refuses on a machine without a real session · The tool refuses unless the real accessibility bus reports "not enabled"; a CI runner or a screen reader session needs a decision. (decision needed)
+- [ ] 21.12. sealed-run sandbox tool · The tool and its CHANGELOG line are on a branch; CI at head was still running at the last report. (started)
+- [ ] 21.12. Security review of the gate bundle · One review covering trigger, gate code pinning, report safety and the twelve test cases (CG-11).
+- [ ] 21.12. Semver gate misses breaks through dependency types · cargo-semver-checks does not detect breaks where a dependency type appears in the public API and its version jumps (fs-rpc 0.3 to 0.4 in several crates, checked by hand); add a check comparing public types of foreign crates per version (for example cargo public-api).
+- [ ] 21.12. Semver waiver for fs-types · One-time, reasoned waiver for the enum-marked-non-exhaustive lint on BasicType and CommandKind, with a mutant test and a review; no tag before.
+- [ ] 21.12. Session mark must become a checked capability before navigation · The mark is a file at a fixed path that a same-user process can fake; navigation must only be allowed when a value passed on a file descriptor is verified, and the walker must make itself non-dumpable first (prctl).
+- [ ] 21.12. Session verdict as second approval kind · A second kind of approval beside the runner proof, saying only that a session wrote a verdict file; nothing in it proves who wrote it.
+- [ ] 21.12. Session verdict checks · First line YES with the commit id, second line with reviewer, author and model claims; reviewer equal to author is refused; the verdict file's blob id is recorded; the runner's record is never borrowed.
+- [ ] 21.12. Set kind "workflows" for the blueprint · The set-kind branch (not unit-tested) is used as the tool's main pin by the flow repo; a catalog entry and the data-requirement check are needed. (started)
+- [ ] 21.12. Set repositories: MSI and set mode in the Windows check · A set repository needs an MSI (fs-workflow-flows has none) and a set mode in `_windows-check.yml`; the MSI part is already on a branch, the set mode is still open. (started)
+- [ ] 21.12. Signer over CI secrets (S-1, security) · The signer runs over CI secrets; needs a security review.
+- [ ] 21.12. Signing purpose tool side: review and landing · The tool side of signing purpose SK-3 (sign.sh, action.yml, `data/signing-purposes.toml`, callers, test) needs full review and landing before the next release round, then a pin round. (started)
+- [ ] 21.12. Templates and ownership docs do not match the real fs-crates setup · templates/fs-crates/README.md lines 3 and 15 and .github/CODEOWNERS lines 2 to 4 (team registry-owners) differ from the real setup (crate-index doc line 78).
+- [ ] 21.12. Third-party debian packaging crate not used · The debian-packaging crate is heavy (C libraries, async stack); the ar, tar and flate2 route is proposed as the existing-crate answer; needs agreement.
+- [ ] 21.12. Tool for the working environment (Rust, local and CI) · Path area per order, no new Python or long shell, file size around 300 lines, no mix of data, logic and display, dependency direction.
+- [ ] 21.12. Upstream request flow fix for release tool 0.0.5 · The upstream request uses the upstream tracker; the git-bug tool only with write rights; direct contact as a route.
+- [ ] 21.12. Real accessibility bus still in the incident state · The real session bus file has not been repaired since the 25.11 incident; the sandbox work does not depend on it.
+- [ ] 21.12. Verdict step accepts a reviewer row · The verdict step names a human actor but accepts a reviewer row; make the reviewer seat an actor once workflow step kinds exist.
+- [ ] 21.12. Verify blueprint built from a local clone · fs-blueprint was built from a local clone at b11171d4 because cargo install --git could not run; re-verify with the pinned tool.
+- [ ] 21.12. Verify tries all kinds and takes the first proof · A failed runner proof would fall through to the weaker session kind; the verify step must ask one named kind before a second object exists.
+- [ ] 21.12. W2 test rule: nextest profiles · The test-run rule landed in the release tool main (21.11., CI green); open: nextest profiles on fs-components. (started)
+- [ ] 21.12. Which kernel and module repos belong on the pre-approved release list · Open question. (decision needed)
+- [ ] 21.12. Windows admin rights for first users · Recommended: yes, per machine; waits for the answer. (decision needed)
+- [ ] 21.12. Windows host blocker WIN-HOST and the "earlier version under Windows" card · MSI without AllowDowngrades.
+- [ ] 21.12. Windows job missing in the tool's own branch check · The branch check of the release tool has no Windows job.
+- [ ] 21.12. Windows smoke action, real start step · The smoke action gets start arguments, start environment and a picture check; CI is green, but the release caller is not prepared and the merge is pending. (started)
+- [ ] 21.12. Run the CI gates before push · Every builder order must run cargo fmt check and clippy with pedantic and deny warnings before pushing (planning failed twice this way); add to the module-command workflow and review.
+- [ ] 21.12. Workflow for read-only fact collection and drafting a design · The release repo has no workflow for "collect facts, then draft a design" (the dossier workflow covers only frontend dossiers); create one with steps: read stock with head hash, facts (unreviewed, marked), draft design (pattern first, mandatory column "our module for it" and the missing draft step), corrections to plans, cards, report; gates as for the dossier workflow; one review.
+- [ ] 21.12. Forbid "python3 -I -" and bare "python3 -" or "python -" in agent workflows and order templates · Several automated runs used it by mistake; the rule is in the project rules and each order template must repeat it.
+- [ ] 21.12. Work-list workflow step · A mandatory step that always gives a list (steps, errors with file and line, what is missing) and never only "blocked"; on a branch that waits for review and CI. (started)
+- [ ] 21.12. Workflow check for program repos must run the same package step as the release · So a tag is never set without a working release path (cause: a tasks tag with an unknown key).
+- [ ] 21.12. Workflow for orders · Orders name a workflow called "order", but the workflows folder has no such file (create it or switch to the agent-run workflow).
+- [ ] 21.12. Workflow frontend-describe (layout only) · The workflow describes the layout of a program only (no function or binding): the program repo holds a scaffold file plus form files and a theme as style layer; local tests are green, review and landing are open; afterwards people and groups become the first frontends. (started)
+- [ ] 21.12. Workflow must not start foreign programs as machine actor · The menu-pictures step and every workflow step that starts a foreign program must instead give the user a start line; the harness deny rule is only a guard.
+- [ ] 21.12. Working-factor meaning for lanes · The lane working factor is either a time-estimate multiplier or a capacity share; needs a decision; development starts without it. (decision needed)
+- [ ] 21.12. Worktree cleanup call has no script yet · The cleanup is run by hand after landing; the tool call has no script behind it.
+- [ ] 21.12. Wrong ADR number in the MSI packaging file header · The header of package_msi.rs cites ADR 0069 for the Windows addendum; correct is ADR 0051; fix on the next release branch.
+- [ ] 21.12. The crate index scan reports a dead lightweight tag as a per-repo finding without turning the whole run red · a single bad tag (fs-module-capture v0.0.7) kept the registry index red for a day for every crate
+- [ ] 21.12. The release tool refuses to push a lightweight tag · releases are annotated tags; today the scan only finds the mistake after the push
+- [ ] 21.12. Catalog has no branch CI: run both suites (`python3 -I scripts/test_gen_catalog.py` and `python3 -I -m unittest discover -s tests`) before asking for a Catalog row · a landing broke the unit suite on main once
