@@ -1,0 +1,54 @@
+# build-module: a KIND of the workflow `build` (CUT-build-workflow.md, BW-2). Pattern: Template Method - `build` fixes the order, this kind adds ONLY its difference (CLAUDE.md 7a.3); the steps below run IN ADDITION to the 13 steps of `build`, at the place named in each summary.
+# Extends: build (a module is a kind of package: it extends ONE module trait of a standard (CLAUDE.md 7a.5)).
+# Order: `Workflow build-module, step <id>, parameters run, repo, branch`. Same attributes as `build` (done-when, rounds, escalate-to, gate).
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: build-module
+  version: 0.0.18
+  title: "Build a module: trait review always, module kit, one source of truth per standard"
+do:
+  - trait-review-always:
+      call: trait-review-always:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build-module.trait-review-always
+        freesynergy.net:gate: advisor-row
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: trait-yes-row
+        freesynergy.net:after: extend
+        freesynergy.net:summary: "A module always gets the trait review (workflow `trait-delta`), even when no public trait changes: the conformance of the module to the ONE module trait (`fs-module`: ModuleRead/ModuleCore with its kit) and to the standard of its sort."
+  - module-kit:
+      call: module-kit:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: kit-green
+        freesynergy.net:after: test
+        freesynergy.net:summary: "The conformance kit of the module trait is run by this module's tests (CLAUDE.md 7a.5: every implementor runs the kit); green at the head."
+  - one-source:
+      call: one-source:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build-module.one-source
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: no-duplicate
+        freesynergy.net:after: extend
+        freesynergy.net:summary: "One standard -> one module -> one source of truth (CLAUDE.md 8): no second store of the same kind in another module or program; the duplicate-content check is clean."

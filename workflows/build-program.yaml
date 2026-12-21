@@ -1,0 +1,68 @@
+# build-program: a KIND of the workflow `build` (CUT-build-workflow.md, BW-2). Pattern: Template Method - `build` fixes the order, this kind adds ONLY its difference (CLAUDE.md 7a.3); the steps below run IN ADDITION to the 13 steps of `build`, at the place named in each summary.
+# Extends: build (a program is a kind of package: descriptions only).
+# Order: `Workflow build-program, step <id>, parameters run, repo, branch`. Same attributes as `build` (done-when, rounds, escalate-to, gate).
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: build-program
+  version: 0.0.18
+  title: "Build a program: description only (no code), reference dossier, frontends, acceptance by the user"
+do:
+  - program-rule:
+      call: program-rule:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: program-rule-green
+        freesynergy.net:after: code
+        freesynergy.net:summary: "CLAUDE.md 12: the program repo holds only descriptions (Forms), manifest, texts, icon names, sample data and packaging; no Rust, no logic, no own types. The gate check `fs-program-rule` is green at the head; a missing function is finished in a module or lib, never provisionally in the program."
+  - dossier:
+      call: dossier:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build-program.dossier
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: dossier-linked
+        freesynergy.net:after: extend
+        freesynergy.net:summary: "The reference dossier of the model programs (workflow `dossier`): pictures first, menus and dialogs; linked to the run."
+  - frontends:
+      call: frontends:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build-program.frontends
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: frontend-described
+        freesynergy.net:after: code
+        freesynergy.net:summary: "The admin frontend always, other frontends optional, built with Forms from components (workflows `frontend-describe`, `frontend-round`); no program displays anything itself."
+  - user-acceptance:
+      call: user-acceptance:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: human
+        freesynergy.net:actor-type: Person
+        freesynergy.net:gate: user-ok
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: user-answer
+        freesynergy.net:after: review
+        freesynergy.net:summary: "Acceptance by the user: the one start command and the pictures/behaviour it shows; asked through the strategy (skill user-decision); the run shows 'waits for the user'."

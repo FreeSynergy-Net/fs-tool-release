@@ -1,0 +1,205 @@
+# build: ONE workflow to build a program, module or library (CUT-build-workflow.md, BW-2). Pattern: Template Method - one fixed order of 13 steps; program, module and library extend it with their difference only (build-program, build-module, build-library), CLAUDE.md 7a.3. State is a PROJECTION of facts (branch, build run, CI run, verdict row, tag, package, catalog entry), never stored or ticked by hand; `fs-release-chain status <repo> <branch>` prints it.
+# Extends: none (it is the base). It replaces `program-new`, `module-new` and `module-extend` (aliases in data/workflow-aliases.tsv; their useful content moved into the kinds; the old files are deleted after one fs-tool-release release).
+# Order: `Workflow build, step <id>, parameters run, repo, branch` (a kind: `Workflow build-module, step <id>, ...`). Step attributes: `done-when` = the named predicate of data/build-status-steps.toml (the facts that make the step done); `rounds` + `escalate-to` = the former -check/-again loop pairs as ONE attribute (a red result goes back at most `rounds` times, then to the named actor); `gate` = what must exist before the step counts (`none`, an advisor row, a tag row, `docs-check`).
+# Rules: nobody ticks a step; a claim without the fact does not move the run. Time box 60 min, fixed budget (CLAUDE.md 4a). Human waits (a user decision) are asked through the strategy (skill user-decision) and shown as 'waits for the user'.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: build
+  version: 0.0.18
+  title: Build a program, module or library - need, have, extend, think, code, test, CI, review, land, tag, catalog, done
+do:
+  - need:
+      call: need:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.need
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: no-fact-source
+        freesynergy.net:summary: "The need in the user's words as a task (task.create); the task is linked to the run. Fact: none until the run object exists (BW-3)."
+  - have:
+      call: have:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.have
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: no-fact-source
+        freesynergy.net:summary: "What exists: our repos and modules, the catalog, released types (fs-types, fs-interfaces), crates.io. Level 1 search. Result: a stock note with file:line evidence, attached to the run. REQUIRED line \"what is it\" (CUT-build-workflow §1, strategy 22.12.): `what-is-it: object | value | variant | profile; used by: <2 to 3 modules or programs, the proof>; a kind of: <the existing thing it extends>`. A new shared object counts only with 2 to 3 different users and no own code for the shared part (CLAUDE.md §7a.4, §8); without the line the step is red."
+  - extend:
+      call: extend:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.extend
+        freesynergy.net:gate: advisor-row-if-new-base
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: no-fact-source
+        freesynergy.net:summary: "What is it a kind of? Extend a module / a new kind sheet / a new module or repo (CLAUDE.md §7a.4). Level 2; level 3 when a NEW base, repo or contract; then an advisor row is the gate. The run records the decision `extends X`. REQUIRED line \"what is it\" (CUT-build-workflow §1, strategy 22.12.): `what-is-it: object | value | variant | profile; used by: <2 to 3 modules or programs, the proof>; a kind of: <the existing thing it extends>`. A new shared object counts only with 2 to 3 different users and no own code for the shared part (CLAUDE.md §7a.4, §8); without the line the step is red."
+  - trait-review:
+      call: trait-delta:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.trait-review
+        freesynergy.net:gate: advisor-row
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: trait-yes-row
+        freesynergy.net:summary: "Only when a trait or contract changes: workflow `trait-delta` with the advisors (level 3); done when a YES row names the trait. Skipped (and not counted) when no trait changes."
+  - think:
+      call: think:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.think
+        freesynergy.net:gate: advisor-row-if-trait
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: no-fact-source
+        freesynergy.net:summary: "The cut or the small plan, pattern line first (CLAUDE.md §7a.1). The plan file is linked to the run; for a new module the cut."
+  - wiki:
+      call: wiki:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.wiki
+        freesynergy.net:gate: docs-check
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: no-fact-source
+        freesynergy.net:summary: "OKF pages when a fact changes (CLAUDE.md §6a); the docs branch exists or 'no fact changes' is recorded. Docs ride with the repo's one daily push."
+  - code:
+      call: code:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.code
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
+        freesynergy.net:done-when: branch-head
+        freesynergy.net:summary: "Commits on `unreviewed/<name>` by a worker; done when the branch has a head. Only cargo check -p while working (CLAUDE.md §4)."
+  - test:
+      call: test:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: build-record
+        freesynergy.net:rounds: 2
+        freesynergy.net:escalate-to: escalate-to-controller
+        freesynergy.net:summary: "Automatic on every new head: check, clippy, tests (--no-fail-fast), the full sorted log (fs-module-build run kinds check and test). Done when a BuildRun at exactly the head is green; red sends the log back to step `code`, at most two red rounds, then the controller."
+  - push-ci:
+      call: push-ci:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: ci-green
+        freesynergy.net:rounds: 2
+        freesynergy.net:escalate-to: escalate-to-controller
+        freesynergy.net:summary: "Push by the controller's tool, GitHub CI at exactly the head (all required jobs incl. Windows). Red goes back to `code`. One push per repo per day (plan section 1 point 11): the batch decides when."
+  - review:
+      call: review:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build.review
+        freesynergy.net:gate: advisor-row
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: land-row
+        freesynergy.net:summary: "A verdict row for exactly the head, depth by the test profile (alive: one normal review per bundle; V1/security: full test + review). NOT YET sends the work back to `code`. Only the last row for the head counts."
+  - land:
+      call: land:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: main-is-head
+        freesynergy.net:summary: "The land action under the repo lock (fs-release-chain ff): main equals the head (ls-remote proof). Lands only what the land tool accepts: last row YES for the exact head, CI green."
+  - tag-release:
+      call: ff-and-tag:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: tag-row
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: release-green
+        freesynergy.net:summary: "Only when the package is released: workflow ff-and-tag, CI release workflow from the tag (never local, CLAUDE.md §4): tag on main + release run green + assets present (every leg incl. Windows)."
+  - repository-catalog:
+      call: catalog-bump:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: catalog-entry
+        freesynergy.net:summary: "The release publishes to the Repository channel; catalog-bump raises the tag in the Catalog data; the Catalog signing run on main. Done when the package version is in the channel AND the signed catalog entry is at that version."
+  - done:
+      call: checklist-tick:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: task-ended
+        freesynergy.net:summary: "The task ends with the outcome; the repo CHECKLIST lines named by the run are ticked in the landed commit (interim: workflow checklist-tick run by the machine, never by hand)."

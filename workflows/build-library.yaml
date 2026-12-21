@@ -1,0 +1,39 @@
+# build-library: a KIND of the workflow `build` (CUT-build-workflow.md, BW-2). Pattern: Template Method - `build` fixes the order, this kind adds ONLY its difference (CLAUDE.md 7a.3); the steps below run IN ADDITION to the 13 steps of `build`, at the place named in each summary.
+# Extends: build (a library is a kind of package: an adapter or a lift of shared code).
+# Order: `Workflow build-library, step <id>, parameters run, repo, branch`. Same attributes as `build` (done-when, rounds, escalate-to, gate).
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: build-library
+  version: 0.0.18
+  title: "Build a library: semver gate, one adapter over a foreign crate behind the shared trait"
+do:
+  - semver:
+      call: semver:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: semver-green
+        freesynergy.net:after: test
+        freesynergy.net:summary: "The semver gate: a changed or removed public item raises the minor number (0.y) and a CHANGELOG line `Changed (behaviour):` where behaviour changes; removal only of an item deprecated in an earlier release (CLAUDE.md 7a.13)."
+  - shared-trait:
+      call: shared-trait:0.0.18@fs
+      with:
+        run: ${ .input.run }
+        repo: ${ .input.repo }
+        branch: ${ .input.branch }
+      metadata:
+        freesynergy.net:actor: ai
+        freesynergy.net:actor-type: Service
+        freesynergy.net:bot-seat: build-library.shared-trait
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:done-when: trait-named
+        freesynergy.net:after: extend
+        freesynergy.net:summary: "A library wrapping a foreign crate or service sits behind the shared trait of its sort (directory, format, transport, store ...) so it can be swapped; foreign code is never forked (CLAUDE.md 10): wrappers/adapters only."
