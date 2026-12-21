@@ -172,6 +172,7 @@ fn a_fact_that_would_weaken_a_word_or_is_listed_twice_is_refused() {
             "{ word = \"delete\", human_only = true }, { word = \"delete\", human_only = true }",
         ),
         with_words("{ human_only = true }"),
+        with_words("{ word = \"delet\", human_only = true }"),
         with_words("{ word = \"delete\", unknown = true }"),
     ] {
         assert!(emit(&broken, "0.0.1").is_err(), "{broken}");
