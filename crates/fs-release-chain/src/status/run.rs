@@ -5,6 +5,7 @@ use crate::cli::build_target;
 use crate::ctx::{Ctx, Timing};
 use crate::meta::Reach;
 use crate::outcome::Stop;
+use crate::runs::RunView;
 use crate::status::facts::Facts;
 use crate::status::words::Words;
 use crate::status::{steps, Status};
@@ -13,7 +14,7 @@ use crate::sys::{SystemClock, SystemRunner};
 /// The steps file, relative to the release checkout (`--release-dir`).
 const STEPS_FILE: &str = "data/build-status-steps.toml";
 /// The words file, relative to the release checkout.
-const WORDS_FILE: &str = "data/build-status-words.toml";
+pub(crate) const WORDS_FILE: &str = "data/build-status-words.toml";
 
 /// What the command line asks for.
 pub struct Request<'a> {
@@ -46,10 +47,12 @@ pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemClock) -> Result
     let words = Words::load(&release.join(WORDS_FILE), ask.language)?;
     let slug = target.slug.clone();
     let ctx = Ctx::new(target, Reach::Local, Timing::standard(), runner, clock);
-    let facts = Facts::read(&ctx).map_err(|stop| match stop {
+    let mut facts = Facts::read(&ctx).map_err(|stop| match stop {
         Stop::Red { line } => line,
         Stop::Halt { reason, needs } => format!("{reason}: {needs}"),
     })?;
+    facts.run = RunView::read(&release, ask.common.runs_dir.as_deref(), &slug, ask.branch)
+        .map_err(|e| e.say(&words))?;
     Status::project(&slug, ask.branch, &specs, &facts, &words)
 }
 

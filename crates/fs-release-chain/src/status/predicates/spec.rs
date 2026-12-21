@@ -1,7 +1,10 @@
 //! Pattern: Specification in a Registry – "are you done on these facts?" is one object per kind of fact; the data file of
 //! the steps names the object of each step. A new kind of step is a new object here, nothing else changes.
 
-use super::{BranchHead, CatalogTag, CiGreen, Landed, NoFactSource, ReviewRow, TaggedReleased};
+use super::{
+    BranchHead, CatalogTag, CiGreen, Landed, NoFactSource, ReviewRow, RunExtend, RunNote,
+    TaggedReleased,
+};
 use crate::status::facts::Facts;
 use crate::status::state::StepState;
 use crate::status::words::Words;
@@ -28,6 +31,8 @@ pub fn every() -> Vec<Box<dyn DoneWhen>> {
     vec![
         Box::new(BranchHead),
         Box::new(NoFactSource),
+        Box::new(RunNote),
+        Box::new(RunExtend),
         Box::new(CiGreen),
         Box::new(ReviewRow),
         Box::new(Landed),

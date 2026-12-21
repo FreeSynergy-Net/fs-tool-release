@@ -14,7 +14,6 @@ use crate::meta::Reach;
 pub use crate::origin::check_slug;
 use crate::origin::{configured_slug, now_secs};
 use crate::outcome::Outcome;
-use crate::registry;
 use crate::runner::{self, Call};
 use crate::sys::{Cmd, Runner, SystemClock, SystemRunner};
 
@@ -63,6 +62,10 @@ enum Sub {
         #[command(flatten)]
         common: Common,
     },
+    /// The runs of the build workflow: start, note, list, show (the interim file store of BW-3).
+    Runs(crate::runs::RunsArgs),
+    /// List the facts that belong to no run (unreviewed branches, verdict rows); read only, a warning, exit code 0.
+    Observer(crate::observer::ObserverArgs),
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     /// List the commands with risk and reach.
@@ -85,7 +88,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         }
     };
     match cli.command {
-        Sub::List => list(),
+        Sub::List => crate::info::list(),
         Sub::Budget => crate::budget::print(),
         Sub::Status {
             repo,
@@ -100,43 +103,13 @@ pub fn main_with(args: Vec<String>) -> i32 {
             language: &language,
             markdown,
         }),
-        Sub::Verify { chain } => verify(&chain),
+        Sub::Verify { chain } => crate::info::verify(&chain),
+        Sub::Runs(args) => crate::runs::run(&args),
+        Sub::Observer(args) => crate::observer::run(&args),
         Sub::Run(c) => go(&c, None),
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
         Sub::FfAndTag(c) => go_file(c, "chains/ff-and-tag.chain.yaml"),
         Sub::Step { name, common } => go(&common, Some(name)),
-    }
-}
-
-fn list() -> i32 {
-    for s in registry::every() {
-        let m = s.meta();
-        println!(
-            "{} risk={} reach={} undo={}",
-            m.name,
-            m.risk.word(),
-            m.reach.word(),
-            m.undo
-        );
-    }
-    0
-}
-
-fn verify(path: &Path) -> i32 {
-    match Chain::load(path) {
-        Ok(c) => {
-            println!(
-                "DONE chain {} {} matches the program ({} commands)",
-                c.chain,
-                c.version,
-                c.steps.len()
-            );
-            0
-        }
-        Err(e) => {
-            println!("RED verify {e}");
-            1
-        }
     }
 }
 
