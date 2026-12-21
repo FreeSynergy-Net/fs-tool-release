@@ -143,5 +143,8 @@ impl World {
 fn release_rows() -> Vec<(u64, &'static str, &'static str, &'static str, &'static str)> {
     let mut rows = ci_rows("success", "success");
     rows.push((2, "release", "v0.0.9", "completed", "success"));
+    // The push CI of the base branch at the same commit: `tag` waits for it (22.12.).
+    rows.push((5, "check", "main", "completed", "success"));
+    rows.push((6, "lint", "main", "completed", "success"));
     rows
 }

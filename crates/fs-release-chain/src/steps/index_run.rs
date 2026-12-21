@@ -63,6 +63,8 @@ impl Step for IndexRun {
         if !index_repo::is_registry_crate(f.ctx, f.head)? {
             return Ok(Note::text(index_repo::not_a_crate(f.ctx)));
         }
+        // An index run never goes ahead of a red or unfinished base branch at the tagged commit.
+        super::all_green::judge_head(f, Some(&f.ctx.target.base), false)?;
         let planned = index_dryrun::planned(f)?;
         let deadline = f.ctx.clock.now() + f.ctx.timing.total_limit;
         loop {

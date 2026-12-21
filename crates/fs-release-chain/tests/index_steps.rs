@@ -9,7 +9,7 @@ use std::fs;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::Outcome;
 use landing::{chain_file, ready, run, target, OURS};
-use support::{run_json, World};
+use support::{git, run_json, World};
 
 const ALLOW: &str = "# c\nFreeSynergy-Net/fs-demo 0.0.1 demo\n";
 const LINE: &str = "demo 0.0.9 cksum ab12 -> crates/demo/demo-0.0.9.crate";
@@ -220,8 +220,71 @@ fn the_layer_chain_tags_and_leaves_the_index_run_to_a_later_step() {
     done(&o);
     assert_eq!(w.count("workflow run"), 0);
     assert!(chain_file("ff-and-tag-layer").is_file());
-    w.runs(OURS, "[]");
+    // The index run still needs the push CI of main at the tagged commit (green here).
     done(&step(&w, &sha, "index-run", Reach::Public));
     done(&step(&w, &sha, "crate-served", Reach::Shared));
     assert_eq!(w.count("workflow run index.yml"), 1);
+}
+
+#[test]
+fn the_index_run_and_the_tag_wait_for_the_push_ci_of_main_at_the_tagged_commit() {
+    let (w, sha) = green();
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    done(&o);
+    // main moved to the commit, but its push CI has not started: neither step goes on.
+    let rows = [(1, "check", "feat", "completed", "success")];
+    w.runs(OURS, &run_json(&sha, &rows));
+    let o = step(&w, &sha, "index-run", Reach::Public);
+    assert!(
+        o.line().starts_with("HALT index-run ci-missing"),
+        "{}",
+        o.line()
+    );
+    assert_eq!(w.count("workflow run"), 0);
+    let o = step(&w, &sha, "tag", Reach::Public);
+    assert!(o.line().starts_with("HALT tag ci-missing"), "{}", o.line());
+    // A red push CI on main is red, never a tag.
+    let rows = [(11, "check", "main", "completed", "failure")];
+    w.runs(OURS, &run_json(&sha, &rows));
+    let o = step(&w, &sha, "tag", Reach::Public);
+    assert!(o.line().starts_with("RED tag"), "{}", o.line());
+}
+
+#[test]
+fn a_commit_below_the_moved_on_base_branch_can_be_tagged_but_a_foreign_one_cannot() {
+    let (w, sha) = green();
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    done(&o);
+    // Somebody lands the next commit on main before the tag is set (two releases in a row).
+    let other = w.root().join("other");
+    let origin = w.origin();
+    git(
+        &w.root(),
+        &["clone", "--quiet", origin.to_str().unwrap(), "other"],
+    );
+    fs::write(other.join("next.txt"), "next\n").unwrap();
+    git(&other, &["add", "."]);
+    git(&other, &["commit", "--quiet", "-m", "next"]);
+    git(&other, &["push", "--quiet", "origin", "HEAD:main"]);
+    let o = step(&w, &sha, "tag", Reach::Public);
+    assert!(
+        !o.line().contains("run merge-ff first"),
+        "an ancestor of main is on main: {}",
+        o.line()
+    );
+    // A commit that is not below main is not tagged.
+    git(&other, &["checkout", "--quiet", "-b", "side", &sha]);
+    fs::write(other.join("side.txt"), "side\n").unwrap();
+    git(&other, &["add", "."]);
+    git(&other, &["commit", "--quiet", "-m", "side"]);
+    let side = git(&other, &["rev-parse", "HEAD"]);
+    git(
+        &other,
+        &["push", "--quiet", "origin", "HEAD:refs/heads/side"],
+    );
+    git(&w.work(), &["fetch", "--quiet", "origin", "side"]);
+    git(&w.work(), &["reset", "--quiet", "--hard", &side]);
+    w.approve(&side, "JA");
+    let o = step(&w, &side, "tag", Reach::Public);
+    assert!(o.line().contains("is not below it"), "{}", o.line());
 }
