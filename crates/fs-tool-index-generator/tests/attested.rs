@@ -12,6 +12,14 @@ use fs_tool_index_generator::{
 };
 use support::{crate_bytes_with, Folder};
 
+/// No name is security-listed in these rows (the floor has its own rows in tests/floors.rs).
+struct NoSecurity;
+impl fs_tool_index_generator::SecurityNames for NoSecurity {
+    fn lists(&self, _: &str) -> bool {
+        false
+    }
+}
+
 struct World(Vec<Release>);
 impl Releases for World {
     fn all(&self) -> Vec<Release> {
@@ -61,7 +69,7 @@ fn run(
     attest: &Verdict,
     lists: &Lists,
 ) -> (Option<Row>, BTreeMap<String, String>) {
-    let report = generate(world, attest, crates, lists, &BTreeMap::new());
+    let report = generate(world, attest, crates, &NoSecurity, lists, &BTreeMap::new());
     let row = report
         .files
         .get(&path_of("fs-lib-a"))

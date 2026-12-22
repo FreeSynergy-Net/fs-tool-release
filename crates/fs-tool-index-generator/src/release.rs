@@ -78,6 +78,12 @@ pub struct Transfer {
     pub from_version: String,
 }
 
+/// Whether a crate name is security-listed (the ONE list `data/security-list.toml`, read by the adapter; the generator never has a second list).
+pub trait SecurityNames {
+    /// `true` when the name is listed (a prefix, a name) or when the list could not be read (fail closed).
+    fn lists(&self, name: &str) -> bool;
+}
+
 /// The data lists the floors let a human change (each change needs two advisor rows; read from origin/main by the command).
 #[derive(Clone, Debug, Default)]
 pub struct Lists {
@@ -91,6 +97,8 @@ pub struct Lists {
     pub imports: Vec<ImportRow>,
     /// Registries that count as OURS (empty: the defaults of `default_own_registries`).
     pub own_registries: Vec<String>,
+    /// Security names and the one repo that may carry each (`data/crate-owners-pinned.toml`).
+    pub pinned: Vec<crate::data_lists::PinnedOwner>,
     /// Foreign registries a NEW row may name besides crates.io (the `allowed-sources` list as data); a dependency from any other registry is refused.
     pub allowed_registries: Vec<String>,
 }
