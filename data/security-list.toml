@@ -3,23 +3,23 @@
 # approval only when it touches a security-listed crate; every other library release goes through automatically. Programs keep
 # their approval as today.
 #
-# Define once (§7a.8): this file replaces the two copies of the same fact:
-#   - .fs/preapproved.toml [org-rule] except_prefixes / except_names (repos that need an explicit preapproval entry),
-#   - CUT-release-lines §17.2 floor 6 (crate names pinned to their repo in data/crate-owners-pinned.toml),
-#   and Catalog's data/reserved-modules.toml takes its security module names from here (a check that both agree, Catalog card M3).
+# What is in the file NOW: the [approval] rules. The other two parts of the one list arrive with their readers, so no fact is ever in
+# two places: [org-rule] (the repos that need an explicit preapproval entry) moves here in the commit where the preapproval reader
+# reads it and .fs/preapproved.toml loses it; [modules] (the module names only their own package may claim) moves here with the
+# Catalog check (card M3).
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor1 + c4 draft 22.12.2026, merged (rows of Advisor1 and Advisor3 needed before landing)"
+changed_by = "Advisor1 + Advisor3, rows in fable/release/VERDICTS-2026-12-09.md, 23.12.2026"
 
-# 1. RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
+# RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
 #    never). Pointer crates live in their target's repo and are covered by it. If ANY changed crate of the tag is listed, the finalize job
 #    runs in the `release-signing` environment (human click); else it runs without. A crate never released before counts as changed.
 #    Floors in code: an unreadable or empty list = every library release waits (fail closed, with a kit row); REMOVING an entry needs rows
 #    of two advisors (the one-sentence `reason` is a check, not the floor). The fs-kernel- prefix is NOT here (every kernel release would
 #    wait for a click): only the explicit kernel repos below. Not listed on purpose: fs-kernel-components, fs-kernel-forms, sheet modules
-#    and programs (data packages, never in the registry), legacy program repos (they stay in [org-rule] against name squatting).
+#    and programs (data packages, never in the registry), legacy program repos (the org rule keeps them against name squatting).
 
 [[approval.prefix]]
 name = "fs-signing-"
@@ -109,14 +109,4 @@ reason = "Ballots: vote integrity."
 name = "fs-module-survey"
 reason = "Anonymous answers and special-category data."
 
-# fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out (it is in [org-rule] below).
-
-# 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
-[org-rule]
-except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
-  "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
-
-# 3. MODULE NAMES that only their own package may claim (Catalog reserved = OWNED; Catalog checks it holds at least these).
-[modules]
-security = ["vault", "account", "person", "group", "guard", "access", "message", "connection", "capture", "files", "donation", "build", "settings", "setting"]
+# fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out.
