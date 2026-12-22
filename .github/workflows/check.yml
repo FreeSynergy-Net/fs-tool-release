@@ -371,6 +371,12 @@ jobs:
                   tag = "v" + str(tomllib.load(f)["program"]["version"])
               print(f"::notice::kind data: Cargo-Teil der Plan-Probe entfaellt (kein cargo metadata), Tag {tag} aus scaffold.toml")
               put("tag", tag)
+          elif vals["kind"] == "module" and not os.path.exists(os.path.join(workdir, "Cargo.toml")) and os.path.exists(os.path.join(workdir, "commands.toml")):
+              # module data mode (a sheet module): no cargo; the tag is the <release> of metainfo.xml (one version source); said, never silent
+              m = re.search(r'<release\s+version="([^"]+)"', open(os.path.join(workdir, "metainfo.xml"), encoding="utf-8").read())
+              tag = "v" + (m.group(1) if m else "0.0.0")
+              print(f"::notice::kind module (sheet): Cargo-Teil der Plan-Probe entfaellt, Tag {tag} aus metainfo.xml")
+              put("tag", tag)
           else:
               pkgs = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=workdir, check=True, capture_output=True, text=True).stdout)["packages"]
               bins = set(re.split(r"[,\s]+", vals["binaries"]))

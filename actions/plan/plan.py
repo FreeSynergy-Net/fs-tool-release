@@ -66,6 +66,11 @@ def msi_matrix():
     return [j for j in m if j["arch"] == "x86_64"]
 
 
+def sheet_module(workdir):
+    """Module data mode: a root commands.toml and no Cargo.toml."""
+    return pathlib.Path(workdir, "commands.toml").is_file() and not pathlib.Path(workdir, "Cargo.toml").exists()
+
+
 def cargo_packages(workdir):
     raw = subprocess.run(
         ["cargo", "metadata", "--format-version", "1", "--no-deps"],
@@ -103,6 +108,30 @@ def main():
         }
         # Decided HERE, long before the approval of the signing job: no SBOM for a data package (see README "SBOM per kind"), said out loud, never silent.
         print("::notice::kind data: no SBOM (a data package has no Rust code; cargo sbom would list crates that are not in the RPM, so none is made). The release notes say so.")
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"plan={json.dumps(plan, separators=(',', ':'))}\nversion={version}\n")
+        print(json.dumps(plan, indent=2))
+        return
+    if kind == "module" and not binaries and sheet_module(env("WORKDIR", ".")):
+        # Module data mode (a SHEET module: root commands.toml, no Cargo.toml): no binary, no cargo build; noarch RPM and one Windows MSI of `fs-blueprint package module`,
+        # commands.json generated there; the tag must equal the <release> of metainfo.xml (one version source).
+        name = env("NAME")
+        if not MODULE_NAME.match(name) or name.startswith("fs-"):
+            fail("kind 'module' (sheet) needs 'name' = the host module name (lowercase, e.g. movie, no 'fs-' prefix)")
+        workdir = env("WORKDIR", ".")
+        meta = pathlib.Path(workdir, "metainfo.xml").read_text(encoding="utf-8")
+        found = re.search(r'<release\s+version="([^"]+)"', meta)
+        if not found or found.group(1) != core:
+            fail(f"tag version {core} differs from the <release> of metainfo.xml ({found.group(1) if found else 'none'}): tag, metainfo and package say one version")
+        wmatrix = msi_matrix()
+        plan = {
+            "tag": tag, "version": version, "version_core": core, "prerelease": "-" in version, "kind": "module", "sheet": True,
+            "name": name, "binaries": [], "workdir": workdir, "blueprint": "commands.toml",
+            "linux_formats": "rpm", "windows_formats": DEFAULT_FORMATS["windows"]["module"], "macos_formats": "",
+            "linux_matrix": [{"arch": "x86_64", "runner": LINUX["x86_64"][0], "triple": LINUX["x86_64"][1]}], "windows_matrix": wmatrix,
+            "has_linux": True, "has_windows": bool(wmatrix), "has_macos": False, "has_arch": False,
+        }
+        print("::notice::kind module (sheet): no SBOM (a sheet module has no Rust code), noarch RPM and one Windows MSI. The release notes say so.")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"plan={json.dumps(plan, separators=(',', ':'))}\nversion={version}\n")
         print(json.dumps(plan, indent=2))

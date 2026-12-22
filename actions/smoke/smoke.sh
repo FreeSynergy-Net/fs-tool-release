@@ -20,7 +20,7 @@ start_dir=${START_DIR:-smoke-start}
 start_env=${START_ENV-}   # lines KEY=VALUE for the real start only (data of the caller, e.g. a renderer setting)
 start_picture_name=${START_PICTURE:-smoke-start.png}
 read -ra bins <<<"$(plan_get binaries | tr ',' ' ')"
-[[ ${#bins[@]} -gt 0 || "$(plan_get kind)" == data ]] || die "the plan lists no binaries - nothing to start"
+[[ ${#bins[@]} -gt 0 || "$(plan_get kind)" == data || "$(plan_get sheet)" == true ]] || die "the plan lists no binaries - nothing to start"
 
 # Who starts the binaries. Empty = the current user. In the container we are root, and a program may (rightly) refuse to
 # run as root (fs-packages does), so deb_inside starts them as a plain user, like a person would.
@@ -126,7 +126,7 @@ msi_kind_package() {
   n=$(plan_get name)
   # a set repository (packaging/sets.list; the checkout is there): the place of every set comes from its kind, so the smoke does not know the file, it compares the files below the anchor before and after
   if [[ "$(plan_get kind)" == data && -f "$(plan_get workdir)/packaging/sets.list" ]]; then set_msi_package "${m[@]}"; return; fi
-  if [[ "$(plan_get kind)" == module ]]; then want="$root/modules/$n/service.exe"; else want="$root/programs/${n#fs-}/scaffold.toml"; fi
+  if [[ "$(plan_get sheet)" == true ]]; then want="$root/modules/$n/catalog/commands.json"; elif [[ "$(plan_get kind)" == module ]]; then want="$root/modules/$n/service.exe"; else want="$root/programs/${n#fs-}/scaffold.toml"; fi
   for f in "${m[@]}"; do ps_run msiexec /i "$(cygpath -w "$f")" /qn /norestart "/l*v" "$(cygpath -w "$RUNNER_TEMP")\\msi-install.log" || die "msiexec /i $f failed (see msi-install.log)"; done
   [[ -f "$want" ]] || die "$want is missing after installing the msi"
   powershell -NoProfile -Command "Get-ChildItem -Recurse -Force '$(cygpath -w "$(dirname "$want")")' | Select-Object FullName,Length | Format-Table -AutoSize -Wrap | Out-String -Width 200; icacls '$(cygpath -w "$want")'"

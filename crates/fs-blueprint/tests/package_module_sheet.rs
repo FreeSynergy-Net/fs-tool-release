@@ -117,3 +117,14 @@ fn the_commands_check_alone_reads_the_version_from_the_metainfo_and_write_is_ref
     );
     assert!(!d.join("catalog/commands.json").exists());
 }
+
+#[test]
+fn a_sheet_module_has_a_windows_msi_source_without_service() {
+    let d = sheet_folder("sheet-msi");
+    let out = scratch("sheet-msi-out");
+    let (code, o, e) = cli(&["package", "msi", "module", d.to_str().unwrap(), "--name", "demo", "--pkg-version", "0.0.4", "--out", out.to_str().unwrap()]);
+    assert_eq!(code, 0, "{o}{e}");
+    let wxs = std::fs::read_to_string(out.join("main.wxs")).unwrap();
+    assert!(!wxs.contains("service.exe"), "no service binary: {wxs}");
+    assert!(out.join("stage").exists(), "the stage folder is written");
+}

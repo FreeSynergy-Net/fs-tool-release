@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Pattern: none (test).
+# Self test of module data mode in actions/plan/plan.py: kind module + empty binaries + a root commands.toml (no Cargo.toml) = a SHEET plan (no cargo, one noarch Linux job,
+# one Windows MSI job, tag = <release> of metainfo.xml); a wrong tag, a missing release, a bad name and the old module without binaries are refused.
+#   bash scripts/test_plan_sheet.sh
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+tmp="$(mktemp -d "${TEST_TMPDIR:-$here/../.test-tmp}.XXXXXX" 2>/dev/null || mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+fails=0
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fails=$((fails + 1)); }
+mk() { mkdir -p "$1"; printf 'module = "demo"\n' >"$1/commands.toml"; printf '<component><releases><release version="%s"/></releases></component>' "$2" >"$1/metainfo.xml"; }
+plan() { # <dir> <tag> <name> [binaries]
+  : >"$tmp/out"
+  env -i PATH="$PATH" GITHUB_OUTPUT="$tmp/out" GITHUB_REPOSITORY=O/fs-module-demo TAG="$2" KIND=module NAME="$3" BINARIES="${4:-}" WORKDIR="$1" LINUX_TARGETS=x86_64,aarch64 WINDOWS_TARGETS=x86_64 MACOS=true \
+    python3 -I "$here/../actions/plan/plan.py" >"$tmp/log" 2>&1
+}
+mk "$tmp/ok" 0.0.4
+plan "$tmp/ok" v0.0.4 demo; rc=$?
+[ "$rc" -eq 0 ] && ok "sheet plan: rc 0" || bad "sheet plan: rc $rc: $(tail -3 "$tmp/log")"
+p="$(sed -n 's/^plan=//p' "$tmp/out")"
+for q in '.sheet == true' '.kind == "module"' '.binaries == []' '.has_linux == true' '.has_macos == false' '(.linux_matrix | length) == 1' '.windows_formats == "msi"'; do
+  jq -e "$q" <<<"$p" >/dev/null 2>&1 && ok "sheet plan: $q" || bad "sheet plan: $q in $p"
+done
+plan "$tmp/ok" v0.0.5 demo; [ $? -ne 0 ] && grep -q "one version" "$tmp/log" && ok "tag differs from metainfo: refused" || bad "tag differs from metainfo: not refused"
+plan "$tmp/ok" v0.0.4 fs-demo; [ $? -ne 0 ] && ok "a name with fs-: refused" || bad "a name with fs-: accepted"
+mk "$tmp/nometa" 0.0.4; printf '<component/>' >"$tmp/nometa/metainfo.xml"
+plan "$tmp/nometa" v0.0.4 demo; [ $? -ne 0 ] && ok "no <release>: refused" || bad "no <release>: accepted"
+mkdir -p "$tmp/code"; printf 'module = "demo"\n' >"$tmp/code/commands.toml"; printf '[package]\nname="x"\n' >"$tmp/code/Cargo.toml"
+plan "$tmp/code" v0.0.4 demo; [ $? -ne 0 ] && ok "with a Cargo.toml and no binaries: still refused (not a sheet)" || bad "with a Cargo.toml and no binaries: accepted"
+[ "$fails" -eq 0 ] && echo "test_plan_sheet: all ok" || { echo "test_plan_sheet: $fails failed"; exit 1; }

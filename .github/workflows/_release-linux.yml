@@ -37,7 +37,7 @@ jobs:
           targets: ${{ matrix.triple }}
           working-directory: ${{ fromJSON(inputs.plan).workdir }}
           cache-key: release-${{ matrix.arch }}
-          cache: ${{ fromJSON(inputs.plan).kind == 'data' && 'false' || 'true' }} # kind data has no Cargo.toml: nothing for rust-cache to read
+          cache: ${{ (fromJSON(inputs.plan).kind == 'data' || fromJSON(inputs.plan).sheet == true) && 'false' || 'true' }} # kind data has no Cargo.toml: nothing for rust-cache to read
       - if: contains(fromJSON(inputs.plan).linux_formats, 'deb')
         uses: FreeSynergy-Net/fs-tool-release/actions/install-tools@0c7936023b11cf384e7910d50b90c02bfa75371c
         with:

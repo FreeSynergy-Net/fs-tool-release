@@ -39,6 +39,11 @@ msi_kind_package() {
   case "$kind" in
     module)
       out="$dist/fs-module-$name-$version-windows-$ARCH.msi"
+      if [[ "$(plan_get sheet)" == true ]]; then   # module data mode: no binary to build
+        fs-blueprint package msi module . --name "$name" --pkg-version "$core" --out "$w"
+        group "package msi (module sheet)"; wix_build "$w" "$out"; endgroup
+        [[ -s "$out" ]] || die "no MSI at $out"; return 0
+      fi
       group "build $TRIPLE"; cargo_build "$TRIPLE"; endgroup
       bin=$(bin_path "$TRIPLE" "${bins[0]}" .exe); pe_ok "$bin" || die "the built service $bin is not a Windows program (link, missing or no PE)"
       fs-blueprint package msi module . --name "$name" --pkg-version "$core" --binary "$bin" --arch "$ARCH" --out "$w" ;;
