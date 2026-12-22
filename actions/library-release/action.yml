@@ -22,4 +22,6 @@ runs:
         NOTES="$RUNNER_TEMP/notes.md"
         export NOTES
         python3 -I "$GITHUB_ACTION_PATH/notes.py" "$WORKDIR" "$TAG" "$NOTES"
+        # K1 (R1): the `.crate` files are attached by the attest jobs, after the approval of a security-listed crate; only attested files count
+        printf '\n\n---\nThe `.crate` files of this release follow after the attestation (a security-listed crate waits for the human approval). Only attested files count; an unattested file is never a source of this version.\n' >> "$NOTES"
         "$GITHUB_ACTION_PATH/release.sh"

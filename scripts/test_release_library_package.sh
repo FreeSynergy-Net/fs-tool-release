@@ -65,7 +65,13 @@ for j in ["attest", "attest-listed"]:
     if "cargo" in d: err(f"{j} runs cargo")
     if "subject-checksums" not in d: err(f"{j} must attest by checksums (name + sha256), not a path")
     if "sha256sum -c" not in d: err(f"{j} must recompute the sha256")
-if "security-listed-crates" in text.replace("# ", "", 0) and "security-listed-crates" in dump("package"): err("the security list is named in the YAML jobs (must be read from the data file by the action)")
+if "security-list" in dump("package") or "security-list" in dump("attest"): err("the security list is named in the YAML jobs (must be read from the data file by the action)")
+# pins: every pin of the tool itself in the library jobs equals the pins of the other jobs of the same file (the pin round moves them all together)
+tool_pin = re.compile(r"fs-tool-release/[^@\s]+@([0-9a-f]{40})")
+lib_jobs = ("semver", "package", "attest", "attest-listed", "library")
+other = {m for j, job in jobs.items() if j not in lib_jobs for m in tool_pin.findall(json.dumps(job))}
+mine = {m for j in lib_jobs for m in tool_pin.findall(dump(j))}
+if len(other) != 1 or not mine or mine - other: err(f"pins of the library jobs {sorted(mine)} differ from the pins of the other jobs {sorted(other)}")
 if "--strictly-lower" not in dump("semver"): err("semver baseline must be strictly lower")
 # inputs: only `crates` is new (an optional list of names); no path, command or artifact input is added; the library jobs read no input but `crates`
 on = doc.get(True, doc.get("on"))
@@ -94,7 +100,7 @@ fix="$here/fixtures/release-other-jobs.sha256"
 in="$here/fixtures/release-inputs.txt"
 out="$(python3 -I "$tmp/check.py" "$yml" "$fix" "$in")" && ok "release.yml: library jobs, permissions, pins, order, other jobs unchanged" || bad "release.yml: $out"
 # the data file exists and is read by the action, not hard-coded
-grep -q 'security-listed-crates.toml' "$repo/actions/library-plan/action.yml" && [ -s "$repo/data/security-listed-crates.toml" ] && ok "security list is a data file read by the action" || bad "security list data file"
+grep -q 'data/security-list.toml' "$repo/actions/library-plan/action.yml" && ! grep -rq 'security-listed-crates' "$repo/actions" "$repo/.github" "$repo/workflows" "$repo/crates" && [ ! -e "$repo/data/security-listed-crates.toml" ] && ok "security list: the ONE data/security-list.toml read by the action; no second copy exists" || bad "security list data file"
 # mutations
 mut() { # <name> <sed expr>
   sed "$2" "$yml" >"$tmp/m.yml"
@@ -108,6 +114,7 @@ mut unpinned-tag 's#actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654a
 mut changed-other-job 's/timeout-minutes: 165/timeout-minutes: 166/'
 mut path-input 's/      crates: { type: string/      crates-path: { type: string/'
 mut lenient-baseline 's/ --strictly-lower//'
+mut pin-differs-in-library-job '0,/actions\/library-plan@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f/s##actions/library-plan@0000000000000000000000000000000000000000#'
 python3 -I - "$yml" >"$tmp/m2.yml" <<'PY'
 import sys, yaml
 d = yaml.safe_load(open(sys.argv[1]))

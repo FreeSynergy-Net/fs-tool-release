@@ -1,6 +1,6 @@
 //! Pattern: Facade over `cargo metadata` - what a library release packages and which of it waits for the human approval.
 //!
-//! Publishable = `publish` is not `false` (an empty list = false). The security list is DATA (`data/security-listed-crates.toml`), never code. A repo without a tracked
+//! Publishable = `publish` is not `false` (an empty list = false). The security list is DATA (`data/security-list.toml`, fail closed), never code. A repo without a tracked
 //! `Cargo.lock` is refused: `cargo package --locked` needs it and every `.crate` must come from the tag's own lock (CUT-release-lines 17.3 2a).
 
 use std::path::{Path, PathBuf};
@@ -15,48 +15,109 @@ pub struct LibraryPlanArgs {
     /// Workspace of the checkout (the tag commit).
     #[arg(long, default_value = ".")]
     pub workspace: PathBuf,
-    /// The security list (data file).
+    /// The security list (`data/security-list.toml` of the tool at the workflow's own ref).
     #[arg(long)]
     pub listed: PathBuf,
+    /// The repo the release runs in, name without owner (`GITHUB_REPOSITORY` after the slash); a repo rule of the list lists every crate of it.
+    #[arg(long)]
+    pub repo: String,
     /// Optional crate names (comma separated) to release; each MUST be a publishable crate of the tag (else RED). Empty = every publishable crate.
     #[arg(long, value_delimiter = ',')]
     pub only: Vec<String>,
 }
 
-/// The security list: names and prefixes.
+/// The security list of the org (`data/security-list.toml`, section `approval`): prefixes, crate names and repos. Fails closed: a list that is unreadable,
+/// not TOML or without any approval rule lists EVERY crate (every library release then waits for the human approval).
 #[derive(Debug)]
 pub struct Listed {
     prefixes: Vec<String>,
     names: Vec<String>,
+    repos: Vec<String>,
+    /// The fail-closed state: every crate is listed.
+    all: bool,
+    /// Why the list is fail-closed (for the log); `None` for a good list.
+    reason: Option<String>,
+    /// The repo the release runs in (name without owner, from `github.repository`, never an input); a repo rule lists every crate of it, whatever its name.
+    repo: String,
 }
 
 impl Listed {
-    /// # Errors
-    /// The text is not the expected TOML.
-    pub fn parse(text: &str) -> Result<Self> {
-        let t: toml::Table = text.parse().context("security list is not TOML")?;
-        let list = |k: &str| -> Result<Vec<String>> {
-            t.get(k)
-                .and_then(toml::Value::as_array)
-                .with_context(|| format!("security list: `{k}` missing"))?
-                .iter()
-                .map(|v| {
-                    v.as_str()
-                        .map(str::to_owned)
-                        .context("security list: not a string")
-                })
-                .collect()
-        };
-        Ok(Self {
-            prefixes: list("prefixes")?,
-            names: list("names")?,
-        })
+    /// Reads the list file; an unreadable file is the fail-closed list.
+    #[must_use]
+    pub fn load(path: &Path, repo: &str) -> Self {
+        match std::fs::read_to_string(path) {
+            Ok(t) => Self::parse(&t, repo),
+            Err(e) => Self::closed(repo, format!("security list unreadable: {e}")),
+        }
     }
 
-    /// True when the crate waits for the approval.
+    /// Parses the list text; broken TOML or no approval rule at all is the fail-closed list.
+    #[must_use]
+    pub fn parse(text: &str, repo: &str) -> Self {
+        let t: toml::Table = match text.parse() {
+            Ok(t) => t,
+            Err(e) => return Self::closed(repo, format!("security list is not TOML: {e}")),
+        };
+        let names_of = |k: &str| -> Vec<String> {
+            t.get("approval")
+                .and_then(|a| a.get(k))
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r.get("name").and_then(toml::Value::as_str))
+                .map(str::to_owned)
+                .collect()
+        };
+        let (prefixes, names, repos) = (names_of("prefix"), names_of("crate"), names_of("repo"));
+        if prefixes.is_empty() && names.is_empty() && repos.is_empty() {
+            return Self::closed(repo, "security list has no approval rule".into());
+        }
+        Self {
+            prefixes,
+            names,
+            repos,
+            all: false,
+            reason: None,
+            repo: repo.to_owned(),
+        }
+    }
+
+    fn closed(repo: &str, reason: String) -> Self {
+        Self {
+            prefixes: vec![],
+            names: vec![],
+            repos: vec![],
+            all: true,
+            reason: Some(reason),
+            repo: repo.to_owned(),
+        }
+    }
+
+    /// A list that lists nothing (only to find which crates are publishable).
+    fn none() -> Self {
+        Self {
+            prefixes: vec![],
+            names: vec![],
+            repos: vec![],
+            all: false,
+            reason: None,
+            repo: String::new(),
+        }
+    }
+
+    /// Why the list lists everything, if it does.
+    #[must_use]
+    pub fn closed_reason(&self) -> Option<&str> {
+        self.reason.as_deref()
+    }
+
+    /// True when the crate waits for the approval: listed prefix, listed crate, listed repo, or the fail-closed list.
     #[must_use]
     pub fn contains(&self, name: &str) -> bool {
-        self.names.iter().any(|n| n == name) || self.prefixes.iter().any(|p| name.starts_with(p))
+        self.all
+            || self.names.iter().any(|n| n == name)
+            || self.prefixes.iter().any(|p| name.starts_with(p))
+            || self.repos.contains(&self.repo)
     }
 }
 
@@ -106,13 +167,7 @@ pub fn members(meta: &Value, listed: &Listed) -> Result<Vec<Member>> {
 /// # Errors
 /// The document has no `packages`.
 pub fn excluded(meta: &Value) -> Result<Vec<String>> {
-    let all = members(
-        meta,
-        &Listed {
-            prefixes: vec![],
-            names: vec![],
-        },
-    )?;
+    let all = members(meta, &Listed::none())?;
     let ids: Vec<&str> = meta["workspace_members"]
         .as_array()
         .into_iter()
@@ -141,7 +196,10 @@ pub fn plan(a: &LibraryPlanArgs) -> Result<Value> {
         lock_tracked_strict(&a.workspace)?,
         "RED: no tracked Cargo.lock at the tag commit: the library release runs `cargo package --locked` and every .crate must come from the tag's own lock; commit the Cargo.lock in the next push (CUT-release-lines 17.3 2a)"
     );
-    let listed = Listed::parse(&std::fs::read_to_string(&a.listed).context("security list")?)?;
+    let listed = Listed::load(&a.listed, &a.repo);
+    if let Some(r) = listed.closed_reason() {
+        eprintln!("::warning::{r}: every crate is treated as security-listed (fail closed)");
+    }
     let o = Command::new("cargo")
         .args(["metadata", "--no-deps", "--format-version", "1", "--locked"])
         .current_dir(&a.workspace)

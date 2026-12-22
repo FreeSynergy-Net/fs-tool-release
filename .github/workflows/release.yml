@@ -266,7 +266,8 @@ jobs:
 
   # The ONLY jobs with id-token, attestations and contents: write. No checkout, no cargo, no build script: they download the files, recompute the sha256 against the output of `package`,
   # attest by subject name + sha256 (a checksums file, never a path) and attach the files to the release of the job `library`. GitHub cannot choose an environment per crate inside one job, so the
-  # crates split in two jobs by the plan: `attest` (unlisted crates, no approval) and `attest-listed` (security-listed crates of data/security-listed-crates.toml, environment release-signing).
+  # NOTE: the pins of actions/library-plan, semver-baseline and library-release below are the OLD pin on purpose: they move with the pin round after landing (scripts/pin-refs.sh).
+  # crates split in two jobs by the plan: `attest` (unlisted crates, no approval) and `attest-listed` (security-listed crates of data/security-list.toml, environment release-signing).
   attest:
     needs: [plan, package, library]
     if: ${{ fromJSON(needs.plan.outputs.plan).library && needs.package.outputs.open-files != '[]' }}

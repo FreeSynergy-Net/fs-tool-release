@@ -10,7 +10,8 @@ use std::path::Path;
 use fs_crate_index::library_plan::{plan, LibraryPlanArgs, Listed};
 use support::{ok, run};
 
-const LISTED: &str = "prefixes = [\"fx-sec-\"]\nnames = [\"fx-top\"]\n";
+const LISTED: &str = include_str!("fixtures/FIXTURE-security-list.toml");
+const REPO: &str = "fx-plain-repo";
 
 fn fixture(dir: &Path, track_lock: bool) {
     let w = |p: &str, t: &str| {
@@ -71,6 +72,7 @@ fn args(dir: &Path) -> LibraryPlanArgs {
     LibraryPlanArgs {
         workspace: dir.into(),
         listed: dir.join("listed.toml"),
+        repo: REPO.into(),
         only: Vec::new(),
     }
 }
@@ -133,13 +135,64 @@ fn a_repo_without_a_tracked_lock_is_red() {
 }
 
 #[test]
-fn the_list_matches_prefixes_and_names_only() {
-    let l = Listed::parse(LISTED).unwrap();
-    assert!(l.contains("fx-sec-door") && l.contains("fx-top"));
-    assert!(!l.contains("fx-base") && !l.contains("xfx-sec-door"));
+fn the_list_matches_prefix_crate_and_repo_rows() {
+    let l = Listed::parse(LISTED, REPO);
+    assert!(l.closed_reason().is_none());
+    assert!(l.contains("fx-sec-door"), "prefix match");
+    assert!(l.contains("fx-top"), "crate match");
     assert!(
-        Listed::parse("names = []").is_err(),
-        "a list without prefixes is refused"
+        !l.contains("fx-base") && !l.contains("xfx-sec-door"),
+        "unlisted"
+    );
+    let r = Listed::parse(LISTED, "fx-listed-repo");
+    assert!(
+        r.contains("fx-base") && r.contains("any-name-at-all"),
+        "repo match lists every crate of the repo, whatever its name"
+    );
+}
+
+#[test]
+fn an_empty_broken_or_missing_list_lists_every_crate() {
+    for (what, l) in [
+        ("empty file", Listed::parse("", REPO)),
+        (
+            "no approval rule",
+            Listed::parse("changed_by = \"x\"\n", REPO),
+        ),
+        (
+            "broken TOML",
+            Listed::parse("[[approval.prefix\nname =", REPO),
+        ),
+        (
+            "missing file",
+            Listed::load(Path::new("/nonexistent/security-list.toml"), REPO),
+        ),
+    ] {
+        assert!(
+            l.closed_reason().is_some(),
+            "{what}: fail closed with a reason"
+        );
+        assert!(
+            l.contains("fx-base") && l.contains("anything"),
+            "{what}: every crate is listed"
+        );
+    }
+}
+
+#[test]
+fn the_plan_of_a_listed_repo_lists_every_crate() {
+    let t = tmp();
+    fixture(t.path(), true);
+    let mut a = args(t.path());
+    a.repo = "fx-listed-repo".into();
+    let v = plan(&a).unwrap();
+    assert_eq!(v["crates"][0]["listed"], true);
+    assert_eq!(v["crates"][1]["listed"], true);
+    a.listed = t.path().join("missing.toml");
+    let v = plan(&a).unwrap();
+    assert_eq!(
+        v["crates"][0]["listed"], true,
+        "a missing list fails closed in the plan"
     );
 }
 

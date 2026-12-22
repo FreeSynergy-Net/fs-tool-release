@@ -1,5 +1,5 @@
 name: library-plan
-description: "Library release (R1): builds the pinned tool, refuses a repo without a tracked Cargo.lock, and prints the plan of the workspace: the publishable crates (publish != false), the excluded ones and which crate is security-listed (data/security-listed-crates.toml of the tool at this very pin). No secret, no token."
+description: "Library release (R1): builds the pinned tool, refuses a repo without a tracked Cargo.lock, and prints the plan of the workspace: the publishable crates (publish != false), the excluded ones and which crate is security-listed (data/security-list.toml of the tool at the action's own ref, never of the caller repo; unreadable or empty = all listed). No secret, no token."
 inputs:
   workspace: { description: "Directory of the Cargo workspace (the tag checkout)", default: "." }
   crates: { description: "Optional comma separated crate names; each is checked against cargo metadata of the tag and refused unless it is a publishable crate", default: "" }
@@ -21,6 +21,7 @@ runs:
         CRATES: ${{ inputs.crates }}
       run: |
         set -euo pipefail
-        plan="$("$TOOL" library-plan --workspace "$WORKSPACE" --listed "$GITHUB_ACTION_PATH/../../data/security-listed-crates.toml" --only "$CRATES")" || { echo "::error::$plan"; exit 1; }
+        # GITHUB_ACTION_PATH is inside the checkout of fs-tool-release at the ref this action was called with (not the caller repo); GITHUB_REPOSITORY is the trusted context, never an input
+        plan="$("$TOOL" library-plan --workspace "$WORKSPACE" --listed "$GITHUB_ACTION_PATH/../../data/security-list.toml" --repo "${GITHUB_REPOSITORY#*/}" --only "$CRATES")" || { echo "::error::$plan"; exit 1; }
         echo "$plan"
         echo "plan=$plan" >> "$GITHUB_OUTPUT"

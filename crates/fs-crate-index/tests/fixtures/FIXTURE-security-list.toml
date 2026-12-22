@@ -1,0 +1,10 @@
+# FIXTURE ONLY: a small copy of the structure of the org's data/security-list.toml. It is NOT the org list (that one is owned by the advisors).
+[[approval.prefix]]
+name = "fx-sec-"
+reason = "fixture"
+[[approval.crate]]
+name = "fx-top"
+reason = "fixture"
+[[approval.repo]]
+name = "fx-listed-repo"
+reason = "fixture"
