@@ -105,12 +105,12 @@ fn import_file(dir: &Path, commit: &str, out: &Path) -> Result<String, String> {
     let yanks = yanks_from_index(&index, commit)?;
     std::fs::write(
         out.join("crate-import.toml"),
-        render_import_file(commit, &rows),
+        render_import_file(commit, &rows)?,
     )
     .map_err(|e| e.to_string())?;
     std::fs::write(
         out.join("crate-yanks.toml"),
-        render_yanks_file(commit, &yanks),
+        render_yanks_file(commit, &yanks)?,
     )
     .map_err(|e| e.to_string())?;
     Ok(format!(
