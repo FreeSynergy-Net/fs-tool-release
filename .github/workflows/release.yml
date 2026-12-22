@@ -257,9 +257,11 @@ jobs:
           mkdir -p "$RUNNER_TEMP/crates"
           echo "$PLAN" | jq -r '.crates[] | "\(.name)-\(.version).crate"' | while read -r f; do cp "$RUNNER_TEMP/pkg-target/package/$f" "$RUNNER_TEMP/crates/$f"; done
           (cd "$RUNNER_TEMP/crates" && sha256sum -- *.crate > ../sums.txt)
-          { echo "sums<<EOF_SUMS"; cat "$RUNNER_TEMP/sums.txt"; echo "EOF_SUMS"; } >> "$GITHUB_OUTPUT"
-          echo "open-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed|not) | "\(.name)-\(.version).crate"]')" >> "$GITHUB_OUTPUT"
-          echo "listed-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed) | "\(.name)-\(.version).crate"]')" >> "$GITHUB_OUTPUT"
+          {
+            echo "sums<<EOF_SUMS"; cat "$RUNNER_TEMP/sums.txt"; echo "EOF_SUMS"
+            echo "open-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed|not) | "\(.name)-\(.version).crate"]')"
+            echo "listed-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed) | "\(.name)-\(.version).crate"]')"
+          } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crates
