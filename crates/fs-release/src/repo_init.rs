@@ -15,6 +15,16 @@ const RELEASE: &str = include_str!("../../../examples/callers/library-release.ym
 /// The profile a repo of this kind asks of a landing: the check and the Windows run (CLAUDE.md section 4, Windows always on).
 const PROFILE: &str = "# What a landing of this repo asks (read from the commit by `fs-release-chain`): these workflows have a green run at the head.\nrequired = [\"check\", \"windows\"]\n";
 
+/// A repository or crate name: `fs-`, then lowercase letters, digits and dashes.
+#[must_use]
+pub(crate) fn name_ok(name: &str) -> bool {
+    name.starts_with("fs-")
+        && name.len() > 3
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 /// What to write and where: `(path below the checkout, content)`.
 ///
 /// # Errors
@@ -29,15 +39,14 @@ pub fn files(name: &str, reference: &str) -> Result<Vec<(&'static str, String)>,
             "--ref must be a full 40-digit commit sha of fs-tool-release main, found {reference:?}"
         ));
     }
-    let name_ok = name.starts_with("fs-")
-        && name.len() > 3
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-    if !name_ok {
+    if !name_ok(name) {
         return Err(format!(
             "--name must be the repository name (`fs-...`, lowercase), found {name:?}"
         ));
+    }
+    // the title placeholder of the example: when the example changes and the name is not there, that is an error, never a silently wrong title
+    if !RELEASE.contains("name: fs-components") {
+        return Err("examples/callers/library-release.yml has no `name: fs-components` line to put the repository name into".into());
     }
     Ok(vec![
         (".github/workflows/check.yml", pin(CHECK, reference)),
@@ -80,9 +89,12 @@ pub struct RepoInitArgs {
     /// The checkout of the new repo.
     #[arg(default_value = ".")]
     dir: PathBuf,
-    /// The kind of repo (only `library`: libraries, format packages and modules without a program).
+    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section).
     #[arg(long, default_value = "library")]
     kind: String,
+    /// `module` only: the name of its crate (default: `fs-module-task` carries `fs-task`).
+    #[arg(long = "crate")]
+    krate: Option<String>,
     /// The repository name (`fs-format-okf`), put into the release title.
     #[arg(long)]
     name: String,
@@ -92,12 +104,18 @@ pub struct RepoInitArgs {
 }
 
 impl RepoInitArgs {
+    /// The same arguments for another kind (`library` or `module`).
+    pub fn set_kind(&mut self, kind: &str) {
+        self.kind = kind.into();
+    }
+
     /// The arguments of a run into `dir` (the tests build them without a command line).
     #[must_use]
     pub fn for_test(dir: &Path, name: &str, reference: &str) -> Self {
         Self {
             dir: dir.to_path_buf(),
             kind: "library".into(),
+            krate: None,
             name: name.into(),
             reference: reference.into(),
         }
@@ -120,12 +138,28 @@ pub fn run(a: &RepoInitArgs) -> i32 {
 }
 
 fn go(a: &RepoInitArgs) -> Result<usize, String> {
-    if a.kind != "library" {
-        return Err(format!("kind {:?} is not known (only `library`)", a.kind));
+    let mut list: Vec<(String, String)> = files(&a.name, &a.reference)?
+        .into_iter()
+        .map(|(p, c)| (p.to_string(), c))
+        .collect();
+    match a.kind.as_str() {
+        "library" => {}
+        "module" => {
+            let krate = a
+                .krate
+                .clone()
+                .unwrap_or_else(|| crate::repo_init_module::crate_of(&a.name));
+            list.extend(crate::repo_init_module::files(&a.name, &krate)?);
+        }
+        other => {
+            return Err(format!(
+                "kind {other:?} is not known (`library` or `module`)"
+            ))
+        }
     }
-    let list = files(&a.name, &a.reference)?;
     for (path, _) in &list {
-        if a.dir.join(path).exists() {
+        // a link (also a dangling one) counts as present: nothing is written through it
+        if a.dir.join(path).symlink_metadata().is_ok() {
             return Err(format!(
                 "{path} exists already: nothing is overwritten, nothing was written"
             ));

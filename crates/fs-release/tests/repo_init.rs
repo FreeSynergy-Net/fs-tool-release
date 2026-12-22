@@ -77,3 +77,48 @@ fn it_writes_into_a_checkout_and_never_overwrites() {
     assert!(!other.path().join(".github/workflows/check.yml").exists());
     assert!(!other.path().join(".fs").exists());
 }
+
+fn module_args(d: &std::path::Path) -> RepoInitArgs {
+    let mut a = RepoInitArgs::for_test(d, "fs-module-task", SHA);
+    a.set_kind("module");
+    a
+}
+
+#[test]
+fn a_module_repo_also_gets_a_workspace_a_crate_and_the_first_changelog_section() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(run(&module_args(dir.path())), 0);
+    let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+    let ws = read("Cargo.toml");
+    assert!(ws.contains("members = [\"crates/fs-task\"]"), "{ws}");
+    assert!(ws.contains("repository = \"https://github.com/FreeSynergy-Net/fs-module-task\""));
+    assert!(read("crates/fs-task/Cargo.toml").contains("name = \"fs-task\""));
+    assert!(read("crates/fs-task/src/lib.rs").contains("//! Pattern:"));
+    let log = read("CHANGELOG.md");
+    assert!(
+        log.contains("## 0.1.0") && log.contains("Working version"),
+        "{log}"
+    );
+    for f in [
+        "LICENSE-MIT",
+        "LICENSE-APACHE",
+        "clippy.toml",
+        ".cargo/config.toml",
+        ".gitignore",
+    ] {
+        assert!(dir.path().join(f).is_file(), "{f}");
+    }
+    // the callers are still there, and a second run refuses
+    assert!(dir.path().join(".github/workflows/check.yml").is_file());
+    assert_eq!(run(&module_args(dir.path())), 2);
+}
+
+#[test]
+fn a_dangling_link_at_one_of_the_paths_refuses_the_run() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join(".fs")).unwrap();
+    std::os::unix::fs::symlink("/nowhere/at/all", dir.path().join(".fs/release.toml")).unwrap();
+    let args = RepoInitArgs::for_test(dir.path(), "fs-x", SHA);
+    assert_eq!(run(&args), 2);
+    assert!(!dir.path().join(".github").exists(), "nothing was written");
+}
