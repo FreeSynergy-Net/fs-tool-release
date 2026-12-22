@@ -84,6 +84,7 @@ pub fn module_sheet_spec(
         )?;
     }
     crate::package_texts::pack_texts(folder, &base, &mut files)?;
+    crate::package_flows::pack_workflows(folder, i.name, &mut files)?;
     let prov = format!(
         "generator = \"fs-blueprint {}\"\ncommands_toml_sha256 = \"{}\"\ncommands_json_sha256 = \"{}\"\n",
         env!("CARGO_PKG_VERSION"),
