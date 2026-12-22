@@ -54,6 +54,10 @@ pub struct ScanArgs {
     /// The `data/` folder of the tool checkout (`rename-stage2-map.toml`, `retired-crate-names.tsv`): what a `semver-skip-package` line is judged by. Unset = such a line is RED.
     #[arg(long)]
     pub tool_data: Option<PathBuf>,
+    /// Time budget of the whole scan in minutes: after it no NEW unit (tag) is started; what is left stays for the next run (the index workflow runs every 15 minutes), said as a `BUDGET:` note.
+    /// A scan never works without a limit (a run of the 0.8.1 + 0.8.2 tags of fs-kernel-interfaces ran past 40 minutes and looked hung). 0 = no limit (tests only).
+    #[arg(long, default_value_t = 25)]
+    pub budget_minutes: u64,
 }
 
 /// Result of a scan: how many crates are in the plan and the first problem (the scan stops there; earlier tags stay in the plan).
@@ -83,10 +87,11 @@ pub fn scan(a: &ScanArgs) -> Result<ScanReport> {
         notes: Vec::new(),
         error: None,
     };
+    let started = std::time::Instant::now();
     let (units, stopped) = collect(a, &allow.sources, &mut report);
     let mut plan = String::new();
     report.error = stopped;
-    if let Err(e) = build_all(a, units, &allow, &mut plan, &mut report) {
+    if let Err(e) = build_all(a, units, &allow, &mut plan, &mut report, started) {
         report.error = Some(match report.error.take() {
             Some(first) => format!("{first}\n{e:#}"),
             None => format!("{e:#}"),
@@ -139,15 +144,27 @@ fn build_all(
     allow: &Allow,
     plan: &mut String,
     report: &mut ScanReport,
+    started: std::time::Instant,
 ) -> Result<()> {
     let mut staging = Staging::default();
+    let over = || budget_spent(a.budget_minutes, started.elapsed());
     let ordered = order_units(units)?;
     // a bad group is quarantined: said (note and, after the rest was planned, the run's error), never allowed to stop the unrelated groups
     for h in &ordered.held {
         report.notes.push(format!("QUARANTINED: {h}"));
     }
     let quarantined = ordered.held.first().cloned();
-    for u in ordered.units {
+    let total = ordered.units.len();
+    for (done, u) in ordered.units.into_iter().enumerate() {
+        if over() {
+            // what is planned so far is a complete prefix in dependency order: it is entered, the rest comes with the next run
+            report.notes.push(format!(
+                "BUDGET: stopped after {} min with {done} of {total} unit(s) planned; {} unit(s) are left for the next run (nothing is lost, the index workflow runs again)",
+                a.budget_minutes,
+                total - done
+            ));
+            break;
+        }
         let what = format!("{} {}", u.repo, u.tag.name);
         if u.from_run.is_empty() {
             build(a, &u, allow, plan, report).with_context(|| what)?;
@@ -160,6 +177,14 @@ fn build_all(
             vec![u]
         };
         for part in steps {
+            if over() {
+                // inside a unit too: the parts before are planned in dependency order, the entered ones are no longer pending at the next run, which goes on with the rest
+                report.notes.push(format!(
+                    "BUDGET: stopped after {} min inside {what}; the packages not planned yet are left for the next run (nothing is lost, the index workflow runs again)",
+                    a.budget_minutes
+                ));
+                return Ok(());
+            }
             let _staged = staging
                 .offer(a, plan, &part.from_run)
                 .with_context(|| what.clone())?;
@@ -177,5 +202,23 @@ fn build_all(
                 .count()
         )),
         None => Ok(()),
+    }
+}
+
+/// Is the time budget (minutes, 0 = no limit) used up?
+fn budget_spent(minutes: u64, elapsed: std::time::Duration) -> bool {
+    minutes > 0 && elapsed >= std::time::Duration::from_secs(minutes * 60)
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::budget_spent;
+    use std::time::Duration;
+
+    #[test]
+    fn the_budget_is_a_limit_and_zero_means_none() {
+        assert!(!budget_spent(25, Duration::from_secs(1499)));
+        assert!(budget_spent(25, Duration::from_mins(25)));
+        assert!(!budget_spent(0, Duration::from_secs(10_000_000)));
     }
 }
