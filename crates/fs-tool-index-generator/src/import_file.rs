@@ -76,6 +76,9 @@ pub fn parse_import_file(text: &str) -> Result<(String, Vec<ImportRow>), String>
         .filter(|c| !c.is_empty())
         .ok_or("the first line must be `# source: fs-crates commit <sha>`")?
         .to_string();
+    if commit.len() != 40 || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("the commit on the first line must be 40 hex digits".into());
+    }
     let value: toml::Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
     let mut rows = Vec::new();
     let mut seen = std::collections::BTreeSet::new();
