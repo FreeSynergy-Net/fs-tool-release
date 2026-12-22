@@ -6,6 +6,7 @@
 mod ack;
 mod advisor_rows;
 mod covered;
+pub mod create_main;
 mod proof;
 pub mod rows;
 mod runner_proof;
