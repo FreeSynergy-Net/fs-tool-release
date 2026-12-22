@@ -196,3 +196,28 @@ fn ai_access_defaults_to_no_and_takes_only_no_read_write() {
         );
     }
 }
+
+#[test]
+fn sees_passes_as_written_one_source_or_a_list_and_a_bad_shape_is_refused() {
+    let kind = |extra: &str| {
+        format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nsets = [{{ set = \"records\", version = 1 }}]\n{extra}")
+    };
+    let one = json(&kind("sees = { owner = \"person\" }\n"));
+    assert_eq!(one["kinds"][0]["sees"]["owner"], "person");
+    let list = json(&kind(
+        "sees = [{ shipped = true }, { by = \"self\", who = \"author\" }]\n",
+    ));
+    assert_eq!(list["kinds"][0]["sees"][1]["by"], "self");
+    let stay = json(&kind("sees = { by = \"member\", of = \"conversation\", on = \"context\", who = \"person\", at = \"created\", from = \"since\", until = \"till\", unless = \"left\" }\n"));
+    assert_eq!(stay["kinds"][0]["sees"]["on"], "context");
+    for bad in [
+        "sees = { owner = \"a\", via = \"b\" }",
+        "sees = { of = \"x\" }",
+        "sees = { owner = \"a\", of = \"x\" }",
+        "sees = []",
+        "sees = { shipped = false }",
+        "sees = \"owner\"",
+    ] {
+        assert!(emit(&kind(&format!("{bad}\n")), "0.0.1").is_err(), "{bad}");
+    }
+}

@@ -76,6 +76,43 @@ pub(crate) const AI_ACCESS: &[&str] = &["no", "read", "write"];
 fn ai_access(v: &Value) -> bool {
     v.as_str().is_some_and(|s| AI_ACCESS.contains(&s))
 }
+/// The source words of `sees` (who sees a record of the kind): exactly ONE of them per source object; none at all = owner only (the host's rule, so a sheet may leave the key out).
+const SEES_SOURCES: &[&str] = &["owner", "via", "through", "group", "by", "shipped"];
+/// The other keys a `by` (stay) source may carry: names of fields, checked by the host at start.
+const SEES_BY_KEYS: &[&str] = &["of", "on", "who", "at", "from", "until", "unless"];
+
+/// One source object: exactly one source word; only a `by` source carries the stay keys, all of them text (a `shipped` one is `true`, a `by = "self"` one has `who`).
+fn sees_source(v: &Value) -> bool {
+    let Some(t) = v.as_table() else {
+        return false;
+    };
+    let words: Vec<&String> = t
+        .keys()
+        .filter(|k| SEES_SOURCES.contains(&k.as_str()))
+        .collect();
+    if words.len() != 1 {
+        return false;
+    }
+    let by = words[0] == "by";
+    t.iter().all(|(k, val)| {
+        if SEES_SOURCES.contains(&k.as_str()) {
+            if k == "shipped" {
+                val.as_bool() == Some(true)
+            } else {
+                word(val)
+            }
+        } else {
+            by && SEES_BY_KEYS.contains(&k.as_str())
+        }
+    })
+}
+/// `sees`: ONE source object or a LIST of them (OR-combined).
+fn sees(v: &Value) -> bool {
+    match v.as_array() {
+        Some(list) => !list.is_empty() && list.iter().all(sees_source),
+        None => sees_source(v),
+    }
+}
 fn owner_need(v: &Value) -> bool {
     matches!(v.as_str(), Some("optional" | "required"))
 }
@@ -132,6 +169,8 @@ const KIND: &[Field] = &[
     Field("words", false, tables),
     // what an AI actor may do with the objects of this kind: `no` (default: it sees none and writes none), `read` or `write`; applied by the object host
     Field("ai_access", false, ai_access),
+    // who sees which record of the kind (the host reads it; the field names inside are checked by the host at start): one source object or a list; none = owner only
+    Field("sees", false, sees),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
