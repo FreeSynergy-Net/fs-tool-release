@@ -36,18 +36,15 @@ pub fn form_of_ref(git_ref: &str) -> Result<TagForm> {
     let Some(tag) = git_ref.strip_prefix("refs/tags/") else {
         bail!("`{git_ref}` is not a tag run (refs/tags/vX.Y.Z or refs/tags/<crate>-vX.Y.Z): the registry is written only from a tag, never from a branch or by hand");
     };
-    if let Some(v) = tag.strip_prefix('v') {
-        ensure!(
-            plain(v),
-            "tag `{tag}` is not vX.Y.Z (digits only, no pre-release, no build suffix)"
-        );
+    // the plain lockstep form first, so a crate whose name starts with `v` still reads as per-crate
+    if let Some(v) = tag.strip_prefix('v').filter(|v| plain(v)) {
         return Ok(TagForm {
             krate: None,
             version: v.to_string(),
         });
     }
     let Some((name, v)) = tag.rsplit_once("-v") else {
-        bail!("tag `{tag}` is neither vX.Y.Z nor <crate>-vX.Y.Z");
+        bail!("tag `{tag}` is neither vX.Y.Z nor <crate>-vX.Y.Z (digits only, no pre-release, no build suffix)");
     };
     ensure!(crate_ok(name), "tag `{tag}`: `{name}` is not a crate name");
     ensure!(

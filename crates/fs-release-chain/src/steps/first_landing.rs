@@ -60,6 +60,7 @@ impl Step for FirstLanding {
         Identity.run(f)?;
         super::all_green::judge_head(f, None, false)?;
         super::full_run::require(f)?;
+        check_ruleset(f)?; // before the first push: a missing rule leaves the remote without a branch
         push(f, &root, "the root commit")?;
         push(f, f.head, "the rowed head")?;
         check_ruleset(f)?;
@@ -131,7 +132,7 @@ fn push(f: &Frame, sha: &str, what: &str) -> Result<(), Stop> {
     }
 }
 
-/// After the push the ruleset of the repo must cover `main` (no force push, no deletion, required checks): otherwise the new `main` is unprotected and the step is RED, named.
+/// Before the first push AND after the last one the ruleset of the repo must cover `main` (no force push, no deletion, required checks): otherwise the new `main` is unprotected and the step is RED, named.
 fn check_ruleset(f: &Frame) -> Result<(), Stop> {
     let t = &f.ctx.target;
     let q = format!("repos/{}/rules/branches/{}", t.slug, t.base);

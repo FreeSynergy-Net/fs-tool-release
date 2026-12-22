@@ -153,4 +153,9 @@ fn a_main_without_a_ruleset_is_red_and_named() {
     rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
     fs::write(w.fake().join("rules"), "deletion\n").unwrap();
     refused(go(&w, &head), "first-landing-ruleset");
+    assert_eq!(
+        remote_main(&w),
+        "",
+        "the ruleset is checked BEFORE the first push: nothing is pushed"
+    );
 }

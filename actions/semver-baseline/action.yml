@@ -58,6 +58,6 @@ runs:
         v=(); [ -z "$VERSION" ] || v=(--version "$VERSION")
         [ "$REQUIRE_BASELINE" != true ] || v+=(--require-baseline)
         # a run of the TAG of the new version compares with the PREVIOUS release, never with the release itself (it would always pass)
-        manifest_tag="${GITHUB_REF:-}"
-        case "$manifest_tag" in refs/tags/v*) v+=(--strictly-lower) ;; esac
+        # (lockstep refs/tags/vX.Y.Z and per-crate refs/tags/<crate>-vX.Y.Z; the rule is `tag-run.sh`, tested by scripts/test_semver_tagref.sh)
+        [ "$(bash "$GITHUB_ACTION_PATH/tag-run.sh" "${GITHUB_REF:-}")" != true ] || v+=(--strictly-lower)
         "$TOOL" semver --registry "$REGISTRY" --package "$PACKAGE" --source "$SOURCE" "${v[@]}" --semver-checks "$SEMVER" --work-dir "$RUNNER_TEMP/semver-work"

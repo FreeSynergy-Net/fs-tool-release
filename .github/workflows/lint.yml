@@ -186,6 +186,8 @@ jobs:
         id: semver-light
         continue-on-error: true
         run: bash scripts/test_semver_light.sh
+      - name: Self test of the tag run rule of the semver baseline
+        run: bash scripts/test_semver_tagref.sh
       - name: library mode of the gates self test (no tracked Cargo.lock means no --locked and step sources; lock committed or a program keeps --locked; mutants)
         id: gates-library-mode
         continue-on-error: true
