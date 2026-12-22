@@ -22,6 +22,8 @@ pub struct Kinds {
     #[serde(default)]
     root_prefixes: Vec<String>,
     #[serde(default)]
+    data_extensions: Vec<String>,
+    #[serde(default)]
     dir: Vec<Dir>,
 }
 
@@ -49,6 +51,20 @@ impl Kinds {
         let name = path.rsplit('/').next().unwrap_or(path);
         self.uncounted.iter().any(|u| u == name)
             && text.is_some_and(|t| toml::from_str::<toml::Table>(t).is_ok())
+    }
+
+    /// True when a DATA repo (`fs-data-*`) may hold the file: a known kind of program data, or an extension of the data list, in any folder.
+    #[must_use]
+    pub fn is_data_file(&self, path: &str) -> bool {
+        self.is_known(path)
+            || std::path::Path::new(path)
+                .extension()
+                .and_then(|x| x.to_str())
+                .is_some_and(|x| {
+                    self.data_extensions
+                        .iter()
+                        .any(|e| e.eq_ignore_ascii_case(x))
+                })
     }
 
     /// True when the path is a known kind of data.

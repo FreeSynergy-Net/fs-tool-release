@@ -77,8 +77,6 @@ repos = [
   "FreeSynergy-Net/fs-donations",
   "FreeSynergy-Net/fs-module-message",
   "FreeSynergy-Net/fs-capture",
-  "FreeSynergy-Net/fs-data-holidays",
-  "FreeSynergy-Net/fs-data-map-sources",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]

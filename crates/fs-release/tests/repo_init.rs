@@ -139,11 +139,17 @@ fn git_mode_makes_main_at_a_first_commit_and_a_landable_first_branch() {
         assert!(o.status.success(), "{args:?}");
         String::from_utf8(o.stdout).unwrap()
     };
-    assert_eq!(git(&["branch", "--show-current"]).trim(), "unreviewed/first-landing");
+    assert_eq!(
+        git(&["branch", "--show-current"]).trim(),
+        "unreviewed/first-landing"
+    );
     // main holds only the two description files; the branch holds the rest, one commit off main
     assert_eq!(git(&["ls-tree", "--name-only", "main"]).lines().count(), 2);
     assert_eq!(git(&["rev-list", "--count", "main..HEAD"]).trim(), "1");
-    assert!(git(&["status", "--porcelain"]).is_empty(), "everything is committed");
+    assert!(
+        git(&["status", "--porcelain"]).is_empty(),
+        "everything is committed"
+    );
     // a git repo already there: refused, nothing written
     let mut again = module_args(dir.path());
     again.set_git();

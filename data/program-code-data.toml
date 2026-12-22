@@ -11,6 +11,9 @@ uncounted = ["Cargo.toml", "Cargo.lock"]
 root_files = ["scaffold.toml", ".gitignore", ".gitattributes", "CODEOWNERS"]
 root_prefixes = ["README", "CHANGELOG", "LICENSE", "LICENCE", "NOTICE"]
 
+# A DATA repo (family word `data-`, `fs-data-<x>`) holds data in any folder: these extensions are data there (code and unknown files stay red).
+data_extensions = ["toml", "json", "csv", "tsv", "txt", "md", "ics", "xml", "yml", "yaml", "geojson", "mf2", "svg"]
+
 # Folders and the extensions allowed below them (no `extensions` = every non-code file).
 [[dir]]
 path = "forms/"
