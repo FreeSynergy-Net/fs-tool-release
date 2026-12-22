@@ -60,6 +60,29 @@ pub(crate) fn shape(doc: &Table) -> Result<(), String> {
     Ok(())
 }
 
+/// Every `words` entry of a projection names a command of the sheet (`[[commands]]` `capability`): a typo would bind the projection to no native at all.
+///
+/// # Errors
+/// A text naming the projection and the word that no command declares.
+pub(crate) fn words_declared(doc: &Table) -> Result<(), String> {
+    let Some(all) = doc.get("projections").and_then(Value::as_table) else {
+        return Ok(());
+    };
+    let declared: BTreeSet<&str> = crate::module_commands_fields::rows(doc, "commands")
+        .filter_map(|c| c.get("capability").and_then(Value::as_str))
+        .collect();
+    for (name, spec) in all {
+        for w in word_list(spec.get("words")).unwrap_or_default() {
+            if !declared.contains(w) {
+                return Err(format!(
+                    "projection `{name}`: the word `{w}` is no command of this sheet (declare it under [[commands]])"
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 /// The projections against the RESOLVED kinds of the generated JSON: the kind is in the sheet, every named field exists in it, none is a `secret`, none stands twice, the naming field is listed, a kind stands once per projection.
 ///
 /// # Errors

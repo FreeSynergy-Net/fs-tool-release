@@ -241,7 +241,7 @@ fn sees_accepts_the_published_source_only_as_true() {
 }
 
 fn projected(extra: &str) -> String {
-    format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"people\"\nobject = \"Person\"\nnames = \"title\"\nfield = [\n  {{ name = \"title\", basic = \"text\", label = \"t\" }},\n  {{ name = \"mail\", basic = \"text\", label = \"m\" }},\n  {{ name = \"pin\", basic = \"secret\", label = \"p\" }},\n]\nsets = [{{ set = \"records\", version = 1 }}]\n\n{extra}")
+    format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = [{{ capability = \"w\", object = \"Person\", activity = \"Read\" }}, {{ capability = \"people.find\", object = \"Person\", activity = \"Read\" }}]\n\n[[kinds]]\nkind = \"people\"\nobject = \"Person\"\nnames = \"title\"\nfield = [\n  {{ name = \"title\", basic = \"text\", label = \"t\" }},\n  {{ name = \"mail\", basic = \"text\", label = \"m\" }},\n  {{ name = \"pin\", basic = \"secret\", label = \"p\" }},\n]\nsets = [{{ set = \"records\", version = 1 }}]\n\n{extra}")
 }
 
 #[test]
@@ -265,7 +265,7 @@ fn projections_are_checked_against_the_declared_fields() {
 
 #[test]
 fn the_person_sheet_fixture_of_c2_emits_what_the_host_reads() {
-    let toml = "module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n\
+    let toml = "module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = [{ capability = \"people.names.get\", object = \"Person\", activity = \"Read\" }, { capability = \"people.names.find\", object = \"Person\", activity = \"Read\" }]\n\n\
 [[kinds]]\nkind = \"people\"\nobject = \"Person\"\nai_access = \"no\"\nsees = [{ published = true }]\nsets = [{ set = \"records.read\", version = 1 }]\n\n\
 [[kinds.field]]\nname = \"actorKind\"\nbasic = \"text\"\nread_only = true\nlabel = \"person.actor-kind\"\n\n\
 [[kinds]]\nkind = \"profile\"\nobject = \"ContactProfile\"\nai_access = \"no\"\nnames = \"name\"\n\n\
@@ -279,4 +279,13 @@ fn the_person_sheet_fixture_of_c2_emits_what_the_host_reads() {
     let names = &out["projections"]["names"];
     assert_eq!(names["words"][1], "people.names.find");
     assert_eq!(names["kinds"][0]["fields"][2], "actorKind");
+}
+
+#[test]
+fn a_projection_word_that_no_command_declares_is_refused() {
+    let typo = "[projections.card]\nwords = [\"people.fnd\"]\nkinds = [{ kind = \"people\", fields = [\"title\"] }]\n";
+    let err = emit(&projected(typo), "0.0.1").unwrap_err();
+    assert!(err.contains("people.fnd"), "{err}");
+    let ok = "[projections.card]\nwords = [\"people.find\", \"w\"]\nkinds = [{ kind = \"people\", fields = [\"title\"] }]\n";
+    assert!(emit(&projected(ok), "0.0.1").is_ok());
 }
