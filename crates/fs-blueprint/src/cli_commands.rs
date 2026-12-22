@@ -60,7 +60,7 @@ pub(crate) fn run_commands_in(
     }
     let folder = folder.unwrap_or_else(|| PathBuf::from("."));
     if hybrid_answer {
-        return crate::module_sheet::answer_hybrid(&folder, out);
+        return crate::module_hybrid::answer_hybrid(&folder, out);
     }
     if sheet_answer {
         return crate::module_sheet::answer(&folder, out);
@@ -68,7 +68,7 @@ pub(crate) fn run_commands_in(
     if given.is_some() && folder.join("Cargo.toml").exists() {
         return Err("--pkg-version: the folder has a Cargo.toml, its version is the one".into());
     }
-    let hybrid = crate::module_sheet::hybrid_folder(&folder);
+    let hybrid = crate::module_hybrid::hybrid_folder(&folder);
     let parents = match source.published(hybrid.as_ref().unwrap_or(&folder)) {
         Ok(p) => p,
         Err(m) => {
@@ -84,7 +84,7 @@ pub(crate) fn run_commands_in(
             drop(writeln!(out, "error: a hybrid module (sheet/ and Cargo crates) commits no catalog/commands.json: `fs-blueprint package module` generates it from sheet/ at package time"));
             return Ok(1);
         }
-        return match crate::module_sheet::check_hybrid(&folder, given, &parents) {
+        return match crate::module_hybrid::check_hybrid(&folder, given, &parents) {
             Ok(()) => Ok(0),
             Err(m) => {
                 drop(writeln!(out, "error: {m}"));

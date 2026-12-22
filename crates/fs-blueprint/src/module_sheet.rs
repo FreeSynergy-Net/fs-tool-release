@@ -4,8 +4,8 @@ use crate::module_commands::emit_with;
 use fs_types::describe::PublishedKinds;
 use std::path::Path;
 
-const SOURCE: &str = "commands.toml";
-const COPY: &str = "catalog/commands.json";
+pub(crate) const SOURCE: &str = "commands.toml";
+pub(crate) const COPY: &str = "catalog/commands.json";
 
 /// Whether the folder is a sheet module: a root `commands.toml`, a `metainfo.xml` (the one version source) and no root `Cargo.toml` (no crate around data).
 /// A folder with a `commands.toml` but no metainfo is the old kind (a copy beside it, the version given by `--pkg-version`).
@@ -14,100 +14,6 @@ pub fn is_sheet(folder: &Path) -> bool {
     folder.join(SOURCE).is_file()
         && folder.join("metainfo.xml").is_file()
         && !folder.join("Cargo.toml").exists()
-}
-
-/// The folder of the sheet of a HYBRID module repo (a module with natives: the sheet in `sheet/`, Cargo crates beside it, one tag for the repo): `<repo>/sheet` when it is a sheet module
-/// (root `commands.toml` + `metainfo.xml` + no Cargo file inside) and the repo has a root `Cargo.toml` and no root `commands.toml`. `None` for a pure sheet module or anything else.
-#[must_use]
-pub fn hybrid_folder(repo: &Path) -> Option<std::path::PathBuf> {
-    let sheet = repo.join("sheet");
-    (repo.join("Cargo.toml").is_file() && !repo.join(SOURCE).exists() && is_sheet(&sheet))
-        .then_some(sheet)
-}
-
-/// The check of a hybrid repo: the sheet folder is checked exactly as a pure sheet module (no `.rs`, no Cargo file inside it, no committed catalog beside it), and NO committed
-/// `catalog/commands.json` exists anywhere in the repo (it is generated at package time).
-///
-/// # Errors
-/// A text naming the first finding, or that the repo is no hybrid module.
-pub fn check_hybrid(
-    repo: &Path,
-    given: Option<&str>,
-    published: &dyn PublishedKinds,
-) -> Result<(), String> {
-    let sheet = hybrid_folder(repo).ok_or_else(|| {
-        format!(
-            "{}: no hybrid module (a root Cargo.toml, no root commands.toml, and a sheet module in sheet/)",
-            repo.display()
-        )
-    })?;
-    let copies: Vec<String> = repo_files(repo)
-        .into_iter()
-        .filter(|f| f == COPY || f.ends_with(&format!("/{COPY}")))
-        .collect();
-    if !copies.is_empty() {
-        return Err(format!(
-            "a committed generated catalog is in the repo ({}): the catalog is generated from sheet/ at package time (stop rule 3); remove it",
-            copies.join(", ")
-        ));
-    }
-    check(&sheet, given, published)
-}
-
-/// `commands --hybrid [FOLDER]`: rc 0 and `{"hybrid":true,"sheet":"sheet","version":"x.y.z"}` for a hybrid repo, rc 1 and `{"hybrid":false}` otherwise, rc 2 when the
-/// sheet inside is refused. The Cargo gates of a hybrid repo RUN (it has crates); only the catalog comes from `sheet/`.
-///
-/// # Errors
-/// A text when the hybrid repo's sheet is refused.
-pub fn answer_hybrid(repo: &Path, out: &mut dyn std::io::Write) -> Result<i32, String> {
-    let Some(sheet) = hybrid_folder(repo) else {
-        drop(writeln!(out, "{{\"hybrid\":false}}"));
-        return Ok(1);
-    };
-    let loose = carriers(&sheet);
-    if !loose.is_empty() {
-        return Err(format!(
-            "{}: the sheet of a hybrid module has no Cargo.toml, Cargo.lock or .rs file, found: {}",
-            sheet.display(),
-            loose.join(", ")
-        ));
-    }
-    let v = version(&sheet, None)?;
-    drop(writeln!(
-        out,
-        "{{\"hybrid\":true,\"sheet\":\"sheet\",\"version\":\"{v}\"}}"
-    ));
-    Ok(0)
-}
-
-/// Every file of the repo (paths below it, `/`-separated): by git when the folder is a checkout, else by walking (never `.git`).
-fn repo_files(repo: &Path) -> Vec<String> {
-    if let Some(files) = listed_by_git(repo) {
-        return files;
-    }
-    let mut out = Vec::new();
-    let mut todo = vec![repo.to_path_buf()];
-    while let Some(d) = todo.pop() {
-        let Ok(list) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in list.flatten() {
-            let path = e.path();
-            if e.file_type().is_ok_and(|t| t.is_dir()) {
-                if e.file_name() != ".git" {
-                    todo.push(path);
-                }
-            } else {
-                out.push(
-                    path.strip_prefix(repo)
-                        .unwrap_or(&path)
-                        .to_string_lossy()
-                        .replace('\\', "/"),
-                );
-            }
-        }
-    }
-    out
 }
 
 /// Whether `name` (lower case) is a Cargo manifest, a lock file or a Rust source.
@@ -120,7 +26,7 @@ fn is_carrier(name: &str) -> bool {
 }
 
 /// The files of the folder that git knows: tracked or untracked-and-not-ignored (a build folder `target/` that a CI step left is ignored and no carrier). `None` when the folder is not the top of a git checkout.
-fn listed_by_git(folder: &Path) -> Option<Vec<String>> {
+pub(crate) fn listed_by_git(folder: &Path) -> Option<Vec<String>> {
     let top = std::process::Command::new("git")
         .arg("-C")
         .arg(folder)
@@ -150,7 +56,7 @@ fn listed_by_git(folder: &Path) -> Option<Vec<String>> {
 
 /// Every Cargo manifest, lock file or Rust source in the folder (a carrier crate around data, which a sheet module must not have, stop rule 3): by git when the folder is a checkout
 /// (so an ignored `target/` is no finding), else by walking it (`.git` aside).
-fn carriers(folder: &Path) -> Vec<String> {
+pub(crate) fn carriers(folder: &Path) -> Vec<String> {
     let mut found: Vec<String> = if let Some(files) = listed_by_git(folder) {
         files
             .into_iter()

@@ -9,6 +9,7 @@ pub mod audit;
 pub mod budget;
 pub mod chain;
 pub mod cli;
+mod cli_latest_green;
 mod cli_list;
 mod cli_paths;
 pub mod ctx;
