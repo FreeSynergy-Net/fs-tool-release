@@ -263,6 +263,8 @@ else
   # yaml-check and the workflows/ schema check: own file, so the evaluation of their exit codes has a test.
   step files error bash "$here/gates-files.sh" "$root"
   if [ -n "$data_mode" ] && [ -f commands.toml ]; then step commands error bash "$here/commands-gate.sh" "$root"; fi
+  # a HYBRID module repo (Cargo crates at the root, the sheet module in sheet/): every cargo gate runs, and the sheet is checked like a pure sheet module (`fs-blueprint commands --check`)
+  if [ -z "$data_mode" ] && [ -f Cargo.toml ] && [ -f sheet/commands.toml ]; then step commands error bash "$here/commands-gate.sh" "$root"; fi
   if [ -z "$data_mode" ]; then
   # licence: cargo-deny `check licenses bans sources` with the ONE policy configs/deny.toml and the cargo-deny pinned in scripts/cargo-deny.pin (version + sha256). Own file, so it has a self test
   # (scripts/test_licence_gate.sh). NOT RUN (no binary, wrong version, no policy) is red with its own line, never green and never skipped.
