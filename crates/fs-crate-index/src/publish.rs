@@ -148,6 +148,7 @@ pub fn publish(a: &PublishArgs) -> Result<String> {
     )
     .context("index entry")?;
     crate::yank::check_line(&a.registry_dir, &pkg)?;
+    crate::dep_minimum::check_minimums(&a.registry_dir, &pkg)?;
     // `reg-index` writes format v1 only: put `dep:` / `?/` features into `features2` with `v: 2` (registry-index standard)
     let rel_index = index_file(&pkg.name);
     if split_v2(&mut pkg) {
