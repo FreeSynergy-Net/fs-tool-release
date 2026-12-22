@@ -304,3 +304,17 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-task"
 crate = "fs-task"
 tags = []
+
+# Art 1 (standard): the live broadcast module (relay, streams, targets) of the repo fs-module-broadcast (the module is called `broadcast`). No tag yet (22.12.2026, tag gates held by the advisors), so no version is listed. Added so that the blueprint check of the program fs-broadcast stops reporting `module-unknown`.
+[[module]]
+name = "broadcast"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-broadcast"
+tags = []
+
+# Art 1 (standard): the shown texts with all their languages (kind ShownText) of the repo fs-module-translation (the module is called `translation`). Sheet served by the object host. No tag yet (22.12.2026). Added for the blueprint check of the program fs-translations.
+[[module]]
+name = "translation"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-translation"
+tags = []
