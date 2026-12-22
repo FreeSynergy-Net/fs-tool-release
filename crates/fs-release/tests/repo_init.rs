@@ -155,3 +155,25 @@ fn git_mode_makes_main_at_a_first_commit_and_a_landable_first_branch() {
     again.set_git();
     assert_eq!(run(&again), 2);
 }
+
+#[test]
+fn git_mode_commits_under_the_organisation_identity_whatever_the_machine_says() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = module_args(dir.path());
+    a.set_git();
+    assert_eq!(run(&a), 0);
+    let o = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir.path())
+        .args(["log", "--format=%an <%ae> / %cn <%ce>", "-5"])
+        .output()
+        .unwrap();
+    let log = String::from_utf8(o.stdout).unwrap();
+    assert_eq!(log.lines().count(), 2, "{log}");
+    for l in log.lines() {
+        assert_eq!(
+            l,
+            "FreeSynergy <support@freesynergy.net> / FreeSynergy <support@freesynergy.net>"
+        );
+    }
+}

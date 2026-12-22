@@ -26,29 +26,24 @@ pub fn first_commit_files(name: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-/// The identity of the first commits when the machine has none configured (the same author line the module workspace names).
-const FALLBACK_IDENTITY: [&str; 4] = [
-    "-c",
-    "user.name=FreeSynergy",
-    "-c",
-    "user.email=support@freesynergy.net",
-];
+/// The organisation identity (data: `data/identity.toml`, embedded in this revision).
+const IDENTITY: &str = include_str!("../../../data/identity.toml");
 
-fn has_identity(dir: &Path) -> bool {
-    Command::new("git")
-        .arg("-C")
-        .arg(dir)
-        .args(["config", "user.email"])
-        .output()
-        .is_ok_and(|o| o.status.success() && !o.stdout.is_empty())
+/// `(name, email)` of the organisation identity.
+fn identity() -> Result<(String, String), String> {
+    let t: toml::Table =
+        toml::from_str(IDENTITY).map_err(|e| format!("data/identity.toml: {e}"))?;
+    let get = |k: &str| {
+        t.get(k)
+            .and_then(toml::Value::as_str)
+            .map(str::to_string)
+            .ok_or_else(|| format!("data/identity.toml has no `{k}`"))
+    };
+    Ok((get("name")?, get("email")?))
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<(), String> {
-    let mut cmd = Command::new("git");
-    if args.first() == Some(&"commit") && !has_identity(dir) {
-        cmd.args(FALLBACK_IDENTITY);
-    }
-    let out = cmd
+    let out = Command::new("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -84,6 +79,10 @@ pub fn begin(dir: &Path, name: &str) -> Result<(), String> {
     }
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     git(dir, &["init", "-q", "-b", "main"])?;
+    // the repo itself carries the organisation identity: no commit of it is made under a machine's own name
+    let (name_, email) = identity()?;
+    git(dir, &["config", "--local", "user.name", &name_])?;
+    git(dir, &["config", "--local", "user.email", &email])?;
     for (path, content) in &first {
         std::fs::write(dir.join(path), content).map_err(|e| format!("{path}: {e}"))?;
     }
