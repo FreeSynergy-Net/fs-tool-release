@@ -12,6 +12,7 @@ mod kit_run;
 mod one_decision_place;
 mod pattern_line;
 mod pattern_sites;
+mod pointer_crate;
 mod reachable;
 
 pub use bare_primitive::NoBarePrimitive;
@@ -22,3 +23,4 @@ pub use kind_in_host::KindInHost;
 pub use kit_run::KitRun;
 pub use one_decision_place::OneDecisionPlace;
 pub use pattern_line::PatternLine;
+pub use pointer_crate::PointerCrate;

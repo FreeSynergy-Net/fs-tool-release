@@ -34,3 +34,20 @@ fn a_kind_in_host_code_is_found_only_in_the_host_repo() {
     .unwrap();
     assert_eq!(items("kind-in-host", &host), ["person.delete"]);
 }
+
+#[test]
+fn a_crate_that_only_re_exports_is_a_pointer_a_crate_with_code_is_not() {
+    let pointer =
+        one_crate("//! Pattern: none.\npub use fs_other::*;\npub use fs_other::Thing as Old;\n");
+    assert_eq!(items("pointer-crate", &read(&pointer, 1)), ["crate"]);
+    let code = one_crate("//! Pattern: none.\npub use fs_other::Thing;\npub fn mine() {}\n");
+    assert_eq!(
+        items("pointer-crate", &read(&code, 2)),
+        Vec::<String>::new()
+    );
+    let plain = one_crate("use std::fmt;\n");
+    assert_eq!(
+        items("pointer-crate", &read(&plain, 3)),
+        Vec::<String>::new()
+    );
+}

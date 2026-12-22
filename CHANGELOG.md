@@ -4,6 +4,8 @@
 
 - `fs-release-chain runs show <run> --json` and `status --json` (BW-4; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): print the closed run wire `{run, repo, branch, head, steps[{id,title,actor,state,reason,phase}], siblings[{branch,reason}]}`; `state` is one of done|running|waits|red|unread, `phase` (decide|build|land|release|done) is a new required field of every step in `data/build-status-steps.toml`. Tests: `tests/status_json.rs`.
 
+- Architecture gate check `pointer-crate` (stop rule 1 of CLAUDE.md section 7a.13; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): a library whose root only re-exports (`pub use`) is a pointer crate; listed in the `report` profile as a warning (YELLOW), old stock goes in data/gate-stock.toml.
+
 - `fs-release repo-init --git` (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; additive): a NEW checkout becomes a landable repo: `main` at one first commit (README, CHECKLIST), everything else committed on the branch `unreviewed/first-landing`, so the first push has a base to fast-forward; nothing is pushed, `gh repo create` stays the strategy's step. Refuses an existing git repo or file.
 
 - `fs-blueprint commands --sheet|--check` and `package module`, the carrier-crate check of a sheet module (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a bug of 420ac25d): the files are listed by git when the folder is the top of a checkout (tracked or untracked and not ignored), so the ignored `target/` folder that CI steps leave in the repo is no carrier crate (it made every sheet repo's `check` red: gate `commands` and the plan probe); a folder that is not a checkout is walked as before.
