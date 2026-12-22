@@ -47,28 +47,57 @@ pub trait Releases {
 
 /// Whether one asset has a valid attestation (signer, source ref, commit, digest: all floors of 17.2 behind this one question).
 pub trait Attestations {
-    /// `true` only when every floor holds.
-    fn verified(&self, release: &Release, asset: &Asset) -> bool;
+    /// `Ok` only when every floor holds; the `Err` names the floor that failed.
+    ///
+    /// # Errors
+    /// The failed floor, in words, for the run report.
+    fn verified(&self, release: &Release, asset: &Asset) -> Result<(), String>;
+}
+
+/// One version named in a data list (a yank or a skip) with the reason a human gave.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ListedVersion {
+    /// Crate name.
+    pub name: String,
+    /// Version.
+    pub version: String,
+    /// Why (a check, not a floor).
+    pub reason: String,
+}
+
+/// A name that moves from one repo to another, from a version on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Transfer {
+    /// Crate name.
+    pub name: String,
+    /// The repo that carried it (`Owner/name`).
+    pub from: String,
+    /// The repo that carries it from `from_version` on.
+    pub to: String,
+    /// The first version the new repo may write.
+    pub from_version: String,
 }
 
 /// The data lists the floors let a human change (each change needs two advisor rows; read from origin/main by the command).
 #[derive(Clone, Debug, Default)]
 pub struct Lists {
-    /// `(name, from repo, to repo, from version)`.
-    pub transfers: Vec<(String, String, String, String)>,
-    /// `(name, version, reason)`.
-    pub yanks: Vec<(String, String, String)>,
-    /// `(name, version, reason)`: releases that get NO row.
-    pub skips: Vec<(String, String, String)>,
+    /// Names that move from one repo to another from a version on.
+    pub transfers: Vec<Transfer>,
+    /// Versions that are yanked.
+    pub yanks: Vec<ListedVersion>,
+    /// Releases that get NO row.
+    pub skips: Vec<ListedVersion>,
     /// Old versions that enter by the import path (R0 result): `data/crate-import.toml`.
     pub imports: Vec<ImportRow>,
     /// Registries that count as OURS (empty: the defaults of `default_own_registries`).
     pub own_registries: Vec<String>,
+    /// Foreign registries a NEW row may name besides crates.io (the `allowed-sources` list as data); a dependency from any other registry is refused.
+    pub allowed_registries: Vec<String>,
 }
 
 impl Lists {
     /// Whether `(name, version)` is listed in `list`.
-    pub(crate) fn has(list: &[(String, String, String)], name: &str, version: &str) -> bool {
-        list.iter().any(|(n, v, _)| n == name && v == version)
+    pub(crate) fn has(list: &[ListedVersion], name: &str, version: &str) -> bool {
+        list.iter().any(|l| l.name == name && l.version == version)
     }
 }

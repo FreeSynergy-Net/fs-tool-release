@@ -60,7 +60,11 @@ pub fn row_from_crate_with(bytes: &[u8], own: &[String]) -> Result<Row, String> 
     collect_deps(&manifest, &mut row)?;
     split_features(&manifest, &mut row);
     for dep in &mut row.deps {
-        if dep.registry.as_ref().is_some_and(|r| own.contains(r)) {
+        if dep
+            .registry
+            .as_ref()
+            .is_some_and(|r| own.iter().any(|o| same_registry(o, r)))
+        {
             dep.registry = None;
         }
     }
@@ -69,7 +73,21 @@ pub fn row_from_crate_with(bytes: &[u8], own: &[String]) -> Result<Row, String> 
 
 /// The index URL Cargo writes for a dependency from crates.io: the packaged manifest names NO `registry-index` for it, and names ours for a
 /// dependency of our own registry (measured on the 1,823 rows of the old index, 23.12.2026; the plan assumed the opposite).
-const CRATES_IO: &str = "https://github.com/rust-lang/crates.io-index";
+pub(crate) const CRATES_IO: &str = "https://github.com/rust-lang/crates.io-index";
+
+/// Whether two registry URLs name the same index: case, a trailing slash and a `.git` suffix do not count (N9).
+#[must_use]
+pub fn same_registry(a: &str, b: &str) -> bool {
+    fn norm(u: &str) -> String {
+        let u = u.trim().to_ascii_lowercase();
+        let u = u.trim_end_matches('/');
+        u.strip_suffix(".git")
+            .unwrap_or(u)
+            .trim_end_matches('/')
+            .to_string()
+    }
+    norm(a) == norm(b)
+}
 
 /// Code floors against a hostile archive (security floors, never weaker): the manifest, the bytes unpacked and the entries walked.
 const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
