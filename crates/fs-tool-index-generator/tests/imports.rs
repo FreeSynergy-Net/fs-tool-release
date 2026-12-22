@@ -360,3 +360,53 @@ fn n2_a_manifest_outside_name_version_folder_is_refused() {
     let err = fs_tool_index_generator::row_from_crate(&bytes).expect_err("wrong folder");
     assert!(err.contains("not in fs-lib-a-0.1.0"), "{err}");
 }
+
+#[test]
+fn k1_a_row_in_the_wrong_file_is_a_named_problem() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let text = generated.values().next().expect("a file").clone();
+    let reference = folder_of("zz/zz/fs-lib-a", &text);
+    let result = compare(&generated, &reference);
+    assert!(!result.rows_equal());
+    assert!(
+        result
+            .differing_rows
+            .iter()
+            .any(|(_, why)| why.contains("wrong file")),
+        "{:?}",
+        result.differing_rows
+    );
+}
+
+#[test]
+fn n4_a_problem_says_which_side_it_comes_from() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        line.push_str("garbage\n");
+    }
+    let result = compare(&generated, &reference);
+    assert!(
+        result
+            .differing_rows
+            .iter()
+            .any(|(_, why)| why.starts_with("reference line")),
+        "{:?}",
+        result.differing_rows
+    );
+}
+
+#[test]
+fn n5_the_same_version_twice_in_the_import_list_is_refused_the_second_time() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let twice = vec![rows[0].clone(), rows[0].clone()];
+    let report = generate_imports(&twice, &files, &Lists::default(), &BTreeMap::new());
+    let text = report.files.values().next().expect("one file");
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert!(report
+        .refused
+        .get(&("fs-lib-a".to_string(), "0.1.0".to_string()))
+        .is_some_and(|w| w.contains("twice")));
+}
