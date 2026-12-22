@@ -48,11 +48,8 @@ enum Sub {
     Platforms(crate::platforms::PlatformsArgs),
     CheckNeutral(crate::neutral::NeutralArgs),
     PlatformCheck(crate::platform_check::PlatformArgs),
-<<<<<<< HEAD
     PlatformAll(crate::platform_all::PlatformAllArgs),
-=======
     RepoInit(crate::repo_init::RepoInitArgs),
->>>>>>> ab1d6ce8 (repo-init: the CI callers of a new repo, from the embedded examples, pinned (never hand-copied); cards of the index wait)
     /// Chain gate: the code reached through the self-pins (release.yml -> _release-publish.yml -> publish-release ...) equals the code at the start head, except the pins (rc 1 = red, 2 = bad input).
     CheckPinChain(crate::pin_chain::PinChainArgs),
     /// `JA am <SHA>` only with the proof of the runner (cost-log row, run record, byte-equal report); rc 1 = refused (hand-written verdict).
@@ -170,11 +167,8 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Platforms(a) => crate::platforms::run(&a),
         Sub::CheckNeutral(a) => crate::neutral::run(&a),
         Sub::PlatformCheck(a) => crate::platform_check::run(&a),
-<<<<<<< HEAD
         Sub::PlatformAll(a) => crate::platform_all::run(&a),
-=======
         Sub::RepoInit(a) => crate::repo_init::run(&a),
->>>>>>> ab1d6ce8 (repo-init: the CI callers of a new repo, from the embedded examples, pinned (never hand-copied); cards of the index wait)
         Sub::CheckPinChain(a) => crate::pin_chain::run(&a),
         Sub::CheckApproval(a) => crate::approval::cmd::run(&a),
         Sub::CheckSources(a) => crate::sources::run(&a),
