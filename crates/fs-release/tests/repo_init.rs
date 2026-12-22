@@ -1,0 +1,75 @@
+//! `repo-init`: the CI callers of a new repo come from the embedded examples, pinned to the given sha, with the repo name in the release title;
+//! nothing is overwritten and nothing is half written; a branch name, a short sha or a bad name is refused.
+
+use fs_release::repo_init::{files, run, RepoInitArgs};
+
+const SHA: &str = "1784dac791d64527ac885ef7167a63de67a3558a";
+
+#[test]
+fn the_callers_are_pinned_named_and_have_no_open_ref() {
+    let list = files("fs-format-okf", SHA).unwrap();
+    let paths: Vec<&str> = list.iter().map(|f| f.0).collect();
+    assert_eq!(
+        paths,
+        [
+            ".github/workflows/check.yml",
+            ".github/workflows/windows.yml",
+            ".github/workflows/release.yml",
+            ".fs/release.toml"
+        ]
+    );
+    for (path, text) in &list[..3] {
+        // the comment lines of the examples talk about `@main`; only the lines that act count
+        let acting: Vec<&str> = text
+            .lines()
+            .filter(|l| !l.trim_start().starts_with('#'))
+            .collect();
+        for l in &acting {
+            assert!(!l.contains("@main"), "{path} names a moving ref: {l}");
+            assert!(!l.contains("@0000000"), "{path} keeps the placeholder: {l}");
+            assert!(!l.contains("@v0."), "{path} keeps a tag: {l}");
+        }
+        for l in acting
+            .iter()
+            .filter(|l| l.contains("uses: FreeSynergy-Net/fs-tool-release/"))
+        {
+            assert!(l.contains(&format!("@{SHA}")), "{path}: {l}");
+        }
+    }
+    let release = &list[2].1;
+    assert!(release.contains("name: fs-format-okf"), "{release}");
+    assert!(!release.contains("name: fs-components"));
+    assert!(list[3].1.contains("required = [\"check\", \"windows\"]"));
+}
+
+#[test]
+fn a_bad_ref_or_name_is_refused() {
+    for r in ["main", "1784dac7", &SHA.to_uppercase(), &format!("{SHA}0")] {
+        assert!(files("fs-x", r).is_err(), "{r}");
+    }
+    for n in ["x", "fs-", "FS-x", "fs-x y", "-fs-x"] {
+        assert!(files(n, SHA).is_err(), "{n}");
+    }
+}
+
+#[test]
+fn it_writes_into_a_checkout_and_never_overwrites() {
+    let dir = tempfile::tempdir().unwrap();
+    let args = |d: &std::path::Path| RepoInitArgs::for_test(d, "fs-format-okf", SHA);
+    assert_eq!(run(&args(dir.path())), 0);
+    assert!(dir.path().join(".github/workflows/check.yml").is_file());
+    assert!(dir.path().join(".fs/release.toml").is_file());
+    let before = std::fs::read_to_string(dir.path().join(".fs/release.toml")).unwrap();
+    assert_eq!(run(&args(dir.path())), 2, "a second run refuses");
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join(".fs/release.toml")).unwrap(),
+        before
+    );
+    // one file there already: nothing at all is written
+    let other = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(other.path().join(".github/workflows")).unwrap();
+    std::fs::write(other.path().join(".github/workflows/windows.yml"), "mine\n").unwrap();
+    assert_eq!(run(&args(other.path())), 2);
+    assert!(!other.path().join(".github/workflows/check.yml").exists());
+    assert!(!other.path().join(".fs").exists());
+}
