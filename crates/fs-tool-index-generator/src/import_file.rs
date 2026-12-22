@@ -1,10 +1,17 @@
-//! Pattern: Adapter (the import list `data/crate-import.toml`: written from the old index by a tool run, read back by the generator; the file is
-//! data, the first line names the old-index commit it was made from, so a second run on that commit gives byte-equal output).
+//! Pattern: Adapter (the import list `data/crate-import.toml` and the yank list `data/crate-yanks.toml`: written from the old index by a tool
+//! run, read back by the generator; both are data, the first line names the 40-hex old-index commit they were made from, so a second run on that
+//! commit gives byte-equal files). The TOML text is made by the `toml` serializer, never by `format!`.
 
-use std::collections::BTreeMap;
-use std::fmt::Write as _;
+use std::collections::{BTreeMap, BTreeSet};
+
+use toml::{map::Map, Value};
 
 use crate::import::ImportRow;
+
+/// One yank line: `(name, version, reason)`.
+pub type Yank = (String, String, String);
+/// A read yank file: the old-index commit and its lines.
+pub type YankFile = (String, Vec<Yank>);
 use crate::row::Row;
 
 /// The import list of an old index folder (path -> content): one entry per version line, the checksum the old index holds.
@@ -47,27 +54,11 @@ pub fn import_list_from_index(index: &BTreeMap<String, String>) -> Result<Vec<Im
         .collect())
 }
 
-/// The text of `data/crate-import.toml`: the first line names the old-index commit, then one `[[import]]` per version, sorted.
-#[must_use]
-pub fn render_import_file(source_commit: &str, rows: &[ImportRow]) -> String {
-    let mut sorted: Vec<&ImportRow> = rows.iter().collect();
-    sorted.sort_by(|a, b| (&a.name, &a.version).cmp(&(&b.name, &b.version)));
-    let mut out = format!("# source: fs-crates commit {source_commit}\n");
-    for r in sorted {
-        let _ = write!(
-            out,
-            "\n[[import]]\nname = \"{}\"\nversion = \"{}\"\nsha256 = \"{}\"\n",
-            r.name, r.version, r.sha256
-        );
-    }
-    out
-}
-
-/// Read `data/crate-import.toml`: the commit of the first line and the entries.
+/// The first line of a data file: `# source: fs-crates commit <40 hex>`; returns the commit.
 ///
 /// # Errors
-/// The first line does not name a commit, an entry is malformed, or a `(name, version)` stands twice.
-pub fn parse_import_file(text: &str) -> Result<(String, Vec<ImportRow>), String> {
+/// The first line does not name a commit of 40 hex digits.
+fn commit_of(text: &str) -> Result<String, String> {
     let commit = text
         .lines()
         .next()
@@ -79,25 +70,69 @@ pub fn parse_import_file(text: &str) -> Result<(String, Vec<ImportRow>), String>
     if commit.len() != 40 || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("the commit on the first line must be 40 hex digits".into());
     }
-    let value: toml::Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
+    Ok(commit)
+}
+
+fn table(pairs: &[(&str, &str)]) -> Value {
+    Value::Table(
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), Value::String((*v).to_string())))
+            .collect::<Map<String, Value>>(),
+    )
+}
+
+fn file_text(commit: &str, key: &str, entries: Vec<Value>) -> String {
+    let mut root = Map::new();
+    root.insert(key.to_string(), Value::Array(entries));
+    let body = toml::to_string(&Value::Table(root)).unwrap_or_default();
+    format!("# source: fs-crates commit {commit}\n\n{body}")
+}
+
+/// The text of `data/crate-import.toml`: the first line names the old-index commit, then one `[[import]]` per version, sorted.
+#[must_use]
+pub fn render_import_file(source_commit: &str, rows: &[ImportRow]) -> String {
+    let mut sorted: Vec<&ImportRow> = rows.iter().collect();
+    sorted.sort_by(|a, b| (&a.name, &a.version).cmp(&(&b.name, &b.version)));
+    let entries = sorted
+        .iter()
+        .map(|r| {
+            table(&[
+                ("name", &r.name),
+                ("version", &r.version),
+                ("sha256", &r.sha256),
+            ])
+        })
+        .collect();
+    file_text(source_commit, "import", entries)
+}
+
+fn field(entry: &Value, k: &str) -> Result<String, String> {
+    entry
+        .get(k)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or(format!("an entry has no {k}"))
+}
+
+/// Read `data/crate-import.toml`: the commit of the first line and the entries.
+///
+/// # Errors
+/// The first line does not name a 40-hex commit, an entry is malformed, or a `(name, version)` stands twice.
+pub fn parse_import_file(text: &str) -> Result<(String, Vec<ImportRow>), String> {
+    let commit = commit_of(text)?;
+    let value: Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
     let mut rows = Vec::new();
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     for entry in value
         .get("import")
-        .and_then(toml::Value::as_array)
+        .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice)
     {
-        let field = |k: &str| {
-            entry
-                .get(k)
-                .and_then(toml::Value::as_str)
-                .map(str::to_string)
-                .ok_or(format!("an import entry has no {k}"))
-        };
         let row = ImportRow {
-            name: field("name")?,
-            version: field("version")?,
-            sha256: field("sha256")?,
+            name: field(entry, "name")?,
+            version: field(entry, "version")?,
+            sha256: field(entry, "sha256")?,
         };
         if !seen.insert((row.name.clone(), row.version.clone())) {
             return Err(format!("{} {} twice", row.name, row.version));
@@ -146,36 +181,36 @@ pub fn yanks_from_index(
 pub fn render_yanks_file(source_commit: &str, yanks: &[(String, String, String)]) -> String {
     let mut sorted: Vec<&(String, String, String)> = yanks.iter().collect();
     sorted.sort();
-    let mut out = format!("# source: fs-crates commit {source_commit}\n");
-    for (name, version, reason) in sorted {
-        let _ = write!(
-            out,
-            "\n[[yank]]\nname = \"{name}\"\nversion = \"{version}\"\nreason = \"{reason}\"\n"
-        );
-    }
-    out
+    let entries = sorted
+        .iter()
+        .map(|(n, v, r)| table(&[("name", n), ("version", v), ("reason", r)]))
+        .collect();
+    file_text(source_commit, "yank", entries)
 }
 
-/// Read `data/crate-yanks.toml` as `(name, version, reason)` lines.
+/// Read `data/crate-yanks.toml`: the commit of the first line and the `(name, version, reason)` lines.
 ///
 /// # Errors
-/// The file is not valid TOML or an entry lacks a field.
-pub fn parse_yanks_file(text: &str) -> Result<Vec<(String, String, String)>, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
+/// The first line does not name a 40-hex commit, the file is not valid TOML, an entry lacks a field, or a `(name, version)` stands twice.
+pub fn parse_yanks_file(text: &str) -> Result<YankFile, String> {
+    let commit = commit_of(text)?;
+    let value: Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
     let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
     for entry in value
         .get("yank")
-        .and_then(toml::Value::as_array)
+        .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice)
     {
-        let field = |k: &str| {
-            entry
-                .get(k)
-                .and_then(toml::Value::as_str)
-                .map(str::to_string)
-                .ok_or(format!("a yank entry has no {k}"))
-        };
-        out.push((field("name")?, field("version")?, field("reason")?));
+        let line = (
+            field(entry, "name")?,
+            field(entry, "version")?,
+            field(entry, "reason")?,
+        );
+        if !seen.insert((line.0.clone(), line.1.clone())) {
+            return Err(format!("{} {} twice", line.0, line.1));
+        }
+        out.push(line);
     }
-    Ok(out)
+    Ok((commit, out))
 }
