@@ -283,28 +283,29 @@ pub fn publish(ctx: &Ctx, slug: &str, tag: &str, prerelease: bool) -> Result<(),
     }
 }
 
-/// Starts a workflow by hand (`workflow_dispatch`).
+/// Starts a workflow by hand (`workflow_dispatch`), on the default branch.
 ///
 /// # Errors
 /// [`Stop::Red`] when `gh` refuses.
 pub fn dispatch(ctx: &Ctx, slug: &str, workflow: &str) -> Result<(), Stop> {
-    let o = gh(ctx, &["workflow", "run", workflow, "--repo", slug])?;
-    if o.ok() {
-        Ok(())
-    } else {
-        Err(Stop::red(format!("gh workflow run: {}", o.first_error())))
-    }
+    dispatch_on(ctx, slug, workflow, None)
 }
 
-/// Starts a workflow by hand on a branch (`workflow_dispatch`, `--ref`): the run is of the head of that branch.
+/// Starts a workflow by hand on `branch` (`--ref`): the run is of the head of that branch.
 ///
 /// # Errors
 /// [`Stop::Red`] when `gh` refuses.
-pub fn dispatch_on(ctx: &Ctx, slug: &str, workflow: &str, branch: &str) -> Result<(), Stop> {
-    let o = gh(
-        ctx,
-        &["workflow", "run", workflow, "--repo", slug, "--ref", branch],
-    )?;
+pub fn dispatch_on(
+    ctx: &Ctx,
+    slug: &str,
+    workflow: &str,
+    branch: Option<&str>,
+) -> Result<(), Stop> {
+    let mut args = vec!["workflow", "run", workflow, "--repo", slug];
+    if let Some(b) = branch {
+        args.extend(["--ref", b]);
+    }
+    let o = gh(ctx, &args)?;
     if o.ok() {
         Ok(())
     } else {

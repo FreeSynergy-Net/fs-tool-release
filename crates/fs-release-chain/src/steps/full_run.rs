@@ -20,7 +20,7 @@ fn newest_full<'a>(runs: &'a [Run], workflow: &str) -> Option<&'a Run> {
         .filter(|r| {
             r.workflow.eq_ignore_ascii_case(workflow)
                 && r.event == "workflow_dispatch"
-                && r.head_sha != ""
+                && !r.head_sha.is_empty()
         })
         .max_by_key(|r| r.id)
 }
@@ -88,7 +88,7 @@ fn judge(f: &Frame, start: bool) -> StepResult {
                             short(f.head)
                         )));
                 }
-                gh::dispatch_on(f.ctx, &t.slug, &format!("{w}.yml"), &t.branch)?;
+                gh::dispatch_on(f.ctx, &t.slug, &format!("{w}.yml"), Some(&t.branch))?;
                 waiting.push(w.clone());
             }
         }
