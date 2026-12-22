@@ -164,6 +164,50 @@ fn the_compare_against_the_previous_tag_is_red_on_a_breaking_patch_and_ok_on_a_m
     );
     release(&now, "0.1.0");
     let (code, o, e) = cli(&["commands", n, "--compare", p]);
+    assert_eq!(code, 1, "the CHANGELOG must name it: {o}{e}");
+    std::fs::write(
+        now.join("CHANGELOG.md"),
+        "# Changelog\n\n## 0.1.0\n\n- Removed: the kind things\n",
+    )
+    .unwrap();
+    let (code, o, e) = cli(&["commands", n, "--compare", p]);
     assert_eq!(code, 0, "{o}{e}");
     assert!(o.contains("allowed by the version step"), "{o}");
+}
+
+#[test]
+fn the_sheet_answer_is_one_and_a_carrier_crate_anywhere_is_refused() {
+    let d = sheet_folder("sheet-answer");
+    let (code, o, _) = cli(&["commands", "--sheet", d.to_str().unwrap()]);
+    assert_eq!(
+        (code, o.trim()),
+        (0, "{\"sheet\":true,\"version\":\"0.0.4\"}")
+    );
+    let (code, o, _) = cli(&[
+        "commands",
+        "--sheet",
+        scratch("sheet-answer-none").to_str().unwrap(),
+    ]);
+    assert_eq!((code, o.trim()), (1, "{\"sheet\":false}"));
+    std::fs::write(d.join("metainfo.xml"), "<component/>").unwrap();
+    assert_eq!(
+        cli(&["commands", "--sheet", d.to_str().unwrap()]).0,
+        2,
+        "no <release>: refused, never a made-up version"
+    );
+    std::fs::write(d.join("metainfo.xml"), "<release version=\"0.0.4\"/>").unwrap();
+    std::fs::create_dir_all(d.join("crates/old/src")).unwrap();
+    std::fs::write(d.join("crates/old/src/lib.rs"), "").unwrap();
+    assert_eq!(cli(&["commands", "--sheet", d.to_str().unwrap()]).0, 2);
+    let (code, o, e) = cli(&["commands", d.to_str().unwrap(), "--check"]);
+    assert_ne!(code, 0);
+    assert!(
+        format!("{o}{e}").contains("crates/old/src/lib.rs"),
+        "{o}{e}"
+    );
+    assert_ne!(
+        make(&scratch("sheet-answer-out"), &d, "0.0.4").0,
+        0,
+        "no package either"
+    );
 }

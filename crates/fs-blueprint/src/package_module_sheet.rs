@@ -62,7 +62,7 @@ pub fn module_sheet_spec(
     )?;
     files.push(file(
         format!("{base}/catalog/commands.json"),
-        json.into_bytes(),
+        json.clone().into_bytes(),
     ));
     if folder.join("data").is_dir() {
         files.push(dir(&format!("{base}/data")));
@@ -70,9 +70,10 @@ pub fn module_sheet_spec(
     }
     crate::package_texts::pack_texts(folder, &base, &mut files)?;
     let prov = format!(
-        "generator = \"fs-blueprint {}\"\ncommands_toml_sha256 = \"{}\"\n",
+        "generator = \"fs-blueprint {}\"\ncommands_toml_sha256 = \"{}\"\ncommands_json_sha256 = \"{}\"\n",
         env!("CARGO_PKG_VERSION"),
-        hex(&source)
+        hex(&source),
+        hex(json.as_bytes())
     );
     files.push(file(format!("{base}/provenance.toml"), prov.into_bytes()));
     files.push(file(

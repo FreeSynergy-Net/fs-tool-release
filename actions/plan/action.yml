@@ -33,6 +33,12 @@ runs:
       env:
         TAG: ${{ inputs.tag }}
       run: bash "$GITHUB_ACTION_PATH/../tag-on-main/check.sh"
+    # module data mode: the plan asks the tool whether a module without binaries is a sheet module (ONE answer, `fs-blueprint commands --sheet`); built from this action's own commit
+    - if: inputs.kind == 'module' && inputs.binaries == ''
+      shell: bash
+      run: |
+        CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --path "$GITHUB_ACTION_PATH/../../crates/fs-blueprint" --locked --root "$RUNNER_TEMP/fsbp-plan"
+        echo "$RUNNER_TEMP/fsbp-plan/bin" >> "$GITHUB_PATH"
     - id: plan
       shell: bash
       # no working-directory here: plan.py enters WORKDIR itself (a relative one would be applied twice)

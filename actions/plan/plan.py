@@ -67,8 +67,16 @@ def msi_matrix():
 
 
 def sheet_module(workdir):
-    """Module data mode: a root commands.toml and no Cargo.toml."""
-    return pathlib.Path(workdir, "commands.toml").is_file() and not pathlib.Path(workdir, "Cargo.toml").exists()
+    """Module data mode: ONE answer, the tool's (`fs-blueprint commands --sheet`): None = not a sheet module, else its version. A refused folder (no <release>, a carrier crate) fails here."""
+    try:
+        r = subprocess.run(["fs-blueprint", "commands", "--sheet", workdir], capture_output=True, text=True, check=False)
+    except FileNotFoundError:
+        fail("kind 'module' without binaries needs fs-blueprint on PATH to tell whether this is a sheet module (the plan action builds it)")
+    if r.returncode == 1:
+        return None
+    if r.returncode != 0:
+        fail(f"sheet module refused: {(r.stdout + r.stderr).strip()}")
+    return json.loads(r.stdout)["version"]
 
 
 def cargo_packages(workdir):
@@ -112,17 +120,16 @@ def main():
             out.write(f"plan={json.dumps(plan, separators=(',', ':'))}\nversion={version}\n")
         print(json.dumps(plan, indent=2))
         return
-    if kind == "module" and not binaries and sheet_module(env("WORKDIR", ".")):
+    sheet_version = sheet_module(env("WORKDIR", ".")) if kind == "module" and not binaries else None
+    if sheet_version:
         # Module data mode (a SHEET module: root commands.toml, no Cargo.toml): no binary, no cargo build; noarch RPM and one Windows MSI of `fs-blueprint package module`,
         # commands.json generated there; the tag must equal the <release> of metainfo.xml (one version source).
         name = env("NAME")
         if not MODULE_NAME.match(name) or name.startswith("fs-"):
             fail("kind 'module' (sheet) needs 'name' = the host module name (lowercase, e.g. movie, no 'fs-' prefix)")
         workdir = env("WORKDIR", ".")
-        meta = pathlib.Path(workdir, "metainfo.xml").read_text(encoding="utf-8")
-        found = re.search(r'<release\s+version="([^"]+)"', meta)
-        if not found or found.group(1) != core:
-            fail(f"tag version {core} differs from the <release> of metainfo.xml ({found.group(1) if found else 'none'}): tag, metainfo and package say one version")
+        if sheet_version != core:
+            fail(f"tag version {core} differs from the <release> of metainfo.xml ({sheet_version}): tag, metainfo and package say one version")
         wmatrix = msi_matrix()
         plan = {
             "tag": tag, "version": version, "version_core": core, "prerelease": "-" in version, "kind": "module", "sheet": True,

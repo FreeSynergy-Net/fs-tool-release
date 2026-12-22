@@ -23,11 +23,13 @@ pub(crate) fn run_commands_in(
 ) -> Result<i32, String> {
     let (mut folder, mut check, mut given) = (None::<PathBuf>, false, None::<&str>);
     let mut compare = None::<PathBuf>;
+    let mut sheet_answer = false;
     let mut source = ParentSource::new(ci);
     let mut it = words.iter();
     while let Some(w) = it.next() {
         match w.as_str() {
             "--check" => check = true,
+            "--sheet" => sheet_answer = true,
             "--compare" => {
                 compare = Some(PathBuf::from(
                     it.next()
@@ -55,6 +57,9 @@ pub(crate) fn run_commands_in(
         }
     }
     let folder = folder.unwrap_or_else(|| PathBuf::from("."));
+    if sheet_answer {
+        return crate::module_sheet::answer(&folder, out);
+    }
     if given.is_some() && folder.join("Cargo.toml").exists() {
         return Err("--pkg-version: the folder has a Cargo.toml, its version is the one".into());
     }

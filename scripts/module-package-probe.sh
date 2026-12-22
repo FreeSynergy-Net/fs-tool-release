@@ -5,9 +5,11 @@ set -euo pipefail
 repo=$(cd "${1:?usage: module-package-probe.sh <module repo checkout> [fs-blueprint]}" && pwd); bp=${2:-$(command -v fs-blueprint || true)}; [ -x "${bp:-/nonexistent}" ] || { echo "module-package-probe RED: fs-blueprint not found (build it or pass it as 2nd argument)"; exit 1; }
 name=${repo##*/}; name=${name#fs-module-}   # the host module name, as the plan gives it (not the repo name)
 d=${FS_PROBE_DIR:-/srv/FreeSynergy/.scratch/probe}; mkdir -p "$d"; w=$(mktemp -d "$d/run.XXXXXX"); trap 'rm -rf "$w"' EXIT
-# module data mode (a sheet module: commands.toml + metainfo.xml, no Cargo.toml): no binary, the version is the <release> of metainfo.xml
-if [ -f "$repo/commands.toml" ] && [ -f "$repo/metainfo.xml" ] && [ ! -e "$repo/Cargo.toml" ]; then
-  v=$(sed -n 's/.*<release[[:space:]]\{1,\}version="\([^"]*\)".*/\1/p' "$repo/metainfo.xml" | head -n1)
+# module data mode: ONE answer, the tool's (`commands --sheet`, rc 0 = a sheet module, 2 = refused); a sheet module has no binary and its version is the <release> of metainfo.xml
+sheet=$("$bp" commands --sheet "$repo") && rc=0 || rc=$?
+if [ "$rc" = 2 ]; then echo "module-package-probe RED: $sheet"; exit 1; fi
+if [ "$rc" = 0 ]; then
+  v=$(printf '%s' "$sheet" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')
   (cd "$repo" && "$bp" package module . --name "$name" --pkg-version "$v" --out "$w/out") && echo "module-package-probe GREEN: $repo packs (sheet module)"
   exit 0
 fi

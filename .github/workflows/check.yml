@@ -323,6 +323,16 @@ jobs:
       # Release plan probe: a repo with its own .github/workflows/release.yml (a call of the fs-release release workflow) runs the REAL plan action on the release inputs read from that file,
       # so a new binary crate that is neither in `binaries` nor in `ignore-binaries` (fs-forms v0.0.3: fs-forms-run) is red on the branch, not first at the tag. The tag the plan needs is
       # taken from the Cargo version of the package that owns the binaries. Self test: scripts/test_plan_probe_step.sh (also keeps the defaults below equal to those of release.yml).
+      # module data mode: the plan probe of a sheet module asks the tool (ONE answer), built from the commit of THIS workflow file
+      - name: fs-blueprint (sheet module probe)
+        if: hashFiles('.github/workflows/release.yml') != '' && hashFiles('commands.toml') != '' && hashFiles('Cargo.toml') == ''
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
+          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp-sheet" fs-blueprint
+          echo "$RUNNER_TEMP/fsbp-sheet/bin" >> "$GITHUB_PATH"
       - name: Release plan inputs (read from the caller's release.yml)
         id: release-inputs
         continue-on-error: true
@@ -369,13 +379,16 @@ jobs:
               import tomllib
               with open(os.path.join(workdir, "scaffold.toml"), "rb") as f:
                   tag = "v" + str(tomllib.load(f)["program"]["version"])
-              print(f"::notice::kind data: Cargo-Teil der Plan-Probe entfaellt (kein cargo metadata), Tag {tag} aus scaffold.toml")
+              print(f"::notice::kind data: the cargo part of the plan probe is skipped (no cargo metadata), tag {tag} from scaffold.toml")
               put("tag", tag)
-          elif vals["kind"] == "module" and not os.path.exists(os.path.join(workdir, "Cargo.toml")) and os.path.exists(os.path.join(workdir, "commands.toml")):
-              # module data mode (a sheet module): no cargo; the tag is the <release> of metainfo.xml (one version source); said, never silent
-              m = re.search(r'<release\s+version="([^"]+)"', open(os.path.join(workdir, "metainfo.xml"), encoding="utf-8").read())
-              tag = "v" + (m.group(1) if m else "0.0.0")
-              print(f"::notice::kind module (sheet): Cargo-Teil der Plan-Probe entfaellt, Tag {tag} aus metainfo.xml")
+          elif vals["kind"] == "module" and not vals["binaries"]:
+              # module data mode (a sheet module): no cargo; ONE answer, the tool's (`fs-blueprint commands --sheet`): its version is the <release> of metainfo.xml, a made-up version never passes
+              r = subprocess.run(["fs-blueprint", "commands", "--sheet", workdir], capture_output=True, text=True, check=False)
+              if r.returncode != 0:
+                  print(f"::error::kind module without binaries is not a usable sheet module: {(r.stdout + r.stderr).strip()}")
+                  sys.exit(1)
+              tag = "v" + json.loads(r.stdout)["version"]
+              print(f"::notice::kind module (sheet): the cargo part of the plan probe is skipped, tag {tag} from metainfo.xml")
               put("tag", tag)
           else:
               pkgs = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=workdir, check=True, capture_output=True, text=True).stdout)["packages"]

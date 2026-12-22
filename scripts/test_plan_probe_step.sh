@@ -113,7 +113,7 @@ all_cases() { # <script>: every case against it
   printf 'schema = 2\n\n[program]\nname = "leer"\nversion = "0.0.7"\n' >"$tmp/data/scaffold.toml"
   release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without Cargo.toml: no cargo metadata, tag v0.0.7 from scaffold.toml, plan green" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.0.7"
-  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data says out loud that the Cargo part is skipped" "$s" "$tmp/data" "probe=true plan_rc=0" "Cargo-Teil der Plan-Probe entfaellt"
+  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data says out loud that the Cargo part is skipped" "$s" "$tmp/data" "probe=true plan_rc=0" "the cargo part of the plan probe is skipped"
   release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer" "binaries: x"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with binaries: the plan is red (its own message)" "$s" "$tmp/data" "probe=true plan_rc=1" "has no binary"
   printf '[package]\nname = "x"\nversion = "0.0.7"\n' >"$tmp/data/Cargo.toml"
@@ -184,7 +184,7 @@ mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mi
 mutant "kind data still calls cargo" 's/if vals\["kind"\] == "data":/if False:/'
 mutant "kind data with Cargo.toml passes" 's/and os.path.exists\(os.path.join\(workdir, "Cargo.toml"\)\)/and False/'
 mutant "kind data tag fixed" 's/tag = "v" \+ str\(tomllib.load\(f\)\["program"\]\["version"\]\)/tag = "v0.0.1"/'
-mutant "kind data skip not announced" 's/Cargo-Teil der Plan-Probe entfaellt/x/'
+mutant "kind data skip not announced" 's/the cargo part of the plan probe is skipped/x/'
 mutant "working directory ignored" 's/workdir = os.path.join\(root, vals\["working-directory"\]\)/workdir = root/'
 
 echo

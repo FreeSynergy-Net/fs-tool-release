@@ -16,6 +16,40 @@ pub fn is_sheet(folder: &Path) -> bool {
         && !folder.join("Cargo.toml").exists()
 }
 
+/// Every Cargo manifest, lock file or Rust source anywhere below the folder (`.git` aside): a carrier crate around data, which a sheet module must not have (stop rule 3).
+fn carriers(folder: &Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut todo = vec![folder.to_path_buf()];
+    while let Some(d) = todo.pop() {
+        let Ok(list) = std::fs::read_dir(&d) else {
+            continue;
+        };
+        for e in list.flatten() {
+            let path = e.path();
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
+            if is_dir && name != ".git" {
+                todo.push(path);
+            } else if !is_dir
+                && (name == "cargo.toml"
+                    || name == "cargo.lock"
+                    || Path::new(&name)
+                        .extension()
+                        .is_some_and(|x| x.eq_ignore_ascii_case("rs")))
+            {
+                found.push(
+                    path.strip_prefix(folder)
+                        .unwrap_or(&path)
+                        .display()
+                        .to_string(),
+                );
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
 /// The one version of a sheet module: `given` (the tag), else the first `<release version="x.y.z"/>` of `metainfo.xml`. A given one that differs from the metainfo is refused: tag = metainfo = package.
 ///
 /// # Errors
@@ -63,6 +97,13 @@ pub fn check(
     given: Option<&str>,
     published: &dyn PublishedKinds,
 ) -> Result<(), String> {
+    let loose = carriers(folder);
+    if !loose.is_empty() {
+        return Err(format!(
+            "a sheet module has no crate around its data (stop rule 3), but these files are in the folder: {}",
+            loose.join(", ")
+        ));
+    }
     if folder.join(COPY).exists() {
         return Err(format!(
             "{COPY} is committed beside {SOURCE}: a sheet module generates it at package time (stop rule 3); remove the file"
@@ -108,9 +149,50 @@ pub fn compare(
         return Ok(0);
     }
     if crate::module_sheet_compare::may_break(&old_v, &new_v) {
-        drop(writeln!(out, "sheet breaking, allowed by the version step {old_v} -> {new_v} (CHANGELOG needs a `Changed (behaviour):` or `Removed:` line)"));
+        if !changelog_says(folder, &new_v) {
+            drop(writeln!(out, "error: breaking change {old_v} -> {new_v}, but the CHANGELOG section {new_v} has no `Changed (behaviour):` or `Removed:` line"));
+            return Ok(1);
+        }
+        drop(writeln!(out, "sheet breaking, allowed by the version step {old_v} -> {new_v} and named in the CHANGELOG"));
         return Ok(0);
     }
     drop(writeln!(out, "error: breaking change in a patch release {old_v} -> {new_v}: the minor (0.y) or the major (from 1.0) must go up"));
     Ok(1)
+}
+
+/// `commands --sheet [FOLDER]`: THE answer of the tool to "is this a sheet module and which version": rc 0 and one JSON line `{"sheet":true,"version":"x.y.z"}` for a sheet module,
+/// rc 1 and `{"sheet":false}` for anything else (no root `commands.toml`, or a root `Cargo.toml`); rc 2 (an error) for a folder that is meant to be one but is refused (no `<release>`
+/// in `metainfo.xml`, a carrier crate or Rust file anywhere). `release.yml`, its plan probe and the package probe only ask this.
+///
+/// # Errors
+/// A text when the folder is meant to be a sheet module but is refused.
+pub fn answer(folder: &Path, out: &mut dyn std::io::Write) -> Result<i32, String> {
+    if !folder.join(SOURCE).is_file() || folder.join("Cargo.toml").exists() {
+        drop(writeln!(out, "{{\"sheet\":false}}"));
+        return Ok(1);
+    }
+    let loose = carriers(folder);
+    if !loose.is_empty() {
+        return Err(format!(
+            "{}: a sheet module has no Cargo.toml, Cargo.lock or .rs file, found: {}",
+            folder.display(),
+            loose.join(", ")
+        ));
+    }
+    let v = version(folder, None)?;
+    drop(writeln!(out, "{{\"sheet\":true,\"version\":\"{v}\"}}"));
+    Ok(0)
+}
+
+/// Whether the CHANGELOG section `## <version>` of the folder has a line `Changed (behaviour):` or `Removed:`.
+fn changelog_says(folder: &Path, version: &str) -> bool {
+    let Ok(text) = std::fs::read_to_string(folder.join("CHANGELOG.md")) else {
+        return false;
+    };
+    let Some(at) = text.find(&format!("## {version}")) else {
+        return false;
+    };
+    let rest = &text[at + 3..];
+    let section = rest.find("\n## ").map_or(rest, |end| &rest[..end]);
+    section.contains("Changed (behaviour):") || section.contains("Removed:")
 }
