@@ -12,8 +12,17 @@ runs:
   using: composite
   steps:
     # the one place that installs the pinned cargo-semver-checks and builds fs-crate-index (no package given: nothing is checked here)
+    # by PATH from GITHUB_ACTION_PATH, never `uses: ...@<ref>` (lint: a composite action must not name fs-tool-release by ref): the same two things semver-baseline's `prep` step does when no package is given
     - id: base
-      uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f
+      shell: bash
+      run: |
+        set -euo pipefail
+        semver_bin="$("$GITHUB_ACTION_PATH/../semver-baseline/install-semver-checks.sh" "$RUNNER_TEMP/semver-bin")"
+        (cd "$GITHUB_ACTION_PATH/../.." && cargo build --locked --release -p fs-crate-index --target-dir "$RUNNER_TEMP/semver-ci-target")
+        {
+          echo "tool=$RUNNER_TEMP/semver-ci-target/release/fs-crate-index"
+          echo "semver-checks=$semver_bin"
+        } >> "$GITHUB_OUTPUT"
     - id: plan
       shell: bash
       env:
