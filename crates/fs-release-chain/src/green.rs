@@ -91,7 +91,12 @@ fn pick(i: &Input) -> BTreeMap<String, Line> {
         // The check of main after a fast-forward (CI load paper R1; Advisor3 M1, the conditions of the old lint reuse job): the exact sha, a PUSH run
         // (a `workflow_dispatch` run can carry inputs that switch gates off, so it is never landing evidence; a push run is always a run of THIS repo,
         // a fork's push runs in the fork).
-        if i.only_branch.is_some() && (!own || r.event != "push") {
+        // Only a run of a ref that gets the whole land set counts (Advisor4 K1): `unreviewed/**` pushes run `picture platform security` (check.yml
+        // `land-profiles`), a push of main used to; any other branch (`local/main`, `cN/...`) runs quick only, so its run is no evidence.
+        let reviewed_ref = i
+            .only_branch
+            .is_some_and(|b| r.head_branch == b || r.head_branch.starts_with("unreviewed/"));
+        if i.only_branch.is_some() && (!own || r.event != "push" || !reviewed_ref) {
             continue;
         }
         if !own && !i.tree_equal.contains(&r.head_sha) {

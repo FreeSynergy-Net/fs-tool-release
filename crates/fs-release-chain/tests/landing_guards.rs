@@ -30,7 +30,7 @@ fn all_green_main_takes_the_branch_runs_of_the_exact_sha_and_names_the_branch_in
         .any(|e| e.step == "all-green-main" && e.result == "ok"));
     let block = fs_release_chain::evidence::block(&ledger).unwrap();
     assert!(block.contains("all-green-main (main) GREEN"), "{block}");
-    assert!(block.contains(" on feat"), "{block}");
+    assert!(block.contains(" on unreviewed/feat"), "{block}");
 }
 
 #[test]
@@ -100,6 +100,24 @@ fn a_branch_run_with_a_cancelled_or_failed_job_does_not_count_and_a_skipped_job_
     fs::write(w.fake().join("jobs-1.txt"), "0\n").unwrap();
     let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+}
+
+#[test]
+fn a_push_run_of_a_branch_that_runs_no_land_set_is_not_evidence() {
+    // Advisor4 K1: only `unreviewed/**` (and main) pushes run picture, platform and security; a run on `local/main` or `c1/x` is quick only.
+    let (w, sha) = ready_with(true, false);
+    let rows = [
+        (1, "check", "local/main", "completed", "success"),
+        (4, "lint", "c1/x", "completed", "success"),
+    ];
+    w.runs(OURS, &run_json(&sha, &rows));
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    assert_eq!(
+        stopped_at(&o),
+        "halt all-green-main ci-missing",
+        "{}",
+        o.line()
+    );
 }
 
 #[test]

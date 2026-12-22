@@ -53,8 +53,8 @@ pub fn ready_with(profile: bool, main_runs: bool) -> (World, String) {
     // Only repos of FreeSynergy-Net count as ours: the answers of the fake `gh` for that repo.
     w.set_preapproved(&[OURS], "test-ok");
     let mut rows = vec![
-        (1, "check", "feat", "completed", "success"),
-        (4, "lint", "feat", "completed", "success"),
+        (1, "check", "unreviewed/feat", "completed", "success"),
+        (4, "lint", "unreviewed/feat", "completed", "success"),
     ];
     if main_runs {
         rows.extend([
