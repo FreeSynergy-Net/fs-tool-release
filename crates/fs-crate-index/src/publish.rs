@@ -148,6 +148,7 @@ pub fn publish(a: &PublishArgs) -> Result<String> {
     )
     .context("index entry")?;
     crate::yank::check_line(&a.registry_dir, &pkg)?;
+    // a refusal leaves the line `add_from_crate` wrote in the working copy of the registry: the CI throws that copy away, a local run resets it (`git checkout -- .`)
     crate::dep_minimum::check_minimums(&a.registry_dir, &pkg)?;
     // `reg-index` writes format v1 only: put `dep:` / `?/` features into `features2` with `v: 2` (registry-index standard)
     let rel_index = index_file(&pkg.name);

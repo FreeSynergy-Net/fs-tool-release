@@ -83,3 +83,22 @@ fn a_dev_dependency_and_a_dependency_of_another_registry_are_not_asked() {
     )
     .is_ok());
 }
+
+#[test]
+fn a_renamed_dependency_is_asked_by_its_real_crate_name() {
+    let d = store("dep-min-f", &[("fs-kernel-interfaces", "0.8.5", false)]);
+    let renamed = |req: &str| {
+        format!(
+            r#"{{"name":"fs-interfaces","req":"{req}","features":[],"optional":false,"default_features":true,"target":null,"kind":"normal","registry":null,"package":"fs-kernel-interfaces"}}"#
+        )
+    };
+    assert!(
+        check(&d, &renamed("^0.8.5")).is_ok(),
+        "asked by the package name, which the index holds"
+    );
+    let e = check(&d, &renamed("^0.8.6")).unwrap_err();
+    assert!(
+        e.contains("fs-kernel-interfaces") && e.contains("0.8.5"),
+        "{e}"
+    );
+}
