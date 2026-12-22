@@ -37,6 +37,7 @@ pub mod model;
 pub mod module_commands;
 mod module_commands_fields;
 mod module_commands_sees;
+mod module_history_base;
 pub mod module_hybrid;
 mod module_kinds;
 mod module_kinds_fields;

@@ -289,3 +289,52 @@ fn a_projection_word_that_no_command_declares_is_refused() {
     let ok = "[projections.card]\nwords = [\"people.find\", \"w\"]\nkinds = [{ kind = \"people\", fields = [\"title\"] }]\n";
     assert!(emit(&projected(ok), "0.0.1").is_ok());
 }
+
+#[test]
+fn forms_of_a_kind_pass_as_name_at_version_and_a_bad_list_is_refused() {
+    let kind = |extra: &str| {
+        format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nsets = [{{ set = \"records\", version = 1 }}]\n{extra}")
+    };
+    let out = json(&kind("forms = [\"task-list@0.1\", \"task-card@1.2.3\"]\n"));
+    assert_eq!(out["kinds"][0]["forms"][1], "task-card@1.2.3");
+    assert!(json(&kind(""))["kinds"][0].get("forms").is_none());
+    for bad in [
+        "forms = \"task-list@0.1\"",
+        "forms = [\"task-list\"]",
+        "forms = [\"@0.1\"]",
+        "forms = [\"Task List@0.1\"]",
+        "forms = [\"task-list@1\"]",
+        "forms = [\"task-list@0.1\", \"task-list@0.2\"]",
+        "forms = [3]",
+    ] {
+        assert!(emit(&kind(&format!("{bad}\n")), "0.0.1").is_err(), "{bad}");
+    }
+}
+
+fn run_steps(extra: &str) -> String {
+    format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"run-steps\"\nobject = \"RunStep\"\nextends = [\"history-entry\"]\nsets = []\nfield = [\n  {{ name = \"step\", basic = \"text\", read_only = true, label = \"run-step.step\" }},\n{extra}]\n")
+}
+const STAMPS: &str = "  { name = \"at\", basic = \"dateTime\", required = true, read_only = true, label = \"run-step.at\" },\n  { name = \"by\", basic = \"reference\", target = \"Person\", required = true, read_only = true, label = \"run-step.by\" },\n";
+
+#[test]
+fn a_kind_may_extend_the_history_entry_base() {
+    let out = json(&run_steps(STAMPS));
+    assert_eq!(out["kinds"][0]["extends"][0], "history-entry");
+}
+
+#[test]
+fn a_history_kind_without_the_stamps_inherits_them_and_a_kept_word_or_a_writable_stamp_is_refused()
+{
+    // the base brings `at` and `by` read-only, so a kind that only lists its own fields still has them
+    let inherited = json(&run_steps(""));
+    let fields = inherited["kinds"][0]["fields"].as_array().unwrap();
+    assert!(fields
+        .iter()
+        .any(|f| f["name"] == "at" && f["read_only"] == true));
+    let kept =
+        run_steps(STAMPS).replace("sets = []", "sets = [{ set = \"records\", version = 1 }]");
+    assert!(emit(&kept, "0.0.1").unwrap_err().contains("sets"));
+    let writable =
+        run_steps(&STAMPS.replacen("required = true, read_only = true", "required = true", 1));
+    assert!(emit(&writable, "0.0.1").is_err());
+}
