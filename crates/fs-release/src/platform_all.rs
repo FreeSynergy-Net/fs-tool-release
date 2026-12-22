@@ -76,13 +76,14 @@ impl RepoList {
             {
                 return Err(format!("{at}: listed twice"));
             }
-            match n.reason.split_once(": ") {
-                Some((code, line)) if CODES.contains(&code) && !line.trim().is_empty() => {}
-                _ => {
-                    return Err(format!(
-                        "{at}: the reason must be `<code>: <one line>` with a code of {CODES:?}"
-                    ))
-                }
+            let fits = matches!(
+                n.reason.split_once(": "),
+                Some((code, line)) if CODES.contains(&code) && !line.trim().is_empty()
+            );
+            if !fits {
+                return Err(format!(
+                    "{at}: the reason must be `<code>: <one line>` with a code of {CODES:?}"
+                ));
             }
         }
         Ok(list)

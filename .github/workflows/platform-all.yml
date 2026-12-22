@@ -32,7 +32,7 @@ jobs:
       - name: the runners of data/platform-targets.toml of this revision
         id: matrix
         run: |
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --path crates/fs-release --locked --root "$RUNNER_TEMP/fspf"
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspf" fs-release
           echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-release" platform-all --print-runners)" >> "$GITHUB_OUTPUT"
   platform:
     name: ${{ matrix.runner }}
@@ -61,7 +61,7 @@ jobs:
         env:
           CARGO_REGISTRIES_FREESYNERGY_INDEX: https://github.com/FreeSynergy-Net/fs-crates
         run: |
-          cargo install --path crates/fs-release --locked --root "$RUNNER_TEMP/fspf"
+          cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspf" fs-release
           "$RUNNER_TEMP/fspf/bin/fs-release" platform-check --print-matrix | jq -r --arg r "$RUNNER_LABEL" '.[] | select(.runner == $r) | .target' | while read -r t; do rustup target add "$t" || true; done
       - name: every listed repo, every target of this runner (fs-release platform-all)
         run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-all --runner "$RUNNER_LABEL" --work "$RUNNER_TEMP/repos" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform-all.md"'
