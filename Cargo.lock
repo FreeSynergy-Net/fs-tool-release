@@ -1446,6 +1446,7 @@ dependencies = [
 name = "fs-tool-index-github"
 version = "0.0.1"
 dependencies = [
+ "fs-crate-index",
  "fs-tool-index-generator",
  "fs-tool-index-github",
  "sha2 0.10.9",
