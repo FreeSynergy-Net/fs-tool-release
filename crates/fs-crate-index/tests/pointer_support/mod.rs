@@ -138,6 +138,7 @@ pub fn go(t: &Tree, c: &Case) -> anyhow::Result<Outcome> {
             version: None,
             semver_checks: Some(t.dir.path().join("never-called")),
             work_dir: t.dir.path().join("work"),
+            strictly_lower: false,
         },
         &[],
         Some(&run),

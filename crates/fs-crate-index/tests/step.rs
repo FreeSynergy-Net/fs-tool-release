@@ -54,6 +54,7 @@ fn call(w: &mut World, manifest: &str, arg: Option<&str>, bin: PathBuf) -> anyho
         version: arg.map(|v| v.parse().unwrap()),
         semver_checks: Some(bin),
         work_dir: w.root.join(format!("step-work-{}", w.n)),
+        strictly_lower: false,
     })
 }
 
@@ -140,6 +141,7 @@ fn a_tool_error_on_a_breaking_step_stays_red_and_without_the_tool_it_is_not_run(
         version: Some("0.2.0".parse().unwrap()),
         semver_checks: None,
         work_dir: w.root.join("step-notrun"),
+        strictly_lower: false,
     };
     assert!(matches!(gate(&a).unwrap(), Outcome::NotRun(_)));
 }

@@ -244,6 +244,7 @@ fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outc
             version: Some(version.clone()),
             semver_checks: a.semver_checks.clone(),
             work_dir: work_for(&a.work_dir, &format!("{p}-{version}")),
+            strictly_lower: false,
         },
         &waiver::parse(waiver::SHIPPED)?,
         Some(&skip),

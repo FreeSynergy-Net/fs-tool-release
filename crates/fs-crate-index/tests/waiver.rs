@@ -53,6 +53,7 @@ fn call(w: &mut World, bin: PathBuf, version: &str, passes: &[Waiver]) -> anyhow
             version: Some(version.parse().unwrap()),
             semver_checks: Some(bin),
             work_dir: w.root.join(format!("waiver-work-{}", w.n)),
+            strictly_lower: false,
         },
         passes,
     )

@@ -37,6 +37,9 @@ pub struct SemverArgs {
     /// Directory for the clone and the unpacked baseline; may be reused by later calls and may hold other files: each call clones into its own new subdirectory and removes only that again, nothing else in it is touched.
     #[arg(long)]
     pub work_dir: PathBuf,
+    /// A run of the TAG of the new version: the baseline is strictly LOWER than the new version, never the new version itself (a tag run that picked its own release would always pass). On a branch or a later commit the released version stays its own baseline.
+    #[arg(long, default_value_t = false)]
+    pub strictly_lower: bool,
 }
 
 /// What the gate found.
@@ -188,7 +191,7 @@ pub fn gate_skipping(
     let released = a
         .version
         .as_ref()
-        .filter(|v| all.iter().any(|p| !p.yanked && &p.vers == *v))
+        .filter(|v| !a.strictly_lower && all.iter().any(|p| !p.yanked && &p.vers == *v))
         .cloned();
     let base = released.or_else(|| {
         all.into_iter()
