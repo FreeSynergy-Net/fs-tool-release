@@ -68,10 +68,38 @@ fn index_of(dir: &Path) -> Result<BTreeMap<String, String>, String> {
     Ok(index)
 }
 
+/// The checkout must be the commit the data names, and clean: otherwise the proof would be about something else.
+fn tied_to(dir: &Path, commit: &str) -> Result<(), String> {
+    let git = |args: &[&str]| -> Result<String, String> {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .output()
+            .map_err(|e| format!("git: {e}"))?;
+        if out.status.success() {
+            Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
+        } else {
+            Err(format!("git {args:?} failed in {}", dir.display()))
+        }
+    };
+    let head = git(&["rev-parse", "HEAD"])?;
+    if head != commit {
+        return Err(format!(
+            "the checkout is at {head}, the data names {commit}"
+        ));
+    }
+    if !git(&["status", "--porcelain"])?.is_empty() {
+        return Err("the checkout has uncommitted changes".into());
+    }
+    Ok(())
+}
+
 fn import_file(dir: &Path, commit: &str, out: &Path) -> Result<String, String> {
     if commit.len() != 40 || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
         return Err("the commit must be 40 hex digits".into());
     }
+    tied_to(dir, commit)?;
     let index = index_of(dir)?;
     let rows = import_list_from_index(&index)?;
     let yanks = yanks_from_index(&index, commit)?;
@@ -96,7 +124,14 @@ fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
     let index = index_of(dir)?;
     let (commit, imports) =
         parse_import_file(&std::fs::read_to_string(import).map_err(|e| e.to_string())?)?;
-    let yanked = parse_yanks_file(&std::fs::read_to_string(yanks).map_err(|e| e.to_string())?)?;
+    let (yanks_commit, yanked) =
+        parse_yanks_file(&std::fs::read_to_string(yanks).map_err(|e| e.to_string())?)?;
+    if yanks_commit != commit {
+        return Err(format!(
+            "the yank file names {yanks_commit}, the import file {commit}"
+        ));
+    }
+    tied_to(dir, &commit)?;
     let lists = Lists {
         yanks: yanked,
         ..Lists::default()
