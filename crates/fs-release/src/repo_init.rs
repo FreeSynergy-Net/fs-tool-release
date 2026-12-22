@@ -89,10 +89,10 @@ pub struct RepoInitArgs {
     /// The checkout of the new repo.
     #[arg(default_value = ".")]
     dir: PathBuf,
-    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section).
+    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
     #[arg(long, default_value = "library")]
     kind: String,
-    /// `module` only: the name of its crate (default: `fs-module-task` carries `fs-task`).
+    /// `module`: the name of its crate (default: `fs-module-task` carries `fs-task`); `sheet`: the host name of the module (default: `fs-module-game` is `game`).
     #[arg(long = "crate")]
     krate: Option<String>,
     /// The repository name (`fs-format-okf`), put into the release title.
@@ -160,9 +160,21 @@ fn go(a: &RepoInitArgs) -> Result<usize, String> {
                 .unwrap_or_else(|| crate::repo_init_module::crate_of(&a.name));
             list.extend(crate::repo_init_module::files(&a.name, &krate)?);
         }
+        "sheet" => {
+            let host = a
+                .krate
+                .clone()
+                .unwrap_or_else(|| crate::repo_init_module::host_name_of(&a.name));
+            for item in &mut list {
+                if item.0 == ".github/workflows/release.yml" {
+                    item.1 = crate::repo_init_module::sheet_release(&item.1, &host, &a.name)?;
+                }
+            }
+            list.extend(crate::repo_init_module::sheet_files(&a.name, &host)?);
+        }
         other => {
             return Err(format!(
-                "kind {other:?} is not known (`library` or `module`)"
+                "kind {other:?} is not known (`library`, `module` or `sheet`)"
             ))
         }
     }

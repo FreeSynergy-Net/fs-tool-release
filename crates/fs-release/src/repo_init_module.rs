@@ -51,3 +51,55 @@ pub fn files(repo: &str, krate: &str) -> Result<Vec<(String, String)>, String> {
         ("LICENSE-APACHE".into(), LICENSE_APACHE.into()),
     ])
 }
+
+/// The host name of a sheet module: `fs-module-game` is the module `game`; any other repo name is its own.
+#[must_use]
+pub fn host_name_of(repo: &str) -> String {
+    repo.strip_prefix("fs-module-").unwrap_or(repo).to_string()
+}
+
+/// The release caller of a sheet module: the library caller with `kind: module` and the host name as title (no binaries; module data mode).
+///
+/// # Errors
+/// A text when the library caller of the examples no longer has the two lines this turns.
+pub fn sheet_release(library_release: &str, host: &str, repo: &str) -> Result<String, String> {
+    let kind = "kind: library";
+    let name = format!("name: {repo}");
+    if !library_release.contains(kind) || !library_release.contains(&name) {
+        return Err("the release caller of the examples has no `kind: library` or `name: <repo>` line to turn into a sheet module".into());
+    }
+    Ok(library_release
+        .replace(kind, "kind: module")
+        .replace(&name, &format!("name: {host}")))
+}
+
+/// The files of a SHEET module repo (module data mode: no Cargo.toml, no Cargo.lock, no `.rs`): `(path, content)`.
+///
+/// # Errors
+/// A text when `host` is not a module name (`[a-z0-9-]`).
+pub fn sheet_files(repo: &str, host: &str) -> Result<Vec<(String, String)>, String> {
+    if host.is_empty()
+        || !host
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Err(format!(
+            "the module name must be lowercase letters, digits and dashes, found {host:?}"
+        ));
+    }
+    let sheet = format!(
+        "# Source of the {host} module's catalog (`fs-blueprint commands`): the kinds of the module as DATA on the object layer.\nmodule = \"{host}\"\ncontract = \"{host}\"\ncontract_version = \"0.1.0\"\nscope = \"own-contract\"\nform_source_level = 2\nprovides = [\"{host}\"]\ncommands = []\n"
+    );
+    let metainfo = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<component type=\"addon\">\n  <id>net.freesynergy.{host}</id>\n  <name>{repo}</name>\n  <summary>The {host} module (summary to be written)</summary>\n  <metadata_license>CC0-1.0</metadata_license>\n  <project_license>MIT OR Apache-2.0</project_license>\n  <description>\n    <p>The {host} module (description to be written)</p>\n    <p>Offers: (to be written)</p>\n    <p>Needs: the object host (fs-module-host) and the settings module.</p>\n  </description>\n  <releases>\n    <release version=\"0.1.0\"/>\n  </releases>\n</component>\n"
+    );
+    let changelog = format!("# Changelog\n\nVersion = tag.\n\n## 0.1.0\n\nWorking version, only lightly tested, may change.\n\n- First version (written with AI help, Claude Sonnet 5.5): the empty sheet module {repo} with its CI callers; the sheet follows.\n");
+    Ok(vec![
+        ("commands.toml".into(), sheet),
+        ("metainfo.xml".into(), metainfo),
+        ("CHANGELOG.md".into(), changelog),
+        (".gitignore".into(), "/target\n".into()),
+        ("LICENSE-MIT".into(), LICENSE_MIT.into()),
+        ("LICENSE-APACHE".into(), LICENSE_APACHE.into()),
+    ])
+}

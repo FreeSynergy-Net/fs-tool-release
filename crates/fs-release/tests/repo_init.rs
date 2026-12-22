@@ -177,3 +177,27 @@ fn git_mode_commits_under_the_organisation_identity_whatever_the_machine_says() 
         );
     }
 }
+
+#[test]
+fn a_sheet_module_has_a_sheet_a_metainfo_and_no_cargo_anywhere() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = RepoInitArgs::for_test(dir.path(), "fs-module-game", SHA);
+    a.set_kind("sheet");
+    a.set_git();
+    assert_eq!(run(&a), 0);
+    let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+    assert!(read("commands.toml").contains("module = \"game\""));
+    assert!(read("metainfo.xml").contains("<release version=\"0.1.0\"/>"));
+    let release = read(".github/workflows/release.yml");
+    assert!(release.contains("kind: module"), "{release}");
+    assert!(release.contains("name: game"), "{release}");
+    assert!(!release.contains("kind: library"));
+    for p in ["Cargo.toml", "Cargo.lock", "crates", "src", "clippy.toml"] {
+        assert!(!dir.path().join(p).exists(), "{p} must not exist");
+    }
+    assert!(dir.path().join("CHANGELOG.md").is_file());
+    assert!(
+        dir.path().join("CHECKLIST.md").is_file(),
+        "from the first commit of --git"
+    );
+}
