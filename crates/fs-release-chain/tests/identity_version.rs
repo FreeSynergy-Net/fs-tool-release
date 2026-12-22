@@ -206,3 +206,47 @@ fn ours(w: &World) -> fs_release_chain::ctx::Target {
     t.slug = "FreeSynergy-Net/fs-demo".into();
     t
 }
+
+// ---- version, data mode (no Cargo: the version is in metainfo.xml) ----
+
+const META: &str = "<component>\n  <releases>\n    <release version=\"0.1.0\"/>\n    <release version=\"0.0.9\"/>\n  </releases>\n</component>\n";
+
+#[test]
+fn data_mode_takes_the_version_from_metainfo_and_the_changelog() {
+    let w = World::new();
+    commit(
+        &w,
+        &[
+            ("metainfo.xml", META),
+            ("CHANGELOG.md", "# Changelog\n\n## 0.1.0\n\n- x\n"),
+        ],
+    );
+    let text = run_step(&w, &Scripted::new(&w), &Version, "0.1.0").unwrap();
+    assert!(text.contains("data mode"), "{text}");
+}
+
+#[test]
+fn data_mode_is_red_when_metainfo_or_the_changelog_differ_from_the_tag() {
+    let w = World::new();
+    commit(
+        &w,
+        &[
+            ("metainfo.xml", META),
+            ("CHANGELOG.md", "# Changelog\n\n## 0.1.0\n"),
+        ],
+    );
+    let r = Scripted::new(&w);
+    let line = red_line(run_step(&w, &r, &Version, "0.2.0"));
+    assert!(line.contains("metainfo.xml says 0.1.0"), "{line}");
+    commit(&w, &[("CHANGELOG.md", "# Changelog\n\n## 0.0.9\n")]);
+    let line = red_line(run_step(&w, &r, &Version, "0.1.0"));
+    assert!(line.contains("first CHANGELOG heading is 0.0.9"), "{line}");
+}
+
+#[test]
+fn data_mode_without_a_release_element_is_red_and_a_crate_release_never_uses_it() {
+    let w = World::new();
+    commit(&w, &[("metainfo.xml", "<component/>\n")]);
+    let line = red_line(run_step(&w, &Scripted::new(&w), &Version, "0.1.0"));
+    assert!(line.contains("no <release"), "{line}");
+}

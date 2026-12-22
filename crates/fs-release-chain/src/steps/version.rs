@@ -1,5 +1,7 @@
 //! Pattern: Specification – one fact, three places: the release version (`--version`, tag `v<version>`) is the version in
 //! `Cargo.toml`, in the `Cargo.lock` entry of that crate (where a lock is committed) and in the first `CHANGELOG.md` heading.
+//! A data-mode module repo (no `Cargo.toml`, a `metainfo.xml`) has the version in its first `<release version="...">` element instead
+//! of Cargo.toml and Cargo.lock; it must equal the tag and the first CHANGELOG heading too.
 //! Everything is read from the checked commit, never from the working tree.
 
 use crate::git::{self, short};
@@ -96,6 +98,12 @@ impl Step for Version {
             None => ("Cargo.toml".to_string(), "CHANGELOG.md".to_string()),
         };
         let Some(cargo) = at(f, &cargo_path)? else {
+            // a data-mode module has no Cargo at all: its version is in metainfo.xml (only without `--crate`)
+            if f.ctx.target.krate.is_none() {
+                if let Some(meta) = at(f, "metainfo.xml")? {
+                    return data_mode(f, want, &meta, &log_path);
+                }
+            }
             return Err(red(format!("no {cargo_path} at {}", short(f.head))));
         };
         let (name, have) = root_crate(&cargo).map_err(red)?;
@@ -123,20 +131,50 @@ impl Step for Version {
                 )));
             }
         }
-        if let Some(log) = at(f, &log_path)? {
-            let h = first_heading(&log).map_err(red)?;
-            if h.as_deref() != Some(want.as_str()) {
-                return Err(red(format!(
-                    "first CHANGELOG heading is {}, the tag is v{want}",
-                    h.as_deref().unwrap_or("missing")
-                )));
-            }
-        }
+        check_log(f, &log_path, want)?;
         Ok(Note::text(format!(
             "version {want} = tag v{want} at {}",
             short(f.head)
         )))
     }
+}
+
+/// The first `CHANGELOG` heading is the tag's version (when there is a changelog).
+fn check_log(f: &Frame, log_path: &str, want: &str) -> Result<(), Stop> {
+    if let Some(log) = at(f, log_path)? {
+        let h = first_heading(&log).map_err(|m| Stop::red(format!("version: {m}")))?;
+        if h.as_deref() != Some(want) {
+            return Err(Stop::red(format!(
+                "version: first CHANGELOG heading is {}, the tag is v{want}",
+                h.as_deref().unwrap_or("missing")
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// The version of the first `<release version="...">` of an `AppStream` `metainfo.xml` (the newest release is listed first).
+fn first_release(text: &str) -> Option<String> {
+    let at = text.find("<release ")?;
+    let rest = &text[at..text[at..].find('>').map_or(text.len(), |e| at + e)];
+    let v = rest.find("version=\"")? + "version=\"".len();
+    let end = rest[v..].find('"')?;
+    Some(rest[v..v + end].to_string())
+}
+
+/// The data-mode branch: metainfo.xml says the version, the first CHANGELOG heading says it too.
+fn data_mode(f: &Frame, want: &str, meta: &str, log_path: &str) -> StepResult {
+    let red = |m: String| Stop::red(format!("version: {m}"));
+    let have = first_release(meta)
+        .ok_or_else(|| red("metainfo.xml has no <release version=\"...\">".into()))?;
+    if have != want {
+        return Err(red(format!("metainfo.xml says {have}, the tag is v{want}")));
+    }
+    check_log(f, log_path, want)?;
+    Ok(Note::text(format!(
+        "version {want} = tag v{want} at {} (data mode: metainfo.xml, no Cargo)",
+        short(f.head)
+    )))
 }
 
 /// The manifest and the CHANGELOG of the crate `name` at the checked commit: the `Cargo.toml` whose `[package] name` is EXACTLY `name` (never a prefix) and the `CHANGELOG.md` beside it, else the root one.
