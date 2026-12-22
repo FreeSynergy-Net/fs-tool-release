@@ -1,0 +1,213 @@
+//! Pattern: Arrange-Act-Assert (kit rows of the import path and of `compare`, R2 step 1; RED first: the generator body follows).
+//! The `.crate` files are real tar.gz archives built in the test, so the row must come from the crate's own `Cargo.toml` and its recomputed sha256.
+
+use std::collections::BTreeMap;
+use std::io::Write;
+
+use fs_tool_index_generator::{
+    compare, generate_imports, path_of, CrateFiles, ImportRow, Lists, Row,
+};
+use sha2::{Digest, Sha256};
+
+struct Folder(BTreeMap<(String, String), Vec<u8>>);
+impl CrateFiles for Folder {
+    fn bytes(&self, name: &str, version: &str) -> Option<Vec<u8>> {
+        self.0
+            .get(&(name.to_string(), version.to_string()))
+            .cloned()
+    }
+}
+
+fn crate_bytes(name: &str, version: &str, deps: &str) -> Vec<u8> {
+    let manifest = format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\n\n[dependencies]\n{deps}\n");
+    let mut tar = tar::Builder::new(Vec::new());
+    let mut header = tar::Header::new_gnu();
+    header.set_size(manifest.len() as u64);
+    header.set_mode(0o644);
+    header.set_mtime(0);
+    header.set_cksum();
+    tar.append_data(
+        &mut header,
+        format!("{name}-{version}/Cargo.toml"),
+        manifest.as_bytes(),
+    )
+    .expect("append");
+    let raw = tar.into_inner().expect("tar");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gz.write_all(&raw).expect("gz");
+    gz.finish().expect("gz finish")
+}
+
+fn sha(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::new(), |mut s, b| {
+            let _ = write!(s, "{b:02x}");
+            s
+        })
+}
+
+fn world(entries: &[(&str, &str, &str)]) -> (Folder, Vec<ImportRow>) {
+    let mut files = BTreeMap::new();
+    let mut rows = Vec::new();
+    for (name, version, deps) in entries {
+        let bytes = crate_bytes(name, version, deps);
+        rows.push(ImportRow {
+            name: (*name).into(),
+            version: (*version).into(),
+            sha256: sha(&bytes),
+        });
+        files.insert(((*name).to_string(), (*version).to_string()), bytes);
+    }
+    (Folder(files), rows)
+}
+
+#[test]
+fn i1_an_import_row_is_built_from_the_crate_itself_with_its_recomputed_checksum() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "serde = \"1\"")]);
+    let report = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new());
+    let line = report
+        .files
+        .get(&path_of("fs-lib-a"))
+        .expect("a file for fs-lib-a");
+    assert!(
+        line.contains(&format!("\"cksum\":\"{}\"", rows[0].sha256)),
+        "{line}"
+    );
+    assert!(
+        line.contains("\"req\":\"^1\""),
+        "the dependency comes from the crate's Cargo.toml: {line}"
+    );
+    assert!(report.refused.is_empty(), "{:?}", report.refused);
+}
+
+#[test]
+fn i2_the_same_imports_twice_and_in_another_order_give_the_same_bytes() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", ""), ("fs-lib-b", "0.2.0", "")]);
+    let one = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    assert!(!one.is_empty());
+    let mut shuffled = rows.clone();
+    shuffled.reverse();
+    assert_eq!(
+        one,
+        generate_imports(&shuffled, &files, &Lists::default(), &BTreeMap::new()).files
+    );
+}
+
+#[test]
+fn i3_a_listed_checksum_that_does_not_match_the_bytes_gets_no_row() {
+    let (files, mut rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    rows[0].sha256 = "0".repeat(64);
+    let report = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new());
+    assert!(report.files.is_empty(), "{:?}", report.files);
+    assert!(
+        report
+            .refused
+            .contains_key(&("fs-lib-a".into(), "0.1.0".into())),
+        "{:?}",
+        report.refused
+    );
+}
+
+#[test]
+fn i4_a_missing_crate_file_gets_no_row_and_is_named() {
+    let rows = vec![ImportRow {
+        name: "fs-lib-a".into(),
+        version: "0.1.0".into(),
+        sha256: "aa".into(),
+    }];
+    let report = generate_imports(
+        &rows,
+        &Folder(BTreeMap::new()),
+        &Lists::default(),
+        &BTreeMap::new(),
+    );
+    assert!(report.files.is_empty());
+    assert!(report
+        .refused
+        .contains_key(&("fs-lib-a".into(), "0.1.0".into())));
+}
+
+#[test]
+fn i5_a_row_that_exists_with_another_checksum_is_refused_never_rewritten() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let mut previous = BTreeMap::new();
+    previous.insert(
+        ("fs-lib-a".to_string(), "0.1.0".to_string()),
+        Row {
+            name: "fs-lib-a".into(),
+            vers: "0.1.0".into(),
+            cksum: "OTHER".into(),
+            yanked: false,
+        },
+    );
+    let report = generate_imports(&rows, &files, &Lists::default(), &previous);
+    assert!(
+        report
+            .refused
+            .contains_key(&("fs-lib-a".into(), "0.1.0".into())),
+        "{:?}",
+        report.refused
+    );
+}
+
+#[test]
+fn i6_a_yank_line_writes_yanked_true_and_a_skip_line_writes_no_row() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", ""), ("fs-lib-b", "0.2.0", "")]);
+    let lists = Lists {
+        yanks: vec![("fs-lib-a".into(), "0.1.0".into(), "bad release".into())],
+        skips: vec![("fs-lib-b".into(), "0.2.0".into(), "never wanted".into())],
+        ..Lists::default()
+    };
+    let report = generate_imports(&rows, &files, &lists, &BTreeMap::new());
+    assert!(report.files[&path_of("fs-lib-a")].contains("\"yanked\":true"));
+    assert!(
+        !report.files.contains_key(&path_of("fs-lib-b")),
+        "{:?}",
+        report.files
+    );
+}
+
+#[test]
+fn c1_equal_folders_compare_equal() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    assert!(!generated.is_empty());
+    let result = compare(&generated, &generated.clone());
+    assert!(result.rows_equal());
+    assert_eq!(result.rows, 1);
+}
+
+#[test]
+fn c2_a_differing_checksum_is_named_by_row() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        *line = line.replace(&rows[0].sha256, &"f".repeat(64));
+    }
+    let result = compare(&generated, &reference);
+    assert_eq!(
+        result.differing_rows,
+        vec![("fs-lib-a".to_string(), "0.1.0".to_string())]
+    );
+}
+
+#[test]
+fn c3_config_json_is_reported_on_its_own_line_and_never_inside_all_rows_equal() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let mut generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    generated.insert(
+        "config.json".into(),
+        "{\"dl\":\"https://new/{crate}\"}".into(),
+    );
+    reference.insert(
+        "config.json".into(),
+        "{\"dl\":\"https://old/{crate}\"}".into(),
+    );
+    let result = compare(&generated, &reference);
+    assert!(result.rows_equal(), "{:?}", result.differing_rows);
+    assert!(result.config_note.is_some());
+}
