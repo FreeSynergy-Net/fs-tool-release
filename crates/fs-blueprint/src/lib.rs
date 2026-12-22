@@ -40,6 +40,7 @@ mod module_commands_sees;
 pub mod module_hybrid;
 mod module_kinds;
 mod module_kinds_fields;
+mod module_projections;
 pub mod module_sheet;
 pub mod module_sheet_compare;
 pub mod module_vault;

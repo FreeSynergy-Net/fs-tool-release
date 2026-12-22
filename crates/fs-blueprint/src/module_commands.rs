@@ -75,11 +75,13 @@ pub fn emit_with(
         }
     }
     kinds_known(&doc).map_err(at)?;
+    crate::module_projections::shape(&doc).map_err(at)?;
     crate::module_vault::declared(&doc).map_err(|p| at(p.to_string()))?;
     let mut json = serde_json::to_value(&doc).map_err(|e| at(e.to_string()))?;
     // the pins are build-time data: the published catalog never carries them
     json.as_object_mut().map(|o| o.remove("parents"));
     crate::module_kinds::resolve_into(&mut json, &doc, published).map_err(at)?;
+    crate::module_projections::against_kinds(&json).map_err(at)?;
     json[MARK.0] = MARK.1.into();
     json["version"] = package_version.into();
     let mut out = serde_json::to_string_pretty(&json).map_err(|e| at(e.to_string()))?;

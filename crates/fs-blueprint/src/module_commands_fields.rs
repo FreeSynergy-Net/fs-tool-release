@@ -108,6 +108,8 @@ pub(crate) const TOP: &[Field] = &[
     Field("vault", false, vault),
     // object layer 1b S2: the NAME of the rights rule of the whole package (`owner-only`); a sheet only names a rule
     Field("rights", false, word),
+    // object layer: the named shapes a native word may read (`{ name: { words, kinds: [{ kind, fields }] } }`); checked against the resolved kinds at emit
+    Field("projections", false, plain),
 ];
 /// One `[[parents]]` row: the module that owns a parent kind, the exact version of its published catalog and the digest of that file (build time only, never written to `commands.json`).
 pub(crate) const PARENT: &[Field] = &[

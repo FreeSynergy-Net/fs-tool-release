@@ -7,11 +7,19 @@ fn text_word(v: &Value) -> bool {
 }
 
 /// The source words of `sees` (who sees a record of the kind): exactly ONE of them per source object; none at all = owner only (the host's rule, so a sheet may leave the key out).
-const SEES_SOURCES: &[&str] = &["owner", "via", "through", "group", "by", "shipped"];
+const SEES_SOURCES: &[&str] = &[
+    "owner",
+    "via",
+    "through",
+    "group",
+    "by",
+    "shipped",
+    "published",
+];
 /// The other keys a `by` (stay) source may carry: names of fields, checked by the host at start.
 const SEES_BY_KEYS: &[&str] = &["of", "on", "who", "at", "from", "until", "unless"];
 
-/// One source object: exactly one source word; only a `by` source carries the stay keys, all of them text (a `shipped` or `owner` one is exactly `true`: the host reads `owner = true`, never text; a `by = "self"` one has `who`).
+/// One source object: exactly one source word; only a `by` source carries the stay keys, all of them text (a `shipped`, `owner` or `published` one is exactly `true`: the host reads `owner = true`, never text; a `by = "self"` one has `who`).
 fn sees_source(v: &Value) -> bool {
     let Some(t) = v.as_table() else {
         return false;
@@ -26,7 +34,7 @@ fn sees_source(v: &Value) -> bool {
     let by = words[0] == "by";
     t.iter().all(|(k, val)| {
         if SEES_SOURCES.contains(&k.as_str()) {
-            if k == "shipped" || k == "owner" {
+            if k == "shipped" || k == "owner" || k == "published" {
                 val.as_bool() == Some(true)
             } else {
                 text_word(val)
