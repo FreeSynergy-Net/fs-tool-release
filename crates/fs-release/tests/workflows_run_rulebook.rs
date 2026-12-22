@@ -2,7 +2,7 @@
 //! start and name, the mandatory reason of `wartet` and the one-state check, a missing rule set file.
 
 mod support;
-use support::workflows::{assert_red_without_rules, assert_rules_red, run_state};
+use support::workflows::{assert_red_without_any_rules, assert_rules_red, run_state};
 
 const REASONS: [&str; 3] = ["auf-entscheidung", "auf-anfrage", "in-prüfung"];
 
@@ -131,6 +131,13 @@ fn a_run_in_wartet_needs_a_reason_out_of_the_list() {
 }
 
 #[test]
-fn mutation_a_missing_rule_set_file_is_red() {
-    assert_red_without_rules("the run rule set is not readable");
+fn a_repo_without_its_own_rule_set_is_checked_against_the_tools() {
+    // a module repo ships only flow files: the tool's own `workflows/run/rules.yaml` is the rule set (never a copy per repo)
+    let (code, out) = support::workflows::run_without_own_rules();
+    assert_eq!(code, if support::have_yaml() { 0 } else { 2 }, "{out}");
+}
+
+#[test]
+fn mutation_no_rule_set_anywhere_is_red() {
+    assert_red_without_any_rules("the run rule set is not readable");
 }

@@ -206,7 +206,10 @@ def main(argv):
         return 1
     bad = 0
     warned = 0
+    # the repo's own `run/rules.yaml` when it has one (the tool's own folder has), else the tool's rule set (a module repo ships only flow files)
     rules_path = os.path.join(folder, runrules.RULES_FILE)
+    if not os.path.exists(rules_path):
+        rules_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "workflows", runrules.RULES_FILE)
     rules = None
     try:
         with open(rules_path, encoding="utf-8") as f:
