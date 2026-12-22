@@ -38,11 +38,8 @@ impl CrateFiles for Dir {
 }
 
 fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<(), String> {
-    for entry in std::fs::read_dir(dir)
-        .map_err(|e| format!("{}: {e}", dir.display()))?
-        .flatten()
-    {
-        let path = entry.path();
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
         let rel = path
             .strip_prefix(base)
             .map_err(|e| e.to_string())?
@@ -121,7 +118,6 @@ fn import_file(dir: &Path, commit: &str, out: &Path) -> Result<String, String> {
 }
 
 fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
-    let index = index_of(dir)?;
     let (commit, imports) =
         parse_import_file(&std::fs::read_to_string(import).map_err(|e| e.to_string())?)?;
     let (yanks_commit, yanked) =
@@ -132,6 +128,7 @@ fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
         ));
     }
     tied_to(dir, &commit)?;
+    let index = index_of(dir)?;
     let lists = Lists {
         yanks: yanked,
         ..Lists::default()

@@ -97,11 +97,11 @@ fn y1_the_yank_state_of_the_old_index_becomes_yank_lines() {
     .expect("yanks");
     assert_eq!(yanks.len(), 1);
     assert_eq!(
-        (yanks[0].0.as_str(), yanks[0].1.as_str()),
+        (yanks[0].name.as_str(), yanks[0].version.as_str()),
         ("fs-lib-a", "0.1.0")
     );
     assert!(yanks[0]
-        .2
+        .reason
         .contains("eab685cd24414fc1c390af941019cb4df5279b08"));
 }
 
@@ -117,11 +117,11 @@ fn n8_the_commit_on_the_first_line_must_be_forty_hex_digits() {
 fn n13_a_yank_file_is_checked_like_the_import_file() {
     use fs_tool_index_generator::{parse_yanks_file, render_yanks_file};
     let commit = "eab685cd24414fc1c390af941019cb4df5279b08";
-    let yanks = vec![(
-        "fs-lib-a".to_string(),
-        "0.1.0".to_string(),
-        "bad".to_string(),
-    )];
+    let yanks = vec![fs_tool_index_generator::ListedVersion {
+        name: "fs-lib-a".to_string(),
+        version: "0.1.0".to_string(),
+        reason: "bad".to_string(),
+    }];
     let text = render_yanks_file(commit, &yanks).expect("render");
     assert_eq!(
         parse_yanks_file(&text).expect("parse"),
