@@ -1,0 +1,2 @@
+# Proof run (recorded, N10 of Advisor4): `fs-tool-index-generator verify <fs-crates checkout at the commit named in crate-import.toml> data/crate-import.toml data/crate-yanks.toml`, output:
+EQUAL: source eab685cd24414fc1c390af941019cb4df5279b08: 1823 imports, 0 refused, 1823 rows generated, 1823 in the old index, 0 differing, config.json: config.json differs or is missing on one side

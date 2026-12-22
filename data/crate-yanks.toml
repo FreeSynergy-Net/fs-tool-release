@@ -1,0 +1,31 @@
+# source: fs-crates commit eab685cd24414fc1c390af941019cb4df5279b08
+
+[[yank]]
+name = "fs-components-mf2"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+
+[[yank]]
+name = "fs-components-words"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+
+[[yank]]
+name = "fs-rpc"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+
+[[yank]]
+name = "fs-settings"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+
+[[yank]]
+name = "fs-settings-rpc"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+
+[[yank]]
+name = "fs-trusted-path"
+version = "0.2.0"
+reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
