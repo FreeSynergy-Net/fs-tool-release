@@ -24,8 +24,8 @@ fn list(ctx: &Ctx, range: &str) -> Result<Vec<String>, Stop> {
     Ok(text.lines().map(str::to_string).collect())
 }
 
-/// The commits of `main..head`, `main` as the remote has it now.
-fn to_land(ctx: &Ctx, head: &str) -> Result<Vec<String>, Stop> {
+/// The commits of `main..head`, `main` as the remote has it now. A FIRST landing (`first_landing`) has no `main` by definition: every commit of the head is to land (the root is covered by its create-main row).
+fn to_land(ctx: &Ctx, head: &str, first_landing: bool) -> Result<Vec<String>, Stop> {
     let t = &ctx.target;
     if git_out(ctx, &["rev-parse", "--is-shallow-repository"])? != "false" {
         return Err(Stop::red(
@@ -33,6 +33,9 @@ fn to_land(ctx: &Ctx, head: &str) -> Result<Vec<String>, Stop> {
         ));
     }
     let Some(main) = git::remote_branch(ctx, &t.repo_dir, &t.base)? else {
+        if first_landing {
+            return list(ctx, head);
+        }
         return Err(Stop::red(format!("{} is not on the remote", t.base)));
     };
     git::fetch(ctx, &t.repo_dir, &t.base)?;
@@ -65,8 +68,14 @@ fn range_of(ctx: &Ctx, row: &Row, head: &str) -> BTreeSet<String> {
 ///
 /// # Errors
 /// [`Stop::Red`] when git cannot say which commits there are.
-pub fn uncovered(ctx: &Ctx, rows: &[Row], repo: &str, head: &str) -> Result<Vec<String>, Stop> {
-    let mut open = to_land(ctx, head)?;
+pub fn uncovered(
+    ctx: &Ctx,
+    rows: &[Row],
+    repo: &str,
+    head: &str,
+    first_landing: bool,
+) -> Result<Vec<String>, Stop> {
+    let mut open = to_land(ctx, head, first_landing)?;
     let withdrawn = |from: usize, commit: &str| rows[from..].iter().any(|r| r.withdraws(commit));
     for (at, row) in rows.iter().enumerate() {
         if open.is_empty() {
