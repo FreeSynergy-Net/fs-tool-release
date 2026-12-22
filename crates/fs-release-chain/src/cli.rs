@@ -238,7 +238,7 @@ fn calls_of(c: &Common, one: Option<String>) -> Result<Vec<Call>, String> {
             .find(|k| !crate::cli_paths::NO_VERSION.contains(&k.command.as_str()))
             .map_or("?", |k| k.command.as_str());
         return Err(format!(
-            "--version is needed: the chain {} has the step `{step}` that tags or releases ",
+            "--version is needed: the chain {} has the step `{step}` that tags or releases",
             file.display()
         ));
     }

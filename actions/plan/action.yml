@@ -36,8 +36,11 @@ runs:
     # module data mode: the plan asks the tool whether a module without binaries is a sheet module (ONE answer, `fs-blueprint commands --sheet`); built from this action's own commit
     - if: inputs.kind == 'module' && inputs.binaries == ''
       shell: bash
+      env:
+        REV: ${{ github.action_ref }}
       run: |
-        CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --path "$GITHUB_ACTION_PATH/../../crates/fs-blueprint" --locked --root "$RUNNER_TEMP/fsbp-plan"
+        if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::the plan action must be called by a full commit SHA to build fs-blueprint from the same commit (got '$REV')"; exit 2; fi
+        CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp-plan" fs-blueprint
         echo "$RUNNER_TEMP/fsbp-plan/bin" >> "$GITHUB_PATH"
     - id: plan
       shell: bash
