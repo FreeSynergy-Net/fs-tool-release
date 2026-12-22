@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use fs_release_chain::ctx::Target;
-use fs_release_chain::sys::{FakeClock, SystemRunner};
+use fs_release_chain::sys::{FakeWait, SystemRunner};
 use tempfile::TempDir;
 
 pub const SLUG: &str = "Org/fs-demo";
@@ -21,7 +21,7 @@ const GH: &str = include_str!("fake-gh.sh");
 
 pub struct World {
     pub tmp: TempDir,
-    pub clock: FakeClock,
+    pub clock: FakeWait,
 }
 
 pub fn git(dir: &Path, args: &[&str]) -> String {
@@ -59,7 +59,7 @@ impl World {
     pub fn new() -> World {
         let w = World {
             tmp: TempDir::new().unwrap(),
-            clock: FakeClock::default(),
+            clock: FakeWait::default(),
         };
         let (r, d) = (w.root(), w.fake());
         fs::create_dir_all(&d).unwrap();

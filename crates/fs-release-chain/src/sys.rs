@@ -1,10 +1,12 @@
 //! Pattern: Strategy (how programs are run and how time passes; the real ones here, a virtual clock in the tests).
 
-use std::cell::Cell;
 use std::io;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::sync::{Mutex, PoisonError};
+use std::time::Duration;
+
+use fs_kernel_types::{Monotonic, SystemMonotonic};
 
 /// One program call. Arguments are never joined into a shell line.
 #[derive(Debug, Clone, Default)]
@@ -104,39 +106,39 @@ impl Runner for SystemRunner {
     }
 }
 
-/// Time as the chain sees it: a reading and a wait.
-pub trait Clock {
-    /// Time since an arbitrary start; only differences mean something.
-    fn now(&self) -> Duration;
+/// Time as the chain sees it: the reading of the ONE monotonic clock of the family (`fs_kernel_types::Monotonic`: the time since it
+/// started, never going back) and a wait. Only the wait is the tool's own seam.
+///
+/// Pattern: Strategy (a wait is replaceable: the real one sleeps, the fake one only moves its reading) over `Monotonic`.
+pub trait Wait: Monotonic {
+    /// Let `d` pass (the real wait sleeps; the fake one only moves its reading forward).
     fn sleep(&self, d: Duration);
 }
 
-/// Real time.
-#[derive(Debug)]
-pub struct SystemClock {
-    start: Instant,
-}
+/// Real time: the monotonic clock of the machine, and a thread sleep.
+#[derive(Clone, Copy, Debug)]
+pub struct SystemWait(SystemMonotonic);
 
-impl SystemClock {
+impl SystemWait {
     #[must_use]
-    pub fn new() -> SystemClock {
-        SystemClock {
-            start: Instant::now(),
-        }
+    pub fn new() -> SystemWait {
+        SystemWait(SystemMonotonic::start())
     }
 }
 
-impl Default for SystemClock {
-    fn default() -> SystemClock {
-        SystemClock::new()
+impl Default for SystemWait {
+    fn default() -> SystemWait {
+        SystemWait::new()
     }
 }
 
-impl Clock for SystemClock {
-    fn now(&self) -> Duration {
-        self.start.elapsed()
+impl Monotonic for SystemWait {
+    fn elapsed(&self) -> Duration {
+        self.0.elapsed()
     }
+}
 
+impl Wait for SystemWait {
     fn sleep(&self, d: Duration) {
         std::thread::sleep(d);
     }
@@ -144,26 +146,28 @@ impl Clock for SystemClock {
 
 /// Virtual time for tests: `sleep` only moves the reading forward and remembers how long it was asked to wait.
 #[derive(Debug, Default)]
-pub struct FakeClock {
-    now: Cell<Duration>,
-    slept: Cell<Duration>,
+pub struct FakeWait {
+    now: Mutex<Duration>,
+    slept: Mutex<Duration>,
 }
 
-impl FakeClock {
+impl FakeWait {
     /// Total time the chain asked to wait.
     #[must_use]
     pub fn slept(&self) -> Duration {
-        self.slept.get()
+        *self.slept.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
-impl Clock for FakeClock {
-    fn now(&self) -> Duration {
-        self.now.get()
+impl Monotonic for FakeWait {
+    fn elapsed(&self) -> Duration {
+        *self.now.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
 
+impl Wait for FakeWait {
     fn sleep(&self, d: Duration) {
-        self.now.set(self.now.get() + d);
-        self.slept.set(self.slept.get() + d);
+        *self.now.lock().unwrap_or_else(PoisonError::into_inner) += d;
+        *self.slept.lock().unwrap_or_else(PoisonError::into_inner) += d;
     }
 }

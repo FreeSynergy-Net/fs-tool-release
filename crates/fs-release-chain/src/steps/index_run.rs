@@ -23,7 +23,7 @@ fn until<T>(
         if let Some(found) = probe()? {
             return Ok(found);
         }
-        if ctx.clock.now() >= deadline {
+        if ctx.clock.elapsed() >= deadline {
             return Err(too_long(ctx, what));
         }
         ctx.clock.sleep(gap);
@@ -66,7 +66,7 @@ impl Step for IndexRun {
         // An index run never goes ahead of a red or unfinished base branch at the tagged commit.
         super::all_green::judge_head(f, Some(&f.ctx.target.base), false)?;
         let planned = index_dryrun::planned(f)?;
-        let deadline = f.ctx.clock.now() + f.ctx.timing.total_limit;
+        let deadline = f.ctx.clock.elapsed() + f.ctx.timing.total_limit;
         loop {
             if index_repo::missing(f.ctx, &planned)?.is_empty() {
                 return Ok(served_note(&planned));
@@ -86,7 +86,7 @@ impl Step for IndexRun {
             match conclusion.as_str() {
                 "success" => return Ok(Note::text(format!("index run #{id} green"))),
                 // GitHub cancels a WAITING run when a newer one arrives (the schedule starts them): go round again.
-                "cancelled" if f.ctx.clock.now() < deadline => {}
+                "cancelled" if f.ctx.clock.elapsed() < deadline => {}
                 "cancelled" => return Err(too_long(f.ctx, "an index run that is not cancelled")),
                 _ => return Err(Stop::red(format!("index run #{id} ended {conclusion}"))),
             }

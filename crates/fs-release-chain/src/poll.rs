@@ -104,7 +104,7 @@ fn grow(d: Duration, max: Duration) -> Duration {
 /// [`Stop::Halt`] `ci-queue` when the runs only queue for the queue limit, `ci-timeout` when the whole wait exceeds the
 /// total limit; [`Stop::Red`] when `gh` fails.
 pub fn wait(ctx: &Ctx, slug: &str, filter: &Filter) -> Result<Verdict, Stop> {
-    let began = ctx.clock.now();
+    let began = ctx.clock.elapsed();
     let mut missing_since = Some(began);
     let mut queued_since: Option<Duration> = None;
     let mut gap = ctx.timing.poll;
@@ -113,7 +113,7 @@ pub fn wait(ctx: &Ctx, slug: &str, filter: &Filter) -> Result<Verdict, Stop> {
             .into_iter()
             .filter(|r| filter.matches(r))
             .collect();
-        let now = ctx.clock.now();
+        let now = ctx.clock.elapsed();
         match classify(&runs, &filter.required) {
             Seen::Green => return Ok(Verdict::Green(runs)),
             Seen::Red(r) => return Ok(Verdict::Red(r)),

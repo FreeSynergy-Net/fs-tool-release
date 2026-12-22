@@ -7,7 +7,7 @@ use fs_release_chain::ctx::{Ctx, ReaderSetup, Target, Timing};
 use fs_release_chain::gh;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::reader::ReaderProfile;
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_release_chain::sys::{Cmd, FakeWait, Out, Runner};
 
 /// Answers every `gh api --include` with one scripted body and remembers the calls.
 struct FakeGh {
@@ -66,7 +66,7 @@ fn a_run_list_of_a_head_is_read_by_full_sha_mapped_and_revalidated_each_time() {
         ),
         calls: RefCell::new(Vec::new()),
     };
-    let clock = FakeClock::default();
+    let clock = FakeWait::default();
     let setup = ReaderSetup {
         profile: ReaderProfile::standard(),
         dir: work.path().join("reader"),
@@ -120,7 +120,7 @@ fn without_a_reader_the_plain_gh_run_list_is_still_used() {
         body: "[]".into(),
         calls: RefCell::new(Vec::new()),
     };
-    let clock = FakeClock::default();
+    let clock = FakeWait::default();
     let ctx = Ctx::new(
         target(work.path()),
         Reach::Local,

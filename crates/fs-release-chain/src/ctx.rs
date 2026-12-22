@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::approval::{Ack, DEFAULT_KIND};
 use crate::meta::Reach;
 use crate::reader::ReaderProfile;
-use crate::sys::{Clock, Runner};
+use crate::sys::{Runner, Wait};
 
 /// The GitHub rate limit is tight: never more than one run query per this time.
 pub const MIN_POLL: Duration = Duration::from_secs(30);
@@ -114,7 +114,7 @@ pub struct Ctx<'a> {
     pub acks: Vec<Ack>,
     pub timing: Timing,
     pub runner: &'a dyn Runner,
-    pub clock: &'a dyn Clock,
+    pub clock: &'a dyn Wait,
     /// When the last GitHub run query went out (for the rate limit).
     pub last_query: Cell<Option<Duration>>,
     /// Audit lines written during this run (for the output).
@@ -130,7 +130,7 @@ impl<'a> Ctx<'a> {
         reach: Reach,
         timing: Timing,
         runner: &'a dyn Runner,
-        clock: &'a dyn Clock,
+        clock: &'a dyn Wait,
     ) -> Ctx<'a> {
         Ctx {
             target,

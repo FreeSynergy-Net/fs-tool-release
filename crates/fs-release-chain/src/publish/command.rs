@@ -8,7 +8,7 @@ use clap::Args;
 use super::{execute, Facts, Inputs, KeyRef, Report, Settings};
 use crate::reader::{self, ReaderProfile, SystemWall};
 use crate::status::words::Words;
-use crate::sys::{SystemClock, SystemRunner};
+use crate::sys::{SystemRunner, SystemWait};
 
 /// The arguments of `publish`.
 #[derive(Args)]
@@ -55,7 +55,7 @@ fn build(args: &PublishArgs) -> Report {
         Ok(d) => d,
         Err(e) => return Report::Red(format!("publish reader: {e:?}")),
     };
-    let (runner, wall, clock) = (SystemRunner::default(), SystemWall, SystemClock::new());
+    let (runner, wall, clock) = (SystemRunner::default(), SystemWall, SystemWait::new());
     let (profile, session) = (ReaderProfile::standard(), reader::session_name());
     let facts = Facts {
         runner: &runner,

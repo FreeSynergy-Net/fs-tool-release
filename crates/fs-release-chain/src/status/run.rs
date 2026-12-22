@@ -9,7 +9,7 @@ use crate::runs::RunView;
 use crate::status::facts::Facts;
 use crate::status::words::Words;
 use crate::status::{steps, Status};
-use crate::sys::{SystemClock, SystemRunner};
+use crate::sys::{SystemRunner, SystemWait};
 
 /// The steps file, relative to the release checkout (`--release-dir`).
 const STEPS_FILE: &str = "data/build-status-steps.toml";
@@ -60,7 +60,7 @@ impl Format {
 ///
 /// # Errors
 /// A sentence when the clone is another repo, a data file is missing, or the remote cannot be asked.
-pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemClock) -> Result<Status, String> {
+pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemWait) -> Result<Status, String> {
     let mut common_with_branch = ask.common.clone();
     common_with_branch.branch = Some(ask.branch.to_string());
     let target = build_target(&common_with_branch, runner)?;
@@ -89,7 +89,7 @@ pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemClock) -> Result
 /// Runs the command and returns the exit code (0 when printed, 1 when it could not be read).
 #[must_use]
 pub fn print(ask: &Request) -> i32 {
-    match read(ask, &SystemRunner::default(), &SystemClock::new()) {
+    match read(ask, &SystemRunner::default(), &SystemWait::new()) {
         Ok(status) => {
             print!("{}", ask.format.render(&status));
             0

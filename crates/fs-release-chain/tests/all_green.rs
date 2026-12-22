@@ -9,7 +9,7 @@ use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::outcome::Stop;
 use fs_release_chain::steps::{AllGreen, Frame, Step};
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_release_chain::sys::{Cmd, FakeWait, Out, Runner};
 
 const HEAD: &str = "1111111111111111111111111111111111111111";
 const OLD: &str = "2222222222222222222222222222222222222222";
@@ -81,7 +81,7 @@ fn target(slug: &str, dir: &std::path::Path) -> Target {
 
 fn go(slug: &str, f: &Fake) -> (Result<String, Stop>, String) {
     let dir = tempfile::tempdir().unwrap();
-    let clock = FakeClock::default();
+    let clock = FakeWait::default();
     let ctx = Ctx::new(
         target(slug, dir.path()),
         Reach::Shared,

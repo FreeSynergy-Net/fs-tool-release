@@ -4,7 +4,7 @@ use clap::Args;
 
 use crate::args::Common;
 use crate::cli::start;
-use crate::sys::{Cmd, Runner, SystemClock, SystemRunner};
+use crate::sys::{Cmd, Runner, SystemRunner, SystemWait};
 
 /// The newest commit of `origin/main` whose runs on main are ALL green (the pin a caller may take); read only.
 #[derive(Args)]
@@ -20,7 +20,7 @@ pub struct LatestGreenArgs {
 pub(crate) fn run(c: &Common, limit: usize) -> i32 {
     let c = crate::cli_paths::absolute(c);
     let runner = SystemRunner::default();
-    let clock = SystemClock::new();
+    let clock = SystemWait::new();
     let cmd = Cmd {
         program: "git".into(),
         args: [

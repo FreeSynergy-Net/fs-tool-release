@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::{dispatch_command, show, Dispatch, Fact, Facts, KeyRef, RepoList, Report, Settings};
 use crate::status::words::Words;
-use crate::sys::{Clock, Runner};
+use crate::sys::{Runner, Wait};
 
 /// Everything one publish needs.
 pub struct Inputs<'a> {
@@ -16,7 +16,7 @@ pub struct Inputs<'a> {
     pub facts: &'a Facts<'a>,
     /// Runs the one `gh workflow run` write.
     pub runner: &'a dyn Runner,
-    pub clock: &'a dyn Clock,
+    pub clock: &'a dyn Wait,
 }
 
 /// Runs the publish and says how it ended.

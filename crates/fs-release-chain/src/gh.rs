@@ -45,14 +45,14 @@ pub(crate) fn gh(ctx: &Ctx, args: &[&str]) -> Result<Out, Stop> {
 
 /// Waits until the rate limit allows another query, then records the time. At most one run query per `poll` time.
 pub(crate) fn throttle(ctx: &Ctx) {
-    let now = ctx.clock.now();
+    let now = ctx.clock.elapsed();
     if let Some(last) = ctx.last_query.get() {
         let next = last + ctx.timing.poll;
         if next > now {
             ctx.clock.sleep(next.saturating_sub(now));
         }
     }
-    ctx.last_query.set(Some(ctx.clock.now()));
+    ctx.last_query.set(Some(ctx.clock.elapsed()));
 }
 
 /// One run as the REST list (`actions/runs`) reports it.

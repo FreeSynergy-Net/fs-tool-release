@@ -15,7 +15,7 @@ use crate::observer::{findings, parse_heads, Finding, OldStock, Sighting};
 use crate::runs::{FileRunStore, RunError, RunRules, RunStore};
 use crate::status::run::WORDS_FILE;
 use crate::status::words::Words;
-use crate::sys::{SystemClock, SystemRunner};
+use crate::sys::{SystemRunner, SystemWait};
 
 /// The arguments of `observer`.
 #[derive(Args)]
@@ -65,7 +65,7 @@ fn stop(e: crate::outcome::Stop) -> RunError {
 
 fn look(args: &ObserverArgs) -> Result<Vec<Finding>, RunError> {
     let runner = SystemRunner::default();
-    let clock = SystemClock::new();
+    let clock = SystemWait::new();
     let target =
         build_target(&args.common, &runner).map_err(|e| RunError::new("err.read", &[&e]))?;
     let rules = RunRules::load(&target.release_dir)?;

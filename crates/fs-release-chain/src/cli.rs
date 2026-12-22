@@ -14,7 +14,7 @@ pub use crate::origin::check_slug;
 use crate::origin::{configured_slug, now_secs};
 use crate::outcome::Outcome;
 use crate::runner::{self, Call};
-use crate::sys::{Cmd, Runner, SystemClock, SystemRunner};
+use crate::sys::{Cmd, Runner, SystemRunner, SystemWait};
 
 /// The shared build slots (builds only run through this script).
 const BUILD_SLOT: &str = "/srv/FreeSynergy/.scratch/build-slot.sh";
@@ -210,7 +210,7 @@ fn go_file(mut c: Common, file: &str) -> i32 {
 fn go(c: &Common, one: Option<String>) -> i32 {
     let c = &crate::cli_paths::absolute(c);
     let runner = SystemRunner::default();
-    let clock = SystemClock::new();
+    let clock = SystemWait::new();
     let outcome = start(c, one, &runner, &clock);
     let kind = format!("verdict-kind={}", c.verdict_kind);
     println!("{}", outcome.0.line_with(&kind));
@@ -255,7 +255,7 @@ pub(crate) fn start(
     c: &Common,
     one: Option<String>,
     runner: &SystemRunner,
-    clock: &SystemClock,
+    clock: &SystemWait,
 ) -> (Outcome, Option<PathBuf>, Option<String>) {
     let red = |line: String| {
         (

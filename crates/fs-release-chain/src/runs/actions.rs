@@ -155,7 +155,7 @@ pub fn show_json(
             format: crate::status::run::Format::Json,
         },
         &crate::sys::SystemRunner::default(),
-        &crate::sys::SystemClock::new(),
+        &crate::sys::SystemWait::new(),
     )
     .map_err(|e| RunError::new("err.read", &[&e]))?;
     Ok(vec![status.json()])

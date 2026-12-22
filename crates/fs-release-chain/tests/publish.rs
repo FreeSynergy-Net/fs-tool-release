@@ -9,7 +9,7 @@ use fs_release_chain::publish::{
 };
 use fs_release_chain::reader::{ReaderProfile, SystemWall};
 use fs_release_chain::status::words::Words;
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_release_chain::sys::{Cmd, FakeWait, Out, Runner};
 
 mod publish_fake;
 use publish_fake::FakeGh;
@@ -26,11 +26,11 @@ fn data(file: &str) -> String {
 }
 
 /// Runs the publish against the fake and returns the report and the fake (for its calls).
-fn publish(gh: FakeGh, dry_run: bool, key: &str) -> (Report, FakeGh, FakeClock) {
+fn publish(gh: FakeGh, dry_run: bool, key: &str) -> (Report, FakeGh, FakeWait) {
     let settings = Settings::parse(&data("publish.toml")).unwrap();
     let words = Words::parse(&data("publish-words.toml"), "en").unwrap();
     let work = tempfile::tempdir().unwrap();
-    let (profile, wall, clock) = (ReaderProfile::standard(), SystemWall, FakeClock::default());
+    let (profile, wall, clock) = (ReaderProfile::standard(), SystemWall, FakeWait::default());
     let facts = Facts {
         runner: &gh,
         profile: &profile,
@@ -217,7 +217,7 @@ fn a_run_that_does_not_show_up_is_reported_with_the_page_of_the_workflow() {
     let settings = Settings::parse(&data("publish.toml")).unwrap();
     let words = Words::parse(&data("publish-words.toml"), "en").unwrap();
     let work = tempfile::tempdir().unwrap();
-    let (profile, wall, clock) = (ReaderProfile::standard(), SystemWall, FakeClock::default());
+    let (profile, wall, clock) = (ReaderProfile::standard(), SystemWall, FakeWait::default());
     let facts = Facts {
         runner: &hidden,
         profile: &profile,

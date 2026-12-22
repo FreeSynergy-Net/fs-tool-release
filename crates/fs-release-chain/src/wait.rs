@@ -16,20 +16,23 @@ use crate::meta::Reach;
 use crate::outcome::Stop;
 use crate::poll::{self, Filter, Verdict};
 use crate::reader::{self, Lease, SystemWall, Taken, Wall};
-use crate::sys::{Clock, SystemClock, SystemRunner};
+use crate::sys::{SystemRunner, SystemWait, Wait};
+use fs_kernel_types::Monotonic;
 
 /// A clock whose sleep refreshes the lease first: a live holder keeps it however long the wait is.
 struct Leasing<'a> {
-    inner: &'a SystemClock,
+    inner: &'a SystemWait,
     lease: &'a Lease,
     ttl: u64,
 }
 
-impl Clock for Leasing<'_> {
-    fn now(&self) -> Duration {
-        self.inner.now()
+impl Monotonic for Leasing<'_> {
+    fn elapsed(&self) -> Duration {
+        self.inner.elapsed()
     }
+}
 
+impl Wait for Leasing<'_> {
     fn sleep(&self, d: Duration) {
         self.lease.refresh(SystemWall.secs(), self.ttl);
         self.inner.sleep(d);
@@ -64,7 +67,7 @@ fn leftover(dir: &Path, key: &str, since: u64) -> Option<(i32, String)> {
 #[must_use]
 pub fn run(c: &Common) -> i32 {
     let runner = SystemRunner::default();
-    let clock = SystemClock::new();
+    let clock = SystemWait::new();
     let target = match build_target(c, &runner) {
         Ok(t) => t,
         Err(why) => {
