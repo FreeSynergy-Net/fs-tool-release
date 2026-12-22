@@ -13,6 +13,8 @@ pub const LIST: &str = "# comment\n\nfs-one\nfs-two\n";
 pub struct FakeGh {
     pub list: String,
     pub publish_status: &'static str,
+    /// Newer completed runs (ids 20, 21, ...) that push the run of `publish_status` out of the newest page.
+    pub newer_completed: u64,
     pub sign_status: &'static str,
     pub sign_conclusion: &'static str,
     pub release_less: Option<&'static str>,
@@ -26,6 +28,7 @@ impl FakeGh {
         FakeGh {
             list: LIST.into(),
             publish_status: "completed",
+            newer_completed: 0,
             sign_status: "completed",
             sign_conclusion: "success",
             release_less: None,
@@ -41,18 +44,35 @@ impl FakeGh {
             return (200, format!(r#"{{"content":"{b64}"}}"#));
         }
         if path.contains("workflows/publish.yml/runs") {
-            let old = format!(
-                r#"{{"id":10,"status":"{}","conclusion":"success","html_url":"https://gh/runs/10"}}"#,
-                self.publish_status
-            );
-            let new =
-                r#"{"id":11,"status":"queued","conclusion":null,"html_url":"https://gh/runs/11"}"#;
-            let all = if self.dispatched.get() {
-                format!("{new},{old}")
-            } else {
-                old
-            };
-            return (200, format!(r#"{{"workflow_runs":[{all}]}}"#));
+            let mut runs: Vec<(u64, String, &str)> =
+                vec![(10, self.publish_status.into(), "https://gh/runs/10")];
+            for n in 0..self.newer_completed {
+                runs.push((20 + n, "completed".into(), "https://gh/runs/n"));
+            }
+            if self.dispatched.get() {
+                runs.push((11, "queued".into(), "https://gh/runs/11"));
+            }
+            runs.sort_by_key(|r| std::cmp::Reverse(r.0));
+            if let Some(want) = path.split("status=").nth(1) {
+                let want = want.split('&').next().unwrap_or_default();
+                runs.retain(|r| r.1 == want);
+            }
+            let page = path
+                .split("per_page=")
+                .nth(1)
+                .and_then(|v| v.split('&').next())
+                .and_then(|v| v.parse::<usize>().ok())
+                .unwrap_or(usize::MAX);
+            runs.truncate(page);
+            let all: Vec<String> = runs
+                .iter()
+                .map(|(id, status, url)| {
+                    format!(
+                        r#"{{"id":{id},"status":"{status}","conclusion":"success","html_url":"{url}"}}"#
+                    )
+                })
+                .collect();
+            return (200, format!(r#"{{"workflow_runs":[{}]}}"#, all.join(",")));
         }
         if path.contains("workflows/sign.yml/runs") {
             return (

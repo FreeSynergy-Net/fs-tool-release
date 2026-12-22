@@ -54,7 +54,7 @@ fn go(i: &Inputs) -> Result<Report, Report> {
         .facts
         .runs(s, &s.repository, &s.workflow, false)
         .map_err(Report::Red)?;
-    if let Fact::Yes(url) = i.facts.publish_in_flight(s, &runs) {
+    if let Fact::Yes(url) = i.facts.publish_in_flight(s).map_err(Report::Red)? {
         return Err(Report::Halt(i.words.fill("halt.in-flight", &[&url])));
     }
     let signing = i.facts.newest_signing(s).map_err(Report::Red)?;
