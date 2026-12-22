@@ -1435,9 +1435,11 @@ name = "fs-tool-index-generator"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "semver",
  "serde_json",
  "sha2 0.10.9",
  "tar",
+ "toml 0.8.23",
 ]
 
 [[package]]

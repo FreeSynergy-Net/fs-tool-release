@@ -135,12 +135,7 @@ fn i5_a_row_that_exists_with_another_checksum_is_refused_never_rewritten() {
     let mut previous = BTreeMap::new();
     previous.insert(
         ("fs-lib-a".to_string(), "0.1.0".to_string()),
-        Row {
-            name: "fs-lib-a".into(),
-            vers: "0.1.0".into(),
-            cksum: "OTHER".into(),
-            yanked: false,
-        },
+        Row::new("fs-lib-a", "0.1.0", "OTHER"),
     );
     let report = generate_imports(&rows, &files, &Lists::default(), &previous);
     assert!(
@@ -210,4 +205,54 @@ fn c3_config_json_is_reported_on_its_own_line_and_never_inside_all_rows_equal() 
     let result = compare(&generated, &reference);
     assert!(result.rows_equal(), "{:?}", result.differing_rows);
     assert!(result.config_note.is_some());
+}
+
+#[test]
+fn c4_two_empty_folders_are_not_an_equality_proof() {
+    let result = compare(&BTreeMap::new(), &BTreeMap::new());
+    assert!(!result.rows_equal(), "0 rows compared proves nothing");
+}
+
+#[test]
+fn c5_a_row_that_differs_only_in_its_dependencies_is_named() {
+    let (a_files, a_rows) = world(&[("fs-lib-a", "0.1.0", "serde = \"1\"")]);
+    let (b_files, b_rows) = world(&[("fs-lib-a", "0.1.0", "serde = \"1\"\nsemver = \"1\"")]);
+    let generated = generate_imports(&a_rows, &a_files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference =
+        generate_imports(&b_rows, &b_files, &Lists::default(), &BTreeMap::new()).files;
+    // the same checksum on both sides: only the dependency list differs
+    for line in reference.values_mut() {
+        *line = line.replace(&b_rows[0].sha256, &a_rows[0].sha256);
+    }
+    let result = compare(&generated, &reference);
+    assert_eq!(
+        result.differing_rows,
+        vec![("fs-lib-a".to_string(), "0.1.0".to_string())]
+    );
+}
+
+#[test]
+fn c6_the_order_of_the_dependencies_in_a_line_does_not_count() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "serde = \"1\"\nsemver = \"1\"")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        let mut row = Row::from_line(line.trim()).expect("a row");
+        row.deps.reverse();
+        *line = format!("{}\n", row.line());
+    }
+    assert!(compare(&generated, &reference).rows_equal());
+}
+
+#[test]
+fn n1_a_name_that_is_not_ascii_is_refused_and_never_panics() {
+    assert!(!fs_tool_index_generator::valid_name("fs-lib-ä"));
+    assert_ne!(path_of("fs-lib-ä"), "");
+    let (files, mut rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    rows[0].name = "fs-lib-ä".into();
+    let report = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new());
+    assert!(report.files.is_empty());
+    assert!(report
+        .refused
+        .contains_key(&("fs-lib-ä".to_string(), "0.1.0".to_string())));
 }
