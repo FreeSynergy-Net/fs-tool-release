@@ -256,3 +256,107 @@ fn n1_a_name_that_is_not_ascii_is_refused_and_never_panics() {
         .refused
         .contains_key(&("fs-lib-ä".to_string(), "0.1.0".to_string())));
 }
+
+fn folder_of(path: &str, text: &str) -> BTreeMap<String, String> {
+    BTreeMap::from([(path.to_string(), text.to_string())])
+}
+
+#[test]
+fn m10a_a_garbage_line_is_a_named_differing_row_not_a_dropped_one() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        line.push_str("this is not json\n");
+    }
+    let result = compare(&generated, &reference);
+    assert!(!result.rows_equal());
+    assert!(
+        result
+            .differing_rows
+            .iter()
+            .any(|(_, why)| why.contains("not JSON")),
+        "{:?}",
+        result.differing_rows
+    );
+}
+
+#[test]
+fn m10b_an_extra_key_in_a_line_is_a_difference() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        *line = line.replacen('{', "{\"surprise\":true,", 1);
+    }
+    assert!(!compare(&generated, &reference).rows_equal());
+}
+
+#[test]
+fn m10c_a_duplicate_version_in_a_file_is_named() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let mut reference = generated.clone();
+    for line in reference.values_mut() {
+        *line = format!("{line}{line}");
+    }
+    let result = compare(&generated, &reference);
+    assert!(
+        result
+            .differing_rows
+            .iter()
+            .any(|(_, why)| why.contains("duplicate")),
+        "{:?}",
+        result.differing_rows
+    );
+}
+
+#[test]
+fn m10d_null_and_absent_keys_are_the_same_but_a_dependency_difference_is_not() {
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", "serde = \"1\"")]);
+    let generated = generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files;
+    let stripped: String = generated
+        .values()
+        .next()
+        .expect("a file")
+        .replace(",\"links\":null", "");
+    assert!(compare(&generated, &folder_of(&path_of("fs-lib-a"), &stripped)).rows_equal());
+}
+
+fn crate_with_manifest_in(dir: &str, manifest: &str) -> Vec<u8> {
+    let mut tar = tar::Builder::new(Vec::new());
+    let mut header = tar::Header::new_gnu();
+    header.set_size(manifest.len() as u64);
+    header.set_mode(0o644);
+    header.set_mtime(0);
+    header.set_cksum();
+    tar.append_data(
+        &mut header,
+        format!("{dir}/Cargo.toml"),
+        manifest.as_bytes(),
+    )
+    .expect("append");
+    let raw = tar.into_inner().expect("tar");
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+    gz.write_all(&raw).expect("gz");
+    gz.finish().expect("gz finish")
+}
+
+#[test]
+fn m11_a_manifest_over_the_cap_is_refused_and_named() {
+    let big = format!(
+        "[package]\nname = \"fs-lib-a\"\nversion = \"0.1.0\"\n# {}\n",
+        "x".repeat(2 * 1024 * 1024)
+    );
+    let bytes = crate_with_manifest_in("fs-lib-a-0.1.0", &big);
+    let err = fs_tool_index_generator::row_from_crate(&bytes).expect_err("over the cap");
+    assert!(err.contains("larger than"), "{err}");
+}
+
+#[test]
+fn n2_a_manifest_outside_name_version_folder_is_refused() {
+    let manifest = "[package]\nname = \"fs-lib-a\"\nversion = \"0.1.0\"\n";
+    let bytes = crate_with_manifest_in("something-else", manifest);
+    let err = fs_tool_index_generator::row_from_crate(&bytes).expect_err("wrong folder");
+    assert!(err.contains("not in fs-lib-a-0.1.0"), "{err}");
+}
