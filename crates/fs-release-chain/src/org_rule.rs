@@ -28,7 +28,7 @@ pub struct OrgRule {
     /// Name prefixes the rule never covers (a new repo of a security family is never admitted by the rule).
     #[serde(default)]
     pub except_prefixes: Vec<String>,
-    /// The reference of the decision, naming at least two different advisors (`Advisor<N>`); the tool refuses a rule without it.
+    /// The reference of the decision, naming at least two different advisors (`Advisor<N>`); the tool refuses a rule without it. This is only a text check: the real floor is that `.fs/preapproved.toml` lands only with two advisor rows.
     pub changed_by: String,
 }
 
@@ -65,12 +65,16 @@ impl OrgRule {
         if slug::validate(s).is_err() || s.split_once('/').map(|(o, _)| o) != Some(CURRENT_ORG) {
             return false;
         }
-        let name = slug::name(s);
-        !self.except_names.iter().any(|n| n == name)
+        // GitHub names are case-insensitive: a new `FS-Kernel-x` is the kernel family too
+        let name = slug::name(s).to_ascii_lowercase();
+        !self
+            .except_names
+            .iter()
+            .any(|n| n.to_ascii_lowercase() == name)
             && !self
                 .except_prefixes
                 .iter()
-                .any(|p| name.starts_with(p.as_str()))
+                .any(|p| name.starts_with(&p.to_ascii_lowercase()))
     }
 }
 
@@ -133,7 +137,7 @@ pub fn facts(ctx: &Ctx, s: &str) -> Result<RepoFacts, Stop> {
         })
 }
 
-/// Where the ids of the repos admitted by the rule are kept: outside every worktree, in the release checkout's git folder.
+/// Where the ids of the repos admitted by the rule are kept: outside every worktree, in the git folder of ONE release checkout (a fresh checkout records anew; moving the record into tracked audit data is a card).
 #[must_use]
 pub fn record_path(release_dir: &Path) -> PathBuf {
     release_dir

@@ -86,11 +86,13 @@ public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's 
 # One org rule (advisor decision 22.12.2026): every repo of the current organisation is admitted without an entry above, EXCEPT the security families and
 # names below (they stay explicit; the explicit list above is matched first and by name). Floors in code (crates/fs-release-chain/src/org_rule.rs): owner exactly
 # FreeSynergy-Net, no fork, not archived, the numeric repo id from the API must equal the id recorded at the first landing. Rows, green CI, audit and lock stay.
-# This table and both lists change only in a commit whose `changed_by` names two advisors.
+# This table and both lists change only in a commit whose `changed_by` names two advisors; that is a text check, the real floor is the two advisor rows.
+# Card: a verdict row whose first cell has the word SECURITY keeps its repo off the rule (next push).
 [org-rule]
-except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation"]
-changed_by = "Advisor3+Advisor1 22.12.2026: org rule with floors F1-F5 (Advisor3 answer on the preapproved list)"
+except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
+  "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
+changed_by = "Advisor3+Advisor1 22.12.2026: org rule with floors F1-F5; exclusions per their joint answer (text check only: the real floor is the two advisor rows)"
 
 # The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
 # the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.

@@ -179,6 +179,8 @@ mod org_rule {
             "FreeSynergy-Net/Catalog",
             "FreeSynergy-Net/fs-kernel-types",
             "FreeSynergy-Net/fs-lib-tuf-x",
+            "FreeSynergy-Net/FS-Kernel-crypto",
+            "FreeSynergy-Net/FS-TOOL-RELEASE",
             "FreeSynergy-Net/",
             "",
         ] {
