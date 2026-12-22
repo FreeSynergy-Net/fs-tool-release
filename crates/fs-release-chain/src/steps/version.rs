@@ -39,15 +39,25 @@ fn root_crate(text: &str) -> Result<(Option<String>, String), String> {
         })
 }
 
-/// The version in the first `## ` heading of a changelog (`## [0.0.9] - date`, `## v0.0.9`, `## 0.0.9`).
-fn first_heading(text: &str) -> Option<String> {
-    let h = text.lines().find_map(|l| l.strip_prefix("## "))?;
-    let h = h.trim_start_matches('[').trim_start_matches('v');
-    Some(
-        h.split(|c: char| c.is_whitespace() || c == ']')
-            .next()?
-            .to_string(),
-    )
+/// The version in the first `## ` heading of a changelog (`## [0.0.9] - date`, `## v0.0.9`, `## 0.0.9`). A `## Unreleased` heading on top (Keep a Changelog) is skipped
+/// when it is EMPTY (no line up to the next heading); one that still holds lines is an error, never skipped silently.
+fn first_heading(text: &str) -> Result<Option<String>, String> {
+    let mut lines = text.lines();
+    while let Some(h) = lines.by_ref().find_map(|l| l.strip_prefix("## ")) {
+        let h = h.trim_start_matches('[').trim_start_matches('v');
+        let word = h
+            .split(|c: char| c.is_whitespace() || c == ']')
+            .next()
+            .unwrap_or("");
+        if !word.eq_ignore_ascii_case("unreleased") {
+            return Ok(Some(word.to_string()));
+        }
+        let mut rest = lines.clone().take_while(|l| !l.starts_with("## "));
+        if rest.any(|l| !l.trim().is_empty()) {
+            return Err("the `## Unreleased` heading on top still holds lines: move them under the heading of the release (or empty it) before the tag".to_string());
+        }
+    }
+    Ok(None)
 }
 
 /// The version of `name` in a `Cargo.lock`.
@@ -114,7 +124,7 @@ impl Step for Version {
             }
         }
         if let Some(log) = at(f, &log_path)? {
-            let h = first_heading(&log);
+            let h = first_heading(&log).map_err(red)?;
             if h.as_deref() != Some(want.as_str()) {
                 return Err(red(format!(
                     "first CHANGELOG heading is {}, the tag is v{want}",
