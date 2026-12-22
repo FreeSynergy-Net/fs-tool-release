@@ -171,7 +171,7 @@ impl Step for Sign {
         if bump.data.contains_key("unchanged") && !seen.iter().any(|r| filter.matches(r)) {
             // Nothing was pushed by us and no run exists for the commit: start one and take only a newer run.
             filter.min_id = seen.iter().map(|r| r.id).max().unwrap_or(0);
-            gh::dispatch(f.ctx, &t.catalog_slug, "sign")?;
+            crate::gh_dispatch::dispatch(f.ctx, &t.catalog_slug, "sign")?;
             filter.sha = String::new();
         }
         let runs = settle(f, "sign", &t.catalog_slug, &filter, Retry::Never)?;

@@ -11,7 +11,8 @@ use fs_release_chain::meta::Reach;
 use fs_release_chain::Outcome;
 use landing::{ready, target, OURS};
 use support::flow::stopped_at;
-use support::{git, run_json_events, World};
+use support::runs::run_json_events;
+use support::{git, World};
 
 type Row = (
     u64,

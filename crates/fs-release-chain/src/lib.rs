@@ -13,6 +13,7 @@ mod cli_list;
 pub mod ctx;
 pub mod evidence;
 pub mod gh;
+pub mod gh_dispatch;
 pub mod git;
 pub mod green;
 pub mod index_repo;

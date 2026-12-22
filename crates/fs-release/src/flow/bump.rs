@@ -51,7 +51,7 @@ impl Task<Ctx<'_>> for BumpStep {
             &meta("bump", Reach::Public),
             &head,
             || {
-                gh::dispatch(ctx, &t.catalog_slug, BUMP_WORKFLOW)?;
+                fs_release_chain::gh_dispatch::dispatch(ctx, &t.catalog_slug, BUMP_WORKFLOW)?;
                 Ok(format!(
                     "{BUMP_WORKFLOW} started in {} for {tag}; its sign and test runs follow there",
                     t.catalog_slug

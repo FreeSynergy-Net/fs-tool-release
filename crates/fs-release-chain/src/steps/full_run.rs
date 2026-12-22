@@ -88,7 +88,12 @@ fn judge(f: &Frame, start: bool) -> StepResult {
                             short(f.head)
                         )));
                 }
-                gh::dispatch_on(f.ctx, &t.slug, &format!("{w}.yml"), Some(&t.branch))?;
+                crate::gh_dispatch::dispatch_on(
+                    f.ctx,
+                    &t.slug,
+                    &format!("{w}.yml"),
+                    Some(&t.branch),
+                )?;
                 waiting.push(w.clone());
             }
         }
