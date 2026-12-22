@@ -1,4 +1,4 @@
-# DRAFT (Advisor 1, 23.12.2026) of fs-tool-release/data/security-list.toml: the ONE list of what is security-relevant in the org.
+# data/security-list.toml: the ONE list of what is security-relevant in the org. Owned by the advisors (changed only with rows of two).
 # User decision 23.12.2026 (CUT-release-lines §17, recorded at its end): a LIBRARY release waits for the human `release-signing`
 # approval only when it touches a security-listed crate; every other library release goes through automatically. Programs keep
 # their approval as today.
