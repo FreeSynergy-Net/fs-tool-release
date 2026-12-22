@@ -2,13 +2,14 @@
 
 use std::path::{Path, PathBuf};
 
-use clap::{Args, Parser, Subcommand};
-use fs_release_chain::approval::{self, DEFAULT_KIND};
+use clap::{Parser, Subcommand};
+use fs_release_chain::approval;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
 use fs_release_chain::outcome::Outcome;
 use fs_release_chain::sys::{SystemClock, SystemRunner};
 
+use crate::cli_args::{FlowArgs, LiftArgs, StepArgs};
 use crate::flow;
 use crate::lift::{self, LiftOpts};
 use crate::task::{run_all, NOT_RUN};
@@ -81,65 +82,6 @@ enum Sub {
         #[command(flatten)]
         flow: FlowArgs,
     },
-}
-
-#[derive(Args, Clone)]
-struct LiftArgs {
-    /// Worktree of the repo.
-    repo: PathBuf,
-    /// Tag of fs-components, `vX.Y.Z`.
-    #[arg(long)]
-    components: Option<String>,
-    /// Tag of fs-interfaces, `vX.Y.Z` (the same as `--repo fs-interfaces=vX.Y.Z`).
-    #[arg(long)]
-    interfaces: Option<String>,
-    /// Tag of fs-types, `vX.Y.Z` (the same as `--repo fs-types=vX.Y.Z`): the dependency also moves from the repo fs-interfaces to the repo fs-types.
-    #[arg(long)]
-    types: Option<String>,
-    /// A library and its tag, `NAME=vX.Y.Z`, repeatable: fs-components, fs-interfaces, fs-types, fs-objects, fs-rpc, fs-jscalendar.
-    #[arg(long = "repo", value_name = "NAME=TAG")]
-    repos: Vec<String>,
-    /// Use the real tags on GitHub instead of the local-tags git config.
-    #[arg(long)]
-    online: bool,
-    /// Commit the changed Cargo.toml files after green steps (the flow does).
-    #[arg(long)]
-    commit: bool,
-    /// The fs-release checkout (scripts, `RUST_VERSION`).
-    #[arg(long, default_value = ".")]
-    release_dir: PathBuf,
-    /// Throw-away git config for local tags.
-    #[arg(long, default_value = lift::LOCAL_TAGS)]
-    git_config: PathBuf,
-}
-
-#[derive(Args, Clone)]
-struct StepArgs {
-    /// Worktree of the repo.
-    repo: PathBuf,
-    /// The fs-release checkout (pre-approved list).
-    #[arg(long, default_value = ".")]
-    release_dir: PathBuf,
-    #[command(flatten)]
-    flow: FlowArgs,
-}
-
-#[derive(Args, Clone)]
-struct FlowArgs {
-    /// Release version without `v` (0.0.9).
-    #[arg(long)]
-    version: String,
-    #[arg(long, default_value = "main")]
-    base: String,
-    /// Highest reach: local, shared or public.
-    #[arg(long, default_value = "local")]
-    reach: String,
-    /// The review verdict file (first line `JA am <sha>`). There is no `--run-id` here: the runner kind halts in this command, only a kind without a run (`session-unproven`) can use the file.
-    #[arg(long)]
-    verdict: Option<PathBuf>,
-    /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED. `session-unproven` proves nothing about its writer and reaches `shared` at most (a branch, never the tag, never the catalog).
-    #[arg(long, default_value = DEFAULT_KIND)]
-    verdict_kind: String,
 }
 
 /// Parses the command line, runs it and returns the exit code.
