@@ -1,0 +1,12 @@
+[package]
+name = "fs-tool-index-github"
+version = "0.0.1"
+description = "The GitHub adapter of the registry index generator (R2 step 2): every call of `gh` sits here, the generator crate stays pure"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+sha2 = "0.10"
+fs-tool-index-generator = { path = "../fs-tool-index-generator" }

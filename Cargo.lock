@@ -1443,6 +1443,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-tool-index-github"
+version = "0.0.1"
+dependencies = [
+ "fs-tool-index-generator",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "fs-tool-pointer-text"
 version = "0.0.1"
 dependencies = [
