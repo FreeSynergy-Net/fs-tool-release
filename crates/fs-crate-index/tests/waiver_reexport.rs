@@ -148,6 +148,7 @@ fn a_green_run_with_a_pass_for_the_step_is_red() {
         semver_checks: Some(bin),
         work_dir: w.root.join("green-work"),
         strictly_lower: false,
+        require_baseline: false,
     };
     let e = format!("{:#}", gate_with(&args, &passes).unwrap_err());
     assert!(e.contains("matched nothing"), "{e}");

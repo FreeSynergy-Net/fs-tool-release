@@ -25,5 +25,7 @@ if [[ "$dry" == "true" ]]; then
   echo "dry-run: would create the draft $TAG with $(wc -l <"$NOTES") lines of notes and publish it as Pre-release"
   exit 0
 fi
-gh release create "$TAG" --draft --prerelease --verify-tag --title "$name $TAG" --notes-file "$NOTES"
+# the title of a per-crate tag `<crate>-vX.Y.Z` is `<crate> vX.Y.Z`; of a lockstep tag `<name> vX.Y.Z`
+if [[ "$TAG" =~ ^(.+)-v([0-9].*)$ ]]; then title="${BASH_REMATCH[1]} v${BASH_REMATCH[2]}"; else title="$name $TAG"; fi
+gh release create "$TAG" --draft --prerelease --verify-tag --title "$title" --notes-file "$NOTES"
 gh release edit "$TAG" --draft=false --prerelease

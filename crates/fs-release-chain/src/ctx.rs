@@ -78,13 +78,18 @@ pub struct Target {
     pub prerelease: bool,
     /// Program (and arguments) put in front of the heavy gate run, e.g. the shared build-slot script.
     pub wrapper: Vec<String>,
+    /// A per-crate release: the tag is `<crate>-v<version>` (ONE crate of a workspace with its own versions); `None` = the lockstep tag `v<version>`.
+    pub krate: Option<String>,
 }
 
 impl Target {
-    /// The release tag, `v` plus version.
+    /// The release tag: `v` plus version, or `<crate>-v` plus version for a per-crate release.
     #[must_use]
     pub fn tag(&self) -> String {
-        format!("v{}", self.version)
+        match &self.krate {
+            Some(k) => format!("{k}-v{}", self.version),
+            None => format!("v{}", self.version),
+        }
     }
 }
 

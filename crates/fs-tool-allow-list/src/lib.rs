@@ -10,4 +10,4 @@ pub use allow::{
 };
 pub use skip::{CheckedIn, Reason, SemverSkip};
 pub use skip_package::PackageSkip;
-pub use tag::version_of_ref;
+pub use tag::{crate_of_ref, form_of_ref, version_of_ref, TagForm};

@@ -55,7 +55,25 @@ run_notes_cases() { # <actions root> <label>
   expect_notes "$r" "$l: blank-only section" 1 "$tmp/$l-blank" v0.1.2 "no non-empty section"
   fixture "$tmp/$l-missing" 0.1.2 $'## 0.1.1\n\n- old\n'
   expect_notes "$r" "$l: missing section" 1 "$tmp/$l-missing" v0.1.2 "no non-empty section"
+  per_crate_cases "$r" "$l"
   long_notes_cases "$r" "$l"
+}
+# the per-crate tag `<crate>-vX.Y.Z`: ONE crate, its own version and its own CHANGELOG; the name is matched EXACTLY (never by prefix)
+per_crate_cases() { # <actions root> <label>
+  local r="$1" l="$2" d="$tmp/$2-percrate"
+  mkdir -p "$d/crates/fs-rpc/src" "$d/crates/fs-rpc-service/src"
+  printf '[workspace]\nmembers = ["crates/*"]\nresolver = "2"\n' >"$d/Cargo.toml"
+  printf '[package]\nname = "fs-rpc"\nversion = "0.14.5"\nedition = "2021"\n' >"$d/crates/fs-rpc/Cargo.toml"
+  printf '[package]\nname = "fs-rpc-service"\nversion = "0.2.0"\nedition = "2021"\n' >"$d/crates/fs-rpc-service/Cargo.toml"
+  : >"$d/crates/fs-rpc/src/lib.rs"; : >"$d/crates/fs-rpc-service/src/lib.rs"
+  printf '## 0.14.5\n\n- own notes of fs-rpc\n' >"$d/crates/fs-rpc/CHANGELOG.md"
+  printf '## 0.2.0\n\n- root notes\n' >"$d/CHANGELOG.md"
+  expect_notes "$r" "$l: per-crate tag, the crate's own version and CHANGELOG" 0 "$d" fs-rpc-v0.14.5
+  if [ "$(cat "$d/notes.out" 2>/dev/null)" = '- own notes of fs-rpc' ]; then ok "$l: per-crate notes are the section of THAT crate's CHANGELOG"; else bad "$l: per-crate notes differ: $(cat "$d/notes.out" 2>/dev/null)"; fi
+  expect_notes "$r" "$l: per-crate tag with another version" 1 "$d" fs-rpc-v0.2.0 "differs from the version of the crate fs-rpc"
+  expect_notes "$r" "$l: a crate whose name has a prefix crate (no prefix match)" 0 "$d" fs-rpc-service-v0.2.0
+  expect_notes "$r" "$l: a name that is only a prefix of a crate" 1 "$d" fs-rpc-s-v0.2.0 "no package of the workspace"
+  expect_notes "$r" "$l: an unknown crate" 1 "$d" other-v0.2.0 "no package of the workspace"
 }
 # GitHub refuses a release text over 125000 characters (HTTP 422). long_fixture <dir> <number of 100-character lines> [first line of the section]
 long_fixture() {
@@ -126,6 +144,9 @@ PY
   [ "$(plan_run "$r" TAG=v0.1.2 KIND=library BINARIES=x)" = 1 ] && ok "$l plan.py: kind library with binaries is an error" || bad "$l plan.py: library + binaries accepted"
   [ "$(plan_run "$r" TAG=1.2 KIND=library BINARIES=)" = 1 ] && ok "$l plan.py: library with a bad tag name is red" || bad "$l plan.py: bad tag in library mode was accepted"
   [ "$(plan_run "$r" TAG=1.2 BINARIES=x)" = 1 ] && ok "$l plan.py: binary release with a bad tag is still red" || bad "$l plan.py: binary release lost its tag check"
+  [ "$(plan_run "$r" TAG=fs-rpc-v0.14.5 KIND=library BINARIES=)" = 0 ] && grep -q "\"crate\":\"fs-rpc\"" "$tmp/plan/out" && ok "$l plan.py: a per-crate tag in library mode names its crate" || bad "$l plan.py: a per-crate library tag was refused or lost its crate"
+  [ "$(plan_run "$r" TAG=fs-rpc-v0.14.5 BINARIES=x)" = 1 ] && ok "$l plan.py: a per-crate tag is refused for a binary release" || bad "$l plan.py: a binary release took a per-crate tag"
+  [ "$(plan_run "$r" TAG=fs-rpc-1.2.3 KIND=library BINARIES=)" = 1 ] && ok "$l plan.py: a per-crate tag without the v is red" || bad "$l plan.py: crate-1.2.3 accepted"
 }
 plan_cases "$repo" real
 
@@ -229,7 +250,7 @@ mutate onmain actions/library-release/release.sh 's/if ! git merge-base --is-anc
 mutate draft actions/library-release/release.sh 's/  if \[\[ "\$state" == "true" \]\]; then/  if false; then/' release
 mutate version actions/library-release/notes.py 's/    if have != version:/    if False:/' notes
 mutate section actions/library-release/notes.py 's/    if notes is None or not notes.strip():/    if notes is None:/' notes
-mutate semver actions/library-release/notes.py 's/    if not tag.startswith("v") or not SEMVER.match(tag\[1:\]):/    if False:/' notes
+mutate semver actions/library-release/notes.py 's/    if not m or not SEMVER.match(m.group("version")):/    if False:/' notes
 mutate limit actions/library-release/notes.py 's/    if len(text) <= NOTES_LIMIT:/    if True:/' notes
 mutate finalize .github/workflows/release.yml "s/ \&\& !fromJSON(needs.plan.outputs.plan).library \&\& !contains/ \&\& !contains/" structure
 mutate secret .github/workflows/release.yml 's/          token: \${{ github.token }}\n*$/&/; /name: \${{ inputs.name }}/a\          private-key: ${{ secrets.GPG_PRIVATE_KEY }}' structure

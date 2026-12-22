@@ -75,6 +75,7 @@ fn target(slug: &str, dir: &std::path::Path) -> Target {
         state_dir: dir.to_path_buf(),
         prerelease: true,
         wrapper: Vec::new(),
+        krate: None,
     }
 }
 

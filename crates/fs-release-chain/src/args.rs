@@ -11,6 +11,9 @@ pub struct Common {
     /// Release version without `v` (0.0.9); not needed for `ff` (no tag).
     #[arg(long, default_value = "")]
     pub version: String,
+    /// A per-crate release: the tag is `<crate>-v<version>` (the crate name exactly as in its manifest); empty = the lockstep tag `v<version>`.
+    #[arg(long = "crate")]
+    pub krate: Option<String>,
     /// The person knows this is the FIRST release chain of the repo (the first tag halts without it).
     #[arg(long, alias = "erstkette-ok")]
     pub first_chain_ok: bool,

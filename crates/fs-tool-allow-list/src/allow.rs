@@ -7,7 +7,7 @@ use semver::Version;
 
 use crate::skip::SemverSkip;
 use crate::skip_package::PackageSkip;
-use crate::tag::version_of_ref;
+use crate::tag::form_of_ref;
 
 /// One line of the allow list.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,6 +21,8 @@ pub struct Source {
 #[derive(Debug, Clone)]
 pub struct TagInfo {
     pub name: String,
+    /// The crate of a per-crate tag `<crate>-vX.Y.Z`; `None` = the lockstep tag `vX.Y.Z` (every crate of the repo).
+    pub krate: Option<String>,
     pub version: Version,
     pub tag_object: String,
     /// The commit the tag points to (`^{}` line); `None` = a lightweight tag.
@@ -166,8 +168,8 @@ pub fn list_tags(url: &str) -> Result<Vec<TagInfo>> {
             continue;
         };
         let (r, peeled) = r.strip_suffix("^{}").map_or((r, false), |x| (x, true));
-        let Ok(v) = version_of_ref(r) else { continue };
-        let Ok(version) = Version::parse(&v) else {
+        let Ok(form) = form_of_ref(r) else { continue };
+        let Ok(version) = Version::parse(&form.version) else {
             continue;
         };
         let name = r.trim_start_matches("refs/tags/").to_string();
@@ -178,6 +180,7 @@ pub fn list_tags(url: &str) -> Result<Vec<TagInfo>> {
         } else {
             tags.push(TagInfo {
                 name,
+                krate: form.krate,
                 version,
                 tag_object: sha.to_string(),
                 commit: None,

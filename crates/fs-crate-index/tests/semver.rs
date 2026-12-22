@@ -30,6 +30,7 @@ fn args(w: &mut World, registry: &str, bin: Option<PathBuf>) -> SemverArgs {
         semver_checks: bin,
         work_dir: w.root.join(format!("semver-work-{}", w.n)),
         strictly_lower: false,
+        require_baseline: false,
     }
 }
 

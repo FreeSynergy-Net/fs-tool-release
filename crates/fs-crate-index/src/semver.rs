@@ -40,6 +40,10 @@ pub struct SemverArgs {
     /// A run of the TAG of the new version: the baseline is strictly LOWER than the new version, never the new version itself (a tag run that picked its own release would always pass). On a branch or a later commit the released version stays its own baseline.
     #[arg(long, default_value_t = false)]
     pub strictly_lower: bool,
+    /// A per-crate tag run: a crate with NO version in the registry has no baseline and that is RED, never a silent pass (the first per-crate tag of a crate takes the version of the last lockstep release as its baseline;
+    /// a genuinely new crate says so by not setting this flag).
+    #[arg(long, default_value_t = false)]
+    pub require_baseline: bool,
 }
 
 /// What the gate found.
@@ -151,6 +155,17 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
     gate_skipping(a, passes, None)
 }
 
+/// A release with NO lower version in the registry: green ("first release") unless the run demands a baseline (a per-crate tag), then RED.
+fn no_baseline(a: &SemverArgs) -> Result<()> {
+    ensure!(
+        !a.require_baseline,
+        "semver gate RED for {}: no baseline (the registry holds no version of `{}` below the one being released) and a per-crate release demands one: the first per-crate tag of a crate takes the version of its last lockstep release as the baseline",
+        a.package,
+        a.package
+    );
+    Ok(())
+}
+
 /// `--strictly-lower` is only meaningful with the version being released: without it the strict rule would silently be no filter.
 fn strict_needs_version(a: &SemverArgs) -> Result<()> {
     ensure!(
@@ -212,6 +227,7 @@ pub fn gate_skipping(
     });
     let _ = std::fs::remove_file(reg.join(".cargo-index-lock"));
     let Some(base) = base else {
+        no_baseline(a)?;
         return Ok(Outcome::NoBaseline);
     };
     let Some(bin) = &a.semver_checks else {

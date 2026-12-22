@@ -203,10 +203,13 @@ jobs:
           PLAN: ${{ steps.lp.outputs.plan }}
           TOOL: ${{ steps.lp.outputs.tool }}
           SEMVER: ${{ steps.lp.outputs.semver-checks }}
+          TAG_PLAN: ${{ needs.plan.outputs.plan }}
         run: |
           set -euo pipefail
+          # a per-crate tag `<crate>-vX.Y.Z`: no baseline is RED (the first per-crate tag takes the last lockstep version as baseline); the lockstep tag keeps "none lower = first release"
+          req=(); [ -z "$(echo "$TAG_PLAN" | jq -r '.crate // ""')" ] || req=(--require-baseline)
           echo "$PLAN" | jq -r '.crates[] | "\(.name) \(.version)"' | while read -r name version; do
-            "$TOOL" semver --registry https://github.com/FreeSynergy-Net/fs-crates --package "$name" --source . --version "$version" --strictly-lower --semver-checks "$SEMVER" --work-dir "$RUNNER_TEMP/semver-work"
+            "$TOOL" semver --registry https://github.com/FreeSynergy-Net/fs-crates --package "$name" --source . --version "$version" --strictly-lower "${req[@]}" --semver-checks "$SEMVER" --work-dir "$RUNNER_TEMP/semver-work"
           done
 
   package:

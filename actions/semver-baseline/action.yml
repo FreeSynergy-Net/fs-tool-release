@@ -5,6 +5,7 @@ inputs:
   registry: { description: "Registry clone URL (or a checkout directory)", default: "https://github.com/FreeSynergy-Net/fs-crates" }
   source-dir: { description: "Checkout of the new version (the workspace that holds the package)", default: "." }
   version: { description: "Optional, checked only: must equal the manifest version (else RED); empty = the manifest version alone decides", default: "" }
+  require-baseline: { description: "A per-crate release: RED when the registry holds no version of the package below the one being released (default false: no lower version = first release, green with a line)", default: "false" }
   tool: { description: "Prebuilt fs-crate-index; empty = build it from the checkout this action itself comes from", default: "" }
 outputs:
   tool: { description: "Path of fs-crate-index", value: "${{ steps.prep.outputs.tool }}" }
@@ -51,9 +52,11 @@ runs:
         REGISTRY: ${{ inputs.registry }}
         SOURCE: ${{ inputs.source-dir }}
         VERSION: ${{ inputs.version }}
+        REQUIRE_BASELINE: ${{ inputs.require-baseline }}
       run: |
         set -euo pipefail
         v=(); [ -z "$VERSION" ] || v=(--version "$VERSION")
+        [ "$REQUIRE_BASELINE" != true ] || v+=(--require-baseline)
         # a run of the TAG of the new version compares with the PREVIOUS release, never with the release itself (it would always pass)
         manifest_tag="${GITHUB_REF:-}"
         case "$manifest_tag" in refs/tags/v*) v+=(--strictly-lower) ;; esac

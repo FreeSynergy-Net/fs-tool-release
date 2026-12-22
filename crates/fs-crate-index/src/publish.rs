@@ -6,7 +6,7 @@ use std::process::Command;
 
 use anyhow::{ensure, Context, Result};
 
-use crate::guard::{index_file, split_v2, version_of_ref};
+use crate::guard::{index_file, split_v2};
 
 /// The arguments of `publish` (job 2 of the workflow: no source build script runs here; the one cargo call is `cargo metadata --no-deps` in the unpacked `.crate`, with the toolchain fixed by the workflow).
 #[derive(clap::Args, Clone)]
@@ -119,8 +119,16 @@ pub fn check_dl(registry_dir: &Path, upload: &str, name: &str, version: &str) ->
 /// # Errors
 /// Any guard (tag run, tag = version, `dl`), the version is already in the index, git fails.
 pub fn publish(a: &PublishArgs) -> Result<String> {
-    let version = version_of_ref(&a.git_ref)?;
+    let form = fs_tool_allow_list::form_of_ref(&a.git_ref)?;
+    let version = form.version;
     let meta = reg_index::metadata_from_crate(&a.index_url, &a.crate_file)?;
+    ensure!(
+        form.krate.as_deref().is_none_or(|k| k == meta.name),
+        "the tag `{}` releases the crate `{}`, but the .crate is `{}`",
+        a.git_ref,
+        form.krate.as_deref().unwrap_or_default(),
+        meta.name
+    );
     ensure!(
         meta.vers.to_string() == version,
         "tag v{version} does not match the version {} of `{}` (tag = version of the package)",

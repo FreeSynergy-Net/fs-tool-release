@@ -80,10 +80,27 @@ impl Step for Version {
             )));
         }
         let red = |m: String| Stop::red(format!("version: {m}"));
-        let Some(cargo) = at(f, "Cargo.toml")? else {
-            return Err(red(format!("no Cargo.toml at {}", short(f.head))));
+        // a per-crate release (`--crate`): the manifest and the CHANGELOG are THAT crate's (found by exact name in the checked commit), never the root's
+        let (cargo_path, log_path) = match &f.ctx.target.krate {
+            Some(k) => crate_files(f, k)?,
+            None => ("Cargo.toml".to_string(), "CHANGELOG.md".to_string()),
+        };
+        let Some(cargo) = at(f, &cargo_path)? else {
+            return Err(red(format!("no {cargo_path} at {}", short(f.head))));
         };
         let (name, have) = root_crate(&cargo).map_err(red)?;
+        if let Some(k) = f
+            .ctx
+            .target
+            .krate
+            .as_deref()
+            .filter(|k| Some(*k) != name.as_deref())
+        {
+            return Err(red(format!(
+                "{cargo_path} is the package {}, not {k}",
+                name.as_deref().unwrap_or("?")
+            )));
+        }
         if &have != want {
             return Err(red(format!("Cargo.toml says {have}, the tag is v{want}")));
         }
@@ -96,7 +113,7 @@ impl Step for Version {
                 )));
             }
         }
-        if let Some(log) = at(f, "CHANGELOG.md")? {
+        if let Some(log) = at(f, &log_path)? {
             let h = first_heading(&log);
             if h.as_deref() != Some(want.as_str()) {
                 return Err(red(format!(
@@ -110,4 +127,41 @@ impl Step for Version {
             short(f.head)
         )))
     }
+}
+
+/// The manifest and the CHANGELOG of the crate `name` at the checked commit: the `Cargo.toml` whose `[package] name` is EXACTLY `name` (never a prefix) and the `CHANGELOG.md` beside it, else the root one.
+fn crate_files(f: &Frame, name: &str) -> Result<(String, String), Stop> {
+    let t = &f.ctx.target;
+    let list = git::out(
+        f.ctx,
+        &t.repo_dir,
+        &["ls-tree", "-r", "--name-only", f.head],
+    )?;
+    for path in list
+        .lines()
+        .filter(|l| *l == "Cargo.toml" || l.ends_with("/Cargo.toml"))
+    {
+        let Some(text) = at(f, path)? else { continue };
+        let Ok(doc) = text.parse::<toml::Table>() else {
+            continue;
+        };
+        let named = doc
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(toml::Value::as_str);
+        if named == Some(name) {
+            let dir = path.strip_suffix("Cargo.toml").unwrap_or_default();
+            let own = format!("{dir}CHANGELOG.md");
+            let log = if at(f, &own)?.is_some() {
+                own
+            } else {
+                "CHANGELOG.md".to_string()
+            };
+            return Ok((path.to_string(), log));
+        }
+    }
+    Err(Stop::red(format!(
+        "version: no package named exactly {name} at {}",
+        short(f.head)
+    )))
 }

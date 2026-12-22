@@ -70,5 +70,6 @@ pub fn build_target(
         state_dir,
         prerelease: true,
         wrapper: vec![],
+        krate: None,
     })
 }

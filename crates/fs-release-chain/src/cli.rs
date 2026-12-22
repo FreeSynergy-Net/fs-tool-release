@@ -196,6 +196,7 @@ pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, St
         state_dir,
         prerelease: !c.full_release,
         wrapper: wrapper(c),
+        krate: c.krate.clone().filter(|k| !k.is_empty()),
     })
 }
 

@@ -11,7 +11,7 @@ const SEES_SOURCES: &[&str] = &["owner", "via", "through", "group", "by", "shipp
 /// The other keys a `by` (stay) source may carry: names of fields, checked by the host at start.
 const SEES_BY_KEYS: &[&str] = &["of", "on", "who", "at", "from", "until", "unless"];
 
-/// One source object: exactly one source word; only a `by` source carries the stay keys, all of them text (a `shipped` one is `true`, a `by = "self"` one has `who`).
+/// One source object: exactly one source word; only a `by` source carries the stay keys, all of them text (a `shipped` or `owner` one is exactly `true`: the host reads `owner = true`, never text; a `by = "self"` one has `who`).
 fn sees_source(v: &Value) -> bool {
     let Some(t) = v.as_table() else {
         return false;
@@ -26,7 +26,7 @@ fn sees_source(v: &Value) -> bool {
     let by = words[0] == "by";
     t.iter().all(|(k, val)| {
         if SEES_SOURCES.contains(&k.as_str()) {
-            if k == "shipped" {
+            if k == "shipped" || k == "owner" {
                 val.as_bool() == Some(true)
             } else {
                 text_word(val)

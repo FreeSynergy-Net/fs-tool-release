@@ -197,6 +197,7 @@ mod tests {
 
     fn tag(v: &str) -> TagInfo {
         TagInfo {
+            krate: None,
             name: format!("v{v}"),
             version: Version::parse(v).unwrap(),
             tag_object: String::new(),

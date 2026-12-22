@@ -216,19 +216,40 @@ pub fn plan(a: &LibraryPlanArgs) -> Result<Value> {
     let meta: Value = serde_json::from_slice(&o.stdout)?;
     let mut m = members(&meta, &listed)?;
     let mut skipped = excluded(&meta)?;
-    for name in a.only.iter().filter(|n| !n.is_empty()) {
+    // the per-crate tag `<crate>-vX.Y.Z` names ONE crate: only that one is planned (a `--only` that names others is a mistake, RED)
+    let form = fs_tool_allow_list::form_of_ref(&format!(
+        "refs/tags/{}",
+        if a.tag.starts_with('v') || a.tag.contains("-v") {
+            a.tag.clone()
+        } else {
+            format!("v{}", a.tag)
+        }
+    ))?;
+    let only: Vec<String> = match &form.krate {
+        Some(k) => {
+            ensure!(
+                a.only.iter().all(|n| n.is_empty() || n == k),
+                "RED: the tag `{}` releases only `{k}`, but `--only` names {}",
+                a.tag,
+                a.only.join(",")
+            );
+            vec![k.clone()]
+        }
+        None => a.only.clone(),
+    };
+    for name in only.iter().filter(|n| !n.is_empty()) {
         ensure!(
             m.iter().any(|c| &c.name == name),
             "RED: `{name}` is not a publishable crate of this tag (publish = false or not a workspace member): a crate name is checked against cargo metadata, never trusted"
         );
     }
-    if a.only.iter().any(|n| !n.is_empty()) {
-        let (keep, drop): (Vec<_>, Vec<_>) = m.into_iter().partition(|c| a.only.contains(&c.name));
+    if only.iter().any(|n| !n.is_empty()) {
+        let (keep, drop): (Vec<_>, Vec<_>) = m.into_iter().partition(|c| only.contains(&c.name));
         skipped.extend(drop.into_iter().map(|c| c.name));
         skipped.sort();
         m = keep;
     }
-    let want = a.tag.strip_prefix('v').unwrap_or(&a.tag);
+    let want = form.version.as_str();
     if let Some(bad) = m.iter().find(|c| c.version != want) {
         bail!(
             "RED: crate `{}` is at version {} but the tag is {}: a tag releases ONLY crates at the tag version (a version is immutable; an unchanged crate would get a second, different .crate); use `version.workspace = true`, `publish = false`, or leave the crate out with `crates:`",

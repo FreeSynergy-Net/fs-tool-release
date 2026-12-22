@@ -69,7 +69,12 @@ pub(super) fn prepare(
     rep: &mut ScanReport,
 ) -> Result<Option<Unit>> {
     let commit = unmoved_commit(&a.registry_dir, &s.repo, t)?;
-    let wanted = s.packages_at(&t.version);
+    // a per-crate tag `<crate>-vX.Y.Z` releases ONLY that crate (its own version, its own baseline); the lockstep tag `vX.Y.Z` releases every package of the repo at that version
+    let wanted: Vec<String> = s
+        .packages_at(&t.version)
+        .into_iter()
+        .filter(|p| t.krate.as_ref().is_none_or(|k| k == p))
+        .collect();
     let pending = pending_packages(&a.registry_dir, &wanted, &t.version)?;
     if pending.is_empty() || !ci_green(a, &s.repo, t, commit, rep)? {
         return Ok(None);
@@ -245,6 +250,7 @@ fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outc
             semver_checks: a.semver_checks.clone(),
             work_dir: work_for(&a.work_dir, &format!("{p}-{version}")),
             strictly_lower: false,
+            require_baseline: false,
         },
         &waiver::parse(waiver::SHIPPED)?,
         Some(&skip),

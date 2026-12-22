@@ -6,8 +6,8 @@ use anyhow::{ensure, Context, Result};
 use semver::Version;
 
 use crate::allow::{list_tags, parse_allow, url_of, TagInfo};
-use crate::guard::version_of_ref;
 use crate::publish::{publish, PublishArgs};
+use fs_tool_allow_list::form_of_ref;
 
 /// The arguments of `apply`.
 #[derive(clap::Args, Clone)]
@@ -73,9 +73,15 @@ pub fn apply(a: &ApplyArgs) -> Result<Vec<String>> {
             .iter()
             .find(|s| s.repo == repo && s.packages.iter().any(|p| p == pkg))
             .with_context(|| format!("`{repo}` / `{pkg}` is not on the allow list"))?;
+        let form = form_of_ref(&format!("refs/tags/{tag}"))?;
         ensure!(
-            version_of_ref(&format!("refs/tags/{tag}"))? == version,
+            form.version == version,
             "tag {tag} is not version {version}"
+        );
+        ensure!(
+            form.krate.as_deref().is_none_or(|k| k == pkg),
+            "tag {tag} releases the crate `{}`, not `{pkg}`",
+            form.krate.as_deref().unwrap_or_default()
         );
         ensure!(
             Version::parse(version)? >= s.from,

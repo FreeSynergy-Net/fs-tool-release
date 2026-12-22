@@ -42,6 +42,41 @@ fn nothing_written(w: &World, before: &str) {
     );
 }
 
+/// The per-crate form `<crate>-vX.Y.Z` names its crate and version; the crate name is a plain name and the version a plain one (no pre-release, no build suffix, no slash or space).
+#[test]
+fn the_per_crate_tag_form_is_read_and_everything_else_refused() {
+    use fs_tool_allow_list::form_of_ref;
+    let f = form_of_ref("refs/tags/fs-rpc-v0.14.5").unwrap();
+    assert_eq!(
+        (f.krate.as_deref(), f.version.as_str()),
+        (Some("fs-rpc"), "0.14.5")
+    );
+    let f = form_of_ref("refs/tags/fs-thing-v2-v1.0.0").unwrap();
+    assert_eq!(
+        f.krate.as_deref(),
+        Some("fs-thing-v2"),
+        "the LAST -v splits"
+    );
+    assert_eq!(form_of_ref("refs/tags/v0.0.7").unwrap().krate, None);
+    assert_eq!(
+        version_of_ref("refs/tags/fs-rpc-v0.14.5").unwrap(),
+        "0.14.5"
+    );
+    for bad in [
+        "refs/tags/fs-rpc-v0.14",
+        "refs/tags/fs-rpc-v0.14.5-rc1",
+        "refs/tags/fs-rpc-v0.14.05",
+        "refs/tags/fs-rpc-0.14.5",
+        "refs/tags/-v0.14.5",
+        "refs/tags/Fs-Rpc-v0.14.5",
+        "refs/tags/fs/rpc-v0.14.5",
+        "refs/tags/fs rpc-v0.14.5",
+        "refs/heads/fs-rpc-v0.14.5",
+    ] {
+        assert!(form_of_ref(bad).is_err(), "{bad} must be refused");
+    }
+}
+
 #[test]
 fn ref_guard_accepts_only_a_plain_tag() {
     assert_eq!(version_of_ref("refs/tags/v0.0.7").unwrap(), "0.0.7");

@@ -53,6 +53,7 @@ fn target(dir: &std::path::Path) -> Target {
         state_dir: dir.join("state"),
         prerelease: true,
         wrapper: Vec::new(),
+        krate: None,
     }
 }
 

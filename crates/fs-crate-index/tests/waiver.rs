@@ -54,6 +54,7 @@ fn call(w: &mut World, bin: PathBuf, version: &str, passes: &[Waiver]) -> anyhow
             semver_checks: Some(bin),
             work_dir: w.root.join(format!("waiver-work-{}", w.n)),
             strictly_lower: false,
+            require_baseline: false,
         },
         passes,
     )

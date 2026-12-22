@@ -31,6 +31,7 @@ fn a_released_version_of_the_head_is_its_own_baseline() {
         semver_checks: Some(bin),
         work_dir: w.root.join("semver-work"),
         strictly_lower: false,
+        require_baseline: false,
     };
     assert_eq!(
         gate(&a).unwrap(),
@@ -65,6 +66,7 @@ fn a_tag_run_takes_a_strictly_lower_baseline() {
         semver_checks: Some(bin),
         work_dir: w.root.join("semver-work"),
         strictly_lower: true,
+        require_baseline: false,
     };
     // no lower version exists in this world: with the strict rule there is no baseline at all (never the release itself)
     assert_eq!(gate(&a).unwrap(), Outcome::NoBaseline);
@@ -89,6 +91,7 @@ fn strict(w: &support::World, bin: std::path::PathBuf, n: u32, v: &str) -> Semve
         version: Some(v.parse().unwrap()),
         semver_checks: Some(bin),
         strictly_lower: true,
+        require_baseline: false,
         work_dir: w.root.join(format!("semver-strict-{n}")),
     }
 }
@@ -141,4 +144,35 @@ fn strictly_lower_without_a_version_is_red() {
     a.version = None;
     let e = gate(&a).unwrap_err().to_string();
     assert!(e.contains("--strictly-lower needs --version"), "{e}");
+}
+
+/// A per-crate tag run (`require_baseline`): a crate with no lower registry version has NO baseline, and that is RED (A1 must), never a silent pass.
+#[test]
+fn a_per_crate_release_without_a_baseline_is_red() {
+    let mut w = World::new();
+    w.release("0.0.7", 42);
+    let s = w.scan_args();
+    scan(&s).unwrap();
+    apply(&w.apply_args(&s)).unwrap();
+    let mut a = strict(&w, fake(&w, "g.sh", 1), 4, "0.0.7");
+    a.require_baseline = true;
+    let e = gate(&a).unwrap_err().to_string();
+    assert!(e.contains("no baseline") && e.contains("per-crate"), "{e}");
+}
+
+/// The first per-crate tag of a crate that the lockstep release published: the lockstep version is the baseline (the newest registry version below the new one), compared green.
+#[test]
+fn the_first_per_crate_tag_takes_the_lockstep_version_as_its_baseline() {
+    let mut w = World::new();
+    w.release("0.0.7", 41);
+    w.release("0.0.8", 42);
+    let s = w.scan_args();
+    scan(&s).unwrap();
+    apply(&w.apply_args(&s)).unwrap();
+    let mut a = strict(&w, fake(&w, "ok.sh", 0), 5, "0.0.8");
+    a.require_baseline = true;
+    assert!(matches!(
+        gate(&a).unwrap(),
+        Outcome::Compared(v) if v.to_string() == "0.0.7"
+    ));
 }

@@ -55,6 +55,7 @@ fn call(w: &mut World, manifest: &str, arg: Option<&str>, bin: PathBuf) -> anyho
         semver_checks: Some(bin),
         work_dir: w.root.join(format!("step-work-{}", w.n)),
         strictly_lower: false,
+        require_baseline: false,
     })
 }
 
@@ -142,6 +143,7 @@ fn a_tool_error_on_a_breaking_step_stays_red_and_without_the_tool_it_is_not_run(
         semver_checks: None,
         work_dir: w.root.join("step-notrun"),
         strictly_lower: false,
+        require_baseline: false,
     };
     assert!(matches!(gate(&a).unwrap(), Outcome::NotRun(_)));
 }

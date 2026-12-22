@@ -202,8 +202,8 @@ fn sees_passes_as_written_one_source_or_a_list_and_a_bad_shape_is_refused() {
     let kind = |extra: &str| {
         format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nsets = [{{ set = \"records\", version = 1 }}]\n{extra}")
     };
-    let one = json(&kind("sees = { owner = \"person\" }\n"));
-    assert_eq!(one["kinds"][0]["sees"]["owner"], "person");
+    let one = json(&kind("sees = { owner = true }\n"));
+    assert_eq!(one["kinds"][0]["sees"]["owner"], true);
     let list = json(&kind(
         "sees = [{ shipped = true }, { by = \"self\", who = \"author\" }]\n",
     ));
@@ -216,6 +216,8 @@ fn sees_passes_as_written_one_source_or_a_list_and_a_bad_shape_is_refused() {
         "sees = { owner = \"a\", of = \"x\" }",
         "sees = []",
         "sees = { shipped = false }",
+        "sees = { owner = \"person\" }",
+        "sees = { owner = false }",
         "sees = \"owner\"",
     ] {
         assert!(emit(&kind(&format!("{bad}\n")), "0.0.1").is_err(), "{bad}");

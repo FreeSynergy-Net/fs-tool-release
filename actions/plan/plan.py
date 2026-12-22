@@ -89,9 +89,18 @@ def cargo_packages(workdir):
 
 def main():
     tag = env("TAG") or env("GITHUB_REF_NAME")
-    if not tag.startswith("v") or not SEMVER.match(tag[1:]):
-        fail(f"tag '{tag}' is not a SemVer release tag (expected vX.Y.Z[-pre][+build])")
-    version = tag[1:]
+    # kind library: the tag may be per-crate, `<crate>-vX.Y.Z` (ONE crate, its own version; library-plan checks the crate by exact name); a binary release stays `vX.Y.Z`
+    crate = None
+    if env("KIND", "cli") == "library":
+        m = re.match(r"^(?:([a-z0-9][a-z0-9_-]*)-)?v(.+)$", tag)
+        if m:
+            crate, version = m.group(1), m.group(2)
+    if crate is None:
+        if not tag.startswith("v") or not SEMVER.match(tag[1:]):
+            fail(f"tag '{tag}' is not a SemVer release tag (expected vX.Y.Z[-pre][+build])")
+        version = tag[1:]
+    elif not SEMVER.match(version):
+        fail(f"tag '{tag}' is not a SemVer release tag (expected <crate>-vX.Y.Z[-pre][+build])")
     core = ".".join(version.split("-")[0].split("+")[0].split(".")[:3])
 
     kind = env("KIND", "cli")
@@ -160,7 +169,7 @@ def main():
         name = env("NAME") or env("GITHUB_REPOSITORY").rsplit("/", 1)[-1] or "library"
         plan = {
             "tag": tag, "version": version, "version_core": core, "prerelease": "-" in version, "library": True,
-            "name": name, "binaries": [], "workdir": env("WORKDIR", "."),
+            "crate": crate or "", "name": name, "binaries": [], "workdir": env("WORKDIR", "."),
             "has_linux": False, "has_windows": False, "has_macos": False, "has_arch": False,
         }
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

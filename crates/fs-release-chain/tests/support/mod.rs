@@ -244,6 +244,7 @@ impl World {
             state_dir: self.root().join("state"),
             prerelease: true,
             wrapper: vec![],
+            krate: None,
         }
     }
 

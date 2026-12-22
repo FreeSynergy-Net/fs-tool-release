@@ -10,10 +10,12 @@ Checks (every failure is one `::error::` line and exit 1; nothing is written the
 The notes are the text of that section (without the heading). GitHub refuses a release text over 125000 characters (HTTP 422): longer notes are cut
 at a line boundary and end with one sentence that says so, with the link to CHANGELOG.md at the tag ($GITHUB_REPOSITORY). Pure library: no binaries, no packages, no signatures, no secrets.
 """
+import json
 import os
 import pathlib
 import posixpath
 import re
+import subprocess
 import sys
 import tomllib
 
@@ -41,6 +43,32 @@ def workspace_version(workdir):
     if not isinstance(v, str) or not v:
         fail(f"{path}: no [workspace.package] version (or [package] version)")
     return v
+
+
+TAG_FORM = re.compile(r"^(?:(?P<crate>[a-z0-9][a-z0-9_-]*)-)?v(?P<version>.+)$")
+
+
+def split_tag(tag):
+    """`vX.Y.Z` (lockstep: every crate at that version) or `<crate>-vX.Y.Z` (ONE crate, its own version and CHANGELOG): (crate or None, version)."""
+    m = TAG_FORM.match(tag)
+    if not m or not SEMVER.match(m.group("version")):
+        fail(f"tag '{tag}' is not a SemVer release tag (expected vX.Y.Z[-pre][+build] or <crate>-vX.Y.Z[-pre][+build])")
+    return m.group("crate"), m.group("version")
+
+
+def crate_package(workdir, crate):
+    """The package `crate` of the workspace, found by EXACT name in `cargo metadata` (never by prefix): (its version, its directory)."""
+    try:
+        raw = subprocess.run(
+            ["cargo", "metadata", "--format-version", "1", "--no-deps"],
+            cwd=workdir, check=True, capture_output=True, text=True,
+        ).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        fail(f"cargo metadata failed in {workdir}: {e}")
+    for p in json.loads(raw)["packages"]:
+        if p["name"] == crate:
+            return p["version"], pathlib.Path(p["manifest_path"]).parent
+    fail(f"the tag names the crate '{crate}', which is no package of the workspace (the name must match exactly)")
 
 
 def section(changelog, version):
@@ -80,24 +108,30 @@ def main(argv):
     workdir, tag = argv[0], argv[1]
     if tag == "-":
         tag = os.environ.get("TAG") or os.environ.get("GITHUB_REF_NAME", "")
-    if not tag.startswith("v") or not SEMVER.match(tag[1:]):
-        fail(f"tag '{tag}' is not a SemVer release tag (expected vX.Y.Z[-pre][+build])")
-    version = tag[1:]
-    have = workspace_version(workdir)
+    crate, version = split_tag(tag)
+    if crate is None:
+        have = workspace_version(workdir)
+        where = "the workspace version in Cargo.toml"
+        path = pathlib.Path(workdir) / "CHANGELOG.md"
+    else:
+        have, folder = crate_package(workdir, crate)
+        where = f"the version of the crate {crate}"
+        path = folder / "CHANGELOG.md"
+        if not path.is_file():
+            path = pathlib.Path(workdir) / "CHANGELOG.md"
     if have != version:
-        fail(f"tag version {version} differs from the workspace version {have} in Cargo.toml")
-    path = pathlib.Path(workdir) / "CHANGELOG.md"
+        fail(f"tag version {version} differs from {where} ({have})")
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as e:
         fail(f"{path}: cannot be read ({e})")
     notes = section(text, version)
     if notes is None or not notes.strip():
-        fail(f"CHANGELOG.md has no non-empty section '## {version}' (or '## <name> {version}')")
+        fail(f"{path} has no non-empty section '## {version}' (or '## <name> {version}')")
     said = f"{len(notes.splitlines())} lines of notes"
     if len(argv) == 3:
         repo = os.environ.get("GITHUB_REPOSITORY", "")
-        file = posixpath.normpath(posixpath.join(workdir, "CHANGELOG.md"))
+        file = posixpath.normpath(posixpath.join(workdir, os.path.relpath(path, workdir)))
         if posixpath.isabs(file):
             file = "CHANGELOG.md"
         full = notes + "\n"

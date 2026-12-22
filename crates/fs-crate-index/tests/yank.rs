@@ -36,6 +36,7 @@ fn semver_args(w: &mut World, version: &str) -> SemverArgs {
         semver_checks: Some(w.ok_semver()),
         work_dir: w.root.join(format!("yank-work-{}", w.n)),
         strictly_lower: false,
+        require_baseline: false,
     }
 }
 

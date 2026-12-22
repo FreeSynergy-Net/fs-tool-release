@@ -103,6 +103,7 @@ pub fn args(w: &mut World, pkg: &str, bin: &Path) -> SemverArgs {
         semver_checks: Some(bin.to_path_buf()),
         work_dir: w.root.join(format!("sw-{}", w.n)),
         strictly_lower: false,
+        require_baseline: false,
     }
 }
 
