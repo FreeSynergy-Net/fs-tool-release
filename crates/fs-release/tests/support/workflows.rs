@@ -164,13 +164,34 @@ pub fn assert_rules_red(needle: &str, edit: impl Fn(String) -> String) {
     check_red(code, &out, needle);
 }
 
-/// The flows as they are, but without the rule set file.
-pub fn assert_red_without_rules(needle: &str) {
+/// The flows as they are, in a folder without a rule set file; returns exit code and output of the check with the real script.
+pub fn run_without_own_rules() -> (i32, String) {
     let tmp = tempfile::tempdir().unwrap();
     for f in FILES {
         fs::write(tmp.path().join(format!("{f}.yaml")), read(f)).unwrap();
     }
-    let (code, out) = python(&script(), &[tmp.path()]);
+    python(&script(), &[tmp.path()])
+}
+
+/// The flows as they are, no rule set in the folder AND none beside the script (a copy of the two scripts in a tree without `workflows/`).
+pub fn assert_red_without_any_rules(needle: &str) {
+    let tool = tempfile::tempdir().unwrap();
+    fs::create_dir(tool.path().join("scripts")).unwrap();
+    for f in ["check_workflows.py", "check_run_rules.py"] {
+        fs::copy(
+            root().join("scripts").join(f),
+            tool.path().join("scripts").join(f),
+        )
+        .unwrap();
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    for f in FILES {
+        fs::write(tmp.path().join(format!("{f}.yaml")), read(f)).unwrap();
+    }
+    let (code, out) = python(
+        &tool.path().join("scripts/check_workflows.py"),
+        &[tmp.path()],
+    );
     check_red(code, &out, needle);
 }
 
