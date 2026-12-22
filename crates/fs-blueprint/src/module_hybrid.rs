@@ -13,6 +13,22 @@ pub fn hybrid_folder(repo: &Path) -> Option<std::path::PathBuf> {
         .then_some(sheet)
 }
 
+/// The message when a repo that looks hybrid (root `Cargo.toml`, `sheet/commands.toml`) holds a Cargo file or Rust source inside `sheet/`; `None` otherwise.
+#[must_use]
+pub fn code_inside_sheet(repo: &Path) -> Option<String> {
+    let sheet = repo.join("sheet");
+    if !(repo.join("Cargo.toml").is_file() && sheet.join(SOURCE).is_file()) {
+        return None;
+    }
+    let inside = carriers(&sheet);
+    (!inside.is_empty()).then(|| {
+        format!(
+            "Cargo file or Rust source inside sheet/ of a hybrid module (the sheet is pure data; the crates stand beside it): {}",
+            inside.join(", ")
+        )
+    })
+}
+
 /// The check of a hybrid repo: the sheet folder is checked exactly as a pure sheet module (no `.rs`, no Cargo file inside it, no committed catalog beside it), and NO committed
 /// `catalog/commands.json` exists anywhere in the repo (it is generated at package time).
 ///
@@ -37,6 +53,13 @@ pub fn check_hybrid(
         return Err(format!(
             "a committed generated catalog is in the repo ({}): the catalog is generated from sheet/ at package time (stop rule 3); remove it",
             copies.join(", ")
+        ));
+    }
+    let inside = carriers(&sheet);
+    if !inside.is_empty() {
+        return Err(format!(
+            "Cargo file or Rust source inside sheet/ of a hybrid module (the sheet is pure data; the crates stand beside it): {}",
+            inside.join(", ")
         ));
     }
     check(&sheet, given, published)

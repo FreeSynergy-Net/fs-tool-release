@@ -76,6 +76,18 @@ fn code_or_cargo_inside_sheet_and_a_committed_catalog_anywhere_are_red() {
 }
 
 #[test]
+fn a_cargo_file_inside_sheet_is_named_as_such_on_the_check_path() {
+    let d = hybrid("hybrid-cargo-in-sheet");
+    std::fs::write(d.join("sheet/Cargo.toml"), "[package]\nname = \"x\"\n").unwrap();
+    let (code, out) = run(&d, &["--check"]);
+    assert_ne!(code, 0, "{out}");
+    assert!(
+        out.contains("Cargo file or Rust source inside sheet/"),
+        "{out}"
+    );
+}
+
+#[test]
 fn a_pure_sheet_or_a_plain_crate_is_no_hybrid() {
     let d = scratch("hybrid-none");
     std::fs::create_dir_all(&d).unwrap();

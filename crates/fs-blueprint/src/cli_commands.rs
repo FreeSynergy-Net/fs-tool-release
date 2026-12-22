@@ -68,6 +68,10 @@ pub(crate) fn run_commands_in(
     if given.is_some() && folder.join("Cargo.toml").exists() {
         return Err("--pkg-version: the folder has a Cargo.toml, its version is the one".into());
     }
+    if let Some(m) = crate::module_hybrid::code_inside_sheet(&folder) {
+        drop(writeln!(out, "error: {m}"));
+        return Ok(1);
+    }
     let hybrid = crate::module_hybrid::hybrid_folder(&folder);
     let parents = match source.published(hybrid.as_ref().unwrap_or(&folder)) {
         Ok(p) => p,
