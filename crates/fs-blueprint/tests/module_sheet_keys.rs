@@ -178,3 +178,21 @@ fn a_fact_that_would_weaken_a_word_or_is_listed_twice_is_refused() {
         assert!(emit(&broken, "0.0.1").is_err(), "{broken}");
     }
 }
+
+#[test]
+fn ai_access_defaults_to_no_and_takes_only_no_read_write() {
+    let kind = |extra: &str| {
+        format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nsets = [{{ set = \"records\", version = 1 }}]\n{extra}")
+    };
+    assert_eq!(json(&kind(""))["kinds"][0]["ai_access"], "no");
+    for v in ["no", "read", "write"] {
+        let out = json(&kind(&format!("ai_access = \"{v}\"\n")));
+        assert_eq!(out["kinds"][0]["ai_access"], v);
+    }
+    for bad in ["\"yes\"", "\"\"", "true", "\"Read\""] {
+        assert!(
+            emit(&kind(&format!("ai_access = {bad}\n")), "0.0.1").is_err(),
+            "{bad}"
+        );
+    }
+}

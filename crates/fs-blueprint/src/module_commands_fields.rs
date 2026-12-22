@@ -71,6 +71,11 @@ fn counted(v: &Value) -> bool {
         .is_some_and(|n| u32::try_from(n).is_ok_and(|n| n > 0))
 }
 /// The word of the service shell: it opens only on the exact `optional`, so a third word is a mistake.
+/// The AI access of a kind (`ai_access`): the closed words of the object host. Anything else is refused here, never read as a default.
+pub(crate) const AI_ACCESS: &[&str] = &["no", "read", "write"];
+fn ai_access(v: &Value) -> bool {
+    v.as_str().is_some_and(|s| AI_ACCESS.contains(&s))
+}
 fn owner_need(v: &Value) -> bool {
     matches!(v.as_str(), Some("optional" | "required"))
 }
@@ -125,6 +130,8 @@ const KIND: &[Field] = &[
     Field("old_keys", false, tables),
     // object layer 1f (person G3): per-word facts of the generated words, TIGHTEN-ONLY `[{ word, human_only, expect, ask }]`
     Field("words", false, tables),
+    // what an AI actor may do with the objects of this kind: `no` (default: it sees none and writes none), `read` or `write`; applied by the object host
+    Field("ai_access", false, ai_access),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];

@@ -16,6 +16,15 @@ fn says_sheet(kind: &Table) -> bool {
     kind.contains_key("extends") || kind.contains_key("field")
 }
 
+/// Every kind row says what an AI actor may do with its objects: the row's own `ai_access` (`no`, `read`, `write`, checked by the field list) or the default `no`.
+fn default_ai_access(json: &mut Json) {
+    if let Some(kinds) = json.get_mut("kinds").and_then(|k| k.as_array_mut()) {
+        for kind in kinds.iter_mut().filter_map(|k| k.as_object_mut()) {
+            kind.entry("ai_access").or_insert_with(|| "no".into());
+        }
+    }
+}
+
 fn text<'a>(t: &'a Table, key: &str) -> Option<&'a str> {
     t.get(key).and_then(Value::as_str)
 }
@@ -92,6 +101,7 @@ pub(crate) fn resolve_into(
     doc: &Table,
     published: &dyn PublishedKinds,
 ) -> Result<(), String> {
+    default_ai_access(json);
     let module = text(doc, "module").unwrap_or_default();
     let contract = text(doc, "contract").unwrap_or_default();
     let mut at = Vec::new();

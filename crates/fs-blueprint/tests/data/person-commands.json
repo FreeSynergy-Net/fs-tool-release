@@ -254,6 +254,7 @@
   "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
   "kinds": [
     {
+      "ai_access": "no",
       "kind": "people",
       "names": "name",
       "object": "Person",
