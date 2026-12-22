@@ -283,3 +283,22 @@ fn a_version_input_that_differs_from_the_manifest_is_red_and_an_equal_one_is_gre
         "{o:?}"
     );
 }
+
+/// The survey case: the registry already holds the version of the head (0.0.7 here); the head is that release (or a checklist-only commit on it), so the baseline is
+/// 0.0.7 itself, never the predecessor.
+#[test]
+fn a_released_version_of_the_head_is_its_own_baseline() {
+    let mut w = World::new();
+    entered(&mut w);
+    let (bin, log) = fake(&w, 0);
+    let reg = w.reg.to_string_lossy().into_owned();
+    let mut a = args(&mut w, &reg, Some(bin));
+    a.version = Some("0.0.7".parse().unwrap());
+    let o = gate(&a).unwrap();
+    assert_eq!(o, Outcome::Compared("0.0.7".parse().unwrap()));
+    let text = fs::read_to_string(&log).unwrap();
+    assert!(
+        text.contains("baseline-demo-base-0.0.7/demo-base-0.0.7"),
+        "{text}"
+    );
+}

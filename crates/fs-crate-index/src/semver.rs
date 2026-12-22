@@ -182,11 +182,20 @@ pub fn gate_skipping(
     let (reg, _clone) = registry_checkout(a)?;
     let all = reg_index::list(&reg, pkg, None)?;
     let published: Vec<Version> = all.iter().map(|p| p.vers.clone()).collect();
-    let base = all
-        .into_iter()
-        .filter(|p| !p.yanked && a.version.as_ref().is_none_or(|v| &p.vers < v))
-        .map(|p| p.vers)
-        .max();
+    // The baseline is the newest registry version BELOW the new one, but when the registry already holds the new version itself (the head is that release, or a
+    // later commit on it, e.g. a checklist-only one), that very version is the baseline: a released version is compared with itself, never with its predecessor
+    // (the survey head 0.0.2 was compared with 0.0.1 and reported 3 majors that the release of 0.0.2 had already carried).
+    let released = a
+        .version
+        .as_ref()
+        .filter(|v| all.iter().any(|p| !p.yanked && &p.vers == *v))
+        .cloned();
+    let base = released.or_else(|| {
+        all.into_iter()
+            .filter(|p| !p.yanked && a.version.as_ref().is_none_or(|v| &p.vers < v))
+            .map(|p| p.vers)
+            .max()
+    });
     let _ = std::fs::remove_file(reg.join(".cargo-index-lock"));
     let Some(base) = base else {
         return Ok(Outcome::NoBaseline);

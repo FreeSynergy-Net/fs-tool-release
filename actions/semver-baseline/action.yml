@@ -12,8 +12,32 @@ outputs:
 runs:
   using: composite
   steps:
+    # Light gate (CLAUDE.md section 6, like check and windows): a push whose changed files are ONLY checklist files (`CHECKLIST.md`) reports and ends green, said out loud;
+    # the diff base is the `before` commit of the push, else the merge base with origin/main of this repository; anything unclear = the full gate runs (fail closed).
+    - id: light
+      if: inputs.package != ''
+      shell: bash
+      env:
+        SOURCE: ${{ inputs.source-dir }}
+        BEFORE: ${{ github.event.before }}
+      run: |
+        set -uo pipefail
+        skip=false
+        files=""
+        if [ -n "$BEFORE" ] && ! [[ "$BEFORE" =~ ^0+$ ]] && git -C "$SOURCE" cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          files="$(git -C "$SOURCE" diff --name-only "$BEFORE" HEAD 2>/dev/null)" || files=""
+        else
+          git -C "$SOURCE" fetch --quiet --no-tags --depth=200 origin main:refs/remotes/origin/main 2>/dev/null || true
+          files="$(git -C "$SOURCE" diff --name-only origin/main...HEAD 2>/dev/null)" || files=""
+        fi
+        if [ -n "$files" ] && ! grep -qvx 'CHECKLIST\.md' <<<"$files"; then skip=true; fi
+        if [ "$skip" = true ]; then
+          echo "semver: light gate: every changed file is a checklist file (CHECKLIST.md): the semver check is not run for this push, green (CLAUDE.md section 6)" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+        fi
+        echo "skip=$skip" >> "$GITHUB_OUTPUT"
     # the pinned cargo-semver-checks (version, sha256) lives ONLY in install-semver-checks.sh (shared with the action pointer-probe)
     - id: prep
+      if: steps.light.outputs.skip != 'true'
       shell: bash
       env:
         TOOL: ${{ inputs.tool }}
@@ -28,7 +52,7 @@ runs:
         fi
         echo "tool=$TOOL" >> "$GITHUB_OUTPUT"
         echo "semver-checks=$semver_bin" >> "$GITHUB_OUTPUT"
-    - if: inputs.package != ''
+    - if: inputs.package != '' && steps.light.outputs.skip != 'true'
       shell: bash
       env:
         TOOL: ${{ steps.prep.outputs.tool }}
