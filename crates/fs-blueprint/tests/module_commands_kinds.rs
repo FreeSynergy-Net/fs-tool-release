@@ -1,6 +1,7 @@
 //! `[[kinds]]`, the top-level `owner` and the command flag `import` of `commands.toml`, read back with the reader of the contract (`fs_module`).
 
 use fs_blueprint::module_commands::emit;
+use fs_kernel_interfaces::object::{CheckedName, KindKey, KindName};
 use fs_module::{read_commands, read_kinds, CommandKind, DeclaredKind};
 
 /// `commands.toml` and `catalog/commands.json` of fs-module-person at 070cb217, byte for byte.
@@ -32,8 +33,8 @@ fn the_declaration_of_person_is_emitted_as_its_installed_copy() {
     let out = emit(PERSON, "0.6.0").unwrap();
     // line ends of a Windows checkout count as `\n`
     assert_eq!(out, PERSON_COPY.replace("\r\n", "\n"));
-    let people = DeclaredKind::new("people")
-        .for_object("Person")
+    let people = DeclaredKind::new(KindKey::parse("people").unwrap())
+        .for_object(KindName::parse("Person").unwrap())
         .named_by("name")
         .with_set("records.read", 1);
     assert_eq!(read_kinds(&out).unwrap(), vec![people]);
@@ -42,8 +43,8 @@ fn the_declaration_of_person_is_emitted_as_its_installed_copy() {
 #[test]
 fn kinds_owner_and_import_reach_the_host_as_written() {
     let out = emit(TOML, "1.0.0").unwrap();
-    let note = DeclaredKind::new("note")
-        .for_object("Note")
+    let note = DeclaredKind::new(KindKey::parse("note").unwrap())
+        .for_object(KindName::parse("Note").unwrap())
         .named_by("title")
         .with_set("records.read", 1)
         .without("search", "note.absent.search");

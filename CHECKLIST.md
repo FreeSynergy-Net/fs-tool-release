@@ -673,7 +673,7 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Rest module safety floors · no lock during a call, screen share or a declared safety task; a one-time two-minute exit; assistive technology never locked out; emergency numbers never blocked
 - [ ] 21.12. Retire private cleanup and build-slot scripts · once the cleanup tool lands, switch the build-slot caller to the live checkout, run one real pass, and delete the old cleanup scripts
 - [ ] 21.12. Retire scripts/rename after the stage-2 rename is done (it was a one-time tool) · Remove it once no longer needed.
-- [ ] 21.12. Retire the carried-value parameter at 0.7.0 · refuse it when the pin moves; the person module drops its carried flag
+- [x] 2026-12-23 Retire the carried-value parameter at 0.7.0 · refuse it when the pin moves; the person module drops its carried flag (`fs-blueprint` no longer accepts `carried` in `commands.toml`: the host reader of fs-kernel-module 0.8.2 refuses it)
 - [ ] 21.12. Retired names must stay out of new repos · The names fs-release, fs-interfaces and fs-components must never be given to a new repo; check they are in the retired-names file
 - [ ] 21.12. Retired-name list and gate for old-name users · a data file lists old and new names with pointer version; a new use of an old name turns the gate red; the old-stock list may only shrink
 - [ ] 21.12. Reusable package dry-run workflow or action in fs-release (same parts as release.yml, without finalize and publish, contents read only); the fs-starter package-probe becomes a thin caller; v0.0.6 is tagged only after deb, rpm and msi build and the smoke tests pass (the rpm was red before, cargo-generate-rpm dir = true)

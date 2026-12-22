@@ -205,7 +205,6 @@ pub(crate) const PARAM: &[Field] = &[
     Field("source", false, source),
     Field("sees", false, word),
     Field("field", false, word),
-    Field("carried", false, flag),
 ];
 const CHOICE: &[Field] = &[Field("value", true, text), Field("label", true, word)];
 const PARAM_SOURCE: &[Field] = &[Field("form", true, word), Field("scope", false, text)];
