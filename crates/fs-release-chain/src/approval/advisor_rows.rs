@@ -17,8 +17,8 @@ use crate::slug;
 /// The word of this kind in every record: it must say "unproven".
 pub const ROWS_KIND: &str = "advisor-rows-unproven";
 
-/// The commands that only land a head. Every other publication (the tag and all that follows it) needs a TAG grant.
-const LANDING: &[&str] = &["push", "merge-ff"];
+/// The commands that only land a head (a first landing creates `main`, it is no tag). Every other publication (the tag and all that follows it) needs a TAG grant.
+const LANDING: &[&str] = &["push", "merge-ff", "first-landing"];
 
 /// The rows of the reviewers.
 pub struct AdvisorRows;
