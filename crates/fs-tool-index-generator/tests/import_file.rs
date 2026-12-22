@@ -110,3 +110,23 @@ fn n8_the_commit_on_the_first_line_must_be_forty_hex_digits() {
         assert!(parse_import_file(&text).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn n13_a_yank_file_is_checked_like_the_import_file() {
+    use fs_tool_index_generator::{parse_yanks_file, render_yanks_file};
+    let commit = "eab685cd24414fc1c390af941019cb4df5279b08";
+    let yanks = vec![(
+        "fs-lib-a".to_string(),
+        "0.1.0".to_string(),
+        "bad".to_string(),
+    )];
+    let text = render_yanks_file(commit, &yanks);
+    assert_eq!(
+        parse_yanks_file(&text).expect("parse"),
+        (commit.to_string(), yanks)
+    );
+    assert!(parse_yanks_file("[[yank]]\nname = \"a\"\nversion = \"1\"\nreason = \"r\"\n").is_err());
+    let twice =
+        format!("{text}\n[[yank]]\nname = \"fs-lib-a\"\nversion = \"0.1.0\"\nreason = \"again\"\n");
+    assert!(parse_yanks_file(&twice).is_err());
+}
