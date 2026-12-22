@@ -104,6 +104,8 @@ capabilities = [
     "document",
     # appended: the topic key of fs-kernel-interfaces (data/capabilities.txt: `drawing`), needed by the blueprint of the program fs-draw (module drawing)
     "drawing",
+    # appended: the topic key `clock` of fs-kernel-interfaces (capabilities.txt, to be appended there), needed by the blueprint of the program fs-clock (module clock)
+    "clock",
 ]
 
 # Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
@@ -286,3 +288,19 @@ tags = ["0.0.29"]
 name = "board"
 kind = "component"
 tags = ["0.0.29"]
+
+# Art 1 (standard): the world clocks (kind WorldClock). Landed on main (2dfdef22); no tag yet. The module is called `clock`, the RPM `fs-module-clock`; data crate fs-clock-catalog. Added 23.12.2026 so that the blueprint check of the program repo fs-clock stops reporting `module-unknown`.
+[[module]]
+name = "clock"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-clock"
+crate = "fs-clock-catalog"
+tags = []
+
+# Art 1 (standard): the tasks (kind Task, owned parts dependency, step, outcome). Landed on main (f1215b2f); no tag yet. The module is called `task`, the RPM `fs-module-task`; data crate fs-task. Added 23.12.2026 so that the blueprint check of the program repo fs-tasks can name it (the capability `tasks` exists).
+[[module]]
+name = "task"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-task"
+crate = "fs-task"
+tags = []
