@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Action `setup-rust` removes a `target` folder that the rust-cache restore brought into a sheet module (no Cargo.toml): the module `commands` gate refused every file in the folder (stop rule 3; fs-module-task run 51110785479; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)).
 - Plan action: a module name needs at least one letter (an all-digit name such as `3` is refused; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)).
 - Action `setup-rust` drops the cached freesynergy registry index and crate cache right after the rust-cache restore (an old cached index made the module `commands` gate fail with "failed to select a version for fs-kernel-registry ^0.7.4"; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a cold index fetch on every run).
 

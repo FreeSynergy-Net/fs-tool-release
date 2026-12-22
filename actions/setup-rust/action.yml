@@ -39,3 +39,9 @@ runs:
     - name: Drop the cached registry index
       shell: bash
       run: rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
+    # A sheet module (no Cargo.toml in the workspace directory) must not keep a `target` folder the rust-cache restore brought along from another shape of the same cache key: the module `commands` gate refuses ANY file in a sheet module's folder (stop rule 3), fs-module-task run 51110785479.
+    - name: Remove a restored target folder of a sheet module
+      shell: bash
+      env:
+        WD: ${{ inputs.working-directory }}
+      run: '[ -f "$WD/Cargo.toml" ] || rm -rf "$WD/target"'
