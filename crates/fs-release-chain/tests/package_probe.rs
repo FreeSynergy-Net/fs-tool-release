@@ -69,3 +69,34 @@ fn a_module_that_does_not_pack_is_red() {
     assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
     assert!(o.line().contains("settings-missing"), "{}", o.line());
 }
+
+/// A data-mode module (commands.toml + metainfo.xml, no Cargo.toml) is packed WITHOUT `--binary` and `--arch`, at the tag's version.
+#[test]
+fn a_data_mode_module_is_packed_without_binary_and_arch_at_the_tag_version() {
+    let (w, _) = ready();
+    let work = w.work();
+    fs::create_dir_all(work.join(".github/workflows")).unwrap();
+    fs::write(work.join(".github/workflows/release.yml"), CALLER).unwrap();
+    // the fixture world holds a crate: a data-mode module has none
+    for name in ["Cargo.toml", "Cargo.lock"] {
+        let _ = fs::remove_file(work.join(name));
+    }
+    fs::write(work.join("commands.toml"), "contract = \"demo\"\n").unwrap();
+    fs::write(work.join("metainfo.xml"), "<component/>\n").unwrap();
+    git(&work, &["add", "."]);
+    git(&work, &["commit", "--quiet", "-m", "data-mode module"]);
+    let seen = w.root().join("blueprint-args");
+    let fake = w.root().join("bin/fs-blueprint");
+    let script = format!("#!/bin/sh\necho \"$@\" > {}\nexit 0\n", seen.display());
+    fs::write(&fake, script).unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    let o = probe(&w, &sha);
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+    let args = fs::read_to_string(&seen).unwrap();
+    assert!(
+        !args.contains("--binary") && !args.contains("--arch"),
+        "{args}"
+    );
+    assert!(!args.contains("--pkg-version 0.0.0"), "{args}");
+}

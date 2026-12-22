@@ -89,19 +89,28 @@ pub(super) fn check(f: &Frame) -> StepResult {
         &t.repo_dir,
         &["worktree", "add", "--quiet", "--detach", &tree_text, f.head],
     )?;
-    let args = [
+    // A data-mode module (module data mode: commands.toml + metainfo.xml, no Cargo.toml) packs without a binary and without an
+    // architecture, at the version its metainfo.xml names (the tag's); every other module packs with a throw-away binary.
+    let sheet = tree.join("commands.toml").is_file()
+        && tree.join("metainfo.xml").is_file()
+        && !tree.join("Cargo.toml").exists();
+    let version = if sheet { t.version.as_str() } else { "0.0.0" };
+    let mut args: Vec<String> = [
         "package",
         "module",
         ".",
         "--name",
         &name,
         "--pkg-version",
-        "0.0.0",
-        "--arch",
-        "x86_64",
-    ];
-    let mut args: Vec<String> = args.iter().map(|a| (*a).to_string()).collect();
-    args.extend(["--binary".into(), bin.display().to_string()]);
+        version,
+    ]
+    .iter()
+    .map(|a| (*a).to_string())
+    .collect();
+    if !sheet {
+        args.extend(["--arch".into(), "x86_64".into()]);
+        args.extend(["--binary".into(), bin.display().to_string()]);
+    }
     args.extend(["--out".into(), work.join("out").display().to_string()]);
     let packed = f.ctx.runner.run(&Cmd {
         program: blueprint().display().to_string(),
