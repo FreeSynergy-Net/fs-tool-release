@@ -62,6 +62,8 @@ fn pin(text: &str, reference: &str) -> String {
                     let tail = l[at + 1..]
                         .find(|c: char| c.is_whitespace())
                         .map_or("", |i| &l[at + 1 + i..]);
+                    // the placeholder comment of the example ("replace by the reviewed SHA") is done by this very run
+                    let tail = if tail.contains("# replace") { "" } else { tail };
                     format!("{}@{reference}{tail}", &l[..at])
                 }
                 _ => l.to_string(),

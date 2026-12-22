@@ -36,6 +36,10 @@ fn the_callers_are_pinned_named_and_have_no_open_ref() {
             assert!(l.contains(&format!("@{SHA}")), "{path}: {l}");
         }
     }
+    assert!(
+        !list[2].1.contains("replace by the reviewed"),
+        "the placeholder comment is gone"
+    );
     let release = &list[2].1;
     assert!(release.contains("name: fs-format-okf"), "{release}");
     assert!(!release.contains("name: fs-components"));
