@@ -86,13 +86,21 @@ fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Sto
         return Ok(None);
     };
     let path = format!("repos/{slug}/actions/runs?{query}");
+    // The runs of an exact head CAN change after every look: a push of the same commit to another branch (the fast-forward to main) starts new
+    // runs. A list that held only finished branch runs must never be served from the cache for a day (all-green-main halted `ci-missing` for
+    // a head whose main runs existed): such a list is confirmed by GitHub each time (a 304 is cheap and not counted).
+    let request = if query.contains("head_sha=") {
+        crate::reader::Request::fresh(path)
+    } else {
+        crate::reader::Request::of(path)
+    };
     let answer = crate::reader::read(
         ctx.runner,
         &setup.profile,
         &crate::reader::SystemWall,
         &setup.dir,
         &setup.session,
-        &crate::reader::Request::of(path),
+        &request,
     )?;
     if answer.status != 200 {
         return Err(Stop::red(format!(

@@ -45,12 +45,14 @@ fn tree_equal(f: &Frame, runs: &[gh::Run]) -> BTreeSet<String> {
 }
 
 /// Leaves the evidence block next to the run log, so a person can copy it whatever the result was.
-fn keep(f: &Frame, block: &str) -> String {
+fn keep(f: &Frame, block: &str, only_branch: Option<&str>) -> String {
+    // one file per step: `all-green` (the branch look) and `all-green-main` (after the fast-forward) must not overwrite each other
+    let step = if only_branch.is_some() { "all-green-main" } else { "all-green" };
     let path = f
         .ctx
         .target
         .state_dir
-        .join(format!("all-green-{}.txt", short(f.head)));
+        .join(format!("{step}-{}.txt", short(f.head)));
     let _ = fs::create_dir_all(&f.ctx.target.state_dir);
     match fs::write(&path, block) {
         Ok(()) => path.display().to_string(),
@@ -92,7 +94,7 @@ pub(super) fn judge_head(f: &Frame, only_branch: Option<&str>, strict_owner: boo
     };
     match green::judge(&input) {
         Ok(e) => {
-            let file = keep(f, e.block());
+            let file = keep(f, e.block(), only_branch);
             let what =
                 only_branch.map_or_else(|| "all runs".to_string(), |b| format!("all runs on {b}"));
             Ok(Note::text(format!(
@@ -107,7 +109,7 @@ pub(super) fn judge_head(f: &Frame, only_branch: Option<&str>, strict_owner: boo
             } else {
                 "HALT"
             };
-            let file = keep(f, &green::explain(&input, verdict));
+            let file = keep(f, &green::explain(&input, verdict), only_branch);
             Err(match stop {
                 Stop::Red { line } => Stop::red(format!("{line}; evidence in {file}")),
                 Stop::Halt { reason, needs } => {

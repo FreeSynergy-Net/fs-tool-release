@@ -162,10 +162,26 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
         .find(|n| !picked.contains_key(&n.to_lowercase()));
     if lines.is_empty() || missing.is_some() {
         let what = missing.map_or("any workflow", String::as_str);
+        // runs of exactly this head exist, but on other branches: say so, it is the usual reason after a fast-forward (the main runs are not there yet)
+        let elsewhere: Vec<String> = i
+            .only_branch
+            .map(|b| {
+                i.runs
+                    .iter()
+                    .filter(|r| r.head_sha == i.head && r.head_branch != b)
+                    .map(|r| format!("#{} {} on {}", r.id, r.workflow, r.head_branch))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let hint = if elsewhere.is_empty() {
+            String::new()
+        } else {
+            format!("; this head has runs only on other branches ({}), the runs on {} start after the push", elsewhere.join(", "), i.only_branch.unwrap_or("the base"))
+        };
         return Err(Stop::halt(
             "ci-missing",
             format!(
-                "a run of {what} for {} in {} (not run is never green)",
+                "a run of {what} for {} in {} (not run is never green){hint}",
                 short(i.head),
                 i.slug
             ),
