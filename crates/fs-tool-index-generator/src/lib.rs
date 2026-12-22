@@ -17,8 +17,8 @@ mod row;
 
 pub use compare::{compare, Comparison};
 pub use data_lists::{
-    parse_accepted_workflows, parse_pinned_owners, parse_skips, parse_transfers, AcceptedWorkflow,
-    PinnedOwner,
+    parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners, parse_skips,
+    parse_transfers, AcceptedWorkflow, PinnedOwner,
 };
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
