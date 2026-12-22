@@ -24,7 +24,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// The package `fs-module-<name>` of a sheet module folder: `catalog/` (forms, settings; a committed `commands.json` is refused), the generated `catalog/commands.json`,
-/// `data/` and `texts/` when present, `provenance.toml` (generator version and sha256 of `commands.toml`, so a rebuild from the tag gives the same bytes), `metainfo.xml`, the licences.
+/// `data/`, `samples.toml` and `samples/` (the sample set the host serves) and `texts/` when present, `provenance.toml` (generator version and sha256 of `commands.toml`, so a rebuild from the tag gives the same bytes), `metainfo.xml`, the licences.
 ///
 /// # Errors
 /// A text when the name is unusable, a required file is missing, a link is in the folder, or the sheet is refused.
@@ -67,6 +67,21 @@ pub fn module_sheet_spec(
     if folder.join("data").is_dir() {
         files.push(dir(&format!("{base}/data")));
         tree(&folder.join("data"), &format!("{base}/data"), &mut files)?;
+    }
+    // the sample set of the module (PLAN-host-sample-set): `samples.toml` at the package root and its bytes in `samples/`, read by the host at start
+    if folder.join("samples.toml").exists() {
+        files.push(file(
+            format!("{base}/samples.toml"),
+            read_plain(&folder.join("samples.toml"))?,
+        ));
+    }
+    if folder.join("samples").is_dir() {
+        files.push(dir(&format!("{base}/samples")));
+        tree(
+            &folder.join("samples"),
+            &format!("{base}/samples"),
+            &mut files,
+        )?;
     }
     crate::package_texts::pack_texts(folder, &base, &mut files)?;
     let prov = format!(

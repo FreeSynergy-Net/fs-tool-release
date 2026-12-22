@@ -16,6 +16,8 @@
 
 - `fs-release repo-init --git` (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; additive): a NEW checkout becomes a landable repo: `main` at one first commit (README, CHECKLIST), everything else committed on the branch `unreviewed/first-landing`, so the first push has a base to fast-forward; nothing is pushed, `gh repo create` stays the strategy's step. Refuses an existing git repo or file.
 
+- `package module` of a sheet module packs `samples.toml` (package root) and `samples/` (module data mode, PLAN-host-sample-set of C5; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): the sample set the object host serves as `fixed=<module>.sample`; same files on the Windows MSI.
+
 - `fs-blueprint commands --sheet|--check` and `package module`, the carrier-crate check of a sheet module (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a bug of 420ac25d): the files are listed by git when the folder is the top of a checkout (tracked or untracked and not ignored), so the ignored `target/` folder that CI steps leave in the repo is no carrier crate (it made every sheet repo's `check` red: gate `commands` and the plan probe); a folder that is not a checkout is walked as before.
 
 - check.yml, plan probe of a sheet module (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): the notice says loudly `sheet mode: cargo gates and metadata skipped` and writes the same line to the step summary.

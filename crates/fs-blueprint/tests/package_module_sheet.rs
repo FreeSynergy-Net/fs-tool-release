@@ -10,11 +10,14 @@ fn sheet_folder(name: &str) -> PathBuf {
     let d = scratch(name);
     std::fs::create_dir_all(d.join("catalog")).unwrap();
     std::fs::create_dir_all(d.join("data")).unwrap();
+    std::fs::create_dir_all(d.join("samples")).unwrap();
     for (f, t) in [
         ("commands.toml", SHEET),
         ("catalog/forms.json", "{}"),
         ("catalog/settings.toml", "version = \"0.1\"\nsetting = []\n"),
         ("data/roles.toml", "roles = []\n"),
+        ("samples.toml", "samples = []\n"),
+        ("samples/a.bin", "x"),
         (
             "metainfo.xml",
             "<component><releases><release version=\"0.0.4\"/></releases></component>",
@@ -59,6 +62,11 @@ fn a_sheet_module_is_a_noarch_package_without_service_and_with_generated_command
     );
     assert!(files.contains("/modules/demo/provenance.toml"), "{files}");
     assert!(files.contains("/modules/demo/data/roles.toml"), "{files}");
+    assert!(
+        files.contains("/modules/demo/samples.toml")
+            && files.contains("/modules/demo/samples/a.bin"),
+        "the sample set is packed: {files}"
+    );
     assert!(!files.contains("/service"), "no service binary: {files}");
     assert!(
         rpm(&["-qpR"], &f).contains("fs-object-host"),
