@@ -23,7 +23,7 @@ export STUBLOG="$tmp/cargo.log"
 # mkrepo <dir> <gates.sh to copy or empty>: a repo with its own copy of the scripts (no fs-release tag is pinned), identity base = HEAD
 mkrepo() {
   rm -rf "$1"; mkdir -p "$1/configs"; cp -r "$here" "$1/scripts"; cp "$here/../configs/nextest.toml" "$1/configs/"; rm -rf "$1/scripts/__pycache__" "$1/scripts/typing-test"; : # the helper crate of fs-release is not part of a data repo
-  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/bin-build-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
+  printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/licence-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/doors-gate.sh"; cp "$1/scripts/licence-gate.sh" "$1/scripts/bin-build-gate.sh"; printf '#!/usr/bin/env bash\necho "commands-gate called" >>"$STUBLOG"\nexit 0\n' >"$1/scripts/commands-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"
   [ -z "${2:-}" ] || cp "$2" "$1/scripts/gates.sh"
   git init -q -b main "$1"; echo "__pycache__/" >"$1/.gitignore"
 }
@@ -40,6 +40,16 @@ chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" 
 chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 chk "data repo: the tree is unchanged" bash -c "[ -z \"\$(git -C '$d' status --porcelain)\" ]"
+
+# 1b. module data mode: commands.toml at the root, NO scaffold.toml, NO Cargo.toml: data mode, the step `commands` runs, cargo is never called
+m="$tmp/module"; mkrepo "$m"; printf 'extends = []\n' >"$m/commands.toml"; commit "$m"; run "$m"; rc=$?
+chk "module data repo (commands.toml): gates rc 0" [ "$rc" -eq 0 ]
+chk "module data repo: says 'Cargo-Gates entfallen (kind data'" grep -q 'Cargo-Gates entfallen (kind data' "$tmp/o.txt"
+chk "module data repo: the step commands ran with rc=0" grep -q '^gate commands: rc=0' "$tmp/o.txt"
+chk "module data repo: only the stub gate was called, cargo never" bash -c "grep -q 'commands-gate called' '$STUBLOG' && ! grep -q '^cargo' '$STUBLOG'"
+# 1c. a commands.toml repo that hides a Rust crate is red (no crate around data)
+printf 'pub fn x() {}\n' >"$m/lib.rs"; commit "$m"; run "$m"; rc=$?
+chk "module data repo with a Rust file: gates rc 1" [ "$rc" -eq 1 ]
 
 # 2. regression: a repo WITH Cargo.toml runs every Cargo gate as before, no data mode
 c="$tmp/cargo"; mkrepo "$c"; printf '[package]\nname = "x"\nversion = "0.1.0"\n' >"$c/Cargo.toml"; printf 'schema = 2\n' >"$c/scaffold.toml"; commit "$c"; run "$c"; rc=$?; cp "$tmp/o.txt" "$tmp/cargo.out"

@@ -57,7 +57,7 @@ fn target(dir: &std::path::Path) -> Target {
 }
 
 #[test]
-fn a_run_list_of_a_head_is_read_by_full_sha_mapped_and_kept_in_the_cache() {
+fn a_run_list_of_a_head_is_read_by_full_sha_mapped_and_revalidated_each_time() {
     let work = tempfile::tempdir().unwrap();
     let fake = FakeGh {
         body: format!(
@@ -100,7 +100,9 @@ fn a_run_list_of_a_head_is_read_by_full_sha_mapped_and_kept_in_the_cache() {
     let again = gh::list_runs_of(&ctx, "o/n", SHA).unwrap();
     assert_eq!(again, runs);
     let calls = fake.calls.borrow();
-    assert_eq!(calls.len(), 1, "the second ask is a cache hit: {calls:?}");
+    // the runs of an exact head can change (the fast-forward starts new runs on main): the second ask is confirmed by GitHub, never served blind from the cache
+    assert_eq!(calls.len(), 2, "the second ask is revalidated: {calls:?}");
+    assert!(calls[1].contains("If-None-Match"), "{calls:?}");
     assert!(
         calls[0].contains(&format!(
             "repos/o/n/actions/runs?head_sha={SHA}&per_page=100"

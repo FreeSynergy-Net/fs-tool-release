@@ -201,7 +201,19 @@ fn go_file(mut c: Common, file: &str) -> i32 {
     go(&c, None)
 }
 
+/// The paths the steps hand to scripts that run with ANOTHER working directory (the identity script runs with the repo as cwd) are made
+/// absolute here, once: a relative `--release-dir` or `--chain` used to fail late with "no such file" inside a step.
+fn absolute(c: &Common) -> Common {
+    let mut c = c.clone();
+    let full = |p: &PathBuf| std::fs::canonicalize(p).unwrap_or_else(|_| p.clone());
+    c.release_dir = full(&c.release_dir);
+    c.repo_dir = full(&c.repo_dir);
+    c.chain = c.chain.as_ref().map(full);
+    c
+}
+
 fn go(c: &Common, one: Option<String>) -> i32 {
+    let c = &absolute(c);
     let runner = SystemRunner::default();
     let clock = SystemClock::new();
     let outcome = start(c, one, &runner, &clock);
@@ -219,6 +231,17 @@ fn go(c: &Common, one: Option<String>) -> i32 {
     outcome.0.code()
 }
 
+/// The commands that land a head and never tag or release: a chain made only of these needs no `--version`.
+const NO_VERSION: [&str; 7] = [
+    "head-ff",
+    "identity",
+    "approval",
+    "all-green",
+    "all-green-main",
+    "full-run",
+    "merge-ff",
+];
+
 fn calls_of(c: &Common, one: Option<String>) -> Result<Vec<Call>, String> {
     if let Some(n) = one {
         return Ok(vec![Call::named(&n)]);
@@ -228,11 +251,18 @@ fn calls_of(c: &Common, one: Option<String>) -> Result<Vec<Call>, String> {
         .clone()
         .unwrap_or_else(|| c.release_dir.join("chains/release.chain.yaml"));
     let calls = Chain::load(&file)?.calls();
-    let needs_version = calls.iter().any(|k| {
-        !["head-ff", "identity", "approval", "all-green", "merge-ff"].contains(&k.command.as_str())
-    });
+    let needs_version = calls
+        .iter()
+        .any(|k| !NO_VERSION.contains(&k.command.as_str()));
     if needs_version && c.version.is_empty() {
-        return Err("--version is needed: this chain tags or releases".into());
+        let step = calls
+            .iter()
+            .find(|k| !NO_VERSION.contains(&k.command.as_str()))
+            .map_or("?", |k| k.command.as_str());
+        return Err(format!(
+            "--version is needed: the chain {} has the step `{step}` that tags or releases ",
+            file.display()
+        ));
     }
     Ok(calls)
 }
