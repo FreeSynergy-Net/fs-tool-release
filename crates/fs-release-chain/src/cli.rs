@@ -253,6 +253,7 @@ fn latest_green(c: &Common, limit: usize) -> i32 {
         .map(str::trim)
         .filter(|l| !l.is_empty())
         .collect();
+    let mut why = String::new();
     for sha in &shas {
         let mut one = c.clone();
         one.head = Some((*sha).to_string());
@@ -263,9 +264,16 @@ fn latest_green(c: &Common, limit: usize) -> i32 {
             println!("DONE latest-green {sha} (newest of the last {} commits of origin/main with every run on main green)", shas.len());
             return 0;
         }
+        if why.is_empty() {
+            why = format!(
+                "newest commit {}: {}",
+                &sha[..sha.len().min(8)],
+                outcome.line_with("")
+            );
+        }
     }
     println!(
-        "RED latest-green none of the last {} commits of origin/main has every run on main green",
+        "RED latest-green none of the last {} commits of origin/main has every run on main green ({why})",
         shas.len()
     );
     1
