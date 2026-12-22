@@ -61,7 +61,7 @@ fn d3_a_download_is_a_private_file_with_the_streamed_digest() {
     let dir = scratch("download-d3");
     let gh = fake_gh(&dir, "printf 'hello crate'");
     let got = GhDownloader::new(gh, &dir)
-        .fetch("repos/o/r/releases/assets/1", "a-0.1.0.crate")
+        .fetch("repos/FreeSynergy-Net/r/releases/assets/1", "a-0.1.0.crate")
         .expect("download");
     assert_eq!(std::fs::read(&got.path).expect("file"), b"hello crate");
     assert_eq!(got.sha256, sha256_hex(b"hello crate"));
@@ -85,7 +85,7 @@ fn d4_a_stream_over_the_cap_is_refused_the_child_is_killed_and_no_file_stays() {
     let gh = fake_gh(&dir, "exec yes");
     let err = GhDownloader::new(gh, &dir)
         .with_cap(4096)
-        .fetch("x", "big.crate")
+        .fetch("repos/FreeSynergy-Net/x", "big.crate")
         .expect_err("over the cap");
     assert!(err.contains("more than 4096"), "{err}");
     assert!(!dir.join("big.crate").exists());
@@ -97,7 +97,7 @@ fn d5_a_gh_failure_is_refused_and_leaves_no_file() {
     let dir = scratch("download-d5");
     let gh = fake_gh(&dir, "printf 'partial'; exit 3");
     let err = GhDownloader::new(gh, &dir)
-        .fetch("x", "a.crate")
+        .fetch("repos/FreeSynergy-Net/x", "a.crate")
         .expect_err("gh failed");
     assert!(err.contains("gh failed"), "{err}");
     assert!(!dir.join("a.crate").exists());
@@ -110,11 +110,18 @@ fn d6_a_file_name_with_a_folder_part_and_an_existing_file_are_refused() {
     let gh = fake_gh(&dir, "printf 'x'");
     let downloader = GhDownloader::new(gh, &dir);
     for bad in ["../a.crate", "sub/a.crate", "", ".."] {
-        assert!(downloader.fetch("x", bad).is_err(), "{bad}");
+        assert!(
+            downloader.fetch("repos/FreeSynergy-Net/x", bad).is_err(),
+            "{bad}"
+        );
     }
-    assert!(downloader.fetch("x", "a.crate").is_ok());
+    assert!(downloader
+        .fetch("repos/FreeSynergy-Net/x", "a.crate")
+        .is_ok());
     assert!(
-        downloader.fetch("x", "a.crate").is_err(),
+        downloader
+            .fetch("repos/FreeSynergy-Net/x", "a.crate")
+            .is_err(),
         "an existing file is never reused"
     );
 }
@@ -131,7 +138,7 @@ fn d8_the_generator_reads_the_bytes_only_when_they_still_hash_to_the_streamed_di
     let dir = scratch("download-d8");
     let gh = fake_gh(&dir, "printf 'real bytes'");
     let got = GhDownloader::new(gh, &dir)
-        .fetch("x", "a-0.1.0.crate")
+        .fetch("repos/FreeSynergy-Net/x", "a-0.1.0.crate")
         .expect("download");
     let path = got.path.clone();
     let mut downloads = Downloads::default();
@@ -149,4 +156,45 @@ fn d8_the_generator_reads_the_bytes_only_when_they_still_hash_to_the_streamed_di
         .expect("write");
     assert_eq!(downloads.bytes("a", "0.1.0"), None);
     let _: Option<&Downloaded> = downloads.0.get(&("a".to_string(), "0.1.0".to_string()));
+}
+
+#[test]
+fn k2_an_api_path_outside_our_org_an_option_or_a_url_is_refused() {
+    let dir = scratch("download-k2");
+    let gh = fake_gh(&dir, "printf 'x'");
+    let downloader = GhDownloader::new(gh, &dir);
+    for bad in [
+        "-X",
+        "--hostname",
+        "https://example.invalid/a",
+        "repos/Other/x",
+        "repos/FreeSynergy-Net/../Other/x",
+        "/repos/FreeSynergy-Net/x",
+        "repos/FreeSynergy-Net/x y",
+    ] {
+        assert!(downloader.fetch(bad, "a.crate").is_err(), "{bad}");
+    }
+    assert!(!dir.join("a.crate").exists());
+}
+
+#[test]
+fn k1_the_test_double_is_off_in_the_normal_build() {
+    let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))
+        .expect("manifest");
+    let table = |name: &str| -> String {
+        manifest
+            .split("\n[")
+            .find(|t| t.starts_with(name))
+            .unwrap_or_default()
+            .to_string()
+    };
+    assert!(
+        table("features]").contains("default = []"),
+        "no default feature"
+    );
+    assert!(
+        !table("dependencies]").contains("test-double"),
+        "only dev-dependencies may enable it"
+    );
+    assert!(table("dev-dependencies]").contains("test-double"));
 }

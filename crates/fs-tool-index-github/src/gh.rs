@@ -32,7 +32,9 @@ impl Gh {
             .ok_or(GhRefusal::NotFound)
     }
 
-    /// A `gh` at an exact path (a test double; the test passes its own script, never a global one).
+    /// A `gh` at an exact path (a test double; the test passes its own script, never a global one). Only with the `test-double` feature, which
+    /// only the tests of this crate enable.
+    #[cfg(feature = "test-double")]
     #[must_use]
     pub fn at(path: &Path) -> Self {
         Self {
