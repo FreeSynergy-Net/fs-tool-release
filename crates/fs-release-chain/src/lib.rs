@@ -21,6 +21,7 @@ pub mod ledger;
 pub mod meta;
 pub mod observer;
 pub mod order;
+pub mod org_rule;
 pub mod origin;
 pub mod outcome;
 pub mod owner;

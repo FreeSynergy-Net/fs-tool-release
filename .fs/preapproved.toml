@@ -69,13 +69,28 @@ repos = [
   "FreeSynergy-Net/fs-format-okf",
   "FreeSynergy-Net/fs-module-clock",
   "FreeSynergy-Net/fs-module-task",
-  "FreeSynergy-Net/fs-weather-source-metno",
+  "FreeSynergy-Net/fs-module-connection",
+  "FreeSynergy-Net/fs-format-met-locationforecast",
+  "FreeSynergy-Net/fs-module-helpdesk",
+  "FreeSynergy-Net/fs-helpdesk",
+  "FreeSynergy-Net/fs-module-donation",
+  "FreeSynergy-Net/fs-donations",
+  "FreeSynergy-Net/fs-module-message",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
 
 # Public reach (`--reach public`) stays locked until the reference of the Opus JA that lifts the lock stands here.
 public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's order of 22.12. (sessions land, tag and publish; nothing waits for him). Still required per run: the advisor rows for the exact head, green CI asked live, CI-built release from the tag, the audit log. Pre-releases marked 'working version'. CLAUDE.md section 4 limit 2 (full test + Opus review before V1) unchanged. Release-signing / deployment review stays human-only."
+
+# One org rule (advisor decision 22.12.2026): every repo of the current organisation is admitted without an entry above, EXCEPT the security families and
+# names below (they stay explicit; the explicit list above is matched first and by name). Floors in code (crates/fs-release-chain/src/org_rule.rs): owner exactly
+# FreeSynergy-Net, no fork, not archived, the numeric repo id from the API must equal the id recorded at the first landing. Rows, green CI, audit and lock stay.
+# This table and both lists change only in a commit whose `changed_by` names two advisors.
+[org-rule]
+except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-"]
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation"]
+changed_by = "Advisor3+Advisor1 22.12.2026: org rule with floors F1-F5 (Advisor3 answer on the preapproved list)"
 
 # The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
 # the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.

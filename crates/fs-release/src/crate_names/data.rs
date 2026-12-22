@@ -50,7 +50,8 @@ impl Data {
                         .collect()
                 })
         };
-        let keywords = list("keywords");
+        let mut keywords = list("keywords");
+        keywords.extend(crate::program_code::Families::embedded().keywords());
         if keywords.is_empty() {
             return Err(format!("{CONFIG_FILE}: `keywords` is empty"));
         }

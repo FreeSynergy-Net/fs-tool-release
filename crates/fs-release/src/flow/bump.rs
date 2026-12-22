@@ -32,7 +32,7 @@ impl Task<Ctx<'_>> for BumpStep {
         }
         let t = &ctx.target;
         let list = Preapproved::load(ctx)?;
-        list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        list.admit(ctx, &t.slug, &t.catalog_slug, ctx.reach)?;
         let head = guard(ctx)?;
         green_report(ctx, &head)?;
         let tag = t.tag();

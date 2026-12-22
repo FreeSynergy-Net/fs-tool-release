@@ -1,11 +1,13 @@
 //! Pattern: Specification (module list of the gate `program-code`: a program repo holds no code; the predicate itself is the crate `fs-program-rule`, the list in `legacy`, the command in `run`).
 
+mod families;
 mod kinds;
 mod legacy;
 mod model;
 mod run;
 mod scan;
 
+pub use families::{names_two_advisors, ratchet as families_ratchet, Families, Family};
 pub use kinds::Kinds;
 pub use legacy::{ratchet, Legacy, Library, List};
 pub use model::{Counts, Finding, Level, Signal};

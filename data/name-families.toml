@@ -1,0 +1,14 @@
+# The family words of repo and crate names (CUT-format-directory, CUT-installer-catalog): ONE closed list, read by the gate `program-code`
+# (a repo `fs-<word>...` is no program) and by the gate `crate-names` (a crate `fs-<word>...` carries a keyword). Define once; the older
+# lists (`prefixes` of program-code-legacy.toml, `keywords` of crate-names.toml) stay as they are until they are merged into this one (card).
+#
+# A NEW entry is refused by `fs-release check-program-code --list-ratchet` unless it names the deciding cut (`cut`) and the advisor rows
+# (`row`): the reference of the decision, naming at least two different advisors (`Advisor<N>`), like `public_ok` of .fs/preapproved.toml.
+# The tool checks the shape; the advisor rows at the exact head are checked by the land action.
+# Floors in code (no entry may weaken them): `word` ends with "-", is not empty, does not start with "fs-", and is no prefix of a program repo of the old stock.
+# A family word exempts ONLY from the zero-code rule of programs (CLAUDE.md section 12), nothing else.
+
+[[family]]
+word = "format-"
+cut = "CUT-format-directory"
+row = "Advisor1+Advisor2 22.12.2026: family-word key, promotion 28; package kind `format`"

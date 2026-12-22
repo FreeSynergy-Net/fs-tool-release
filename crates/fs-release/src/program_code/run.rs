@@ -10,6 +10,7 @@ use std::process::Command;
 use clap::Args;
 use fs_program_rule::is_bare_program_name;
 
+use super::families::{ratchet as families_ratchet, Families};
 use super::kinds::Kinds;
 use super::legacy::List;
 use super::model::{Finding, Level, Signal};
@@ -18,6 +19,8 @@ use fs_gate::ratchet::Ratchet;
 
 /// Where the list lies in the checkout of fs-release (for the ratchet against `origin/main`).
 const LIST_PATH: &str = "data/program-code-legacy.toml";
+/// The family words (the ONE closed list of name families; a new word needs the advisors' row).
+const FAMILIES_PATH: &str = "data/name-families.toml";
 
 /// The gate `program-code`: no Rust source, no Cargo file and no Rust text in a program repo; the old stock is held by a list that may only shrink.
 #[derive(Args, Clone)]
@@ -40,6 +43,12 @@ pub struct ProgramCodeArgs {
     /// The list to compare with, instead of `git show origin/main:data/program-code-legacy.toml` in `dir`.
     #[arg(long, hide = true)]
     baseline: Option<PathBuf>,
+    /// The family-word list to check with `--list-ratchet` (default: `data/name-families.toml` of `dir`).
+    #[arg(long, hide = true)]
+    families: Option<PathBuf>,
+    /// The family-word list to compare with (default: the one of `origin/main`).
+    #[arg(long, hide = true)]
+    families_baseline: Option<PathBuf>,
 }
 
 /// The result of one check: the findings, the signals that make the repo a program, and the closing line.
@@ -133,7 +142,9 @@ fn signals_of(dir: &Path, repo_id: u64, repo: &str, list: &List) -> Vec<Signal> 
     if list.legacy_of(repo_id).is_some() {
         s.push(Signal::Listed);
     }
-    if is_bare_program_name(repo, &list.prefixes, &list.names) && !list.is_library(repo_id, repo) {
+    let mut prefixes = list.prefixes.clone();
+    prefixes.extend(Families::embedded().words());
+    if is_bare_program_name(repo, &prefixes, &list.names) && !list.is_library(repo_id, repo) {
         s.push(Signal::BareName);
     }
     s
@@ -195,9 +206,27 @@ fn ratchet_run(a: &ProgramCodeArgs, new: &List) -> Result<i32, String> {
         return Ok(0);
     };
     let base = List::parse(&base_text).map_err(|e| format!("baseline: {e}"))?;
-    let rows = new.loosened_since(&base);
+    let mut rows: Vec<String> = new.loosened_since(&base).into_iter().map(|r| r.0).collect();
+    let fam_new = match &a.families {
+        Some(p) => {
+            Families::parse(&fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?)?
+        }
+        None => {
+            Families::parse(&fs::read_to_string(a.dir.join(FAMILIES_PATH)).unwrap_or_default())?
+        }
+    };
+    let fam_base_text = match &a.families_baseline {
+        Some(p) => Some(fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?),
+        None if a.baseline.is_some() => Some(String::new()),
+        None => git_show(&a.dir, FAMILIES_PATH)?,
+    };
+    let fam_base = match fam_base_text {
+        Some(t) => Families::parse(&t).map_err(|e| format!("family baseline: {e}"))?,
+        None => Families::default(),
+    };
+    rows.extend(families_ratchet(&fam_base, &fam_new, new));
     for r in &rows {
-        println!("red: [program-code-ratchet] {}", r.0);
+        println!("red: [program-code-ratchet] {r}");
     }
     println!("program-code: ratchet {} finding(s)", rows.len());
     Ok(i32::from(!rows.is_empty()))

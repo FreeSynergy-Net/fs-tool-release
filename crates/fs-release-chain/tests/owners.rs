@@ -78,6 +78,7 @@ fn list(repos: &[&str]) -> Preapproved {
         repos: repos.iter().map(ToString::to_string).collect(),
         catalog_targets: vec![format!("{NEW}/Catalog")],
         public_ok: "ref".into(),
+        org_rule: None,
         verdict_reach: std::collections::BTreeMap::new(),
     }
 }
@@ -144,4 +145,121 @@ fn the_strict_check_accepts_only_the_current_organisation_and_leaves_is_ours_alo
         is_ours("FreeSynergy/fs-x"),
         "older callers keep the old owner"
     );
+}
+
+mod org_rule {
+    use fs_release_chain::org_rule::{admit, names_two_advisors, OrgRule, RepoFacts};
+
+    fn rule() -> OrgRule {
+        OrgRule {
+            except_names: vec!["fs-tool-release".into(), "Catalog".into()],
+            except_prefixes: vec!["fs-kernel-".into(), "fs-lib-tuf".into()],
+            changed_by: "Advisor3+Advisor1 22.12.".into(),
+        }
+    }
+
+    fn facts(id: u64) -> RepoFacts {
+        RepoFacts {
+            id,
+            archived: false,
+            fork: false,
+            owner: "FreeSynergy-Net".into(),
+        }
+    }
+
+    #[test]
+    fn the_rule_covers_only_the_exact_current_owner_outside_the_exclusions() {
+        let r = rule();
+        assert!(r.covers("FreeSynergy-Net/fs-module-picture"));
+        for no in [
+            "FreeSynergy/fs-module-picture",
+            "freesynergy-net/fs-module-picture",
+            "Evil/fs-module-picture",
+            "FreeSynergy-Net/fs-tool-release",
+            "FreeSynergy-Net/Catalog",
+            "FreeSynergy-Net/fs-kernel-types",
+            "FreeSynergy-Net/fs-lib-tuf-x",
+            "FreeSynergy-Net/",
+            "",
+        ] {
+            assert!(!r.covers(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn a_rule_without_two_advisors_is_refused() {
+        let mut r = rule();
+        r.changed_by = "Advisor3 alone".into();
+        assert!(r.validate().is_err());
+        assert!(rule().validate().is_ok());
+        assert!(names_two_advisors("Advisor1+Advisor2"));
+    }
+
+    #[test]
+    fn the_org_rule_admits_and_an_explicit_entry_is_named_as_such() {
+        let mut p = super::list(&["FreeSynergy-Net/fs-tasks"]);
+        p.org_rule = Some(rule());
+        assert_eq!(
+            p.admitted_by("FreeSynergy-Net/fs-tasks"),
+            Some("explicit entry")
+        );
+        assert_eq!(
+            p.admitted_by("FreeSynergy-Net/fs-module-picture"),
+            Some("org rule")
+        );
+        assert_eq!(p.admitted_by("FreeSynergy-Net/fs-kernel-x"), None);
+        assert!(p
+            .allows(
+                "FreeSynergy-Net/fs-module-picture",
+                "FreeSynergy-Net/Catalog",
+                fs_release_chain::meta::Reach::Public
+            )
+            .is_ok());
+        assert!(p
+            .allows(
+                "FreeSynergy-Net/fs-kernel-x",
+                "FreeSynergy-Net/Catalog",
+                fs_release_chain::meta::Reach::Public
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn floors_f1_id_is_recorded_once_then_must_match_fork_archived_and_owner_are_refused() {
+        let d = tempfile::tempdir().unwrap();
+        let rec = d.path().join("x/org-rule-ids.tsv");
+        let s = "FreeSynergy-Net/fs-module-picture";
+        assert!(admit(&rec, s, &facts(7)).is_ok());
+        assert!(admit(&rec, s, &facts(7)).is_ok());
+        assert!(
+            admit(&rec, s, &facts(8)).is_err(),
+            "a changed id is a different repo"
+        );
+        let mut f = facts(9);
+        f.fork = true;
+        assert!(admit(&rec, "FreeSynergy-Net/fs-a", &f).is_err());
+        let mut f = facts(10);
+        f.archived = true;
+        assert!(admit(&rec, "FreeSynergy-Net/fs-b", &f).is_err());
+        let mut f = facts(11);
+        f.owner = "Other".into();
+        assert!(admit(&rec, "FreeSynergy-Net/fs-c", &f).is_err());
+    }
+
+    #[test]
+    fn the_facts_line_parses_and_a_damaged_one_does_not() {
+        assert_eq!(
+            RepoFacts::parse("42 false false FreeSynergy-Net"),
+            Some(facts(42))
+        );
+        for bad in [
+            "",
+            "x false false o",
+            "1 maybe false o",
+            "1 false false",
+            "1 false false o extra",
+        ] {
+            assert!(RepoFacts::parse(bad).is_none(), "{bad:?}");
+        }
+    }
 }

@@ -8,6 +8,7 @@ use crate::approval::Approved;
 use crate::ctx::Ctx;
 use crate::git;
 use crate::meta::{Meta, Reach};
+use crate::org_rule::{self, OrgRule};
 use crate::origin::configured_slug;
 use crate::outcome::Stop;
 use crate::owner::{is_release_repo, same_repo, OWNERS, RELEASE_REPO};
@@ -27,6 +28,9 @@ pub struct Preapproved {
     /// Empty: public reach stays locked for everybody. Filled with the reference of the Opus JA that lifts the lock.
     #[serde(default)]
     pub public_ok: String,
+    /// `[org-rule]`: every repo of the current organisation is admitted without an entry of its own, except the ones the rule names (security families).
+    #[serde(default, rename = "org-rule")]
+    pub org_rule: Option<OrgRule>,
     /// `[verdict-reach]`: the furthest reach each kind of verdict is accepted for. No line: local only.
     #[serde(default, rename = "verdict-reach")]
     pub verdict_reach: BTreeMap<String, Reach>,
@@ -85,7 +89,52 @@ impl Preapproved {
                 ),
             ));
         }
-        toml::from_str(&o.stdout).map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))
+        let list: Preapproved = toml::from_str(&o.stdout)
+            .map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))?;
+        if let Some(r) = &list.org_rule {
+            r.validate()
+                .map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))?;
+        }
+        Ok(list)
+    }
+
+    /// How the repo is admitted: `explicit entry` (on the list), `org rule`, or `None`. The word goes into the log line of the landing.
+    #[must_use]
+    pub fn admitted_by(&self, slug: &str) -> Option<&'static str> {
+        if self.repos.iter().any(|r| same_repo(r, slug)) {
+            Some("explicit entry")
+        } else if self.org_rule.as_ref().is_some_and(|r| r.covers(slug)) {
+            Some("org rule")
+        } else {
+            None
+        }
+    }
+
+    /// [`Self::allows`] and, when the repo is admitted by the org rule and the run reaches beyond this machine, the facts of the rule (owner, fork, archived,
+    /// id as recorded at the first landing); the way of admission goes into the log line (`admitted-by=`), also for an explicit entry.
+    ///
+    /// # Errors
+    /// What [`Self::allows`] says, `org-rule-facts` or `org-rule-repo`.
+    pub fn admit(
+        &self,
+        ctx: &Ctx,
+        slug: &str,
+        catalog_slug: &str,
+        reach: Reach,
+    ) -> Result<(), Stop> {
+        self.allows(slug, catalog_slug, reach)?;
+        if reach == Reach::Local {
+            return Ok(());
+        }
+        let how = self.admitted_by(slug).unwrap_or("explicit entry");
+        if how == "org rule" {
+            let f = org_rule::facts(ctx, slug)?;
+            org_rule::admit(&org_rule::record_path(&ctx.target.release_dir), slug, &f)?;
+        }
+        let line = format!("admitted-by={how} repo={slug}");
+        eprintln!("{line}");
+        ctx.audit.borrow_mut().push(line);
+        Ok(())
     }
 
     /// A run that touches more than this machine needs the repo on the list (the same repo under either known owner counts, any other owner never); public reach also needs the lifted lock and
@@ -97,7 +146,7 @@ impl Preapproved {
         if reach == Reach::Local {
             return Ok(());
         }
-        if !self.repos.iter().any(|r| same_repo(r, slug)) {
+        if self.admitted_by(slug).is_none() {
             return Err(Stop::halt(
                 "not-preapproved",
                 format!("{slug} on the list in .fs/preapproved.toml (on origin of {RELEASE_REPO})"),

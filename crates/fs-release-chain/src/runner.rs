@@ -34,7 +34,7 @@ fn preflight(ctx: &Ctx) -> Result<Option<Preapproved>, Stop> {
         None
     } else {
         let list = Preapproved::load(ctx)?;
-        list.allows(&t.slug, &t.catalog_slug, ctx.reach)?;
+        list.admit(ctx, &t.slug, &t.catalog_slug, ctx.reach)?;
         Some(list)
     };
     let on = git::out(ctx, &t.repo_dir, &["symbolic-ref", "--short", "HEAD"])?;
