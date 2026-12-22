@@ -189,6 +189,8 @@ pub fn admit(record: &Path, s: &str, f: &RepoFacts) -> Result<(), Stop> {
     if let Some(dir) = record.parent() {
         fs::create_dir_all(dir).map_err(|e| Stop::red(format!("{}: {e}", dir.display())))?;
     }
-    let text: String = ids.iter().map(|(k, v)| format!("{k}\t{v}\n")).collect();
+    let text = ids.iter().fold(String::new(), |t, (k, v)| {
+        t + k + "\t" + &v.to_string() + "\n"
+    });
     fs::write(record, text).map_err(|e| Stop::red(format!("{}: {e}", record.display())))
 }

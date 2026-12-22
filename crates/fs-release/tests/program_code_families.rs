@@ -17,7 +17,7 @@ fn run(new: &str) -> Vec<String> {
 
 #[test]
 fn unchanged_list_is_clean() {
-    assert!(run(BASE).is_empty());
+    assert_eq!(run(BASE), Vec::<String>::new());
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn new_word_without_row_is_refused() {
 #[test]
 fn new_word_with_one_advisor_is_refused() {
     let new = format!("{BASE}[[family]]\nword = \"zip-\"\ncut = \"CUT-y\"\nrow = \"Advisor1 only, Advisor1 again\"\n");
-    assert!(!run(&new).is_empty());
+    assert_ne!(run(&new), Vec::<String>::new());
 }
 
 #[test]
@@ -39,7 +39,7 @@ fn new_word_with_cut_and_two_advisors_is_accepted() {
     let new = format!(
         "{BASE}[[family]]\nword = \"zip-\"\ncut = \"CUT-y\"\nrow = \"Advisor3+Advisor1 22.12.\"\n"
     );
-    assert!(run(&new).is_empty());
+    assert_eq!(run(&new), Vec::<String>::new());
 }
 
 #[test]
@@ -47,7 +47,11 @@ fn floors_hold_whatever_the_row_says() {
     for w in ["", "-", "fs-", "fs-x-", "nodash", "old"] {
         let new =
             format!("{BASE}[[family]]\nword = \"{w}\"\ncut = \"c\"\nrow = \"Advisor1+Advisor2\"\n");
-        assert!(!run(&new).is_empty(), "word {w:?} must be refused");
+        assert_ne!(
+            run(&new),
+            Vec::<String>::new(),
+            "word {w:?} must be refused"
+        );
     }
 }
 
@@ -61,6 +65,9 @@ fn two_advisors_are_counted_by_number() {
 #[test]
 fn embedded_list_is_valid_and_clean() {
     let e = Families::embedded();
-    assert!(!e.family.is_empty());
-    assert!(families_ratchet(&Families::default(), &e, &pcode::list()).is_empty());
+    assert_ne!(e.family.len(), 0);
+    assert_eq!(
+        families_ratchet(&Families::default(), &e, &pcode::list()),
+        Vec::<String>::new()
+    );
 }
