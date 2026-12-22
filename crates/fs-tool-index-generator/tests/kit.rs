@@ -13,6 +13,14 @@ use fs_tool_index_generator::{
 };
 use support::{crate_bytes, Folder};
 
+/// No name is security-listed in these rows (the floor has its own rows in tests/floors.rs).
+struct NoSecurity;
+impl fs_tool_index_generator::SecurityNames for NoSecurity {
+    fn lists(&self, _: &str) -> bool {
+        false
+    }
+}
+
 struct World(Vec<Release>);
 impl Releases for World {
     fn all(&self) -> Vec<Release> {
@@ -57,7 +65,15 @@ fn files(
     crates: &dyn CrateFiles,
     previous: &BTreeMap<(String, String), Row>,
 ) -> BTreeMap<String, String> {
-    generate(world, &AllValid, crates, &Lists::default(), previous).files
+    generate(
+        world,
+        &AllValid,
+        crates,
+        &NoSecurity,
+        &Lists::default(),
+        previous,
+    )
+    .files
 }
 
 #[test]
@@ -113,6 +129,7 @@ fn k2_a_row_that_exists_with_another_checksum_is_red_and_the_repo_is_named() {
         &World(vec![r]),
         &AllValid,
         &crates,
+        &NoSecurity,
         &Lists::default(),
         &previous,
     );
@@ -145,6 +162,7 @@ fn k3_a_second_repo_for_a_name_is_red_and_a_transfer_line_moves_the_name() {
         &world,
         &AllValid,
         &crates,
+        &NoSecurity,
         &Lists::default(),
         &BTreeMap::new(),
     );
@@ -165,7 +183,14 @@ fn k3_a_second_repo_for_a_name_is_red_and_a_transfer_line_moves_the_name() {
         }],
         ..Lists::default()
     };
-    let moved = generate(&world, &AllValid, &crates, &lists, &BTreeMap::new());
+    let moved = generate(
+        &world,
+        &AllValid,
+        &crates,
+        &NoSecurity,
+        &lists,
+        &BTreeMap::new(),
+    );
     assert!(moved.red.is_empty(), "{:?}", moved.red);
     assert!(moved.files[&path_of("fs-shared")].contains("0.2.0"));
 }

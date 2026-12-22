@@ -7,6 +7,7 @@
 //! from the asset facts only (its `.crate` bytes and the `gh` objects come in step 2); nothing is wired into a command and nothing deploys.
 
 mod compare;
+mod data_lists;
 mod generate;
 mod import;
 mod import_file;
@@ -15,6 +16,10 @@ mod release;
 mod row;
 
 pub use compare::{compare, Comparison};
+pub use data_lists::{
+    parse_accepted_workflows, parse_pinned_owners, parse_skips, parse_transfers, AcceptedWorkflow,
+    PinnedOwner,
+};
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
 pub use import_file::{
@@ -25,6 +30,7 @@ pub use manifest::{
     default_own_registries, row_from_crate, row_from_crate_with, same_registry, sha256_hex,
 };
 pub use release::{
-    Asset, Attestations, ListedVersion, Lists, Release, Releases, RepoFacts, Transfer,
+    Asset, Attestations, ListedVersion, Lists, Release, Releases, RepoFacts, SecurityNames,
+    Transfer,
 };
 pub use row::{path_of, valid_name, Dep, Row};

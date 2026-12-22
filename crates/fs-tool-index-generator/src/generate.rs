@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::import::{version_order, CrateFiles};
 use crate::manifest::{default_own_registries, row_from_crate_with, same_registry, CRATES_IO};
-use crate::release::{Asset, Attestations, Lists, Release, Releases, Transfer};
+use crate::release::{Asset, Attestations, Lists, Release, Releases, SecurityNames, Transfer};
 use crate::row::{file_text, path_of, valid_name, Row};
 
 /// The result of one run.
@@ -26,6 +26,7 @@ pub fn generate(
     world: &dyn Releases,
     attest: &dyn Attestations,
     files: &dyn CrateFiles,
+    security: &dyn SecurityNames,
     lists: &Lists,
     previous: &BTreeMap<(String, String), Row>,
 ) -> Report {
@@ -46,7 +47,7 @@ pub fn generate(
             continue;
         }
         for asset in &rel.assets {
-            let row = match one(rel, asset, attest, files, lists, previous) {
+            let row = match one(rel, asset, attest, files, security, lists, previous) {
                 Ok(row) => row,
                 Err(why) => {
                     report.red.insert(
@@ -84,11 +85,24 @@ fn one(
     asset: &Asset,
     attest: &dyn Attestations,
     files: &dyn CrateFiles,
+    security: &dyn SecurityNames,
     lists: &Lists,
     previous: &BTreeMap<(String, String), Row>,
 ) -> Result<Row, String> {
     if !valid_name(&asset.name) {
         return Err("not a valid crate name".into());
+    }
+    if security.lists(&asset.name) {
+        match lists.pinned.iter().find(|p| p.name == asset.name) {
+            None => return Err(
+                "a security name gets no row until data/crate-owners-pinned.toml names its repo"
+                    .into(),
+            ),
+            Some(p) if p.repo != rel.repo.slug => {
+                return Err(format!("a security name is pinned to {}", p.repo))
+            }
+            Some(_) => {}
+        }
     }
     attest.verified(rel, asset)?;
     let bytes = files
