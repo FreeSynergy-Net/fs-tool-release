@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use crate::git::{self, short};
-use crate::green::{self, Input};
+use crate::green::{self, Gate, Input};
 use crate::meta::{Meta, Reach, Risk};
 use crate::outcome::{Note, StepResult, Stop};
 use crate::profile::Profile;
@@ -98,7 +98,12 @@ fn jobs_look(f: &Frame, slug: &str, base: &str, e: &green::Evidence) -> Result<(
 /// The judgement of all commands that look at CI. `only_branch` limits the runs to that branch (main) and to exactly the head.
 /// `strict_owner`: only repos of the current organisation (the landing commands); `merge-ff` of the release chain is held by
 /// the pre-approved list and passes `false`.
-pub(super) fn judge_head(f: &Frame, only_branch: Option<&str>, strict_owner: bool) -> StepResult {
+pub(super) fn judge_head(
+    f: &Frame,
+    only_branch: Option<&str>,
+    strict_owner: bool,
+    gate: Gate,
+) -> StepResult {
     let slug = &f.ctx.target.slug;
     if strict_owner && !owner::is_current_org(slug) {
         return Err(Stop::red(format!(
@@ -126,6 +131,8 @@ pub(super) fn judge_head(f: &Frame, only_branch: Option<&str>, strict_owner: boo
         not_applicable: profile.as_ref().map_or(&none, |p| &p.not_applicable),
         defaulted: profile.is_none(),
         only_branch,
+        families: profile.as_ref().map_or(&[], |p| &p.os_families),
+        gate,
     };
     let judged = green::judge(&input).and_then(|e| {
         if let Some(base) = only_branch {
@@ -173,7 +180,7 @@ impl Step for AllGreen {
     }
 
     fn run(&self, f: &Frame) -> StepResult {
-        judge_head(f, None, true)
+        judge_head(f, None, true, Gate::Land)
     }
 }
 
@@ -189,6 +196,6 @@ impl Step for AllGreenMain {
     }
 
     fn run(&self, f: &Frame) -> StepResult {
-        judge_head(f, Some(&f.ctx.target.base), true)
+        judge_head(f, Some(&f.ctx.target.base), true, Gate::Land)
     }
 }

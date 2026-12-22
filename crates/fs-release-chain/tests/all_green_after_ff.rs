@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use fs_release_chain::gh::Run;
-use fs_release_chain::green::{judge, Input};
+use fs_release_chain::green::{judge, Gate, Input};
 use fs_release_chain::outcome::Stop;
 
 const HEAD: &str = "f392239e0a7328973a396dea8cbc11a33af07481";
@@ -38,6 +38,8 @@ fn the_branch_runs_of_the_exact_sha_make_it_green_and_the_evidence_names_the_bra
         not_applicable: &[],
         defaulted: false,
         only_branch: Some("main"),
+        families: &[],
+        gate: Gate::Land,
     };
     let e = judge(&input).expect("green");
     assert!(e.block().contains("windows success sha"), "{}", e.block());
@@ -86,6 +88,8 @@ fn main_runs_make_it_green() {
         not_applicable: &[],
         defaulted: false,
         only_branch: Some("main"),
+        families: &[],
+        gate: Gate::Land,
     };
     assert!(judge(&input).is_ok());
 }

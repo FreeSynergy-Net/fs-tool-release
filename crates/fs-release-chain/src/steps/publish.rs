@@ -92,7 +92,7 @@ impl Step for MergeFf {
     fn run(&self, f: &Frame) -> StepResult {
         let t = &f.ctx.target;
         // Same rule as `all-green`: no profile means the standard rule, skipped/neutral/cancelled are never green.
-        super::all_green::judge_head(f, None, false)?;
+        super::all_green::judge_head(f, None, false, crate::green::Gate::Land)?;
         // The full run (CI relief CR-2): a head whose profile asks it never lands without it.
         super::full_run::require(f)?;
         let Some(base) = git::remote_branch(f.ctx, &t.repo_dir, &t.base)? else {
@@ -171,7 +171,7 @@ impl Step for Tag {
             }
         }
         // Never tag a commit whose push CI on the base branch is not finished and green (no run yet is a halt).
-        super::all_green::judge_head(f, Some(&t.base), false)?;
+        super::all_green::judge_head(f, Some(&t.base), false, crate::green::Gate::Tag)?;
         // The first tag of a repo is never set on a guess, whatever way the step is started (also `step tag` alone).
         super::first_tag::check(f)?;
         super::package_probe::check(f)?;

@@ -6,9 +6,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
+use crate::family::{family_states, later_family};
+pub use crate::family::{FamilyState, Gate};
 use crate::gh::Run;
 use crate::git::short;
 use crate::outcome::Stop;
+use crate::profile::OsFamily;
 
 /// What the judgement needs, nothing more.
 pub struct Input<'a> {
@@ -28,16 +31,20 @@ pub struct Input<'a> {
     /// (a landing is a fast-forward, so the sha is the evidence and the branch name is not: CI load paper R1; no run on main is needed,
     /// a tree-equal commit does not count); the evidence names the branch. `None`: every run of the head (or of a tree-equal commit).
     pub only_branch: Option<&'a str>,
+    /// The OS families of the profile, the first first; empty when the profile names none.
+    pub families: &'a [OsFamily],
+    /// Land (first family only) or tag (every family).
+    pub gate: Gate,
 }
 
 /// One workflow with the run that counts for it.
 #[derive(Debug, Clone)]
-struct Line {
-    run: Run,
+pub(crate) struct Line {
+    pub(crate) run: Run,
     /// The run is of another commit with the same tree.
-    tree_equal: bool,
+    pub(crate) tree_equal: bool,
     /// Accepted although not `success` because the profile lists the workflow as not applicable.
-    exempt: bool,
+    pub(crate) exempt: bool,
 }
 
 /// The proof of a green head: every line of it, ready to copy into a handover or report.
@@ -45,6 +52,7 @@ struct Line {
 pub struct Evidence {
     block: String,
     counted: Vec<Counted>,
+    families: Vec<(String, FamilyState)>,
 }
 
 /// A run that counted as proof (the step looks into its jobs when it is not a run of the base branch).
@@ -68,9 +76,15 @@ impl Evidence {
     pub fn counted(&self) -> &[Counted] {
         &self.counted
     }
+
+    /// The state of every OS family at this sha, in profile order (data: also written next to the run log).
+    #[must_use]
+    pub fn families(&self) -> &[(String, FamilyState)] {
+        &self.families
+    }
 }
 
-fn is(list: &[String], name: &str) -> bool {
+pub(crate) fn is(list: &[String], name: &str) -> bool {
     list.iter().any(|n| n.eq_ignore_ascii_case(name))
 }
 
@@ -99,7 +113,8 @@ fn pick(i: &Input) -> BTreeMap<String, Line> {
         if i.only_branch.is_some() && (!own || r.event != "push" || !reviewed_ref) {
             continue;
         }
-        if !own && !i.tree_equal.contains(&r.head_sha) {
+        // a tag counts what ran at exactly its sha: nothing carries over from another commit
+        if !own && (i.gate == Gate::Tag || !i.tree_equal.contains(&r.head_sha)) {
             continue;
         }
         let line = Line {
@@ -152,6 +167,10 @@ fn render(i: &Input, lines: &[&Line], verdict: &str) -> String {
         }
         out.push('\n');
     }
+    let gate = if i.gate == Gate::Tag { "tag" } else { "land" };
+    for (name, state) in family_states(i, &pick(i)) {
+        let _ = writeln!(out, "family {name} {} (gate {gate})", state.word());
+    }
     out
 }
 
@@ -175,7 +194,10 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
             short(&l.run.head_sha)
         )));
     }
-    if let Some(l) = lines.iter().find(|l| l.run.status != "completed") {
+    if let Some(l) = lines
+        .iter()
+        .find(|l| l.run.status != "completed" && !later_family(i, &l.run.workflow))
+    {
         return Err(Stop::halt(
             "ci-pending",
             format!(
@@ -199,6 +221,22 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
             ),
         ));
     }
+    let families = family_states(i, &picked);
+    // Backstop beside the required-runs check: a tag needs EVERY family green, whatever the profile listed as required.
+    if i.gate == Gate::Tag {
+        if let Some((name, state)) = families.iter().find(|(_, s)| *s != FamilyState::Green) {
+            let line = format!(
+                "OS family {name} is {} at {} (a tag needs every family green)",
+                state.word(),
+                short(i.head)
+            );
+            return Err(match state {
+                FamilyState::Red => Stop::red(line),
+                FamilyState::Pending => Stop::halt("ci-pending", line),
+                _ => Stop::halt("ci-missing", line),
+            });
+        }
+    }
     Ok(Evidence {
         block: render(i, &lines, "GREEN"),
         counted: lines
@@ -209,6 +247,7 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
                 exempt: l.exempt,
             })
             .collect(),
+        families,
     })
 }
 

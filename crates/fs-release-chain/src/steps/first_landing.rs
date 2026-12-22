@@ -58,7 +58,7 @@ impl Step for FirstLanding {
         }
         approval::reviewed(f.ctx, f.head)?;
         Identity.run(f)?;
-        super::all_green::judge_head(f, None, false)?;
+        super::all_green::judge_head(f, None, false, crate::green::Gate::Land)?;
         super::full_run::require(f)?;
         check_ruleset(f)?; // before the first push: a missing rule leaves the remote without a branch
         push(f, &root, "the root commit")?;
