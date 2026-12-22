@@ -1,0 +1,121 @@
+//! Pattern: Command (`pin-deps`: the arguments, the walk over the manifests and the report).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+use clap::Args;
+
+use super::edit::{edit, triple, Outcome};
+use super::names;
+
+/// Arguments of `pin-deps`.
+#[derive(Args, Debug, Clone)]
+pub struct PinDepsArgs {
+    /// The checkout whose `Cargo.toml` files are edited.
+    #[arg(default_value = ".")]
+    pub dir: PathBuf,
+    /// A crate and the minimum version it gets, `NAME=X.Y.Z` (repeatable).
+    #[arg(long = "set", value_name = "NAME=VERSION", required = true)]
+    pub set: Vec<String>,
+    /// Write nothing; rc 1 when a line would change.
+    #[arg(long)]
+    pub check: bool,
+}
+
+/// Every `Cargo.toml` below `dir`, without `target`, `.git` and hidden worktree folders.
+fn manifests(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let name = e.file_name().to_string_lossy().to_string();
+        if p.is_dir() {
+            if name != "target" && !name.starts_with('.') {
+                manifests(&p, out);
+            }
+        } else if name == "Cargo.toml" {
+            out.push(p);
+        }
+    }
+}
+
+/// `NAME=VERSION` pairs; a bad pair is an error text.
+fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
+    set.iter()
+        .map(|s| match s.split_once('=') {
+            Some((n, v)) if !n.is_empty() && triple(v).is_some() => {
+                Ok((n.to_string(), v.to_string()))
+            }
+            _ => Err(format!(
+                "pin-deps: `{s}` is not NAME=VERSION (a version like 0.8.6)"
+            )),
+        })
+        .collect()
+}
+
+/// Runs the command; rc 0 = done (or nothing to do), 1 = `--check` found a line to change, 2 = bad input.
+#[must_use]
+pub fn run(a: &PinDepsArgs) -> i32 {
+    let set = match pairs(&a.set) {
+        Ok(s) => s,
+        Err(m) => {
+            eprintln!("{m}");
+            return 2;
+        }
+    };
+    let retired = names::retired_names();
+    if let Some((old, new)) = set
+        .iter()
+        .find_map(|(n, _)| retired.get(n).map(|new| (n, new)))
+    {
+        eprintln!("pin-deps: `{old}` is a retired crate name (its pointer only re-exports `{new}`): ask for `--set {new}=VERSION`");
+        return 2;
+    }
+    let mut files = Vec::new();
+    manifests(&a.dir, &mut files);
+    files.sort();
+    let mut changed = 0;
+    let mut seen: Vec<String> = Vec::new();
+    let mut renamed: Vec<String> = Vec::new();
+    for f in files {
+        let Ok(text) = fs::read_to_string(&f) else {
+            continue;
+        };
+        let edited = edit(&text, &set, &retired);
+        for (old, new) in &edited.renamed {
+            changed += 1;
+            println!("{}: {old} renamed to {new}", f.display());
+            renamed.push(old.clone());
+        }
+        let (new, done) = (edited.text, edited.done);
+        for (name, o) in &done {
+            seen.push(name.clone());
+            match o {
+                Outcome::Changed { from, to } => {
+                    changed += 1;
+                    println!("{}: {name} {from} -> {to}", f.display());
+                }
+                Outcome::Kept { have, asked } => {
+                    println!("{}: {name} kept {have} (not below {asked})", f.display());
+                }
+            }
+        }
+        if new != text && !a.check && fs::write(&f, new).is_err() {
+            eprintln!("pin-deps: cannot write {}", f.display());
+            return 2;
+        }
+    }
+    renamed.sort();
+    renamed.dedup();
+    for old in &renamed {
+        names::report_uses(&a.dir, old);
+    }
+    let missing: Vec<&str> = set
+        .iter()
+        .map(|(n, _)| n.as_str())
+        .filter(|n| !seen.iter().any(|s| s == n))
+        .collect();
+    for name in &missing {
+        println!("pin-deps: no dependency line names {name} (key or package) in any Cargo.toml: nothing was pinned for it");
+    }
+    i32::from(a.check && (changed > 0 || !missing.is_empty()))
+}

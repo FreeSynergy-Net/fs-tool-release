@@ -1,9 +1,20 @@
 //! Pattern: Arrange-Act-Assert (the command `pin-deps`: a dependency gets the given minimum, layout and comments stay, a minimum is NEVER lowered, `--check` writes nothing).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-use fs_release::pin_deps::{edit, run, Outcome, PinDepsArgs};
+use fs_release::pin_deps::{edit as edit_with, run, Outcome, PinDepsArgs};
+
+fn none() -> BTreeMap<String, String> {
+    BTreeMap::new()
+}
+
+/// The plain edit (no retired names): the new text and what happened.
+fn edit(text: &str, set: &[(String, String)]) -> (String, Vec<(String, Outcome)>) {
+    let e = edit_with(text, set, &none());
+    (e.text, e.done)
+}
 
 fn set(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
     pairs
