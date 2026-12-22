@@ -17,3 +17,8 @@ row = "Advisor1+Advisor2 22.12.2026: family-word key, promotion 28; package kind
 word = "data-"
 cut = "CUT-observance, CUT-map-sources-catalog"
 row = "Advisor1+Advisor4 22.12.2026: family-word key `data-` for data repos (fs-data-holidays, fs-data-map-sources), promotion 51; Advisor1 YES (stricter no-code gate, prefix `fs-data-` with the hyphen, kit row for the program fs-data), Advisor4 YES (K1 data mode red on any code, K2 ids, K3 admission in the log); rows in VERDICTS"
+
+[[family]]
+word = "repository-"
+cut = "CUT-repository"
+row = "Advisor1+Advisor3 23.12.2026: family word `repository-` (a data source is called a repository; adapters fs-repository-<kind>), CUT-repository section 5, RP4; rows to be confirmed on the head that lands it"

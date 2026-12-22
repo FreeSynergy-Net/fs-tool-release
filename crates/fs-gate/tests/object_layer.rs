@@ -51,3 +51,30 @@ fn a_crate_that_only_re_exports_is_a_pointer_a_crate_with_code_is_not() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn a_crate_that_calls_a_data_source_a_source_is_found_a_real_connection_and_a_repository_are_not() {
+    let named = |name: &str| {
+        let dir = checkout(&[
+            ("Cargo.toml", &format!("[package]\nname = \"{name}\"\n")),
+            ("src/lib.rs", "//! Pattern: none.\n"),
+        ]);
+        items("data-source-words", &read(&dir, 1))
+    };
+    assert_eq!(named("fs-weather-source-metno"), ["crate"]);
+    assert_eq!(named("fs-packages-sources"), ["crate"]);
+    assert_eq!(
+        named("fs-map-connection"),
+        ["crate"],
+        "connection outside the family"
+    );
+    for ok in [
+        "fs-connection-http",
+        "fs-kernel-connection",
+        "fs-module-connection",
+        "fs-repository-weather",
+        "fs-resources",
+    ] {
+        assert_eq!(named(ok), Vec::<String>::new(), "{ok}");
+    }
+}

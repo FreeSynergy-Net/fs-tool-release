@@ -1,6 +1,7 @@
 //! Pattern: Strategy (module list: one file per check object).
 
 mod bare_primitive;
+mod data_source_words;
 mod decision_shape;
 mod enum_identity;
 mod extends_something;
@@ -16,6 +17,7 @@ mod pointer_crate;
 mod reachable;
 
 pub use bare_primitive::NoBarePrimitive;
+pub use data_source_words::DataSourceWords;
 pub use decision_shape::DecisionShape;
 pub use extends_something::ExtendsSomething;
 pub use hand_record_handler::HandRecordHandler;
