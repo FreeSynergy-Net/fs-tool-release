@@ -34,12 +34,10 @@ fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) {
             if !matches!(rel.as_str(), ".git" | "crates" | ".github") {
                 walk(base, &path, out);
             }
-        } else if rel.starts_with("fs/")
-            || rel.starts_with("1/")
-            || rel.starts_with("2/")
-            || rel.starts_with("3/")
-            || rel == "config.json"
-        {
+        } else if !matches!(
+            rel.as_str(),
+            "README.md" | "CHECKLIST.md" | "LICENSE" | "allowed-sources.txt"
+        ) {
             out.insert(rel, std::fs::read_to_string(&path).expect("text"));
         }
     }
