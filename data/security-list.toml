@@ -44,6 +44,10 @@ reason = "Verifies signatures of releases and catalogs."
 name = "fs-lib-tuf"
 reason = "Update metadata (TUF): decides which updates a machine accepts."
 
+[[approval.crate]]
+name = "fs-connection-mcp"
+reason = "The MCP bridge is human-only (CLAUDE.md section 4); listed by name so that dropping the prefix later cannot drop it."
+
 [[approval.repo]]
 name = "fs-kernel-rpc"
 reason = "The door: caller identity, permission checks, the socket and the trusted-path check (fs-rpc, fs-trusted-path, fs-record-words)."
@@ -92,6 +96,20 @@ reason = "The connections base: how credentials are used for foreign services."
 [[approval.repo]]
 name = "fs-module-donation"
 reason = "Money-related records and trust of givers."
+[[approval.repo]]
+name = "fs-module-workflow"
+reason = "The runner and its client hand out run permits and run handles: door content."
+[[approval.repo]]
+name = "fs-lib-tally"
+reason = "Vote counting: vote integrity."
+[[approval.repo]]
+name = "fs-lib-ballot"
+reason = "Ballots: vote integrity."
+[[approval.repo]]
+name = "fs-module-survey"
+reason = "Anonymous answers and special-category data."
+
+# fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out (it is in [org-rule] below).
 
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
 [org-rule]
