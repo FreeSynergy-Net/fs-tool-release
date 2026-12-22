@@ -75,27 +75,6 @@ pub(crate) const AI_ACCESS: &[&str] = &["no", "read", "write"];
 fn ai_access(v: &Value) -> bool {
     v.as_str().is_some_and(|s| AI_ACCESS.contains(&s))
 }
-/// The forms a kind delivers (`forms`): a list of `<name>@<version>` words (a lower kebab name that starts with a letter, a `major.minor.patch` version: the shape `FormEntry::parse` of fs-interfaces takes), each name once. A sheet module without a `forms.json` lists its forms here.
-fn forms(v: &Value) -> bool {
-    let Some(list) = v.as_array() else {
-        return false;
-    };
-    let mut names = BTreeSet::new();
-    list.iter().all(|f| {
-        f.as_str()
-            .and_then(|s| s.split_once('@'))
-            .is_some_and(|(name, ver)| {
-                name.starts_with(|c: char| c.is_ascii_lowercase())
-                    && name.split('-').all(|p| {
-                        !p.is_empty()
-                            && p.chars()
-                                .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
-                    })
-                    && is_semver(ver)
-                    && names.insert(name)
-            })
-    })
-}
 /// The word of the service shell: it opens only on the exact `optional`, so a third word is a mistake.
 fn owner_need(v: &Value) -> bool {
     matches!(v.as_str(), Some("optional" | "required"))
@@ -156,7 +135,7 @@ const KIND: &[Field] = &[
     // what an AI actor may do with the objects of this kind: `no` (default: it sees none and writes none), `read` or `write`; applied by the object host
     Field("ai_access", false, ai_access),
     // the forms of this kind the module delivers, `["<name>@<version>", ...]` (default none; the host serves them to the components)
-    Field("forms", false, forms),
+    Field("forms", false, crate::module_commands_forms::forms),
     // who sees which record of the kind (the host reads it; the field names inside are checked by the host at start): one source object or a list; none = owner only
     Field("sees", false, crate::module_commands_sees::sees),
 ];
