@@ -114,8 +114,9 @@ pub(crate) fn resolve_into(
         at.push((i, sheets[sheets.len() - 1].kind().clone()));
     }
     let mut registry = TypeRegistry::new();
+    let published = crate::module_history_base::WithHistoryBase::new(published);
     registry
-        .resolve(sheets, published)
+        .resolve(sheets, &published)
         .map_err(|p| format!("kinds: {p} ({})", p.code()))?;
     for (i, kind) in at {
         let done = registry
