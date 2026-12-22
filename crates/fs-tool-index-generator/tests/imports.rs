@@ -6,7 +6,9 @@ mod support;
 
 use std::collections::BTreeMap;
 
-use fs_tool_index_generator::{compare, generate_imports, path_of, ImportRow, Lists, Row};
+use fs_tool_index_generator::{
+    compare, generate_imports, path_of, ImportRow, ListedVersion, Lists, Row,
+};
 use support::{only_row, world, Folder};
 
 #[test]
@@ -97,8 +99,16 @@ fn i5_a_row_that_exists_with_another_checksum_is_refused_never_rewritten() {
 fn i6_a_yank_line_writes_yanked_true_and_a_skip_line_writes_no_row() {
     let (files, rows) = world(&[("fs-lib-a", "0.1.0", ""), ("fs-lib-b", "0.2.0", "")]);
     let lists = Lists {
-        yanks: vec![("fs-lib-a".into(), "0.1.0".into(), "bad release".into())],
-        skips: vec![("fs-lib-b".into(), "0.2.0".into(), "never wanted".into())],
+        yanks: vec![ListedVersion {
+            name: "fs-lib-a".into(),
+            version: "0.1.0".into(),
+            reason: "bad release".into(),
+        }],
+        skips: vec![ListedVersion {
+            name: "fs-lib-b".into(),
+            version: "0.2.0".into(),
+            reason: "never wanted".into(),
+        }],
         ..Lists::default()
     };
     let report = generate_imports(&rows, &files, &lists, &BTreeMap::new());

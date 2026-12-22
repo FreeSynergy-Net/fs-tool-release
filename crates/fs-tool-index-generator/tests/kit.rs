@@ -1,10 +1,17 @@
-//! Pattern: Arrange-Act-Assert (kit rows K1-K3 of the R2 plan, RED first: regeneration gives the same bytes; a changed checksum is red; a second repo for a name is red and a transfer line moves it).
+//! Pattern: Arrange-Act-Assert (kit rows K1-K3 of the R2 plan on real `.crate` archives: regeneration gives the same bytes; a changed checksum
+//! is red; a second repo for a name is red and a transfer line moves it).
+
+#![allow(dead_code)]
+
+mod support;
 
 use std::collections::BTreeMap;
 
 use fs_tool_index_generator::{
-    generate, path_of, Asset, Attestations, Lists, Release, Releases, RepoFacts,
+    generate, path_of, Asset, Attestations, CrateFiles, Lists, Release, Releases, RepoFacts, Row,
+    Transfer,
 };
+use support::{crate_bytes, Folder};
 
 struct World(Vec<Release>);
 impl Releases for World {
@@ -14,8 +21,8 @@ impl Releases for World {
 }
 struct AllValid;
 impl Attestations for AllValid {
-    fn verified(&self, _: &Release, _: &Asset) -> bool {
-        true
+    fn verified(&self, _: &Release, _: &Asset) -> Result<(), String> {
+        Ok(())
     }
 }
 
@@ -27,68 +34,88 @@ fn repo(slug: &str, id: u64) -> RepoFacts {
         archived: false,
     }
 }
-fn release(repo: RepoFacts, tag: &str, at: u64, name: &str, vers: &str, sha: &str) -> Release {
+
+/// A release of `name vers` whose asset digest is the real sha256 of the archive; the archive goes into `crates`.
+fn release(crates: &mut Folder, repo: RepoFacts, at: u64, name: &str, vers: &str) -> Release {
+    let bytes = crate_bytes(name, vers, "");
+    let sha256 = fs_tool_index_generator::sha256_hex(&bytes);
+    crates.0.insert((name.to_string(), vers.to_string()), bytes);
     Release {
         repo,
-        tag: tag.into(),
+        tag: format!("v{vers}"),
         attested_at: at,
         assets: vec![Asset {
             name: name.into(),
             version: vers.into(),
-            sha256: sha.into(),
+            sha256,
         }],
     }
 }
+
 fn files(
     world: &World,
-    previous: &BTreeMap<(String, String), fs_tool_index_generator::Row>,
+    crates: &dyn CrateFiles,
+    previous: &BTreeMap<(String, String), Row>,
 ) -> BTreeMap<String, String> {
-    generate(world, &AllValid, &Lists::default(), previous).files
+    generate(world, &AllValid, crates, &Lists::default(), previous).files
 }
 
 #[test]
 fn k1_the_same_releases_twice_and_in_another_order_give_the_same_bytes() {
+    let mut crates = Folder(BTreeMap::new());
     let a = release(
+        &mut crates,
         repo("FreeSynergy-Net/fs-lib-a", 1),
-        "v0.1.0",
         10,
         "fs-lib-a",
         "0.1.0",
-        "aa",
     );
     let b = release(
+        &mut crates,
         repo("FreeSynergy-Net/fs-lib-b", 2),
-        "v0.2.0",
         20,
         "fs-lib-b",
         "0.2.0",
-        "bb",
     );
-    let one = files(&World(vec![a.clone(), b.clone()]), &BTreeMap::new());
+    let one = files(
+        &World(vec![a.clone(), b.clone()]),
+        &crates,
+        &BTreeMap::new(),
+    );
     assert!(one.contains_key(&path_of("fs-lib-a")), "{one:?}");
     assert_eq!(
         one,
-        files(&World(vec![a.clone(), b.clone()]), &BTreeMap::new())
+        files(
+            &World(vec![a.clone(), b.clone()]),
+            &crates,
+            &BTreeMap::new()
+        )
     );
-    assert_eq!(one, files(&World(vec![b, a]), &BTreeMap::new()));
+    assert_eq!(one, files(&World(vec![b, a]), &crates, &BTreeMap::new()));
 }
 
 #[test]
 fn k2_a_row_that_exists_with_another_checksum_is_red_and_the_repo_is_named() {
+    let mut crates = Folder(BTreeMap::new());
     let r = release(
+        &mut crates,
         repo("FreeSynergy-Net/fs-lib-a", 1),
-        "v0.1.0",
         10,
         "fs-lib-a",
         "0.1.0",
-        "aa",
     );
     let mut previous = BTreeMap::new();
     previous.insert(
         ("fs-lib-a".to_string(), "0.1.0".to_string()),
-        fs_tool_index_generator::Row::new("fs-lib-a", "0.1.0", "OTHER"),
+        Row::new("fs-lib-a", "0.1.0", "OTHER"),
     );
-    let report = generate(&World(vec![r]), &AllValid, &Lists::default(), &previous);
+    let report = generate(
+        &World(vec![r]),
+        &AllValid,
+        &crates,
+        &Lists::default(),
+        &previous,
+    );
     assert!(
         report.red.contains_key("FreeSynergy-Net/fs-lib-a"),
         "{:?}",
@@ -98,24 +125,29 @@ fn k2_a_row_that_exists_with_another_checksum_is_red_and_the_repo_is_named() {
 
 #[test]
 fn k3_a_second_repo_for_a_name_is_red_and_a_transfer_line_moves_the_name() {
+    let mut crates = Folder(BTreeMap::new());
     let first = release(
+        &mut crates,
         repo("FreeSynergy-Net/fs-lib-a", 1),
-        "v0.1.0",
         10,
         "fs-shared",
         "0.1.0",
-        "aa",
     );
     let second = release(
+        &mut crates,
         repo("FreeSynergy-Net/fs-lib-b", 2),
-        "v0.2.0",
         20,
         "fs-shared",
         "0.2.0",
-        "bb",
     );
-    let world = World(vec![first.clone(), second.clone()]);
-    let report = generate(&world, &AllValid, &Lists::default(), &BTreeMap::new());
+    let world = World(vec![first, second]);
+    let report = generate(
+        &world,
+        &AllValid,
+        &crates,
+        &Lists::default(),
+        &BTreeMap::new(),
+    );
     assert!(
         report.red.contains_key("FreeSynergy-Net/fs-lib-b"),
         "{:?}",
@@ -125,15 +157,15 @@ fn k3_a_second_repo_for_a_name_is_red_and_a_transfer_line_moves_the_name() {
     assert!(report.files[&path_of("fs-shared")].contains("0.1.0"));
     assert!(!report.files[&path_of("fs-shared")].contains("0.2.0"));
     let lists = Lists {
-        transfers: vec![(
-            "fs-shared".into(),
-            "FreeSynergy-Net/fs-lib-a".into(),
-            "FreeSynergy-Net/fs-lib-b".into(),
-            "0.2.0".into(),
-        )],
+        transfers: vec![Transfer {
+            name: "fs-shared".into(),
+            from: "FreeSynergy-Net/fs-lib-a".into(),
+            to: "FreeSynergy-Net/fs-lib-b".into(),
+            from_version: "0.2.0".into(),
+        }],
         ..Lists::default()
     };
-    let moved = generate(&world, &AllValid, &lists, &BTreeMap::new());
+    let moved = generate(&world, &AllValid, &crates, &lists, &BTreeMap::new());
     assert!(moved.red.is_empty(), "{:?}", moved.red);
     assert!(moved.files[&path_of("fs-shared")].contains("0.2.0"));
 }

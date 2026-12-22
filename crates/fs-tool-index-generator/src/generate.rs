@@ -1,9 +1,10 @@
-//! Pattern: Derived view (the attested path: releases in, index files out; the floors of 17.2 that need no bytes are code here).
+//! Pattern: Derived view (the attested path: releases in, index files out; every floor of 17.2 that the library can check is code here).
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::import::version_order;
-use crate::release::{Attestations, Lists, Releases};
+use crate::import::{version_order, CrateFiles};
+use crate::manifest::{default_own_registries, row_from_crate_with, same_registry, CRATES_IO};
+use crate::release::{Asset, Attestations, Lists, Release, Releases, Transfer};
 use crate::row::{file_text, path_of, valid_name, Row};
 
 /// The result of one run.
@@ -17,13 +18,14 @@ pub struct Report {
     pub first_seen: Vec<String>,
 }
 
-/// The index of `world` for `previous` (the rows of the last deployed index: nothing in it may change).
-///
-/// STEP 2 fills dependencies and features from the `.crate` bytes; here the row carries identity and checksum only.
+/// The index of `world` for `previous` (the rows of the last deployed index: nothing in it may change). A row exists only when the attestation
+/// holds, the `.crate` bytes hash to the attested digest, the crate says the name and version of the asset, and no dependency names a registry
+/// that is not ours, not crates.io and not allowed. The row carries everything the crate's own manifest says (also `rust_version`).
 #[must_use]
 pub fn generate(
     world: &dyn Releases,
     attest: &dyn Attestations,
+    files: &dyn CrateFiles,
     lists: &Lists,
     previous: &BTreeMap<(String, String), Row>,
 ) -> Report {
@@ -44,28 +46,16 @@ pub fn generate(
             continue;
         }
         for asset in &rel.assets {
-            if !valid_name(&asset.name) || !attest.verified(rel, asset) {
-                report.red.insert(
-                    slug.clone(),
-                    format!(
-                        "{} {}: not attested or not a valid name",
-                        asset.name, asset.version
-                    ),
-                );
-                continue;
-            }
-            if let Some(old) = previous.get(&(asset.name.clone(), asset.version.clone())) {
-                if old.cksum != asset.sha256 {
+            let row = match one(rel, asset, attest, files, lists, previous) {
+                Ok(row) => row,
+                Err(why) => {
                     report.red.insert(
                         slug.clone(),
-                        format!(
-                            "{} {}: a written row has another checksum",
-                            asset.name, asset.version
-                        ),
+                        format!("{} {}: {why}", asset.name, asset.version),
                     );
                     continue;
                 }
-            }
+            };
             if !claim(&mut owner, lists, &slug, &asset.name, &asset.version) {
                 report.red.insert(
                     slug.clone(),
@@ -76,9 +66,7 @@ pub fn generate(
             if seen.insert(asset.name.clone()) {
                 report.first_seen.push(asset.name.clone());
             }
-            let mut row = Row::new(&asset.name, &asset.version, &asset.sha256);
-            row.yanked = Lists::has(&lists.yanks, &asset.name, &asset.version);
-            if !Lists::has(&lists.skips, &asset.name, &asset.version) {
+            if !crate::release::Lists::has(&lists.skips, &asset.name, &asset.version) {
                 rows.entry(asset.name.clone()).or_default().push(row);
             }
         }
@@ -88,6 +76,61 @@ pub fn generate(
         report.files.insert(path_of(&name), file_text(&list));
     }
     report
+}
+
+/// The row of one asset, or the floor that refused it.
+fn one(
+    rel: &Release,
+    asset: &Asset,
+    attest: &dyn Attestations,
+    files: &dyn CrateFiles,
+    lists: &Lists,
+    previous: &BTreeMap<(String, String), Row>,
+) -> Result<Row, String> {
+    if !valid_name(&asset.name) {
+        return Err("not a valid crate name".into());
+    }
+    attest.verified(rel, asset)?;
+    let bytes = files
+        .bytes(&asset.name, &asset.version)
+        .ok_or("the .crate file is missing")?;
+    let own = if lists.own_registries.is_empty() {
+        default_own_registries()
+    } else {
+        lists.own_registries.clone()
+    };
+    let mut row = row_from_crate_with(&bytes, &own)?;
+    if row.cksum != asset.sha256 {
+        return Err(format!(
+            "the recomputed sha256 {} is not the attested {}",
+            row.cksum, asset.sha256
+        ));
+    }
+    if row.name != asset.name || row.vers != asset.version {
+        return Err(format!("the crate says {} {}", row.name, row.vers));
+    }
+    if let Some(old) = previous.get(&(asset.name.clone(), asset.version.clone())) {
+        if old.cksum != row.cksum {
+            return Err("a written row has another checksum".into());
+        }
+    }
+    for dep in &row.deps {
+        if let Some(reg) = &dep.registry {
+            let allowed = same_registry(reg, CRATES_IO)
+                || lists
+                    .allowed_registries
+                    .iter()
+                    .any(|a| same_registry(a, reg));
+            if !allowed {
+                return Err(format!(
+                    "dependency {} names the registry {reg}, which is not allowed",
+                    dep.name
+                ));
+            }
+        }
+    }
+    row.yanked = Lists::has(&lists.yanks, &asset.name, &asset.version);
+    Ok(row)
 }
 
 /// First come, first owned; a transfer line moves the name from the listed version on.
@@ -105,11 +148,11 @@ fn claim(
         }
         Some(current) if current == slug => true,
         Some(current) => {
-            let moved = lists.transfers.iter().any(|(n, from, to, at)| {
-                n == name
-                    && from == current
-                    && to == slug
-                    && version_order(version, at) != std::cmp::Ordering::Less
+            let moved = lists.transfers.iter().any(|t: &Transfer| {
+                t.name == name
+                    && t.from == *current
+                    && t.to == slug
+                    && version_order(version, &t.from_version) != std::cmp::Ordering::Less
             });
             if moved {
                 owner.insert(name.to_string(), slug.to_string());

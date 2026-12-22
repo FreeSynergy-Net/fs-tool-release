@@ -21,6 +21,10 @@ pub use import_file::{
     import_list_from_index, parse_import_file, parse_yanks_file, render_import_file,
     render_yanks_file, yanks_from_index,
 };
-pub use manifest::{default_own_registries, row_from_crate, row_from_crate_with, sha256_hex};
-pub use release::{Asset, Attestations, Lists, Release, Releases, RepoFacts};
+pub use manifest::{
+    default_own_registries, row_from_crate, row_from_crate_with, same_registry, sha256_hex,
+};
+pub use release::{
+    Asset, Attestations, ListedVersion, Lists, Release, Releases, RepoFacts, Transfer,
+};
 pub use row::{path_of, valid_name, Dep, Row};

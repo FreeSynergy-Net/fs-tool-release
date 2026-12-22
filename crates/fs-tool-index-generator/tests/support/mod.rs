@@ -16,7 +16,12 @@ impl CrateFiles for Folder {
 }
 
 pub fn crate_bytes(name: &str, version: &str, deps: &str) -> Vec<u8> {
-    let manifest = format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\n\n[dependencies]\n{deps}\n");
+    crate_bytes_with(name, version, "", deps)
+}
+
+/// As [`crate_bytes`], with extra lines in the `[package]` table (`links = ...`, `rust-version = ...`).
+pub fn crate_bytes_with(name: &str, version: &str, package_extra: &str, deps: &str) -> Vec<u8> {
+    let manifest = format!("[package]\nname = \"{name}\"\nversion = \"{version}\"\nedition = \"2021\"\n{package_extra}\n[dependencies]\n{deps}\n");
     let mut tar = tar::Builder::new(Vec::new());
     let mut header = tar::Header::new_gnu();
     header.set_size(manifest.len() as u64);

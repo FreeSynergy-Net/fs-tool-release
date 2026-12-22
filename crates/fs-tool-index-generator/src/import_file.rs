@@ -7,11 +7,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use toml::{map::Map, Value};
 
 use crate::import::ImportRow;
+use crate::release::ListedVersion;
 
-/// One yank line: `(name, version, reason)`.
-pub type Yank = (String, String, String);
 /// A read yank file: the old-index commit and its lines.
-pub type YankFile = (String, Vec<Yank>);
+pub type YankFile = (String, Vec<ListedVersion>);
 use crate::row::Row;
 
 /// The import list of an old index folder (path -> content): one entry per version line, the checksum the old index holds.
@@ -153,7 +152,7 @@ pub fn parse_import_file(text: &str) -> Result<(String, Vec<ImportRow>), String>
 pub fn yanks_from_index(
     index: &BTreeMap<String, String>,
     source_commit: &str,
-) -> Result<Vec<(String, String, String)>, String> {
+) -> Result<Vec<ListedVersion>, String> {
     let mut out = Vec::new();
     for (path, text) in index {
         if path == "config.json" {
@@ -167,11 +166,11 @@ pub fn yanks_from_index(
             let row = Row::from_line(line)
                 .ok_or_else(|| format!("{path} line {}: not a version line", n + 1))?;
             if row.yanked {
-                out.push((
-                    row.name,
-                    row.vers,
-                    format!("yanked in fs-crates at {source_commit}"),
-                ));
+                out.push(ListedVersion {
+                    name: row.name,
+                    version: row.vers,
+                    reason: format!("yanked in fs-crates at {source_commit}"),
+                });
             }
         }
     }
@@ -183,12 +182,18 @@ pub fn yanks_from_index(
 ///
 /// # Errors
 /// The serializer failed (never a silent header-only file).
-pub fn render_yanks_file(source_commit: &str, yanks: &[Yank]) -> Result<String, String> {
-    let mut sorted: Vec<&(String, String, String)> = yanks.iter().collect();
+pub fn render_yanks_file(source_commit: &str, yanks: &[ListedVersion]) -> Result<String, String> {
+    let mut sorted: Vec<&ListedVersion> = yanks.iter().collect();
     sorted.sort();
     let entries = sorted
         .iter()
-        .map(|(n, v, r)| table(&[("name", n), ("version", v), ("reason", r)]))
+        .map(|y| {
+            table(&[
+                ("name", &y.name),
+                ("version", &y.version),
+                ("reason", &y.reason),
+            ])
+        })
         .collect();
     file_text(source_commit, "yank", entries)
 }
@@ -207,13 +212,13 @@ pub fn parse_yanks_file(text: &str) -> Result<YankFile, String> {
         .and_then(Value::as_array)
         .map_or(&[][..], Vec::as_slice)
     {
-        let line = (
-            field(entry, "name")?,
-            field(entry, "version")?,
-            field(entry, "reason")?,
-        );
-        if !seen.insert((line.0.clone(), line.1.clone())) {
-            return Err(format!("{} {} twice", line.0, line.1));
+        let line = ListedVersion {
+            name: field(entry, "name")?,
+            version: field(entry, "version")?,
+            reason: field(entry, "reason")?,
+        };
+        if !seen.insert((line.name.clone(), line.version.clone())) {
+            return Err(format!("{} {} twice", line.name, line.version));
         }
         out.push(line);
     }
