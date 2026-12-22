@@ -235,9 +235,18 @@ struct NeedRow {
 fn module_requires(folder: &Path, own: &str) -> Result<Vec<Req>, String> {
     let file = folder.join("catalog/commands.json");
     let bytes = read_plain(&file)?;
-    let at = |m: String| format!("{}: requires: {m}", file.display());
     let doc: serde_json::Value =
         serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", file.display()))?;
+    requires_of(&doc, &file, own)
+}
+
+/// [`module_requires`] over the document itself (a sheet module generates it at package time and has no file to read); `file` only names the source in messages.
+pub(crate) fn requires_of(
+    doc: &serde_json::Value,
+    file: &Path,
+    own: &str,
+) -> Result<Vec<Req>, String> {
+    let at = |m: String| format!("{}: requires: {m}", file.display());
     let mut out = vec![Req {
         name: FILESYSTEM.into(),
         ..Req::default()
@@ -256,7 +265,7 @@ fn module_requires(folder: &Path, own: &str) -> Result<Vec<Req>, String> {
         });
     }
     if let Some(line) = doc.get("host") {
-        out.push(crate::package_host::host_requirement(&file, line)?);
+        out.push(crate::package_host::host_requirement(file, line)?);
     }
     let Some(raw) = doc.get("requires").cloned() else {
         return Ok(out);

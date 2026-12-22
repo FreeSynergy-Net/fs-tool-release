@@ -1,0 +1,103 @@
+//! Pattern: Builder (the package of a sheet module, module data mode: the same layout as `package_module`, but noarch, no `service`, and `catalog/commands.json` generated from `commands.toml` at package time).
+
+use crate::package_module::{
+    check_plain_dir, dir, module_package, read_plain, requires_of, MODULES_LIBEXEC, MODULES_SHARE,
+};
+use crate::package_rpm::{tree, LICENSE, REPOSITORY_URL};
+use crate::rpm_spec::{RpmSpec, SpecFile};
+use fs_types::describe::PublishedKinds;
+use sha2::{Digest, Sha256};
+use std::path::Path;
+
+/// What `module_sheet_spec` needs besides the folder: the version is the folder's (`module_sheet::version`).
+pub struct SheetInput<'a> {
+    /// Host module name (`movie`).
+    pub name: &'a str,
+    pub version: &'a str,
+    pub release: &'a str,
+}
+
+fn hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::new(), |s, b| s + &format!("{b:02x}"))
+}
+
+/// The package `fs-module-<name>` of a sheet module folder: `catalog/` (forms, settings; a committed `commands.json` is refused), the generated `catalog/commands.json`,
+/// `data/` and `texts/` when present, `provenance.toml` (generator version and sha256 of `commands.toml`, so a rebuild from the tag gives the same bytes), `metainfo.xml`, the licences.
+///
+/// # Errors
+/// A text when the name is unusable, a required file is missing, a link is in the folder, or the sheet is refused.
+pub fn module_sheet_spec(
+    folder: &Path,
+    i: &SheetInput<'_>,
+    published: &dyn PublishedKinds,
+) -> Result<RpmSpec, String> {
+    let pkg = module_package(i.name)?;
+    if !crate::module_sheet::is_sheet(folder) {
+        return Err(format!(
+            "{}: not a sheet module (a root commands.toml and no Cargo.toml)",
+            folder.display()
+        ));
+    }
+    crate::module_sheet::check(folder, Some(i.version), published)?;
+    let json = crate::module_sheet::generate(folder, i.version, published)?;
+    let source = read_plain(&folder.join("commands.toml"))?;
+    let base = format!("{MODULES_LIBEXEC}/{}", i.name);
+    let lic = format!("/usr/share/licenses/{pkg}");
+    let file = |dest: String, bytes: Vec<u8>| SpecFile {
+        dest,
+        bytes: Some(bytes),
+        mode: 0o644,
+        config: false,
+    };
+    let doc: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    let mut files = vec![dir(&base), dir(&format!("{base}/catalog"))];
+    check_plain_dir(&folder.join("catalog"))?;
+    crate::package_settings::checked(folder, crate::package_settings::Art::Module, i.name)?;
+    tree(
+        &folder.join("catalog"),
+        &format!("{base}/catalog"),
+        &mut files,
+    )?;
+    files.push(file(
+        format!("{base}/catalog/commands.json"),
+        json.into_bytes(),
+    ));
+    if folder.join("data").is_dir() {
+        files.push(dir(&format!("{base}/data")));
+        tree(&folder.join("data"), &format!("{base}/data"), &mut files)?;
+    }
+    crate::package_texts::pack_texts(folder, &base, &mut files)?;
+    let prov = format!(
+        "generator = \"fs-blueprint {}\"\ncommands_toml_sha256 = \"{}\"\n",
+        env!("CARGO_PKG_VERSION"),
+        hex(&source)
+    );
+    files.push(file(format!("{base}/provenance.toml"), prov.into_bytes()));
+    files.push(file(
+        format!("{MODULES_SHARE}/{}.metainfo.xml", i.name),
+        read_plain(&folder.join("metainfo.xml"))?,
+    ));
+    files.push(dir(&lic));
+    for l in ["LICENSE-MIT", "LICENSE-APACHE"] {
+        files.push(file(format!("{lic}/{l}"), read_plain(&folder.join(l))?));
+    }
+    Ok(RpmSpec {
+        summary: format!("FreeSynergy module {}", i.name),
+        description: format!("The module {} of FreeSynergy: a sheet (its kinds, commands and forms) served by the object host.", i.name),
+        name: pkg,
+        arch: "noarch".into(),
+        version: i.version.into(),
+        release: i.release.into(),
+        license: LICENSE.into(),
+        url: Some(REPOSITORY_URL.into()),
+        files,
+        links: Vec::new(),
+        requires: requires_of(&doc, &folder.join("commands.toml"), i.name)?,
+        provides: Vec::new(),
+        obsoletes: Vec::new(),
+        conflicts: Vec::new(),
+        source_date: None,
+    })
+}

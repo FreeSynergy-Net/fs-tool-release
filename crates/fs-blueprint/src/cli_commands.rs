@@ -58,7 +58,14 @@ pub(crate) fn run_commands_in(
             return Ok(1);
         }
     };
-    let done = if check {
+    let sheet = crate::module_sheet::is_sheet(&folder);
+    if sheet && !check {
+        drop(writeln!(out, "error: a sheet module (commands.toml, no Cargo.toml) commits no catalog/commands.json: `fs-blueprint package module` generates it at package time"));
+        return Ok(1);
+    }
+    let done = if sheet {
+        crate::module_sheet::check(&folder, given, &parents)
+    } else if check {
         crate::module_commands::check_with(&folder, given, &parents)
     } else {
         crate::module_commands::write_with(&folder, given, &parents)
