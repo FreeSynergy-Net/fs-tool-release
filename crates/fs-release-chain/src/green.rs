@@ -163,16 +163,13 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
     if lines.is_empty() || missing.is_some() {
         let what = missing.map_or("any workflow", String::as_str);
         // runs of exactly this head exist, but on other branches: say so, it is the usual reason after a fast-forward (the main runs are not there yet)
-        let elsewhere: Vec<String> = i
-            .only_branch
-            .map(|b| {
-                i.runs
-                    .iter()
-                    .filter(|r| r.head_sha == i.head && r.head_branch != b)
-                    .map(|r| format!("#{} {} on {}", r.id, r.workflow, r.head_branch))
-                    .collect()
-            })
-            .unwrap_or_default();
+        let elsewhere: Vec<String> = i.only_branch.map_or_else(Vec::new, |b| {
+            i.runs
+                .iter()
+                .filter(|r| r.head_sha == i.head && r.head_branch != b)
+                .map(|r| format!("#{} {} on {}", r.id, r.workflow, r.head_branch))
+                .collect()
+        });
         let hint = if elsewhere.is_empty() {
             String::new()
         } else {
