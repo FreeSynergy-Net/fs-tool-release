@@ -9,6 +9,7 @@ steps:
   - { id: head-ff,        call: fs.head-ff,   risk: view,    reach: shared, actor: program }
   - { id: identity,       call: fs.identity,  risk: view,    reach: shared, actor: program }
   - { id: approval,       call: fs.approval,  risk: view,    reach: local,  actor: llm }
+  - { id: full-run,        call: fs.full-run,        risk: start,   reach: shared, actor: program }
   - { id: all-green,      call: fs.all-green, risk: view,    reach: shared, actor: machine }
   - { id: merge-ff,       call: fs.merge-ff,  risk: publish, reach: public, actor: program }
   - { id: all-green-main, call: fs.all-green-main, risk: view,    reach: shared, actor: machine }

@@ -41,3 +41,11 @@ pub fn run_json(sha: &str, rows: &[(u64, &str, &str, &str, &str)]) -> String {
     }).collect();
     format!("[{}]", items.join(","))
 }
+
+/// Like [`run_json`], with the event of every run: (id, workflow, branch, event, status, conclusion).
+pub fn run_json_events(sha: &str, rows: &[(u64, &str, &str, &str, &str, &str)]) -> String {
+    let items: Vec<String> = rows.iter().map(|(id, wf, br, ev, st, co)| {
+        format!("{{\"databaseId\":{id},\"workflowName\":\"{wf}\",\"status\":\"{st}\",\"conclusion\":\"{co}\",\"headSha\":\"{sha}\",\"headBranch\":\"{br}\",\"event\":\"{ev}\"}}")
+    }).collect();
+    format!("[{}]", items.join(","))
+}

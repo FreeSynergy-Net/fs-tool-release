@@ -4,7 +4,7 @@
 
 pub mod flow;
 pub mod runs;
-pub use runs::run_json;
+pub use runs::{run_json, run_json_events};
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

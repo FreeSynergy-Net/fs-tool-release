@@ -1,0 +1,5 @@
+# What this repo asks before a landing (read from the commit itself by `fs-release-chain`).
+# `required`: workflows that must have a green run at the head. `full_on_land`: workflows whose FULL run (workflow_dispatch: the Windows legs
+# a branch push skips, CI relief CR-2) must be green at exactly the head; the landing starts it itself.
+required = ["lint", "branch-ci"]
+full_on_land = ["blueprint-e2e"]

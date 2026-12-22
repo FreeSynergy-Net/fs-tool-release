@@ -61,6 +61,8 @@ impl Step for MergeFf {
         let t = &f.ctx.target;
         // Same rule as `all-green`: no profile means the standard rule, skipped/neutral/cancelled are never green.
         super::all_green::judge_head(f, None, false)?;
+        // The full run (CI relief CR-2): a head whose profile asks it never lands without it.
+        super::full_run::require(f)?;
         let Some(base) = git::remote_branch(f.ctx, &t.repo_dir, &t.base)? else {
             return Err(Stop::red(format!(
                 "{} does not exist on the remote",

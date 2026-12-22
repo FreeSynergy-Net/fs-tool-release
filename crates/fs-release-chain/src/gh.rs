@@ -20,6 +20,9 @@ pub struct Run {
     pub head_sha: String,
     #[serde(rename = "headBranch", default)]
     pub head_branch: String,
+    /// What started the run (`push`, `workflow_dispatch`, ...).
+    #[serde(default)]
+    pub event: String,
 }
 
 /// Draft and pre-release flags of a release.
@@ -65,6 +68,8 @@ struct RestRun {
     head_sha: String,
     #[serde(default)]
     head_branch: Option<String>,
+    #[serde(default)]
+    event: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -107,6 +112,7 @@ fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Sto
                 conclusion: r.conclusion.unwrap_or_default(),
                 head_sha: r.head_sha,
                 head_branch: r.head_branch.unwrap_or_default(),
+                event: r.event,
             })
             .collect(),
     ))
@@ -121,7 +127,7 @@ pub fn list_runs(ctx: &Ctx, slug: &str) -> Result<Vec<Run>, Stop> {
         return Ok(runs);
     }
     throttle(ctx);
-    let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch";
+    let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch,event";
     let o = gh(
         ctx,
         &[
@@ -144,7 +150,7 @@ pub fn list_runs_of(ctx: &Ctx, slug: &str, sha: &str) -> Result<Vec<Run>, Stop> 
         return Ok(runs);
     }
     throttle(ctx);
-    let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch";
+    let fields = "databaseId,workflowName,status,conclusion,headSha,headBranch,event";
     let o = gh(
         ctx,
         &[
@@ -283,6 +289,22 @@ pub fn publish(ctx: &Ctx, slug: &str, tag: &str, prerelease: bool) -> Result<(),
 /// [`Stop::Red`] when `gh` refuses.
 pub fn dispatch(ctx: &Ctx, slug: &str, workflow: &str) -> Result<(), Stop> {
     let o = gh(ctx, &["workflow", "run", workflow, "--repo", slug])?;
+    if o.ok() {
+        Ok(())
+    } else {
+        Err(Stop::red(format!("gh workflow run: {}", o.first_error())))
+    }
+}
+
+/// Starts a workflow by hand on a branch (`workflow_dispatch`, `--ref`): the run is of the head of that branch.
+///
+/// # Errors
+/// [`Stop::Red`] when `gh` refuses.
+pub fn dispatch_on(ctx: &Ctx, slug: &str, workflow: &str, branch: &str) -> Result<(), Stop> {
+    let o = gh(
+        ctx,
+        &["workflow", "run", workflow, "--repo", slug, "--ref", branch],
+    )?;
     if o.ok() {
         Ok(())
     } else {

@@ -32,6 +32,7 @@ fn ff_alone_moves_main_in_one_call_and_sets_no_tag() {
             "head-ff",
             "identity",
             "approval",
+            "full-run",
             "all-green",
             "merge-ff",
             "all-green-main"

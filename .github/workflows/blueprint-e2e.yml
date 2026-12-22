@@ -29,7 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        # CI relief CR-2: the Windows legs run on main, tags, workflow_dispatch and `ci: full`; a landing starts the dispatch run itself (profile `full_on_land`)
+        os: ${{ fromJSON((github.event_name != 'push' || github.ref == 'refs/heads/main' || github.ref_type == 'tag' || contains(github.event.head_commit.message, 'ci: full')) && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -206,7 +207,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022]
+        # CI relief CR-2: the Windows legs run on main, tags, workflow_dispatch and `ci: full`; a landing starts the dispatch run itself (profile `full_on_land`)
+        os: ${{ fromJSON((github.event_name != 'push' || github.ref == 'refs/heads/main' || github.ref_type == 'tag' || contains(github.event.head_commit.message, 'ci: full')) && '["ubuntu-24.04","windows-2022"]' || '["ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:

@@ -15,6 +15,10 @@ pub struct Profile {
     /// Workflows that do not apply to this repo (e.g. `release` of a library); the only runs `all-green` accepts as `skipped`.
     #[serde(default)]
     pub not_applicable: Vec<String>,
+    /// Workflows whose FULL run (the one the push of a branch skips on purpose, e.g. the Windows legs) must be a real `success` of
+    /// event `workflow_dispatch` at exactly the head before a landing; the landing starts it itself (CI relief CR-2).
+    #[serde(default)]
+    pub full_on_land: Vec<String>,
 }
 
 impl Profile {
