@@ -67,9 +67,9 @@ repos = [
   "FreeSynergy-Net/fs-format-gltf-draco",
   "FreeSynergy-Net/fs-format-odf",
   "FreeSynergy-Net/fs-format-okf",
-  "FreeSynergy-Net/fs-lib-metno",
   "FreeSynergy-Net/fs-module-clock",
   "FreeSynergy-Net/fs-module-task",
+  "FreeSynergy-Net/fs-weather-source-metno",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
