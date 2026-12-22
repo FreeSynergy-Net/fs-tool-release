@@ -26,11 +26,16 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// # Errors
 /// The archive is not a gzip tar, holds no `<name>-<version>/Cargo.toml`, or the manifest is not valid.
 pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
-    let manifest = read_manifest(bytes)?;
+    let (top, manifest) = read_manifest(bytes)?;
     let package = manifest.get("package").ok_or("no [package] table")?;
     let text = |k: &str| package.get(k).and_then(Value::as_str).map(str::to_string);
     let name = text("name").ok_or("no package name")?;
     let vers = text("version").ok_or("no package version")?;
+    if top != format!("{name}-{vers}") {
+        return Err(format!(
+            "the manifest sits in {top}/, not in {name}-{vers}/"
+        ));
+    }
     let mut row = Row::new(&name, &vers, &sha256_hex(bytes));
     row.rust_version = text("rust-version");
     row.links = text("links");
@@ -39,23 +44,43 @@ pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
     Ok(row)
 }
 
-fn read_manifest(bytes: &[u8]) -> Result<Value, String> {
-    let gz = flate2::read::GzDecoder::new(bytes);
+/// Code floors against a hostile archive (security floors, never weaker): the manifest, the bytes unpacked and the entries walked.
+const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
+const MAX_UNPACKED_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ENTRIES: usize = 100_000;
+
+/// The manifest and the top folder it was found in.
+fn read_manifest(bytes: &[u8]) -> Result<(String, Value), String> {
+    let gz = flate2::read::GzDecoder::new(bytes).take(MAX_UNPACKED_BYTES);
     let mut archive = tar::Archive::new(gz);
-    for entry in archive
+    for (walked, entry) in archive
         .entries()
         .map_err(|e| format!("not a tar archive: {e}"))?
+        .enumerate()
     {
-        let mut entry = entry.map_err(|e| format!("bad tar entry: {e}"))?;
+        if walked >= MAX_ENTRIES {
+            return Err(format!("more than {MAX_ENTRIES} entries in the archive"));
+        }
+        let entry = entry.map_err(|e| {
+            format!("bad tar entry (or more than {MAX_UNPACKED_BYTES} bytes unpacked): {e}")
+        })?;
         let path = entry.path().map_err(|e| e.to_string())?.into_owned();
         let parts: Vec<_> = path.components().collect();
         if parts.len() == 2 && path.file_name().is_some_and(|f| f == "Cargo.toml") {
+            let top = parts[0].as_os_str().to_string_lossy().into_owned();
             let mut text = String::new();
-            entry
+            let read = entry
+                .take(MAX_MANIFEST_BYTES + 1)
                 .read_to_string(&mut text)
                 .map_err(|e| format!("Cargo.toml unreadable: {e}"))?;
+            if read as u64 > MAX_MANIFEST_BYTES {
+                return Err(format!(
+                    "Cargo.toml is larger than {MAX_MANIFEST_BYTES} bytes"
+                ));
+            }
             return text
                 .parse::<Value>()
+                .map(|v| (top, v))
                 .map_err(|e| format!("Cargo.toml invalid: {e}"));
         }
     }
