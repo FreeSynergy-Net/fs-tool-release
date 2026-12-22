@@ -40,6 +40,10 @@ fn names(v: &Value) -> bool {
 fn words(v: &Value) -> bool {
     v.as_array().is_some_and(|a| a.iter().all(word))
 }
+fn host_line(v: &Value) -> bool {
+    v.as_str()
+        .is_some_and(|s| crate::package_host::host_need(s).is_some())
+}
 fn version(v: &Value) -> bool {
     v.as_str().is_some_and(is_semver)
 }
@@ -89,6 +93,8 @@ pub(crate) const TOP: &[Field] = &[
     Field("commands", true, tables),
     Field("scope", false, word),
     Field("form_source_level", false, plain),
+    // a sheet-only module (served by the shared object host): the oldest host that serves it, `>= 0.2`; the package `Requires` is generated from it
+    Field("host", false, host_line),
     Field("requires", false, plain),
     Field("provides", false, plain),
     Field("owner", false, owner_need),

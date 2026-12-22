@@ -227,6 +227,7 @@ struct NeedRow {
 
 /// The dependencies of a module package: always `freesynergy-filesystem`, plus every entry of `requires` in `catalog/commands.json`
 /// (`required: true` = `Requires`, `false` = `Recommends`, package `fs-module-<module>`; optional `at_least` x.y.z gives `>= x.y.z`) and, when `form_source_level` (whole number >= 1) is set, `Requires: freesynergy-form-source >= <level>`.
+/// A `host` line (`>= 0.2`, a sheet-only module) gives `Requires: fs-object-host >= 0.2` (see `package_host`).
 /// No `requires` field: only the filesystem.
 ///
 /// # Errors
@@ -253,6 +254,9 @@ fn module_requires(folder: &Path, own: &str) -> Result<Vec<Req>, String> {
             at_least: Some(level.to_string()),
             ..Req::default()
         });
+    }
+    if let Some(line) = doc.get("host") {
+        out.push(crate::package_host::host_requirement(&file, line)?);
     }
     let Some(raw) = doc.get("requires").cloned() else {
         return Ok(out);

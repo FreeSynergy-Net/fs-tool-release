@@ -46,6 +46,7 @@ pub mod package_deb;
 mod package_deb_tar;
 pub mod package_format;
 pub mod package_frontend;
+pub mod package_host;
 pub mod package_module;
 pub mod package_msi;
 pub mod package_msi_art;
