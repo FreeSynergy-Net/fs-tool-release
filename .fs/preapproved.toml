@@ -63,6 +63,12 @@ repos = [
   "FreeSynergy-Net/fs-service-zentinel",
   "FreeSynergy-Net/fs-settings",
   "FreeSynergy-Net/fs-signing-openpgp",
+  "FreeSynergy-Net/fs-clock",
+  "FreeSynergy-Net/fs-format-gltf-draco",
+  "FreeSynergy-Net/fs-format-odf",
+  "FreeSynergy-Net/fs-format-okf",
+  "FreeSynergy-Net/fs-module-clock",
+  "FreeSynergy-Net/fs-module-task",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]

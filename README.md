@@ -12,7 +12,7 @@ Releases are tagged (see the tags of this repo). The workflows are used by the r
 
 - CI: formatting, lints, tests, our own code-rules checker and a licence policy check.
 - Windows gate: one reusable workflow (`_windows-check.yml`: fmt, clippy pedantic, tests on `windows-2022`) with a small caller file.
-- Packages: Linux (tar.gz, deb, rpm, AppImage, Arch, optional Flatpak), Windows (zip, msi, exe), macOS (tar.gz, dmg), optional container image.
+- Packages: Linux (tar.gz, deb, rpm, AppImage, Arch, optional Flatpak), Windows (zip, msi; exe only by override), macOS (tar.gz, dmg), optional container image.
 - Release kinds `module` (one Linux RPM `fs-module-<name>` from the built service, made by `fs-blueprint package module`) and `data` (one noarch RPM of `scaffold.toml`); Windows for these kinds is still a TODO (WIN-b).
 - A software bill of materials (SPDX), build provenance, checksums and OpenPGP signatures.
 - A draft GitHub release, never published automatically.
@@ -70,7 +70,7 @@ Shared CI and release workflows for all FreeSynergy repositories: one way to bui
 
 - **CI** (`ci.yml`): fmt, clippy, tests, ADR 0043 rules checker, cargo-deny licence policy.
 - **Check** (`check.yml`): the strict push gate - fmt, clippy with `clippy::pedantic`, workspace tests, ADR 0043 rules checker; no secrets.
-- **Release** (`release.yml`): Linux (tar.gz, deb, rpm, AppImage, Arch, optional Flatpak), Windows (zip, msi, exe), macOS universal (tar.gz, dmg), optional OCI image,
+- **Release** (`release.yml`): Linux (tar.gz, deb, rpm, AppImage, Arch, optional Flatpak), Windows (zip, msi; exe only by override), macOS universal (tar.gz, dmg), optional OCI image,
   SPDX SBOM, SLSA provenance, SHA256SUMS and OpenPGP signatures, and a **draft** GitHub release (never published automatically).
   Android and iOS are placeholders until the first Blinc app.
 

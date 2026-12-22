@@ -27,7 +27,8 @@ WINDOWS = {
 DEFAULT_FORMATS = {
     "linux": {"app": "tar.gz,deb,rpm,appimage,arch", "cli": "tar.gz,deb,rpm,arch", "daemon": "tar.gz,deb,rpm,arch", "module": "rpm", "data": "rpm"},
     # module/data: Linux RPM and, per machine, ONE Windows MSI (`fs-blueprint package msi`: modules\\<name>\\service.exe, programs\\<name>\\; x86_64 only, WiX 3 has no arm64). macOS is not built: no job, never a silent half release.
-    "windows": {"app": "zip,msi,exe", "cli": "zip,msi", "daemon": "zip,msi", "module": "msi", "data": "msi"},
+    # kind app: no NSIS setup.exe (decision B of the strategy, 22.12.: it installs to Program Files, not the FreeSynergy anchor); zip and MSI stay. `windows-formats: exe` is still an explicit override.
+    "windows": {"app": "zip,msi", "cli": "zip,msi", "daemon": "zip,msi", "module": "msi", "data": "msi"},
     "macos": {"app": "dmg", "cli": "tar.gz", "daemon": "tar.gz", "module": "", "data": ""},
 }
 PACKAGE_KINDS = ("module", "data")  # built by `fs-blueprint package module|rpm`, not by the binary formats
