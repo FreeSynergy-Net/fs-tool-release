@@ -147,7 +147,9 @@ fn build_all(
     started: std::time::Instant,
 ) -> Result<()> {
     let mut staging = Staging::default();
-    let over = || budget_spent(a.budget_minutes, started.elapsed());
+    // progress floor: a run always plans at least one unit/package before the budget counts, so a slow collect can never make every run plan nothing
+    let mut planned = 0_usize;
+    let over = |planned: usize| planned > 0 && budget_spent(a.budget_minutes, started.elapsed());
     let ordered = order_units(units)?;
     // a bad group is quarantined: said (note and, after the rest was planned, the run's error), never allowed to stop the unrelated groups
     for h in &ordered.held {
@@ -155,8 +157,8 @@ fn build_all(
     }
     let quarantined = ordered.held.first().cloned();
     let total = ordered.units.len();
-    for (done, u) in ordered.units.into_iter().enumerate() {
-        if over() {
+    'units: for (done, u) in ordered.units.into_iter().enumerate() {
+        if over(planned) {
             // what is planned so far is a complete prefix in dependency order: it is entered, the rest comes with the next run
             report.notes.push(format!(
                 "BUDGET: stopped after {} min with {done} of {total} unit(s) planned; {} unit(s) are left for the next run (nothing is lost, the index workflow runs again)",
@@ -168,6 +170,7 @@ fn build_all(
         let what = format!("{} {}", u.repo, u.tag.name);
         if u.from_run.is_empty() {
             build(a, &u, allow, plan, report).with_context(|| what)?;
+            planned += 1;
             continue;
         }
         // staged registry: one package at a time, each offered after the one before it was planned
@@ -177,21 +180,28 @@ fn build_all(
             vec![u]
         };
         for part in steps {
-            if over() {
-                // inside a unit too: the parts before are planned in dependency order, the entered ones are no longer pending at the next run, which goes on with the rest
+            if over(planned) {
+                // inside a unit too: the parts before are planned in dependency order, the entered ones are no longer pending at the next run, which goes on with the rest;
+                // the tag is PARTIAL until then (siblings of one tag missing). Break, never return: the quarantine verdict below must still be given.
                 report.notes.push(format!(
-                    "BUDGET: stopped after {} min inside {what}; the packages not planned yet are left for the next run (nothing is lost, the index workflow runs again)",
+                    "BUDGET: stopped after {} min inside {what}; PARTIAL: the packages of {what} not planned yet are left for the next run (nothing is lost, the index workflow runs again)",
                     a.budget_minutes
                 ));
-                return Ok(());
+                break 'units;
             }
             let _staged = staging
                 .offer(a, plan, &part.from_run)
                 .with_context(|| what.clone())?;
             build(a, &part, allow, plan, report).with_context(|| what.clone())?;
+            planned += 1;
         }
     }
     // the rest is planned; the run stays red so the bad group is not forgotten (the plan above is kept and can be entered)
+    quarantine_verdict(quarantined, report)
+}
+
+/// The end of a scan that planned what it could: red naming the quarantined group, whatever else ended the loops (a budget stop included).
+fn quarantine_verdict(quarantined: Option<String>, report: &ScanReport) -> Result<()> {
     match quarantined {
         Some(first) => Err(anyhow::anyhow!(
             "{} group(s) quarantined, the others are planned; first: {first}",
@@ -205,15 +215,36 @@ fn build_all(
     }
 }
 
-/// Is the time budget (minutes, 0 = no limit) used up?
+/// Is the time budget (minutes, 0 = no limit) used up? The budget is checked between units and between the packages of a staged unit; a unit that is ONE `cargo package`
+/// call (no staged registry) is not interrupted, so one very big tag can still overrun it.
 fn budget_spent(minutes: u64, elapsed: std::time::Duration) -> bool {
     minutes > 0 && elapsed >= std::time::Duration::from_secs(minutes * 60)
 }
 
 #[cfg(test)]
 mod budget_tests {
-    use super::budget_spent;
+    use super::{budget_spent, quarantine_verdict, ScanReport};
     use std::time::Duration;
+
+    #[test]
+    fn a_quarantined_group_is_red_even_when_the_budget_ended_the_run() {
+        let rep = ScanReport {
+            entries: 1,
+            notes: vec![
+                "QUARANTINED: x v1".into(),
+                "BUDGET: stopped after 25 min inside y v2; PARTIAL: ...".into(),
+            ],
+            error: None,
+        };
+        let e = quarantine_verdict(Some("x v1".into()), &rep)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            e.contains("1 group(s) quarantined") && e.contains("x v1"),
+            "{e}"
+        );
+        assert!(quarantine_verdict(None, &rep).is_ok());
+    }
 
     #[test]
     fn the_budget_is_a_limit_and_zero_means_none() {
