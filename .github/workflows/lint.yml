@@ -182,6 +182,10 @@ jobs:
         id: gates-data-mode
         continue-on-error: true
         run: bash scripts/test_gates_data_mode.sh
+      - name: light gate of the semver check self test (checklist-only head = true, also from a depth-1 clone; code commit then checklist commit = false)
+        id: semver-light
+        continue-on-error: true
+        run: bash scripts/test_semver_light.sh
       - name: library mode of the gates self test (no tracked Cargo.lock means no --locked and step sources; lock committed or a program keeps --locked; mutants)
         id: gates-library-mode
         continue-on-error: true
@@ -293,6 +297,7 @@ jobs:
             plan-probe-step ${{ steps.plan-probe-step.outcome }}
             affected-crates ${{ steps.affected-crates.outcome }}
             gates-data-mode ${{ steps.gates-data-mode.outcome }}
+            semver-light ${{ steps.semver-light.outcome }}
             gates-library-mode ${{ steps.gates-library-mode.outcome }}
             topmost-changelog-section ${{ steps.topmost-changelog-section.outcome }}
             signing-setup-script ${{ steps.signing-setup-script.outcome }}
