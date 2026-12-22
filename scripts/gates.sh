@@ -141,6 +141,7 @@ nachpruefung_raw() {
     files) echo "bash {SCRIPTS}/gates-files.sh {ROOT}" ;;
     licence) echo "bash {SCRIPTS}/licence-gate.sh {ROOT}" ;;
     doors) echo "bash {SCRIPTS}/doors-gate.sh {ROOT}" ;;
+    commands) echo "bash {SCRIPTS}/commands-gate.sh {ROOT}" ;;
     bin-build) echo "bash {SCRIPTS}/bin-build-gate.sh {ROOT}" ;;
     identity) echo "bash {SCRIPTS}/identity-check {ROOT}" ;;
     *) ;; # guard: no local check (a change of the tree while the gates run is only found by the full run)
@@ -216,7 +217,8 @@ else
   # [DATEN-MODUS] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `daten-modus`, its `gates-skipped:` lines end up in the Beleg as
   # "lokal NICHT gelaufen"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
   data_mode=""
-  if [ ! -f Cargo.toml ] && [ -f scaffold.toml ]; then
+  # A MODULE repo of the data kind has `commands.toml` as its only source (no crate around data, no committed generated file): the same mode, plus the step `commands`.
+  if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f commands.toml ]; }; then
     step daten-modus error gates_data_mode_check "$root"
     if found_rs="$(gates_rust_files "$root")" && [ -z "$found_rs" ]; then data_mode=1; fi # a failed listing (rc 2) is never data mode
   fi
@@ -260,6 +262,7 @@ else
   if [ "$FS_GATES_LOCK_MODE" = library ]; then step sources error bash "$here/sources-gate.sh" "$root"; step package-line error bash "$here/package-line.sh" "$root"; fi
   # yaml-check and the workflows/ schema check: own file, so the evaluation of their exit codes has a test.
   step files error bash "$here/gates-files.sh" "$root"
+  if [ -n "$data_mode" ] && [ -f commands.toml ]; then step commands error bash "$here/commands-gate.sh" "$root"; fi
   if [ -z "$data_mode" ]; then
   # licence: cargo-deny `check licenses bans sources` with the ONE policy configs/deny.toml and the cargo-deny pinned in scripts/cargo-deny.pin (version + sha256). Own file, so it has a self test
   # (scripts/test_licence_gate.sh). NOT RUN (no binary, wrong version, no policy) is red with its own line, never green and never skipped.

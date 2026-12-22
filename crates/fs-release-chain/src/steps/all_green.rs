@@ -47,7 +47,11 @@ fn tree_equal(f: &Frame, runs: &[gh::Run]) -> BTreeSet<String> {
 /// Leaves the evidence block next to the run log, so a person can copy it whatever the result was.
 fn keep(f: &Frame, block: &str, only_branch: Option<&str>) -> String {
     // one file per step: `all-green` (the branch look) and `all-green-main` (after the fast-forward) must not overwrite each other
-    let step = if only_branch.is_some() { "all-green-main" } else { "all-green" };
+    let step = if only_branch.is_some() {
+        "all-green-main"
+    } else {
+        "all-green"
+    };
     let path = f
         .ctx
         .target
