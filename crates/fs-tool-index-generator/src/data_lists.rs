@@ -128,3 +128,14 @@ pub fn parse_skips(text: &str) -> Result<Vec<ListedVersion>, String> {
         })
         .collect()
 }
+
+/// `data/allowed-registries.toml`: `[[registry]]` with `url`: the foreign registries (besides crates.io) a NEW row may name.
+///
+/// # Errors
+/// The file is not valid, has no `changed_by`, or an entry has no url.
+pub fn parse_allowed_registries(text: &str) -> Result<Vec<String>, String> {
+    load(text, "registry")?
+        .iter()
+        .map(|e| field(e, "url"))
+        .collect()
+}
