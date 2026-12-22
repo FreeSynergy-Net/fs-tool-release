@@ -143,13 +143,22 @@ fn the_shipped_list_names_the_known_replacements_as_lists_and_has_no_successor_f
             .replaced_by
             .clone()
     };
-    assert_eq!(rep("/fs-packages"), ["fs-installer"]);
-    assert_eq!(rep("/fs-people"), ["fs-contacts"]);
-    assert_eq!(rep("/fs-texts"), ["fs-documents", "fs-wikis", "fs-editors"]);
-    assert!(
-        rep("/fs-draw").is_empty(),
-        "empty is allowed until the replacement is named"
+    assert_eq!(
+        rep("/fs-packages"),
+        ["fs-installer", "fs-module-packages", "fs-module-catalog"]
     );
+    // fs-contacts is only planned: the list names existing repos only, so fs-people points at its module
+    assert_eq!(rep("/fs-people"), ["fs-module-person"]);
+    assert_eq!(
+        rep("/fs-texts"),
+        [
+            "fs-writers",
+            "fs-wikis",
+            "fs-module-text",
+            "fs-module-document"
+        ]
+    );
+    assert_eq!(rep("/fs-draw"), ["fs-module-drawing", "fs-whiteboard"]);
 }
 
 #[test]
