@@ -148,8 +148,7 @@ fn strings(v: &Value) -> Vec<String> {
 
 fn dep_of(v: &Value) -> Option<Dep> {
     let text = |k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
-    let mut features = strings(v.get("features").unwrap_or(&Value::Null));
-    features.sort();
+    let features = strings(v.get("features").unwrap_or(&Value::Null));
     Some(Dep {
         name: text("name")?,
         req: text("req")?,
