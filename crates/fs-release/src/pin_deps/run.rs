@@ -76,11 +76,16 @@ pub fn run(a: &PinDepsArgs) -> i32 {
     let mut changed = 0;
     let mut seen: Vec<String> = Vec::new();
     let mut renamed: Vec<String> = Vec::new();
+    let mut conflicts = 0;
     for f in files {
         let Ok(text) = fs::read_to_string(&f) else {
             continue;
         };
         let edited = edit(&text, &set, &retired);
+        for (old, new) in &edited.conflicts {
+            conflicts += 1;
+            println!("{}: both {old} and {new} are dependencies of this manifest: remove the old line, nothing was renamed", f.display());
+        }
         for (old, new) in &edited.renamed {
             changed += 1;
             println!("{}: {old} renamed to {new}", f.display());
@@ -117,5 +122,5 @@ pub fn run(a: &PinDepsArgs) -> i32 {
     for name in &missing {
         println!("pin-deps: no dependency line names {name} (key or package) in any Cargo.toml: nothing was pinned for it");
     }
-    i32::from(a.check && (changed > 0 || !missing.is_empty()))
+    i32::from(conflicts > 0 || (a.check && (changed > 0 || !missing.is_empty())))
 }

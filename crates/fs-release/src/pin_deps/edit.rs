@@ -97,15 +97,51 @@ pub struct Edited {
     pub done: Vec<(String, Outcome)>,
     /// The retired crate names that were renamed to the new one (old, new).
     pub renamed: Vec<(String, String)>,
+    /// Retired names whose NEW name already has its own line in the manifest: nothing is renamed there, the owner removes the old line (old, new).
+    pub conflicts: Vec<(String, String)>,
 }
 
-/// Replaces `from` by `to` in `line` where it stands as a whole crate name between the given neighbours.
+/// The byte range of the version text of a dependency line: the `version = "..."` of a `[dependencies.KEY]` table line, or of the inline string / inline table of `key = ...`.
+fn version_range(line: &str, in_table: bool) -> Option<(usize, usize)> {
+    if in_table {
+        return version_value(line);
+    }
+    let (_, rhs) = line.split_once('=')?;
+    let base = line.len() - rhs.len();
+    if let Some(q) = rhs.trim_start().strip_prefix('"') {
+        let start = line.len() - q.len();
+        Some((start, start + q.find('"')?))
+    } else {
+        version_value(rhs).map(|(a, b)| (a + base, b + base))
+    }
+}
+
+/// A character a crate name is made of.
+fn name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '-' || c == '_'
+}
+
+/// Replaces the FIRST occurrence of `from` in `line` that stands as a whole crate name (no name character on either side) by `to`.
 fn swap(line: &str, from: &str, to: &str) -> String {
-    let at = |l: &str| l.find(from);
-    match at(line) {
+    let whole = |i: usize| {
+        line[..i].chars().next_back().is_none_or(|c| !name_char(c))
+            && line[i + from.len()..]
+                .chars()
+                .next()
+                .is_none_or(|c| !name_char(c))
+    };
+    match line.match_indices(from).map(|(i, _)| i).find(|&i| whole(i)) {
         Some(i) => format!("{}{to}{}", &line[..i], &line[i + from.len()..]),
         None => line.to_string(),
     }
+}
+
+/// True when a `[section]` header is a dependency list (`dependencies`, `dev-dependencies`, `build-dependencies`, `workspace.dependencies`, `target.X.dependencies`).
+fn is_dependency_list(header: &str) -> bool {
+    let h = header.trim().trim_start_matches('[').trim_end_matches(']');
+    h.rsplit('.')
+        .next()
+        .is_some_and(|last| last.trim_matches('"').ends_with("dependencies"))
 }
 
 /// Edits one manifest text: the minimum of every named crate, and a retired crate name that `set` names by its NEW name becomes the new name (key, `package`, `[dependencies.KEY]` header and the feature strings that point at it).
@@ -119,6 +155,9 @@ pub fn edit(text: &str, set: &[(String, String)], retired: &BTreeMap<String, Str
     };
     let mut table: Option<&str> = None; // the crate of a `[dependencies.KEY]` table we are inside
     let mut table_old: Option<String> = None; // its retired name, when the table must be renamed
+    let mut in_deps = false; // inside a dependency list (a `[features]` key spelled like a crate is no dependency)
+                             // the new name already has a line of its own: a rename would write a duplicate key
+    let holds = |name: &str| text.lines().any(|l| key_of(l) == Some(name));
     let mut offset = 0;
     for line in text.split_inclusive('\n') {
         offset += line.len();
@@ -127,8 +166,16 @@ pub fn edit(text: &str, set: &[(String, String)], retired: &BTreeMap<String, Str
         let mut line_text = line.to_string();
         if t.starts_with('[') {
             table_old = None;
+            in_deps = is_dependency_list(t);
             let real = key_of(line).map(|k| (k, table_crate(k, &text[offset..])));
             table = real.and_then(|(_, r)| named(r));
+            if let Some((_, raw)) = real.filter(|(_, r)| table.is_some_and(|n| n != *r)) {
+                let new = table.unwrap_or_default();
+                if holds(new) {
+                    e.conflicts.push((raw.to_string(), new.to_string()));
+                    table = None;
+                }
+            }
             if let Some((key, raw)) = real {
                 if table.is_some_and(|n| n != raw) {
                     e.renamed
@@ -145,10 +192,14 @@ pub fn edit(text: &str, set: &[(String, String)], retired: &BTreeMap<String, Str
         } else if let (Some(old), true) = (&table_old, t.starts_with("package")) {
             let new = named(old).unwrap_or(old);
             line_text = swap(line, old, new);
-        } else if table.is_none() && !t.starts_with('#') {
+        } else if table.is_none() && in_deps && !t.starts_with('#') {
             if let Some(key) = key_of(line) {
                 let raw = package_of(line).unwrap_or(key);
                 crate_name = named(raw);
+                if let Some(n) = crate_name.filter(|n| *n != raw && holds(n)) {
+                    e.conflicts.push((raw.to_string(), n.to_string()));
+                    crate_name = None;
+                }
                 if let Some(n) = crate_name.filter(|n| *n != raw) {
                     e.renamed.push((raw.to_string(), n.to_string()));
                     line_text = if package_of(line).is_some() {
@@ -162,22 +213,7 @@ pub fn edit(text: &str, set: &[(String, String)], retired: &BTreeMap<String, Str
         }
         let line = line_text.as_str();
         let asked = crate_name.and_then(|n| set.iter().find(|(m, _)| m == n));
-        let value = asked.and_then(|_| {
-            if table.is_some() {
-                version_value(line)
-            } else if let Some((_, rhs)) = line.split_once('=') {
-                let base = line.len() - rhs.len();
-                if rhs.trim_start().starts_with('"') {
-                    let q = rhs.trim_start().strip_prefix('"')?;
-                    let start = line.len() - q.len();
-                    Some((start, start + q.find('"')?))
-                } else {
-                    version_value(rhs).map(|(a, b)| (a + base, b + base))
-                }
-            } else {
-                None
-            }
-        });
+        let value = asked.and_then(|_| version_range(line, table.is_some()));
         match (asked, value) {
             (Some((name, new)), Some((a, b))) => match decide(&line[a..b], new) {
                 Some(Outcome::Changed { from, to }) => {
@@ -197,6 +233,8 @@ pub fn edit(text: &str, set: &[(String, String)], retired: &BTreeMap<String, Str
     }
     e.renamed.sort();
     e.renamed.dedup();
+    e.conflicts.sort();
+    e.conflicts.dedup();
     for (old, new) in &e.renamed {
         for (from, to) in [
             (format!("\"dep:{old}\""), format!("\"dep:{new}\"")),

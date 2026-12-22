@@ -92,10 +92,19 @@ fn a_minimum_is_never_lowered() {
     assert!(done
         .iter()
         .any(|(n, o)| n == "fs-kernel-interfaces" && matches!(o, Outcome::Kept { .. })));
-    let (same, _) = edit("fs-rpc = \"0.14.4\"\n", &set(&[("fs-rpc", "0.14")]));
-    assert_eq!(same, "fs-rpc = \"0.14.4\"\n", "0.14 is below 0.14.4");
-    let (up, _) = edit("fs-rpc = \"^0.14.4\"\n", &set(&[("fs-rpc", "0.14.5")]));
-    assert_eq!(up, "fs-rpc = \"0.14.5\"\n");
+    let (same, _) = edit(
+        "[dependencies]\nfs-rpc = \"0.14.4\"\n",
+        &set(&[("fs-rpc", "0.14")]),
+    );
+    assert_eq!(
+        same, "[dependencies]\nfs-rpc = \"0.14.4\"\n",
+        "0.14 is below 0.14.4"
+    );
+    let (up, _) = edit(
+        "[dependencies]\nfs-rpc = \"^0.14.4\"\n",
+        &set(&[("fs-rpc", "0.14.5")]),
+    );
+    assert_eq!(up, "[dependencies]\nfs-rpc = \"0.14.5\"\n");
 }
 
 fn tree(name: &str) -> PathBuf {
