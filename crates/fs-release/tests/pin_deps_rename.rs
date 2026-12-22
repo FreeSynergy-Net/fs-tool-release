@@ -140,3 +140,71 @@ fn every_live_new_name_is_a_new_name_of_the_retired_list() {
         );
     }
 }
+
+#[test]
+fn the_package_value_moves_and_the_key_stays_when_the_alias_names_the_old_crate() {
+    let e = edit_with(
+        "[dependencies]\nfs-types = { package = \"fs-types\", version = \"0.1\" }\n",
+        &set(&[("fs-kernel-types", "0.2.5")]),
+        &retired(),
+    );
+    assert!(
+        e.text
+            .contains(r#"fs-types = { package = "fs-kernel-types", version = "0.2.5" }"#),
+        "{}",
+        e.text
+    );
+}
+
+#[test]
+fn only_a_whole_crate_name_is_replaced_never_a_longer_name_that_contains_it() {
+    let e = edit_with(
+        "[dependencies]\nfs-types-extra-fs-types = { package = \"fs-types\", version = \"0.1\" }\n",
+        &set(&[("fs-kernel-types", "0.2.5")]),
+        &retired(),
+    );
+    assert!(
+        e.text
+            .contains(r#"fs-types-extra-fs-types = { package = "fs-kernel-types""#),
+        "{}",
+        e.text
+    );
+}
+
+#[test]
+fn a_features_key_spelled_like_a_retired_crate_is_not_a_dependency() {
+    let t = "[features]\nfs-types = [\"dep:other\"]\n\n[dependencies]\nfs-types = { version = \"0.1\" }\n";
+    let e = edit_with(t, &set(&[("fs-kernel-types", "0.2.5")]), &retired());
+    assert!(
+        e.text.contains("[features]\nfs-types = [\"dep:other\"]"),
+        "{}",
+        e.text
+    );
+    assert!(
+        e.text
+            .contains("[dependencies]\nfs-kernel-types = { version = \"0.2.5\" }"),
+        "{}",
+        e.text
+    );
+}
+
+#[test]
+fn when_the_new_name_has_a_line_already_nothing_is_renamed_and_the_conflict_is_reported() {
+    let t = "[dependencies]\nfs-types = \"0.1\"\nfs-kernel-types = \"0.2\"\n";
+    let e = edit_with(t, &set(&[("fs-kernel-types", "0.2.5")]), &retired());
+    assert!(
+        e.text.contains("fs-types = \"0.1\""),
+        "the old line stays: {}",
+        e.text
+    );
+    assert_eq!(
+        e.conflicts,
+        vec![("fs-types".to_string(), "fs-kernel-types".to_string())]
+    );
+    assert_eq!(e.renamed, Vec::<(String, String)>::new());
+    let d = tree("pin-deps-conflict");
+    fs::write(d.join("Cargo.toml"), t).unwrap();
+    let mut a = args(&d);
+    a.set = vec!["fs-kernel-types=0.2.5".into()];
+    assert_eq!(run(&a), 1, "a conflict is red");
+}
