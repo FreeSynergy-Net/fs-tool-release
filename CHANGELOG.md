@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- index publisher (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)): before an index line is committed, every INTERNAL dependency (no foreign `registry`, no dev-dependency) must have a live (not yanked) version in the index that satisfies its requirement, else the entry is refused and names the dependency, the requirement and the versions the index has (`dependency-minimum`). A per-crate release whose dependency was bumped in the same wave but is not released yet can no longer be entered (Advisor1 binding for the first per-crate tag). Tests: `crates/fs-crate-index/tests/dep_minimum.rs`.
+
 - first-landing review fixes (Advisor1 F1-F3 + S1, Advisor3 M1-M5; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5): the advisor of a create-main row is read from subject AND verdict cell and a row naming two different advisors counts for nobody; the LAST row per advisor decides (a later refusal or withdrawal cancels the YES); the verdict cell must START with `YES to create main`; the ruleset of `main` is checked BEFORE the first push (nothing pushed when a rule is missing) and after the last; the action `semver-baseline` compares a per-crate tag run (`<crate>-vX.Y.Z`) with the previous release too (`tag-run.sh`, self test `scripts/test_semver_tagref.sh`); `form_of_ref` reads a per-crate tag of a crate whose name starts with `v`.
 - step `version` (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)): an EMPTY `## Unreleased` heading on top of the CHANGELOG is skipped when the first heading is read; one that still holds lines is red, never skipped silently (interfaces 0.8.6 and fs-module-workflow 0.1.0 carry an empty one). Test: `tests/version_unreleased.rs`.
 
