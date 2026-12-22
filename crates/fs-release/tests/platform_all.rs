@@ -144,5 +144,8 @@ fn a_bad_list_is_refused() {
 #[test]
 fn the_shipped_list_parses_and_names_its_reasons() {
     let list = RepoList::parse(EMBEDDED).unwrap();
-    assert!(!list.repos().is_empty());
+    assert!(
+        list.repos().len() > 50,
+        "the starting list holds the repos of the first Linux run"
+    );
 }

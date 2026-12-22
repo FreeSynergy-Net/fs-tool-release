@@ -173,28 +173,27 @@ pub fn all_repos(
         } else {
             clone(run, repo, &dir)
         };
-        match found {
-            Err(why) => rows.push((
+        if let Err(why) = found {
+            rows.push((
                 repo.to_string(),
                 ("(all crates)".to_string(), Verdict::NotRun(why)),
-            )),
-            Ok(()) => {
-                let req = Request {
-                    root: dir,
-                    target: target.to_string(),
-                    step: step.to_string(),
-                    platforms: PLATFORMS,
-                    packages: Vec::new(),
-                    ndk: std::env::var_os("ANDROID_NDK_LATEST_HOME").map(PathBuf::from),
-                    time_limit: limit,
-                };
-                rows.extend(
-                    check(&req, run, clock, &mut |_| {})
-                        .into_iter()
-                        .map(|r| (repo.to_string(), r)),
-                );
-            }
+            ));
+            continue;
         }
+        let req = Request {
+            root: dir,
+            target: target.to_string(),
+            step: step.to_string(),
+            platforms: PLATFORMS,
+            packages: Vec::new(),
+            ndk: std::env::var_os("ANDROID_NDK_LATEST_HOME").map(PathBuf::from),
+            time_limit: limit,
+        };
+        rows.extend(
+            check(&req, run, clock, &mut |_| {})
+                .into_iter()
+                .map(|r| (repo.to_string(), r)),
+        );
     }
     rows
 }
