@@ -35,3 +35,7 @@ runs:
       with:
         workspaces: ${{ inputs.working-directory }}
         key: ${{ inputs.cache-key }}
+    # The rust-cache restore may bring an OLD copy of the freesynergy index (gates.sh builds fs-blueprint right after this action and failed on it: "failed to select a version for fs-kernel-registry ^0.7.4 ... candidates 0.6.x"). Drop the index and the downloaded crates once, here, so every caller reads the live index; the built `target` of the cache stays.
+    - name: Drop the cached registry index
+      shell: bash
+      run: rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
