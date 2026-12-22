@@ -2,7 +2,7 @@
 # Self test of the LIBRARY-MODE jobs of .github/workflows/release.yml (R1, CUT-release-lines 17; spec workflows/library-package.yaml). No GitHub, no network: it reads the YAML (python3 -I, PyYAML)
 # and asserts: semver -> package -> library -> attest / attest-listed with their `needs`; permissions exactly (id-token and attestations only in the attest jobs, contents: write only there and in
 # `library`); no `secrets:` in semver/package; every `uses:` a 40-hex sha; no --no-verify, no --allow-dirty; `cargo package --workspace --locked` in package; the lock check is the first step of package;
-# attest jobs have no checkout and no cargo; the security list is read from the data file (not named in the YAML); every other job is byte-equal (canonical sha256) to its state before R1.
+# attest jobs have no checkout and no cargo; the security list is read from the data file (not named in the YAML); every other job is byte-equal (canonical sha256, the pins of the tool masked) to its state before R1.
 # Mutations on copies (a --no-verify added, id-token added to package, a checkout added to attest, a tag instead of a sha) must turn it red.
 #   bash scripts/test_release_library_package.sh
 set -uo pipefail
@@ -91,7 +91,8 @@ if "actions/download-artifact" in dump("package") or "download-artifact" in dump
 want = dict(l.split() for l in open(fixture).read().splitlines())
 for j, job in sorted(jobs.items()):
     if j in ("semver", "package", "attest", "attest-listed", "library"): continue
-    h = hashlib.sha256(json.dumps(job, sort_keys=True).encode()).hexdigest()
+    # the pins of the tool itself move with every pin round: they are masked, everything else of the job must be byte-equal
+    h = hashlib.sha256(re.sub(r"(fs-tool-release/[^@\s\"]+@)[0-9a-f]{40}", r"\1PIN", json.dumps(job, sort_keys=True)).encode()).hexdigest()
     if want.get(j) != h: err(f"job {j} changed against its state before R1")
 print("\n".join(errs) if errs else "all ok")
 sys.exit(1 if errs else 0)
@@ -122,7 +123,7 @@ mut changed-other-job 's/timeout-minutes: 165/timeout-minutes: 166/'
 mut path-input 's/      crates: { type: string/      crates-path: { type: string/'
 mut substring-match 's/awk -v f="$f" .\$2 == f./grep -F "  $f"/'
 mut lenient-baseline 's/ --strictly-lower//'
-mut pin-differs-in-library-job '0,/actions\/library-plan@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f/s##actions/library-plan@0000000000000000000000000000000000000000#'
+mut pin-differs-in-library-job '0,/actions\/library-plan@[0-9a-f]\{40\}/s##actions/library-plan@0000000000000000000000000000000000000000#'
 python3 -I - "$yml" >"$tmp/m2.yml" <<'PY'
 import sys, yaml
 d = yaml.safe_load(open(sys.argv[1]))
