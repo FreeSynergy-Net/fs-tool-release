@@ -162,6 +162,11 @@ pub fn gate_skipping(
     skip: Option<&SkipRun>,
 ) -> Result<Outcome> {
     check_manifest_lints(&a.source)?;
+    ensure!(
+        !a.strictly_lower || a.version.is_some(),
+        "semver gate RED for {}: --strictly-lower needs --version (a tag run names the version it releases; without it the strict rule would silently be no filter)",
+        a.package
+    );
     if let Some(version) = skip
         .map(|s| s.begin_package(&a.package, &a.source))
         .transpose()?

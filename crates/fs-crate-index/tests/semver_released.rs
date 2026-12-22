@@ -128,3 +128,17 @@ fn a_first_release_has_no_baseline() {
         Outcome::NoBaseline
     );
 }
+
+/// `strictly_lower` without a version is a mistake and RED, never "no filter" (C3 R1 check).
+#[test]
+fn strictly_lower_without_a_version_is_red() {
+    let mut w = World::new();
+    w.release("0.0.7", 42);
+    let s = w.scan_args();
+    assert_eq!(scan(&s).unwrap().entries, 3);
+    apply(&w.apply_args(&s)).unwrap();
+    let mut a = strict(&w, fake(&w, "fake-ok.sh", 0), 9, "0.0.7");
+    a.version = None;
+    let e = gate(&a).unwrap_err().to_string();
+    assert!(e.contains("--strictly-lower needs --version"), "{e}");
+}
