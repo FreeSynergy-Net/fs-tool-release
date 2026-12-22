@@ -18,7 +18,7 @@ use crate::outcome::Stop;
 use crate::owner::CURRENT_ORG;
 use crate::slug;
 
-/// The `[org-rule]` table of `.fs/preapproved.toml`.
+/// The `[org-rule]` table of `data/security-list.toml` (its `changed_by` is the one of the file's top level).
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct OrgRule {
@@ -29,6 +29,7 @@ pub struct OrgRule {
     #[serde(default)]
     pub except_prefixes: Vec<String>,
     /// The reference of the decision, naming at least two different advisors (`Advisor<N>`); the tool refuses a rule without it. This is only a text check: the real floor is that `.fs/preapproved.toml` lands only with two advisor rows.
+    #[serde(default)]
     pub changed_by: String,
 }
 

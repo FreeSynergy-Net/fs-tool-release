@@ -37,6 +37,7 @@ pub mod reader;
 pub mod registry;
 pub mod runner;
 pub mod runs;
+pub mod security_list;
 pub mod slug;
 pub mod status;
 pub mod steps;

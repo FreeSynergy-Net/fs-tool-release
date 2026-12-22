@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The READER of the ONE security list (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): the org rule is no longer read from `.fs/preapproved.toml`): the preapproval reader takes the `[org-rule]` of `data/security-list.toml` from `origin/main` of the release checkout (the file's top-level `changed_by` is the reference of the decision); the `[org-rule]` and `[modules]` tables moved into that file unchanged, the old table is deleted from `.fs/preapproved.toml` and a second copy there is RED. Fail closed: a missing file or one without an `[org-rule]` admits NO repo by the rule (explicit entries only), an unparsable one or one that does not name two advisors is RED. Kit rows tests/security_list.rs.
+
 - `fs-release-chain runs show <run> --json` and `status --json` (BW-4; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): print the closed run wire `{run, repo, branch, head, steps[{id,title,actor,state,reason,phase}], siblings[{branch,reason}]}`; `state` is one of done|running|waits|red|unread, `phase` (decide|build|land|release|done) is a new required field of every step in `data/build-status-steps.toml`. Tests: `tests/status_json.rs`.
 
 - Blueprint catalog `crates/fs-blueprint/catalog/fs.toml` knows the modules weather, sound, picture, donation and message (order S2 of PLAN-programs-after-3d-2026-12-23; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): the program check stops reporting `module-unknown` for them. NOT done (waits for fs-kernel-interfaces): the capability key `weather` (error `capability-unknown{key=weather}` of fs-weather), and the keys for picture, donation, message.

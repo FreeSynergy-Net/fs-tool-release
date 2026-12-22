@@ -3,10 +3,9 @@
 # approval only when it touches a security-listed crate; every other library release goes through automatically. Programs keep
 # their approval as today.
 #
-# What is in the file NOW: the [approval] rules. The other two parts of the one list arrive with their readers, so no fact is ever in
-# two places: [org-rule] (the repos that need an explicit preapproval entry) moves here in the commit where the preapproval reader
-# reads it and .fs/preapproved.toml loses it; [modules] (the module names only their own package may claim) moves here with the
-# Catalog check (card M3).
+# What is in the file NOW: the [approval] rules and the [org-rule] (the repos that need an explicit preapproval entry; moved here from
+# .fs/preapproved.toml in the commit where the preapproval reader started to read it from here). [modules] (the module names only
+# their own package may claim) moves here with the Catalog check (card M3): no fact is ever in two places.
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
@@ -110,3 +109,9 @@ name = "fs-module-survey"
 reason = "Anonymous answers and special-category data."
 
 # fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out.
+
+# 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
+[org-rule]
+except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
+  "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]

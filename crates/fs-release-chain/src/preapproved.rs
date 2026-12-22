@@ -91,10 +91,15 @@ impl Preapproved {
         }
         let list: Preapproved = toml::from_str(&o.stdout)
             .map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))?;
-        if let Some(r) = &list.org_rule {
-            r.validate()
-                .map_err(|e| Stop::red(format!(".fs/preapproved.toml: {e}")))?;
+        // one fact in one place: the org rule lives in data/security-list.toml; a second copy here is refused
+        if list.org_rule.is_some() {
+            return Err(Stop::red(
+                ".fs/preapproved.toml still has an [org-rule] table: the org rule is read from data/security-list.toml only (one list, one place)",
+            ));
         }
+        let rule = crate::security_list::org_rule(ctx, dir)?;
+        let mut list = list;
+        list.org_rule = rule;
         Ok(list)
     }
 
