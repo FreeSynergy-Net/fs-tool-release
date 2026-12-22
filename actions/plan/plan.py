@@ -32,7 +32,7 @@ DEFAULT_FORMATS = {
     "macos": {"app": "dmg", "cli": "tar.gz", "daemon": "tar.gz", "module": "", "data": ""},
 }
 PACKAGE_KINDS = ("module", "data")  # built by `fs-blueprint package module|rpm`, not by the binary formats
-MODULE_NAME = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+MODULE_NAME = re.compile(r"^[a-z0-9][a-z0-9]*(-[a-z0-9]+)*$")
 
 
 def env(name, default=""):

@@ -29,6 +29,8 @@ mkdir -p "$tmp/carrier/crates/x"; cp "$tmp/ok/"* "$tmp/carrier/"; : >"$tmp/carri
 plan "$tmp/carrier" v0.0.4 demo; [ $? -ne 0 ] && grep -q "lib.rs" "$tmp/log" && ok "a carrier crate anywhere: refused by the tool" || bad "a carrier crate anywhere: accepted"
 plan "$tmp/ok" v0.0.5 demo; [ $? -ne 0 ] && grep -q "one version" "$tmp/log" && ok "tag differs from metainfo: refused" || bad "tag differs from metainfo: not refused"
 plan "$tmp/ok" v0.0.4 fs-demo; [ $? -ne 0 ] && ok "a name with fs-: refused" || bad "a name with fs-: accepted"
+plan "$tmp/ok" v0.0.4 3d-figure; [ $? -eq 0 ] && ok "a name that starts with a digit (3d-figure): accepted" || bad "a name that starts with a digit: refused"
+plan "$tmp/ok" v0.0.4 -demo; [ $? -ne 0 ] && ok "a name that starts with a dash: refused" || bad "a name that starts with a dash: accepted"
 mk "$tmp/nometa" 0.0.4; printf '<component/>' >"$tmp/nometa/metainfo.xml"
 plan "$tmp/nometa" v0.0.4 demo; [ $? -ne 0 ] && ok "no <release>: refused" || bad "no <release>: accepted"
 mkdir -p "$tmp/code"; printf 'module = "demo"\n' >"$tmp/code/commands.toml"; printf '[package]\nname="x"\n' >"$tmp/code/Cargo.toml"
