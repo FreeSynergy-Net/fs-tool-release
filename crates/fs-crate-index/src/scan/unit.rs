@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 use semver::{Version, VersionReq};
 
-use super::order::{dependencies_first, Need};
+use super::order::{dependencies_first, dependencies_first_partial, Need};
 use crate::allow::TagInfo;
 
 /// A dependency of a pending package on a crate of an own (alternative) registry.
@@ -115,16 +115,21 @@ fn provider(units: &[Unit], at: usize, d: &Dep) -> Option<usize> {
         return None;
     }
     let version = |i: &usize| -> &Version { &units[*i].tag.version };
+    // a tag never needs a LATER tag of its own repo: a sibling requirement `^0.8.1` of v0.8.1 is the sibling of v0.8.1 (or an entered one), never of v0.8.2
+    // (that made a false cycle: 0.8.1 "needs" 0.8.2, which waits for 0.8.1 by the oldest-first rule)
+    let later_of_same_repo =
+        |i: usize| units[i].repo == units[at].repo && units[i].tag.version > units[at].tag.version;
     (0..units.len())
-        .filter(|&i| units[i].offers(d))
+        .filter(|&i| units[i].offers(d) && !later_of_same_repo(i))
         .min_by(|a, b| version(a).cmp(version(b)))
 }
 
 /// Puts the units (given in allow-list order, tags oldest first) into dependency order; the tags of one repo stay in their order.
+/// A really bad group (a cycle) and every unit that needs it is quarantined: it is returned in `held` with the reason, never fatal for the rest.
 ///
 /// # Errors
-/// The dependencies of the run form a cycle.
-pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Vec<Unit>> {
+/// The packages of one unit form a cycle among themselves.
+pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Ordered> {
     let mut needs = Vec::with_capacity(units.len());
     for at in 0..units.len() {
         let mut n: Vec<Need> = (0..at)
@@ -159,11 +164,97 @@ pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Vec<Unit>> {
         needs.push(n);
     }
     let names: Vec<String> = units.iter().map(Unit::label).collect();
-    let order = dependencies_first(&names, &needs)?;
+    let partial = dependencies_first_partial(&names, &needs);
+    let held = partial
+        .held
+        .iter()
+        .map(|(i, why)| format!("{}: {why}", names[*i]))
+        .collect();
     let mut slots: Vec<Option<Unit>> = units.into_iter().map(Some).collect();
-    let mut sorted: Vec<Unit> = order.into_iter().filter_map(|i| slots[i].take()).collect();
+    let mut sorted: Vec<Unit> = partial
+        .order
+        .into_iter()
+        .filter_map(|i| slots[i].take())
+        .collect();
     for u in &mut sorted {
         u.order_packages()?;
     }
-    Ok(sorted)
+    Ok(Ordered {
+        units: sorted,
+        held,
+    })
+}
+
+/// The run in dependency order, and the units that were held back with the reason each.
+pub(super) struct Ordered {
+    pub units: Vec<Unit>,
+    pub held: Vec<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tag(v: &str) -> TagInfo {
+        TagInfo {
+            name: format!("v{v}"),
+            version: Version::parse(v).unwrap(),
+            tag_object: String::new(),
+            commit: None,
+        }
+    }
+
+    fn unit(repo: &str, v: &str, pending: &[&str], deps: &[(&str, &str, &str)]) -> Unit {
+        Unit {
+            repo: repo.into(),
+            tag: tag(v),
+            commit: String::new(),
+            dir: PathBuf::new(),
+            wanted: pending.iter().map(ToString::to_string).collect(),
+            pending: pending.iter().map(ToString::to_string).collect(),
+            deps: deps
+                .iter()
+                .map(|(p, n, r)| Dep {
+                    package: (*p).into(),
+                    name: (*n).into(),
+                    req: VersionReq::parse(r).unwrap(),
+                    registry: "freesynergy".into(),
+                })
+                .collect(),
+            from_run: Vec::new(),
+            part: None,
+        }
+    }
+
+    /// The case of fs-kernel-interfaces v0.8.1 + v0.8.2 (C6): the sibling `b` of v0.8.1 is already entered, so 0.8.1 has only `a` pending
+    /// and `a` requires `b ^0.8.1`; only the 0.8.2 unit offers a `b`. That is no cycle: a tag never needs a later tag of its own repo.
+    #[test]
+    fn two_unentered_tags_of_one_repo_are_no_false_cycle() {
+        let units = vec![
+            unit("r", "0.8.1", &["a"], &[("a", "b", "^0.8.1")]),
+            unit("r", "0.8.2", &["a", "b"], &[("a", "b", "^0.8.1")]),
+        ];
+        let o = order_units(units).unwrap();
+        assert!(o.held.is_empty(), "{:?}", o.held);
+        let tags: Vec<_> = o.units.iter().map(|u| u.tag.name.clone()).collect();
+        assert_eq!(tags, ["v0.8.1", "v0.8.2"]);
+    }
+
+    #[test]
+    fn a_really_bad_group_is_held_and_an_unrelated_repo_is_still_ordered() {
+        // x needs y and y needs x (two repos, a real cycle); z is unrelated
+        let units = vec![
+            unit("x", "1.0.0", &["xa"], &[("xa", "ya", "^1")]),
+            unit("y", "1.0.0", &["ya"], &[("ya", "xa", "^1")]),
+            unit("z", "1.0.0", &["za"], &[]),
+        ];
+        let o = order_units(units).unwrap();
+        assert_eq!(o.units.len(), 1);
+        assert_eq!(o.units[0].repo, "z");
+        assert!(
+            o.held.iter().any(|h| h.contains("dependency cycle")),
+            "{:?}",
+            o.held
+        );
+    }
 }

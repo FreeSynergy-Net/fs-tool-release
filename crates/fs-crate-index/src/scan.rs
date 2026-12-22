@@ -141,7 +141,13 @@ fn build_all(
     report: &mut ScanReport,
 ) -> Result<()> {
     let mut staging = Staging::default();
-    for u in order_units(units)? {
+    let ordered = order_units(units)?;
+    // a bad group is quarantined: said (note and, after the rest was planned, the run's error), never allowed to stop the unrelated groups
+    for h in &ordered.held {
+        report.notes.push(format!("QUARANTINED: {h}"));
+    }
+    let quarantined = ordered.held.first().cloned();
+    for u in ordered.units {
         let what = format!("{} {}", u.repo, u.tag.name);
         if u.from_run.is_empty() {
             build(a, &u, allow, plan, report).with_context(|| what)?;
@@ -160,5 +166,16 @@ fn build_all(
             build(a, &part, allow, plan, report).with_context(|| what.clone())?;
         }
     }
-    Ok(())
+    // the rest is planned; the run stays red so the bad group is not forgotten (the plan above is kept and can be entered)
+    match quarantined {
+        Some(first) => Err(anyhow::anyhow!(
+            "{} group(s) quarantined, the others are planned; first: {first}",
+            report
+                .notes
+                .iter()
+                .filter(|n| n.starts_with("QUARANTINED:"))
+                .count()
+        )),
+        None => Ok(()),
+    }
 }
