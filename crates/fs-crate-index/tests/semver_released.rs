@@ -73,3 +73,58 @@ fn a_tag_run_takes_a_strictly_lower_baseline() {
         "no semver-checks run against the release itself"
     );
 }
+
+fn fake(w: &support::World, name: &str, exit: u8) -> std::path::PathBuf {
+    let bin = w.root.join(name);
+    fs::write(&bin, format!("#!/bin/sh\nexit {exit}\n")).unwrap();
+    ok(&run(&w.root, "chmod", &["+x", bin.to_str().unwrap()], &[]));
+    bin
+}
+
+fn strict(w: &support::World, bin: std::path::PathBuf, n: u32, v: &str) -> SemverArgs {
+    SemverArgs {
+        registry: w.reg.to_string_lossy().into_owned(),
+        package: "demo-base".into(),
+        source: w.src.clone(),
+        version: Some(v.parse().unwrap()),
+        semver_checks: Some(bin),
+        strictly_lower: true,
+        work_dir: w.root.join(format!("semver-strict-{n}")),
+    }
+}
+
+/// Release run on its own tag (`--strictly-lower`): the registry holds 0.0.7 and the version being released, 0.0.8. The baseline is 0.0.7, never 0.0.8 itself,
+/// and a breaking change against it (semver-checks red) is RED. Kit row (c3 R1).
+#[test]
+fn a_release_run_compares_with_the_lower_version_and_a_break_is_red() {
+    let mut w = World::new();
+    w.release("0.0.7", 41);
+    w.release("0.0.8", 42);
+    let s = w.scan_args();
+    assert!(scan(&s).unwrap().entries >= 3);
+    apply(&w.apply_args(&s)).unwrap();
+    let green = fake(&w, "g.sh", 0);
+    assert_eq!(
+        gate(&strict(&w, green, 1, "0.0.8")).unwrap(),
+        Outcome::Compared("0.0.7".parse().unwrap())
+    );
+    let red = fake(&w, "r.sh", 1);
+    let e = gate(&strict(&w, red, 2, "0.0.8")).unwrap_err();
+    let t = format!("{e:#}");
+    assert!(t.contains("semver gate RED") && t.contains("0.0.7"), "{t}");
+}
+
+/// The first release (nothing lower in the registry) passes with `no baseline`.
+#[test]
+fn a_first_release_has_no_baseline() {
+    let mut w = World::new();
+    w.release("0.0.7", 42);
+    let s = w.scan_args();
+    scan(&s).unwrap();
+    apply(&w.apply_args(&s)).unwrap();
+    let bin = fake(&w, "g.sh", 1); // never called: no baseline
+    assert_eq!(
+        gate(&strict(&w, bin.clone(), 3, "0.0.7")).unwrap(),
+        Outcome::NoBaseline
+    );
+}

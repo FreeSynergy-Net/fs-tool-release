@@ -23,6 +23,7 @@ pub mod cli;
 pub mod features;
 pub mod finding;
 pub mod guard;
+pub mod library_plan;
 mod manifest;
 mod manifest_lints;
 pub mod plan;

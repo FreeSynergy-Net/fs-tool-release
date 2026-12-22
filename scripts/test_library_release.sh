@@ -198,6 +198,8 @@ if not L:
 else:
     if lib not in str(L.get("if", "")): bad.append("job library does not run only in library mode")
     text = yaml.dump(L)
+    # the job `library` itself builds nothing (R1: `package` is a job of its own that it only WAITS for, `needs: [plan, package]`)
+    text = text.replace("package", "") if sorted(L.get("needs", [])) == ["package", "plan"] else text
     for word in ("secrets", "GPG", "sign-files", "sbom", "checksums", "draft-release", "attest", "id-token", "package"):
         if word in text: bad.append(f"job library contains '{word}'")
     if L.get("permissions") != {"contents": "write"}: bad.append("job library permissions are not exactly contents: write")

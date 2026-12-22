@@ -3,6 +3,7 @@
 use clap::{Parser, Subcommand};
 
 use crate::apply::{apply, not_entered, ApplyArgs};
+use crate::library_plan::{plan as library_plan, LibraryPlanArgs};
 use crate::publish::{publish, PublishArgs};
 use crate::scan::{scan, ScanArgs};
 use crate::semver::{gate, SemverArgs};
@@ -30,6 +31,8 @@ enum Sub {
     Publish(PublishArgs),
     /// The semver gate alone (the one implementation: baseline = newest registry version; first version = green, registry not reachable = RED).
     Semver(SemverArgs),
+    /// Library release: the publishable crates of the workspace and which are security-listed (JSON); refuses a repo without a tracked Cargo.lock.
+    LibraryPlan(LibraryPlanArgs),
     /// Wait for a version to show up in the index; after the time a clear blocker text.
     Wait(WaitArgs),
     /// Withdraw ONE version (`yanked: true` in its line; line and `.crate` stay; reason in the commit message; one commit, no push; already yanked = RED, nothing changed).
@@ -99,6 +102,16 @@ pub fn main_with(args: Vec<String>) -> i32 {
             },
             |o| o.line(&a.package),
         ),
+        Sub::LibraryPlan(a) => match library_plan(&a) {
+            Ok(v) => {
+                println!("{v}");
+                0
+            }
+            Err(e) => {
+                println!("{e:#}");
+                1
+            }
+        },
         Sub::Yank(a) => report("crate-index yank", yank(&a), |l| l),
         Sub::CheckIndexLines(a) => report("crate-index check-index-lines", check_lines(&a), |l| l),
         Sub::Wait(a) => report("crate-index wait", wait(&a), |()| "in the index".into()),

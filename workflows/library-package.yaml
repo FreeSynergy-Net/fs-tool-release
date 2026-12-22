@@ -1,0 +1,72 @@
+# library-package: what the reusable release.yml does in LIBRARY MODE after plan and tag-check (R1 of CUT-release-lines section 17; the YAML is `.github/workflows/release.yml`, jobs semver, package, library, attest, attest-listed; the self test is `scripts/test_release_library_package.sh`).
+# Pattern: Derived view (Event Sourcing read model) - the attested `.crate` of the source repo's own release is the only truth the registry index (R2) may be projected from; deviation: none, the steps below are the producing side.
+# Specification (CLAUDE.md sections 1 and 7): steps = what the YAML does, in order. Nothing here is started by hand, the tag run does it.
+# EXACT fields R2 verifies on every attestation (`gh attestation verify`): source repo = the library repo (`FreeSynergy-Net/<repo>`, numeric id as at its first row); source ref = `refs/tags/v<version>`; source commit sha = the commit of the tag; signer workflow = `FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml` at a ref that is on fs-tool-release main or a tool release tag (never the caller's workflow); subject name = `<name>-<version>.crate` (a file name, never a path) and its sha256.
+# Floors kept (CUT-release-lines 17.2): tag annotated, on main, tag = manifest version; a run on a branch produces nothing; the security list is DATA (`data/security-listed-crates.toml`, a profile owned by the advisors, two advisor rows per change).
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: library-package
+  version: 0.0.18
+  title: "Library release: semver, package with verify, attest the .crate"
+do:
+  - release-library-lock:
+      call: module-command:0.0.18@fs
+      with:
+        command: file.tracked
+        module: files
+        file: Cargo.lock
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "FIRST step of job `package` (YAML: `git ls-files --error-unmatch Cargo.lock`; also inside `fs-crate-index library-plan`): `Cargo.lock` must be tracked at the tag commit. Not tracked = RED with the reason (`cargo package --locked` needs it, every .crate comes from the tag's own lock; the repo commits the lock in its next push; CUT-release-lines 17.3 2a). SPEC (missing: module command `file.tracked`; interim = the git call in the YAML)."
+  - release-library-semver:
+      call: module-command:0.0.18@fs
+      with:
+        command: semver.check
+        module: crates
+        baseline: strictly-lower
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Job `semver` (contents: read, no secret, no id-token): `cargo semver-checks` per publishable crate (`fs-crate-index semver --strictly-lower --version <manifest version>`). Baseline = the newest released version STRICTLY LOWER than the one released, never the release itself (a release compared with itself always passes); today the released versions are read from the registry `freesynergy` (the K-2 rule of actions/semver-baseline; R2/R5 move it to the attested releases). Nothing lower = first release: green with the log line `no baseline: first registry version`. A break without the allowed version step = RED = stop. Tested by `select_baseline` (`<`, `=`, none lower) and the gate rows in crates/fs-crate-index/tests/semver_released.rs."
+  - release-library-package:
+      call: module-command:0.0.18@fs
+      with:
+        command: crate.package
+        module: crates
+        workspace: true
+        locked: true
+        verify: true
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Job `package` (contents: read, NO id-token, no secret): checkout at EXACTLY the tag commit (`git rev-parse HEAD` = the tag's commit, the tag is annotated, `actions/tag-on-main`); the publishable crates come from `cargo metadata` (`publish != false`, `fs-crate-index library-plan`; the security flag of each crate from the data list); `cargo package --workspace --locked --exclude <publish = false members>` WITH verify (never --no-verify, never --allow-dirty; the workspace form so siblings at the same version verify together; cargo packages publish = false members too, so they are excluded by name); sha256 of every `<name>-<version>.crate` as a job output; the files as the run artifact `crates`."
+  - release-library-release:
+      call: module-command:0.0.18@fs
+      with:
+        command: release.create
+        module: releases
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Job `library` (contents: write, no secret; needs `package`): the Pre-release with the notes of the CHANGELOG section (actions/library-release, unchanged). Created only after `package` was green; the `.crate` files come after the attestation."
+  - release-library-attest:
+      call: module-command:0.0.18@fs
+      with:
+        command: attestation.create
+        module: releases
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: approval
+        freesynergy.net:kind: objective
+        freesynergy.net:summary: "Jobs `attest` and `attest-listed`: the ONLY jobs with id-token, attestations and contents: write; NO checkout, NO cargo, no build script. Each downloads the artifact, recomputes the sha256 and refuses unless it equals the output of `package`; `actions/attest-build-provenance` over a checksums file (subject = file name + sha256, never a path); then `gh release upload` of the files to the release of the job `library`. Environment decision: GitHub chooses an environment per JOB, not per crate, so the crates are split by the plan: `attest-listed` (environment `release-signing`, the human approval) for crates on the security list, `attest` (no approval) for all others; a job without files is skipped by its `if`. The list is read from data/security-listed-crates.toml (starting content = the org-rule names and prefixes of CUT-release-lines 17.2 floor 6), never from the YAML or code."

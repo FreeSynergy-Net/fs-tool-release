@@ -37,6 +37,7 @@ on:
       smoke: { type: boolean, default: true, description: "Install each package on its system (Debian 13, Ubuntu 24.04, Windows) and start every binary; a red linux or signing-check stops the release, a red Windows smoke only drops the Windows package (it stays red in the run and the notes say so)" }
       smoke-args: { type: string, default: "--version", description: "Arguments for that start test; the binary must exit 0" }
       smoke-args-zip: { type: string, default: "--version", description: "Arguments for the start test of the Windows ZIP only (a bare binary without description files); the other formats use smoke-args" }
+      crates: { type: string, default: "", description: "Library mode only: optional comma separated crate names to release; each is checked against cargo metadata of the tag and refused unless it is a publishable crate (a caller can never hand in a path, a command or a prepared .crate)" }
       attest: { type: boolean, default: true, description: "SLSA provenance (private repos need GitHub Enterprise)" }
       dry-run: { type: boolean, default: false, description: "Check what publish would do (guards) but change nothing" }
     secrets:
@@ -176,9 +177,164 @@ jobs:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
-  # Library mode: no artefacts, no signature, no secret; draft with the notes of the CHANGELOG section, then Pre-release.
-  library:
+  # Library mode (R1, CUT-release-lines 17.1/17.2, spec workflows/library-package.yaml): semver -> package -> library (the Pre-release) -> attest. Only `attest` and `attest-listed` get id-token,
+  # attestations and contents: write; they have no checkout and no cargo. The release is created only after `package` was green.
+  semver:
     needs: plan
+    if: fromJSON(needs.plan.outputs.plan).library
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: lp
+        uses: FreeSynergy-Net/fs-tool-release/actions/library-plan@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f
+        with:
+          workspace: .
+          crates: ${{ inputs.crates }}
+      # baseline = the newest registry version STRICTLY LOWER than the version being released (never the release itself: `--strictly-lower`); none lower = first release, green with a log line
+      - shell: bash
+        env:
+          PLAN: ${{ steps.lp.outputs.plan }}
+          TOOL: ${{ steps.lp.outputs.tool }}
+          SEMVER: ${{ steps.lp.outputs.semver-checks }}
+        run: |
+          set -euo pipefail
+          echo "$PLAN" | jq -r '.crates[] | "\(.name) \(.version)"' | while read -r name version; do
+            "$TOOL" semver --registry https://github.com/FreeSynergy-Net/fs-crates --package "$name" --source . --version "$version" --strictly-lower --semver-checks "$SEMVER" --work-dir "$RUNNER_TEMP/semver-work"
+          done
+
+  package:
+    needs: [plan, semver]
+    if: fromJSON(needs.plan.outputs.plan).library
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      sums: ${{ steps.pack.outputs.sums }}
+      open-files: ${{ steps.pack.outputs.open-files }}
+      listed-files: ${{ steps.pack.outputs.listed-files }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      # the lock comes FIRST: `--locked` needs it and every .crate must come from the tag's own lock (CUT-release-lines 17.3 2a)
+      - name: Cargo.lock is tracked at the tag commit
+        run: git ls-files --error-unmatch Cargo.lock || { echo "::error::no tracked Cargo.lock at the tag commit - commit the lock in the next push (the library release runs cargo package --locked)"; exit 1; }
+      - name: the checkout is the commit of an annotated tag
+        env:
+          TAG: ${{ fromJSON(needs.plan.outputs.plan).tag }}
+        run: |
+          set -euo pipefail
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")" ] || { echo "::error::HEAD is not the commit of $TAG"; exit 1; }
+          [ "$(git cat-file -t "refs/tags/$TAG")" = tag ] || { echo "::error::$TAG is not an annotated tag"; exit 1; }
+      - uses: FreeSynergy-Net/fs-tool-release/actions/tag-on-main@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f
+        env:
+          TAG: ${{ fromJSON(needs.plan.outputs.plan).tag }}
+      - id: lp
+        uses: FreeSynergy-Net/fs-tool-release/actions/library-plan@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f
+        with:
+          workspace: .
+          crates: ${{ inputs.crates }}
+      # WITH verify (never --no-verify, never --allow-dirty); the workspace form so siblings at the same version verify together; `publish = false` members are excluded
+      # A caller job cannot hand in a prepared .crate: this job builds ONLY from its own checkout of the tag (no input names a path, a command or an artifact).
+      - id: pack
+        shell: bash
+        env:
+          PLAN: ${{ steps.lp.outputs.plan }}
+        run: |
+          set -euo pipefail
+          ex=(); while read -r n; do ex+=(--exclude "$n"); done < <(echo "$PLAN" | jq -r '.excluded[]')
+          cargo package --workspace --locked "${ex[@]}" --target-dir "$RUNNER_TEMP/pkg-target"
+          mkdir -p "$RUNNER_TEMP/crates"
+          echo "$PLAN" | jq -r '.crates[] | "\(.name)-\(.version).crate"' | while read -r f; do cp "$RUNNER_TEMP/pkg-target/package/$f" "$RUNNER_TEMP/crates/$f"; done
+          (cd "$RUNNER_TEMP/crates" && sha256sum -- *.crate > ../sums.txt)
+          { echo "sums<<EOF_SUMS"; cat "$RUNNER_TEMP/sums.txt"; echo "EOF_SUMS"; } >> "$GITHUB_OUTPUT"
+          echo "open-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed|not) | "\(.name)-\(.version).crate"]')" >> "$GITHUB_OUTPUT"
+          echo "listed-files=$(echo "$PLAN" | jq -c '[.crates[] | select(.listed) | "\(.name)-\(.version).crate"]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates
+          path: ${{ runner.temp }}/crates/*.crate
+          if-no-files-found: error
+
+  # The ONLY jobs with id-token, attestations and contents: write. No checkout, no cargo, no build script: they download the files, recompute the sha256 against the output of `package`,
+  # attest by subject name + sha256 (a checksums file, never a path) and attach the files to the release of the job `library`. GitHub cannot choose an environment per crate inside one job, so the
+  # crates split in two jobs by the plan: `attest` (unlisted crates, no approval) and `attest-listed` (security-listed crates of data/security-listed-crates.toml, environment release-signing).
+  attest:
+    needs: [plan, package, library]
+    if: ${{ fromJSON(needs.plan.outputs.plan).library && needs.package.outputs.open-files != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crates
+          path: crates
+      - shell: bash
+        env:
+          SUMS: ${{ needs.package.outputs.sums }}
+          FILES: ${{ needs.package.outputs.open-files }}
+        run: |
+          set -euo pipefail
+          echo "$FILES" | jq -r '.[]' | while read -r f; do grep -F "  $f" <<<"$SUMS"; done > sums.txt
+          (cd crates && sha256sum -c ../sums.txt)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: sums.txt
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ fromJSON(needs.plan.outputs.plan).tag }}
+          FILES: ${{ needs.package.outputs.open-files }}
+        run: echo "$FILES" | jq -r '.[]' | while read -r f; do gh release upload "$TAG" "crates/$f" --repo "$GITHUB_REPOSITORY"; done
+
+  attest-listed:
+    needs: [plan, package, library]
+    if: ${{ fromJSON(needs.plan.outputs.plan).library && needs.package.outputs.listed-files != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-signing # a security-listed crate waits for the human approval (NOTE-library-release-approval-2026-12-23, option 3)
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crates
+          path: crates
+      - shell: bash
+        env:
+          SUMS: ${{ needs.package.outputs.sums }}
+          FILES: ${{ needs.package.outputs.listed-files }}
+        run: |
+          set -euo pipefail
+          echo "$FILES" | jq -r '.[]' | while read -r f; do grep -F "  $f" <<<"$SUMS"; done > sums.txt
+          (cd crates && sha256sum -c ../sums.txt)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: sums.txt
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ fromJSON(needs.plan.outputs.plan).tag }}
+          FILES: ${{ needs.package.outputs.listed-files }}
+        run: echo "$FILES" | jq -r '.[]' | while read -r f; do gh release upload "$TAG" "crates/$f" --repo "$GITHUB_REPOSITORY"; done
+
+  # Library mode: no signature, no secret; draft with the notes of the CHANGELOG section, then Pre-release (only after `package` was green).
+  library:
+    needs: [plan, package]
     if: fromJSON(needs.plan.outputs.plan).library
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,0 +1,26 @@
+name: library-plan
+description: "Library release (R1): builds the pinned tool, refuses a repo without a tracked Cargo.lock, and prints the plan of the workspace: the publishable crates (publish != false), the excluded ones and which crate is security-listed (data/security-listed-crates.toml of the tool at this very pin). No secret, no token."
+inputs:
+  workspace: { description: "Directory of the Cargo workspace (the tag checkout)", default: "." }
+  crates: { description: "Optional comma separated crate names; each is checked against cargo metadata of the tag and refused unless it is a publishable crate", default: "" }
+outputs:
+  plan: { description: "JSON {crates:[{name,version,listed}], excluded:[name]}", value: "${{ steps.plan.outputs.plan }}" }
+  tool: { description: "Path of fs-crate-index", value: "${{ steps.base.outputs.tool }}" }
+  semver-checks: { description: "Path of cargo-semver-checks", value: "${{ steps.base.outputs.semver-checks }}" }
+runs:
+  using: composite
+  steps:
+    # the one place that installs the pinned cargo-semver-checks and builds fs-crate-index (no package given: nothing is checked here)
+    - id: base
+      uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f
+    - id: plan
+      shell: bash
+      env:
+        TOOL: ${{ steps.base.outputs.tool }}
+        WORKSPACE: ${{ inputs.workspace }}
+        CRATES: ${{ inputs.crates }}
+      run: |
+        set -euo pipefail
+        plan="$("$TOOL" library-plan --workspace "$WORKSPACE" --listed "$GITHUB_ACTION_PATH/../../data/security-listed-crates.toml" --only "$CRATES")" || { echo "::error::$plan"; exit 1; }
+        echo "$plan"
+        echo "plan=$plan" >> "$GITHUB_OUTPUT"
