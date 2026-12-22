@@ -3,6 +3,7 @@
 //! facts?", the steps and their words are data. Design: `CUT-build-workflow.md`, step BW-1.
 
 use crate::status::facts::{Facts, Sibling};
+use crate::status::phase::Phase;
 use crate::status::predicates::{find, Ask};
 use crate::status::state::{Percent, Reason, StepState};
 use crate::status::steps::StepSpec;
@@ -15,11 +16,14 @@ pub struct Line {
     pub title: String,
     pub actor: String,
     pub state: StepState,
+    pub phase: Phase,
 }
 
 /// The projection of one branch: every step with its state, and what else the facts show.
 #[derive(Debug, Clone)]
 pub struct Status {
+    /// The id of the run of this branch, when there is one.
+    pub run: Option<String>,
     pub repo: String,
     pub branch: String,
     pub head: Option<String>,
@@ -58,9 +62,14 @@ impl Status {
                 title: words.fill(&spec.title, &[]),
                 actor: words.fill(&spec.actor, &[]),
                 state,
+                phase: spec.phase,
             });
         }
         Ok(Status {
+            run: facts
+                .run
+                .as_ref()
+                .map(|r| r.record().id().as_str().to_string()),
             repo: repo.to_string(),
             branch: branch.to_string(),
             head: facts.head.clone(),

@@ -2,10 +2,12 @@
 # `title` and `actor` are word keys of data/build-status-words.toml; `done-when` names a predicate object of the program;
 # `arg` is the word key a predicate may need (the card of a missing reader). Step 3b (trait review) applies only when a trait
 # changes and has no fact of its own today, so it is not listed. Steps 1-5 read the notes of the run object (BW-3: `run-note`, step 3 `run-extend`; the arg is the note word); a branch
-# without a run keeps "no fact reader yet".
+# without a run keeps "no fact reader yet". The `phase` of each step (decide, build, land, release, done) is data too
+# (CUT-build-workflow.md section 3).
 
 [[step]]
 id = "1"
+phase = "decide"
 title = "step.need"
 actor = "actor.ai"
 done-when = "run-note"
@@ -13,6 +15,7 @@ arg = "need"
 
 [[step]]
 id = "2"
+phase = "decide"
 title = "step.have"
 actor = "actor.ai"
 done-when = "run-note"
@@ -20,6 +23,7 @@ arg = "stock"
 
 [[step]]
 id = "3"
+phase = "decide"
 title = "step.extend"
 actor = "actor.ai"
 done-when = "run-extend"
@@ -27,6 +31,7 @@ arg = "extends"
 
 [[step]]
 id = "4"
+phase = "decide"
 title = "step.think"
 actor = "actor.ai"
 done-when = "run-note"
@@ -34,6 +39,7 @@ arg = "plan"
 
 [[step]]
 id = "5"
+phase = "decide"
 title = "step.wiki"
 actor = "actor.ai"
 done-when = "run-note"
@@ -41,12 +47,14 @@ arg = "wiki"
 
 [[step]]
 id = "6"
+phase = "decide"
 title = "step.code"
 actor = "actor.ai"
 done-when = "branch-head"
 
 [[step]]
 id = "7"
+phase = "build"
 title = "step.test"
 actor = "actor.machine"
 done-when = "targets-green"
@@ -54,30 +62,35 @@ arg = "card.build-record"
 
 [[step]]
 id = "8"
+phase = "land"
 title = "step.ci"
 actor = "actor.machine"
 done-when = "ci-green"
 
 [[step]]
 id = "9"
+phase = "land"
 title = "step.review"
 actor = "actor.advisor"
 done-when = "review-row"
 
 [[step]]
 id = "10"
+phase = "land"
 title = "step.land"
 actor = "actor.machine"
 done-when = "landed"
 
 [[step]]
 id = "11"
+phase = "release"
 title = "step.release"
 actor = "actor.machine"
 done-when = "tagged-released"
 
 [[step]]
 id = "12"
+phase = "release"
 title = "step.catalog"
 actor = "actor.machine"
 done-when = "catalog-tag"
@@ -85,6 +98,7 @@ arg = "card.catalog"
 
 [[step]]
 id = "13"
+phase = "done"
 title = "step.done"
 actor = "actor.machine"
 done-when = "no-fact-source"

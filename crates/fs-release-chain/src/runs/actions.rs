@@ -129,6 +129,38 @@ pub fn show(ctx: &Shared, id: &str) -> Result<Vec<String>, RunError> {
     Ok(out)
 }
 
+/// The run as the closed JSON of the run wire: the steps are projected from the facts of the clone in `repo_dir`.
+///
+/// # Errors
+/// An unknown run, or the sentence of the status projection when the facts cannot be read.
+pub fn show_json(
+    ctx: &Shared,
+    id: &str,
+    repo_dir: &std::path::Path,
+    runs_dir: Option<&std::path::Path>,
+    language: &str,
+) -> Result<Vec<String>, RunError> {
+    let r = get(ctx, id)?;
+    let common = crate::args::Common::for_look(
+        repo_dir.to_path_buf(),
+        ctx.release_dir.to_path_buf(),
+        runs_dir.map(std::path::Path::to_path_buf),
+    );
+    let status = crate::status::run::read(
+        &crate::status::run::Request {
+            common: &common,
+            repo: r.repo(),
+            branch: r.branch(),
+            language,
+            format: crate::status::run::Format::Json,
+        },
+        &crate::sys::SystemRunner::default(),
+        &crate::sys::SystemClock::new(),
+    )
+    .map_err(|e| RunError::new("err.read", &[&e]))?;
+    Ok(vec![status.json()])
+}
+
 fn line(ctx: &Shared, key: &str, r: &RunRecord) -> String {
     said(
         ctx,

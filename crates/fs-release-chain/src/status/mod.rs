@@ -1,6 +1,8 @@
 //! Pattern: none (module list and re-exports of the build status projection).
 
 pub mod facts;
+mod json;
+pub mod phase;
 pub mod predicates;
 mod projection;
 mod render;

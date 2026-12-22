@@ -58,6 +58,18 @@ impl StepState {
         }
     }
 
+    /// The closed word of the state (protocol, as on the wire).
+    #[must_use]
+    pub fn word(&self) -> &'static str {
+        match self {
+            StepState::Done(_) => "done",
+            StepState::Running(_) => "running",
+            StepState::Waits(_) => "waits",
+            StepState::Red(_) => "red",
+            StepState::Unread(_) => "unread",
+        }
+    }
+
     /// The word key of the state in the words file.
     #[must_use]
     pub fn key(&self) -> &'static str {

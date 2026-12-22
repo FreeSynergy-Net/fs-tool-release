@@ -5,6 +5,8 @@
 "title.page" = "Build status of {0}, branch {1} (generated, do not edit)"
 "head.none" = "(not on the remote)"
 "percent.line" = "{0} done (steps without a fact reader are not counted)"
+"json.sibling.reviewed" = "same base: {0} is reviewed and lands first"
+"json.sibling.open" = "same base: {0} is open and not yet reviewed"
 "sibling.line" = "same base: {0} is open too; only one lands fast-forward, the other rebases after it lands"
 
 "mark.done" = "[x]"
@@ -117,6 +119,8 @@
 "title.page" = "Build-Status von {0}, Branch {1} (erzeugt, nicht bearbeiten)"
 "head.none" = "(nicht auf dem Remote)"
 "percent.line" = "{0} erledigt (Schritte ohne Fakten-Leser zählen nicht)"
+"json.sibling.reviewed" = "gleiche Basis: {0} ist geprüft und landet zuerst"
+"json.sibling.open" = "gleiche Basis: {0} ist offen und noch nicht geprüft"
 "sibling.line" = "gleiche Basis: {0} ist auch offen; nur einer landet fast-forward, der andere rebased danach"
 
 "mark.done" = "[x]"

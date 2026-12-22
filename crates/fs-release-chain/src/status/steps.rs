@@ -6,6 +6,8 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+use crate::status::phase::Phase;
+
 /// One step as the data describes it.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -16,6 +18,8 @@ pub struct StepSpec {
     pub title: String,
     /// Word key of who acts (machine, AI, advisor, person).
     pub actor: String,
+    /// The phase (lane) of the step: decide, build, land, release or done.
+    pub phase: Phase,
     /// The name of the predicate object that judges the step.
     #[serde(rename = "done-when")]
     pub done_when: String,

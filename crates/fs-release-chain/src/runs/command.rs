@@ -107,7 +107,16 @@ pub enum Action {
     /// List the runs, read only.
     List,
     /// Show one run, read only.
-    Show { id: String },
+    Show {
+        id: String,
+        /// Print the closed JSON of the run wire (run, repo, branch, head, steps, siblings): the steps are read from the
+        /// clone in `--repo-dir`, like `status`.
+        #[arg(long)]
+        json: bool,
+        /// With `--json`: the clone of the run's repo.
+        #[arg(long, default_value = ".")]
+        repo_dir: PathBuf,
+    },
 }
 
 /// Runs the command and returns the exit code (0 when done, 1 when refused).
@@ -186,7 +195,16 @@ fn execute(args: &RunsArgs, words: &Words) -> Result<Vec<String>, RunError> {
                 &args.action,
             )
         }
-        Action::Show { id } => actions::show(&ctx, id),
+        Action::Show {
+            id,
+            json: false,
+            repo_dir: _,
+        } => actions::show(&ctx, id),
+        Action::Show {
+            id,
+            json: true,
+            repo_dir,
+        } => actions::show_json(&ctx, id, repo_dir, args.runs_dir.as_deref(), &args.language),
     }
 }
 

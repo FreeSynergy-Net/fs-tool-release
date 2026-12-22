@@ -23,7 +23,37 @@ pub struct Request<'a> {
     pub repo: &'a str,
     pub branch: &'a str,
     pub language: &'a str,
-    pub markdown: bool,
+    pub format: Format,
+}
+
+/// What the command prints.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Format {
+    Text,
+    Markdown,
+    Json,
+}
+
+impl Format {
+    /// The format the flags ask for (the flags exclude each other on the command line).
+    #[must_use]
+    pub fn of(markdown: bool, json: bool) -> Format {
+        match (markdown, json) {
+            (_, true) => Format::Json,
+            (true, false) => Format::Markdown,
+            (false, false) => Format::Text,
+        }
+    }
+
+    /// The status in this format.
+    #[must_use]
+    pub fn render(self, status: &Status) -> String {
+        match self {
+            Format::Text => status.text(),
+            Format::Markdown => status.markdown(),
+            Format::Json => format!("{}\n", status.json()),
+        }
+    }
 }
 
 /// Builds the status of a real branch from the real facts.
@@ -61,14 +91,7 @@ pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemClock) -> Result
 pub fn print(ask: &Request) -> i32 {
     match read(ask, &SystemRunner::default(), &SystemClock::new()) {
         Ok(status) => {
-            print!(
-                "{}",
-                if ask.markdown {
-                    status.markdown()
-                } else {
-                    status.text()
-                }
-            );
+            print!("{}", ask.format.render(&status));
             0
         }
         Err(why) => {

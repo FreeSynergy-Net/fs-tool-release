@@ -70,3 +70,23 @@ pub struct Common {
     #[arg(long)]
     pub full_release: bool,
 }
+
+impl Common {
+    /// The options of a read-only look at a clone: every other option at its command-line default.
+    ///
+    /// # Panics
+    /// Never in practice: the defaults parse.
+    #[must_use]
+    pub fn for_look(repo_dir: PathBuf, release_dir: PathBuf, runs_dir: Option<PathBuf>) -> Common {
+        #[derive(clap::Parser)]
+        struct Defaults {
+            #[command(flatten)]
+            common: Common,
+        }
+        let mut common = <Defaults as clap::Parser>::parse_from(["defaults"]).common;
+        common.repo_dir = repo_dir;
+        common.release_dir = release_dir;
+        common.runs_dir = runs_dir;
+        common
+    }
+}

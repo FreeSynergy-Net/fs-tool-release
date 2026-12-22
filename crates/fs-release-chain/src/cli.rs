@@ -59,6 +59,9 @@ enum Sub {
         /// Print the generated markdown checklist page instead of the text.
         #[arg(long)]
         markdown: bool,
+        /// Print the closed JSON of the run wire (run, repo, branch, head, steps, siblings) instead of the text.
+        #[arg(long, conflicts_with = "markdown")]
+        json: bool,
         #[command(flatten)]
         common: Common,
     },
@@ -103,13 +106,14 @@ pub fn main_with(args: Vec<String>) -> i32 {
             wanted,
             language,
             markdown,
+            json,
             common,
         } => crate::status::run::print(&crate::status::run::Request {
             common: &common,
             repo: &repo,
             branch: &wanted,
             language: &language,
-            markdown,
+            format: crate::status::run::Format::of(markdown, json),
         }),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Runs(args) => crate::runs::run(&args),
