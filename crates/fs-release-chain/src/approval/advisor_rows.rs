@@ -83,7 +83,7 @@ fn acknowledged(ctx: &Ctx, open: &[String]) -> Result<Option<String>, Stop> {
 impl AdvisorRows {
     /// The rows file, read once: its blob id and its rows. The content that is judged is the
     /// content that is recorded.
-    fn read(ctx: &Ctx) -> Result<(String, Vec<Row>), Stop> {
+    pub(crate) fn read(ctx: &Ctx) -> Result<(String, Vec<Row>), Stop> {
         let Some(file) = &ctx.target.verdict else {
             return Err(Stop::halt(
                 "review",

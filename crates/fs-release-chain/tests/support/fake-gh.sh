@@ -38,5 +38,8 @@ case "$1 $2" in
   "api repos/FreeSynergy-Net/fs-crates/actions/runs/500")
     if [ -f "$d/run-500.first" ]; then cat "$d/run-500.first"; rm "$d/run-500.first"; exit 0; fi
     cat "$d/run-500.json" 2>/dev/null || echo '{"status":"completed","conclusion":"success"}' ;;
+  "api repos/FreeSynergy-Net/fs-demo")
+    if [[ " $* " == *default_branch* ]]; then cat "$d/default-branch" 2>/dev/null || echo main; else cat "$d/repo-facts" 2>/dev/null || echo "4242 false false FreeSynergy-Net"; fi ;;
+  "api repos/FreeSynergy-Net/fs-demo/rules/branches/main") cat "$d/rules" 2>/dev/null || echo "non_fast_forward deletion required_status_checks" ;;
   *) echo "fake gh: not expected: $*" >&2; exit 2 ;;
 esac
