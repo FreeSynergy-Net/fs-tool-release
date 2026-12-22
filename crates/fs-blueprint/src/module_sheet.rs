@@ -16,36 +16,77 @@ pub fn is_sheet(folder: &Path) -> bool {
         && !folder.join("Cargo.toml").exists()
 }
 
-/// Every Cargo manifest, lock file or Rust source anywhere below the folder (`.git` aside): a carrier crate around data, which a sheet module must not have (stop rule 3).
+/// Whether `name` (lower case) is a Cargo manifest, a lock file or a Rust source.
+fn is_carrier(name: &str) -> bool {
+    name == "cargo.toml"
+        || name == "cargo.lock"
+        || Path::new(name)
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("rs"))
+}
+
+/// The files of the folder that git knows: tracked or untracked-and-not-ignored (a build folder `target/` that a CI step left is ignored and no carrier). `None` when the folder is not the top of a git checkout.
+fn listed_by_git(folder: &Path) -> Option<Vec<String>> {
+    let top = std::process::Command::new("git")
+        .arg("-C")
+        .arg(folder)
+        .args(["rev-parse", "--show-toplevel"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    let top = std::fs::canonicalize(String::from_utf8_lossy(&top.stdout).trim()).ok()?;
+    if top != std::fs::canonicalize(folder).ok()? {
+        return None; // inside another repository: its rules are not this folder's
+    }
+    let out = std::process::Command::new("git")
+        .arg("-C")
+        .arg(folder)
+        .args(["ls-files", "-z", "-co", "--exclude-standard"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())?;
+    Some(
+        String::from_utf8_lossy(&out.stdout)
+            .split('\0')
+            .filter(|f| !f.is_empty())
+            .map(str::to_owned)
+            .collect(),
+    )
+}
+
+/// Every Cargo manifest, lock file or Rust source in the folder (a carrier crate around data, which a sheet module must not have, stop rule 3): by git when the folder is a checkout
+/// (so an ignored `target/` is no finding), else by walking it (`.git` aside).
 fn carriers(folder: &Path) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut todo = vec![folder.to_path_buf()];
-    while let Some(d) = todo.pop() {
-        let Ok(list) = std::fs::read_dir(&d) else {
-            continue;
-        };
-        for e in list.flatten() {
-            let path = e.path();
-            let name = e.file_name().to_string_lossy().to_lowercase();
-            let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
-            if is_dir && name != ".git" {
-                todo.push(path);
-            } else if !is_dir
-                && (name == "cargo.toml"
-                    || name == "cargo.lock"
-                    || Path::new(&name)
-                        .extension()
-                        .is_some_and(|x| x.eq_ignore_ascii_case("rs")))
-            {
-                found.push(
-                    path.strip_prefix(folder)
-                        .unwrap_or(&path)
-                        .display()
-                        .to_string(),
-                );
+    let mut found: Vec<String> = if let Some(files) = listed_by_git(folder) {
+        files
+            .into_iter()
+            .filter(|f| is_carrier(&f.rsplit('/').next().unwrap_or(f).to_lowercase()))
+            .collect()
+    } else {
+        let mut walked = Vec::new();
+        let mut todo = vec![folder.to_path_buf()];
+        while let Some(d) = todo.pop() {
+            let Ok(list) = std::fs::read_dir(&d) else {
+                continue;
+            };
+            for e in list.flatten() {
+                let path = e.path();
+                let is_dir = e.file_type().is_ok_and(|t| t.is_dir());
+                let name = e.file_name().to_string_lossy().to_lowercase();
+                if is_dir && name != ".git" {
+                    todo.push(path);
+                } else if !is_dir && is_carrier(&name) {
+                    walked.push(
+                        path.strip_prefix(folder)
+                            .unwrap_or(&path)
+                            .display()
+                            .to_string(),
+                    );
+                }
             }
         }
-    }
+        walked
+    };
     found.sort();
     found
 }

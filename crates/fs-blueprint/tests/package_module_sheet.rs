@@ -211,3 +211,34 @@ fn the_sheet_answer_is_one_and_a_carrier_crate_anywhere_is_refused() {
         "no package either"
     );
 }
+
+#[test]
+fn a_build_folder_that_git_ignores_is_no_carrier_but_an_untracked_rust_file_is() {
+    let d = sheet_folder("sheet-git");
+    let git = |args: &[&str]| {
+        let s = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&d)
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(s.status.success(), "{args:?}");
+    };
+    git(&["init", "-q"]);
+    std::fs::write(d.join(".gitignore"), "target/\n").unwrap();
+    std::fs::create_dir_all(d.join("target/debug/build/x/out")).unwrap();
+    std::fs::write(d.join("target/debug/build/x/out/private.rs"), "").unwrap();
+    assert_eq!(
+        cli(&["commands", "--sheet", d.to_str().unwrap()]).0,
+        0,
+        "the ignored target folder of a CI step is no carrier"
+    );
+    assert_eq!(cli(&["commands", d.to_str().unwrap(), "--check"]).0, 0);
+    std::fs::create_dir_all(d.join("crates/old")).unwrap();
+    std::fs::write(d.join("crates/old/lib.rs"), "").unwrap();
+    assert_eq!(
+        cli(&["commands", "--sheet", d.to_str().unwrap()]).0,
+        2,
+        "an untracked file that is not ignored counts"
+    );
+}

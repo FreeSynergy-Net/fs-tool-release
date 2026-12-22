@@ -6,6 +6,8 @@
 
 - `fs-release repo-init --git` (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; additive): a NEW checkout becomes a landable repo: `main` at one first commit (README, CHECKLIST), everything else committed on the branch `unreviewed/first-landing`, so the first push has a base to fast-forward; nothing is pushed, `gh repo create` stays the strategy's step. Refuses an existing git repo or file.
 
+- `fs-blueprint commands --sheet|--check` and `package module`, the carrier-crate check of a sheet module (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a bug of 420ac25d): the files are listed by git when the folder is the top of a checkout (tracked or untracked and not ignored), so the ignored `target/` folder that CI steps leave in the repo is no carrier crate (it made every sheet repo's `check` red: gate `commands` and the plan probe); a folder that is not a checkout is walked as before.
+
 - check.yml, plan probe of a sheet module (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): the notice says loudly `sheet mode: cargo gates and metadata skipped` and writes the same line to the step summary.
 
 - Gate step `daten-modus` is `data-mode`, its notices are English (§0 rename on touch; workflow module-extend; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): the step name in the gates output and the Beleg lines `Cargo-Gates entfallen ...` / `im Daten-Modus laufen ...` / `Cargo-Gate, kind data: kein Cargo.toml` read `data-mode`, `Cargo gates skipped ...`, `in data mode these run:`, `Cargo gate, kind data: no Cargo.toml`; every reference in scripts, tests and docs follows, no alias).
