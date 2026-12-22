@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Plan action: a module name needs at least one letter (an all-digit name such as `3` is refused; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)).
 - Action `setup-rust` drops the cached freesynergy registry index and crate cache right after the rust-cache restore (an old cached index made the module `commands` gate fail with "failed to select a version for fs-kernel-registry ^0.7.4"; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a cold index fetch on every run).
 
 - The READER of the ONE security list (workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): the org rule is no longer read from `.fs/preapproved.toml`): the preapproval reader takes the `[org-rule]` of `data/security-list.toml` from `origin/main` of the release checkout (the file's top-level `changed_by` is the reference of the decision); the `[org-rule]` and `[modules]` tables moved into that file unchanged, the old table is deleted from `.fs/preapproved.toml` and a second copy there is RED. Fail closed: a missing file or one without an `[org-rule]` admits NO repo by the rule (explicit entries only), an unparsable one or one that does not name two advisors is RED. Kit rows tests/security_list.rs.
