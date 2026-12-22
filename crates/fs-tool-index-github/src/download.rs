@@ -59,6 +59,7 @@ impl GhDownloader {
         if file_name.is_empty() || file_name.contains(['/', '\\']) || file_name == ".." {
             return Err("the file name must be a plain name".into());
         }
+        check_api_path(api_path)?;
         let path = self.scratch.join(file_name);
         let mut file = private_file(&path)?;
         let mut child = self
@@ -86,6 +87,21 @@ impl GhDownloader {
             sha256: copied.sha256,
             size: copied.size,
         })
+    }
+}
+
+/// The `gh api` path of an asset: only a path of our own org, never an option, a full URL or a way up.
+fn check_api_path(api_path: &str) -> Result<(), String> {
+    let ok = api_path.starts_with("repos/FreeSynergy-Net/")
+        && !api_path.contains("..")
+        && !api_path.contains(char::is_whitespace)
+        && !api_path.contains("://");
+    if ok {
+        Ok(())
+    } else {
+        Err(format!(
+            "the api path {api_path:?} is not a path of repos/FreeSynergy-Net/"
+        ))
     }
 }
 

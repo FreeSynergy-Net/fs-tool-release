@@ -7,6 +7,14 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+[features]
+default = []
+# A `gh` at any path: tests only. The normal build has NO way to start another binary than the listed production paths.
+test-double = []
+
 [dependencies]
 sha2 = "0.10"
 fs-tool-index-generator = { path = "../fs-tool-index-generator" }
+
+[dev-dependencies]
+fs-tool-index-github = { path = ".", features = ["test-double"] }
