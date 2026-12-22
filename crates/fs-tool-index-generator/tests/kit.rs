@@ -86,12 +86,7 @@ fn k2_a_row_that_exists_with_another_checksum_is_red_and_the_repo_is_named() {
     let mut previous = BTreeMap::new();
     previous.insert(
         ("fs-lib-a".to_string(), "0.1.0".to_string()),
-        fs_tool_index_generator::Row {
-            name: "fs-lib-a".into(),
-            vers: "0.1.0".into(),
-            cksum: "OTHER".into(),
-            yanked: false,
-        },
+        fs_tool_index_generator::Row::new("fs-lib-a", "0.1.0", "OTHER"),
     );
     let report = generate(&World(vec![r]), &AllValid, &Lists::default(), &previous);
     assert!(
