@@ -129,6 +129,9 @@ fn canonical(line: &str) -> Result<((String, String), Value), String> {
         for dep in deps.iter_mut() {
             if let Some(d) = dep.as_object_mut() {
                 d.retain(|_, val| !val.is_null());
+                if let Some(Value::Array(f)) = d.get_mut("features") {
+                    f.sort_by_key(ToString::to_string);
+                }
             }
         }
         deps.sort_by_key(ToString::to_string);

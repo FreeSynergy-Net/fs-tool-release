@@ -62,6 +62,8 @@ pub struct Lists {
     pub skips: Vec<(String, String, String)>,
     /// Old versions that enter by the import path (R0 result): `data/crate-import.toml`.
     pub imports: Vec<ImportRow>,
+    /// Registries that count as OURS (empty: the defaults of `default_own_registries`).
+    pub own_registries: Vec<String>,
 }
 
 impl Lists {
