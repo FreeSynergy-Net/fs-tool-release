@@ -132,12 +132,10 @@ struct FlowArgs {
     /// Highest reach: local, shared or public.
     #[arg(long, default_value = "local")]
     reach: String,
-    /// The review verdict file (first line `JA am <sha>`). There is no `--run-id` here: the runner kind halts in this
-    /// command, only a kind without a run (`session-unproven`) can use the file.
+    /// The review verdict file (first line `JA am <sha>`). There is no `--run-id` here: the runner kind halts in this command, only a kind without a run (`session-unproven`) can use the file.
     #[arg(long)]
     verdict: Option<PathBuf>,
-    /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED. `session-unproven` proves nothing
-    /// about its writer and reaches `shared` at most (a branch, never the tag, never the catalog).
+    /// The kind of verdict `--verdict` is; only this kind is asked, an unknown one is RED. `session-unproven` proves nothing about its writer and reaches `shared` at most (a branch, never the tag, never the catalog).
     #[arg(long, default_value = DEFAULT_KIND)]
     verdict_kind: String,
 }
