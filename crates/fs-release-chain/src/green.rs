@@ -24,8 +24,9 @@ pub struct Input<'a> {
     pub not_applicable: &'a [String],
     /// True when there is no `.fs/release.toml` and the standard rule applies.
     pub defaulted: bool,
-    /// `Some(branch)`: only runs ON that branch for exactly `head` count (the check of `main` after the fast-forward); the
-    /// evidence then says so. `None`: every run of the head (or of a tree-equal commit).
+    /// `Some(branch)`: the check of `main` after the fast-forward: only runs of EXACTLY `head` count, on whatever branch they ran
+    /// (a landing is a fast-forward, so the sha is the evidence and the branch name is not: CI load paper R1; no run on main is needed,
+    /// a tree-equal commit does not count); the evidence names the branch. `None`: every run of the head (or of a tree-equal commit).
     pub only_branch: Option<&'a str>,
 }
 
@@ -43,6 +44,16 @@ struct Line {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Evidence {
     block: String,
+    counted: Vec<Counted>,
+}
+
+/// A run that counted as proof (the step looks into its jobs when it is not a run of the base branch).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Counted {
+    pub id: u64,
+    pub branch: String,
+    /// Accepted although not `success` because the profile lists the workflow as not applicable (no job look: nothing ran).
+    pub exempt: bool,
 }
 
 impl Evidence {
@@ -50,6 +61,12 @@ impl Evidence {
     #[must_use]
     pub fn block(&self) -> &str {
         &self.block
+    }
+
+    /// The runs that counted.
+    #[must_use]
+    pub fn counted(&self) -> &[Counted] {
+        &self.counted
     }
 }
 
@@ -71,7 +88,10 @@ fn pick(i: &Input) -> BTreeMap<String, Line> {
     let mut best: BTreeMap<String, Line> = BTreeMap::new();
     for r in i.runs {
         let own = r.head_sha == i.head;
-        if i.only_branch.is_some_and(|b| r.head_branch != b || !own) {
+        // The check of main after a fast-forward (CI load paper R1; Advisor3 M1, the conditions of the old lint reuse job): the exact sha, a PUSH run
+        // (a `workflow_dispatch` run can carry inputs that switch gates off, so it is never landing evidence; a push run is always a run of THIS repo,
+        // a fork's push runs in the fork).
+        if i.only_branch.is_some() && (!own || r.event != "push") {
             continue;
         }
         if !own && !i.tree_equal.contains(&r.head_sha) {
@@ -116,6 +136,9 @@ fn render(i: &Input, lines: &[&Line], verdict: &str) -> String {
             word(&l.run),
             l.run.head_sha
         );
+        if i.only_branch.is_some() {
+            let _ = write!(out, " on {}", l.run.head_branch);
+        }
         if l.tree_equal {
             let _ = write!(out, " tree-equal: {} \u{2261} {}", l.run.head_sha, i.head);
         }
@@ -162,23 +185,10 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
         .find(|n| !picked.contains_key(&n.to_lowercase()));
     if lines.is_empty() || missing.is_some() {
         let what = missing.map_or("any workflow", String::as_str);
-        // runs of exactly this head exist, but on other branches: say so, it is the usual reason after a fast-forward (the main runs are not there yet)
-        let elsewhere: Vec<String> = i.only_branch.map_or_else(Vec::new, |b| {
-            i.runs
-                .iter()
-                .filter(|r| r.head_sha == i.head && r.head_branch != b)
-                .map(|r| format!("#{} {} on {}", r.id, r.workflow, r.head_branch))
-                .collect()
-        });
-        let hint = if elsewhere.is_empty() {
-            String::new()
-        } else {
-            format!("; this head has runs only on other branches ({}), the runs on {} start after the push", elsewhere.join(", "), i.only_branch.unwrap_or("the base"))
-        };
         return Err(Stop::halt(
             "ci-missing",
             format!(
-                "a run of {what} for {} in {} (not run is never green){hint}",
+                "a run of {what} for {} in {} (not run is never green)",
                 short(i.head),
                 i.slug
             ),
@@ -186,6 +196,14 @@ pub fn judge(i: &Input) -> Result<Evidence, Stop> {
     }
     Ok(Evidence {
         block: render(i, &lines, "GREEN"),
+        counted: lines
+            .iter()
+            .map(|l| Counted {
+                id: l.run.id,
+                branch: l.run.head_branch.clone(),
+                exempt: l.exempt,
+            })
+            .collect(),
     })
 }
 

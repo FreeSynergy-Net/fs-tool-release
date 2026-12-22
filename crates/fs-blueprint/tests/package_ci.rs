@@ -77,7 +77,7 @@ fn the_check_caller_is_one_call_of_the_reusable_workflow_for_code_and_data_alike
 fn the_windows_caller_cancels_the_older_run_of_the_same_ref() {
     let text = workflow(".github/workflows/windows.yml");
     assert!(
-        text.contains("concurrency:\n  group: \"${{ github.workflow }}-${{ github.ref }}\"\n  cancel-in-progress: true"),
+        text.contains("concurrency:\n  group: fs-windows-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}\n  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}"),
         "{text}"
     );
 }

@@ -93,9 +93,9 @@ fn the_generated_caller_runs_the_blueprint_check_in_mode_warn_and_never_block() 
 #[test]
 fn the_workflow_expressions_stay_as_they_are_and_no_slot_is_left_anywhere() {
     let a = probe();
-    assert!(
-        get(&a, ".github/workflows/check.yml").contains("${{ github.workflow }}-${{ github.ref }}")
-    );
+    assert!(get(&a, ".github/workflows/check.yml").contains(
+        "${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"
+    ));
     assert!(get(&a, ".github/workflows/windows.yml")
         .contains("${{ github.event_name != 'workflow_dispatch' || inputs.cache }}"));
     for f in &a {

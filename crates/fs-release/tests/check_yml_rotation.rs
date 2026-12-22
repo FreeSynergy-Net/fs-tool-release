@@ -174,7 +174,9 @@ fn security_runs_on_every_branch_push() {
         .unwrap();
     let profiles = gates["with"]["land-profiles"].as_str().unwrap();
     assert!(
-        profiles.contains("startsWith(github.ref, 'refs/heads/unreviewed/') && 'security'"),
+        profiles.contains(
+            "startsWith(github.ref, 'refs/heads/unreviewed/') && 'picture platform security'"
+        ),
         "{profiles}"
     );
     assert!(!profiles.contains("inputs.profile_extra"), "{profiles}");

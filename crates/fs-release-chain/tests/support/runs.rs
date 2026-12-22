@@ -37,7 +37,7 @@ impl World {
 /// `gh run list` answer: one run per (id, workflow, branch, status, conclusion).
 pub fn run_json(sha: &str, rows: &[(u64, &str, &str, &str, &str)]) -> String {
     let items: Vec<String> = rows.iter().map(|(id, wf, br, st, co)| {
-        format!("{{\"databaseId\":{id},\"workflowName\":\"{wf}\",\"status\":\"{st}\",\"conclusion\":\"{co}\",\"headSha\":\"{sha}\",\"headBranch\":\"{br}\"}}")
+        format!("{{\"databaseId\":{id},\"workflowName\":\"{wf}\",\"status\":\"{st}\",\"conclusion\":\"{co}\",\"headSha\":\"{sha}\",\"headBranch\":\"{br}\",\"event\":\"push\"}}")
     }).collect();
     format!("[{}]", items.join(","))
 }

@@ -15,45 +15,91 @@ use fs_release_chain::runner;
 use fs_release_chain::Outcome;
 use landing::{chain_file, ready, ready_with, run, target, OURS};
 use support::flow::stopped_at;
+use support::runs::run_json_events as fs_release_chain_runs;
 use support::{git, run_json};
 
 #[test]
-fn all_green_main_halts_while_only_the_branch_runs_exist_and_names_main_in_the_proof() {
+fn all_green_main_takes_the_branch_runs_of_the_exact_sha_and_names_the_branch_in_the_proof() {
+    // CI load paper R1: no run on main after the fast-forward; the green runs of the same sha on its branch are the proof.
     let (w, sha) = ready_with(true, false);
     let (o, ledger) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(ledger
+        .entries()
+        .iter()
+        .any(|e| e.step == "all-green-main" && e.result == "ok"));
+    let block = fs_release_chain::evidence::block(&ledger).unwrap();
+    assert!(block.contains("all-green-main (main) GREEN"), "{block}");
+    assert!(block.contains(" on feat"), "{block}");
+}
+
+#[test]
+fn a_run_of_another_sha_never_counts_for_main_whatever_its_branch() {
+    let (w, sha) = ready_with(true, false);
+    // The only runs of the profile's workflows belong to a different commit.
+    let rows = [
+        (1, "check", "feat", "completed", "success"),
+        (4, "lint", "feat", "completed", "success"),
+    ];
+    w.runs(
+        OURS,
+        &run_json("0000000000000000000000000000000000000001", &rows),
+    );
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    assert!(
+        !matches!(o, Outcome::Done { .. }),
+        "another sha was taken as proof: {}",
+        o.line()
+    );
+}
+
+#[test]
+fn a_workflow_dispatch_run_of_the_sha_is_never_landing_evidence() {
+    // Advisor3 M1: a dispatch run can carry inputs that switch gates off; only push runs count for the check of main.
+    let (w, sha) = ready_with(true, false);
+    let rows = [
+        (
+            1,
+            "check",
+            "feat",
+            "workflow_dispatch",
+            "completed",
+            "success",
+        ),
+        (
+            4,
+            "lint",
+            "feat",
+            "workflow_dispatch",
+            "completed",
+            "success",
+        ),
+    ];
+    w.runs(OURS, &fs_release_chain_runs(&sha, &rows));
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
     assert_eq!(
         stopped_at(&o),
         "halt all-green-main ci-missing",
         "{}",
         o.line()
     );
-    assert_eq!(
-        git(&w.origin(), &["rev-parse", "main"]),
-        sha,
-        "main moved, the proof is missing"
-    );
-    assert!(!ledger
-        .entries()
-        .iter()
-        .any(|e| e.step == "all-green-main" && e.result == "ok"));
-    let (w, sha) = ready();
-    let (o, ledger) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
-    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
-    let block = fs_release_chain::evidence::block(&ledger).unwrap();
-    assert!(block.contains("all-green-main (main) GREEN"), "{block}");
 }
 
 #[test]
-fn a_run_of_another_branch_never_counts_for_main() {
+fn a_branch_run_with_a_cancelled_or_failed_job_does_not_count_and_a_skipped_job_does() {
     let (w, sha) = ready_with(true, false);
-    // The runs of the head exist, but one is on `other`, none on main.
-    let rows = [
-        (1, "check", "other", "completed", "success"),
-        (4, "lint", "feat", "completed", "success"),
-    ];
-    w.runs(OURS, &run_json(&sha, &rows));
+    // the fake gh answers the job count of run 1 from a file
+    fs::write(w.fake().join("jobs-1.txt"), "1\n").unwrap();
     let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
-    assert_eq!(stopped_at(&o), "halt all-green-main ci-missing");
+    assert!(
+        !matches!(o, Outcome::Done { .. }) && o.line().contains("neither success nor skipped"),
+        "{}",
+        o.line()
+    );
+    let (w, sha) = ready_with(true, false);
+    fs::write(w.fake().join("jobs-1.txt"), "0\n").unwrap();
+    let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
 }
 
 #[test]

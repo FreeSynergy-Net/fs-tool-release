@@ -64,6 +64,37 @@ fn keep(f: &Frame, block: &str, only_branch: Option<&str>) -> String {
     }
 }
 
+/// The check of main counts a run of ANOTHER branch (the branch the head was reviewed on) only when no job of it failed or was cancelled (the
+/// conditions of the old lint reuse job, Advisor3 M1). A job that was skipped by its own `if` is legitimate (the Windows caller skips one of its
+/// two jobs by design) and counts; a push run cannot carry inputs that switch a job off.
+fn jobs_look(f: &Frame, slug: &str, base: &str, e: &green::Evidence) -> Result<(), Stop> {
+    for c in e.counted().iter().filter(|c| c.branch != base && !c.exempt) {
+        crate::gh::throttle(f.ctx);
+        let path = format!("repos/{slug}/actions/runs/{}/jobs?per_page=100", c.id);
+        let o = crate::gh::gh(
+            f.ctx,
+            &[
+                "api",
+                &path,
+                "-q",
+                "[.jobs[] | select(.conclusion != \"success\" and .conclusion != \"skipped\")] | length",
+            ],
+        )?;
+        if !o.ok() {
+            return Err(Stop::red(format!("gh api {path}: {}", o.first_error())));
+        }
+        if o.stdout.trim() != "0" {
+            return Err(Stop::red(format!(
+                "run #{} on {} has {} job(s) that are neither success nor skipped (failed or cancelled): not proof for {base}",
+                c.id,
+                c.branch,
+                o.stdout.trim()
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// The judgement of all commands that look at CI. `only_branch` limits the runs to that branch (main) and to exactly the head.
 /// `strict_owner`: only repos of the current organisation (the landing commands); `merge-ff` of the release chain is held by
 /// the pre-approved list and passes `false`.
@@ -96,7 +127,13 @@ pub(super) fn judge_head(f: &Frame, only_branch: Option<&str>, strict_owner: boo
         defaulted: profile.is_none(),
         only_branch,
     };
-    match green::judge(&input) {
+    let judged = green::judge(&input).and_then(|e| {
+        if let Some(base) = only_branch {
+            jobs_look(f, slug, base, &e)?;
+        }
+        Ok(e)
+    });
+    match judged {
         Ok(e) => {
             let file = keep(f, e.block(), only_branch);
             let what =

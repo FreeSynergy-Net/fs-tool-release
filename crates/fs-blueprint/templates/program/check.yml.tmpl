@@ -1,14 +1,19 @@
 name: check
 on:
+  # No run on main: a landing is a fast-forward of a head whose runs are already green (the land tool reads them by sha; CI load paper R1). A nightly sweep watches main.
   push:
+    branches-ignore: [main]
+    tags: ['**']   # a tag run is the check the release waits for (tag-check)
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Cancel the older run of the same branch when a newer push comes (CI capacity, advisors 21.12.): never on main, never on a tag.
+# The group is set HERE, in the caller, and nowhere in the shared workflow (the same name in both would cancel or deadlock the pair).
 concurrency:
-  group: "${{open}} github.workflow {{close}}-${{open}} github.ref {{close}}"
-  cancel-in-progress: true
+  group: fs-check-${{open}} github.workflow {{close}}-${{open}} github.ref == 'refs/heads/main' && github.sha || github.ref {{close}}
+  cancel-in-progress: ${{open}} github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') {{close}}
 
 # ONE caller for both kinds of repo: the reusable workflow of fs-release decides by itself. A repo with a Cargo.toml gets the code gates; a data package (scaffold.toml,
 # no Cargo.toml) runs in data mode (identity, rust-rules, lock, files; the release-inputs and the release plan probe too), and `blueprint: warn` runs `fs-blueprint check --drift` in both.

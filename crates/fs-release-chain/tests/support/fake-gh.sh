@@ -41,5 +41,8 @@ case "$1 $2" in
   "api repos/FreeSynergy-Net/fs-demo")
     if [[ " $* " == *default_branch* ]]; then cat "$d/default-branch" 2>/dev/null || echo main; else cat "$d/repo-facts" 2>/dev/null || echo "4242 false false FreeSynergy-Net"; fi ;;
   "api repos/FreeSynergy-Net/fs-demo/rules/branches/main") cat "$d/rules" 2>/dev/null || echo "non_fast_forward deletion required_status_checks" ;;
+  "api repos/"*"/actions/runs/"*"/jobs"*)
+    id="${2#*/actions/runs/}"; id="${id%%/*}"
+    cat "$d/jobs-$id.txt" 2>/dev/null || echo 0 ;;
   *) echo "fake gh: not expected: $*" >&2; exit 2 ;;
 esac

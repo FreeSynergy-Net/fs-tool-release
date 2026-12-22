@@ -1,6 +1,9 @@
 name: windows
 on:
+  # No run on main: a landing is a fast-forward of a head whose runs are already green (the land tool reads them by sha; CI load paper R1). A nightly sweep watches main.
   push:
+    branches-ignore: [main]
+    tags: ['**']   # a tag run is the check the release waits for (tag-check)
   workflow_dispatch:
     inputs:
       cache: { type: boolean, default: true, description: "Rust cache on; false = cold run" }
@@ -8,9 +11,11 @@ on:
 permissions:
   contents: read
 
+# Cancel the older run of the same branch when a newer push comes (CI capacity, advisors 21.12.): never on main, never on a tag.
+# The group is set HERE, in the caller, and nowhere in the shared workflow (the same name in both would cancel or deadlock the pair).
 concurrency:
-  group: "${{open}} github.workflow {{close}}-${{open}} github.ref {{close}}"
-  cancel-in-progress: true
+  group: fs-windows-${{open}} github.workflow {{close}}-${{open}} github.ref == 'refs/heads/main' && github.sha || github.ref {{close}}
+  cancel-in-progress: ${{open}} github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') {{close}}
 
 # A data package has no Cargo.toml: `cargo fmt --check` of the Windows gate would go red on it, so there the blueprint check (`--drift`) runs on Windows.
 jobs:
