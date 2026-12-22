@@ -1,9 +1,8 @@
 //! Pattern: Facade (command line in, one run out: builds the context from the arguments and prints the one-line result).
 
+use clap::{Parser, Subcommand};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-
-use clap::{Parser, Subcommand};
 
 use crate::args::Common;
 use crate::audit::AUDIT_LOG;

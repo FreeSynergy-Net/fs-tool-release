@@ -2,81 +2,16 @@
 //! only the publishable crates are selected, `cargo package --workspace --locked` verifies them together, the security list is data, a repo without a tracked
 //! Cargo.lock is RED.
 
+#[path = "support/lp_fixture.rs"]
+mod lp_fixture;
 mod support;
+use lp_fixture::{args, fixture, tmp, LISTED, REPO};
 
 use std::fs;
 use std::path::Path;
 
-use fs_crate_index::library_plan::{plan, LibraryPlanArgs, Listed};
+use fs_crate_index::library_plan::{plan, Listed};
 use support::{ok, run};
-
-const LISTED: &str = include_str!("fixtures/FIXTURE-security-list.toml");
-const REPO: &str = "fx-plain-repo";
-
-fn fixture(dir: &Path, track_lock: bool) {
-    let w = |p: &str, t: &str| {
-        fs::create_dir_all(dir.join(p).parent().unwrap()).unwrap();
-        fs::write(dir.join(p), t).unwrap();
-    };
-    w(
-        "Cargo.toml",
-        "[workspace]\nresolver = \"2\"\nmembers = [\"fx-base\", \"fx-top\", \"fx-internal\"]\n",
-    );
-    let pkg = |name: &str, extra: &str| {
-        format!("[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\ndescription = \"fixture\"\nlicense = \"MIT\"\n{extra}\n")
-    };
-    w("fx-base/Cargo.toml", &pkg("fx-base", ""));
-    w("fx-base/src/lib.rs", "pub fn base() -> u32 { 1 }\n");
-    w(
-        "fx-top/Cargo.toml",
-        &format!(
-            "{}[dependencies]\nfx-base = {{ path = \"../fx-base\", version = \"0.1.0\" }}\n",
-            pkg("fx-top", "")
-        ),
-    );
-    w(
-        "fx-top/src/lib.rs",
-        "pub fn top() -> u32 { fx_base::base() + 1 }\n",
-    );
-    w(
-        "fx-internal/Cargo.toml",
-        &pkg("fx-internal", "publish = false"),
-    );
-    w("fx-internal/src/lib.rs", "");
-    w("listed.toml", LISTED);
-    ok(&run(dir, "git", &["init", "-q", "-b", "main"], &[]));
-    ok(&run(dir, "cargo", &["generate-lockfile", "--offline"], &[]));
-    ok(&run(dir, "git", &["add", "."], &[]));
-    if !track_lock {
-        ok(&run(
-            dir,
-            "git",
-            &["rm", "-q", "--cached", "Cargo.lock"],
-            &[],
-        ));
-    }
-    ok(&run(dir, "git", &["commit", "-q", "-m", "fixture"], &[]));
-}
-
-fn tmp() -> tempfile::TempDir {
-    match std::env::var("TEST_TMPDIR") {
-        Ok(d) => tempfile::Builder::new()
-            .prefix("lp-")
-            .tempdir_in(d)
-            .unwrap(),
-        Err(_) => tempfile::tempdir().unwrap(),
-    }
-}
-
-fn args(dir: &Path) -> LibraryPlanArgs {
-    LibraryPlanArgs {
-        workspace: dir.into(),
-        listed: dir.join("listed.toml"),
-        repo: REPO.into(),
-        tag: "v0.1.0".into(),
-        only: Vec::new(),
-    }
-}
 
 #[test]
 fn only_the_publishable_crates_are_selected_and_the_security_list_is_read_from_data() {
@@ -267,58 +202,4 @@ fn the_unchanged_crate_left_out_by_crates_or_publish_false_is_green() {
     a.only = Vec::new();
     let v = plan(&a).unwrap();
     assert_eq!(v["crates"].as_array().unwrap().len(), 1);
-}
-
-fn names(v: &serde_json::Value) -> Vec<String> {
-    v["crates"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c["name"].as_str().unwrap().to_string())
-        .collect()
-}
-
-/// The per-crate tag `<crate>-vX.Y.Z` plans ONLY that crate (its siblings go to `excluded`), at its own version.
-#[test]
-fn a_per_crate_tag_plans_only_its_crate() {
-    let t = tmp();
-    fixture(t.path(), true);
-    let mut a = args(t.path());
-    a.tag = "fx-base-v0.1.0".into();
-    let v = plan(&a).unwrap();
-    assert_eq!(names(&v), ["fx-base"]);
-    let ex = v["excluded"].to_string();
-    assert!(ex.contains("fx-top") && ex.contains("fx-internal"), "{ex}");
-}
-
-/// The crate of the tag is matched EXACTLY: a name that is only a prefix of a crate, or a crate that is no publishable member, is RED (no prefix match).
-#[test]
-fn a_per_crate_tag_matches_the_crate_name_exactly() {
-    let t = tmp();
-    fixture(t.path(), true);
-    for tag in [
-        "fx-v0.1.0",
-        "fx-b-v0.1.0",
-        "fx-internal-v0.1.0",
-        "other-v0.1.0",
-    ] {
-        let mut a = args(t.path());
-        a.tag = tag.into();
-        let e = plan(&a).unwrap_err().to_string();
-        assert!(e.contains("not a publishable crate"), "{tag}: {e}");
-    }
-}
-
-/// The version of the tag is the version of THAT crate: another version is RED, and a `--only` naming another crate than the tag's is RED.
-#[test]
-fn a_per_crate_tag_needs_the_crate_at_its_version_and_no_other_only() {
-    let t = tmp();
-    fixture(t.path(), true);
-    let mut a = args(t.path());
-    a.tag = "fx-base-v0.2.0".into();
-    assert!(plan(&a).unwrap_err().to_string().contains("version 0.1.0"));
-    let mut b = args(t.path());
-    b.tag = "fx-base-v0.1.0".into();
-    b.only = vec!["fx-top".into()];
-    assert!(plan(&b).unwrap_err().to_string().contains("releases only"));
 }
