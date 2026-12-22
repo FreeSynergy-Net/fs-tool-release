@@ -36,6 +36,8 @@ pub fn run(args: &PublishArgs) -> i32 {
 }
 
 fn build(args: &PublishArgs) -> Report {
+    // The two fallback sentences below ("publish settings", "publish words") are bare strings ON PURPOSE: they report that the settings or the
+    // words file themselves cannot be loaded, so no word key can be read yet (chicken and egg). Exception of CLAUDE.md §7a.12.
     let settings = match Settings::load(&args.release_dir) {
         Ok(s) => s,
         Err(e) => return Report::Red(format!("publish settings: {e}")),

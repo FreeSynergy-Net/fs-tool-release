@@ -107,26 +107,44 @@ impl Facts<'_> {
         workflow: &str,
         on_branch: bool,
     ) -> Result<Vec<RunInfo>, String> {
+        self.runs_where(s, slug, workflow, on_branch, None)
+    }
+
+    fn runs_where(
+        &self,
+        s: &Settings,
+        slug: &str,
+        workflow: &str,
+        on_branch: bool,
+        status: Option<&str>,
+    ) -> Result<Vec<RunInfo>, String> {
         let branch = if on_branch {
             format!("&branch={}", s.git_ref)
         } else {
             String::new()
         };
+        let status = status.map_or_else(String::new, |v| format!("&status={v}"));
         let path = format!(
-            "repos/{slug}/actions/workflows/{workflow}/runs?per_page={}{branch}",
+            "repos/{slug}/actions/workflows/{workflow}/runs?per_page={}{branch}{status}",
             s.runs_per_page
         );
         let list: RunList = self.json(&Request::fresh(path.as_str()))?;
         Ok(list.workflow_runs)
     }
 
-    /// Whether a publish run of the Repository is still going (the newest runs, any state of `in-flight`).
-    #[must_use]
-    pub fn publish_in_flight(&self, s: &Settings, runs: &[RunInfo]) -> Fact {
-        match runs.iter().find(|r| s.in_flight.contains(&r.status)) {
-            Some(r) => Fact::Yes(r.html_url.clone()),
-            None => Fact::No,
+    /// Whether a publish run of the Repository is still going: asked by STATUS (one read per state of `in-flight`), so a run that is
+    /// older than the newest page of runs is still seen.
+    ///
+    /// # Errors
+    /// A sentence when a list cannot be read (never taken as "nothing in flight").
+    pub fn publish_in_flight(&self, s: &Settings) -> Result<Fact, String> {
+        for status in &s.in_flight {
+            let runs = self.runs_where(s, &s.repository, &s.workflow, false, Some(status))?;
+            if let Some(r) = runs.into_iter().find(|r| s.in_flight.contains(&r.status)) {
+                return Ok(Fact::Yes(r.html_url));
+            }
         }
+        Ok(Fact::No)
     }
 
     /// The newest signing run of the catalog on the branch.
