@@ -1,0 +1,104 @@
+# DRAFT (Advisor 1, 23.12.2026) of fs-tool-release/data/security-list.toml: the ONE list of what is security-relevant in the org.
+# User decision 23.12.2026 (CUT-release-lines §17, recorded at its end): a LIBRARY release waits for the human `release-signing`
+# approval only when it touches a security-listed crate; every other library release goes through automatically. Programs keep
+# their approval as today.
+#
+# Define once (§7a.8): this file replaces the two copies of the same fact:
+#   - .fs/preapproved.toml [org-rule] except_prefixes / except_names (repos that need an explicit preapproval entry),
+#   - CUT-release-lines §17.2 floor 6 (crate names pinned to their repo in data/crate-owners-pinned.toml),
+#   and Catalog's data/reserved-modules.toml takes its security module names from here (a check that both agree, Catalog card M3).
+# Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
+# A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
+
+changed_by = "Advisor1 + c4 draft 22.12.2026, merged (rows of Advisor1 and Advisor3 needed before landing)"
+
+# 1. RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
+#    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
+#    never). Pointer crates live in their target's repo and are covered by it. If ANY changed crate of the tag is listed, the finalize job
+#    runs in the `release-signing` environment (human click); else it runs without. A crate never released before counts as changed.
+#    Floors in code: an unreadable or empty list = every library release waits (fail closed, with a kit row); REMOVING an entry needs rows
+#    of two advisors (the one-sentence `reason` is a check, not the floor). The fs-kernel- prefix is NOT here (every kernel release would
+#    wait for a click): only the explicit kernel repos below. Not listed on purpose: fs-kernel-components, fs-kernel-forms, sheet modules
+#    and programs (data packages, never in the registry), legacy program repos (they stay in [org-rule] against name squatting).
+
+[[approval.prefix]]
+name = "fs-signing-"
+reason = "Signing: what makes a release or a message authentic."
+[[approval.prefix]]
+name = "fs-connection-"
+reason = "Connection adapters hold the credentials of foreign services (mail, chat, web)."
+[[approval.prefix]]
+name = "fs-os-sandbox-"
+reason = "The sandbox of a process: a hole here lets a module out."
+[[approval.prefix]]
+name = "fs-service-"
+reason = "Service packages start foreign services (identity provider, proxy, chat server) with our settings."
+[[approval.prefix]]
+name = "fs-git-host-"
+reason = "The git host adapters can write to our repositories and tags."
+
+[[approval.crate]]
+name = "fs-lib-signature"
+reason = "Verifies signatures of releases and catalogs."
+[[approval.crate]]
+name = "fs-lib-tuf"
+reason = "Update metadata (TUF): decides which updates a machine accepts."
+
+[[approval.repo]]
+name = "fs-kernel-rpc"
+reason = "The door: caller identity, permission checks, the socket and the trusted-path check (fs-rpc, fs-trusted-path, fs-record-words)."
+[[approval.repo]]
+name = "fs-kernel-objects"
+reason = "The object store and its encryption: a wrong release can leak or corrupt every module's data."
+[[approval.repo]]
+name = "fs-kernel-interfaces"
+reason = "The contracts of the door, the guard, the vault and the connections: one tag is one click."
+[[approval.repo]]
+name = "fs-kernel-types"
+reason = "The shared value types (Secret, SecretId, PersonRef): a wrong release changes what every secret and identity looks like."
+[[approval.repo]]
+name = "fs-kernel-object-host"
+reason = "Owned parts, purge and the store host: where a forgotten value must really be gone."
+[[approval.repo]]
+name = "fs-kernel-starter"
+reason = "Starts processes: what a module may run as."
+[[approval.repo]]
+name = "fs-module-vault"
+reason = "The vault: secrets, the presence proof, the lease (every crate of the repo, including the store key)."
+[[approval.repo]]
+name = "fs-module-person"
+reason = "Who a person is (one person = one account): identity and consent data."
+[[approval.repo]]
+name = "fs-module-group"
+reason = "Groups and rights: who may do what."
+[[approval.repo]]
+name = "fs-module-access"
+reason = "Access decisions of the modules."
+[[approval.repo]]
+name = "fs-module-guard"
+reason = "The AI guard: what an AI seat may do; a weaker release lets an AI act without the person."
+[[approval.repo]]
+name = "fs-module-message"
+reason = "Messages and the guard hooks (the contract fs-module-message-contract is the guard's only way in)."
+[[approval.repo]]
+name = "fs-module-capture"
+reason = "Camera, microphone and screen: human-started only, never by an AI."
+[[approval.repo]]
+name = "fs-module-files"
+reason = "File access and the folders a module may reach."
+[[approval.repo]]
+name = "fs-module-connection"
+reason = "The connections base: how credentials are used for foreign services."
+[[approval.repo]]
+name = "fs-module-donation"
+reason = "Money-related records and trust of givers."
+
+# 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
+[org-rule]
+except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
+  "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
+
+# 3. MODULE NAMES that only their own package may claim (Catalog reserved = OWNED; Catalog checks it holds at least these).
+[modules]
+security = ["vault", "account", "person", "group", "guard", "access", "message", "connection", "capture", "files", "donation", "build", "settings", "setting"]
