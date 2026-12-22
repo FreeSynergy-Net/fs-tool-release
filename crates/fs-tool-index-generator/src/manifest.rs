@@ -26,6 +26,24 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// # Errors
 /// The archive is not a gzip tar, holds no `<name>-<version>/Cargo.toml`, or the manifest is not valid.
 pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
+    row_from_crate_with(bytes, &default_own_registries())
+}
+
+/// The registries of OUR index (the old git index and the new sparse address): a dependency that names one of them is written without a
+/// `registry`, the way Cargo writes a dependency of the registry the crate is published to.
+#[must_use]
+pub fn default_own_registries() -> Vec<String> {
+    vec![
+        "https://github.com/FreeSynergy-Net/fs-crates".to_string(),
+        "sparse+https://crates.freesynergy.net/".to_string(),
+    ]
+}
+
+/// As [`row_from_crate`], with the registries that count as ours given.
+///
+/// # Errors
+/// As [`row_from_crate`].
+pub fn row_from_crate_with(bytes: &[u8], own: &[String]) -> Result<Row, String> {
     let (top, manifest) = read_manifest(bytes)?;
     let package = manifest.get("package").ok_or("no [package] table")?;
     let text = |k: &str| package.get(k).and_then(Value::as_str).map(str::to_string);
@@ -41,8 +59,17 @@ pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
     row.links = text("links");
     collect_deps(&manifest, &mut row)?;
     split_features(&manifest, &mut row);
+    for dep in &mut row.deps {
+        if dep.registry.as_ref().is_some_and(|r| own.contains(r)) {
+            dep.registry = None;
+        }
+    }
     Ok(row)
 }
+
+/// The index URL Cargo writes for a dependency from crates.io: the packaged manifest names NO `registry-index` for it, and names ours for a
+/// dependency of our own registry (measured on the 1,823 rows of the old index, 23.12.2026; the plan assumed the opposite).
+const CRATES_IO: &str = "https://github.com/rust-lang/crates.io-index";
 
 /// Code floors against a hostile archive (security floors, never weaker): the manifest, the bytes unpacked and the entries walked.
 const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
@@ -136,15 +163,13 @@ fn add_table(
             .map_err(|e| format!("dependency {key}: bad version requirement: {e}"))?
             .to_string();
         let get = |k: &str| details.and_then(|t| t.get(k));
-        let mut features: Vec<String> =
-            get("features")
-                .and_then(Value::as_array)
-                .map_or_default(|a| {
-                    a.iter()
-                        .filter_map(|f| f.as_str().map(str::to_string))
-                        .collect()
-                });
-        features.sort();
+        let features: Vec<String> = get("features")
+            .and_then(Value::as_array)
+            .map_or_default(|a| {
+                a.iter()
+                    .filter_map(|f| f.as_str().map(str::to_string))
+                    .collect()
+            });
         let default_features = get("default-features")
             .or_else(|| get("default_features"))
             .and_then(Value::as_bool)
@@ -157,9 +182,11 @@ fn add_table(
             default_features,
             target: target.cloned(),
             kind: kind.into(),
-            registry: get("registry-index")
-                .and_then(Value::as_str)
-                .map(str::to_string),
+            registry: Some(
+                get("registry-index")
+                    .and_then(Value::as_str)
+                    .map_or_else(|| CRATES_IO.to_string(), str::to_string),
+            ),
             package: get("package").and_then(Value::as_str).map(str::to_string),
         });
     }

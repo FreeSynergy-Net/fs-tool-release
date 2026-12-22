@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::manifest::row_from_crate;
 use crate::release::Lists;
 use crate::row::{file_text, path_of, valid_name, Row};
 
@@ -83,7 +82,12 @@ fn one(
     let bytes = files
         .bytes(&imp.name, &imp.version)
         .ok_or("the .crate file is missing")?;
-    let mut row = row_from_crate(&bytes)?;
+    let own = if lists.own_registries.is_empty() {
+        crate::manifest::default_own_registries()
+    } else {
+        lists.own_registries.clone()
+    };
+    let mut row = crate::manifest::row_from_crate_with(&bytes, &own)?;
     if row.cksum != imp.sha256 {
         return Err(format!(
             "the recomputed sha256 {} differs from the listed one",
@@ -100,6 +104,8 @@ fn one(
             );
         }
     }
+    // An import keeps the old row as it was: the old index never carried `rust_version`; new attested rows do (decision for the advisors).
+    row.rust_version = None;
     row.yanked = Lists::has(&lists.yanks, &imp.name, &imp.version);
     Ok(row)
 }

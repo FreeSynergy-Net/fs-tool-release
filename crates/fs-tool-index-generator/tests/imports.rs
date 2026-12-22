@@ -410,3 +410,58 @@ fn n5_the_same_version_twice_in_the_import_list_is_refused_the_second_time() {
         .get(&("fs-lib-a".to_string(), "0.1.0".to_string()))
         .is_some_and(|w| w.contains("twice")));
 }
+
+fn only_row(files: &BTreeMap<String, String>) -> Row {
+    Row::from_line(
+        files
+            .values()
+            .next()
+            .expect("a file")
+            .lines()
+            .next()
+            .expect("a line"),
+    )
+    .expect("a row")
+}
+
+#[test]
+fn r1_a_dependency_without_registry_index_is_crates_io_and_one_with_our_index_has_no_registry() {
+    let deps = "serde = \"1\"\nfs-x = { version = \"0.1\", registry-index = \"https://github.com/FreeSynergy-Net/fs-crates\" }\nother = { version = \"2\", registry-index = \"https://example.invalid/index\" }";
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", deps)]);
+    let row = only_row(&generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files);
+    let registry = |name: &str| {
+        row.deps
+            .iter()
+            .find(|d| d.name == name)
+            .expect("dep")
+            .registry
+            .clone()
+    };
+    assert_eq!(
+        registry("serde").as_deref(),
+        Some("https://github.com/rust-lang/crates.io-index")
+    );
+    assert_eq!(registry("fs-x"), None);
+    assert_eq!(
+        registry("other").as_deref(),
+        Some("https://example.invalid/index")
+    );
+}
+
+#[test]
+fn r2_an_import_keeps_the_old_row_without_rust_version_and_the_feature_order_of_the_manifest() {
+    let manifest = "serde = { version = \"1\", features = [\"rt\", \"macros\"] }";
+    let (files, rows) = world(&[("fs-lib-a", "0.1.0", manifest)]);
+    let row = only_row(&generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files);
+    assert_eq!(row.rust_version, None);
+    assert_eq!(
+        row.deps[0].features,
+        vec!["rt".to_string(), "macros".to_string()]
+    );
+    // the same set in another order is still an equal row
+    let mut other = row.clone();
+    other.deps[0].features.reverse();
+    let a = BTreeMap::from([(path_of("fs-lib-a"), format!("{}\n", row.line()))]);
+    let b = BTreeMap::from([(path_of("fs-lib-a"), format!("{}\n", other.line()))]);
+    assert!(compare(&a, &b).rows_equal());
+}

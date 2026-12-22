@@ -1,0 +1,95 @@
+//! Pattern: Arrange-Act-Assert (the import list: written from an old index, byte-equal on a second run, read back, malformed input refused).
+
+use std::collections::BTreeMap;
+
+use fs_tool_index_generator::{
+    import_list_from_index, parse_import_file, render_import_file, ImportRow, Row,
+};
+
+fn old_index() -> BTreeMap<String, String> {
+    let a = Row::new("fs-lib-a", "0.1.0", "aa").line();
+    let a2 = Row::new("fs-lib-a", "0.2.0", "a2").line();
+    let b = Row::new("fs-lib-b", "0.1.0", "bb").line();
+    BTreeMap::from([
+        ("fs/-l/fs-lib-a".to_string(), format!("{a}\n{a2}\n")),
+        ("fs/-l/fs-lib-b".to_string(), format!("{b}\n")),
+        ("config.json".to_string(), "{\"dl\":\"x\"}".to_string()),
+    ])
+}
+
+#[test]
+fn f1_the_list_comes_from_every_version_line_and_ignores_config_json() {
+    let list = import_list_from_index(&old_index()).expect("list");
+    let got: Vec<_> = list
+        .iter()
+        .map(|r| (r.name.as_str(), r.version.as_str(), r.sha256.as_str()))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            ("fs-lib-a", "0.1.0", "aa"),
+            ("fs-lib-a", "0.2.0", "a2"),
+            ("fs-lib-b", "0.1.0", "bb")
+        ]
+    );
+}
+
+#[test]
+fn f2_the_file_names_its_commit_and_a_second_run_is_byte_equal() {
+    let list = import_list_from_index(&old_index()).expect("list");
+    let one = render_import_file("eab685cd", &list);
+    assert!(
+        one.starts_with("# source: fs-crates commit eab685cd\n"),
+        "{one}"
+    );
+    let mut shuffled = list.clone();
+    shuffled.reverse();
+    assert_eq!(one, render_import_file("eab685cd", &shuffled));
+}
+
+#[test]
+fn f3_the_file_reads_back_to_the_same_list_and_commit() {
+    let list = import_list_from_index(&old_index()).expect("list");
+    let text = render_import_file("eab685cd", &list);
+    let (commit, back) = parse_import_file(&text).expect("parse");
+    assert_eq!(commit, "eab685cd");
+    assert_eq!(back, list);
+}
+
+#[test]
+fn f4_a_file_without_the_commit_line_a_duplicate_or_a_garbage_line_is_refused() {
+    assert!(
+        parse_import_file("[[import]]\nname = \"a\"\nversion = \"1\"\nsha256 = \"x\"\n").is_err()
+    );
+    let twice = "# source: fs-crates commit c\n\n[[import]]\nname = \"a\"\nversion = \"1\"\nsha256 = \"x\"\n\n[[import]]\nname = \"a\"\nversion = \"1\"\nsha256 = \"y\"\n";
+    assert!(parse_import_file(twice).is_err());
+    let mut index = old_index();
+    index.insert("fs/-l/fs-lib-c".into(), "garbage\n".into());
+    assert!(import_list_from_index(&index).is_err());
+    let _ = ImportRow {
+        name: String::new(),
+        version: String::new(),
+        sha256: String::new(),
+    };
+}
+
+#[test]
+fn y1_the_yank_state_of_the_old_index_becomes_yank_lines() {
+    let mut yanked = Row::new("fs-lib-a", "0.1.0", "aa");
+    yanked.yanked = true;
+    let index = BTreeMap::from([(
+        "fs/-l/fs-lib-a".to_string(),
+        format!(
+            "{}\n{}\n",
+            yanked.line(),
+            Row::new("fs-lib-a", "0.2.0", "a2").line()
+        ),
+    )]);
+    let yanks = fs_tool_index_generator::yanks_from_index(&index, "eab685cd").expect("yanks");
+    assert_eq!(yanks.len(), 1);
+    assert_eq!(
+        (yanks[0].0.as_str(), yanks[0].1.as_str()),
+        ("fs-lib-a", "0.1.0")
+    );
+    assert!(yanks[0].2.contains("eab685cd"));
+}
