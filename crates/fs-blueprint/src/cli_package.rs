@@ -202,7 +202,7 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
         .version
         .as_deref()
         .ok_or("package module needs --pkg-version")?;
-    if crate::module_sheet::is_sheet(Path::new(folder)) {
+    if x.binary.is_none() && crate::module_sheet::is_sheet(Path::new(folder)) {
         // module data mode: no binary, noarch, commands.json generated here
         let published = x.parents.published(Path::new(folder))?;
         let input = SheetInput {

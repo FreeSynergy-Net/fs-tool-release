@@ -122,9 +122,48 @@ fn the_commands_check_alone_reads_the_version_from_the_metainfo_and_write_is_ref
 fn a_sheet_module_has_a_windows_msi_source_without_service() {
     let d = sheet_folder("sheet-msi");
     let out = scratch("sheet-msi-out");
-    let (code, o, e) = cli(&["package", "msi", "module", d.to_str().unwrap(), "--name", "demo", "--pkg-version", "0.0.4", "--out", out.to_str().unwrap()]);
+    let (code, o, e) = cli(&[
+        "package",
+        "msi",
+        "module",
+        d.to_str().unwrap(),
+        "--name",
+        "demo",
+        "--pkg-version",
+        "0.0.4",
+        "--out",
+        out.to_str().unwrap(),
+    ]);
     assert_eq!(code, 0, "{o}{e}");
     let wxs = std::fs::read_to_string(out.join("main.wxs")).unwrap();
     assert!(!wxs.contains("service.exe"), "no service binary: {wxs}");
     assert!(out.join("stage").exists(), "the stage folder is written");
+}
+
+#[test]
+fn the_compare_against_the_previous_tag_is_red_on_a_breaking_patch_and_ok_on_a_minor() {
+    let release = |d: &Path, v: &str| {
+        std::fs::write(
+            d.join("metainfo.xml"),
+            format!("<component><releases><release version=\"{v}\"/></releases></component>"),
+        )
+        .unwrap();
+    };
+    let prev = sheet_folder("sheet-cmp-prev");
+    let kind = "\n[[kinds]]\nkind = \"things\"\nobject = \"Thing\"\nnames = \"name\"\nlabel = \"demo.thing\"\nsets = [{ \"set\" = \"records\", \"version\" = 1 }]\n";
+    std::fs::write(prev.join("commands.toml"), format!("{SHEET}{kind}")).unwrap();
+    let now = sheet_folder("sheet-cmp-now");
+    std::fs::write(now.join("commands.toml"), SHEET.replace("0.1.0", "0.2.0")).unwrap();
+    let (p, n) = (prev.to_str().unwrap(), now.to_str().unwrap());
+    release(&now, "0.0.5");
+    let (code, o, e) = cli(&["commands", n, "--compare", p]);
+    assert_eq!(code, 1, "{o}{e}");
+    assert!(
+        o.contains("kind `things` removed") && o.contains("patch"),
+        "{o}"
+    );
+    release(&now, "0.1.0");
+    let (code, o, e) = cli(&["commands", n, "--compare", p]);
+    assert_eq!(code, 0, "{o}{e}");
+    assert!(o.contains("allowed by the version step"), "{o}");
 }

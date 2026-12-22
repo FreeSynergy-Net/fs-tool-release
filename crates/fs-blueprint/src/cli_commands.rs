@@ -22,11 +22,18 @@ pub(crate) fn run_commands_in(
     ci: &dyn CiSignal,
 ) -> Result<i32, String> {
     let (mut folder, mut check, mut given) = (None::<PathBuf>, false, None::<&str>);
+    let mut compare = None::<PathBuf>;
     let mut source = ParentSource::new(ci);
     let mut it = words.iter();
     while let Some(w) = it.next() {
         match w.as_str() {
             "--check" => check = true,
+            "--compare" => {
+                compare = Some(PathBuf::from(
+                    it.next()
+                        .ok_or("--compare needs the folder of the previous tag")?,
+                ));
+            }
             "--pkg-version" => {
                 given = Some(it.next().ok_or("--pkg-version needs a value")?);
             }
@@ -58,6 +65,9 @@ pub(crate) fn run_commands_in(
             return Ok(1);
         }
     };
+    if let Some(prev) = compare {
+        return crate::module_sheet::compare(&folder, &prev, &parents, out);
+    }
     let sheet = crate::module_sheet::is_sheet(&folder);
     if sheet && !check {
         drop(writeln!(out, "error: a sheet module (commands.toml, no Cargo.toml) commits no catalog/commands.json: `fs-blueprint package module` generates it at package time"));
