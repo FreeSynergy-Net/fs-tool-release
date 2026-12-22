@@ -295,7 +295,9 @@ fn forms_of_a_kind_pass_as_name_at_version_and_a_bad_list_is_refused() {
     let kind = |extra: &str| {
         format!("module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n\n[[kinds]]\nkind = \"notes\"\nobject = \"Note\"\nsets = [{{ set = \"records\", version = 1 }}]\n{extra}")
     };
-    let out = json(&kind("forms = [\"task-list@0.1\", \"task-card@1.2.3\"]\n"));
+    let out = json(&kind(
+        "forms = [\"task-list@0.1.0\", \"task-card@1.2.3\"]\n",
+    ));
     assert_eq!(out["kinds"][0]["forms"][1], "task-card@1.2.3");
     assert!(json(&kind(""))["kinds"][0].get("forms").is_none());
     for bad in [
@@ -304,7 +306,9 @@ fn forms_of_a_kind_pass_as_name_at_version_and_a_bad_list_is_refused() {
         "forms = [\"@0.1\"]",
         "forms = [\"Task List@0.1\"]",
         "forms = [\"task-list@1\"]",
-        "forms = [\"task-list@0.1\", \"task-list@0.2\"]",
+        "forms = [\"task-list@0.1.0\", \"task-list@0.2.0\"]",
+        "forms = [\"task-list@0.1\"]",
+        "forms = [\"1abc@1.0.0\"]",
         "forms = [3]",
     ] {
         assert!(emit(&kind(&format!("{bad}\n")), "0.0.1").is_err(), "{bad}");

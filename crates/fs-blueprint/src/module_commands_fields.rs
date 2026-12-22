@@ -75,7 +75,7 @@ pub(crate) const AI_ACCESS: &[&str] = &["no", "read", "write"];
 fn ai_access(v: &Value) -> bool {
     v.as_str().is_some_and(|s| AI_ACCESS.contains(&s))
 }
-/// The forms a kind delivers (`forms`): a list of `<name>@<version>` words (a lower kebab name, a `major.minor` or `major.minor.patch` version), each name once. A sheet module without a `forms.json` lists its forms here.
+/// The forms a kind delivers (`forms`): a list of `<name>@<version>` words (a lower kebab name that starts with a letter, a `major.minor.patch` version: the shape `FormEntry::parse` of fs-interfaces takes), each name once. A sheet module without a `forms.json` lists its forms here.
 fn forms(v: &Value) -> bool {
     let Some(list) = v.as_array() else {
         return false;
@@ -85,13 +85,13 @@ fn forms(v: &Value) -> bool {
         f.as_str()
             .and_then(|s| s.split_once('@'))
             .is_some_and(|(name, ver)| {
-                !name.is_empty()
+                name.starts_with(|c: char| c.is_ascii_lowercase())
                     && name.split('-').all(|p| {
                         !p.is_empty()
                             && p.chars()
                                 .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
                     })
-                    && (is_semver(ver) || crate::form::is_major_minor(ver))
+                    && is_semver(ver)
                     && names.insert(name)
             })
     })
