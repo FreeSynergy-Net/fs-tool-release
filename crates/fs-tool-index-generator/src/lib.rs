@@ -18,7 +18,8 @@ pub use compare::{compare, Comparison};
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
 pub use import_file::{
-    import_list_from_index, parse_import_file, render_import_file, yanks_from_index,
+    import_list_from_index, parse_import_file, parse_yanks_file, render_import_file,
+    render_yanks_file, yanks_from_index,
 };
 pub use manifest::{default_own_registries, row_from_crate, row_from_crate_with, sha256_hex};
 pub use release::{Asset, Attestations, Lists, Release, Releases, RepoFacts};

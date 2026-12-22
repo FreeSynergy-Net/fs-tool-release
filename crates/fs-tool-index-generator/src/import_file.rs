@@ -140,3 +140,42 @@ pub fn yanks_from_index(
     out.sort();
     Ok(out)
 }
+
+/// The text of `data/crate-yanks.toml`: the first line names the old-index commit, then one `[[yank]]` per yanked version, sorted.
+#[must_use]
+pub fn render_yanks_file(source_commit: &str, yanks: &[(String, String, String)]) -> String {
+    let mut sorted: Vec<&(String, String, String)> = yanks.iter().collect();
+    sorted.sort();
+    let mut out = format!("# source: fs-crates commit {source_commit}\n");
+    for (name, version, reason) in sorted {
+        let _ = write!(
+            out,
+            "\n[[yank]]\nname = \"{name}\"\nversion = \"{version}\"\nreason = \"{reason}\"\n"
+        );
+    }
+    out
+}
+
+/// Read `data/crate-yanks.toml` as `(name, version, reason)` lines.
+///
+/// # Errors
+/// The file is not valid TOML or an entry lacks a field.
+pub fn parse_yanks_file(text: &str) -> Result<Vec<(String, String, String)>, String> {
+    let value: toml::Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
+    let mut out = Vec::new();
+    for entry in value
+        .get("yank")
+        .and_then(toml::Value::as_array)
+        .map_or(&[][..], Vec::as_slice)
+    {
+        let field = |k: &str| {
+            entry
+                .get(k)
+                .and_then(toml::Value::as_str)
+                .map(str::to_string)
+                .ok_or(format!("a yank entry has no {k}"))
+        };
+        out.push((field("name")?, field("version")?, field("reason")?));
+    }
+    Ok(out)
+}
