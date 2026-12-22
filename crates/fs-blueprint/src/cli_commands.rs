@@ -24,12 +24,14 @@ pub(crate) fn run_commands_in(
     let (mut folder, mut check, mut given) = (None::<PathBuf>, false, None::<&str>);
     let mut compare = None::<PathBuf>;
     let mut sheet_answer = false;
+    let mut hybrid_answer = false;
     let mut source = ParentSource::new(ci);
     let mut it = words.iter();
     while let Some(w) = it.next() {
         match w.as_str() {
             "--check" => check = true,
             "--sheet" => sheet_answer = true,
+            "--hybrid" => hybrid_answer = true,
             "--compare" => {
                 compare = Some(PathBuf::from(
                     it.next()
@@ -57,13 +59,17 @@ pub(crate) fn run_commands_in(
         }
     }
     let folder = folder.unwrap_or_else(|| PathBuf::from("."));
+    if hybrid_answer {
+        return crate::module_sheet::answer_hybrid(&folder, out);
+    }
     if sheet_answer {
         return crate::module_sheet::answer(&folder, out);
     }
     if given.is_some() && folder.join("Cargo.toml").exists() {
         return Err("--pkg-version: the folder has a Cargo.toml, its version is the one".into());
     }
-    let parents = match source.published(&folder) {
+    let hybrid = crate::module_sheet::hybrid_folder(&folder);
+    let parents = match source.published(hybrid.as_ref().unwrap_or(&folder)) {
         Ok(p) => p,
         Err(m) => {
             drop(writeln!(out, "error: {m}"));
@@ -72,6 +78,19 @@ pub(crate) fn run_commands_in(
     };
     if let Some(prev) = compare {
         return crate::module_sheet::compare(&folder, &prev, &parents, out);
+    }
+    if hybrid.is_some() {
+        if !check {
+            drop(writeln!(out, "error: a hybrid module (sheet/ and Cargo crates) commits no catalog/commands.json: `fs-blueprint package module` generates it from sheet/ at package time"));
+            return Ok(1);
+        }
+        return match crate::module_sheet::check_hybrid(&folder, given, &parents) {
+            Ok(()) => Ok(0),
+            Err(m) => {
+                drop(writeln!(out, "error: {m}"));
+                Ok(1)
+            }
+        };
     }
     let sheet = crate::module_sheet::is_sheet(&folder);
     if sheet && !check {
