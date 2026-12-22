@@ -76,6 +76,7 @@ repos = [
   "FreeSynergy-Net/fs-module-donation",
   "FreeSynergy-Net/fs-donations",
   "FreeSynergy-Net/fs-module-message",
+  "FreeSynergy-Net/fs-capture",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
@@ -92,7 +93,7 @@ public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's 
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
-changed_by = "Advisor3+Advisor1 22.12.2026: org rule with floors F1-F5; exclusions per their joint answer (text check only: the real floor is the two advisor rows)"
+changed_by = "Advisor3+Advisor1 22.12.2026 (explicit entry fs-capture: rows Advisor1 VERDICTS-2026-12-09.md line 3010, Advisor3 line 3112, both at fs-capture d165259c): org rule with floors F1-F5; exclusions per their joint answer (text check only: the real floor is the two advisor rows)"
 
 # The furthest reach (local, shared, public) a kind of verdict is accepted for. The tool takes the SMALLER of this line and
 # the floor of the kind in code; a kind without a line reaches local only. A command that reaches further halts with `verdict-reach`.
