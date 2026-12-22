@@ -91,25 +91,43 @@ fn key_of(line: &str) -> Option<&str> {
     Some(k.trim().trim_matches('"'))
 }
 
+/// The value of `package = "X"` in `text` (an aliased dependency names its real crate there).
+fn package_of(text: &str) -> Option<&str> {
+    let at = text.find("package")?;
+    let rest = text[at + "package".len()..]
+        .trim_start()
+        .strip_prefix('=')?;
+    let q = rest.trim_start().strip_prefix('"')?;
+    q.split('"').next()
+}
+
+/// The real crate of a `[...dependencies.KEY]` table: its `package = "X"` line, else the key. `rest` starts after the header line.
+fn table_crate<'a>(key: &'a str, rest: &'a str) -> &'a str {
+    rest.lines()
+        .take_while(|l| !l.trim_start().starts_with('['))
+        .find(|l| l.trim_start().starts_with("package"))
+        .and_then(package_of)
+        .unwrap_or(key)
+}
+
 /// Edits one manifest text; returns the new text and what happened per crate.
 #[must_use]
 pub fn edit(text: &str, set: &[(String, String)]) -> (String, Vec<(String, Outcome)>) {
     let mut out = String::with_capacity(text.len());
     let mut done = Vec::new();
     let mut table: Option<&str> = None; // the crate of a `[dependencies.NAME]` table we are inside
+    let mut offset = 0;
     for line in text.split_inclusive('\n') {
+        offset += line.len();
         let t = line.trim_start();
         let mut crate_name: Option<&str> = None;
+        let named = |n: &str| set.iter().find(|(m, _)| m == n).map(|(m, _)| m.as_str());
         if t.starts_with('[') {
-            table = key_of(line)
-                .and_then(|k| set.iter().find(|(n, _)| n == k))
-                .map(|(n, _)| n.as_str());
+            table = key_of(line).and_then(|k| named(table_crate(k, &text[offset..])));
         } else if let Some(n) = table.filter(|_| t.starts_with("version")) {
             crate_name = Some(n);
         } else if table.is_none() && !t.starts_with('#') {
-            crate_name = key_of(line)
-                .and_then(|k| set.iter().find(|(n, _)| n == k))
-                .map(|(n, _)| n.as_str());
+            crate_name = key_of(line).and_then(|k| named(package_of(line).unwrap_or(k)));
         }
         let asked = crate_name.and_then(|n| set.iter().find(|(m, _)| m == n));
         let value = asked.and_then(|_| {
@@ -192,12 +210,14 @@ pub fn run(a: &PinDepsArgs) -> i32 {
     manifests(&a.dir, &mut files);
     files.sort();
     let mut changed = 0;
+    let mut seen: Vec<String> = Vec::new();
     for f in files {
         let Ok(text) = fs::read_to_string(&f) else {
             continue;
         };
         let (new, done) = edit(&text, &set);
         for (name, o) in &done {
+            seen.push(name.clone());
             match o {
                 Outcome::Changed { from, to } => {
                     changed += 1;
@@ -213,5 +233,13 @@ pub fn run(a: &PinDepsArgs) -> i32 {
             return 2;
         }
     }
-    i32::from(a.check && changed > 0)
+    let missing: Vec<&str> = set
+        .iter()
+        .map(|(n, _)| n.as_str())
+        .filter(|n| !seen.iter().any(|s| s == n))
+        .collect();
+    for name in &missing {
+        println!("pin-deps: no dependency line names {name} (key or package) in any Cargo.toml: nothing was pinned for it");
+    }
+    i32::from(a.check && (changed > 0 || !missing.is_empty()))
 }
