@@ -62,6 +62,8 @@ enum Sub {
     CheckEnglishNames(crate::english_names::EnglishNamesArgs),
     /// The gate `crate-names`: a crate name carries a keyword, a bare `fs-<name>` only in a program repo, an old crate name of the name wave is not used again; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckCrateNames(crate::crate_names::CrateNamesArgs),
+    /// The registry-version pins of a checkout: every dependency on a named crate gets the given minimum version, a minimum is never lowered (`--set NAME=VERSION`, `--check` writes nothing; rc 1 = a line would change).
+    PinDeps(crate::pin_deps::PinDepsArgs),
     /// The gate `pointers`: every published row of the rename map for this repo has its generated pointer member, equal to the tool output (`--write` produces it; rc 1 = a finding, 2 = bad input).
     CheckPointers(crate::pointers::PointersArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
@@ -173,6 +175,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckProgramCode(a) => crate::program_code::run(&a),
         Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
         Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
+        Sub::PinDeps(a) => crate::pin_deps::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
     }

@@ -17,6 +17,7 @@ pub mod lift;
 pub mod neutral;
 pub mod pin_chain;
 mod pin_chain_text;
+pub mod pin_deps;
 pub mod platform_all;
 pub mod platform_check;
 pub mod platforms;
