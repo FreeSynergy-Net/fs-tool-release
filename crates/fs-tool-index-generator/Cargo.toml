@@ -1,0 +1,16 @@
+[package]
+name = "fs-tool-index-generator"
+version = "0.0.1"
+description = "The registry index as a pure function of the releases (R2 of CUT-release-lines section 17): same releases in, same files out; the equality proof against the old index"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde_json = "1"
+
+[dev-dependencies]
+sha2 = "0.10"
+tar = "0.4"
+flate2 = "1"
