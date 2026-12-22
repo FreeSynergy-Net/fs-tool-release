@@ -681,7 +681,6 @@ old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-rpc
 old-use	fs-packages	crates/fs-packages-server/Cargo.toml fs-types
 old-use	fs-runner-html	Cargo.toml fs-interfaces
 old-use	fs-runner-html	Cargo.toml fs-rpc
-old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-module
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-program-rule
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-settings
 old-use	fs-tool-release	crates/fs-blueprint/Cargo.toml fs-texts-pack
