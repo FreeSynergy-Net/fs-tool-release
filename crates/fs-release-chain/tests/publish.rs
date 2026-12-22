@@ -82,6 +82,17 @@ fn a_key_ref_is_exactly_forty_lower_case_hex_characters() {
 }
 
 #[test]
+fn a_run_in_flight_older_than_the_newest_page_still_halts() {
+    let mut gh = FakeGh::new();
+    gh.publish_status = "in_progress";
+    gh.newer_completed = 8;
+    let (report, gh, _) = publish(gh, false, KEY);
+    assert_eq!(report.code(), 10, "{}", report.line());
+    assert!(report.line().contains("https://gh/runs/10"));
+    assert_eq!(dispatched_calls(&gh), 0);
+}
+
+#[test]
 fn a_publish_run_in_flight_halts_with_its_url_and_dispatches_nothing() {
     let mut gh = FakeGh::new();
     gh.publish_status = "in_progress";
