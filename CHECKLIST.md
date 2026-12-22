@@ -366,7 +366,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. Generator template writes warn mode · The generator template hard-writes the blueprint mode as warn
 - [ ] 21.12. Generator writes layout files with the old package name · Calendar notes say the generator writes packaging layout files with [package] and the program-code check goes red; note this conflicts with the done card above, so verify which is current
 - [ ] 21.12. German error text in sign.sh · The error text "Secrets fehlen" in `actions/sign-files/sign.sh` is German and must be written in English
-- [ ] 21.12. German names in release tool scripts · gates.sh daten-modus step and tag names, test_gates_data_mode.sh; rename when touched
 - [ ] 21.12. German printed output still in scripts · Printed values like "NICHT GEPRUEFT", the "nicht-gelaufen" and "tuev-maengel" words, a German file name in the gate, German docstrings in Python and German in two docs remain
 - [ ] 21.12. German step ids and values renamed to English before import · step ids, set values and loop names in the workflow files are German and would be frozen into the objects; rename before the importer step, with an english-names check on the import report
 - [ ] 21.12. German tool and test names · Standing rule: a German tool, script or test name is renamed when touched; the english-tool-names branch landed (21611d08, see the landing line), but test function names form_neu_* and stil_neu_* and the marker [GATES-SAMMELLISTE] are still German
@@ -628,7 +627,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 21.12. release tag checks · The ff-and-tag steps should check the release environment, resolve uses lines, record gates evidence and the changelog before a tag
 - [ ] 21.12. Release tool conformance list in features file · K1 conformance list for interfaces lives in the release tool features file
 - [ ] 21.12. Release tool dry run of the publish step · The release tool must run the crates publish dry run, because the automatic-mode classifier denies cargo publish dry-run calls; never work around it
-- [ ] 21.12. Release tool German script names · Old German names in gates scripts (daten-modus, DATEN-MODUS, test_gates_data_mode.sh) must be renamed when touched
 - [ ] 21.12. Release workflow calls an old pinned workflow · release.yml calls _release-linux.yml at d68860e1, so fs-blueprint is built from the old SHA before the requires fix 13b680a and tagged RPMs lack Requires; fix: internal pins at 13b680a or later, and a dry run that builds from the pinned SHA
 - [ ] 21.12. Release writes text export and digest into each package · The release pipeline writes the text export and its digest into every package as data
 - [ ] 21.12. Release-chain wait step reads too little · wait-ci reads required runs from a profile file that some repos lack, and counts skipped and neutral runs as green; review reads .ok files, not the runner proof

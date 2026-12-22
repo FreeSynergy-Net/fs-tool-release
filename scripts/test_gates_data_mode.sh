@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
 # Self test of the data mode of scripts/gates.sh (workflow workflow-maintenance + bausatz-neu, order CI data mode): a pure data repo (scaffold.toml, NO Cargo.toml) runs identity, rust-rules, lock and files,
-# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo-Gates entfallen (kind data)", `gates-evidence: lokal NICHT gelaufen`): never silently green. A STUB cargo
+# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo gates skipped (kind data)", `gates-evidence: lokal NICHT gelaufen`): never silently green. A STUB cargo
 # logs every call: in data mode it is never called. Regression: a repo WITH Cargo.toml runs all Cargo gates as before. A scaffold.toml repo that has Cargo.lock/crates/src but lost its Cargo.toml is red.
 # Mutants of gates.sh must each turn a case red.
 #   bash scripts/test_gates_data_mode.sh
@@ -34,17 +34,17 @@ run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_GATES
 # 1. a pure data repo: green, says so, cargo never called
 d="$tmp/data"; datarepo "$d"; run "$d"; rc=$?
 chk "data repo: gates rc 0" [ "$rc" -eq 0 ]
-chk "data repo: says 'Cargo-Gates entfallen (kind data'" grep -q 'Cargo-Gates entfallen (kind data' "$tmp/o.txt"
-chk "data repo: identity, daten-modus, rust-rules, lock, files ran with rc=0" bash -c "for g in identity daten-modus rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
+chk "data repo: says 'Cargo gates skipped (kind data'" grep -q 'Cargo gates skipped (kind data' "$tmp/o.txt"
+chk "data repo: identity, data-mode, rust-rules, lock, files ran with rc=0" bash -c "for g in identity data-mode rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence|doors): ' '$tmp/o.txt'"
-chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: lokal NICHT gelaufen: \$g (Cargo-Gate, kind data\" '$tmp/o.txt' || exit 1; done"
+chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: lokal NICHT gelaufen: \$g (Cargo gate, kind data\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 chk "data repo: the tree is unchanged" bash -c "[ -z \"\$(git -C '$d' status --porcelain)\" ]"
 
 # 1b. module data mode: commands.toml at the root, NO scaffold.toml, NO Cargo.toml: data mode, the step `commands` runs, cargo is never called
 m="$tmp/module"; mkrepo "$m"; printf 'extends = []\n' >"$m/commands.toml"; commit "$m"; run "$m"; rc=$?
 chk "module data repo (commands.toml): gates rc 0" [ "$rc" -eq 0 ]
-chk "module data repo: says 'Cargo-Gates entfallen (kind data'" grep -q 'Cargo-Gates entfallen (kind data' "$tmp/o.txt"
+chk "module data repo: says 'Cargo gates skipped (kind data'" grep -q 'Cargo gates skipped (kind data' "$tmp/o.txt"
 chk "module data repo: the step commands ran with rc=0" grep -q '^gate commands: rc=0' "$tmp/o.txt"
 chk "module data repo: only the stub gate was called, cargo never" bash -c "grep -q 'commands-gate called' '$STUBLOG' && ! grep -q '^cargo' '$STUBLOG'"
 # 1c. a commands.toml repo that hides a Rust crate is red (no crate around data)
@@ -55,13 +55,13 @@ chk "module data repo with a Rust file: gates rc 1" [ "$rc" -eq 1 ]
 c="$tmp/cargo"; mkrepo "$c"; printf '[package]\nname = "x"\nversion = "0.1.0"\n' >"$c/Cargo.toml"; printf 'schema = 2\n' >"$c/scaffold.toml"; commit "$c"; run "$c"; rc=$?; cp "$tmp/o.txt" "$tmp/cargo.out"
 chk "cargo repo (even with a scaffold.toml): gates rc 0" [ "$rc" -eq 0 ]
 chk "cargo repo: fmt, clippy, test, doctest, licence ran" bash -c "for g in fmt clippy test doctest licence doors; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
-chk "cargo repo: no daten-modus step, no 'entfallen' line" bash -c "! grep -qE 'daten-modus|Cargo-Gates entfallen' '$tmp/o.txt'"
+chk "cargo repo: no data-mode step, no 'skipped' line" bash -c "! grep -qE 'data-mode|Cargo gates skipped' '$tmp/o.txt'"
 chk "cargo repo: cargo fmt, clippy were called" bash -c "grep -q 'cargo fmt' '$STUBLOG' && grep -q 'cargo clippy' '$STUBLOG'"
 
 # 3. scaffold.toml + Cargo.lock but no Cargo.toml (a Rust repo that lost its manifest): red, the Cargo gates run (and would fail for real)
 l="$tmp/lost"; mkrepo "$l"; printf 'schema = 2\n' >"$l/scaffold.toml"; : >"$l/Cargo.lock"; commit "$l"; run "$l"; rc=$?
 chk "lost manifest: gates rc 1" [ "$rc" -eq 1 ]
-chk "lost manifest: daten-modus is red and says why" bash -c "grep -q '^gate daten-modus: rc=1' '$tmp/o.txt' && grep -q 'not a pure data repo' '$tmp/o.txt'"
+chk "lost manifest: data-mode is red and says why" bash -c "grep -q '^gate data-mode: rc=1' '$tmp/o.txt' && grep -q 'not a pure data repo' '$tmp/o.txt'"
 chk "lost manifest: the Cargo gates were not skipped" grep -q '^gate fmt: ' "$tmp/o.txt"
 # 3b. crates/ without Cargo.toml
 rm "$l/Cargo.lock"; mkdir -p "$l/crates/a"; echo x >"$l/crates/a/lib.rs"; commit "$l"; run "$l"; rc=$?
@@ -72,7 +72,7 @@ hide() { # <name> <file> [<file>...]: scaffold.toml + the files, committed (untr
   local name="$1" f; shift
   datarepo "$tmp/h-$name"; for f in "$@"; do mkdir -p "$tmp/h-$name/$(dirname -- "$f")"; echo "x" >"$tmp/h-$name/./$f"; done; commit "$tmp/h-$name"
   run "$tmp/h-$name"; rc=$?
-  chk "hidden Rust ($name): gates rc 1, daten-modus red, fmt ran, no 'entfallen'" bash -c "[ $rc -eq 1 ] && grep -q '^gate daten-modus: rc=1' '$tmp/o.txt' && grep -q '^gate fmt: ' '$tmp/o.txt' && ! grep -q 'Cargo-Gates entfallen' '$tmp/o.txt'"
+  chk "hidden Rust ($name): gates rc 1, data-mode red, fmt ran, no 'skipped'" bash -c "[ $rc -eq 1 ] && grep -q '^gate data-mode: rc=1' '$tmp/o.txt' && grep -q '^gate fmt: ' '$tmp/o.txt' && ! grep -q 'Cargo gates skipped' '$tmp/o.txt'"
 }
 hide sub-crate sub/Cargo.toml sub/src/main.rs
 hide lib-rs-in-root lib.rs
@@ -88,14 +88,14 @@ hide dash-name -lib.rs
 hide long-path "$(printf 'd%.0s' $(seq 1 200))/$(printf 'e%.0s' $(seq 1 200))/lib.rs"
 hide tab-in-name "$(printf 'a\tb.rs')"
 datarepo "$tmp/h-untracked"; echo x >"$tmp/h-untracked/lib.rs"; run "$tmp/h-untracked"; rc=$?
-chk "hidden Rust (untracked, not ignored lib.rs): rc 1" bash -c "[ $rc -eq 1 ] && grep -q '^gate daten-modus: rc=1' '$tmp/o.txt'"
+chk "hidden Rust (untracked, not ignored lib.rs): rc 1" bash -c "[ $rc -eq 1 ] && grep -q '^gate data-mode: rc=1' '$tmp/o.txt'"
 datarepo "$tmp/h-doc"; mkdir -p "$tmp/h-doc/docs"; echo "fn main() {}" >"$tmp/h-doc/docs/readme.md"; commit "$tmp/h-doc"; run "$tmp/h-doc"; rc=$?
 chk "a .md or other text with Rust inside is no Rust file: data mode stays green" [ "$rc" -eq 0 ]
 
 # 3d. symlinks: to a directory OUTSIDE the repo (its Rust code is invisible to git) = red; to a directory inside = green (its files are listed anyway)
 mkdir -p "$tmp/outside/crate"; printf '[package]\nname = "x"\nversion = "0.1.0"\n' >"$tmp/outside/crate/Cargo.toml"
 datarepo "$tmp/sl"; ln -s ../outside/crate "$tmp/sl/linked"; commit "$tmp/sl"; run "$tmp/sl"; rc=$?
-chk "symlink to a directory outside the repo: rc 1, daten-modus red, says symlink-outside" bash -c "[ $rc -eq 1 ] && grep -q '^gate daten-modus: rc=1' '$tmp/o.txt' && grep -q 'symlink-outside' '$tmp/o.txt'"
+chk "symlink to a directory outside the repo: rc 1, data-mode red, says symlink-outside" bash -c "[ $rc -eq 1 ] && grep -q '^gate data-mode: rc=1' '$tmp/o.txt' && grep -q 'symlink-outside' '$tmp/o.txt'"
 datarepo "$tmp/sl2"; mkdir "$tmp/sl2/docs"; ln -s docs "$tmp/sl2/doclink"; commit "$tmp/sl2"; run "$tmp/sl2"; rc=$?
 chk "symlink to a directory inside the repo: data mode stays green" [ "$rc" -eq 0 ]
 
@@ -127,7 +127,7 @@ if [ "$rc" -eq 0 ]; then ok "mutant 'no -a / LC_ALL=C' lets the invalid UTF-8 na
 
 # 4. neither scaffold.toml nor Cargo.toml: unchanged behaviour, the Cargo gates run (red by themselves with the real cargo)
 n="$tmp/neither"; mkrepo "$n"; echo x >"$n/a.txt"; commit "$n"; run "$n"
-chk "neither file: no data mode (fmt ran)" bash -c "grep -q '^gate fmt: ' '$tmp/o.txt' && ! grep -q 'Cargo-Gates entfallen' '$tmp/o.txt'"
+chk "neither file: no data mode (fmt ran)" bash -c "grep -q '^gate fmt: ' '$tmp/o.txt' && ! grep -q 'Cargo gates skipped' '$tmp/o.txt'"
 
 # 5. a data repo with a broken workflow yaml: the files gate stays red (the other gates still count)
 y="$tmp/yaml"; datarepo "$y"; mkdir -p "$y/.github/workflows"; printf 'a: [unclosed\n' >"$y/.github/workflows/x.yml"; commit "$y"; run "$y"; rc=$?
@@ -139,10 +139,10 @@ mutant() { # <name> <sed -E expression>
   if cmp -s "$tmp/m.sh" "$here/gates.sh"; then bad "mutant '$1' changed nothing (NOT APPLIED)"; return; fi
   local m="$tmp/mut"; datarepo "$m" "$tmp/m.sh"
   run "$m"; rc=$?
-  { [ "$rc" -ne 0 ] || grep -q "^gate fmt: " "$tmp/o.txt" || ! grep -q 'Cargo-Gates entfallen' "$tmp/o.txt" || ! grep -q 'NICHT gelaufen: fmt' "$tmp/o.txt" || [ -s "$STUBLOG" ]; } && ok "mutant '$1' is red" || bad "mutant '$1' SURVIVES"
+  { [ "$rc" -ne 0 ] || grep -q "^gate fmt: " "$tmp/o.txt" || ! grep -q 'Cargo gates skipped' "$tmp/o.txt" || ! grep -q 'NICHT gelaufen: fmt' "$tmp/o.txt" || [ -s "$STUBLOG" ]; } && ok "mutant '$1' is red" || bad "mutant '$1' SURVIVES"
 }
 mutant "data mode never entered" 's/data_mode=1; fi/true; fi/'
-mutant "no announcement step" 's/^    step daten-modus error gates_data_mode_check "\$root"$/    true/'
+mutant "no announcement step" 's/^    step data-mode error gates_data_mode_check "\$root"$/    true/'
 mutant_hide() { # the detection looks only at the root: the sub-crate case must turn red (the mutant run is green = it survives)
   sed -E '/^gates_rust_files\(\) \{$/,/^\}$/c\
 gates_rust_files() { ls "$1" | grep -iE "^cargo\\.(toml|lock)\$|\\.rs\$" || true; }' "$here/lib_gates_list.sh" >"$tmp/ml.sh"
@@ -162,7 +162,7 @@ mutant_noz() { # git without -z quotes umlaut/tab names: the umlaut case must go
 mutant_noz
 # K4: a failing git must not look like "no Rust files": a repo whose git cannot list (broken index) is red, never data mode
 g="$tmp/gitfail"; datarepo "$g"; printf 'garbage' >"$g/.git/index"; run "$g"; rc=$?
-chk "git ls-files fails: not data mode, rc 1 (never green)" bash -c "[ $rc -ne 0 ] && ! grep -q 'Cargo-Gates entfallen' '$tmp/o.txt'"
+chk "git ls-files fails: not data mode, rc 1 (never green)" bash -c "[ $rc -ne 0 ] && ! grep -q 'Cargo gates skipped' '$tmp/o.txt'"
 mutant "fmt not guarded" 's/^  if \[ -z "\$data_mode" \]; then$/  if true; then/'
 echo
 if [ "$fails" = 0 ]; then echo "test_gates_data_mode: all ok"; else echo "test_gates_data_mode: $fails failures"; exit 1; fi

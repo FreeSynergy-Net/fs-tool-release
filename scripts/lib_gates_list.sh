@@ -196,15 +196,15 @@ gates_rust_files() {
   rm -f "$t"
   return "$rc"
 }
-# gates_data_mode_check <root>: step `daten-modus` of gates.sh, run when there is a scaffold.toml or a commands.toml (module data mode) but no Cargo.toml in the root. Green ONLY for a pure data repo (NO Cargo.toml/Cargo.lock/*.rs anywhere in the
+# gates_data_mode_check <root>: step `data-mode` of gates.sh, run when there is a scaffold.toml or a commands.toml (module data mode) but no Cargo.toml in the root. Green ONLY for a pure data repo (NO Cargo.toml/Cargo.lock/*.rs anywhere in the
 # file list): it then says out loud which gates do not run (`gates-skipped:` lines are copied into the Beleg as "lokal NICHT gelaufen"). A Rust repo that lost or hid its manifest is red.
 gates_data_mode_check() {
   local root="$1" what found
   found="$(gates_rust_files "$root")" || { echo "gates FAILED: the file list of $root could not be read (git ls-files), so the repo kind is unknown" >&2; return 1; }
   if [ -z "$found" ]; then
-    echo "gates: Cargo-Gates entfallen (kind data: scaffold.toml or commands.toml, kein Cargo.toml, kein Cargo.lock, keine .rs-Datei)"
-    for what in fmt clippy test doctest licence doors msrv clippy-windows; do echo "gates-skipped: $what (Cargo-Gate, kind data: kein Cargo.toml)"; done
-    echo "gates: im Daten-Modus laufen: identity, rust-rules, lock, files (und mit --like-ci: shellcheck, actionlint, selftests)"
+    echo "gates: Cargo gates skipped (kind data: scaffold.toml or commands.toml, no Cargo.toml, no Cargo.lock, no .rs file)"
+    for what in fmt clippy test doctest licence doors msrv clippy-windows; do echo "gates-skipped: $what (Cargo gate, kind data: no Cargo.toml)"; done
+    echo "gates: in data mode these run: identity, rust-rules, lock, files (und mit --like-ci: shellcheck, actionlint, selftests)"
     return 0
   fi
   echo "gates FAILED: no Cargo.toml in the root, but Rust files exist: not a pure data repo (a Rust repo must not lose its Cargo gates by losing or hiding the manifest): ${found%%$'\n'*}" >&2

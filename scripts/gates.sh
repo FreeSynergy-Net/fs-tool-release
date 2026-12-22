@@ -214,12 +214,12 @@ else
     skip=(-E "not test(=$FS_GATES_SKIP_TEST)")
     echo "gates: test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST, named exception of gates-complete; not green for this test)"
   fi
-  # [DATEN-MODUS] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `daten-modus`, its `gates-skipped:` lines end up in the Beleg as
+  # [DATA-MODE] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `data-mode`, its `gates-skipped:` lines end up in the Beleg as
   # "lokal NICHT gelaufen"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
   data_mode=""
   # A MODULE repo of the data kind has `commands.toml` as its only source (no crate around data, no committed generated file): the same mode, plus the step `commands`.
   if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f commands.toml ]; }; then
-    step daten-modus error gates_data_mode_check "$root"
+    step data-mode error gates_data_mode_check "$root"
     if found_rs="$(gates_rust_files "$root")" && [ -z "$found_rs" ]; then data_mode=1; fi # a failed listing (rc 2) is never data mode
   fi
   if [ -z "$data_mode" ]; then
