@@ -241,7 +241,12 @@ fn the_tag_and_what_follows_it_need_a_row_that_grants_exactly_this_tag() {
         write(&w, &[row("fs-demo", &head, &base, 2, verdict)]);
         let line = refusal(judge(&w, Some("tag"), &[]));
         assert!(line.starts_with("tag-not-granted"), "{verdict}: {line}");
-        assert!(judge(&w, Some("merge-ff"), &[]).is_ok(), "{verdict}");
+        for command in ["merge-ff", "first-landing"] {
+            assert!(
+                judge(&w, Some(command), &[]).is_ok(),
+                "{command}: {verdict}"
+            );
+        }
     }
     // The LAST row decides: a later land-only row takes the grant back.
     let grant = row("fs-demo", &head, &base, 2, "YES to land ff and TAG v0.0.9");
