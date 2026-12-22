@@ -44,16 +44,23 @@ fn rows(w: &World, head: &str, root: &str, create: &[&str]) {
     for a in create {
         lines.push(format!("| fs-demo first landing ({a}) | {root} | YES to create main at exactly this sha | read |\n"));
     }
-    lines.push(format!("| fs-demo land (advisor 3) | {head} | YES to land ff on green CI at exactly this head, no tag | read |\n"));
+    let count = git(
+        &w.work(),
+        &["rev-list", "--count", &format!("{root}..{head}")],
+    );
+    lines.push(format!("| fs-demo land (advisor 3) | {head} ({count} commits on {root}) | YES to land ff on green CI at exactly this head, no tag | read |\n"));
     fs::write(w.root().join("verdict.md"), lines.concat()).unwrap();
 }
 
 fn go(w: &World, head: &str) -> Result<Note, Stop> {
-    let t = target(w, head, true);
+    let mut t = target(w, head, true);
+    t.run_id = None; // the rows kind has no run
     let runner = w.runner();
     let ledger = Ledger::new(&t.state_dir, &t.version);
     let mut ctx = Ctx::new(t, Reach::Public, Timing::standard(), &runner, &w.clock);
     ctx.verdict_kind = ROWS_KIND.to_string();
+    // what the runner does before it runs a publishing step: the row check of the command (found by C15 on fs-galleries: no main on the remote, no TAG row)
+    fs_release_chain::approval::verify_publish(&ctx, head, "first-landing")?;
     FirstLanding.run(&Frame {
         ctx: &ctx,
         ledger: &ledger,
@@ -101,7 +108,8 @@ fn one_advisor_only_creates_nothing() {
 fn rows_for_the_head_but_not_for_the_root_create_nothing() {
     let (w, head, root) = fresh();
     rows(&w, &head, &root, &[]);
-    refused(go(&w, &head), "create-main-rows");
+    // with the runner's row check in front, the uncovered ROOT is refused there already (the step would refuse the missing create-main rows next)
+    refused(go(&w, &head), "approval-uncovered");
     assert_eq!(remote_main(&w), "");
 }
 

@@ -18,7 +18,10 @@ use crate::slug;
 pub const ROWS_KIND: &str = "advisor-rows-unproven";
 
 /// The commands that only land a head (a first landing creates `main`, it is no tag). Every other publication (the tag and all that follows it) needs a TAG grant.
-const LANDING: &[&str] = &["push", "merge-ff", "first-landing"];
+const LANDING: &[&str] = &["push", "merge-ff", FIRST_LANDING];
+
+/// The command that creates `main`: no `main` exists to measure the commits against.
+const FIRST_LANDING: &str = "first-landing";
 
 /// The rows of the reviewers.
 pub struct AdvisorRows;
@@ -118,7 +121,7 @@ impl AdvisorRows {
                 )));
             }
         }
-        let open = uncovered(ctx, &rows, repo, head)?;
+        let open = uncovered(ctx, &rows, repo, head, publishing == Some(FIRST_LANDING))?;
         let proof = Proof {
             approved: head.to_string(),
             run_id: ROWS_KIND.to_string(),
