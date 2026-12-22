@@ -20,6 +20,7 @@ pub mod apply;
 pub mod ci;
 pub mod ci_job;
 pub mod cli;
+pub mod dep_minimum;
 pub mod features;
 pub mod finding;
 pub mod guard;
