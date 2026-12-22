@@ -73,6 +73,7 @@ fn args(dir: &Path) -> LibraryPlanArgs {
         workspace: dir.into(),
         listed: dir.join("listed.toml"),
         repo: REPO.into(),
+        tag: "v0.1.0".into(),
         only: Vec::new(),
     }
 }
@@ -210,4 +211,60 @@ fn a_crate_name_input_is_checked_against_cargo_metadata() {
         let e = format!("{:#}", plan(&a).unwrap_err());
         assert!(e.contains("not a publishable crate"), "{bad}: {e}");
     }
+}
+
+/// fx-top moves to 0.2.0 (the tag), fx-base stays unchanged at 0.1.0.
+fn bump_top(dir: &Path) {
+    let p = dir.join("fx-top/Cargo.toml");
+    let t = fs::read_to_string(&p).unwrap();
+    fs::write(
+        &p,
+        t.replacen("version = \"0.1.0\"", "version = \"0.2.0\"", 1),
+    )
+    .unwrap();
+    ok(&run(dir, "cargo", &["generate-lockfile", "--offline"], &[]));
+    ok(&run(dir, "git", &["commit", "-qam", "bump"], &[]));
+}
+
+#[test]
+fn a_member_at_another_version_than_the_tag_is_red() {
+    let t = tmp();
+    fixture(t.path(), true);
+    bump_top(t.path());
+    let mut a = args(t.path());
+    a.tag = "v0.2.0".into();
+    let e = format!("{:#}", plan(&a).unwrap_err());
+    assert!(
+        e.contains("fx-base") && e.contains("0.1.0") && e.contains("v0.2.0"),
+        "{e}"
+    );
+    assert!(
+        plan(&args(t.path())).is_err(),
+        "tag v0.1.0: fx-top at 0.2.0 is refused too"
+    );
+}
+
+#[test]
+fn the_unchanged_crate_left_out_by_crates_or_publish_false_is_green() {
+    let t = tmp();
+    fixture(t.path(), true);
+    bump_top(t.path());
+    let mut a = args(t.path());
+    a.tag = "v0.2.0".into();
+    a.only = vec!["fx-top".into()];
+    let v = plan(&a).unwrap();
+    assert_eq!(v["crates"].as_array().unwrap().len(), 1);
+    assert_eq!(v["crates"][0]["name"], "fx-top");
+    assert!(v["excluded"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|n| n == "fx-base"));
+    // publish = false on the unchanged crate
+    let manifest = t.path().join("fx-base/Cargo.toml");
+    let text = fs::read_to_string(&manifest).unwrap();
+    fs::write(&manifest, format!("{text}publish = false\n")).unwrap();
+    a.only = Vec::new();
+    let v = plan(&a).unwrap();
+    assert_eq!(v["crates"].as_array().unwrap().len(), 1);
 }

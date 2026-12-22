@@ -72,6 +72,10 @@ lib_jobs = ("semver", "package", "attest", "attest-listed", "library")
 other = {m for j, job in jobs.items() if j not in lib_jobs for m in tool_pin.findall(json.dumps(job))}
 mine = {m for j in lib_jobs for m in tool_pin.findall(dump(j))}
 if len(other) != 1 or not mine or mine - other: err(f"pins of the library jobs {sorted(mine)} differ from the pins of the other jobs {sorted(other)}")
+for j in ["attest", "attest-listed"]:
+    if "grep -F" in dump(j) or "$2 == f" not in dump(j): err(f"{j} must match a file name against the sha256 list EXACTLY (awk '$2 == f'), never as a substring")
+for j in ["semver", "package"]:
+    if "\"tag\": \"${{ fromJSON(needs.plan.outputs.plan).tag }}\"" not in dump(j): err(f"{j}: library-plan must be given the tag (every crate must be at the tag version)")
 if "--strictly-lower" not in dump("semver"): err("semver baseline must be strictly lower")
 # inputs: only `crates` is new (an optional list of names); no path, command or artifact input is added; the library jobs read no input but `crates`
 on = doc.get(True, doc.get("on"))
@@ -101,6 +105,9 @@ in="$here/fixtures/release-inputs.txt"
 out="$(python3 -I "$tmp/check.py" "$yml" "$fix" "$in")" && ok "release.yml: library jobs, permissions, pins, order, other jobs unchanged" || bad "release.yml: $out"
 # the data file exists and is read by the action, not hard-coded
 grep -q 'data/security-list.toml' "$repo/actions/library-plan/action.yml" && ! grep -rq 'security-listed-crates' "$repo/actions" "$repo/.github" "$repo/workflows" "$repo/crates" && [ ! -e "$repo/data/security-listed-crates.toml" ] && ok "security list: the ONE data/security-list.toml read by the action; no second copy exists" || bad "security list data file"
+# the exact file-name match: a name that is a prefix or suffix of another must not match
+sums=$'aaa  fx-1.crate\nbbb  xfx-1.crate\nccc  fx-1.crate.bak'
+[ "$(awk -v f="fx-1.crate" '$2 == f' <<<"$sums")" = "aaa  fx-1.crate" ] && [ "$(grep -cF "  fx-1.crate" <<<"$sums")" = 2 ] && ok "exact name match picks one line where a substring match picks two" || bad "exact name match"
 # mutations
 mut() { # <name> <sed expr>
   sed "$2" "$yml" >"$tmp/m.yml"
@@ -113,6 +120,7 @@ mut allow-dirty 's/cargo package --workspace --locked/cargo package --allow-dirt
 mut unpinned-tag 's#actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333#actions/download-artifact@v8#'
 mut changed-other-job 's/timeout-minutes: 165/timeout-minutes: 166/'
 mut path-input 's/      crates: { type: string/      crates-path: { type: string/'
+mut substring-match 's/awk -v f="$f" .\$2 == f./grep -F "  $f"/'
 mut lenient-baseline 's/ --strictly-lower//'
 mut pin-differs-in-library-job '0,/actions\/library-plan@8c440aa72f46dcd2b5ef641b1f9ef46181a8a43f/s##actions/library-plan@0000000000000000000000000000000000000000#'
 python3 -I - "$yml" >"$tmp/m2.yml" <<'PY'

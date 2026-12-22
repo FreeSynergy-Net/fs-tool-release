@@ -21,6 +21,9 @@ pub struct LibraryPlanArgs {
     /// The repo the release runs in, name without owner (`GITHUB_REPOSITORY` after the slash); a repo rule of the list lists every crate of it.
     #[arg(long)]
     pub repo: String,
+    /// The release tag (`v0.2.0`; a leading `v` is dropped). EVERY planned crate must have exactly this version (a version is immutable: one tag, one version).
+    #[arg(long)]
+    pub tag: String,
     /// Optional crate names (comma separated) to release; each MUST be a publishable crate of the tag (else RED). Empty = every publishable crate.
     #[arg(long, value_delimiter = ',')]
     pub only: Vec<String>,
@@ -224,6 +227,15 @@ pub fn plan(a: &LibraryPlanArgs) -> Result<Value> {
         skipped.extend(drop.into_iter().map(|c| c.name));
         skipped.sort();
         m = keep;
+    }
+    let want = a.tag.strip_prefix('v').unwrap_or(&a.tag);
+    if let Some(bad) = m.iter().find(|c| c.version != want) {
+        bail!(
+            "RED: crate `{}` is at version {} but the tag is {}: a tag releases ONLY crates at the tag version (a version is immutable; an unchanged crate would get a second, different .crate); use `version.workspace = true`, `publish = false`, or leave the crate out with `crates:`",
+            bad.name,
+            bad.version,
+            a.tag
+        );
     }
     if m.is_empty() {
         bail!(
