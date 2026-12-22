@@ -1,0 +1,664 @@
+# The repos `fs-release platform-all` checks in ONE run (workflow platform-all.yml) and what is expected NOT to build for a target.
+# `[[repo]]`: every Rust repo of the organisation that has crates (starting list: the repos of the first Linux run, 22.12.). `[[not-for]]`: a crate that is not meant for a target BY DESIGN,
+# reason `<code>: <one line>`, code one of sockets (tokio net / mio), native-only (filesystem, process, errno, C build script), desktop-shell (window around the app),
+# native-tool (our own tools), foreign (mirrors, not ours). A red row that is a BUG has no row here and stays red until its card is done (C8: getrandom/uuid W-2/W-3, open_no_follow W-5, tokio features W-6, Android desktop-shell A-1).
+
+[[repo]]
+name = "FreeSynergy-Net/blinc-app-fix"
+
+[[repo]]
+name = "FreeSynergy-Net/blinc-layout-fix"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-activities"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-broadcast"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-catalog-appstream"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-connection-mail"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-connection-matrix"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-connection-mcp"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-decisions"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-components"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-forms"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-object-host"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-objects"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-starter"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-kernel-types"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-a11y"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-appstream"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-ballot"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-calendar-systems"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-delivery"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-document"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-geo"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-group-nesting"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-icu"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-identity"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-jscalendar"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-jscontact"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-package-command"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-rank"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-scene-bevy"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-signature"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-storage-local"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-sun"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-system-program"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-tally"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-tiles"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-lib-tuf"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-maps"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-messages"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-access"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-board"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-broadcast"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-build"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-capture"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-catalog"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-decision"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-document"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-drawing"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-event"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-files"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-group"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-guard"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-map"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-message"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-movie"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-packages"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-person"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-picture"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-place"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-planning"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-recipe"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-resource"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-setting"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-survey"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-table"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-text"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-vault"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-module-workflow"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-os-deb"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-os-rpm"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-os-targz"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-packages"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-registry"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-resources"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-runner-html"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-scene-transport-shm"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-signing-openpgp"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-texts"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-tool-capnpc"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-tool-capture"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-tool-release"
+
+[[repo]]
+name = "FreeSynergy-Net/fs-tool-tuf-publish"
+
+[[repo]]
+name = "FreeSynergy-Net/kanidm"
+
+[[repo]]
+name = "FreeSynergy-Net/tuwunel"
+
+[[not-for]]
+repo = "FreeSynergy-Net/blinc-app-fix"
+crate = "blinc_app"
+target = "wasm32-unknown-unknown"
+reason = "foreign: a mirror of foreign code, not ours"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-activities"
+crate = "fs-activities-bin"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-activities"
+crate = "fs-activities-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-activities"
+crate = "fs-activities-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-activities"
+crate = "fs-activities-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-broadcast"
+crate = "fs-broadcast-bin"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-broadcast"
+crate = "fs-broadcast-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-broadcast"
+crate = "fs-broadcast-relay"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-broadcast"
+crate = "fs-broadcast-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-broadcast"
+crate = "fs-broadcast-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-connection-mail"
+crate = "fs-connection-mail"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-connection-mcp"
+crate = "fs-connection-mcp"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-decisions"
+crate = "fs-decisions-bin"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-decisions"
+crate = "fs-decisions-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-decisions"
+crate = "fs-decisions-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-decisions"
+crate = "fs-decisions-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+crate = "fs-forms-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+crate = "fs-forms-run"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+crate = "fs-forms-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+crate = "fs-forms-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+crate = "fs-layouts-rpc"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-object-host"
+crate = "fs-object-host"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+crate = "fs-kernel-service-kit"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+crate = "fs-kernel-service-shell"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+crate = "fs-rpc"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-starter"
+crate = "fs-starter"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-kernel-starter"
+crate = "fs-starter-host"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-lib-identity"
+crate = "fs-identity-kanidm"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-maps"
+crate = "fs-maps"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-maps"
+crate = "fs-maps-app"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-messages"
+crate = "fs-messages-bin"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-messages"
+crate = "fs-messages-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-messages"
+crate = "fs-messages-mail"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-messages"
+crate = "fs-messages-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-messages"
+crate = "fs-messages-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-board"
+crate = "fs-module-board-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-broadcast"
+crate = "fs-broadcast-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-capture"
+crate = "fs-capture-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-decision"
+crate = "fs-module-decision"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-document"
+crate = "fs-document-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-drawing"
+crate = "fs-drawing-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-event"
+crate = "fs-event-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-group"
+crate = "fs-group-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-map"
+crate = "fs-map-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-movie"
+crate = "fs-movie-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-packages"
+crate = "fs-package-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-person"
+crate = "fs-person-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-picture"
+crate = "fs-picture-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-planning"
+crate = "fs-modules-planning"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-planning"
+crate = "fs-modules-planning-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-recipe"
+crate = "fs-recipe-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-resource"
+crate = "fs-resource-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-setting"
+crate = "fs-setting-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-setting"
+crate = "fs-settings-rpc"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-survey"
+crate = "fs-module-survey"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-survey"
+crate = "fs-survey-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-table"
+crate = "fs-table-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-module-workflow"
+crate = "fs-workflow-service"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-packages"
+crate = "fs-packages"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-resources"
+crate = "fs-resources-bin"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-resources"
+crate = "fs-resources-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-resources"
+crate = "fs-resources-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-resources"
+crate = "fs-resources-simple"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-texts"
+crate = "fs-texts-client"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-texts"
+crate = "fs-texts-server"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/fs-texts"
+crate = "fs-texts-testserver"
+target = "wasm32-unknown-unknown"
+reason = "sockets: tokio net / mio does not exist on wasm"
+
+[[not-for]]
+repo = "FreeSynergy-Net/blinc-app-fix"
+crate = "blinc_app"
+target = "aarch64-linux-android"
+reason = "foreign: a mirror of foreign code, not ours"

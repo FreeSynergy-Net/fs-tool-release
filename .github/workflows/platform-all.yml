@@ -1,0 +1,79 @@
+# The platform check over ALL listed repos in ONE run (by hand): `fs-release platform-all` clones every repo of `data/platform-repos.toml` (shallow, origin main) and checks
+# each crate for every target of `data/platform-targets.toml` that the runner serves. One job per runner (the three Apple targets share one macOS job), one table per target
+# and step in the job summary and as an artifact. INFORMATION ONLY: a crate that does not compile is a row; a crate the data names as `not-for` (a reason code and one line)
+# shows as expected; red means only that something could NOT RUN (clone, toolchain, SDK, time limit). No secrets. A repo-by-repo run is `_platform-check.yml`.
+name: platform-all
+on:
+  workflow_dispatch:
+    inputs:
+      time-limit-minutes: { description: "No further crate of a target and step is started after this (the rest is NOT RUN)", default: "120" }
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  runners:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@00c7d0c9da3e3106bfba0aabc3bc020eb5084bb2
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: the runners of data/platform-targets.toml of this revision
+        id: matrix
+        run: |
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --path crates/fs-release --locked --root "$RUNNER_TEMP/fspf"
+          echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-release" platform-all --print-runners)" >> "$GITHUB_OUTPUT"
+  platform:
+    name: ${{ matrix.runner }}
+    needs: runners
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(needs.runners.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUNNER_LABEL: ${{ matrix.runner }}
+      TIME_LIMIT: ${{ inputs.time-limit-minutes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@00c7d0c9da3e3106bfba0aabc3bc020eb5084bb2
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Rust targets of this runner (data/platform-targets.toml)
+        env:
+          CARGO_REGISTRIES_FREESYNERGY_INDEX: https://github.com/FreeSynergy-Net/fs-crates
+        run: |
+          cargo install --path crates/fs-release --locked --root "$RUNNER_TEMP/fspf"
+          "$RUNNER_TEMP/fspf/bin/fs-release" platform-check --print-matrix | jq -r --arg r "$RUNNER_LABEL" '.[] | select(.runner == $r) | .target' | while read -r t; do rustup target add "$t" || true; done
+      - name: every listed repo, every target of this runner (fs-release platform-all)
+        run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-all --runner "$RUNNER_LABEL" --work "$RUNNER_TEMP/repos" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform-all.md"'
+      - name: Tables in the job summary (without one from the check it says NOT RUN)
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/platform-all.md"
+          [ -s "$f" ] || printf '### platform-all %s\n\n| repo | crate | result |\n|---|---|---|\n| (all) | (all crates) | NOT RUN: setup failed before the check, see the log |\n' "$RUNNER_LABEL" > "$f"
+          cat "$f" >> "$GITHUB_STEP_SUMMARY"
+          cp "$f" "platform-all-$RUNNER_LABEL.md"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: platform-all-${{ matrix.runner }}
+          path: platform-all-${{ matrix.runner }}.md
