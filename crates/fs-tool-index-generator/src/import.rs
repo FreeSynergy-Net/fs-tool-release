@@ -43,8 +43,16 @@ pub fn generate_imports(
 ) -> ImportReport {
     let mut report = ImportReport::default();
     let mut rows: BTreeMap<String, Vec<Row>> = BTreeMap::new();
+    let mut listed = std::collections::BTreeSet::new();
     for imp in imports {
         let key = (imp.name.clone(), imp.version.clone());
+        if !listed.insert(key.clone()) {
+            report
+                .refused
+                .entry(key)
+                .or_insert_with(|| "listed twice in the import list".into());
+            continue;
+        }
         if Lists::has(&lists.skips, &imp.name, &imp.version) {
             continue;
         }

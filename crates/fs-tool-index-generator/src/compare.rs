@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use crate::row::path_of;
+
 /// How a generated index differs from a reference index (the old git index).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Comparison {
@@ -34,8 +36,8 @@ pub fn compare(
     reference: &BTreeMap<String, String>,
 ) -> Comparison {
     let mut differing: Vec<(String, String)> = Vec::new();
-    let a = rows_of(generated, &mut differing);
-    let b = rows_of(reference, &mut differing);
+    let a = rows_of("generated", generated, &mut differing);
+    let b = rows_of("reference", reference, &mut differing);
     differing.extend(
         a.iter()
             .filter(|(k, row)| b.get(*k) != Some(row))
@@ -59,6 +61,7 @@ pub fn compare(
 
 /// The rows of a folder by `(name, vers)` as canonical values; every problem is pushed to `problems`, never skipped.
 fn rows_of(
+    side: &str,
     folder: &BTreeMap<String, String>,
     problems: &mut Vec<(String, String)>,
 ) -> BTreeMap<(String, String), Value> {
@@ -74,11 +77,24 @@ fn rows_of(
         {
             match canonical(line) {
                 Ok((key, value)) => {
+                    if *path != path_of(&key.0) {
+                        problems.push((
+                            path.clone(),
+                            format!(
+                                "{side} line {}: the row of {} sits in the wrong file",
+                                n + 1,
+                                key.0
+                            ),
+                        ));
+                    }
                     if out.insert(key, value).is_some() {
-                        problems.push((path.clone(), format!("line {}: duplicate version", n + 1)));
+                        problems.push((
+                            path.clone(),
+                            format!("{side} line {}: duplicate version", n + 1),
+                        ));
                     }
                 }
-                Err(why) => problems.push((path.clone(), format!("line {}: {why}", n + 1))),
+                Err(why) => problems.push((path.clone(), format!("{side} line {}: {why}", n + 1))),
             }
         }
     }
