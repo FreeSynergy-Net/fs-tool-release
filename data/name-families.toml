@@ -12,3 +12,8 @@
 word = "format-"
 cut = "CUT-format-directory"
 row = "Advisor1+Advisor2 22.12.2026: family-word key, promotion 28; package kind `format`"
+
+[[family]]
+word = "data-"
+cut = "CUT-observance, CUT-map-sources-catalog"
+row = "Advisor1+Advisor4 23.12.2026: family-word key for data repos (fs-data-holidays, fs-data-map-sources); ROWS PENDING: replace by the row references before the push"
