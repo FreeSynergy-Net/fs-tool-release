@@ -151,6 +151,16 @@ pub fn gate_with(a: &SemverArgs, passes: &[waiver::Waiver]) -> Result<Outcome> {
     gate_skipping(a, passes, None)
 }
 
+/// `--strictly-lower` is only meaningful with the version being released: without it the strict rule would silently be no filter.
+fn strict_needs_version(a: &SemverArgs) -> Result<()> {
+    ensure!(
+        !a.strictly_lower || a.version.is_some(),
+        "semver gate RED for {}: --strictly-lower needs --version (a tag run names the version it releases; without it the strict rule would silently be no filter)",
+        a.package
+    );
+    Ok(())
+}
+
 /// Same as [`gate_with`], and the registry INDEX gate (`scan`) also hands over the `semver-skip` lines. `None` = the call of `cargo-semver-checks` is exactly the default one:
 /// the publisher-side [`gate`] / subcommand `semver` can never get a skip, because only `scan` builds a [`SkipRun`].
 ///
@@ -162,11 +172,7 @@ pub fn gate_skipping(
     skip: Option<&SkipRun>,
 ) -> Result<Outcome> {
     check_manifest_lints(&a.source)?;
-    ensure!(
-        !a.strictly_lower || a.version.is_some(),
-        "semver gate RED for {}: --strictly-lower needs --version (a tag run names the version it releases; without it the strict rule would silently be no filter)",
-        a.package
-    );
+    strict_needs_version(a)?;
     if let Some(version) = skip
         .map(|s| s.begin_package(&a.package, &a.source))
         .transpose()?
