@@ -316,3 +316,38 @@ name = "translation"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-translation"
 tags = []
+
+# Art 1 (standard): the weather data (current and forecast as objects; sources behind fs-weather-source-*) of the repo fs-module-weather (the module is called `weather`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+[[module]]
+name = "weather"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-weather"
+tags = []
+
+# Art 1 (standard): the sounds (the shown sound objects and their sets) of the repo fs-module-sound (the module is called `sound`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+[[module]]
+name = "sound"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-sound"
+tags = []
+
+# Art 1 (standard): the pictures (the picture kind and its store) of the repo fs-module-picture (the module is called `picture`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+[[module]]
+name = "picture"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-picture"
+tags = []
+
+# Art 1 (standard): the donations (security family: the module is on the org rule's except list) of the repo fs-module-donation (the module is called `donation`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+[[module]]
+name = "donation"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-donation"
+tags = []
+
+# Art 1 (standard): the messages (security family; the module trait, catalog and forms are open in its CHECKLIST) of the repo fs-module-message (the module is called `message`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+[[module]]
+name = "message"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-message"
+tags = []
