@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `fs-crate-index scan --budget-minutes N` (default 25; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a scan that runs longer than the budget stops starting new units and packages and ends GREEN with the note `BUDGET: ...`; what is planned so far is entered, the next run (every 15 minutes) goes on with the rest; 0 = no limit): the 0.8.1 + 0.8.2 tags of fs-kernel-interfaces (dozens of crates, each packaged one at a time with its own target dir and a full verify build) made the scan run past 40 minutes; it looked hung (runs 50974419742 and 50980772003) but was only slow; a scan must never work without a limit.
+
 - `configs/doors/allow.toml`: one `[[open]]` entry for `fs-kernel-object-host` (`restamped` in `crates/fs-object-host/src/handler.rs` calls `Command::stamped_by_connection` once; removed when `Stamped::with_args` lands, card C6); ci: pin round 6 (the internal pins of the tool name the head of the push).
 
 - `fs-crate-index scan`: no more false dependency cycle, and a really bad group no longer blocks the others (workflow module-extend; AI-assisted by Claude Sonnet 5.5; Changed (behaviour): a unit that needs a crate no earlier unit brings is no longer tied to a LATER tag of its own repo; a real cycle used to stop the whole scan, now its units and everything that needs them are quarantined (note `QUARANTINED: ...`), every other group is planned and the run still ends red naming the bad group): with two unentered tags of one repo (fs-kernel-interfaces v0.8.1 + v0.8.2, runs 50963758481 and 50968361929) the sibling requirement `^0.8.1` resolved to the sibling of v0.8.2, so 0.8.1 "needed" 0.8.2 and 0.8.2 waited for 0.8.1. Tests in `scan/unit.rs` and `scan/order.rs`.
