@@ -101,12 +101,20 @@ pub struct RepoInitArgs {
     /// The full sha of a reviewed state of fs-tool-release main (never a branch name).
     #[arg(long = "ref")]
     reference: String,
+    /// Also make the checkout a NEW git repo: `main` at a first commit (README, CHECKLIST), everything else on the branch `unreviewed/first-landing`, committed and ready to push (nothing is pushed).
+    #[arg(long)]
+    git: bool,
 }
 
 impl RepoInitArgs {
     /// The same arguments for another kind (`library` or `module`).
     pub fn set_kind(&mut self, kind: &str) {
         self.kind = kind.into();
+    }
+
+    /// The same arguments with `--git` (a new repo with `main` and the first branch).
+    pub fn set_git(&mut self) {
+        self.git = true;
     }
 
     /// The arguments of a run into `dir` (the tests build them without a command line).
@@ -118,6 +126,7 @@ impl RepoInitArgs {
             krate: None,
             name: name.into(),
             reference: reference.into(),
+            git: false,
         }
     }
 }
@@ -165,8 +174,15 @@ fn go(a: &RepoInitArgs) -> Result<usize, String> {
             ));
         }
     }
+    if a.git {
+        // after the checks above: a bad name, ref or existing file leaves no half-made repo
+        crate::repo_init_git::begin(&a.dir, &a.name)?;
+    }
     for (path, content) in &list {
         write(&a.dir.join(path), content)?;
+    }
+    if a.git {
+        crate::repo_init_git::commit_branch(&a.dir, &a.name)?;
     }
     Ok(list.len())
 }

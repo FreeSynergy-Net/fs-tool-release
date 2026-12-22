@@ -122,3 +122,30 @@ fn a_dangling_link_at_one_of_the_paths_refuses_the_run() {
     assert_eq!(run(&args), 2);
     assert!(!dir.path().join(".github").exists(), "nothing was written");
 }
+
+#[test]
+fn git_mode_makes_main_at_a_first_commit_and_a_landable_first_branch() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = module_args(dir.path());
+    a.set_git();
+    assert_eq!(run(&a), 0);
+    let git = |args: &[&str]| {
+        let o = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir.path())
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(o.status.success(), "{args:?}");
+        String::from_utf8(o.stdout).unwrap()
+    };
+    assert_eq!(git(&["branch", "--show-current"]).trim(), "unreviewed/first-landing");
+    // main holds only the two description files; the branch holds the rest, one commit off main
+    assert_eq!(git(&["ls-tree", "--name-only", "main"]).lines().count(), 2);
+    assert_eq!(git(&["rev-list", "--count", "main..HEAD"]).trim(), "1");
+    assert!(git(&["status", "--porcelain"]).is_empty(), "everything is committed");
+    // a git repo already there: refused, nothing written
+    let mut again = module_args(dir.path());
+    again.set_git();
+    assert_eq!(run(&again), 2);
+}
