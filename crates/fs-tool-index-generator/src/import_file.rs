@@ -82,16 +82,19 @@ fn table(pairs: &[(&str, &str)]) -> Value {
     )
 }
 
-fn file_text(commit: &str, key: &str, entries: Vec<Value>) -> String {
+fn file_text(commit: &str, key: &str, entries: Vec<Value>) -> Result<String, String> {
     let mut root = Map::new();
     root.insert(key.to_string(), Value::Array(entries));
-    let body = toml::to_string(&Value::Table(root)).unwrap_or_default();
-    format!("# source: fs-crates commit {commit}\n\n{body}")
+    let body = toml::to_string(&Value::Table(root))
+        .map_err(|e| format!("the TOML could not be written: {e}"))?;
+    Ok(format!("# source: fs-crates commit {commit}\n\n{body}"))
 }
 
 /// The text of `data/crate-import.toml`: the first line names the old-index commit, then one `[[import]]` per version, sorted.
-#[must_use]
-pub fn render_import_file(source_commit: &str, rows: &[ImportRow]) -> String {
+///
+/// # Errors
+/// The serializer failed (never a silent header-only file).
+pub fn render_import_file(source_commit: &str, rows: &[ImportRow]) -> Result<String, String> {
     let mut sorted: Vec<&ImportRow> = rows.iter().collect();
     sorted.sort_by(|a, b| (&a.name, &a.version).cmp(&(&b.name, &b.version)));
     let entries = sorted
@@ -177,8 +180,10 @@ pub fn yanks_from_index(
 }
 
 /// The text of `data/crate-yanks.toml`: the first line names the old-index commit, then one `[[yank]]` per yanked version, sorted.
-#[must_use]
-pub fn render_yanks_file(source_commit: &str, yanks: &[(String, String, String)]) -> String {
+///
+/// # Errors
+/// The serializer failed (never a silent header-only file).
+pub fn render_yanks_file(source_commit: &str, yanks: &[Yank]) -> Result<String, String> {
     let mut sorted: Vec<&(String, String, String)> = yanks.iter().collect();
     sorted.sort();
     let entries = sorted

@@ -37,7 +37,8 @@ fn f1_the_list_comes_from_every_version_line_and_ignores_config_json() {
 #[test]
 fn f2_the_file_names_its_commit_and_a_second_run_is_byte_equal() {
     let list = import_list_from_index(&old_index()).expect("list");
-    let one = render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &list);
+    let one =
+        render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &list).expect("render");
     assert!(
         one.starts_with("# source: fs-crates commit eab685cd24414fc1c390af941019cb4df5279b08\n"),
         "{one}"
@@ -46,14 +47,15 @@ fn f2_the_file_names_its_commit_and_a_second_run_is_byte_equal() {
     shuffled.reverse();
     assert_eq!(
         one,
-        render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &shuffled)
+        render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &shuffled).expect("render")
     );
 }
 
 #[test]
 fn f3_the_file_reads_back_to_the_same_list_and_commit() {
     let list = import_list_from_index(&old_index()).expect("list");
-    let text = render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &list);
+    let text =
+        render_import_file("eab685cd24414fc1c390af941019cb4df5279b08", &list).expect("render");
     let (commit, back) = parse_import_file(&text).expect("parse");
     assert_eq!(commit, "eab685cd24414fc1c390af941019cb4df5279b08");
     assert_eq!(back, list);
@@ -120,7 +122,7 @@ fn n13_a_yank_file_is_checked_like_the_import_file() {
         "0.1.0".to_string(),
         "bad".to_string(),
     )];
-    let text = render_yanks_file(commit, &yanks);
+    let text = render_yanks_file(commit, &yanks).expect("render");
     assert_eq!(
         parse_yanks_file(&text).expect("parse"),
         (commit.to_string(), yanks)
