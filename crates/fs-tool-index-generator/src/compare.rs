@@ -1,13 +1,15 @@
-//! Pattern: Specification (is this index equal to that one: every field of every row; `config.json` is its own line, never inside "equal").
+//! Pattern: Specification (is this index equal to that one: the WHOLE line of every row, canonical; `config.json` is its own line, never inside
+//! "equal"). Nothing is dropped silently: a line that is not a version line, a duplicate and an extra key each become a named differing row.
 
 use std::collections::BTreeMap;
 
-use crate::row::Row;
+use serde_json::Value;
 
 /// How a generated index differs from a reference index (the old git index).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Comparison {
-    /// `(name, version)` of every row that is missing, extra or different in any field.
+    /// `(name, version)` of every row that is missing, extra or different in any key; a line that is no version line, or a duplicate, is
+    /// named `(path, "line N: reason")`.
     pub differing_rows: Vec<(String, String)>,
     /// `Some(note)` when `config.json` differs; reported apart, because its `dl` changes in R3.
     pub config_note: Option<String>,
@@ -31,14 +33,15 @@ pub fn compare(
     generated: &BTreeMap<String, String>,
     reference: &BTreeMap<String, String>,
 ) -> Comparison {
-    let a = rows_of(generated);
-    let b = rows_of(reference);
-    let mut differing: Vec<(String, String)> = a
-        .iter()
-        .filter(|(k, row)| b.get(*k) != Some(row))
-        .map(|(k, _)| k.clone())
-        .chain(b.keys().filter(|k| !a.contains_key(*k)).cloned())
-        .collect();
+    let mut differing: Vec<(String, String)> = Vec::new();
+    let a = rows_of(generated, &mut differing);
+    let b = rows_of(reference, &mut differing);
+    differing.extend(
+        a.iter()
+            .filter(|(k, row)| b.get(*k) != Some(row))
+            .map(|(k, _)| k.clone()),
+    );
+    differing.extend(b.keys().filter(|k| !a.contains_key(*k)).cloned());
     differing.sort();
     differing.dedup();
     let config_note = match (generated.get("config.json"), reference.get("config.json")) {
@@ -54,17 +57,65 @@ pub fn compare(
     }
 }
 
-fn rows_of(folder: &BTreeMap<String, String>) -> BTreeMap<(String, String), Row> {
+/// The rows of a folder by `(name, vers)` as canonical values; every problem is pushed to `problems`, never skipped.
+fn rows_of(
+    folder: &BTreeMap<String, String>,
+    problems: &mut Vec<(String, String)>,
+) -> BTreeMap<(String, String), Value> {
     let mut out = BTreeMap::new();
     for (path, text) in folder {
         if path == "config.json" {
             continue;
         }
-        for line in text.lines().filter(|l| !l.trim().is_empty()) {
-            if let Some(row) = Row::from_line(line) {
-                out.insert((row.name.clone(), row.vers.clone()), row.normalized());
+        for (n, line) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| !l.trim().is_empty())
+        {
+            match canonical(line) {
+                Ok((key, value)) => {
+                    if out.insert(key, value).is_some() {
+                        problems.push((path.clone(), format!("line {}: duplicate version", n + 1)));
+                    }
+                }
+                Err(why) => problems.push((path.clone(), format!("line {}: {why}", n + 1))),
             }
         }
     }
     out
+}
+
+/// One index line as `(name, vers)` and a canonical value: keys sorted (`serde_json`), null and default-only keys removed, dependencies sorted.
+fn canonical(line: &str) -> Result<((String, String), Value), String> {
+    let mut v: Value = serde_json::from_str(line).map_err(|e| format!("not JSON: {e}"))?;
+    let obj = v.as_object_mut().ok_or("not a JSON object")?;
+    let name = obj
+        .get("name")
+        .and_then(Value::as_str)
+        .ok_or("no name")?
+        .to_string();
+    let vers = obj
+        .get("vers")
+        .and_then(Value::as_str)
+        .ok_or("no vers")?
+        .to_string();
+    obj.retain(|_, val| !val.is_null());
+    if obj
+        .get("features2")
+        .is_some_and(|f| f.as_object().is_some_and(serde_json::Map::is_empty))
+    {
+        obj.remove("features2");
+    }
+    if obj.get("v").is_some_and(|f| f == 1) {
+        obj.remove("v");
+    }
+    if let Some(Value::Array(deps)) = obj.get_mut("deps") {
+        for dep in deps.iter_mut() {
+            if let Some(d) = dep.as_object_mut() {
+                d.retain(|_, val| !val.is_null());
+            }
+        }
+        deps.sort_by_key(ToString::to_string);
+    }
+    Ok(((name, vers), v))
 }
