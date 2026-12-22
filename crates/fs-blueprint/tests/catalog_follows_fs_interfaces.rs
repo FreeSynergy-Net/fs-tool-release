@@ -52,5 +52,9 @@ fn the_catalog_lists_exactly_forms_the_keys_of_fs_interfaces_in_that_order_and_c
     want.push("document".to_string());
     // appended later: the topic key `drawing` (fs-kernel-interfaces capabilities.txt, fs-module-drawing; needed by the blueprint of fs-draw)
     want.push("drawing".to_string());
+    // appended later: the topic keys of fs-kernel-interfaces 0.8.5 (picture, weather, donation, message: modules of the same names, order S2)
+    for k in ["picture", "weather", "donation", "message"] {
+        want.push(k.to_string());
+    }
     assert_eq!(listed(), want);
 }

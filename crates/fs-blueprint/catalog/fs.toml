@@ -104,6 +104,11 @@ capabilities = [
     "document",
     # appended: the topic key of fs-kernel-interfaces (data/capabilities.txt: `drawing`), needed by the blueprint of the program fs-draw (module drawing)
     "drawing",
+    # appended: the topic keys of fs-kernel-interfaces 0.8.5 (data/capabilities.txt: `picture`, `weather`, `donation`, `message`), needed by the blueprints of the programs that name the modules picture, weather, donation and message (order S2).
+    "picture",
+    "weather",
+    "donation",
+    "message",
 ]
 
 # Data kits and basic types of fs-kernel-types (tag v0.0.4, `types_capnp.rs`, enum BasicType; no kit exists in v0.0.4, ADR 0098 names them).
