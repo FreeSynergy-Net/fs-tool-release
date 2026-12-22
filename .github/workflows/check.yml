@@ -388,7 +388,9 @@ jobs:
                   print(f"::error::kind module without binaries is not a usable sheet module: {(r.stdout + r.stderr).strip()}")
                   sys.exit(1)
               tag = "v" + json.loads(r.stdout)["version"]
-              print(f"::notice::kind module (sheet): the cargo part of the plan probe is skipped, tag {tag} from metainfo.xml")
+              print(f"::notice::sheet mode: cargo gates and metadata skipped (kind module without binaries, tag {tag} from metainfo.xml)")
+              with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as f:
+                  f.write(f"sheet mode: cargo gates and metadata skipped (commands.toml, no Cargo.toml); tag {tag} from metainfo.xml\n")
               put("tag", tag)
           else:
               pkgs = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=workdir, check=True, capture_output=True, text=True).stdout)["packages"]
