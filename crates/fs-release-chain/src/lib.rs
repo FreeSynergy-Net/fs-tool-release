@@ -10,6 +10,7 @@ pub mod budget;
 pub mod chain;
 pub mod cli;
 mod cli_list;
+mod cli_paths;
 pub mod ctx;
 pub mod evidence;
 pub mod gh;
