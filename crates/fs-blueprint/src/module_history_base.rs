@@ -60,7 +60,7 @@ fn extends_base(row: &Table) -> bool {
 /// # Errors
 /// A text naming the kind and the problem (the host refuses the same with `host.sheet.history`).
 pub(crate) fn check(doc: &Table, json: &Json) -> Result<(), String> {
-    for (i, row) in crate::module_commands_fields::rows(doc, "kinds").enumerate() {
+    for row in crate::module_commands_fields::rows(doc, "kinds") {
         if !extends_base(row) {
             continue;
         }
@@ -75,7 +75,12 @@ pub(crate) fn check(doc: &Table, json: &Json) -> Result<(), String> {
                 "{at}: `sets` must be empty (no shared word is kept)"
             ));
         }
-        let fields = json["kinds"][i]["fields"].as_array();
+        let fields = json["kinds"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|k| k["kind"] == key)
+            .and_then(|k| k["fields"].as_array());
         for stamped in STAMPED {
             let field = fields.into_iter().flatten().find(|f| f["name"] == stamped);
             match field {
