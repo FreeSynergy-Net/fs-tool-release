@@ -139,3 +139,55 @@ fn a_bad_pair_is_refused() {
     a.set = vec!["fs-rpc=latest".into()];
     assert_eq!(run(&a), 2);
 }
+
+const ALIASED: &str = r#"[dependencies]
+fs-types = { package = "fs-kernel-types", version = "0.1.5", registry = "freesynergy" }
+fs-interfaces = { version = "0.8.1", package = "fs-kernel-interfaces" }
+
+[dependencies.fs-ob]
+package = "fs-objects"
+version = "0.2.1"
+"#;
+
+#[test]
+fn an_aliased_dependency_is_found_by_its_package_name() {
+    let (new, done) = edit(
+        ALIASED,
+        &set(&[
+            ("fs-kernel-types", "0.2.5"),
+            ("fs-kernel-interfaces", "0.8.6"),
+            ("fs-objects", "0.5.1"),
+        ]),
+    );
+    assert!(
+        new.contains(r#"fs-types = { package = "fs-kernel-types", version = "0.2.5""#),
+        "{new}"
+    );
+    assert!(
+        new.contains(r#"fs-interfaces = { version = "0.8.6", package = "fs-kernel-interfaces" }"#),
+        "{new}"
+    );
+    assert!(
+        new.contains("package = \"fs-objects\"\nversion = \"0.5.1\""),
+        "{new}"
+    );
+    assert_eq!(done.len(), 3);
+}
+
+#[test]
+fn a_set_name_that_matched_no_line_is_reported_and_red_under_check() {
+    let d = tree("pin-deps-unmatched");
+    let mut a = args(&d, true);
+    a.set = vec!["fs-rpc=0.14.4".into(), "fs-nothing=1.0.0".into()];
+    assert_eq!(run(&a), 1, "fs-nothing matches no line anywhere");
+    a.set = vec!["fs-rpc=0.14.4".into()];
+    assert_eq!(run(&a), 1, "fs-rpc would change");
+    assert_eq!(
+        run(&PinDepsArgs {
+            check: false,
+            ..a.clone()
+        }),
+        0
+    );
+    assert_eq!(run(&a), 0, "everything named is found and up to date");
+}
