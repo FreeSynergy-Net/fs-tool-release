@@ -180,6 +180,7 @@ pub fn module_spec_with(
         &mut files,
     )?;
     crate::package_texts::pack_texts(folder, &base, &mut files)?;
+    crate::package_flows::pack_workflows(folder, &mut files)?;
     files.push(file(
         format!("{MODULES_SHARE}/{}.metainfo.xml", i.name),
         read_plain(&folder.join("metainfo.xml"))?,

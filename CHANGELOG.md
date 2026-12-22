@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `fs-blueprint package module` (native and sheet mode): the optional `workflows/` folder of a module folder is packed flat into `/usr/share/freesynergy/workflows`, the folder `fs-workflow-service` reads by default (a folder or a link inside is refused). Without it the workflow module package installed no flow files and `workflow.sources` was empty after install (W1 of C9's review; Added (additive), AI-assisted by Claude Sonnet 5.5). Rows `tests/package_module_flows.rs`.
 - CI pin round 8: every internal pin of the tool names 9409e878a870c6b7770b598b7b8794bfa4c5e56b (the security-list reader, R1, ai_access and sees, the stale-index cure, the sheet-module `target/` drop; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5).
 - Action `setup-rust` removes a `target` folder that the rust-cache restore brought into a sheet module (no Cargo.toml): the module `commands` gate refused every file in the folder (stop rule 3; fs-module-task run 51110785479; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)).
 - Plan action: a module name needs at least one letter (an all-digit name such as `3` is refused; workflow workflow-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour)).
