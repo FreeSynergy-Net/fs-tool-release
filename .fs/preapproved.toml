@@ -67,6 +67,7 @@ repos = [
   "FreeSynergy-Net/fs-format-gltf-draco",
   "FreeSynergy-Net/fs-format-odf",
   "FreeSynergy-Net/fs-format-okf",
+  "FreeSynergy-Net/fs-lib-metno",
   "FreeSynergy-Net/fs-module-clock",
   "FreeSynergy-Net/fs-module-task",
 ]
