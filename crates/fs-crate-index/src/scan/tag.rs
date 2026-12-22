@@ -215,6 +215,7 @@ fn semver_outcome(a: &ScanArgs, u: &Unit, allow: &Allow, p: &str) -> Result<Outc
     let version = &u.tag.version;
     let api = Gh {
         cmd: a.ci_cmd.clone(),
+        patience: std::cell::Cell::new(crate::ci_job::PATIENCE),
     };
     let rules = if allow.package_skips.iter().any(|s| s.package == p) {
         a.tool_data
