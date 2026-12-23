@@ -275,5 +275,5 @@ fn a_native_crate_that_stays_may_not_be_pinned_or_have_its_lock_bumped() {
 #[test]
 fn no_sheet_at_the_head_is_no_conversion_even_if_a_manifest_goes() {
     let head = [change("Cargo.toml", Some(CARGO), None)];
-    assert!(!refusals_at(&entry(&[]), &head, PLAIN).is_empty());
+    assert_ne!(refusals_at(&entry(&[]), &head, PLAIN).len(), 0);
 }

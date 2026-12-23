@@ -236,13 +236,13 @@ pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<R
             // gone: excused when no manifest is left to resolve against; changed: excused only when it shrinks.
             let excused = match (&c.old, &c.new) {
                 (_, None) => !head.manifest_left,
-                (Some(old), Some(new)) => match lock_only_shrinks(old, new) {
-                    Some(ok) => ok,
-                    None => {
+                (Some(old), Some(new)) => {
+                    let Some(ok) = lock_only_shrinks(old, new) else {
                         out.push(Reason::Unreadable(c.path.clone()));
                         continue;
-                    }
-                },
+                    };
+                    ok
+                }
                 (None, Some(_)) => false,
             };
             if !excused {
