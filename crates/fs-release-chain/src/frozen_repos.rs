@@ -170,6 +170,8 @@ pub struct Head {
     pub sheet: bool,
     /// At least one `Cargo.toml` is still in the head tree (a native crate stays).
     pub manifest_left: bool,
+    /// At least one `Cargo.lock` is still in the head tree.
+    pub lock_left: bool,
 }
 
 /// The conversion shape: the sheet is at the head root and at least one crate manifest is deleted. Deleted files are excused; a kept
@@ -248,6 +250,11 @@ pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<R
             if !excused {
                 out.push(Reason::Pin(c.path.clone()));
             }
+            continue;
+        }
+        // Deleting a cargo config or toolchain file is free when the RESULT tree has no manifest and no lock at all (nothing is left that the
+        // file could pin); an added or changed one stays a pin (Advisor2, tree not diff).
+        if is_build_pin(&c.path) && gone && !head.manifest_left && !head.lock_left {
             continue;
         }
         if is_lock(&c.path) || is_build_pin(&c.path) {

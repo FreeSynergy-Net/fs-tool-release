@@ -106,9 +106,14 @@ fn head(f: &Frame) -> Result<Head, Stop> {
         .stdout
         .split('\0')
         .any(|p| p == "Cargo.toml" || p.ends_with("/Cargo.toml"));
+    let lock_left = tree
+        .stdout
+        .split('\0')
+        .any(|p| p == "Cargo.lock" || p.ends_with("/Cargo.lock"));
     Ok(Head {
         sheet,
         manifest_left,
+        lock_left,
     })
 }
 

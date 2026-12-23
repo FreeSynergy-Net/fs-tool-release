@@ -7,14 +7,17 @@ use fs_release_chain::frozen_repos::{
 const PLAIN: Head = Head {
     sheet: false,
     manifest_left: true,
+    lock_left: true,
 };
 const SHEET_ONLY: Head = Head {
     sheet: true,
     manifest_left: false,
+    lock_left: false,
 };
 const SHEET_AND_NATIVE: Head = Head {
     sheet: true,
     manifest_left: true,
+    lock_left: true,
 };
 
 fn refusals(entry: &FrozenRepo, changes: &[FileChange]) -> Vec<Reason> {
