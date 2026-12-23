@@ -318,7 +318,7 @@ printf 'use fs_module::A;\nuse fs_module_x::B;\nuse fs_module_person::C;\nuse cr
 repo "$m"
 "${tool[@]}" rename --old fs-module --new fs-kernel-module --repos "$m" >"$n/out" 2>&1
 check "G1 the table crate is renamed (package name, dependency key, use path)" eval \
-  'cat "$m"/crates/*/Cargo.toml | grep -q "^name = \"fs-kernel-module\"" && cat "$m"/crates/*/Cargo.toml | grep -q "^fs-kernel-module = " && grep -rqF "use fs_kernel_module::A;" "$m/crates"'
+  'grep -q "^name = \"fs-kernel-module\"" "$m"/crates/*/Cargo.toml && grep -q "^fs-kernel-module = " "$m"/crates/*/Cargo.toml && grep -rqF "use fs_kernel_module::A;" "$m/crates"'
 check "G1 fs-module-board and fs-module-person keep their names and folders" eval \
   '[ -d "$m/crates/fs-module-board" ] && grep -rqF "name = \"fs-module-board\"" "$m/crates" && grep -rqF "fs-module-person = \"1\"" "$m/crates"'
 check "G1 fs_module_x, fs_module_person and crate::fs_module stay" eval \
@@ -346,7 +346,7 @@ printf 'fs-release plan\n' >"$m/scripts/x.sh"
 repo "$m"
 "${tool[@]}" rename --old fs-release --new fs-tool-release-cli --repos "$m" >"$n/out" 2>&1
 check "G2 the package is renamed" eval 'grep -rqF "name = \"fs-tool-release-cli\"" "$m/crates"'
-check "G2 the [[bin]] name stays" eval 'cat "$m"/crates/*/Cargo.toml | grep -A1 "^\[\[bin\]\]" | grep -qF "name = \"fs-release\""'
+check "G2 the [[bin]] name stays" eval '[ -n "$(grep -h -A1 "^\[\[bin\]\]" "$m"/crates/*/Cargo.toml | grep -F "name = \"fs-release\"")" ]'
 check "G2 CI, script and message keep the command word" eval \
   'has "$m/.github/workflows/ci.yml" "--bin fs-release" && has "$m/scripts/x.sh" "fs-release plan" && grep -rqF "\"fs-release: failed\"" "$m/crates"'
 check "G2 they are in the hand list" eval 'has "$n/out" "hand list" && has "$n/out" "scripts/x.sh:1:" && has "$n/out" ".github/workflows/ci.yml:1:"'
