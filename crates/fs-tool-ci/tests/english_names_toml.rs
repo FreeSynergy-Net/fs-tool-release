@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use fs_release::english_names::{
+use fs_ci::english_names::{
     CallTargets, CaseLabels, InputKeys, NameKind, StepIds, Subfields, WithKeys,
 };
 
