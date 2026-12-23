@@ -92,7 +92,7 @@ fn one(
     if !valid_name(&asset.name) {
         return Err("not a valid crate name".into());
     }
-    if security.lists(&asset.name) {
+    if security.lists(&asset.name, &rel.repo.slug) {
         match lists.pinned.iter().find(|p| p.name == asset.name) {
             None => return Err(
                 "a security name gets no row until data/crate-owners-pinned.toml names its repo"
