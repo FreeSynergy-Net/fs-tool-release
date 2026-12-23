@@ -21,7 +21,10 @@ fn level(v: &str) -> u8 {
 }
 
 fn load(p: &Path) -> Value {
-    serde_norway::from_str(&fs::read_to_string(p).unwrap_or_else(|e| panic!("{p:?}: {e}"))).unwrap()
+    serde_norway::from_str(
+        &fs::read_to_string(p).unwrap_or_else(|e| panic!("{}: {e}", p.display())),
+    )
+    .unwrap()
 }
 
 /// Folds the `permissions` map of a node into `into` (the highest level per scope).

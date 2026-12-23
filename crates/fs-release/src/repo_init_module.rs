@@ -68,11 +68,12 @@ pub fn sheet_release(library_release: &str, host: &str, repo: &str) -> Result<St
     if !library_release.contains(kind) || !library_release.contains(&name) {
         return Err("the release caller of the examples has no `kind: library` or `name: <repo>` line to turn into a sheet module".into());
     }
-    // A sheet module ships a signed noarch RPM and one Windows MSI: the called workflow asks for id-token, attestations and packages
-    // (the container job too, GitHub checks it even when skipped) and for the signing secrets; a caller that grants less never starts.
-    let grant = "    permissions:\n      actions: read\n      contents: write\n";
+    // A sheet module ships a signed noarch RPM and one Windows MSI: the called workflow asks for id-token, attestations and packages (the container job too, GitHub
+    // checks it even when skipped); the library caller of the examples grants all of it since 23.12.2026 (test workflows_caller_permissions), so nothing is widened here:
+    // an example that grants less is refused, never silently widened.
+    let grant = "    permissions:\n      actions: read\n      contents: write\n      id-token: write\n      attestations: write\n      packages: write\n";
     if !library_release.contains(grant) {
-        return Err("the release caller of the examples has no job `permissions:` block (actions: read, contents: write) to widen for a sheet module".into());
+        return Err("the release caller of the examples has no job `permissions:` block with actions, contents, id-token, attestations and packages (what the central release asks for)".into());
     }
     // The three lines below are appended at the END of the text: that is only right while the example ends inside `with:` and holds
     // no `secrets:` of its own. Anything else is refused, never mis-edited.
@@ -97,14 +98,6 @@ pub fn sheet_release(library_release: &str, host: &str, repo: &str) -> Result<St
     .replace(
         "# library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)",
         "# module data mode: a sheet module has no binary (commands.toml + metainfo.xml, no Cargo.toml)",
-    )
-    .replace(
-        "library mode needs contents: write for the release, actions: read for the check run of the tag",
-        "a sheet release needs contents: write (the release), actions: read (the check run of the tag), id-token and attestations (signing, provenance), packages (the container job, checked even when skipped)",
-    )
-    .replace(
-        grant,
-        "    permissions:\n      actions: read\n      contents: write\n      id-token: write\n      attestations: write\n      packages: write   # required by the optional container job (GitHub checks it even when skipped)\n",
     );
     if !caller.ends_with('\n') {
         caller.push('\n');
