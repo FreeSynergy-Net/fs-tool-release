@@ -12,10 +12,15 @@ permissions:
 
 jobs:
   release:
-    # the called workflow can only have the rights its caller grants; library mode needs contents: write for the release, actions: read for the check run of the tag
+    # the called workflow can only have the rights its caller grants, and GitHub refuses the whole run at startup when a job of it asks for more than the caller gives:
+    # the central release.yml (all its kinds, its nested _release-* workflows) asks for contents: write (the release), actions: read (the check run of the tag),
+    # id-token: write + attestations: write (the attestation of the files) and packages: write (the container job). Test: crates/fs-release/tests/workflows_caller_permissions.rs
     permissions:
       actions: read
       contents: write
+      id-token: write
+      attestations: write
+      packages: write
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@0000000000000000000000000000000000000000   # replace by the reviewed SHA
     with:
       kind: library                  # library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)
