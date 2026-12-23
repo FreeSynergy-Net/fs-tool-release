@@ -10,7 +10,7 @@ mod git;
 mod tool_data;
 
 pub use capped::{copy_capped, Capped};
-pub use download::{Downloaded, Downloads, GhDownloader, MAX_CRATE_BYTES};
+pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};
 pub use gh::{Gh, GhRefusal};
 pub use git::OriginReader;
 pub use tool_data::{load_tool_data, SecurityList, ToolData};

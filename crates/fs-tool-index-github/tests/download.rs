@@ -19,7 +19,16 @@ fn scratch(name: &str) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("mkdir");
+    private(&dir);
     dir
+}
+
+fn private(#[allow(unused_variables)] dir: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)).expect("chmod");
+    }
 }
 
 /// A fake `gh`: a shell script whose body is `body` (it answers any `gh api ...`).
@@ -197,4 +206,44 @@ fn k1_the_test_double_is_off_in_the_normal_build() {
         "only dev-dependencies may enable it"
     );
     assert!(table("dev-dependencies]").contains("test-double"));
+}
+
+#[test]
+fn n1_a_slow_drip_is_killed_at_the_time_limit() {
+    let _serial = serial();
+    let dir = scratch("download-n1");
+    let gh = fake_gh(&dir, "printf a; exec sleep 30");
+    let started = std::time::Instant::now();
+    let err = GhDownloader::new(gh, &dir)
+        .with_time_limit(std::time::Duration::from_millis(500))
+        .fetch("repos/FreeSynergy-Net/r/releases/assets/1", "slow.crate")
+        .expect_err("too slow");
+    assert!(started.elapsed() < std::time::Duration::from_secs(10));
+    assert!(err.contains("more than"), "{err}");
+    assert!(!dir.join("slow.crate").exists(), "the partial file is removed");
+}
+
+#[test]
+fn n2_a_percent_in_the_api_path_is_refused() {
+    let _serial = serial();
+    let dir = scratch("download-n2");
+    let gh = fake_gh(&dir, "printf x");
+    let err = GhDownloader::new(gh, &dir)
+        .fetch("repos/FreeSynergy-Net/r/releases/assets/%2e%2e", "a.crate")
+        .expect_err("percent");
+    assert!(err.contains("not a path"), "{err}");
+}
+
+#[cfg(unix)]
+#[test]
+fn n3_a_scratch_folder_others_can_enter_is_refused() {
+    use std::os::unix::fs::PermissionsExt;
+    let _serial = serial();
+    let dir = scratch("download-n3");
+    let gh = fake_gh(&dir, "printf x");
+    std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let err = GhDownloader::new(gh, &dir)
+        .fetch("repos/FreeSynergy-Net/r/releases/assets/1", "a.crate")
+        .expect_err("open folder");
+    assert!(err.contains("private"), "{err}");
 }

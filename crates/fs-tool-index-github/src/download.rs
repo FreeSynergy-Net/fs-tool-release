@@ -4,6 +4,8 @@
 use std::fs::OpenOptions;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
 
 use fs_tool_index_generator::{sha256_hex, CrateFiles};
 
@@ -12,6 +14,9 @@ use crate::gh::Gh;
 
 /// The ceiling of a `.crate` download, Cargo's own limit (a floor in code, never weaker).
 pub const MAX_CRATE_BYTES: u64 = 10 * 1024 * 1024;
+
+/// The time limit of one download: a slow drip must not hold the run (N1).
+pub const FETCH_TIME_LIMIT: Duration = Duration::from_secs(120);
 
 /// One downloaded asset.
 #[derive(Debug, PartialEq, Eq)]
@@ -30,6 +35,7 @@ pub struct GhDownloader {
     gh: Gh,
     scratch: PathBuf,
     cap: u64,
+    limit: Duration,
 }
 
 impl GhDownloader {
@@ -40,7 +46,15 @@ impl GhDownloader {
             gh,
             scratch: scratch.to_path_buf(),
             cap: MAX_CRATE_BYTES,
+            limit: FETCH_TIME_LIMIT,
         }
+    }
+
+    /// The same with another (shorter) time limit; a longer one than [`FETCH_TIME_LIMIT`] is cut down to it.
+    #[must_use]
+    pub fn with_time_limit(mut self, limit: Duration) -> Self {
+        self.limit = limit.min(FETCH_TIME_LIMIT);
+        self
     }
 
     /// The same with another (lower) cap; a higher one than [`MAX_CRATE_BYTES`] is cut down to it.
@@ -60,6 +74,7 @@ impl GhDownloader {
             return Err("the file name must be a plain name".into());
         }
         check_api_path(api_path)?;
+        check_scratch(&self.scratch)?;
         let path = self.scratch.join(file_name);
         let mut file = private_file(&path)?;
         let mut child = self
@@ -70,11 +85,34 @@ impl GhDownloader {
             .spawn()
             .map_err(|e| format!("gh could not start: {e}"))?;
         let mut out = child.stdout.take().ok_or("no stdout of gh")?;
+        let child = Arc::new(Mutex::new(child));
+        // the watchdog kills the child when the time is up: the blocked read then sees the end of the pipe
+        let (done, waiting) = mpsc::channel::<()>();
+        let watched = Arc::clone(&child);
+        let limit = self.limit;
+        let timed_out = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let flag = Arc::clone(&timed_out);
+        let watchdog = std::thread::spawn(move || {
+            if waiting.recv_timeout(limit).is_err() {
+                flag.store(true, std::sync::atomic::Ordering::SeqCst);
+                let _ = watched.lock().map(|mut c| c.kill());
+            }
+        });
         let copied = copy_capped(&mut out, &mut file, self.cap);
         if copied.is_err() {
-            let _ = child.kill();
+            let _ = child.lock().map(|mut c| c.kill());
         }
-        let status = child.wait().map_err(|e| format!("gh: {e}"))?;
+        let _ = done.send(());
+        let _ = watchdog.join();
+        let status = child
+            .lock()
+            .map_err(|_| "gh: lock".to_string())?
+            .wait()
+            .map_err(|e| format!("gh: {e}"))?;
+        if timed_out.load(std::sync::atomic::Ordering::SeqCst) {
+            let _ = std::fs::remove_file(&path);
+            return Err(format!("gh was killed: more than {:?} for one download", self.limit));
+        }
         let copied = copied.inspect_err(|_| {
             let _ = std::fs::remove_file(&path);
         })?;
@@ -95,7 +133,8 @@ fn check_api_path(api_path: &str) -> Result<(), String> {
     let ok = api_path.starts_with("repos/FreeSynergy-Net/")
         && !api_path.contains("..")
         && !api_path.contains(char::is_whitespace)
-        && !api_path.contains("://");
+        && !api_path.contains("://")
+        && !api_path.contains('%');
     if ok {
         Ok(())
     } else {
@@ -103,6 +142,25 @@ fn check_api_path(api_path: &str) -> Result<(), String> {
             "the api path {api_path:?} is not a path of repos/FreeSynergy-Net/"
         ))
     }
+}
+
+/// The scratch folder must be ours alone: a folder others can enter lets them swap the file between the download and the check (N3).
+fn check_scratch(dir: &Path) -> Result<(), String> {
+    let meta = std::fs::metadata(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    if !meta.is_dir() {
+        return Err(format!("{} is not a folder", dir.display()));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if meta.permissions().mode() & 0o077 != 0 {
+            return Err(format!(
+                "{} must be private (0700): group or others have access",
+                dir.display()
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// A new file for the owner only; an existing file is never reused.
