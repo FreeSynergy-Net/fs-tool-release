@@ -66,6 +66,9 @@ reason = "Owned parts, purge and the store host: where a forgotten value must re
 name = "fs-kernel-starter"
 reason = "Starts processes: what a module may run as."
 [[approval.repo]]
+name = "fs-kernel-settings"
+reason = "The settings rules: write rules, locks, profiles and access of every program (security class)."
+[[approval.repo]]
 name = "fs-module-vault"
 reason = "The vault: secrets, the presence proof, the lease (every crate of the repo, including the store key)."
 [[approval.repo]]
