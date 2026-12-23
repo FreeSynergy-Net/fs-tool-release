@@ -53,9 +53,16 @@ fn data_item(item: &Item) -> Option<bool> {
     }
 }
 
-/// Whether an attribute is `#[cfg(test)]`.
+/// Whether an attribute is `#[cfg(test)]` or `#[cfg(all(test, ...))]` (a module that exists only in a test build).
 fn is_test_cfg(attr: &syn::Attribute) -> bool {
-    attr.path().is_ident("cfg") && attr.parse_args::<syn::Ident>().is_ok_and(|i| i == "test")
+    if !attr.path().is_ident("cfg") {
+        return false;
+    }
+    let Ok(expr) = attr.parse_args::<proc_macro2::TokenStream>() else {
+        return false;
+    };
+    let text = expr.to_string().replace(' ', "");
+    text == "test" || (text.starts_with("all(test,") && text.ends_with(')'))
 }
 
 /// Counts the data handouts and notes code, looking INSIDE inline modules (a file module is another source file; a `#[cfg(test)]` module is no code of the crate).

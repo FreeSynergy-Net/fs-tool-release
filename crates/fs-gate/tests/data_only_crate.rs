@@ -75,3 +75,11 @@ fn code_inside_an_inline_module_is_code_and_a_test_module_is_not() {
         "a handout in an inline module counts, a test module is no code"
     );
 }
+
+#[test]
+fn a_cfg_all_test_module_is_no_code_either() {
+    let lib = one_crate(
+        "//! Pattern: none.\npub const C: &str = include_str!(\"../c.toml\");\n#[cfg(all(test, unix))]\nmod tests { fn t() { assert!(true); } }\n",
+    );
+    assert_eq!(items("data-only-crate", &read(&lib, 1)), ["crate"]);
+}
