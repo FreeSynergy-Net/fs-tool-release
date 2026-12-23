@@ -77,9 +77,12 @@ impl GhDownloader {
         check_scratch(&self.scratch)?;
         let path = self.scratch.join(file_name);
         let mut file = private_file(&path)?;
-        let mut child = self
-            .gh
-            .command(&["api", "-H", "Accept: application/octet-stream", api_path])
+        let mut command =
+            self.gh
+                .command(&["api", "-H", "Accept: application/octet-stream", api_path]);
+        // the same cleared environment as every other `gh` call: only the token and TZ=UTC, no GH_HOST, no GH_REPO
+        crate::gh::clear_environment(&mut command);
+        let mut child = command
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()

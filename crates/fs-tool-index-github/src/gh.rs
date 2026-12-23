@@ -54,14 +54,18 @@ impl Gh {
 /// The part of stderr of `gh` kept in a failure message.
 const STDERR_TAIL: usize = 1000;
 
-/// Runs a prepared `gh` command in the cleared environment (only the token, and UTC as the zone) and returns its stdout; a failure carries a bounded
-/// tail of stderr for the run report.
-pub(crate) fn run_cleared(mut command: Command, what: &str) -> Result<String, String> {
+/// The cleared environment of every `gh` child: only the token, and UTC as the zone (no `GH_HOST`, no `GH_REPO`, nothing that could point `gh` elsewhere).
+pub(crate) fn clear_environment(command: &mut Command) {
     command.env_clear();
     command.env("TZ", "UTC");
     if let Some(token) = std::env::var_os("GH_TOKEN") {
         command.env("GH_TOKEN", token);
     }
+}
+
+/// Runs a prepared `gh` command in the cleared environment and returns its stdout; a failure carries a bounded tail of stderr for the run report.
+pub(crate) fn run_cleared(mut command: Command, what: &str) -> Result<String, String> {
+    clear_environment(&mut command);
     let out = command
         .stdin(Stdio::null())
         .stderr(Stdio::piped())

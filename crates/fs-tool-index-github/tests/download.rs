@@ -250,3 +250,24 @@ fn n3_a_scratch_folder_others_can_enter_is_refused() {
         .expect_err("open folder");
     assert!(err.contains("private"), "{err}");
 }
+
+#[test]
+fn n4_the_download_child_runs_in_the_cleared_environment() {
+    let _serial = serial();
+    let dir = scratch("download-n4");
+    let record = dir.join("env.txt");
+    let gh = fake_gh(&dir, &format!("env > {}\nprintf bytes", record.display()));
+    std::env::set_var("GH_HOST", "evil.example");
+    std::env::set_var("GH_REPO", "evil/repo");
+    let outcome =
+        GhDownloader::new(gh, &dir).fetch("repos/FreeSynergy-Net/r/releases/assets/1", "a.crate");
+    std::env::remove_var("GH_HOST");
+    std::env::remove_var("GH_REPO");
+    outcome.expect("a download");
+    let env = std::fs::read_to_string(record).expect("env");
+    assert!(env.lines().any(|l| l == "TZ=UTC"), "{env}");
+    assert!(
+        !env.contains("GH_HOST") && !env.contains("GH_REPO"),
+        "{env}"
+    );
+}
