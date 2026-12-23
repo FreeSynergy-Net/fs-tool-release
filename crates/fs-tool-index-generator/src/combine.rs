@@ -15,16 +15,17 @@ pub fn combine(attested: Report, imported: ImportReport) -> Report {
         ..Report::default()
     };
     for ((name, version), why) in imported.refused {
-        out.red.insert(format!("{name} {version}"), why);
+        red_reason(&mut out.red, format!("{name} {version}"), &why);
     }
     let mut rows = imported.rows;
     for (name, list) in attested.rows {
         let mine = rows.entry(name.clone()).or_default();
         for row in list {
             if mine.iter().any(|r| r.vers == row.vers) {
-                out.red.insert(
+                red_reason(
+                    &mut out.red,
                     format!("{name} {}", row.vers),
-                    "this version is both imported and attested".into(),
+                    "this version is both imported and attested",
                 );
             } else {
                 mine.push(row);
@@ -37,4 +38,14 @@ pub fn combine(attested: Report, imported: ImportReport) -> Report {
         out.rows.insert(name, list);
     }
     out
+}
+
+/// Adds a reason under `key`; a second reason under the same key is kept after the first, never overwrites it.
+fn red_reason(red: &mut std::collections::BTreeMap<String, String>, key: String, why: &str) {
+    red.entry(key)
+        .and_modify(|old| {
+            old.push_str("; ");
+            old.push_str(why);
+        })
+        .or_insert_with(|| why.to_string());
 }

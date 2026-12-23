@@ -39,7 +39,13 @@ fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<(
             .map_err(|e| e.to_string())?
             .to_string_lossy()
             .into_owned();
-        if path.is_dir() {
+        let kind = std::fs::symlink_metadata(&path)
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .file_type();
+        if kind.is_symlink() {
+            continue; // a link is never followed: it could point out of the folder or round in a circle
+        }
+        if kind.is_dir() {
             if !matches!(rel.as_str(), ".git" | "crates" | ".github") {
                 walk(base, &path, out)?;
             }

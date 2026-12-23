@@ -15,6 +15,7 @@ mod run;
 mod tag_facts;
 mod tag_words;
 mod tool_data;
+mod write_index;
 
 pub use attestation::{
     check_result, entry_count, listed_count, Checked, Expect, HOSTNAME, OIDC_ISSUER,
@@ -28,3 +29,4 @@ pub use git::OriginReader;
 pub use releases::{Collected, GhReleases, Refusal, ORG};
 pub use run::{generate_index, IndexRun};
 pub use tool_data::{load_tool_data, SecurityList, ToolData};
+pub use write_index::{generate_to_folder, write_files, Written};

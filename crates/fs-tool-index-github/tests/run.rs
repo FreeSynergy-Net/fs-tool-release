@@ -127,3 +127,101 @@ fn r2_a_version_that_is_imported_and_released_is_red() {
         run.report.red
     );
 }
+
+fn old_row_file(old: &std::path::Path, cksum: &str) {
+    let dir = old.join("fs/-l");
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    std::fs::write(
+        dir.join("fs-lib-a"),
+        format!("{{\"name\":\"fs-lib-a\",\"vers\":\"0.1.0\",\"deps\":[],\"cksum\":\"{cksum}\",\"features\":{{}},\"yanked\":false}}\n"),
+    )
+    .expect("old row");
+}
+
+fn lists_files(import_sha: &str) -> Vec<(&'static str, String)> {
+    lists(import_sha)
+}
+
+fn world(
+    name: &str,
+    old_cksum: &str,
+) -> (
+    std::path::PathBuf,
+    std::path::PathBuf,
+    Fake,
+    std::path::PathBuf,
+) {
+    let (old, import_sha) = old_index("fs-old", "0.3.0");
+    old_row_file(&old, old_cksum);
+    let files = lists_files(&import_sha);
+    let (origin, clone) = origin_and_clone(
+        name,
+        &files
+            .iter()
+            .map(|(n, t)| (*n, t.as_str()))
+            .collect::<Vec<_>>(),
+    );
+    let fake = good(&format!("rel-{name}"));
+    fake.asset(
+        SLUG,
+        5,
+        "fs-lib-a-0.1.0.crate",
+        crate_bytes("fs-lib-a", "0.1.0"),
+        11,
+    );
+    let out = fake.dir.join("out");
+    (origin, clone, fake, out)
+}
+
+#[test]
+fn r3_a_changed_checksum_of_a_version_of_the_old_index_is_red_and_nothing_is_written() {
+    let _serial = serial();
+    let (origin, clone, fake, out) = world(
+        "run-r3",
+        "0000000000000000000000000000000000000000000000000000000000000000",
+    );
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let err = fs_tool_index_github::generate_to_folder(
+        &reader(&origin, &clone),
+        &fake.gh(),
+        &fake.dir.join("scratch"),
+        &old,
+        &out,
+    )
+    .expect_err("a changed deployed row is red");
+    assert!(err.contains("RED, nothing written"), "{err}");
+    assert!(!out.exists(), "nothing is written");
+}
+
+#[test]
+fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
+    let _serial = serial();
+    let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
+    let (origin, clone, fake, out) = world("run-r4", &sha);
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let written = fs_tool_index_github::generate_to_folder(
+        &reader(&origin, &clone),
+        &fake.gh(),
+        &fake.dir.join("scratch"),
+        &old,
+        &out,
+    )
+    .expect("a green run");
+    assert_eq!(written.files, 2);
+    assert!(out.join(path_of("fs-old")).is_file() && out.join(path_of("fs-lib-a")).is_file());
+    assert!(!out.with_file_name(".out.writing").exists());
+}
+
+#[test]
+fn r5_a_write_that_fails_midway_leaves_neither_the_folder_nor_a_temp_folder() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-r5");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("mkdir");
+    let out = dir.join("out");
+    let mut files = BTreeMap::new();
+    files.insert("a-file".to_string(), "x".to_string());
+    files.insert("a-file/under".to_string(), "y".to_string()); // a file cannot also be a folder
+    assert!(fs_tool_index_github::write_files(&out, &files).is_err());
+    assert!(!out.exists());
+    assert!(!dir.join(".out.writing").exists());
+}

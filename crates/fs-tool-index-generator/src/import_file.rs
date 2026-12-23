@@ -224,3 +224,32 @@ pub fn parse_yanks_file(text: &str) -> Result<YankFile, String> {
     }
     Ok((commit, out))
 }
+
+/// The rows of an index (the folder read by `read_index_dir`) keyed by name and version: the `previous` map of a run (a deployed row never
+/// changes).
+///
+/// # Errors
+/// A line that is not a version line, or the same version twice.
+pub fn rows_of_index(
+    index: &BTreeMap<String, String>,
+) -> Result<BTreeMap<(String, String), Row>, String> {
+    let mut rows = BTreeMap::new();
+    for (path, text) in index {
+        if path == "config.json" {
+            continue;
+        }
+        for (n, line) in text
+            .lines()
+            .enumerate()
+            .filter(|(_, l)| !l.trim().is_empty())
+        {
+            let row = Row::from_line(line)
+                .ok_or_else(|| format!("{path} line {}: not a version line", n + 1))?;
+            let key = (row.name.clone(), row.vers.clone());
+            if rows.insert(key, row).is_some() {
+                return Err(format!("{path} line {}: a version twice", n + 1));
+            }
+        }
+    }
+    Ok(rows)
+}
