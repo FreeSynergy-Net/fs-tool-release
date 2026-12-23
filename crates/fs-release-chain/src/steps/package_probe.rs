@@ -2,7 +2,6 @@
 //! BEFORE it is tagged. The same `fs-blueprint package module` the release jobs run, at the head, on a throw-away binary.
 
 use std::fs;
-use std::path::PathBuf;
 
 use serde_norway::Value;
 
@@ -33,8 +32,18 @@ impl Step for PackageProbe {
     }
 }
 
-/// The host module name and whether the caller builds a Windows MSI (`windows-targets` is not empty), when the caller at the head releases `kind: module`.
-fn module_name(caller: &str) -> Result<Option<(String, bool)>, String> {
+/// What the release caller at the head says about a module release.
+struct Caller {
+    /// The host module name.
+    name: String,
+    /// Whether the caller builds a Windows MSI (`windows-targets` is not empty).
+    windows: bool,
+    /// The full commit of the tool the caller pins (`uses: .../fs-tool-release/...@<40 hex>`), if it names one.
+    pin: Option<String>,
+}
+
+/// The module release of the caller at the head, when it releases `kind: module`.
+fn module_caller(caller: &str) -> Result<Option<Caller>, String> {
     let doc: Value = serde_norway::from_str(caller).map_err(|e| format!("{CALLER}: {e}"))?;
     let Some(jobs) = doc.get("jobs").and_then(Value::as_mapping) else {
         return Ok(None);
@@ -45,21 +54,82 @@ fn module_name(caller: &str) -> Result<Option<(String, bool)>, String> {
         if word("kind") == Some("module") {
             // the central workflow's default of `windows-targets` is `x86_64`; an explicit empty word switches Windows off
             let windows = word("windows-targets").is_none_or(|t| !t.trim().is_empty());
+            let pin = job
+                .get("uses")
+                .and_then(Value::as_str)
+                .and_then(|u| u.split_once('@'))
+                .filter(|(path, _)| path.contains("fs-tool-release"))
+                .map(|(_, r)| r.trim().to_string())
+                .filter(|r| r.len() == 40 && r.bytes().all(|b| b.is_ascii_hexdigit()));
             return word("name")
-                .map(|n| Some((n.to_string(), windows)))
+                .map(|n| {
+                    Some(Caller {
+                        name: n.to_string(),
+                        windows,
+                        pin,
+                    })
+                })
                 .ok_or_else(|| format!("{CALLER}: kind module without a name"));
         }
     }
     Ok(None)
 }
 
-/// `fs-blueprint` of the same build as this program, else the one on `PATH`.
-fn blueprint() -> PathBuf {
-    std::env::current_exe()
-        .ok()
-        .map(|p| p.with_file_name("fs-blueprint"))
-        .filter(|p| p.is_file())
-        .unwrap_or_else(|| "fs-blueprint".into())
+/// The tool repository the release jobs build `fs-blueprint` from (`cargo install --git .. --rev <pin>`).
+const TOOL_GIT: &str = "https://github.com/FreeSynergy-Net/fs-tool-release";
+
+/// The `fs-blueprint` the release job of the head will run: the one built from the PINNED tool commit of the caller (the same
+/// `cargo install --git --rev --locked` the job runs, kept in `<state>/blueprint-<pin>` once built). A caller without a pin gets the
+/// build of this program, else the one on `PATH` (named so in the result line: that is NOT what the release runs). Returns the program and what to say.
+fn blueprint(f: &Frame, pin: Option<&str>) -> Result<(String, String), Stop> {
+    let Some(pin) = pin else {
+        let own = std::env::current_exe()
+            .ok()
+            .map(|p| p.with_file_name("fs-blueprint"))
+            .filter(|p| p.is_file())
+            .map_or_else(|| "fs-blueprint".to_string(), |p| p.display().to_string());
+        return Ok((
+            own,
+            "unpinned caller: the blueprint of the chain's own build".into(),
+        ));
+    };
+    let root = f.ctx.target.state_dir.join(format!("blueprint-{pin}"));
+    let program = root.join("bin/fs-blueprint");
+    if !program.is_file() {
+        let built = f.ctx.runner.run(&Cmd {
+            program: "cargo".into(),
+            args: [
+                "install",
+                "--git",
+                TOOL_GIT,
+                "--rev",
+                pin,
+                "--locked",
+                "--root",
+                &root.display().to_string(),
+                "fs-blueprint",
+            ]
+            .map(str::to_string)
+            .to_vec(),
+            env: vec![(
+                "CARGO_REGISTRIES_FREESYNERGY_INDEX".into(),
+                format!("https://github.com/{}", crate::index_repo::INDEX_REPO),
+            )],
+            ..Cmd::default()
+        });
+        let ok = built.as_ref().is_ok_and(crate::sys::Out::ok);
+        if !ok {
+            let why = built.map_or_else(|e| e.to_string(), |o| o.first_error());
+            return Err(Stop::red(format!(
+                "the blueprint of the pinned tool commit {} cannot be built: {why}",
+                short(pin)
+            )));
+        }
+    }
+    Ok((
+        program.display().to_string(),
+        format!("blueprint of the pinned tool {}", short(pin)),
+    ))
 }
 
 /// The guard itself; `Tag` calls it too, so `step tag` alone does not go around it.
@@ -73,11 +143,13 @@ pub(super) fn check(f: &Frame) -> StepResult {
     if !shown.ok() {
         return Ok(Note::text("no release caller, nothing to pack".to_string()));
     }
-    let Some((name, windows)) = module_name(&shown.stdout).map_err(Stop::red)? else {
+    let Some(caller) = module_caller(&shown.stdout).map_err(Stop::red)? else {
         return Ok(Note::text(
             "not a module release, nothing to pack".to_string(),
         ));
     };
+    let Caller { name, windows, pin } = caller;
+    let (program, used) = blueprint(f, pin.as_deref())?;
     let work = t.state_dir.join(format!("probe-{}", short(f.head)));
     let tree = work.join("tree");
     let tree_text = tree.display().to_string();
@@ -118,7 +190,7 @@ pub(super) fn check(f: &Frame) -> StepResult {
                 .to_string(),
         ]);
         let one = f.ctx.runner.run(&Cmd {
-            program: blueprint().display().to_string(),
+            program: program.clone(),
             args,
             cwd: Some(tree.clone()),
             ..Cmd::default()
@@ -138,13 +210,13 @@ pub(super) fn check(f: &Frame) -> StepResult {
     let (failed_line, out) = packed?;
     if !out.ok() {
         return Err(Stop::red(format!(
-            "module {name} does not pack ({failed_line}) at {}: {}",
+            "module {name} does not pack ({failed_line}, {used}) at {}: {}",
             short(f.head),
             out.first_error()
         )));
     }
     Ok(Note::text(format!(
-        "module {name} packs at {} ({})",
+        "module {name} packs at {} ({}; {used})",
         short(f.head),
         lines.iter().map(|l| l.0).collect::<Vec<_>>().join(" + ")
     )))

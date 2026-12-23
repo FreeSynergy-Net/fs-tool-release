@@ -139,3 +139,60 @@ fn a_module_without_windows_targets_packs_no_msi() {
     let o = probe(&w, &sha);
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
 }
+
+const PIN: &str = "1896a0c6a24f48911121eebd61ec6c42e416c3a0";
+
+fn pinned_caller() -> String {
+    format!(
+        "on: push\njobs:\n  release:\n    uses: Org/fs-tool-release/.github/workflows/release.yml@{PIN}\n    with:\n      kind: module\n      name: demo\n"
+    )
+}
+
+/// A module head whose caller pins the tool at `PIN`. The `fs-blueprint` on PATH (the OLD one: the chain's own build) packs fine; a fake
+/// `cargo` installs the blueprint of the pinned tool commit (what the release job builds) and that one ends with `code`.
+fn pinned_module(code: i32) -> (World, String) {
+    let (w, _) = ready();
+    let work = w.work();
+    fs::create_dir_all(work.join(".github/workflows")).unwrap();
+    fs::write(work.join(".github/workflows/release.yml"), pinned_caller()).unwrap();
+    git(&work, &["add", "."]);
+    git(&work, &["commit", "--quiet", "-m", "release caller"]);
+    let old = w.root().join("bin/fs-blueprint");
+    fs::write(&old, "#!/bin/sh\nexit 0\n").unwrap();
+    support::executable(&old);
+    let cargo = w.root().join("bin/cargo");
+    let script = format!(
+        "#!/bin/sh\necho \"$@\" >> {calls}\nroot=\nwhile [ $# -gt 0 ]; do [ \"$1\" = --root ] && root=$2; shift; done\nmkdir -p \"$root/bin\"\nprintf '#!/bin/sh\\necho \"fs-blueprint: catalog/commands.json is not what commands.toml generates\" >&2\\nexit {code}\\n' > \"$root/bin/fs-blueprint\"\nchmod +x \"$root/bin/fs-blueprint\"\n",
+        calls = w.root().join("cargo-calls").display()
+    );
+    fs::write(&cargo, script).unwrap();
+    support::executable(&cargo);
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    (w, sha)
+}
+
+/// The v0.4.1 case: the old blueprint packs, the pinned one refuses; the probe must be RED and name the pin.
+#[test]
+fn the_probe_packs_with_the_blueprint_of_the_pinned_tool_commit() {
+    let (w, sha) = pinned_module(2);
+    let o = probe(&w, &sha);
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(
+        o.line().contains("not what commands.toml generates"),
+        "{}",
+        o.line()
+    );
+    let calls = fs::read_to_string(w.root().join("cargo-calls")).unwrap();
+    assert!(
+        calls.contains(&format!("--rev {PIN}")) && calls.contains("fs-blueprint"),
+        "{calls}"
+    );
+}
+
+#[test]
+fn a_pinned_blueprint_that_packs_is_green_and_the_line_names_its_commit() {
+    let (w, sha) = pinned_module(0);
+    let o = probe(&w, &sha);
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains(&PIN[..7]), "{}", o.line());
+}
