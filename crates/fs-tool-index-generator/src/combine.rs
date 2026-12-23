@@ -1,0 +1,40 @@
+//! Pattern: Derived view (one index from two sources: the imported old versions and the attested new ones; one file per crate, rows in semver order).
+
+use crate::generate::Report;
+use crate::import::{version_order, ImportReport};
+use crate::row::{file_text, path_of};
+
+/// Joins the attested rows and the imported rows into one report. A (name, version) in BOTH sources is red (`red["<name> <version>"]`) and the
+/// IMPORTED row stays (it is proven equal to the old index; the attested one is dropped). An import that got no row is red under the same key
+/// form, with its reason. Nothing else changes: the lists of `attested.red` and `first_seen` carry over.
+#[must_use]
+pub fn combine(attested: Report, imported: ImportReport) -> Report {
+    let mut out = Report {
+        red: attested.red,
+        first_seen: attested.first_seen,
+        ..Report::default()
+    };
+    for ((name, version), why) in imported.refused {
+        out.red.insert(format!("{name} {version}"), why);
+    }
+    let mut rows = imported.rows;
+    for (name, list) in attested.rows {
+        let mine = rows.entry(name.clone()).or_default();
+        for row in list {
+            if mine.iter().any(|r| r.vers == row.vers) {
+                out.red.insert(
+                    format!("{name} {}", row.vers),
+                    "this version is both imported and attested".into(),
+                );
+            } else {
+                mine.push(row);
+            }
+        }
+    }
+    for (name, mut list) in rows {
+        list.sort_by(|a, b| version_order(&a.vers, &b.vers));
+        out.files.insert(path_of(&name), file_text(&list));
+        out.rows.insert(name, list);
+    }
+    out
+}

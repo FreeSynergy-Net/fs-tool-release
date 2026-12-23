@@ -16,6 +16,8 @@ pub struct Report {
     pub red: BTreeMap<String, String>,
     /// First appearances of a name (named in the daily report).
     pub first_seen: Vec<String>,
+    /// The rows behind `files`, by crate name, in file order (so two sources can be joined into one file per crate: see `combine`).
+    pub rows: BTreeMap<String, Vec<Row>>,
 }
 
 /// The index of `world` for `previous` (the rows of the last deployed index: nothing in it may change). A row exists only when the attestation
@@ -89,6 +91,7 @@ pub fn generate(
     for (name, mut list) in rows {
         list.sort_by(|a, b| version_order(&a.vers, &b.vers));
         report.files.insert(path_of(&name), file_text(&list));
+        report.rows.insert(name, list);
     }
     report
 }

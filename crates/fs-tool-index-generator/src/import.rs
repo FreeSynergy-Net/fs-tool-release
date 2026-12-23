@@ -30,6 +30,8 @@ pub struct ImportReport {
     pub files: BTreeMap<String, String>,
     /// Imports that got NO row, with the reason.
     pub refused: BTreeMap<(String, String), String>,
+    /// The rows behind `files`, by crate name, in file order.
+    pub rows: BTreeMap<String, Vec<Row>>,
 }
 
 /// The index of the imported old versions, read from the crate files themselves.
@@ -66,6 +68,7 @@ pub fn generate_imports(
         list.sort_by(|a, b| version_order(&a.vers, &b.vers));
         let text = file_text(&list);
         report.files.insert(path_of(&name), text);
+        report.rows.insert(name, list);
     }
     report
 }

@@ -6,6 +6,7 @@
 //! STATE (R2 step 1, head (b)): the import path ([`generate_imports`]) and [`compare`] are real; the attested path ([`generate`]) builds rows
 //! from the asset facts only (its `.crate` bytes and the `gh` objects come in step 2); nothing is wired into a command and nothing deploys.
 
+mod combine;
 mod compare;
 mod data_lists;
 mod generate;
@@ -15,6 +16,7 @@ mod manifest;
 mod release;
 mod row;
 
+pub use combine::combine;
 pub use compare::{compare, Comparison};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners, parse_skips,
