@@ -44,6 +44,27 @@ fn tree_equal(f: &Frame, runs: &[gh::Run]) -> BTreeSet<String> {
         .collect()
 }
 
+/// The names of the tag refs of the remote: a run of another tag is told by this list, never by the shape of a branch name. A remote that
+/// cannot be asked gives an EMPTY list, which only means no run is skipped (the old, stricter look).
+fn remote_tags(f: &Frame) -> BTreeSet<String> {
+    let o = git::raw(
+        f.ctx,
+        &f.ctx.target.repo_dir,
+        &["ls-remote", "--tags", "--refs", "origin"],
+    );
+    match o {
+        Ok(o) if o.ok() => o
+            .stdout
+            .lines()
+            .filter_map(|l| {
+                l.split_once("refs/tags/")
+                    .map(|(_, t)| t.trim().to_string())
+            })
+            .collect(),
+        _ => BTreeSet::new(),
+    }
+}
+
 /// Leaves the evidence block next to the run log, so a person can copy it whatever the result was.
 fn keep(f: &Frame, block: &str, only_branch: Option<&str>) -> String {
     // one file per step: `all-green` (the branch look) and `all-green-main` (after the fast-forward) must not overwrite each other
@@ -121,6 +142,7 @@ pub(super) fn judge_head(
         }
     }
     let equal = tree_equal(f, &runs);
+    let tags = remote_tags(f);
     let none = Vec::new();
     let input = Input {
         slug,
@@ -133,6 +155,8 @@ pub(super) fn judge_head(
         only_branch,
         families: profile.as_ref().map_or(&[], |p| &p.os_families),
         gate,
+        tags: &tags,
+        own_tag: &f.ctx.target.tag(),
     };
     let judged = green::judge(&input).and_then(|e| {
         if let Some(base) = only_branch {

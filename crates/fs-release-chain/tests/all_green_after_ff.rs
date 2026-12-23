@@ -40,6 +40,8 @@ fn the_branch_runs_of_the_exact_sha_make_it_green_and_the_evidence_names_the_bra
         only_branch: Some("main"),
         families: &[],
         gate: Gate::Land,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     let e = judge(&input).expect("green");
     assert!(e.block().contains("windows success sha"), "{}", e.block());
@@ -65,6 +67,8 @@ fn a_missing_required_run_and_a_run_of_another_sha_stay_ci_missing() {
         only_branch: Some("main"),
         families: &[],
         gate: Gate::Land,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     match judge(&input) {
         Err(Stop::Halt { reason, .. }) => assert_eq!(reason, "ci-missing"),
@@ -92,6 +96,8 @@ fn main_runs_make_it_green() {
         only_branch: Some("main"),
         families: &[],
         gate: Gate::Land,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     assert!(judge(&input).is_ok());
 }
