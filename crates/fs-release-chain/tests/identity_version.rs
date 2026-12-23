@@ -251,3 +251,11 @@ fn data_mode_without_a_release_element_is_red_and_a_crate_release_never_uses_it(
     let line = red_line(run_step(&w, &Scripted::new(&w), &Version, "0.1.0"));
     assert!(line.contains("no <release"), "{line}");
 }
+
+#[test]
+fn data_mode_without_a_changelog_is_not_red() {
+    let w = World::new();
+    commit(&w, &[("metainfo.xml", META)]);
+    let text = run_step(&w, &Scripted::new(&w), &Version, "0.1.0").unwrap();
+    assert!(text.contains("data mode"), "{text}");
+}

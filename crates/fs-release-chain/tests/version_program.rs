@@ -75,3 +75,11 @@ fn a_cargo_crate_beside_a_scaffold_still_uses_the_cargo_version() {
     commit(&w, &[("Cargo.toml", CARGO), ("scaffold.toml", SCAFFOLD)]);
     assert!(run_step(&w, &Scripted::new(&w), &Version, "0.0.9").is_ok());
 }
+
+#[test]
+fn a_program_repo_without_a_changelog_is_not_red() {
+    let w = World::new();
+    commit(&w, &[("scaffold.toml", SCAFFOLD)]);
+    let text = run_step(&w, &Scripted::new(&w), &Version, "0.0.23").unwrap();
+    assert!(text.contains("program mode"), "{text}");
+}
