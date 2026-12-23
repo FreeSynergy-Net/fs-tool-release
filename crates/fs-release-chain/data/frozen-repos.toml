@@ -1,0 +1,161 @@
+# The frozen module repos (Fable move 4, SORT-modules-sheet-native-2026-12-23.md; Advisor2 + Advisor3 joint view on PAPER-step0-gates-2026-12-23.md).
+# A repo listed here takes NO pin (a dependency, [patch] or Cargo.lock change), NO rename (a package name) and NO value switch (`value_switches` = "file:key")
+# in a landing, unless the head is the conversion itself (the crate deleted, commands.toml + metainfo.xml added at the root, nothing else pinned).
+# Bug fixes, security fixes, kit rows, checklist and docs land as always. Every change of THIS file needs two advisor rows (an entry that leaves = an unfreeze:
+# say why in the row). A repo's own `.fs/` can never override it: the tool reads this file from its own build, never from the repo being landed.
+
+[[repo]]
+name = "fs-module-task"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-clock"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-movie"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-translation"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-text"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-recipe"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-workflow"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-person"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-helpdesk"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-survey"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-decision"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-table"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-planning"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-board"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-event"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-document"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-files"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-picture"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-sound"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-drawing"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-resource"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-place"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-map"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-broadcast"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-donation"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-message"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []

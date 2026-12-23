@@ -14,6 +14,7 @@ mod cli_list;
 mod cli_paths;
 pub mod ctx;
 pub mod evidence;
+pub mod frozen_repos;
 pub mod gh;
 pub mod gh_dispatch;
 pub mod git;

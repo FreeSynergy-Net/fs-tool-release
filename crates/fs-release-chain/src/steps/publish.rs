@@ -95,6 +95,8 @@ impl Step for MergeFf {
         super::all_green::judge_head(f, None, false)?;
         // The full run (CI relief CR-2): a head whose profile asks it never lands without it.
         super::full_run::require(f)?;
+        // a frozen module repo takes no pin, rename or value switch (the conversion itself lands)
+        super::frozen_guard::require(f)?;
         let Some(base) = git::remote_branch(f.ctx, &t.repo_dir, &t.base)? else {
             return Err(Stop::red(format!(
                 "{} does not exist on the remote",

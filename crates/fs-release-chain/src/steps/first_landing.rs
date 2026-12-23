@@ -60,6 +60,7 @@ impl Step for FirstLanding {
         Identity.run(f)?;
         super::all_green::judge_head(f, None, false)?;
         super::full_run::require(f)?;
+        super::frozen_guard::require(f)?;
         check_ruleset(f)?; // before the first push: a missing rule leaves the remote without a branch
         push(f, &root, "the root commit")?;
         push(f, f.head, "the rowed head")?;
