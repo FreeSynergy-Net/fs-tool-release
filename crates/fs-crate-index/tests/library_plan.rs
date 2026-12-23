@@ -11,7 +11,8 @@ use lp_fixture::{args, fixture, tmp, LISTED, REPO};
 use std::fs;
 use std::path::Path;
 
-use fs_crate_index::library_plan::{plan, Listed};
+use fs_crate_index::library_plan::plan;
+use fs_tool_allow_list::Listed;
 use support::{ok, run};
 
 #[test]

@@ -1,7 +1,7 @@
 //! Pattern: Facade (all data of one run, read from `origin/main` of the tool after a fetch: the accepted release workflows, the pinned owners, the
 //! transfers, the skips, the allowed registries and the ONE security list; unreadable lists fail closed).
 
-use fs_crate_index::library_plan::Listed;
+use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners, parse_skips,
     parse_transfers, AcceptedWorkflow, Lists, SecurityNames,

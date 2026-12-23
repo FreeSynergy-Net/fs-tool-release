@@ -16,7 +16,7 @@ test-double = []
 sha2 = "0.10"
 fs-tool-index-generator = { path = "../fs-tool-index-generator" }
 # the ONE reader of the security list (`Listed`, shared with the library release plan; no second reader here)
-fs-crate-index = { path = "../fs-crate-index" }
+fs-tool-allow-list = { path = "../fs-tool-allow-list" }
 
 [dev-dependencies]
 fs-tool-index-github = { path = ".", features = ["test-double"] }
