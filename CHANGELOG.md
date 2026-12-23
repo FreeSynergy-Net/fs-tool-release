@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `crates/fs-release-chain/data/frozen-repos.toml`: `fs-module-workflow` leaves the list (head (b2); user lifted the freeze 24.12. for the workflow wave: start rule, run records, 16-file conversion; AI-assisted by Claude Sonnet 5.5, C12; Changed (data only)).
 - packaging tests: the fixtures of `tests/packaging/gates.sh` (FS_GATES_SKIP_TEST) and `tests/packaging/inspection.sh` (tuev) are Rust repos and now have their manifest (`Cargo.toml` and a committed `Cargo.lock`), because the docs-only mode of the gates (previous commit) skips the cargo gates of a root without a manifest and refuses Rust files there; the library-mode case removes the lock again. Found by the red `packaging-tests-plan` step of the branch CI at 8c17704d (AI-assisted by Claude Sonnet 5.5, C16; text only, tests).
 
 - `data/security-list.toml`: `fs-lib-git` and `fs-module-git` are approval repos (security class: the git facts the release flow decides on; the git process start and token lease); `fs-git-host-*` stays covered by its prefix (phase-0 head (a); AI-assisted by Claude Sonnet 5.5, C12; Added (data only)).
