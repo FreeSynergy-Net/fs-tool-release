@@ -140,6 +140,15 @@ fn a3_a_dependency_from_a_third_registry_is_refused_unless_it_is_listed() {
     assert!(row.is_some() && red.is_empty(), "{red:?}");
 }
 
+/// Our registries as `data/registry-address.toml` gives them (the same function the tool data uses).
+fn own_registries() -> Vec<String> {
+    fs_tool_index_generator::parse_registry_address(
+        "changed_by = \"rows\"\n[[registry]]\nurl = \"https://repository.freesynergy.net/crates\"\n[[old-registry]]\nurl = \"https://github.com/FreeSynergy-Net/fs-crates\"\n",
+    )
+    .expect("addresses")
+    .own_registries()
+}
+
 #[test]
 fn a4_our_registry_in_another_spelling_is_still_ours_and_written_without_registry() {
     for spelled in [
@@ -149,7 +158,11 @@ fn a4_our_registry_in_another_spelling_is_still_ours_and_written_without_registr
     ] {
         let deps = format!("fs-x = {{ version = \"0.1\", registry-index = \"{spelled}\" }}");
         let (world, crates) = one_release("", &deps);
-        let (row, red) = run(&world, &crates, &Verdict(Ok(())), &Lists::default());
+        let lists = Lists {
+            own_registries: own_registries(),
+            ..Lists::default()
+        };
+        let (row, red) = run(&world, &crates, &Verdict(Ok(())), &lists);
         assert!(red.is_empty(), "{spelled}: {red:?}");
         assert_eq!(row.expect("a row").deps[0].registry, None, "{spelled}");
     }
@@ -165,4 +178,21 @@ fn a5_bytes_that_do_not_hash_to_the_attested_digest_give_no_row() {
     let (row, red) = run(&world, &crates, &Verdict(Ok(())), &Lists::default());
     assert!(row.is_none());
     assert!(red[REPO].contains("not the attested"), "{red:?}");
+}
+
+#[test]
+fn a5_a_changed_address_in_the_data_changes_which_registry_is_ours() {
+    let spelled = "sparse+https://repository.freesynergy.net/crates/";
+    let deps = format!("fs-x = {{ version = \"0.1\", registry-index = \"{spelled}\" }}");
+    let (world, crates) = one_release("", &deps);
+    // the data names another address: the old spelling is then NOT ours any more (judged like a foreign registry, refused)
+    let moved = Lists {
+        own_registries: vec!["sparse+https://elsewhere.invalid/crates/".to_string()],
+        ..Lists::default()
+    };
+    let (row, red) = run(&world, &crates, &Verdict(Ok(())), &moved);
+    assert!(row.is_none() && !red.is_empty(), "{red:?}");
+    // no own registry at all (no data): nothing is guessed from a constant
+    let (row, red) = run(&world, &crates, &Verdict(Ok(())), &Lists::default());
+    assert!(row.is_none() && !red.is_empty(), "{red:?}");
 }

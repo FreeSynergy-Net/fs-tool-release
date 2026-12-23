@@ -140,17 +140,47 @@ pub fn parse_allowed_registries(text: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
-/// `data/registry-address.toml`: exactly one `[[registry]]` with `url`: the address the generated index is served at (the ONE place of it).
-///
-/// # Errors
-/// The file is not valid, has no `changed_by`, has not exactly one entry, or the entry has no url.
-pub fn parse_registry_address(text: &str) -> Result<String, String> {
-    let mut urls = load(text, "registry")?
+/// The addresses of OUR indexes: `data/registry-address.toml`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegistryAddresses {
+    /// The generated index (`[[registry]]`), served over https.
+    pub address: String,
+    /// The old git index (`[[old-registry]]`), ours until it is deleted.
+    pub old_index: String,
+}
+
+impl RegistryAddresses {
+    /// The registries that count as OURS for a dependency: the old index and the sparse form of the new one (a dependency that names one of
+    /// them is written without a `registry`).
+    #[must_use]
+    pub fn own_registries(&self) -> Vec<String> {
+        vec![
+            self.old_index.clone(),
+            format!("sparse+{}/", self.address.trim_end_matches('/')),
+        ]
+    }
+}
+
+fn exactly_one(text: &str, table: &str) -> Result<String, String> {
+    let mut urls = load(text, table)?
         .iter()
         .map(|e| field(e, "url"))
         .collect::<Result<Vec<_>, _>>()?;
     match (urls.pop(), urls.is_empty()) {
         (Some(url), true) => Ok(url),
-        _ => Err("registry-address.toml must hold exactly one [[registry]]".into()),
+        _ => Err(format!(
+            "registry-address.toml must hold exactly one [[{table}]]"
+        )),
     }
+}
+
+/// `data/registry-address.toml`: exactly one `[[registry]]` and exactly one `[[old-registry]]`, each with `url` (the ONE place of both).
+///
+/// # Errors
+/// The file is not valid, has no `changed_by`, a table is missing or repeated, or an entry has no url.
+pub fn parse_registry_address(text: &str) -> Result<RegistryAddresses, String> {
+    Ok(RegistryAddresses {
+        address: exactly_one(text, "registry")?,
+        old_index: exactly_one(text, "old-registry")?,
+    })
 }

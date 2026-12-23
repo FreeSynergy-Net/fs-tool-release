@@ -85,12 +85,7 @@ fn one(
     let bytes = files
         .bytes(&imp.name, &imp.version)
         .ok_or("the .crate file is missing")?;
-    let own = if lists.own_registries.is_empty() {
-        crate::manifest::default_own_registries()
-    } else {
-        lists.own_registries.clone()
-    };
-    let mut row = crate::manifest::row_from_crate_with(&bytes, &own)?;
+    let mut row = crate::manifest::row_from_crate(&bytes, &lists.own_registries)?;
     if row.cksum != imp.sha256 {
         return Err(format!(
             "the recomputed sha256 {} differs from the listed one",

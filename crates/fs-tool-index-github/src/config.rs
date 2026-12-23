@@ -1,7 +1,7 @@
 //! Pattern: Value object (the `config.json` of the generated index: where cargo downloads the crates and where the registry API lives).
 
-/// The text of `config.json` for the registry at `base` (an `https` address, with or without a trailing slash): `dl` is `<base>/<crate>/<crate>-<version>.crate`: the folder of the crate files sits beside the index files in
-/// the crate repository folder (the old layout `crates/<name>/...` with the folder as the base). No `api`: a static Pages host has no publish API.
+/// The text of `config.json` for the registry at `base` (an `https` address, with or without a trailing slash): `dl` is `<base>/crates/<crate>/<crate>-<version>.crate`: the crate files sit in the
+/// folder `crates/` of the crate repository, the folder every reader of an index skips (never mixed into the index files). No `api`: a static Pages host has no publish API.
 ///
 /// # Errors
 /// `base` is not an `https://` address, or has a query, a fragment, an @, a space or a control character.
@@ -20,7 +20,7 @@ pub fn config_json(base: &str) -> Result<String, String> {
         ));
     }
     let value = serde_json::json!({
-        "dl": format!("{base}/{{crate}}/{{crate}}-{{version}}.crate"),
+        "dl": format!("{base}/crates/{{crate}}/{{crate}}-{{version}}.crate"),
     });
     Ok(format!("{value}\n"))
 }
@@ -33,7 +33,7 @@ mod tests {
     fn the_decided_address_gives_the_decided_config() {
         assert_eq!(
             config_json("https://repository.freesynergy.net/crates").unwrap(),
-            "{\"dl\":\"https://repository.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}\n"
+            "{\"dl\":\"https://repository.freesynergy.net/crates/crates/{crate}/{crate}-{version}.crate\"}\n"
         );
     }
 

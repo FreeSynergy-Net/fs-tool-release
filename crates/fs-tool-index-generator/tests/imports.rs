@@ -150,7 +150,11 @@ fn n5_the_same_version_twice_in_the_import_list_is_refused_the_second_time() {
 fn r1_a_dependency_without_registry_index_is_crates_io_and_one_with_our_index_has_no_registry() {
     let deps = "serde = \"1\"\nfs-x = { version = \"0.1\", registry-index = \"https://github.com/FreeSynergy-Net/fs-crates\" }\nother = { version = \"2\", registry-index = \"https://example.invalid/index\" }";
     let (files, rows) = world(&[("fs-lib-a", "0.1.0", deps)]);
-    let row = only_row(&generate_imports(&rows, &files, &Lists::default(), &BTreeMap::new()).files);
+    let lists = Lists {
+        own_registries: vec!["https://github.com/FreeSynergy-Net/fs-crates".to_string()],
+        ..Lists::default()
+    };
+    let row = only_row(&generate_imports(&rows, &files, &lists, &BTreeMap::new()).files);
     let registry = |name: &str| {
         row.deps
             .iter()

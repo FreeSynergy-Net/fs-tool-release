@@ -23,9 +23,17 @@ fn r1_every_data_file_parses_strictly_and_the_two_commit_headers_agree() {
     parse_transfers(&data("crate-owner-transfers.toml")).expect("transfers");
     parse_skips(&data("crate-skip.toml")).expect("skips");
     parse_allowed_registries(&data("allowed-registries.toml")).expect("registries");
+    let addresses = parse_registry_address(&data("registry-address.toml")).expect("address");
     assert_eq!(
-        parse_registry_address(&data("registry-address.toml")).expect("address"),
+        addresses.address,
         "https://repository.freesynergy.net/crates"
+    );
+    assert_eq!(
+        addresses.own_registries(),
+        [
+            "https://github.com/FreeSynergy-Net/fs-crates",
+            "sparse+https://repository.freesynergy.net/crates/"
+        ]
     );
     let (import_commit, imports) = parse_import_file(&data("crate-import.toml")).expect("imports");
     let (yank_commit, _) = parse_yanks_file(&data("crate-yanks.toml")).expect("yanks");

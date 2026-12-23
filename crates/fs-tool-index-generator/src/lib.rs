@@ -23,6 +23,7 @@ pub use crate_dir::{read_index_dir, CrateDir};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners,
     parse_registry_address, parse_skips, parse_transfers, AcceptedWorkflow, PinnedOwner,
+    RegistryAddresses,
 };
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
@@ -30,9 +31,7 @@ pub use import_file::{
     import_list_from_index, parse_import_file, parse_yanks_file, render_import_file,
     render_yanks_file, rows_of_index, yanks_from_index,
 };
-pub use manifest::{
-    default_own_registries, row_from_crate, row_from_crate_with, same_registry, sha256_hex,
-};
+pub use manifest::{row_from_crate, same_registry, sha256_hex};
 pub use release::{
     Asset, Attestations, ListedVersion, Lists, Release, Releases, RepoFacts, SecurityNames,
     Transfer,

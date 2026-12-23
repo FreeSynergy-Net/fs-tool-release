@@ -14,7 +14,7 @@ fn all_files() -> Vec<(&'static str, String)> {
         ("crate-owner-transfers.toml", "changed_by = \"rows\"\n".into()),
         ("crate-skip.toml", "changed_by = \"rows\"\n".into()),
         ("allowed-registries.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://example.invalid/index\"\n".into()),
-        ("registry-address.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://repository.freesynergy.net/crates\"\n".into()),
+        ("registry-address.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://repository.freesynergy.net/crates\"\n[[old-registry]]\nurl = \"https://github.com/FreeSynergy-Net/fs-crates\"\n".into()),
         ("crate-yanks.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[yank]]\nname = \"fs-lib-a\"\nreason = \"bad\"\nversion = \"0.1.0\"\n")),
         ("crate-import.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"aa\"\nversion = \"0.1.0\"\n")),
         ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n".into()),

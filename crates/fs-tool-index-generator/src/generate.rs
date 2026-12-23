@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::import::{version_order, CrateFiles};
-use crate::manifest::{default_own_registries, row_from_crate_with, same_registry, CRATES_IO};
+use crate::manifest::{row_from_crate, same_registry, CRATES_IO};
 use crate::release::{Asset, Attestations, Lists, Release, Releases, SecurityNames, Transfer};
 use crate::row::{file_text, path_of, valid_name, Row};
 
@@ -125,12 +125,7 @@ fn one(
     let bytes = files
         .bytes(&asset.name, &asset.version)
         .ok_or("the .crate file is missing")?;
-    let own = if lists.own_registries.is_empty() {
-        default_own_registries()
-    } else {
-        lists.own_registries.clone()
-    };
-    let mut row = row_from_crate_with(&bytes, &own)?;
+    let mut row = row_from_crate(&bytes, &lists.own_registries)?;
     if row.cksum != asset.sha256 {
         return Err(format!(
             "the recomputed sha256 {} is not the attested {}",
