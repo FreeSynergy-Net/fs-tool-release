@@ -15,7 +15,7 @@ use support::{crate_bytes_with, Folder};
 /// No name is security-listed in these rows (the floor has its own rows in tests/floors.rs).
 struct NoSecurity;
 impl fs_tool_index_generator::SecurityNames for NoSecurity {
-    fn lists(&self, _: &str) -> bool {
+    fn lists(&self, _: &str, _: &str) -> bool {
         false
     }
 }

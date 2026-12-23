@@ -3,8 +3,8 @@
 
 use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
-    parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners, parse_skips,
-    parse_transfers, AcceptedWorkflow, Lists, SecurityNames,
+    parse_accepted_workflows, parse_allowed_registries, parse_import_file, parse_pinned_owners,
+    parse_skips, parse_transfers, parse_yanks_file, AcceptedWorkflow, Lists, SecurityNames,
 };
 
 use crate::git::OriginReader;
@@ -14,8 +14,9 @@ use crate::git::OriginReader;
 pub struct SecurityList(Listed);
 
 impl SecurityNames for SecurityList {
-    fn lists(&self, name: &str) -> bool {
-        self.0.contains(name)
+    fn lists(&self, name: &str, repo_slug: &str) -> bool {
+        self.0
+            .contains_in(name, repo_slug.rsplit('/').next().unwrap_or(repo_slug))
     }
 }
 
@@ -43,6 +44,13 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
     let skips = parse_skips(&origin.read("data/crate-skip.toml")?)?;
     let allowed_registries =
         parse_allowed_registries(&origin.read("data/allowed-registries.toml")?)?;
+    let (yanks_commit, yanks) = parse_yanks_file(&origin.read("data/crate-yanks.toml")?)?;
+    let (import_commit, imports) = parse_import_file(&origin.read("data/crate-import.toml")?)?;
+    if yanks_commit != import_commit {
+        return Err(format!(
+            "crate-yanks.toml names {yanks_commit}, crate-import.toml {import_commit}"
+        ));
+    }
     let security = match origin.read("data/security-list.toml") {
         Ok(text) => Listed::parse(&text, ""),
         Err(_) => Listed::parse("", ""),
@@ -52,6 +60,8 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         skips,
         pinned,
         allowed_registries,
+        yanks,
+        imports,
         ..Lists::default()
     };
     Ok(ToolData {
