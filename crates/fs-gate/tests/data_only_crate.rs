@@ -55,3 +55,23 @@ fn a_binary_crate_and_a_wrapper_that_calls_a_function_are_not() {
         "a function that does something with the text is code"
     );
 }
+
+#[test]
+fn code_inside_an_inline_module_is_code_and_a_test_module_is_not() {
+    let hidden = one_crate(
+        "//! Pattern: none.\npub const C: &str = include_str!(\"../c.toml\");\npub mod logic { pub fn run(x: u32) -> u32 { x + 1 } }\n",
+    );
+    assert_eq!(
+        items("data-only-crate", &read(&hidden, 1)),
+        Vec::<String>::new(),
+        "the code sits in an inline module"
+    );
+    let nested = one_crate(
+        "//! Pattern: none.\npub mod data { pub const C: &str = include_str!(\"../c.toml\"); }\n#[cfg(test)]\nmod tests { fn t() { assert!(true); } }\n",
+    );
+    assert_eq!(
+        items("data-only-crate", &read(&nested, 2)),
+        ["crate"],
+        "a handout in an inline module counts, a test module is no code"
+    );
+}

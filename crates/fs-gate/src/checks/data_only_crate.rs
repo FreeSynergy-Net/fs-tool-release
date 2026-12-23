@@ -53,6 +53,31 @@ fn data_item(item: &Item) -> Option<bool> {
     }
 }
 
+/// Whether an attribute is `#[cfg(test)]`.
+fn is_test_cfg(attr: &syn::Attribute) -> bool {
+    attr.path().is_ident("cfg") && attr.parse_args::<syn::Ident>().is_ok_and(|i| i == "test")
+}
+
+/// Counts the data handouts and notes code, looking INSIDE inline modules (a file module is another source file; a `#[cfg(test)]` module is no code of the crate).
+fn tally(items: &[Item], handouts: &mut usize, code: &mut bool) {
+    for item in items {
+        if let Item::Mod(m) = item {
+            if m.attrs.iter().any(is_test_cfg) {
+                continue;
+            }
+            if let Some((_, inner)) = &m.content {
+                tally(inner, handouts, code);
+            }
+            continue;
+        }
+        match data_item(item) {
+            Some(true) => *handouts += 1,
+            Some(false) => {}
+            None => *code = true,
+        }
+    }
+}
+
 impl Check for DataOnlyCrate {
     fn id(&self) -> CheckId {
         Self::ID
@@ -76,15 +101,10 @@ impl Check for DataOnlyCrate {
             let mut code = false;
             let mut first = None;
             for file in member.sources() {
-                for item in &file.tree().items {
-                    match data_item(item) {
-                        Some(true) => {
-                            handouts += 1;
-                            first.get_or_insert_with(|| file.path().clone());
-                        }
-                        Some(false) => {}
-                        None => code = true,
-                    }
+                let before = handouts;
+                tally(&file.tree().items, &mut handouts, &mut code);
+                if handouts > before {
+                    first.get_or_insert_with(|| file.path().clone());
                 }
             }
             if handouts > 0 && !code {
