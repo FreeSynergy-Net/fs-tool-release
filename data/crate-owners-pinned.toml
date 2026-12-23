@@ -1,4 +1,4 @@
-changed_by = "PROPOSAL (C12, 23.12.2026): rows of two advisors pending. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd)"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd)"
 
 [[pin]]
 name = "fs-actor-kinds"
