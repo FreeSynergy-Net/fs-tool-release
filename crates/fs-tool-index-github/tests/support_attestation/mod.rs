@@ -33,7 +33,9 @@ pub fn entry() -> Value {
             "sourceRepositoryDigest": TAG_COMMIT,
             "sourceRepositoryIdentifier": "77",
             "sourceRepositoryURI": "https://github.com/FreeSynergy-Net/fs-lib-a",
-            "runnerEnvironment": "github-hosted", "runInvocationURI": RUN}},
+            "runnerEnvironment": "github-hosted", "runInvocationURI": RUN,
+            "buildTrigger": "push",
+            "buildConfigURI": "https://github.com/FreeSynergy-Net/fs-lib-a/.github/workflows/release.yml@refs/tags/v0.1.0"}},
         "verifiedTimestamps": [{"type": "Tlog", "uri": "https://rekor", "timestamp": "2026-12-23T10:11:12Z"}]}})
 }
 

@@ -101,3 +101,25 @@ fn e5_01_a_time_field_with_a_sign_or_a_letter_is_red() {
         assert!(run(&[signed]).is_err(), "{stamp} must be red");
     }
 }
+
+#[test]
+fn e5_02_the_trigger_and_the_build_config_are_pinned() {
+    let cert = |key: &str, value: Value| {
+        mutate(
+            &["verificationResult", "signature", "certificate", key],
+            value,
+        )
+    };
+    for (what, bad) in [
+        ("a pull request trigger", cert("buildTrigger", json!("pull_request"))),
+        ("a schedule trigger", cert("buildTrigger", json!("schedule"))),
+        ("no trigger", cert("buildTrigger", Value::Null)),
+        ("another repo", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/other/.github/workflows/release.yml@refs/tags/v0.1.0"))),
+        ("another ref", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/fs-lib-a/.github/workflows/release.yml@refs/heads/main"))),
+        ("a file outside the workflows folder", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/fs-lib-a/evil.yml@refs/tags/v0.1.0"))),
+        ("no config", cert("buildConfigURI", Value::Null)),
+    ] {
+        assert!(run(&[bad]).is_err(), "{what} must be red");
+    }
+    assert!(run(&[cert("buildTrigger", json!("workflow_dispatch"))]).is_ok());
+}

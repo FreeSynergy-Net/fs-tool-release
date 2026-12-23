@@ -1,6 +1,8 @@
 //! Pattern: Adapter (the attestation of one `.crate` asset behind the trait `Attestations`: `gh attestation verify` does the cryptography, this file
 //! pins every flag as a constant and then RE-CHECKS every value in the JSON it printed; the exit code alone is never trusted).
 
+use crate::build_pins::pinned_build;
+
 /// The ONE signer: the workflow file that holds the `attest` job of the tool (a floor in code, never data).
 pub const SIGNER_WORKFLOW: &str = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml";
 /// The only predicate type accepted.
@@ -34,7 +36,7 @@ pub struct Expect {
     pub signer_shas: Vec<String>,
 }
 
-fn text<'a>(v: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
+pub(crate) fn text<'a>(v: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
     v.get(key)
         .and_then(serde_json::Value::as_str)
         .ok_or_else(|| format!("the attestation has no {key}"))
@@ -277,6 +279,7 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
             text(cert, "runnerEnvironment")?,
             "github-hosted",
         )?;
+        pinned_build(cert, expect)?;
         let tlog = tlog_time(result)?;
         time = Some(time.map_or(tlog, |t| t.min(tlog)));
         let run = run_of(cert, &expect.repo_slug, run_uri.as_deref())?;

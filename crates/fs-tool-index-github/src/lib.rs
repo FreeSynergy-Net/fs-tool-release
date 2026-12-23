@@ -4,6 +4,7 @@
 //! follow in the head e4; nothing here is wired into a command.
 
 mod attestation;
+mod build_pins;
 mod capped;
 mod download;
 mod gh;

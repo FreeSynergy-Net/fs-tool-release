@@ -262,15 +262,13 @@ fn e3_13_a_failure_carries_a_bounded_tail_of_stderr() {
 fn e3_14_the_source_ref_is_the_real_tag_name_for_both_tag_forms() {
     let mut per_crate = expect();
     per_crate.tag = "fs-lib-a-v0.1.0".into();
-    let ok = mutate(
-        &[
-            "verificationResult",
-            "signature",
-            "certificate",
-            "sourceRepositoryRef",
-        ],
-        json!("refs/tags/fs-lib-a-v0.1.0"),
-    );
+    // the tag name sits in the source ref and in the build config
+    let ok: Value = serde_json::from_str(
+        &entry()
+            .to_string()
+            .replace("refs/tags/v0.1.0", "refs/tags/fs-lib-a-v0.1.0"),
+    )
+    .expect("json");
     let json = Value::Array(vec![ok]).to_string();
     assert_eq!(check_result(&json, &per_crate).map(|c| c.time), Ok(TIME));
     // a ref REBUILT from the version (`v0.1.0`) is not the real tag `fs-lib-a-v0.1.0`

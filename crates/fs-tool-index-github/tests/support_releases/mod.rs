@@ -129,6 +129,8 @@ impl Fake {
                 "sourceRepositoryIdentifier": "77",
                 "sourceRepositoryURI": format!("https://github.com/{slug}"),
                 "runnerEnvironment": "github-hosted",
+                "buildTrigger": "push",
+                "buildConfigURI": format!("https://github.com/{slug}/.github/workflows/release.yml@refs/tags/{}", self.ref_tag.borrow().clone().unwrap_or_else(|| format!("v{}", crate_name.rsplit('-').next().unwrap_or("")))),
                 "runInvocationURI": RUN}},
             "verifiedTimestamps": [{"type": "Tlog", "timestamp": format!("2026-12-23T10:{minute:02}:12Z")}]}}]);
         std::fs::write(
