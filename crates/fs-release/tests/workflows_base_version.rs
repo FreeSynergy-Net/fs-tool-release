@@ -117,8 +117,8 @@ fn lessons_are_a_mandatory_step_before_the_gates() {
 }
 
 const LOCK_WHEN: &str =
-    "when: ${ .input.kind != \"base-version\" and $context.contracted.lock != true }\n            then: end";
-const SWITCH_WHEN: &str = "when: ${ $context.pre_tag.red != false }\n            then: end";
+    "when: '${ .input.kind != \"base-version\" and $context.contracted.lock != true }'\n            then: end";
+const SWITCH_WHEN: &str = "when: '${ $context.pre_tag.red != false }'\n            then: end";
 const MANDATORY: &str = "is MANDATORY before the first FEATURE release";
 
 /// The release lock, the pre-tag switch, the mandatory sentence in the head and the green exit of `gates-again`, word for word.
@@ -135,8 +135,8 @@ fn lock_and_pre_tag_lines_are_word_for_word() {
     assert!(lock_lines(&t));
     for (from, to) in [
         (
-            "when: ${ .input.kind != \"base-version\" and $context.contracted.lock != true }",
-            "when: ${ $context.contracted.lock != true }",
+            "when: '${ .input.kind != \"base-version\" and $context.contracted.lock != true }'",
+            "when: '${ $context.contracted.lock != true }'",
         ),
         (LOCK_WHEN, "when: ${ false }\n            then: end"),
         (MANDATORY, "is optional"),
