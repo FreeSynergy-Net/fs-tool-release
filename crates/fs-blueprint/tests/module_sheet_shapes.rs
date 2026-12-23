@@ -158,3 +158,14 @@ fn a_projection_lists_the_page_forms_that_may_read_it() {
     );
     assert!(emit(&other, "0.0.1").unwrap_err().contains("hosted kind"));
 }
+
+#[test]
+fn the_tool_writes_the_catalog_version_and_the_sheet_author_may_not() {
+    let sheet = "module = \"x\"\ncontract = \"x\"\ncontract_version = \"0.1.0\"\ncommands = []\n";
+    let out = json(sheet);
+    assert_eq!(out["catalog_version"], "1.0.0");
+    assert_ne!(out["catalog_version"], out["version"]);
+    assert_ne!(out["catalog_version"], out["contract_version"]);
+    let own = format!("catalog_version = \"1.0.0\"\n{sheet}");
+    assert!(emit(&own, "0.0.1").unwrap_err().contains("catalog_version"));
+}

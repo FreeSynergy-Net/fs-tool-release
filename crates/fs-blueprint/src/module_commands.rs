@@ -28,6 +28,9 @@ const MARK: (&str, &str) = (
     "by `fs-blueprint commands` from commands.toml: do not edit",
 );
 
+/// The version of the catalog shape the typed reader knows (`CatalogVersion::current()` of `fs-module`, interfaces 0.9.0); one place, so a new shape is one edit here until the released `fs-kernel-module` offers it.
+const CATALOG_VERSION: &str = "1.0.0";
+
 /// The finished text as the host reads it: its reader refuses nothing, and every `object` of a kind can name a whole.
 fn host_reads(json: &str) -> Result<(), String> {
     read_commands(json, |_| CommandKind::default()).map_err(|e| e.to_string())?;
@@ -86,6 +89,8 @@ pub fn emit_with(
     crate::module_projections::against_kinds(&json).map_err(at)?;
     json[MARK.0] = MARK.1.into();
     json["version"] = package_version.into();
+    // the version of the SHAPE of the catalog file (typed catalog reader, fs-module `CatalogVersion`): the tool writes it, the sheet author never does
+    json["catalog_version"] = CATALOG_VERSION.into();
     let mut out = serde_json::to_string_pretty(&json).map_err(|e| at(e.to_string()))?;
     out.push('\n');
     host_reads(&out).map_err(at)?;
