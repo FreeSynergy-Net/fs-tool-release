@@ -1,0 +1,11 @@
+# Files that may keep an old crate name as text because they are history or the rename data itself (`fs-release retired-count`, third count `mentions`).
+# repo<TAB>path<TAB>reason. repo `*` = any repo; path `**/<file name>` = that file name at any depth, otherwise the exact path. Every line needs a reason.
+*	**/CHANGELOG.md	release history names what a version was called then
+fs-tool-release	data/retired-crate-names.tsv	the list of the old names itself (old, new, pointer version)
+fs-tool-release	data/rename-stage2-map.toml	the rename map of the name wave: old to new by definition
+fs-tool-release	data/crates-index-snapshot.tsv	the snapshot of the registry before the rename: it records the old names
+fs-tool-release	data/crate-names-baseline.tsv	the old stock of the crate-names gate: its lines name the old crates they baseline
+fs-tool-release	data/pin-deps-new-names.txt	the pin-deps list that maps old to new names
+fs-tool-release	scripts/retired-names.txt	the retired-names list read by the rename scripts
+fs-tool-release	scripts/test_rename.sh	the rename script test: its fixtures use the old names on purpose
+fs-tool-release	scripts/test_rename_stage2.sh	the stage-2 rename script test: its fixtures use the old names on purpose
