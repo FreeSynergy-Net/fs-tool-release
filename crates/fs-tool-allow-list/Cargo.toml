@@ -12,3 +12,4 @@ publish = false
 [dependencies]
 anyhow = "1"
 semver = "1"
+toml = "0.8"
