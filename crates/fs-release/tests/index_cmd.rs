@@ -76,3 +76,29 @@ fn i4_generate_refuses_an_output_folder_that_is_not_empty_before_any_work() {
     assert_eq!(rc, 1);
     assert_eq!(std::fs::read_to_string(out.join("old-file")).unwrap(), "x");
 }
+
+#[test]
+fn i5_the_summary_line_is_one_key_value_line_that_starts_with_result() {
+    let (a, b) = (folder("index-i5-a"), folder("index-i5-b"));
+    put(&a, "fs/-l/fs-lib-a", ROW_A);
+    put(&b, "fs/-l/fs-lib-a", ROW_A);
+    let same = fs_release::index_cmd::compare_dirs(&a, &b).unwrap();
+    let line = same.line("abc");
+    assert!(
+        line.starts_with("result=equal rows=1 reference_rows=1 different=0"),
+        "{line}"
+    );
+    assert!(line.ends_with("reference_commit=abc") && !line.contains('\n'));
+    put(&b, "fs/-l/fs-lib-a", ROW_B);
+    let other = fs_release::index_cmd::compare_dirs(&a, &b).unwrap();
+    assert!(other.line("abc").starts_with("result=different rows=1"));
+}
+
+#[test]
+fn i6_could_not_ask_has_its_own_exit_code() {
+    use fs_release::index_cmd::{exit_code, COULD_NOT_ASK};
+    use fs_tool_index_github::RunError;
+    assert_eq!(COULD_NOT_ASK, 3);
+    assert_eq!(exit_code(&RunError::CouldNotAsk("rate limit".into())), 3);
+    assert_eq!(exit_code(&RunError::Red("a changed row".into())), 1);
+}

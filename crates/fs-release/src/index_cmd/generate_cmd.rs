@@ -1,6 +1,8 @@
 //! Pattern: Facade (the command dispatch and `generate`: refuse early, run once, write all or nothing).
 
-use fs_tool_index_github::{generate_to_folder, Gh, OriginReader};
+use fs_tool_index_github::{generate_to_folder, Gh, OriginReader, RunError};
+
+use std::path::Path;
 
 use super::args::{GenerateArgs, IndexArgs, IndexSub};
 use super::compare_cmd::compare_dirs;
@@ -8,38 +10,88 @@ use super::compare_cmd::compare_dirs;
 const GH_PATHS: [&str; 2] = ["/usr/bin/gh", "/usr/local/bin/gh"];
 const GIT_PATHS: [&str; 2] = ["/usr/bin/git", "/usr/local/bin/git"];
 
-/// Runs one index command; the exit code is 0 for success, 1 for a refusal or a red run.
+/// Exit code of "GitHub could not be asked" (the rate limit, the API unreachable): the night does not count, it is neither equal nor different.
+pub const COULD_NOT_ASK: i32 = 3;
+
+/// The commit a checkout is at, or `unknown`.
+fn commit_of(dir: &Path) -> String {
+    GIT_PATHS
+        .iter()
+        .find(|p| Path::new(p).is_file())
+        .and_then(|git| {
+            std::process::Command::new(git)
+                .arg("-C")
+                .arg(dir)
+                .args(["rev-parse", "HEAD"])
+                .output()
+                .ok()
+        })
+        .filter(|o| o.status.success())
+        .map_or_else(
+            || "unknown".to_string(),
+            |o| String::from_utf8_lossy(&o.stdout).trim().to_string(),
+        )
+}
+
+/// The exit code of a failed run: 3 when GitHub could not be asked, 1 for everything else that is red.
 #[must_use]
-pub fn run(args: &IndexArgs) -> i32 {
-    let result = match &args.command {
-        IndexSub::Compare(c) => compare_dirs(&c.generated, &c.reference),
-        IndexSub::Generate(g) => generate(g),
-    };
-    match result {
-        Ok(text) => {
-            println!("{text}");
-            0
-        }
-        Err(text) => {
-            eprintln!("{text}");
-            1
-        }
+pub fn exit_code(why: &RunError) -> i32 {
+    match why {
+        RunError::CouldNotAsk(_) => COULD_NOT_ASK,
+        RunError::Red(_) => 1,
     }
 }
 
-fn generate(args: &GenerateArgs) -> Result<String, String> {
-    let gh = Gh::production(&GH_PATHS).map_err(|_| "no gh at a listed path".to_string())?;
-    let origin = OriginReader::production(&GIT_PATHS, &args.tool_checkout)?;
-    let written = generate_to_folder(&origin, &gh, &args.scratch, &args.old_index, &args.out)?;
-    let mut text = format!(
-        "{} index files written to {}, {} releases or assets refused",
-        written.files,
-        args.out.display(),
-        written.refused
-    );
-    for reason in &written.reasons {
-        text.push_str("\n  refused: ");
-        text.push_str(reason);
+/// Runs one index command. The LAST line of stdout is always one `key=value` summary line starting with `result=`; the exit code is 0 for
+/// success, 1 for a red run or a difference, 3 when GitHub could not be asked.
+#[must_use]
+pub fn run(args: &IndexArgs) -> i32 {
+    match &args.command {
+        IndexSub::Compare(c) => match compare_dirs(&c.generated, &c.reference) {
+            Ok(done) => {
+                println!("{}", done.text);
+                println!("{}", done.line(&commit_of(&c.reference)));
+                i32::from(!done.equal)
+            }
+            Err(why) => {
+                eprintln!("{why}");
+                println!("result=red reason=unreadable-folder");
+                1
+            }
+        },
+        IndexSub::Generate(g) => generate(g),
     }
-    Ok(text)
+}
+
+fn generate(args: &GenerateArgs) -> i32 {
+    let old_commit = commit_of(&args.old_index);
+    let outcome = Gh::production(&GH_PATHS)
+        .map_err(|_| RunError::Red("no gh at a listed path".to_string()))
+        .and_then(|gh| {
+            let origin = OriginReader::production(&GIT_PATHS, &args.tool_checkout)?;
+            generate_to_folder(&origin, &gh, &args.scratch, &args.old_index, &args.out)
+        });
+    match outcome {
+        Ok(written) => {
+            println!(
+                "{} index files written to {}, {} releases or assets refused",
+                written.files,
+                args.out.display(),
+                written.refused
+            );
+            for reason in &written.reasons {
+                println!("  refused: {reason}");
+            }
+            println!(
+                "result=written files={} refused={} tool_sha={} import_commit={} old_index_commit={old_commit}",
+                written.files, written.refused, written.tool_commit, written.import_commit
+            );
+            0
+        }
+        Err(why) => {
+            eprintln!("{why}");
+            println!("result={} old_index_commit={old_commit}", why.word());
+            exit_code(&why)
+        }
+    }
 }

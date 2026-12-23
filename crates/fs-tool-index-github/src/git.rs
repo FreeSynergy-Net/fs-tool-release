@@ -91,6 +91,18 @@ impl OriginReader {
 pub struct Fresh<'a>(&'a OriginReader);
 
 impl Fresh<'_> {
+    /// The 40-hex commit of `origin/main` that was just fetched.
+    ///
+    /// # Errors
+    /// `git rev-parse` fails.
+    pub fn commit(&self) -> Result<String, String> {
+        Ok(self
+            .0
+            .run(&["rev-parse", "refs/remotes/origin/main"])?
+            .trim()
+            .to_string())
+    }
+
     /// The text of `path` (a plain repo path under `data/`) on `origin/main`.
     ///
     /// # Errors

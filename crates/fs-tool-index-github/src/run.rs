@@ -14,6 +14,7 @@ use crate::gh_attestations::GhAttestations;
 use crate::git::OriginReader;
 use crate::releases::{GhReleases, Refusal};
 use crate::tool_data::load_tool_data;
+use crate::write_index::RunError;
 
 /// The releases of one run, as the generator reads them.
 struct Fixed(Vec<Release>);
@@ -31,6 +32,10 @@ pub struct IndexRun {
     pub report: Report,
     /// Releases and assets the collection refused, with the reason.
     pub refusals: Vec<Refusal>,
+    /// The commit of the tool's `origin/main` the lists were read at.
+    pub tool_commit: String,
+    /// The commit of the old index the import list names.
+    pub import_commit: String,
 }
 
 /// One run: `origin` is the tool checkout (its `origin/main` holds the lists), `import_dir` the checkout of the old index with the crate files of
@@ -44,10 +49,12 @@ pub fn generate_index(
     scratch: &Path,
     import_dir: &Path,
     previous: &BTreeMap<(String, String), Row>,
-) -> Result<IndexRun, String> {
+) -> Result<IndexRun, RunError> {
     let data = load_tool_data(origin)?;
     let downloader = GhDownloader::new(gh.clone(), scratch);
-    let collected = GhReleases::new(gh.clone(), data.workflows.clone()).collect(&downloader)?;
+    let collected = GhReleases::new(gh.clone(), data.workflows.clone())
+        .collect(&downloader)
+        .map_err(RunError::CouldNotAsk)?;
     let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone());
     let attested = generate(
         &Fixed(collected.releases),
@@ -66,5 +73,7 @@ pub fn generate_index(
     Ok(IndexRun {
         report: combine(attested, imported),
         refusals: collected.refusals,
+        tool_commit: data.tool_commit,
+        import_commit: data.import_commit,
     })
 }

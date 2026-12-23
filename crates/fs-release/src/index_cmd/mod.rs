@@ -10,5 +10,5 @@ mod compare_cmd;
 mod generate_cmd;
 
 pub use args::{CompareArgs, GenerateArgs, IndexArgs};
-pub use compare_cmd::compare_dirs;
-pub use generate_cmd::run;
+pub use compare_cmd::{compare_dirs, Compared};
+pub use generate_cmd::{exit_code, run, COULD_NOT_ASK};
