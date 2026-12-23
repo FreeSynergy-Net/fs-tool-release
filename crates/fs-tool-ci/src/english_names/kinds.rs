@@ -3,6 +3,8 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::toml_flow::{names as toml_names, Kind};
+
 use super::flow_kinds::{CaseLabels, ScriptLiterals, Subfields, WithKeys};
 
 /// One name found in a checkout and where it stands (for the message only).
@@ -70,10 +72,7 @@ impl NameKind for StepIds {
         "step"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_line(root, is_workflow, |line| {
-            if let Some(id) = super::toml_flow::step_id(line) {
-                return Some(vec![id]);
-            }
+        flow_names(root, Kind::Step, |line| {
             let id = line.strip_prefix("  - ")?.split_once(':')?;
             (is_ident(id.0) && id.1.trim().is_empty()).then(|| vec![id.0.to_string()])
         })
@@ -85,10 +84,7 @@ impl NameKind for CallTargets {
         "call"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_line(root, is_workflow, |line| {
-            if let Some(t) = super::toml_flow::call_target(line) {
-                return Some(vec![t]);
-            }
+        flow_names(root, Kind::Call, |line| {
             let v = line.trim_start().strip_prefix("call: ")?;
             let target = v.split(':').next()?;
             is_ident(target).then(|| vec![target.to_string()])
@@ -156,7 +152,7 @@ pub(super) fn is_workflow(rel: &str) -> bool {
     rel.starts_with("workflows/") && (has_extension(rel, "yaml") || has_extension(rel, "toml"))
 }
 
-fn has_extension(rel: &str, ext: &str) -> bool {
+pub(super) fn has_extension(rel: &str, ext: &str) -> bool {
     Path::new(rel)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(ext))
@@ -166,6 +162,36 @@ pub(super) fn is_ident(s: &str) -> bool {
     !s.is_empty()
         && s.chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// The names of one kind in every flow file: a `.toml` flow is read as TOML (fail closed), a `.yaml` flow line by line.
+fn flow_names(
+    root: &Path,
+    kind: Kind,
+    yaml_line: impl Fn(&str) -> Option<Vec<String>>,
+) -> Result<Vec<Name>, String> {
+    let mut out = Vec::new();
+    for (rel, path) in files(root, is_workflow)? {
+        let text = fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?;
+        if has_extension(&rel, "toml") {
+            for (place, name) in toml_names(&text, kind).map_err(|e| format!("{rel}: {e}"))? {
+                out.push(Name {
+                    text: name,
+                    place: format!("{rel}:{place}"),
+                });
+            }
+            continue;
+        }
+        for (i, line) in text.lines().enumerate() {
+            for t in yaml_line(line).unwrap_or_default() {
+                out.push(Name {
+                    text: t,
+                    place: format!("{rel}:{}", i + 1),
+                });
+            }
+        }
+    }
+    Ok(out)
 }
 
 fn per_line(
