@@ -18,8 +18,11 @@ use crate::{clippy, Options, Report};
 pub fn features(options: &Options) -> Result<Report, String> {
     let mut guarded = Guarded::read(&options.conf.join("features.toml"))?;
     let meta = clippy::metadata(options)?;
-    guarded.grow(&meta.packages);
     let mut report = Report::default();
+    for line in guarded.stale(&meta.workspace_packages()) {
+        report.fail(&line);
+    }
+    guarded.grow(&meta.packages);
     members(&meta, &guarded, &mut report);
     workspace_table(meta.workspace_root.as_std_path(), &guarded, &mut report)?;
     let red = report.red;

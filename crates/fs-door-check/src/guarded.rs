@@ -39,6 +39,21 @@ impl Guarded {
         Ok(Self(pairs.collect()))
     }
 
+    /// The listed pairs whose package is a MEMBER of this workspace but has no such feature: a stale name (the feature or the package was renamed) guards nothing, so it is red,
+    /// never a vacuous green. Only the owner repo can say it: a registry copy in the graph may be an older version without the feature (no caller is red before it takes that version).
+    pub(crate) fn stale(&self, packages: &[&Package]) -> Vec<String> {
+        self.0
+            .iter()
+            .filter(|(package, feature)| {
+                packages
+                    .iter()
+                    .filter(|p| &p.name == package)
+                    .any(|p| !p.features.contains_key(feature))
+            })
+            .map(|(package, feature)| format!("configs/doors/features.toml lists {package}/{feature}, but the package {package} has no feature {feature} (stale name: it guards nothing)"))
+            .collect()
+    }
+
     fn holds(&self, package: &str, feature: &str) -> bool {
         self.0.contains(&(package.to_owned(), feature.to_owned()))
     }
