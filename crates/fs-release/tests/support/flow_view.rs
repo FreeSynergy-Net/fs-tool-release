@@ -106,7 +106,13 @@ fn entry(k: &str, v: &Node, indent: usize, out: &mut String) {
             let quote = k == "when"
                 || t.contains(": ")
                 || t[2..].contains('{')
-                || (k == "if" && t.contains('"'));
+                // an `if` with a string literal is quoted in the old files unless it is a plain comparison of an input with that literal
+                || (k == "if"
+                    && t.contains('"')
+                    && (t.contains("$context")
+                        || t.contains(" and ")
+                        || t.contains(" or ")
+                        || t.contains('|')));
             let shown = if quote { quoted(t) } else { t.clone() };
             let _ = writeln!(out, "{}{key}: {shown}", pad(indent));
         }
