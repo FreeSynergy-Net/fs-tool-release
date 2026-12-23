@@ -122,6 +122,94 @@ reason = "The git facts the release flow decides on."
 name = "fs-module-git"
 reason = "Starts the git process and leases a token to a git host."
 
+[[approval.repo]]
+name = "fs-format-zip"
+reason = "Reads archives from strangers (zip-slip, bombs)."
+
+[[approval.repo]]
+name = "fs-format-targz"
+reason = "Reads and writes tar.gz from strangers (path escape, links, devices)."
+
+[[approval.repo]]
+name = "fs-format-rpm"
+reason = "Reads and writes rpm packages: what an install runs as root."
+
+[[approval.repo]]
+name = "fs-format-deb"
+reason = "Reads and writes deb packages: what an install runs as root."
+
+[[approval.repo]]
+name = "fs-format-msi"
+reason = "Reads and writes Windows installer packages: what an install runs as admin."
+
+[[approval.repo]]
+name = "fs-format-serverless-workflow"
+reason = "Workflow files load behaviour."
+
+[[approval.repo]]
+name = "fs-format-workflow-short"
+reason = "Workflow files load behaviour."
+
+[[approval.repo]]
+name = "fs-format-mime"
+reason = "Parses mail from strangers."
+
+[[approval.repo]]
+name = "fs-format-icalendar"
+reason = "Invitations arrive from strangers."
+
+[[approval.repo]]
+name = "fs-format-jscalendar"
+reason = "Invitations arrive from strangers."
+
+[[approval.repo]]
+name = "fs-format-jscontact"
+reason = "Contact cards arrive from strangers."
+
+[[approval.repo]]
+name = "fs-format-svg"
+reason = "Pictures from strangers can carry script and external references."
+
+[[approval.repo]]
+name = "fs-lib-formats"
+reason = "Holds Merge, the only writer of the format graph."
+
+[[approval.repo]]
+name = "fs-os-linux"
+reason = "The Linux family of the OS root: what a package kind runs as root."
+
+[[approval.repo]]
+name = "fs-os-windows"
+reason = "The Windows family of the OS root: what a package kind runs as admin."
+
+[[approval.repo]]
+name = "fs-os-unix"
+reason = "The shared Unix family code of the OS root, until its last release is gone."
+
+[[approval.repo]]
+name = "fs-lib-system-program"
+reason = "Starts the system programs of the OS root."
+
+[[approval.repo]]
+name = "fs-lib-package-command"
+reason = "Builds the package commands that elevated tools run, until its last release is gone."
+
+[[approval.repo]]
+name = "fs-module-packages"
+reason = "Installs and removes packages on the machine."
+
+[[approval.repo]]
+name = "fs-lib-identity"
+reason = "Who a person is: the identity facts access decisions rest on."
+
+[[approval.crate]]
+name = "fs-components-security"
+reason = "The only widgets that show sensitive and secret fields (replay never records them)."
+
+[[approval.crate]]
+name = "fs-display-action"
+reason = "The ActionStarter adapter: decides what a click may write; its heads are security class."
+
 # fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out.
 
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
