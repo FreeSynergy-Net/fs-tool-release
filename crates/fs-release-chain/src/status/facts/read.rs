@@ -94,6 +94,8 @@ fn ci(ctx: &Ctx, head: &str) -> Ci {
         only_branch: None,
         families: profile.as_ref().map_or(&[], |p| &p.os_families),
         gate: green::Gate::Land,
+        tags: &none,
+        own_tag: "",
     };
     match green::judge(&input) {
         Ok(_) => Ci::Green,

@@ -35,6 +35,10 @@ pub struct Input<'a> {
     pub families: &'a [OsFamily],
     /// Land (first family only) or tag (every family).
     pub gate: Gate,
+    /// The tag refs of the repo (names, from the remote): a run belongs to a tag only when its branch is one of these, never by the shape of a name.
+    pub tags: &'a BTreeSet<String>,
+    /// The tag being judged (empty when there is none): its own runs are never skipped (a retry).
+    pub own_tag: &'a str,
 }
 
 /// One workflow with the run that counts for it.
@@ -97,10 +101,33 @@ fn word(r: &Run) -> &str {
     }
 }
 
+/// Several tags at ONE sha (a layer of per-crate tags): a run that has not finished on ANOTHER tag of the repo says nothing new about the sha
+/// when the same workflow already finished GREEN on a different tag at that sha, started by a push (a `workflow_dispatch` run can switch
+/// gates off; a branch run is a weaker profile). The run of the tag being judged is never skipped; a failed run of another tag still blocks.
+fn waits_for_other_tag(i: &Input, r: &Run) -> bool {
+    i.only_branch.is_none()
+        && r.head_sha == i.head
+        && r.status != "completed"
+        && i.tags.contains(&r.head_branch)
+        && r.head_branch != i.own_tag
+        && i.runs.iter().any(|o| {
+            o.head_sha == i.head
+                && o.workflow.eq_ignore_ascii_case(&r.workflow)
+                && o.head_branch != r.head_branch
+                && i.tags.contains(&o.head_branch)
+                && o.event == "push"
+                && o.status == "completed"
+                && o.conclusion == "success"
+        })
+}
+
 /// The run that counts per workflow: the newest at the head, else the newest of a tree-equal commit.
 fn pick(i: &Input) -> BTreeMap<String, Line> {
     let mut best: BTreeMap<String, Line> = BTreeMap::new();
     for r in i.runs {
+        if waits_for_other_tag(i, r) {
+            continue;
+        }
         let own = r.head_sha == i.head;
         // The check of main after a fast-forward (CI load paper R1; Advisor3 M1, the conditions of the old lint reuse job): the exact sha, a PUSH run
         // (a `workflow_dispatch` run can carry inputs that switch gates off, so it is never landing evidence; a push run is always a run of THIS repo,
