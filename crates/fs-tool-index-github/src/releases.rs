@@ -49,7 +49,7 @@ impl GhReleases {
         Self { gh, accepted }
     }
 
-    fn api(&self, path: &str, paginate: bool) -> Result<Value, String> {
+    pub(crate) fn api(&self, path: &str, paginate: bool) -> Result<Value, String> {
         check_api_path(path)?;
         let mut args = vec!["api", "-H", "Accept: application/vnd.github+json"];
         if paginate {
@@ -78,32 +78,6 @@ impl GhReleases {
         }
     }
 
-    /// The commit an ANNOTATED tag points to; `Err` is an API failure, `Ok(Err(why))` a refusal (lightweight tag, or not an annotated tag object).
-    fn tag_commit(&self, slug: &str, tag: &str) -> Result<Result<String, String>, String> {
-        let reference = self.api(&format!("repos/{slug}/git/ref/tags/{tag}"), false)?;
-        let object = reference.get("object").ok_or("the tag ref has no object")?;
-        if text(object, "type")? != "tag" {
-            return Ok(Err("the tag is not annotated".into()));
-        }
-        let tag_object = self.api(
-            &format!("repos/{slug}/git/tags/{}", text(object, "sha")?),
-            false,
-        )?;
-        let target = tag_object
-            .get("object")
-            .ok_or("the tag object has no target")?;
-        if text(target, "type")? != "commit" {
-            return Ok(Err("the tag does not point to a commit".into()));
-        }
-        Ok(Ok(text(target, "sha")?.to_string()))
-    }
-
-    /// Is the commit on main? `compare/<commit>...main` says `ahead` or `identical` when it is; `behind` and `diverged` mean it is NOT.
-    fn on_main(&self, slug: &str, commit: &str) -> Result<bool, String> {
-        let answer = self.api(&format!("repos/{slug}/compare/{commit}...main"), false)?;
-        Ok(matches!(text(&answer, "status")?, "ahead" | "identical"))
-    }
-
     /// Lists, downloads and attests every release of every repo of the org.
     ///
     /// # Errors
@@ -112,7 +86,14 @@ impl GhReleases {
     pub fn collect(&self, downloader: &GhDownloader) -> Result<Collected, String> {
         let mut out = Collected::default();
         let repos = self.api(&format!("orgs/{ORG}/repos?per_page=100&type=all"), true)?;
-        for repo in repos.as_array().into_iter().flatten() {
+        let listed = repos.as_array().map_or(&[][..], Vec::as_slice);
+        if listed.is_empty() {
+            return Err(format!(
+                "the org {ORG} lists no repos: an alarm, not an empty index"
+            ));
+        }
+        let mut seen_releases = 0_usize;
+        for repo in listed {
             let slug = text(repo, "full_name")?.to_string();
             if !crate::download::valid_slug(&slug) {
                 return Err(format!("{slug:?} is not a repo of {ORG}"));
@@ -123,8 +104,8 @@ impl GhReleases {
                     .get("id")
                     .and_then(Value::as_u64)
                     .ok_or("a repo has no numeric id")?,
-                fork: flag(repo, "fork"),
-                archived: flag(repo, "archived"),
+                fork: flag(repo, "fork")?,
+                archived: flag(repo, "archived")?,
             };
             if facts.fork || facts.archived {
                 out.refuse(&slug, "", "a fork or an archived repo gets no row");
@@ -132,8 +113,14 @@ impl GhReleases {
             }
             let releases = self.api(&format!("repos/{slug}/releases?per_page=100"), true)?;
             for release in releases.as_array().into_iter().flatten() {
+                seen_releases += 1;
                 self.one_release(downloader, &facts, release, &mut out)?;
             }
+        }
+        if seen_releases == 0 {
+            return Err(format!(
+                "the org {ORG} has no releases at all: an alarm, not an empty index"
+            ));
         }
         Ok(out)
     }
@@ -165,7 +152,7 @@ impl GhReleases {
         }
         // our release step publishes every library release as a GitHub pre-release (working versions): that flag decides nothing; a draft and
         // a SemVer pre-release version (`-` in the version, the rule of plan.py) get no row
-        if flag(release, "draft") {
+        if flag(release, "draft")? {
             out.refuse(slug, &tag, "a draft gets no row");
             return Ok(());
         }

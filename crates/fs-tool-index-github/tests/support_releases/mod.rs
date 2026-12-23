@@ -1,5 +1,6 @@
 //! Pattern: Arrange-Act-Assert (head e4: the release objects over a FAKE `gh` that answers every `gh api <path>` from a fixture file named by the
 //! path, and `gh attestation verify <file>` from `verify_<file name>.json`; scratch folders are under cargo's target tmp dir, never `/tmp`).
+#![allow(dead_code)] // each test file uses a part
 
 use std::path::PathBuf;
 

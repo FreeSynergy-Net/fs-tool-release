@@ -10,6 +10,7 @@ mod gh;
 mod gh_attestations;
 mod git;
 mod releases;
+mod tag_facts;
 mod tag_words;
 mod tool_data;
 

@@ -140,7 +140,8 @@ pub(crate) fn check_api_path(api_path: &str) -> Result<(), String> {
             .any(|part| part == ".." || part.starts_with("..?"))
         && !api_path.contains(char::is_whitespace)
         && !api_path.contains("://")
-        && !api_path.contains('%');
+        && !api_path.contains('%')
+        && !api_path.contains('#');
     if ok {
         Ok(())
     } else {
@@ -207,5 +208,16 @@ impl CrateFiles for Downloads {
         let d = self.0.get(&(name.to_string(), version.to_string()))?;
         let bytes = std::fs::read(&d.path).ok()?;
         (sha256_hex(&bytes) == d.sha256).then_some(bytes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_api_path;
+
+    #[test]
+    fn k1_03_a_fragment_in_an_api_path_is_refused() {
+        assert!(check_api_path("repos/FreeSynergy-Net/fs-lib-a/git/ref/tags/v1.0.0#x").is_err());
+        assert!(check_api_path("repos/FreeSynergy-Net/fs-lib-a/git/ref/tags/v1.0.0").is_ok());
     }
 }

@@ -38,13 +38,14 @@ fn e4_01_a_good_release_comes_with_commit_time_run_and_bytes() {
 #[test]
 fn e4_02_forks_and_archived_repos_get_nothing() {
     let _serial = serial();
-    let fake = Fake::new("rel-e4-02");
+    let fake = good("rel-e4-02");
     fake.org(&json!([
         repo("FreeSynergy-Net/f", true, false),
-        repo("FreeSynergy-Net/a", false, true)
+        repo("FreeSynergy-Net/a", false, true),
+        repo(SLUG, false, false)
     ]));
     let got = fake.run().expect("run");
-    assert_eq!(got.releases.len(), 0);
+    assert_eq!(got.releases.len(), 1, "only the good repo gives a release");
     assert_eq!(got.refusals.len(), 2, "{:?}", got.refusals);
 }
 
