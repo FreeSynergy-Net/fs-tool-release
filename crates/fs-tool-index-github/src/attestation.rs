@@ -1,13 +1,6 @@
 //! Pattern: Adapter (the attestation of one `.crate` asset behind the trait `Attestations`: `gh attestation verify` does the cryptography, this file
 //! pins every flag as a constant and then RE-CHECKS every value in the JSON it printed; the exit code alone is never trusted).
 
-use std::path::Path;
-
-use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, Release};
-
-use crate::download::Downloads;
-use crate::gh::Gh;
-
 /// The ONE signer: the workflow file that holds the `attest` job of the tool (a floor in code, never data).
 pub const SIGNER_WORKFLOW: &str = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml";
 /// The only predicate type accepted.
@@ -18,7 +11,7 @@ pub const OIDC_ISSUER: &str = "https://token.actions.githubusercontent.com";
 pub const HOSTNAME: &str = "github.com";
 
 /// The page size of the attestation list (a full page is refused: a second page could hide one).
-const LIST_PAGE: usize = 100;
+pub(crate) const LIST_PAGE: usize = 100;
 
 /// What the attestation of one asset must say; every field comes from OUR side (the release object and the streamed digest), never from the JSON.
 #[derive(Clone, Debug)]
@@ -291,167 +284,5 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
     match (time, run_uri) {
         (Some(time), Some(run_uri)) => Ok(Checked { time, run_uri }),
         _ => Err("no attestation".into()),
-    }
-}
-
-/// The attestations of one run: the downloads of e1 (the file that was hashed), the accepted tool releases, and the `gh` to ask.
-#[derive(Debug)]
-pub struct GhAttestations<'a> {
-    gh: Gh,
-    downloads: &'a Downloads,
-    accepted: Vec<AcceptedWorkflow>,
-}
-
-impl<'a> GhAttestations<'a> {
-    /// Attestations checked against `accepted` (the list read from origin/main; an empty list accepts nothing).
-    #[must_use]
-    pub fn new(gh: Gh, downloads: &'a Downloads, accepted: Vec<AcceptedWorkflow>) -> Self {
-        Self {
-            gh,
-            downloads,
-            accepted,
-        }
-    }
-
-    /// The first line of `gh --version`, for the run report.
-    ///
-    /// # Errors
-    /// `gh` cannot be started or prints nothing.
-    pub fn gh_version(&self) -> Result<String, String> {
-        let out = self
-            .gh
-            .command(&["--version"])
-            .env_clear()
-            .output()
-            .map_err(|e| format!("gh could not start: {e}"))?;
-        String::from_utf8_lossy(&out.stdout)
-            .lines()
-            .next()
-            .map(str::to_string)
-            .filter(|l| !l.is_empty())
-            .ok_or_else(|| "gh printed no version".into())
-    }
-
-    fn ask(&self, file: &Path, release: &Release, signer_sha: &str) -> Result<String, String> {
-        let file_arg = file.to_str().ok_or("the file path is not UTF-8")?;
-        let source_ref = format!("refs/tags/{}", release.tag);
-        let command = self.gh.command(&[
-            "attestation",
-            "verify",
-            file_arg,
-            "--repo",
-            &release.repo.slug,
-            "--signer-workflow",
-            SIGNER_WORKFLOW,
-            "--signer-digest",
-            signer_sha,
-            "--source-ref",
-            &source_ref,
-            "--source-digest",
-            &release.tag_commit,
-            "--predicate-type",
-            PREDICATE_TYPE,
-            "--cert-oidc-issuer",
-            OIDC_ISSUER,
-            "--hostname",
-            HOSTNAME,
-            "--deny-self-hosted-runners",
-            "--format",
-            "json",
-        ]);
-        // the cleared environment passes only the token: no GH_HOST, no GH_REPO, nothing that could point `gh` elsewhere
-        crate::gh::run_cleared(command, "gh attestation verify")
-    }
-
-    /// The number of attestations the API lists for the digest of the asset: `gh attestation verify` drops attestations that do not match the
-    /// policy, so only this list shows a second one of another signer.
-    fn listed(&self, release: &Release, sha256: &str) -> Result<usize, String> {
-        if !crate::download::valid_slug(&release.repo.slug) {
-            return Err(format!("{:?} is not a repo of our org", release.repo.slug));
-        }
-        let path = format!(
-            "repos/{}/attestations/sha256:{sha256}?per_page={LIST_PAGE}",
-            release.repo.slug
-        );
-        let json = crate::gh::run_cleared(
-            self.gh
-                .command(&["api", "-H", "Accept: application/vnd.github+json", &path]),
-            "gh api attestations",
-        )?;
-        let count = listed_count(&json)?;
-        if count >= LIST_PAGE {
-            return Err("the attestation list may have a second page: refused".into());
-        }
-        Ok(count)
-    }
-
-    /// Verifies the downloaded file of `asset` and returns the signed log time.
-    ///
-    /// # Errors
-    /// No accepted release workflow, no download, a digest that differs from the asset, `gh` refuses, or a floor of [`check_result`] fails.
-    pub fn attest(&self, release: &Release, asset: &Asset) -> Result<Checked, String> {
-        if self.accepted.is_empty() {
-            return Err("no accepted release workflow is listed: no attested row".into());
-        }
-        let key = (asset.name.clone(), asset.version.clone());
-        let downloaded = self
-            .downloads
-            .0
-            .get(&key)
-            .ok_or("the asset was not downloaded")?;
-        if downloaded.sha256 != asset.sha256 {
-            return Err("the downloaded digest is not the digest of the asset".into());
-        }
-        let expect = Expect {
-            repo_slug: release.repo.slug.clone(),
-            repo_id: release.repo.id,
-            version: asset.version.clone(),
-            tag: release.tag.clone(),
-            tag_commit: release.tag_commit.clone(),
-            subject_name: format!("{}-{}.crate", asset.name, asset.version),
-            sha256: downloaded.sha256.clone(),
-            signer_shas: self.accepted.iter().map(|a| a.sha.clone()).collect(),
-        };
-        let mut last = String::from("no listed signer");
-        for pair in &self.accepted {
-            match self
-                .ask(&downloaded.path, release, &pair.sha)
-                .and_then(|json| {
-                    let checked = check_result(&json, &expect)?;
-                    let listed = self.listed(release, &expect.sha256)?;
-                    if listed == entry_count(&json) {
-                        Ok(checked)
-                    } else {
-                        Err(format!(
-                            "the digest has {listed} attestations but {} verified: another signer attested it too",
-                            entry_count(&json)
-                        ))
-                    }
-                })
-            {
-                Ok(checked) => return Ok(checked),
-                Err(e) => last = e,
-            }
-        }
-        Err(last)
-    }
-}
-
-impl Attestations for GhAttestations<'_> {
-    fn verified(&self, release: &Release, asset: &Asset) -> Result<(), String> {
-        let checked = self.attest(release, asset)?;
-        if checked.time != asset.attested_at {
-            return Err(format!(
-                "the signed log time {} is not the time {} the asset carries",
-                checked.time, asset.attested_at
-            ));
-        }
-        if checked.run_uri != asset.run_uri {
-            return Err(format!(
-                "the attesting run {} is not the run {} the asset carries",
-                checked.run_uri, asset.run_uri
-            ));
-        }
-        Ok(())
     }
 }
