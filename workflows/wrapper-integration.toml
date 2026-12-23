@@ -1,0 +1,153 @@
+# Use a foreign crate UNCHANGED by git pin: no copy, no fork, [patch] only in our own workspace root, our own adapter crate (the wrapper), Cargo.lock checked in, license gate in the GitHub CI (cargo-deny, not local).
+# A pin bump is its own run with the same gates. Agents never push, tag or merge. Order: `Workflow wrapper-integration, step <id>,
+# parameters tag, repo, branch, head, delta, crate, rev, wrapper` (docs/prompt-template.md). FS profile: see README.md.
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "wrapper-integration"
+version = "0.0.18"
+title = "Use a foreign crate by git pin behind our own wrapper crate"
+
+[[do]]
+[do.pin]
+call = "git-pin:0.0.18@fs"
+
+[do.pin.with]
+crate = "${ .input.crate }"
+rev = "${ .input.rev }"
+
+[do.pin.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "wrapper-integration.pin"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent adds the foreign crate as a git dependency with a fixed revision (no copy, no fork); a needed change goes to the upstream as an issue (TEXTS TO THE OUTSIDE applies - rules of the target read, voice of the sender, one honest AI sentence only where allowed, copy block, the sender reads against; see upstream-request.yaml), or at most as `[patch]` in our own workspace root, never inside the dependency."
+
+[[do]]
+[do.wrapper]
+call = "wrapper-crate:0.0.18@fs"
+
+[do.wrapper.with]
+crate = "${ .input.crate }"
+wrapper = "${ .input.wrapper }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.wrapper.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "wrapper-integration.wrapper"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent writes our own adapter crate; only the wrapper names the foreign crate, the rest of the workspace uses the wrapper's interface. Local commits ([COMMIT]), report per [REPORT]. The loop back from `repeat` runs until check and test of the wrapper are green."
+
+[[do]]
+[do.lock]
+call = "lock-checked-in:0.0.18@fs"
+
+[do.lock.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - Cargo.lock is checked in and holds the pinned revision; the build runs with --locked."
+
+[[do]]
+[do.license]
+call = "license-compare:0.0.18@fs"
+
+[do.license.with]
+crate = "${ .input.crate }"
+
+[do.license.export]
+as = "${ $context + { license: . } }"
+
+[do.license.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - lists the licenses of the new crate and its dependencies (cargo metadata) and compares them with the allow list of deny.toml; the result is the list `exceptions` of licenses not yet allowed. cargo-deny itself runs in the GitHub CI step, not locally."
+
+[[do]]
+[do.license-reasons]
+call = "license-reasons-ai:0.0.18@fs"
+if = "${ ($context.license.exceptions | length) > 0 }"
+
+[do.license-reasons.with]
+exceptions = "${ $context.license.exceptions }"
+
+[do.license-reasons.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "wrapper-integration.license-reasons"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Only when the script found exceptions - the agent writes the reason per exception (e.g. BSL-1.0, Unlicense, 0BSD, LLVM-exception) and extends the allow list of deny.toml by exactly those; the agent never decides alone whether a license is acceptable, the review reads the reasons."
+
+[[do]]
+[do.gates]
+call = "gates:0.0.18@fs"
+
+[do.gates.export]
+as = "${ $context + { gates: . } }"
+
+[do.gates.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "scripts/gates.sh ([GATES]) with check and test of the wrapper; the result is `red` or not."
+
+[[do]]
+[do.repeat]
+
+[[do.repeat.switch]]
+[do.repeat.switch.red]
+when = "${ $context.gates.red }"
+then = "wrapper"
+
+[[do.repeat.switch]]
+[do.repeat.switch.green]
+then = "continue"
+
+[do.repeat.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red gates go back to wrapper, otherwise on to the release."
+
+[[do]]
+[do.release]
+
+[do.release.run]
+
+[do.release.run.workflow]
+namespace = "freesynergy.net"
+name = "release-flow"
+version = "0.0.18"
+
+[do.release.run.workflow.input]
+repo = "${ .input.repo }"
+tag = "${ .input.tag }"
+prerelease = true
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.release.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "release-flow.yaml holds the one Opus review of this head (it also reads the license reasons and the pin), then the CI with the cargo-deny license gate; the person merges and releases. A pin bump is its own run of this flow starting at pin. There is no second review here."

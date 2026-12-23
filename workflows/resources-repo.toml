@@ -1,0 +1,644 @@
+# Create a pure data / resource repo (example: `fs-themes`, one folder per theme with CSS + theme.toml; similar to fs-icons): structure, README with register, per-entry
+# license and origin check, readability check against the reader, one Opus review, hand-over to the push (8e). Agents never push, tag or merge; the repo is created and pushed by 8e.
+# Order: `Workflow resources-repo, step <id>, parameters repo, kind, entries, reader, token_list, branch` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance`.
+# Inputs: `repo` (e.g. fs-themes), `kind` (theme | icon | other), `entries` (folder or list of the entries, one folder each), `reader` (the code that reads the entries, e.g. the theme reader in
+# fs-components-styles `theme_tokens.rs`), `token_list` (the list of token names the reader knows and the required ones), `branch`, `head`.
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven (the first run is `fs-themes`). Local commit on `unreviewed/<workflow>-<ziel>` only; no agent `gh` call (the private repo is created by 8e).
+# Rules of such a repo. (1) ONLY the data files of the kind (theme: CSS + `theme.toml`); NO foreign images, NO brand logos or brand names as entry names, NO fonts, NO icons (a theme is only CSS; the font family
+# is a hint in `theme.toml`, e.g. `font-hint`). (2) Facts only: numbers and names as facts, nothing invented, nothing copied from a model that is not free. (3) The use of AI is named openly in the README.
+# (4) An entry with a foreign source (AGPL, GPL, proprietary documentation) starts with `status = "prüfen"`; the decision is the reviewer's (per entry), never the worker's. (5) Existing first (ADR check, `fs-icons`, `fs-components-styles`).
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Review path: `review.yaml` needs CI at the exact head and has no local mode, so 8e creates the repo PRIVATE and pushes the head first (`push-private`), the repo goes public only after the human look (`approval-public`).
+# Hand run before this flow: `fs-themes` on 30.11.2026 (evidence `.scratch/sonnet/c4/REVIEW-fs-themes.md`, three rounds); "not proven" means this FLOW was not run, not that nothing was done.
+# Input `expected_runs` (names of the CI runs expected at the head) goes to the review. `delta` (the diff to read; in later rounds `<verdict.head>..<kopf.head>`, the mechanics are the coordinator's) also goes to the review. With `expected_runs` empty the flow stops before the push (`ci-switch`).
+# Follow-up (own order, not part of this flow): the package route and the catalog entry (`module-new` / `catalog`) after the repo exists.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "resources-repo"
+version = "0.0.18"
+title = "Create a pure data / resource repo - structure, README with register, license and origin per entry, readability, Opus review, hand-over to the push"
+
+[[do]]
+[do.existing-check]
+call = "existing-check-ai:0.0.18@fs"
+
+[do.existing-check.with]
+search = "${ .input }"
+
+[do.existing-check.export]
+as = "${ $context + { finding: . } }"
+
+[do.existing-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.vorhanden-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "MANDATORY FIRST STEP: look whether the repo, a similar one (`fs-icons`) or the entries already exist and whether it is only extended (all repos, `unreviewed/` branches, `.scratch`, inventories). Result `finding` = { art: existing | neu, verweis, evidence }; `new` only WITH reason and proof."
+
+[[do]]
+[do.existing-check-check]
+call = "finding-evidence:0.0.18@fs"
+
+[do.existing-check-check.with]
+finding = "${ $context.finding }"
+
+[do.existing-check-check.export]
+as = "${ $context + { belegcheck: . } }"
+
+[do.existing-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `finding` without proof is RED; a missing `finding` is red."
+
+[[do]]
+[do.existing-check-again]
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.runden]
+when = "${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.red]
+when = "${ $context.belegcheck.red == true }"
+then = "existing-check"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.green]
+when = "${ $context.belegcheck.red == false }"
+then = "continue"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.without-result]
+then = "escalation"
+
+[do.existing-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.existing-switch]
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.existing]
+when = "${ $context.finding.kind == \"vorhanden\" }"
+then = "abort"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.new]
+when = "${ $context.finding.kind == \"neu\" }"
+then = "continue"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.without-result]
+then = "escalation"
+
+[do.existing-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - `existing` ends the run with the reference \"extend X\"; `new` goes on; a missing result goes to `escalation`."
+
+[[do]]
+[do.card]
+call = "board-card:0.0.18@fs"
+
+[do.card.with]
+workflow = "resources-repo"
+name = "${ .input.repo }"
+
+[do.card.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - the board card of this run in fs-tasks (`timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`)."
+
+[[do]]
+[do.excluded-start]
+call = "excluded-start:0.0.18@fs"
+
+[do.excluded-start.export]
+as = "${ $context + { excluded: . } }"
+
+[do.excluded-start.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Starts the list `excluded` of the run as empty (`[]`), so that every later read (`create`, `rule-check`, `readme`, `cards-excluded`) finds an exported value; `license-apply` replaces it with the entries left out by the license verdict. Specification, no script yet."
+
+[[do]]
+[do.license-start]
+call = "license-start:0.0.18@fs"
+
+[do.license-start.export]
+as = "${ $context + { license: . } }"
+
+[do.license-start.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Starts the license verdict of the run as empty (`null`), so that `license-once` finds an exported value on its first read (loop-carried read); `license-origin` replaces it with the verdict per entry. Specification, no script yet."
+
+[[do]]
+[do.create]
+call = "resources-create-ai:0.0.18@fs"
+
+[do.create.with]
+repo = "${ .input.repo }"
+kind = "${ .input.kind }"
+entries = "${ .input.entries }"
+excluded = "${ $context.excluded // [] }"
+
+[do.create.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.anlegen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Create the structure locally (first round git init, branch, identity FreeSynergy <support@freesynergy.net>, one commit; in later rounds a NEW commit on top, never a force-push; no push by the agent). Entries in `excluded` (left out by the license verdict) are NEVER created again: one folder per entry with the data files of the kind (theme: `<id>.css`, `<id>.light.css`, `<id>.dark.css`, `theme.toml` with id, series, based on, origin, license of the source, kind, status; facts only), head files after the model of `fs-icons` (README, LICENSE as `fs-icons` holds it for own content - looked up, not guessed, CLAUDE.md, deny.toml where it fits)."
+
+[[do]]
+[do.rule-check]
+call = "resources-rules:0.0.18@fs"
+
+[do.rule-check.with]
+repo = "${ .input.repo }"
+kind = "${ .input.kind }"
+excluded = "${ $context.excluded // [] }"
+
+[do.rule-check.export]
+as = "${ $context + { regelcheck: . } }"
+
+[do.rule-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): only the allowed file types of the kind (theme: `.css`, `.toml`, README, LICENSE, head files); no image, font or icon file; no font family and no icon line in an entry (theme: no `--fs-font-family`, no `--fs-icon-*`); no brand name as entry id; every entry has its data file(s) and `theme.toml`/manifest. Also in every public file: no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments; comment language as the repo CLAUDE.md says. A folder of an entry in `excluded` that stands in the head is red. Any hit is red."
+
+[[do]]
+[do.rule-again]
+
+[[do.rule-again.switch]]
+[do.rule-again.switch.runden]
+when = "${ $context.regelcheck.red == true and ($context.regelcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.rule-again.switch]]
+[do.rule-again.switch.red]
+when = "${ $context.regelcheck.red == true }"
+then = "create"
+
+[[do.rule-again.switch]]
+[do.rule-again.switch.green]
+when = "${ $context.regelcheck.red == false }"
+then = "continue"
+
+[[do.rule-again.switch]]
+[do.rule-again.switch.without-result]
+then = "escalation"
+
+[do.rule-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `create` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.readme]
+call = "resources-readme-ai:0.0.18@fs"
+
+[do.readme.with]
+repo = "${ .input.repo }"
+entries = "${ .input.entries }"
+excluded = "${ $context.excluded // [] }"
+
+[do.readme.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.readme"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "README with the register in OWN words (series, entry id, origin, honest license classification per entry, status), the rules of the repo, the note \"numbers are facts, no files, fonts, logos or icons of the models\", and the open note that AI worked on it (as in the own repos). Entries in `excluded` are NEVER listed again in the register except by the one line \"left out, reason\". Unclear things are named as unclear, nothing is made nicer."
+
+[[do]]
+[do.readme-check]
+call = "resources-readme-rule:0.0.18@fs"
+
+[do.readme-check.with]
+repo = "${ .input.repo }"
+
+[do.readme-check.export]
+as = "${ $context + { readmecheck: . } }"
+
+[do.readme-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every entry folder has one row in the register; the AI note is there; the rules section is there; no entry without a status; \"Third-party sources\" and \"not legal advice\" are fixed README parts; no statement as done that is not proven; README, register and `theme.toml` do not contradict each other; the license named per entry fits the LICENSE of the repo. Red otherwise."
+
+[[do]]
+[do.readme-again]
+
+[[do.readme-again.switch]]
+[do.readme-again.switch.runden]
+when = "${ $context.readmecheck.red == true and ($context.readmecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.readme-again.switch]]
+[do.readme-again.switch.red]
+when = "${ $context.readmecheck.red == true }"
+then = "readme"
+
+[[do.readme-again.switch]]
+[do.readme-again.switch.green]
+when = "${ $context.readmecheck.red == false }"
+then = "continue"
+
+[[do.readme-again.switch]]
+[do.readme-again.switch.without-result]
+then = "escalation"
+
+[do.readme-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `readme` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.readability]
+call = "resources-readability:0.0.18@fs"
+
+[do.readability.with]
+repo = "${ .input.repo }"
+reader = "${ .input.reader }"
+token_list = "${ .input.token_list }"
+
+[do.readability.export]
+as = "${ $context + { readability: . } }"
+
+[do.readability.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Readability check AGAINST THE READER (read only, no build). The reader does NOT reject unknown names: `read_style` silently skips them (proven by the review of fs-themes), so an unknown name is a token that has NO effect yet. Per entry the step lists (1) the unknown names with the existing `unknown_tokens()` of fs-components-styles (existing first, no own list; it exists only on the branch theme-reader-r3 of fs-components, not yet on main: from the landing P0 on, until then by hand from the head lines of the reader) and (2) the missing required tokens, counted ONLY for an entry without `base` (an overlay with `base` inherits them). Result per entry `{ unbekannt, fehlend, wirkt_nicht }`. Red when a required token is missing (no `base`), or when unknown names exist and the README does not carry the note \"has no effect yet\" for that entry; with the note the step is green and the output contains one card per entry for the reader owner (\"reader should know X\"). Specification, no script yet; until then a worker reads the head lines of the reader and writes the table by hand."
+
+[[do]]
+[do.readability-again]
+
+[[do.readability-again.switch]]
+[do.readability-again.switch.runden]
+when = "${ $context.readability.red == true and ($context.readability.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.readability-again.switch]]
+[do.readability-again.switch.red]
+when = "${ $context.readability.red == true }"
+then = "create"
+
+[[do.readability-again.switch]]
+[do.readability-again.switch.green]
+when = "${ $context.readability.red == false }"
+then = "continue"
+
+[[do.readability-again.switch]]
+[do.readability-again.switch.without-result]
+then = "escalation"
+
+[do.readability-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `create` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.license-once]
+
+[[do.license-once.switch]]
+[do.license-once.switch.schon-geurteilt]
+when = "${ $context.license != null }"
+then = "head-resolve"
+
+[[do.license-once.switch]]
+[do.license-once.switch.noch-nicht]
+then = "continue"
+
+[do.license-once.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow (bound loop) - the per-entry license verdict is asked ONCE per run. After a leave-out (`license-apply`) or after a NO of the review the run goes straight on to `head-resolve`; the changed head is only looked at as a DELTA in `opus-review`, there is no new per-entry round and so no endless loop."
+
+[[do]]
+[do.license-origin]
+call = "license-origin-opus:0.0.18@fs"
+
+[do.license-origin.with]
+repo = "${ .input.repo }"
+entries = "${ .input.entries }"
+
+[do.license-origin.export]
+as = "${ $context + { license: . } }"
+
+[do.license-origin.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.lizenz-herkunft"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Own Opus reviewer step, reads only: license and origin check PER ENTRY (not for the repo as a whole). Per entry the verdict is one of `yes` (public), `nein`, `vorerst-draussen` (stays out of the public repo for now), with the reason and the source line; entries with a foreign source (AGPL, GPL, proprietary documentation) are never `yes` without a reason in the report. The source license is proven by the reviewer from the source itself, not taken over from a draft; what is not proven stays `vorerst-draussen` or is marked \"not proven by ourselves\" in the README. Also checked: the license named per entry fits the LICENSE of the repo (e.g. no \"MIT OR Apache-2.0\" next to a LICENSE with MIT only). The verdict is taken as it is; the worker never sets it."
+
+[[do]]
+[do.license-switch]
+
+[[do.license-switch.switch]]
+[do.license-switch.switch.without-verdict]
+when = "${ $context.license.entries == null }"
+then = "escalation"
+
+[[do.license-switch.switch]]
+[do.license-switch.switch.ausserhalb]
+when = "${ [ $context.license.entries[] | select(.verdict != \"ja\") ] | length > 0 }"
+then = "license-apply"
+
+[[do.license-switch.switch]]
+[do.license-switch.switch.all-yes]
+then = "head-resolve"
+
+[do.license-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - every entry with `nein` or `vorerst-draussen` goes to `license-apply`; all `yes` goes to `head-resolve`; a missing verdict goes to `escalation`, never to green."
+
+[[do]]
+[do.license-apply]
+call = "resources-entries-exclude-ai:0.0.18@fs"
+then = "rule-check"
+
+[do.license-apply.with]
+repo = "${ .input.repo }"
+verdict = "${ $context.license }"
+
+[do.license-apply.export]
+as = "${ $context + { excluded: [ $context.license.entries[] | select(.verdict != \"ja\") ] } }"
+
+[do.license-apply.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.lizenz-umsetzen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Take every entry with `nein` or `vorerst-draussen` out of the repo head (folder and README row; the register keeps one line \"left out, reason\"); no entry is deleted from the sources outside the repo. The list `excluded` stays in the context for the cards. Then back through `rule-check`, `readme-check` and `readability` for the changed head; `license-once` then jumps over the license round, the review reads the delta."
+
+[[do]]
+[do.head-resolve]
+call = "resolve-head:0.0.18@fs"
+
+[do.head-resolve.with]
+branch = "${ .input.branch }"
+
+[do.head-resolve.export]
+as = "${ $context + { head_resolved: . } }"
+
+[do.head-resolve.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Resolves the local branch to the full commit hash of its tip (git rev-parse, read only) after all gates; push, review and release are bound to exactly this hash, never to a branch name."
+
+[[do]]
+[do.ci-switch]
+
+[[do.ci-switch.switch]]
+[do.ci-switch.switch.without-ci]
+when = "${ ($workflow.input.expected_runs // []) | length == 0 }"
+then = "card-ci-first"
+
+[[do.ci-switch.switch]]
+[do.ci-switch.switch.with-ci]
+then = "push-private"
+
+[do.ci-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow (CI dead end of a new repo) - `expected_runs` empty means the repo has no CI workflow and the review could never end in a verdict. Then `card-ci-first` and `escalation` with a clear message, no silent `without-verdict`. No CI workflow is invented in `create`."
+
+[[do]]
+[do.card-ci-first]
+call = "board-card:0.0.18@fs"
+then = "escalation"
+
+[do.card-ci-first.with]
+workflow = "resources-repo"
+name = "${ .input.repo }-ci-zuerst"
+
+[do.card-ci-first.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Board card \"CI first\" for the repo (a check workflow must exist and its run names go into `expected_runs`); then the run stops in `escalation` with the message \"no CI workflow in the repo, review impossible (rule CI-BELEG)\". The card is listed in the report of the person that takes the escalation. Specification, no script yet (`board-card`)."
+
+[[do]]
+[do.push-private]
+call = "push-private:0.0.18@fs"
+
+[do.push-private.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ $context.head_resolved.head }"
+sichtbarkeit = "privat"
+
+[do.push-private.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Review path (decided, honest): the review of `review.yaml` needs CI runs at the exact head (rule CI-BELEG) and has NO local mode, so a repo that exists only locally cannot reach a JA. Therefore 8e creates the repo PRIVATE in FreeSynergy-Net and pushes exactly this head as `unreviewed/<name>`; then the CI runs, then the review reads. Agents never push. A repo without any CI workflow gets a minimal check workflow first (own card, the review cannot end in a verdict without `expected_runs`); a local review mode in `review.yaml` is NOT introduced here."
+
+[[do]]
+[do.opus-review]
+
+[do.opus-review.run]
+
+[do.opus-review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.opus-review.run.workflow.input]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ $context.head_resolved.head }"
+delta = "${ .input.delta }"
+expected_runs = "${ .input.expected_runs }"
+
+[do.opus-review.export]
+as = "${ $context + { verdict: . } }"
+
+[do.opus-review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.opus-review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "ONE Opus review of exactly the head hash of `head-resolve` (sub-workflow review.yaml with repo, branch, head, delta, erwartete_laeufe); line 1 YES or NO, JA bound to this head. After a leave-out or a NO the review reads only the DELTA. Check points named for the reviewer: structure, README honesty, rules, the per-entry verdicts taken over correctly, and the three error kinds of the fs-themes rounds - (a) no local paths (`/srv/...`, `.scratch`, week folders), no internal abbreviations or decision words, no broken comments in public files; (b) no statement as done that is not proven, README, register and `theme.toml` do not contradict each other; (c) the license named per entry fits the LICENSE of the repo."
+
+[[do]]
+[do.opus-review-again]
+
+[[do.opus-review-again.switch]]
+[do.opus-review-again.switch.runden]
+when = "${ $context.verdict.verdict == \"NEIN\" and ($context.verdict.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.opus-review-again.switch]]
+[do.opus-review-again.switch.nein]
+when = "${ $context.verdict.verdict == \"NEIN\" }"
+then = "create"
+
+[[do.opus-review-again.switch]]
+[do.opus-review-again.switch.yes]
+when = "${ $context.verdict.verdict == \"JA\" }"
+then = "continue"
+
+[[do.opus-review-again.switch]]
+[do.opus-review-again.switch.without-verdict]
+then = "escalation"
+
+[do.opus-review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to `create` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+
+[[do]]
+[do.push-handoff]
+call = "push-handoff:0.0.18@fs"
+
+[do.push-handoff.with]
+repo = "${ .input.repo }"
+head = "${ $context.verdict.head }"
+sichtbarkeit = "privat"
+
+[do.push-handoff.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Hand-over after the JA (a \"no/later\" answer of the later `approval-public` is written in the report as \"stays private\"): the head is taken from the review result (`verdict.head`), not from the input, because the head changes in the loops; 8e brings exactly this head to the main branch of the repo, visibility stays PRIVATE (\"private until the user has looked\"). Agents never push, tag or merge."
+
+[[do]]
+[do.approval-public]
+call = "ask:0.0.18@fs"
+
+[do.approval-public.with]
+repo = "${ .input.repo }"
+head = "${ $context.verdict.head }"
+
+[do.approval-public.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Human look (the user, own step): only after this look the repo is made public (at most one click per publication, after our own test); entries from GPL sources need this look in any case. Without it the repo stays private; the verdict is taken as it is."
+
+[[do]]
+[do.cards-excluded]
+call = "board-card:0.0.18@fs"
+
+[do.cards-excluded.with]
+workflow = "resources-repo"
+name = "${ .input.repo }-ausgenommen"
+entries = "${ $context.excluded // [] }"
+
+[do.cards-excluded.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "One board card per left-out entry (`nein` or `vorerst-draussen`): \"after human look / license clarification\" with the reason from the verdict, so the leave-out does not stay only a register line. No cards when nothing was left out. Specification, no script yet (`board-card`)."
+
+[[do]]
+[do.report]
+call = "report-write:0.0.18@fs"
+
+[do.report.with]
+run = "${ $context }"
+
+[do.report.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "resources-repo.bericht"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Report ([REPORT]): path, full SHA, verdict per entry, left-out entries with their cards, unknown tokens per entry, what is not proven is named. The checklist `.scratch/FEATURES-OFFEN.md` is updated in the same step (CLAUDE.md section 6: tick the existing line, new line only for something really new); no report counts as finished before."
+
+[[do]]
+[do.follow-up-order]
+call = "board-card:0.0.18@fs"
+then = "end"
+
+[do.follow-up-order.with]
+workflow = "resources-repo"
+name = "${ .input.repo }-paketweg"
+
+[do.follow-up-order.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Follow-up order on the board (own flow, not done here): package route and catalog entry of the repo (`module-new` / `catalog`); until it exists, nothing is announced as installable."
+
+[[do]]
+[do.abort]
+then = "end"
+
+[do.abort.set]
+todo = "abbruch"
+
+[do.abort.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Abort with a reference (hit of `existing-check`): no new repo; the report names the reference. The run ends here."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a NO came for the third time, a decision is open, or a result is missing: the loop stops and the person decides. The report names the step and the last red result; nothing goes on by itself."

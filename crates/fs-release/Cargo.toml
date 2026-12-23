@@ -32,3 +32,5 @@ fs-tool-index-github = { path = "../fs-tool-index-github" }
 [dev-dependencies]
 tempfile = "3"
 serde_norway = "0.9"
+# the test view of the flow files keeps the order of the keys of the file (test support only)
+toml_edit = "0.22"

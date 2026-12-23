@@ -1,0 +1,327 @@
+# form-neu: a NEW or EXTENDED form in the form catalog `schema/forms.txt` of FreeSynergy-Net/fs-interfaces (a form = a named, versioned list of channels that a module fills and a component shows; "one module, one standard, many views").
+# Order: `Workflow form-new, step <id>, parameters form (name), version (x.y.z), sources (draft + decision files), kanaele (name | art | required | count), standard (per channel: URI + section), user (modules), components (components that say `forms = ...`), repo (fs-interfaces), branch (unreviewed/form-<name>), workdir` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance`.
+# SPECIFICATION: the `@fs` calls of this flow have no script yet (see README.md, status table); the real reader/test of the catalog is the Rust crate `fs-interfaces` (`fs_interfaces::forms`, tests `forms.rs`, `forms_count.rs`, `write_forms.rs`). Agents never push to main, tag or merge; output only on `unreviewed/form-<name>`; no force push; no Python; identity `FreeSynergy <support@freesynergy.net>` only.
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation`. Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Rules. (1) Existing first (user rule 23.11.): `forms.txt` on main AND the `unreviewed/` branches AND the drafts (`.scratch/woche-*/form/formkatalog/`) are read before a line is written; a form that exists is EXTENDED (new minor version with an optional channel), never doubled.
+#   (2) Notation (state 24.11.2026, reader `fs_interfaces::forms` since 0.0.32/V-2): the catalog writes a form as THREE-part `name@x.y.z` (e.g. `tiles@1.0.0`), a need of a component or frontend as `name@<req>` (e.g. `tiles@^1.0.0`); `name@1` and `name@1.0` are refused by the reader (`parse_version`). Older drafts with `@1.0` / `@1` are outdated.
+#   (3) Versions: Minor = an optional channel comes; Major = a channel goes or changes meaning; Patch = text only, never raised. Only append, never rename or remove a form line. A required channel added to a form that somebody already pins is a MAJOR (new line `@2.0.0`); on a form that is still `planned` and pinned by nobody the entry may be set finally (say so in the comment).
+#   (4) Every form names the standard of its channels in the comment lines under it (URI and section: for example times RFC 3339, relations RFC 9253); no invented standard; where there is none, write "own, open" and say so.
+#   (5) The version of the fs-interfaces tag and the CHANGELOG are NOT decided here: the flow names the line that is needed (`version-and-changelog`); the tag is never set by the agent (`ff-and-tag`, strategy).
+#   (6) COPY BLOCKS FOR THE USER [KOPIERBLOCK-OFFENE-SHELL]: a copy block for the open shell of the user has NO `set -e`, NO `set -u`, NO `set -o pipefail` (`set -e` closes the user's shell on the first error; `set -u` and `pipefail` do not close it, but they stay switched ON in the user's shell and change every later command and prompt script). Error handling stands inside the block (`cmd || { echo "..."; }`) or the block is a file that is called as `bash <path>` (the options then live in the file, not in the user's shell).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "form-new"
+version = "0.0.18"
+title = "New or extended form in forms.txt - existing first, draft, catalog lines, version and changelog, counterpart component, Opus review"
+
+[[do]]
+[do.existing-check]
+call = "existing-check-ai:0.0.18@fs"
+
+[do.existing-check.with]
+search = "${ .input }"
+
+[do.existing-check.export]
+as = "${ $context + { finding: . } }"
+
+[do.existing-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.vorhanden-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OFFEN.md`. Result `finding` = { art: existing | neu, verweis (\"extend <name>@<version>\"), extend (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `existing`, `new` sets `false`), evidence (what was searched, paths, heads) }. `existing` = the form is extended by a minor line (`extend: true`) or nothing is done (`extend: false`); `new` needs a reason and proof."
+
+[[do]]
+[do.existing-check-check]
+call = "finding-evidence:0.0.18@fs"
+
+[do.existing-check-check.with]
+finding = "${ $context.finding }"
+
+[do.existing-check-check.export]
+as = "${ $context + { belegcheck: . } }"
+
+[do.existing-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `finding` without proof is RED; `new` needs a reason and what was searched, `existing` needs the reference \"extend X\"; a missing `finding` is red."
+
+[[do]]
+[do.existing-check-again]
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.runden]
+when = "${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.red]
+when = "${ $context.belegcheck.red == true }"
+then = "existing-check"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.green]
+when = "${ $context.belegcheck.red == false }"
+then = "continue"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.without-result]
+then = "escalation"
+
+[do.existing-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `existing-check` (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.existing-switch]
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.existing-without-aenderung]
+when = "${ $context.finding.kind == \"vorhanden\" and ($context.finding.extend // false) != true }"
+then = "abort"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.existing-extend]
+when = "${ $context.finding.kind == \"vorhanden\" }"
+then = "continue"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.new]
+when = "${ $context.finding.kind == \"neu\" }"
+then = "continue"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.without-result]
+then = "escalation"
+
+[do.existing-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - `existing` without a needed extension ends the run with the reference (no doubled form); `existing` with `extend` (a minor line) and `new` go on; a missing result goes to `escalation`."
+
+[[do]]
+[do.draft-read]
+call = "form-draft-read-ai:0.0.18@fs"
+
+[do.draft-read.with]
+form = "${ .input.form }"
+sources = "${ .input.sources }"
+
+[do.draft-read.export]
+as = "${ $context + { draft: . } }"
+
+[do.draft-read.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.entwurf-lesen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Read the draft: the form catalog draft (`.scratch/woche-11-23/form/formkatalog/{forms.txt,README.md}`), the decision of the user of the form (for example `kalender/ENTSCHEID-schnitt.md` section d) and the sources of the channels (fields of the modules). Result `draft` = { kanaele: [name, art, required, count, quelle (file:line)], open: [...] }. A channel without a source is listed under `open`, not guessed. Reads only, writes nothing."
+
+[[do]]
+[do.forms-txt-change]
+call = "forms-txt-write-ai:0.0.18@fs"
+
+[do.forms-txt-change.with]
+draft = "${ $context.draft }"
+version = "${ .input.version }"
+standard = "${ .input.standard }"
+
+[do.forms-txt-change.export]
+as = "${ $context + { aenderung: . } }"
+
+[do.forms-txt-change.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.forms-txt-aendern"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Edit `schema/forms.txt` (fs-interfaces, branch `unreviewed/form-<name>`, local commit, no push): form line `name@x.y.z | Display name | planned | description` (THREE-part, rule (2)), then one channel line per channel `> name | kind | ! or - | count` (art one of the seven `records text number flag time reference command` or a set `text|number|time|flag`; count `1`, `0..1`, `0..4`, `0..n`, `1..n`, never `?`). Name the CHANNELS in a comment and give each its standard reference (rule (4)); an extension is appended as a new form line, the old line stays. Needed command channels carry `writes` (5th field) only on the channels of the same form with room for one field."
+
+[[do]]
+[do.forms-txt-check]
+call = "forms-reader-check:0.0.18@fs"
+
+[do.forms-txt-check.with]
+form = "${ .input.form }"
+version = "${ .input.version }"
+
+[do.forms-txt-check.export]
+as = "${ $context + { reader: . } }"
+
+[do.forms-txt-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): while working only `cargo check -p fs-interfaces`; at the end ONE run of the repo tests through `bash .scratch/build-slot.sh` (`--status` first), `-p fs-interfaces` (tests `forms`, `forms_count`, `write_forms`). Red = the reader refuses the file, or the test that pins the form (required channels, art, count) is missing or fails. MUTANT that must turn red: the notation `@1` or `@1.0` instead of `@1.0.0`, or a required channel removed from the form. A pin test for the new form is part of the change; a form without a test that names its required channels is red. The `rc` of the run is kept (no cut output)."
+
+[[do]]
+[do.forms-txt-again]
+
+[[do.forms-txt-again.switch]]
+[do.forms-txt-again.switch.runden]
+when = "${ $context.reader.red == true and ($context.reader.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.forms-txt-again.switch]]
+[do.forms-txt-again.switch.red]
+when = "${ $context.reader.red == true }"
+then = "forms-txt-change"
+
+[[do.forms-txt-again.switch]]
+[do.forms-txt-again.switch.green]
+when = "${ $context.reader.red == false }"
+then = "continue"
+
+[[do.forms-txt-again.switch]]
+[do.forms-txt-again.switch.without-result]
+then = "escalation"
+
+[do.forms-txt-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `forms-txt-change` (at most two repeats), the third red round goes to `escalation`; a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.version-and-changelog]
+call = "form-version-ai:0.0.18@fs"
+
+[do.version-and-changelog.with]
+repo = "${ .input.repo }"
+aenderung = "${ $context.aenderung }"
+
+[do.version-and-changelog.export]
+as = "${ $context + { version: . } }"
+
+[do.version-and-changelog.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.version-und-changelog"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Read `CHANGELOG.md`, `DESIGN.md` and the docs of fs-interfaces (state AND the last tag: `gh api repos/FreeSynergy-Net/fs-interfaces/tags`) and NAME which version line is needed: all crates of the workspace carry ONE version (= the tag); `forms.txt` changes are appended only; the barrier of `settings.capnp` (a change of the schema that is only allowed together with the version named by the strategy) is respected. The agent does NOT decide the version number and does NOT raise it and does NOT tag; the result `version` = { zeile (the CHANGELOG line needed, German and English as in the file), reason, schranke (what blocks), lifted: false }. A catalog comment or an appended form line is no version change by itself (`SW-1` style: \"NOT a version bump, no tag\")."
+
+[[do]]
+[do.counterpart]
+call = "form-counterpart-ai:0.0.18@fs"
+
+[do.counterpart.with]
+form = "${ .input.form }"
+components = "${ .input.components }"
+
+[do.counterpart.export]
+as = "${ $context + { counterpart: . } }"
+
+[do.counterpart.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.gegenstueck"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The counterpart: which component says `forms = [\"<name>@^x.y.z\"]` (fs-components `contract/blocks/*.toml`, key `forms`, next to `accepts`) and which module delivers the map field to channel (`[[form]] name=... map={...}`)? Result `counterpart` = { komponenten: [block, file:zeile, forms-heute], module: [...], luecke: [...] }. Only NAMED and proposed as a diff in the report; fs-components and the modules are NOT changed by this flow (no picture, no component in this order). A form without any component is listed (conformance `form-no-component`: yellow, fallback ADR 0098 E5)."
+
+[[do]]
+[do.opus-bundle-review]
+call = "opus-bundle-review:0.0.18@fs"
+
+[do.opus-bundle-review.with]
+head = "${ $context.aenderung.head }"
+scope = "buendel"
+
+[do.opus-bundle-review.export]
+as = "${ $context + { verdict: . } }"
+
+[do.opus-bundle-review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.opus-buendel-review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "ONE Opus review per BUNDLE of forms (not per branch), at the full SHA of the head: channels against the sources, standards named and read (not recalled), notation three-part, version/CHANGELOG line only NAMED, tests pin the required channels, mutant red. Report line 1 JA or NEIN with findings by file and line. Reads only."
+
+[[do]]
+[do.opus-bundle-review-again]
+
+[[do.opus-bundle-review-again.switch]]
+[do.opus-bundle-review-again.switch.runden]
+when = "${ $context.verdict.verdict == \"NEIN\" and ($context.verdict.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.opus-bundle-review-again.switch]]
+[do.opus-bundle-review-again.switch.nein]
+when = "${ $context.verdict.verdict == \"NEIN\" }"
+then = "forms-txt-change"
+
+[[do.opus-bundle-review-again.switch]]
+[do.opus-bundle-review-again.switch.yes]
+when = "${ $context.verdict.verdict == \"JA\" }"
+then = "continue"
+
+[[do.opus-bundle-review-again.switch]]
+[do.opus-bundle-review-again.switch.without-verdict]
+then = "escalation"
+
+[do.opus-bundle-review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to `forms-txt-change` (at most two repeats), the third NO goes to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+
+[[do]]
+[do.report]
+call = "report-write:0.0.18@fs"
+then = "end"
+
+[do.report.with]
+run = "${ $context }"
+
+[do.report.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "form-new.bericht"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Report: full SHAs, CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows, as named by the caller; id, conclusion, headSha, read with `gh` at the exact head), the named version line (not decided), the counterpart gaps, the open points. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule (6)."
+
+[[do]]
+[do.abort]
+then = "end"
+
+[do.abort.set]
+todo = "abbruch"
+
+[do.abort.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Abort with a reference: the form is already in the catalog and needs no extension; the report names the reference."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a NO came for the third time, or a result is missing: the loop stops and the person decides. The report names the step and the last red result."

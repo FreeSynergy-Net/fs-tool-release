@@ -15,6 +15,7 @@ pub mod cascade;
 pub mod cascade_rules;
 pub mod chain_stub;
 pub mod flow;
+pub mod flow_view;
 pub mod flowcheck;
 pub mod gh;
 pub mod rel_tags;

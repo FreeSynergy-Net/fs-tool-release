@@ -113,7 +113,21 @@ pub fn alias_of(name: &str) -> Option<String> {
 /// Reads a workflow by its name; an old (German) name is looked up through the alias table.
 pub fn read(name: &str) -> String {
     let name = alias_of(name).unwrap_or_else(|| name.to_string());
-    fs::read_to_string(root().join("workflows").join(format!("{name}.yaml"))).unwrap()
+    let dir = root().join("workflows");
+    let toml_file = dir.join(format!("{name}.toml"));
+    if toml_file.is_file() {
+        // the test view (never shipped; deleted with the last caller): the structural TOML as the old YAML-style text
+        return super::flow_view::view_text(&fs::read_to_string(toml_file).unwrap());
+    }
+    fs::read_to_string(dir.join(format!("{name}.yaml"))).unwrap()
+}
+
+/// The flow `name` in a temp folder: the structural TOML of the (edited) text, or the text itself when it cannot be converted.
+fn write_flow(dir: &Path, name: &str, text: &str) {
+    match super::flow_view::to_toml(text) {
+        Some(t) => fs::write(dir.join(format!("{name}.toml")), t).unwrap(),
+        None => fs::write(dir.join(format!("{name}.yaml")), text).unwrap(),
+    }
 }
 
 /// The step names of a file (`  - name:` lines of the `do` list; the files keep that layout).
@@ -146,7 +160,7 @@ pub fn mutated_both(
     for f in FILES {
         let text = read(f);
         let text = if f == file { edit(text) } else { text };
-        fs::write(tmp.path().join(format!("{f}.yaml")), text).unwrap();
+        write_flow(tmp.path(), f, &text);
     }
     fs::create_dir(tmp.path().join("run")).unwrap();
     fs::write(tmp.path().join("run/rules.toml"), edit_rules(rules())).unwrap();
@@ -168,7 +182,7 @@ pub fn assert_rules_red(needle: &str, edit: impl Fn(String) -> String) {
 pub fn run_without_own_rules() -> (i32, String) {
     let tmp = tempfile::tempdir().unwrap();
     for f in FILES {
-        fs::write(tmp.path().join(format!("{f}.yaml")), read(f)).unwrap();
+        write_flow(tmp.path(), f, &read(f));
     }
     python(&script(), &[tmp.path()])
 }
@@ -186,7 +200,7 @@ pub fn assert_red_without_any_rules(needle: &str) {
     }
     let tmp = tempfile::tempdir().unwrap();
     for f in FILES {
-        fs::write(tmp.path().join(format!("{f}.yaml")), read(f)).unwrap();
+        write_flow(tmp.path(), f, &read(f));
     }
     let (code, out) = python(
         &tool.path().join("scripts/check_workflows.py"),

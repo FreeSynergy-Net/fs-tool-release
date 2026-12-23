@@ -1,0 +1,674 @@
+# DEPRECATED (BW-2): replaced by the workflow `build` and its kind `build-module` (workflows/build.yaml, workflows/build-module.yaml); its useful steps moved there. Deleted after the next fs-tool-release release; then an alias line in data/workflow-aliases.tsv stays for one more release.
+# Create a module (plan baukasten section b2): only when nothing exists and enough programs need it; no module without a standard or an open specification of its own.
+# Order: `Workflow module-new, step <id>, parameters name, category, kind, user, standard, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [REPORT]; one board card per run (fs-tasks).
+# RULE [STANDARD-UMSETZEN] (workflow-pflege 24.11., user/strategy decision): an order "implement a standard for components / implement a cut" has NO flow of its own and is split: (a) design of the contracts as paper = `decision`, step `entwurf` (Opus, ENTWURF-<name>.md); (b) every NEW module (data type, crate) of the draft = this flow `module-new` (the standard is the input `standard`, one run per module, Sonnet order of at most 60 min); (c) a new or extended form = `form-new`; (d) the component that shows it = `frontend-rebuild` (one run per block group); (e) scaffold parts = `scaffold-expand` / `scaffold-extract`. An agent that gets such an order without a draft starts with (a), not with (b).
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
+# Inputs: `name`, `category` (plan section b2.7), `kind` (konfiguration | agent | fachmodul), `user` (list of programs), `standard`, `program_page` (program page in fs-documentation en + de, for the help part), `help_marker` (optional).
+# Place `place` (result of step `place`, passed on to step `create`): an existing repo, or `lokal-neu <repo>` = new repo, local only (`<repo>` = repo name by the naming rule, e.g. repo `fs-modules-person` for crate `fs-person`; `git init` under `/srv/FreeSynergy/.scratch/<repo>/` or the path the order gives, birth commit on `main`, the crate on `unreviewed/modul-<name>`, no push, remote later by the person; decision woche-11-23 G-0, ENTWURF-stufe3-4.md "Workflow-Lücke").
+# Rules. (1) Existing first (N10): catalog, module repos, `unreviewed/` branches and `.scratch` are searched before anything new. (2) A shared module needs at least 2 users, a specialist module at least 1 (plan section b2.3 e). (3) Data of others only through a contract; own data with export, import, share, delete, media type, version. (4) No `[[exception]]` without `talk` (use `exception-talk`).
+# RULES ADDED BY workflow-pflege-1 (23.11.2026, card 8): [LAYERS-PFLEGEN] a new module (crate) in fs-components gets its entry in `contract/layers.toml` in the SAME change (layer and allowed dependencies;
+#   a crate without an entry is red, see the gates of `test-run` [ENDE-GATES]); the module is part of the test run `-p fs-components-catalog` (the catalog reads the layers); the stage `ende` of `test-run` runs for the module with the
+#   gate options of gates.sh (clippy `--all-targets --all-features --locked -- -D warnings -A deprecated -W clippy::pedantic`, `check_rust_rules.py` with files <= 300 lines). A module that changes a generator also tests `cligen-fixtures`.
+# [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideas/RISK-ios.md section 6) Every new module follows them; reviewers say NO to a NEW violation, existing ones are cards.
+#   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
+#   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.
+#   R1/R2 A module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO; that code belongs in the `main.rs` of its service binary.
+#   R3 Places come from ONE object; no absolute path and no environment variable in a module or the host.
+#   R4 What the catalog may install is data of the build; code packages can be absent.
+#   R5 A description never carries logic that is executed.
+# [KI-HELFER-EIGENER-NUTZER] (user 08.12.2026; decisions in .scratch/ideas/RISK-vault.md)
+#   KI-1 AI or bot helpers that are their own processes never run as the person's OS user (separate user or sandbox). Reviewers say NO to a design where such a process shares the person's OS user AND a secret is said to be safe from it.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "module-new"
+version = "0.0.18"
+title = "Create a shared module or specialist module - existing first, users, standard, place, way, description, trait review, create, catalog proposal"
+
+[[do]]
+[do.existing-check]
+call = "existing-check-ai:0.0.18@fs"
+
+[do.existing-check.with]
+search = "${ .input }"
+
+[do.existing-check.export]
+as = "${ $context + { finding: . } }"
+
+[do.existing-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.vorhanden-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+
+[[do]]
+[do.existing-check-check]
+call = "finding-evidence:0.0.18@fs"
+
+[do.existing-check-check.with]
+finding = "${ $context.finding }"
+
+[do.existing-check-check.export]
+as = "${ $context + { belegcheck: . } }"
+
+[do.existing-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `finding` without proof is RED - `new` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
+
+[[do]]
+[do.existing-check-again]
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.runden]
+when = "${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.red]
+when = "${ $context.belegcheck.red == true }"
+then = "existing-check"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.green]
+when = "${ $context.belegcheck.red == false }"
+then = "continue"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.without-result]
+then = "escalation"
+
+[do.existing-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.existing-switch]
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.existing]
+when = "${ $context.finding.kind == \"vorhanden\" }"
+then = "abort"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.new]
+when = "${ $context.finding.kind == \"neu\" }"
+then = "continue"
+
+[[do.existing-switch.switch]]
+[do.existing-switch.switch.without-result]
+then = "escalation"
+
+[do.existing-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - `existing` ends the run with the reference \"extend X\" (no new build); `new` (with proof, checked above) goes on; a missing result goes to the escalation."
+
+[[do]]
+[do.card]
+call = "board-card:0.0.18@fs"
+
+[do.card.with]
+workflow = "module-new"
+name = "${ .input.name }"
+
+[do.card.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - the board card of this run in fs-tasks (project `bahn5-crates`; `timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`). Rule [ARBEIT-IN-FS-TASKS]."
+
+[[do]]
+[do.user-check]
+call = "user-count:0.0.18@fs"
+
+[do.user-check.with]
+kind = "${ .input.kind }"
+user = "${ .input.user }"
+finding = "${ $context.finding }"
+
+[do.user-check.export]
+as = "${ $context + { user: . } }"
+
+[do.user-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - a shared module needs at least 2 users (`kind` konfiguration or agent), a specialist module at least 1 (plan section b2.3 e); otherwise abort. Result `{ zahl, genug }`."
+
+[[do]]
+[do.user-switch]
+
+[[do.user-switch.switch]]
+[do.user-switch.switch.genug]
+when = "${ $context.user.genug == true }"
+then = "continue"
+
+[[do.user-switch.switch]]
+[do.user-switch.switch.to-wenige]
+when = "${ $context.user.genug == false }"
+then = "abort"
+
+[[do.user-switch.switch]]
+[do.user-switch.switch.without-result]
+then = "escalation"
+
+[do.user-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - too few users abort the run (the feature stays a feature of the program); a missing result goes to `escalation`."
+
+[[do]]
+[do.standard-check]
+call = "standard-prove-ai:0.0.18@fs"
+
+[do.standard-check.with]
+standard = "${ .input.standard }"
+name = "${ .input.name }"
+
+[do.standard-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.standard-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Prove the standard per method or field (URI and section) or write an own open specification; nothing is invented."
+
+[[do]]
+[do.standard-check-check]
+call = "standard-evidence:0.0.18@fs"
+
+[do.standard-check-check.with]
+name = "${ .input.name }"
+
+[do.standard-check-check.export]
+as = "${ $context + { standardcheck: . } }"
+
+[do.standard-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every method or field has a standard URI with a section or an own open specification; a missing proof is red."
+
+[[do]]
+[do.standard-check-again]
+
+[[do.standard-check-again.switch]]
+[do.standard-check-again.switch.runden]
+when = "${ $context.standardcheck.red == true and ($context.standardcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.standard-check-again.switch]]
+[do.standard-check-again.switch.red]
+when = "${ $context.standardcheck.red == true }"
+then = "standard-check"
+
+[[do.standard-check-again.switch]]
+[do.standard-check-again.switch.green]
+when = "${ $context.standardcheck.red == false }"
+then = "continue"
+
+[[do.standard-check-again.switch]]
+[do.standard-check-again.switch.without-result]
+then = "escalation"
+
+[do.standard-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `standard-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.place]
+call = "module-place:0.0.18@fs"
+
+[do.place.with]
+name = "${ .input.name }"
+category = "${ .input.category }"
+
+[do.place.export]
+as = "${ $context + { place: . } }"
+
+[do.place.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - the place: test \"general enough for crates.io?\" (no fs dependency, own docs, MIT OR Apache-2.0, Claude named) gives a candidate (publication later, without \"freesynergy\" in the name); otherwise the group repo of the category (plan section b2.5). Third result `lokal-neu <repo>`: no suitable existing repo and a new repo is needed (the group repo does not fit, or none exists yet) - the result carries the repo name by the naming rule (e.g. `fs-modules-person` for crate `fs-person`, repo name is not the crate name) and the local path `/srv/FreeSynergy/.scratch/<repo>/` (or the path the order gives); the remote is created later by the person, never by the workflow. `create` takes this result as `place` unchanged. The result stands in the report."
+
+[[do]]
+[do.communication]
+call = "communication-ai:0.0.18@fs"
+
+[do.communication.with]
+user = "${ .input.user }"
+place = "${ $context.place }"
+
+[do.communication.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.kommunikation"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The way by closeness (plan section b2.0): near = WebAssembly, without a program = Cap'n Proto, far away = Cap'n Proto, JSON or gRPC. The process model is named as well (supplement G2b point 4). Way, process model and reason go into the manifest."
+
+[[do]]
+[do.description]
+call = "module-description-ai:0.0.18@fs"
+
+[do.description.with]
+name = "${ .input.name }"
+kind = "${ .input.kind }"
+
+[do.description.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.beschreibung"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Module description: contract part, kits, `accepts`, duties (plan section b2.3: data of others only through a contract, own data with export, import, share, delete, media type, version). [IOS-BAUBAR] The description names the `linked` way (R1), takes person and time zone from the caller and places from ONE object (R2, R3), and carries no executed logic (R5)."
+
+[[do]]
+[do.description-check]
+call = "module-duties:0.0.18@fs"
+
+[do.description-check.with]
+name = "${ .input.name }"
+
+[do.description-check.export]
+as = "${ $context + { duties: . } }"
+
+[do.description-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every duty of plan section b2.3 is proven in the description (export, import, share, delete, media type, version; contract for foreign data)."
+
+[[do]]
+[do.description-again]
+
+[[do.description-again.switch]]
+[do.description-again.switch.runden]
+when = "${ $context.duties.red == true and ($context.duties.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.description-again.switch]]
+[do.description-again.switch.red]
+when = "${ $context.duties.red == true }"
+then = "description"
+
+[[do.description-again.switch]]
+[do.description-again.switch.green]
+when = "${ $context.duties.red == false }"
+then = "continue"
+
+[[do.description-again.switch]]
+[do.description-again.switch.without-result]
+then = "escalation"
+
+[do.description-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `description` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.trait-review]
+call = "trait-review-opus:0.0.18@fs"
+
+[do.trait-review.with]
+name = "${ .input.name }"
+
+[do.trait-review.export]
+as = "${ $context + { verdict: . } }"
+
+[do.trait-review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.trait-review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Own review step of Opus (NOT the flow `trait-delta`): report, line 1 YES or NO for the description. Reads only; no build. [IOS-BAUBAR] A new violation of R1 to R5 (head of this file) is a NO. [KI-HELFER-EIGENER-NUTZER] So is a design against KI-1."
+
+[[do]]
+[do.trait-review-again]
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.runden]
+when = "${ $context.verdict.verdict == \"NEIN\" and ($context.verdict.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.nein]
+when = "${ $context.verdict.verdict == \"NEIN\" }"
+then = "description"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.yes]
+when = "${ $context.verdict.verdict == \"JA\" }"
+then = "continue"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.without-verdict]
+then = "escalation"
+
+[do.trait-review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to `description` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+
+[[do]]
+[do.create]
+call = "module-create-ai:0.0.18@fs"
+
+[do.create.with]
+name = "${ .input.name }"
+place = "${ $context.place }"
+finding = "${ $context.finding }"
+
+[do.create.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.anlegen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Create the crate in the target repo and the manifest (AppStream `addon`, `extends`, `fs:requires`) on a branch `unreviewed/modul-<name>`; local commit, no push. Parameter `place` (the result of step `place`): an existing repo path (as before), or `lokal-neu <repo>` = NEW repo, local only: `git init` under `/srv/FreeSynergy/.scratch/<repo>/` (path as in the result of `place`), birth commit on `main` (README with the AI note, licences, workspace, CHANGELOG), then the crate and manifest on `unreviewed/modul-<name>` (instead of the branch named above), NO push, NO remote (the person adds it later; no `gh repo create`). [LAYERS-PFLEGEN] In fs-components the same commit adds the entry in `contract/layers.toml`. [IOS-BAUBAR] The code keeps R1 to R5 (head of this file): the core is a library with a `linked` way, no spawn is needed, no `process::exit`, no static stop flag, no process-global state, no absolute path or environment variable; what the catalog may install is handed in by the build."
+
+[[do]]
+[do.create-check]
+call = "manifest-check:0.0.18@fs"
+
+[do.create-check.with]
+name = "${ .input.name }"
+
+[do.create-check.export]
+as = "${ $context + { manifest: . } }"
+
+[do.create-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: the manifest is valid (AppStream addon, extends, fs:requires). [LAYERS-PFLEGEN] Also checks that `contract/layers.toml` has the entry of the new crate (fs-components) and that `-p fs-components-catalog` is in the targeted test run; a missing entry is red."
+
+[[do]]
+[do.create-again]
+
+[[do.create-again.switch]]
+[do.create-again.switch.runden]
+when = "${ $context.manifest.red == true and ($context.manifest.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.create-again.switch]]
+[do.create-again.switch.red]
+when = "${ $context.manifest.red == true }"
+then = "create"
+
+[[do.create-again.switch]]
+[do.create-again.switch.green]
+when = "${ $context.manifest.red == false }"
+then = "continue"
+
+[[do.create-again.switch]]
+[do.create-again.switch.without-result]
+then = "escalation"
+
+[do.create-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `create` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.catalog-proposal]
+call = "catalog-proposal-ai:0.0.18@fs"
+
+[do.catalog-proposal.with]
+name = "${ .input.name }"
+
+[do.catalog-proposal.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.katalog-vorschlag"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Catalog proposal: an entry `kind = module` (ADR 0077) as a diff, not pushed; the strategy approves the entry."
+
+[[do]]
+[do.catalog-proposal-check]
+call = "gen-catalog-check:0.0.18@fs"
+
+[do.catalog-proposal-check.with]
+name = "${ .input.name }"
+
+[do.catalog-proposal-check.export]
+as = "${ $context + { catalog: . } }"
+
+[do.catalog-proposal-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: `gen_catalog --check` is green on the proposal."
+
+[[do]]
+[do.catalog-proposal-again]
+
+[[do.catalog-proposal-again.switch]]
+[do.catalog-proposal-again.switch.runden]
+when = "${ $context.catalog.red == true and ($context.catalog.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.catalog-proposal-again.switch]]
+[do.catalog-proposal-again.switch.red]
+when = "${ $context.catalog.red == true }"
+then = "catalog-proposal"
+
+[[do.catalog-proposal-again.switch]]
+[do.catalog-proposal-again.switch.green]
+when = "${ $context.catalog.red == false }"
+then = "continue"
+
+[[do.catalog-proposal-again.switch]]
+[do.catalog-proposal-again.switch.without-result]
+then = "escalation"
+
+[do.catalog-proposal-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `catalog-proposal` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.docs-help]
+call = "docs-help-ai:0.0.18@fs"
+
+[do.docs-help.with]
+program_page = "${ .input.program_page // (\"programs/apps/\" + (.input.program // .input.name) + \"/index.md\") }"
+help_marker = "${ .input.help_marker // \"fs:help\" }"
+
+[do.docs-help.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.doku-hilfe"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
+
+[[do]]
+[do.docs-help-check]
+call = "docs-help-rule:0.0.18@fs"
+
+[do.docs-help-check.with]
+program_page = "${ .input.program_page // (\"programs/apps/\" + (.input.program // .input.name) + \"/index.md\") }"
+
+[do.docs-help-check.export]
+as = "${ $context + { hilfecheck: . } }"
+
+[do.docs-help-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: the marker is there in BOTH languages (en and de) and encloses a part; no help text in the program repo (a second source is red)."
+
+[[do]]
+[do.docs-help-again]
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.runden]
+when = "${ $context.hilfecheck.red == true and ($context.hilfecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.red]
+when = "${ $context.hilfecheck.red == true }"
+then = "docs-help"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.green]
+when = "${ $context.hilfecheck.red == false }"
+then = "continue"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.without-result]
+then = "escalation"
+
+[do.docs-help-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `docs-help` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
+
+[[do]]
+[do.consumer-probe]
+call = "consumer-probe-ai:0.0.18@fs"
+
+[do.consumer-probe.with]
+name = "${ .input.name }"
+user = "${ .input.user }"
+standard = "${ .input.standard }"
+
+[do.consumer-probe.export]
+as = "${ $context + { probe: . } }"
+
+[do.consumer-probe.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.verbraucher-probe"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Consumer probe BEFORE `report` (= before the module counts as finished; specification, no script yet; occasion 26.11. - modules were reported done and only the first real consumer found the gaps, e.g. planning without `person`): ONE program or frontend of `user` is run as a CONSUMER against the new module, with test data and without special rules (quality principle 5: no special case for the frontend or Forms): it reads the module only through its published contract (the form versions the module lists, the commands of the catalog), creates, reads, changes and deletes one record, and shows it in a form. Result `probe` = { red, verbraucher, findings: [{ was, erwartet, war }] }; a missing attribute is not worked around in the consumer but goes to the module at once (a finding for step `create`); a special case found in the consumer becomes a `[ ]` card with the goal \"remove special case\". Without a consumer (`user` empty, only possible for a specialist module that has none yet) the step is `red` with the reason `kein-verbraucher`, the report names it."
+
+[[do]]
+[do.consumer-probe-check]
+call = "consumer-probe-rule:0.0.18@fs"
+
+[do.consumer-probe-check.export]
+as = "${ $context + { probecheck: . } }"
+
+[do.consumer-probe-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `probe` has a result, `red == false`, a consumer is named and the record round trip (create, read, change, delete, show in a form) is proven by output lines; a probe without result or without consumer is red."
+
+[[do]]
+[do.consumer-probe-again]
+
+[[do.consumer-probe-again.switch]]
+[do.consumer-probe-again.switch.runden]
+when = "${ $context.probecheck.red == true and ($context.probecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.consumer-probe-again.switch]]
+[do.consumer-probe-again.switch.red]
+when = "${ $context.probecheck.red == true }"
+then = "create"
+
+[[do.consumer-probe-again.switch]]
+[do.consumer-probe-again.switch.green]
+when = "${ $context.probecheck.red == false }"
+then = "continue"
+
+[[do.consumer-probe-again.switch]]
+[do.consumer-probe-again.switch.without-result]
+then = "escalation"
+
+[do.consumer-probe-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red probe goes back to `create` (the MODULE is fixed, never worked around in the consumer; at most two repeats), from the third red round to `escalation`; only `red == false` goes on to the report; a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.report]
+call = "report-write:0.0.18@fs"
+then = "end"
+
+[do.report.with]
+run = "${ $context }"
+
+[do.report.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "module-new.bericht"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Report: place (crates.io candidate or group repo), way, users, standard, the branch and the catalog diff; what is not proven is named."
+
+[[do]]
+[do.abort]
+then = "end"
+
+[do.abort.set]
+todo = "abbruch"
+
+[do.abort.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Abort with a reference (hit of `existing-check` or too few users): no new module; the report names the reference. The run ends here."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a NO came for the third time, a decision is open, or a result is missing: the loop stops and the person decides. The report names the step and the last red result; nothing goes on by itself."
