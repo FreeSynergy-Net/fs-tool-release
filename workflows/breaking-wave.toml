@@ -286,7 +286,7 @@ as = "${ $context + { sources: . } }"
 "freesynergy.net:actor-type" = "Service"
 "freesynergy.net:gate" = "none"
 "freesynergy.net:kind" = "objective"
-"freesynergy.net:summary" = "EXISTS since this head: `fs-release check-sources` (see `library-version` step `sources`); call it with `--kind library|program --mode block`. SPEC (missing: no CI step runs it with `block` yet). The source gates of `fs-release` (see `library-version`, step `sources`): one version and one source per own crate (registry `freesynergy`), no git dependency on an own repo in a library, no committed `[patch]`, `[replace]` or `path =` onto a neighbour. For an end product the lock check is strict. Not run = not green. LINK KIND git tag: a finding that is exactly a git source or `[patch]` on a repo with `bezug: git-tag` is expected and NAMED in `sources` (it does not make the result red); every other finding is red."
+"freesynergy.net:summary" = "EXISTS since this head: `fs-ci check-sources` (see `library-version` step `sources`); call it with `--kind library|program --mode block`. SPEC (missing: no CI step runs it with `block` yet). The source gates of `fs-release` (see `library-version`, step `sources`): one version and one source per own crate (registry `freesynergy`), no git dependency on an own repo in a library, no committed `[patch]`, `[replace]` or `path =` onto a neighbour. For an end product the lock check is strict. Not run = not green. LINK KIND git tag: a finding that is exactly a git source or `[patch]` on a repo with `bezug: git-tag` is expected and NAMED in `sources` (it does not make the result red); every other finding is red."
 
 [[do]]
 [do.gates]
