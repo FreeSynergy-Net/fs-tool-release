@@ -86,6 +86,7 @@ impl Member {
 
 /// The checkout under inspection.
 pub struct Repo {
+    root: std::path::PathBuf,
     id: RepoId,
     name: RepoName,
     members: Vec<Member>,
@@ -101,7 +102,18 @@ impl Repo {
         if members.is_empty() {
             return Err(Reason(format!("{}: no crate found", dir.display())));
         }
-        Ok(Self { id, name, members })
+        Ok(Self {
+            root: dir.to_path_buf(),
+            id,
+            name,
+            members,
+        })
+    }
+
+    /// The folder of the checkout (for the checks that read files other than Rust sources).
+    #[must_use]
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     /// Key in the stock list.
