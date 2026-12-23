@@ -6,3 +6,7 @@ publish = false
 
 [dependencies]
 fs-interfaces = { path = "../fs-interfaces" }
+
+[features]
+# the test-only feature of the central list (configs/doors/features.toml): a member that is listed must have it
+conformance = []

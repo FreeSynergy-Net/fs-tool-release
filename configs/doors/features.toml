@@ -35,3 +35,14 @@ reason = "the conformance kit of the signing contract and its fake signer (a toy
 package = "fs-mcp"
 feature = "conformance"
 reason = "test equipment: conformance kits and fakes of Grants, Calls and RiskSource (FakeGrants, FakeCalls, FakeRisk) plus the canary test; dev-dependencies only, never in a program or a release build"
+
+# The OS leaf (fs-kernel-os 0.10.0, K1): `fake` gives `Caller::made_up` (a caller by hand) and the fakes, `kit` the conformance kit; both are test equipment and never ship (card: no fake feature in a release tree).
+[[feature]]
+package = "fs-kernel-os"
+feature = "fake"
+reason = "Caller::made_up builds a caller by hand and the fakes allow what the system would refuse; for dev-dependencies only, never in a release tree"
+
+[[feature]]
+package = "fs-kernel-os"
+feature = "kit"
+reason = "the conformance kit (rows K1 to K10) and one fake per part; test equipment, dev-dependencies only"
