@@ -29,9 +29,13 @@ fn lists(import_sha: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-fn old_index(name: &str, version: &str) -> (std::path::PathBuf, String) {
-    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("run-old-{name}-{version}"));
+/// The old-index folder of ONE test (`run-old-<test>`): nextest runs every test in its own process, so tests must never share a folder.
+fn old_dir(test: &str) -> std::path::PathBuf {
+    std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-old-{test}"))
+}
+
+fn old_index(test: &str, name: &str, version: &str) -> (std::path::PathBuf, String) {
+    let dir = old_dir(test);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("crates").join(name)).expect("mkdir");
     let bytes = crate_bytes(name, version);
@@ -48,7 +52,7 @@ fn old_index(name: &str, version: &str) -> (std::path::PathBuf, String) {
 #[test]
 fn r1_an_attested_crate_and_an_imported_old_crate_are_one_report() {
     let _serial = serial();
-    let (old, import_sha) = old_index("fs-old", "0.3.0");
+    let (old, import_sha) = old_index("run-r1", "fs-old", "0.3.0");
     let files = lists(&import_sha);
     let (origin, clone) = origin_and_clone(
         "run-r1",
@@ -92,7 +96,7 @@ fn r1_an_attested_crate_and_an_imported_old_crate_are_one_report() {
 fn r2_a_version_that_is_imported_and_released_is_red() {
     let _serial = serial();
     // the import list names fs-lib-a 0.1.0, which the org also releases
-    let (old, import_sha) = old_index("fs-lib-a", "0.1.0");
+    let (old, import_sha) = old_index("run-r2", "fs-lib-a", "0.1.0");
     let mut files = lists(&import_sha);
     files[7].1 = format!("# source: fs-crates commit {OLD_COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"{import_sha}\"\nversion = \"0.1.0\"\n");
     let (origin, clone) = origin_and_clone(
@@ -151,7 +155,7 @@ fn world(
     Fake,
     std::path::PathBuf,
 ) {
-    let (old, import_sha) = old_index("fs-old", "0.3.0");
+    let (old, import_sha) = old_index(name, "fs-old", "0.3.0");
     old_row_file(&old, old_cksum);
     let files = lists_files(&import_sha);
     let (origin, clone) = origin_and_clone(
@@ -180,7 +184,7 @@ fn r3_a_changed_checksum_of_a_version_of_the_old_index_is_red_and_nothing_is_wri
         "run-r3",
         "0000000000000000000000000000000000000000000000000000000000000000",
     );
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = old_dir("run-r3");
     let err = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -198,7 +202,7 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
     let (origin, clone, fake, out) = world("run-r4", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = old_dir("run-r4");
     let written = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
