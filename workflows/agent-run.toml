@@ -216,7 +216,7 @@ delta = "${ .input.delta }"
 "freesynergy.net:bot-seat" = "agent-run.review"
 "freesynergy.net:gate" = "opus-yes"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "Opus reads the diff (review.yaml, [REVIEW]); a JA is bound to exactly this head, NEIN comes with findings."
+"freesynergy.net:summary" = "Opus reads the diff (review.toml, [REVIEW]); a JA is bound to exactly this head, NEIN comes with findings."
 
 [[do]]
 [do.cleanup]
@@ -278,4 +278,4 @@ call = "publish:0.0.18@fs"
 "freesynergy.net:actor-type" = "Person"
 "freesynergy.net:gate" = "human"
 "freesynergy.net:kind" = "objective"
-"freesynergy.net:summary" = "The human or the coordinator pushes, tags and merges (release-flow.yaml); the agent never does. After the approval no manual start of follow-up steps (bump, sign, catalog check, package repos, docs build) - they run by event/CI. The agent reports on green only that the step is approved and the follow-up runs by itself; on red it names workflow, run URL and step."
+"freesynergy.net:summary" = "The human or the coordinator pushes, tags and merges (release-flow.toml); the agent never does. After the approval no manual start of follow-up steps (bump, sign, catalog check, package repos, docs build) - they run by event/CI. The agent reports on green only that the step is approved and the follow-up runs by itself; on red it names workflow, run URL and step."

@@ -72,7 +72,7 @@ head = "${ .input.branch }"
 "freesynergy.net:bot-seat" = "coordination-round.review"
 "freesynergy.net:gate" = "opus-yes"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "Starts the Opus review of the finished head (review.yaml)."
+"freesynergy.net:summary" = "Starts the Opus review of the finished head (review.toml)."
 
 [[do]]
 [do.slots]
@@ -89,7 +89,7 @@ version = "0.0.18"
 "freesynergy.net:actor-type" = "Service"
 "freesynergy.net:gate" = "none"
 "freesynergy.net:kind" = "objective"
-"freesynergy.net:summary" = "Looks for orphaned build slots (fuser on build.lock), slot-check.yaml."
+"freesynergy.net:summary" = "Looks for orphaned build slots (fuser on build.lock), slot-check.toml."
 
 [[do]]
 [do.report-need]
@@ -101,4 +101,4 @@ call = "report-need:0.0.18@fs"
 "freesynergy.net:bot-seat" = "coordination-round.report-need"
 "freesynergy.net:gate" = "none"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "Decides whether the strategy needs a report; if so report-to-strategy.yaml runs. A report only on red, at a gate or when a result is finished."
+"freesynergy.net:summary" = "Decides whether the strategy needs a report; if so report-to-strategy.toml runs. A report only on red, at a gate or when a result is finished."

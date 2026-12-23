@@ -1,6 +1,6 @@
 # Provider reinstall (way C)
 
-Workflow: `workflows/provider-reinstall.yaml`. Tool: `scripts/installimage-config` (Python 3, ohne KI, ohne Netz).
+Workflow: `workflows/provider-reinstall.toml`. Tool: `scripts/installimage-config` (Python 3, ohne KI, ohne Netz).
 Self test: `scripts/test_installimage_config.sh`.
 
 ## Monday procedure (Hetzner)

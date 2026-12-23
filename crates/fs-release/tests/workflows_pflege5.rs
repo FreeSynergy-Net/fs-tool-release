@@ -155,9 +155,15 @@ fn upstream_anfrage_has_the_channel_choice_before_the_send() {
 #[test]
 fn counter_channel_as_machine_or_after_the_send_is_caught() {
     let text = read("upstream-request");
+    // the same step with its actor changed from the person to a machine (the layout of the view does not matter)
+    let choose = step_body(&text, "choose-channel");
     let machine = text.replacen(
-        "  - choose-channel:\n      call: choose-channel:0.0.18@fs\n      with:\n        upstream: ${ .input.upstream }\n      export:\n        as: '${ $context + { channel: . } }'\n      metadata:\n        freesynergy.net:actor: human",
-        "  - choose-channel:\n      call: choose-channel:0.0.18@fs\n      with:\n        upstream: ${ .input.upstream }\n      export:\n        as: '${ $context + { channel: . } }'\n      metadata:\n        freesynergy.net:actor: machine",
+        &choose,
+        &choose.replacen(
+            "freesynergy.net:actor: human",
+            "freesynergy.net:actor: machine",
+            1,
+        ),
         1,
     );
     assert_ne!(machine, text);

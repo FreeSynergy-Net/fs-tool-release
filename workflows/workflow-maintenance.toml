@@ -1,0 +1,132 @@
+# Rule: every work step runs through a workflow. A step without a workflow first gets one (written or extended here).
+# Agents never push, tag or merge; the merge into main is the coordinator's. FS profile: see README.md.
+# Rule [BEDROHUNGSMODELL] (decision 9f): every security gate names its threat model in the documentation (what mistake it stops, what it does NOT stop); see docs/usage.md "Threat model of the gates".
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "workflow-maintenance"
+version = "0.0.18"
+title = "A step has no workflow - write or extend the flow, check it, bring it into main, then run the step"
+
+[[do]]
+[do.detect]
+call = "find-flow:0.0.18@fs"
+
+[do.detect.with]
+step = "${ .input.step }"
+
+[do.detect.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "workflow-maintenance.detect"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Looks in workflows/ for a flow with this step; none found means the work may not start, the next step writes it."
+
+[[do]]
+[do.write]
+call = "build-ai:0.0.18@fs"
+
+[do.write.with]
+task = "write or extend the flow for ${ .input.step } (Serverless Workflow 1.0 plus FS profile, no special forms, importable 1:1 into fs-workflows)"
+
+[do.write.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "workflow-maintenance.write"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent writes or extends the file in its own worktree and commits locally; kind per step, only steps that really happen."
+
+[[do]]
+[do.schema-check]
+call = "check-workflows:0.0.18@fs"
+
+[do.schema-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "python3 -I scripts/check_workflows.py workflows; red goes back to write, skipped (no PyYAML) is not green."
+
+[[do]]
+[do.import-round-trip]
+call = "import-round-trip:0.0.18@fs"
+
+[do.import-round-trip.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Spec (the importer of fs-module-workflow, test `the_real_folder_is_read` with FS_WORKFLOWS_DIR=workflows, reads the flow files and lists in `left_out` what swf-core drops or refuses). A changed flow file must add NO left-out line of the off-spec classes: `input` beside `workflow` inside `run` (it belongs inside `run.workflow`), `do` inside `for` (it is beside `for`), `run.script` as a bare string (use `run.shell.command` for a command line), `input` on a call task (use `with`). Red goes back to write; the importer is never changed to hide a line."
+
+[[do]]
+[do.caller-probe]
+call = "caller-probe:0.0.18@fs"
+if = "${ .input.reusable_or_gate_change }"
+
+[do.caller-probe.with]
+head = "${ .input.branch }"
+repo = "${ .input.probe_repo }"
+
+[do.caller-probe.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "workflow-maintenance.aufrufer-probe"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "[AUFRUFER-PROBE] (rule of controller 4, 01.12., cause: the pins of fs-release stayed on the old state and library callers ran the old gates without library mode; the fs-release CI alone did not show it). MANDATORY for every change of a reusable workflow (`.github/workflows/_*.yml`, `check.yml`, `release.yml`), of `actions/` or of a gate script that a caller runs (`scripts/gates*.sh`, `licence-gate.sh`, `test-gate.sh`, ...): BEFORE the review a throw-away branch `unreviewed/probe-<topic>` in a REAL caller repo (a library for the library mode, a program for the end product mode) sets ALL `uses: FreeSynergy-Net/fs-release/...@<sha>` there to the UNLANDED head of the fs-release branch (`scripts/pin-refs.sh --dir <caller> <sha>`, the pins are read from the files, never invented), only that branch is pushed (never main, never a tag), and the caller's CI (check and windows, where the repo has them) must be GREEN at that head; run ids, URLs and the log line of the rule in question (for the library mode: `lock rule: library`) go into the request. Red: read the log, fix in the fs-release branch (a new round), probe again; nothing else is changed in the caller. A change of `scripts/gates*.sh` or `actions/` is NOT reached by raising the caller pins alone: `check.yml` at the unlanded head still pins the OLDER `actions/gates`, so the probe branch also calls `actions/gates@<head>` in a job of its own (checkout with fetch-depth 0, `actions/setup-rust@<head>` with toolchain pinned and components rustfmt,clippy, then the gates action) and the log line of the new gate is quoted. The probe branch is left standing (no PR, no delete). Order at the end: the `workflows_*` Rust tests (`cargo test -p fs-release --test 'workflows_*'`) BEFORE the review, then the CHANGELOG line (it counts as code in `check-pin-chain`) and LAST the pin rounds (`scripts/pin-refs.sh <sha>` round 1 on the content commit, round 2 on round 1, `check-pin-chain` hard rc 0); the pin round changes only `uses:` lines."
+
+[[do]]
+[do.glance]
+if = "${ .input.new_gate_or_right }"
+
+[do.glance.run]
+
+[do.glance.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.glance.run.workflow.input]
+head = "${ .input.branch }"
+scope = "short"
+
+[do.glance.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "workflow-maintenance.glance"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A short Opus look, only when the change brings a new gate or a new right; otherwise skipped."
+
+[[do]]
+[do.to-main]
+call = "merge-ff:0.0.18@fs"
+
+[do.to-main.with]
+into = "main"
+
+[do.to-main.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The coordinator brings the checked flow into main; the agent never does."
+
+[[do]]
+[do.run-step]
+call = "run-flow-step:0.0.18@fs"
+
+[do.run-step.with]
+step = "${ .input.step }"
+
+[do.run-step.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "workflow-maintenance.run-step"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Only now the work step runs, as the order says - Workflow X, step Y, parameters."

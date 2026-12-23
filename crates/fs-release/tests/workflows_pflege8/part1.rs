@@ -114,10 +114,11 @@ fn picture_pair_gate_comes_before_the_verdict() {
     ));
     assert!(!pair_gate(&move_after(&t, "picture-pair", "picture-ok")));
     assert!(!pair_gate(&t.replace("SAME filter", "filter")));
-    assert!(!pair_gate(&t.replace(
-        "$context.picture_pair.red != false }\n            then: picture-escalation",
-        "false }\n            then: continue"
-    )));
+    // the condition made constant false and the case sent on (the quote style of the `when` value does not matter)
+    assert!(!pair_gate(
+        &t.replace("$context.picture_pair.red != false", "false")
+            .replace("then: picture-escalation", "then: continue")
+    ));
     assert!(!pair_gate(
         &t.replace("paare: ${ $context.picture_pair }", "paare: x")
     ));
