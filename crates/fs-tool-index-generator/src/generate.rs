@@ -46,6 +46,20 @@ pub fn generate(
                 .insert(slug, "a fork or an archived repo gets no row".into());
             continue;
         }
+        if rel
+            .assets
+            .windows(2)
+            .any(|pair| pair[0].run_uri != pair[1].run_uri)
+        {
+            report.red.insert(
+                slug,
+                format!(
+                    "{}: the assets of one release come from different workflow runs",
+                    rel.tag
+                ),
+            );
+            continue;
+        }
         for asset in &rel.assets {
             let row = match one(rel, asset, attest, files, security, lists, previous) {
                 Ok(row) => row,

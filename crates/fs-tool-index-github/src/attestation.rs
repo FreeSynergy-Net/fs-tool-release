@@ -155,13 +155,38 @@ pub fn listed_count(json: &str) -> Result<usize, String> {
         .ok_or_else(|| "the attestation list has no `attestations` array".into())
 }
 
+/// The earliest verified transparency-log time of one result; a TSA time or none is an error.
+fn tlog_time(result: &serde_json::Value) -> Result<u64, String> {
+    let stamps = result
+        .get("verifiedTimestamps")
+        .and_then(serde_json::Value::as_array)
+        .ok_or("no verified timestamp")?;
+    stamps
+        .iter()
+        .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some("Tlog"))
+        .map(|t| epoch(text(t, "timestamp")?))
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .min()
+        .ok_or_else(|| "no verified transparency-log timestamp (a TSA time is not enough)".into())
+}
+
+/// What a verified attestation says that the index keeps.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Checked {
+    /// The signed transparency-log time.
+    pub time: u64,
+    /// The workflow run (`runInvocationURI`, with its attempt) that attested the asset.
+    pub run_uri: String,
+}
+
 /// Checks the JSON that `gh attestation verify --format json` printed: EVERY attestation in it must pass every floor (a second valid one from a
 /// signer that is not listed refuses the asset). Returns the signed transparency-log time (the earliest verified `Tlog` timestamp of the entries;
 /// all entries must carry one; a TSA time or none is red; never the tagger date).
 ///
 /// # Errors
 /// The first floor that failed, in words.
-pub fn check_result(json: &str, expect: &Expect) -> Result<u64, String> {
+pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
     let all: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("the verify output is not JSON: {e}"))?;
     let entries = all
@@ -169,6 +194,7 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<u64, String> {
         .filter(|a| !a.is_empty())
         .ok_or("the verify output holds no attestation")?;
     let mut time: Option<u64> = None;
+    let mut run_uri: Option<String> = None;
     for entry in entries {
         let result = entry
             .get("verificationResult")
@@ -242,21 +268,18 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<u64, String> {
             text(cert, "runnerEnvironment")?,
             "github-hosted",
         )?;
-        let stamps = result
-            .get("verifiedTimestamps")
-            .and_then(serde_json::Value::as_array)
-            .ok_or("no verified timestamp")?;
-        let tlog = stamps
-            .iter()
-            .filter(|t| t.get("type").and_then(serde_json::Value::as_str) == Some("Tlog"))
-            .map(|t| epoch(text(t, "timestamp")?))
-            .collect::<Result<Vec<_>, _>>()?
-            .into_iter()
-            .min()
-            .ok_or("no verified transparency-log timestamp (a TSA time is not enough)")?;
+        let tlog = tlog_time(result)?;
         time = Some(time.map_or(tlog, |t| t.min(tlog)));
+        let run = text(cert, "runInvocationURI")?;
+        if run.is_empty() || run_uri.as_deref().is_some_and(|r| r != run) {
+            return Err("the attestations name no single workflow run".into());
+        }
+        run_uri = Some(run.to_string());
     }
-    time.ok_or_else(|| "no attestation".into())
+    match (time, run_uri) {
+        (Some(time), Some(run_uri)) => Ok(Checked { time, run_uri }),
+        _ => Err("no attestation".into()),
+    }
 }
 
 /// The attestations of one run: the downloads of e1 (the file that was hashed), the accepted tool releases, and the `gh` to ask.
@@ -386,7 +409,7 @@ impl<'a> GhAttestations<'a> {
     ///
     /// # Errors
     /// No accepted release workflow, no download, a digest that differs from the asset, `gh` refuses, or a floor of [`check_result`] fails.
-    pub fn attest(&self, release: &Release, asset: &Asset) -> Result<u64, String> {
+    pub fn attest(&self, release: &Release, asset: &Asset) -> Result<Checked, String> {
         if self.accepted.is_empty() {
             return Err("no accepted release workflow is listed: no attested row".into());
         }
@@ -413,10 +436,10 @@ impl<'a> GhAttestations<'a> {
             match self
                 .ask(&downloaded.path, release, &asset.version, &pair.sha)
                 .and_then(|json| {
-                    let time = check_result(&json, &expect)?;
+                    let checked = check_result(&json, &expect)?;
                     let listed = self.listed(release, &expect.sha256)?;
                     if listed == entry_count(&json) {
-                        Ok(time)
+                        Ok(checked)
                     } else {
                         Err(format!(
                             "the digest has {listed} attestations but {} verified: another signer attested it too",
@@ -425,7 +448,7 @@ impl<'a> GhAttestations<'a> {
                     }
                 })
             {
-                Ok(time) => return Ok(time),
+                Ok(checked) => return Ok(checked),
                 Err(e) => last = e,
             }
         }
@@ -435,14 +458,19 @@ impl<'a> GhAttestations<'a> {
 
 impl Attestations for GhAttestations<'_> {
     fn verified(&self, release: &Release, asset: &Asset) -> Result<(), String> {
-        let time = self.attest(release, asset)?;
-        if time == release.attested_at {
-            Ok(())
-        } else {
-            Err(format!(
-                "the signed log time {time} is not the time {} the release carries",
-                release.attested_at
-            ))
+        let checked = self.attest(release, asset)?;
+        if checked.time != asset.attested_at {
+            return Err(format!(
+                "the signed log time {} is not the time {} the asset carries",
+                checked.time, asset.attested_at
+            ));
         }
+        if checked.run_uri != asset.run_uri {
+            return Err(format!(
+                "the attesting run {} is not the run {} the asset carries",
+                checked.run_uri, asset.run_uri
+            ));
+        }
+        Ok(())
     }
 }

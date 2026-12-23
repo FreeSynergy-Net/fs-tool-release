@@ -11,7 +11,8 @@ mod git;
 mod tool_data;
 
 pub use attestation::{
-    check_result, Expect, GhAttestations, HOSTNAME, OIDC_ISSUER, PREDICATE_TYPE, SIGNER_WORKFLOW,
+    check_result, entry_count, listed_count, Checked, Expect, GhAttestations, HOSTNAME,
+    OIDC_ISSUER, PREDICATE_TYPE, SIGNER_WORKFLOW,
 };
 pub use capped::{copy_capped, Capped};
 pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};

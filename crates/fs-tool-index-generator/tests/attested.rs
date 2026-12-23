@@ -41,6 +41,8 @@ fn one_release(package_extra: &str, deps: &str) -> (World, Folder) {
         name: "fs-lib-a".into(),
         version: "0.1.0".into(),
         sha256: sha256_hex(&bytes),
+        attested_at: 1,
+        run_uri: "run/1".into(),
     };
     let repo = RepoFacts {
         slug: REPO.into(),

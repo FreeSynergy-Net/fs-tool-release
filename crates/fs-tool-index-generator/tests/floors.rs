@@ -40,6 +40,8 @@ fn release(repo: &str, name: &str) -> (World, Folder) {
         name: name.into(),
         version: "0.1.0".into(),
         sha256: sha256_hex(&bytes),
+        attested_at: 1,
+        run_uri: "run/1".into(),
     };
     let facts = RepoFacts {
         slug: repo.into(),
@@ -106,6 +108,29 @@ fn f6c_a_name_that_is_not_security_listed_needs_no_pin() {
         &Lists::default()
     )
     .is_empty());
+}
+
+#[test]
+fn f7_the_assets_of_one_release_must_come_from_one_workflow_run() {
+    let (mut world, crates) = release("FreeSynergy-Net/fs-lib-x", "fs-lib-plain");
+    let mut second = world.0[0].assets[0].clone();
+    second.name = "fs-lib-plain2".into();
+    second.run_uri = "run/2".into();
+    world.0[0].assets.push(second);
+    let report = generate(
+        &world,
+        &AllValid,
+        &crates,
+        &Secret,
+        &Lists::default(),
+        &BTreeMap::new(),
+    );
+    assert!(
+        report.red["FreeSynergy-Net/fs-lib-x"].contains("different workflow runs"),
+        "{:?}",
+        report.red
+    );
+    assert!(report.files.is_empty(), "no row from a mixed release");
 }
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";

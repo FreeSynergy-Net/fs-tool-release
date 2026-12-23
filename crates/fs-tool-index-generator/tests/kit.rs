@@ -57,6 +57,8 @@ fn release(crates: &mut Folder, repo: RepoFacts, at: u64, name: &str, vers: &str
             name: name.into(),
             version: vers.into(),
             sha256,
+            attested_at: at,
+            run_uri: "run/1".into(),
         }],
     }
 }

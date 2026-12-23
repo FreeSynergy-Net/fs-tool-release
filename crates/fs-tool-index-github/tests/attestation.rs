@@ -9,6 +9,7 @@ use fs_tool_index_github::{check_result, Downloaded, Downloads, Expect, Gh, GhAt
 use serde_json::{json, Value};
 
 const SIGNER_SHA: &str = "1111111111111111111111111111111111111111";
+const RUN: &str = "https://github.com/FreeSynergy-Net/fs-lib-a/actions/runs/9/attempts/1";
 const TAG_COMMIT: &str = "2222222222222222222222222222222222222222";
 const DIGEST: &str = "abc123";
 
@@ -36,14 +37,14 @@ fn entry() -> Value {
             "sourceRepositoryDigest": TAG_COMMIT,
             "sourceRepositoryIdentifier": "77",
             "sourceRepositoryURI": "https://github.com/FreeSynergy-Net/fs-lib-a",
-            "runnerEnvironment": "github-hosted"}},
+            "runnerEnvironment": "github-hosted", "runInvocationURI": RUN}},
         "verifiedTimestamps": [{"type": "Tlog", "uri": "https://rekor", "timestamp": "2026-12-23T10:11:12Z"}]}})
 }
 
 /// 2026-12-23T10:11:12Z in seconds.
 const TIME: u64 = 1_798_020_672;
 
-fn run(entries: &[Value]) -> Result<u64, String> {
+fn run(entries: &[Value]) -> Result<fs_tool_index_github::Checked, String> {
     check_result(&Value::Array(entries.to_vec()).to_string(), &expect())
 }
 
@@ -62,7 +63,7 @@ fn mutate(path: &[&str], value: Value) -> Value {
 
 #[test]
 fn e3_01_the_good_attestation_gives_the_signed_log_time() {
-    assert_eq!(run(&[entry()]), Ok(TIME));
+    assert_eq!(run(&[entry()]).map(|c| c.time), Ok(TIME));
 }
 
 #[test]
@@ -119,7 +120,7 @@ fn e3_04_a_second_valid_attestation_of_an_unlisted_signer_refuses_the_asset() {
         ],
         json!("5555555555555555555555555555555555555555"),
     );
-    assert_eq!(run(&[entry()]), Ok(TIME));
+    assert_eq!(run(&[entry()]).map(|c| c.time), Ok(TIME));
     assert!(run(&[entry(), other]).is_err());
 }
 
@@ -167,6 +168,8 @@ fn world(dir: &std::path::Path, gh_body: &str) -> (Gh, Downloads, Release, Asset
         name: "fs-lib-a".into(),
         version: "0.1.0".into(),
         sha256: DIGEST.into(),
+        attested_at: TIME,
+        run_uri: RUN.into(),
     };
     let downloads = Downloads(BTreeMap::from([(
         ("fs-lib-a".to_string(), "0.1.0".to_string()),
@@ -242,13 +245,21 @@ fn e3_07_an_empty_list_a_failing_gh_or_another_time_is_red() {
             .is_err(),
         "empty list"
     );
-    let mut later = release.clone();
+    let mut later = asset.clone();
     later.attested_at = TIME + 1;
     assert!(
-        GhAttestations::new(gh, &downloads, accepted())
-            .verified(&later, &asset)
+        GhAttestations::new(gh.clone(), &downloads, accepted())
+            .verified(&release, &later)
             .is_err(),
         "time differs"
+    );
+    let mut other_run = asset.clone();
+    other_run.run_uri = "other".into();
+    assert!(
+        GhAttestations::new(gh, &downloads, accepted())
+            .verified(&release, &other_run)
+            .is_err(),
+        "run differs"
     );
     let dir2 = scratch("attest-e3-07b");
     let (gh, downloads, release, asset) = world(&dir2, "exit 1");
@@ -297,7 +308,7 @@ fn e3_10_any_rfc3339_offset_gives_the_same_epoch_as_z() {
             &["verificationResult", "verifiedTimestamps"],
             json!([{"type": "Tlog", "timestamp": stamp}]),
         );
-        assert_eq!(run(&[bad]), Ok(TIME), "{stamp}");
+        assert_eq!(run(&[bad]).map(|c| c.time), Ok(TIME), "{stamp}");
     }
     for stamp in [
         "2026-12-23T10:11:12",

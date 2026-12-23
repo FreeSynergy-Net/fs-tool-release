@@ -24,6 +24,10 @@ pub struct Asset {
     pub version: String,
     /// sha256 of the downloaded asset, recomputed by the downloader.
     pub sha256: String,
+    /// The signed transparency-log time of THIS asset's attestation (never the tagger date).
+    pub attested_at: u64,
+    /// The workflow run that attested it (`runInvocationURI` of the certificate, with its attempt): every asset of one release comes from ONE run.
+    pub run_uri: String,
 }
 
 /// One release of a repo (an annotated tag and its assets).
@@ -35,7 +39,7 @@ pub struct Release {
     pub tag: String,
     /// The 40-hex sha of the commit the annotated tag points to (the attestation must name exactly this source commit).
     pub tag_commit: String,
-    /// The signed transparency-log time of the attestation (never the tagger date): decides who carried a name FIRST.
+    /// The earliest `attested_at` of its assets (derived by the release objects; decides who carried a name FIRST).
     pub attested_at: u64,
     /// The assets.
     pub assets: Vec<Asset>,
