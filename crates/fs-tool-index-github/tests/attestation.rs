@@ -147,7 +147,15 @@ fn scratch(name: &str) -> PathBuf {
 
 fn world(dir: &std::path::Path, gh_body: &str) -> (Gh, Downloads, Release, Asset) {
     let path = dir.join("gh");
-    std::fs::write(&path, format!("#!/bin/sh\n{gh_body}\n")).expect("script");
+    // `gh api ...` answers the list of attestations of the digest (as many as the file `listed` says, default 1); anything else runs `gh_body`
+    let listed = std::fs::read_to_string(dir.join("listed")).unwrap_or_else(|_| "1".into());
+    let list = format!(
+        "{{\"attestations\":[{}]}}",
+        vec!["{}"; listed.trim().parse().unwrap_or(1)].join(",")
+    );
+    let script =
+        format!("#!/bin/sh\nif [ \"$1\" = api ]; then echo '{list}'; exit 0; fi\n{gh_body}\n");
+    std::fs::write(&path, script).expect("script");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -274,4 +282,88 @@ fn e3_09_the_gh_version_line_is_reported() {
             .expect("version"),
         "gh version 2.99.0 (2026-12-01)"
     );
+}
+
+#[test]
+fn e3_10_any_rfc3339_offset_gives_the_same_epoch_as_z() {
+    for stamp in [
+        "2026-12-23T11:11:12+01:00",
+        "2026-12-23T10:11:12+00:00",
+        "2026-12-23T05:41:12-04:30",
+        "2026-12-23T10:11:12.987Z",
+        "2026-12-23T11:11:12.5+01:00",
+    ] {
+        let bad = mutate(
+            &["verificationResult", "verifiedTimestamps"],
+            json!([{"type": "Tlog", "timestamp": stamp}]),
+        );
+        assert_eq!(run(&[bad]), Ok(TIME), "{stamp}");
+    }
+    for stamp in [
+        "2026-12-23T10:11:12",
+        "2026-12-23T10:11:12+0100",
+        "2026-12-23T10:11:12+25:00",
+        "2026-12-23T10:11:12.Z",
+        "2026-12-23 10:11:12Z",
+    ] {
+        let bad = mutate(
+            &["verificationResult", "verifiedTimestamps"],
+            json!([{"type": "Tlog", "timestamp": stamp}]),
+        );
+        assert!(run(&[bad]).is_err(), "{stamp}");
+    }
+}
+
+#[test]
+fn e3_11_the_child_runs_in_utc_with_only_the_token_and_no_host_variables() {
+    let _serial = serial();
+    let dir = scratch("attest-e3-11");
+    let record = dir.join("env");
+    let body = format!(
+        "env > {}\n{}",
+        record.display(),
+        printing(&json!([entry()]))
+    );
+    let (gh, downloads, release, asset) = world(&dir, &body);
+    std::env::set_var("GH_HOST", "evil.example");
+    let outcome = GhAttestations::new(gh, &downloads, accepted()).verified(&release, &asset);
+    std::env::remove_var("GH_HOST");
+    assert_eq!(outcome, Ok(()));
+    let env = std::fs::read_to_string(record).expect("env");
+    assert!(env.lines().any(|l| l == "TZ=UTC"), "{env}");
+    assert!(
+        !env.contains("GH_HOST") && !env.contains("GH_REPO"),
+        "{env}"
+    );
+}
+
+#[test]
+fn e3_12_a_second_attestation_that_gh_dropped_is_found_by_the_api_list() {
+    let _serial = serial();
+    let dir = scratch("attest-e3-12");
+    std::fs::write(dir.join("listed"), "2").expect("listed");
+    let (gh, downloads, release, asset) = world(&dir, &printing(&json!([entry()])));
+    let err = GhAttestations::new(gh, &downloads, accepted())
+        .verified(&release, &asset)
+        .expect_err("two listed, one verified");
+    assert!(err.contains("another signer"), "{err}");
+    let dir = scratch("attest-e3-12b");
+    let (gh, downloads, release, asset) = world(&dir, &printing(&json!([entry()])));
+    assert_eq!(
+        GhAttestations::new(gh, &downloads, accepted()).verified(&release, &asset),
+        Ok(()),
+        "one listed, one verified"
+    );
+}
+
+#[test]
+fn e3_13_a_failure_carries_a_bounded_tail_of_stderr() {
+    let _serial = serial();
+    let dir = scratch("attest-e3-13");
+    let (gh, downloads, release, asset) = world(&dir, "i=0; while [ $i -lt 400 ]; do echo 'noise noise noise noise' >&2; i=$((i+1)); done; echo 'the real reason' >&2; exit 1");
+    let err = GhAttestations::new(gh, &downloads, accepted())
+        .verified(&release, &asset)
+        .expect_err("fails");
+    assert!(err.contains("the real reason"), "{err}");
+    assert!(err.len() < 1500, "{}", err.len());
 }

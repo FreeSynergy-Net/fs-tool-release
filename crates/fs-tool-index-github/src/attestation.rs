@@ -18,6 +18,11 @@ pub const OIDC_ISSUER: &str = "https://token.actions.githubusercontent.com";
 /// The only host accepted.
 pub const HOSTNAME: &str = "github.com";
 
+/// The part of stderr of `gh` kept in a failure message.
+const STDERR_TAIL: usize = 1000;
+/// The page size of the attestation list (a full page is refused: a second page could hide one).
+const LIST_PAGE: usize = 100;
+
 /// What the attestation of one asset must say; every field comes from OUR side (the release object and the streamed digest), never from the JSON.
 #[derive(Clone, Debug)]
 pub struct Expect {
@@ -51,9 +56,9 @@ fn same(what: &str, got: &str, want: &str) -> Result<(), String> {
     }
 }
 
-/// Seconds since 1970 of an RFC 3339 UTC time (`2026-12-23T10:11:12Z`, fractions cut); anything else is an error.
+/// Seconds since 1970 of an RFC 3339 time with `Z` or any `+hh:mm` offset (`2026-12-23T10:11:12Z`, fractions cut); anything else is an error.
 fn epoch(stamp: &str) -> Result<u64, String> {
-    let bad = || format!("{stamp:?} is not an RFC 3339 UTC time");
+    let bad = || format!("{stamp:?} is not an RFC 3339 time");
     let bytes = stamp.as_bytes();
     if bytes.len() < 20
         || bytes[4] != b'-'
@@ -78,13 +83,38 @@ fn epoch(stamp: &str) -> Result<u64, String> {
         field(14..16)?,
         field(17..19)?,
     );
-    let rest = &stamp[19..];
-    let zone_ok = rest == "Z"
-        || (rest.starts_with('.')
-            && rest.ends_with('Z')
-            && rest[1..rest.len() - 1].bytes().all(|c| c.is_ascii_digit()));
-    if !zone_ok
-        || !(1..=12).contains(&month)
+    let mut rest = &stamp[19..];
+    if let Some(fraction) = rest.strip_prefix('.') {
+        let digits = fraction.bytes().take_while(u8::is_ascii_digit).count();
+        if digits == 0 {
+            return Err(bad());
+        }
+        rest = &fraction[digits..];
+    }
+    // the zone: `Z` or an offset `+hh:mm` / `-hh:mm` (gh prints the machine's local zone); the result is always UTC
+    let offset_seconds: i64 = if rest == "Z" {
+        0
+    } else {
+        let sign = match rest.as_bytes().first() {
+            Some(b'+') => 1,
+            Some(b'-') => -1,
+            _ => return Err(bad()),
+        };
+        let zone = &rest[1..];
+        let valid = zone.len() == 5
+            && zone.as_bytes()[2] == b':'
+            && zone[..2].bytes().all(|c| c.is_ascii_digit())
+            && zone[3..].bytes().all(|c| c.is_ascii_digit());
+        let (zone_hour, zone_minute) = (
+            zone.get(..2).and_then(|t| t.parse::<i64>().ok()),
+            zone.get(3..).and_then(|t| t.parse::<i64>().ok()),
+        );
+        match (valid, zone_hour, zone_minute) {
+            (true, Some(h), Some(m)) if h <= 23 && m <= 59 => sign * (h * 3600 + m * 60),
+            _ => return Err(bad()),
+        }
+    };
+    if !(1..=12).contains(&month)
         || !(1..=31).contains(&day)
         || hour > 23
         || minute > 59
@@ -99,7 +129,30 @@ fn epoch(stamp: &str) -> Result<u64, String> {
     let doy = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     let days = era * 146_097 + doe - 719_468;
-    u64::try_from(days * 86_400 + hour * 3600 + minute * 60 + second).map_err(|_| bad())
+    u64::try_from(days * 86_400 + hour * 3600 + minute * 60 + second - offset_seconds)
+        .map_err(|_| bad())
+}
+
+/// How many attestations a `gh attestation verify` output holds (0 when it is not an array).
+#[must_use]
+pub fn entry_count(json: &str) -> usize {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| v.as_array().map(Vec::len))
+        .unwrap_or(0)
+}
+
+/// How many attestations the API lists for a digest (the answer of `repos/<slug>/attestations/sha256:<digest>`).
+///
+/// # Errors
+/// Not JSON, or no `attestations` array.
+pub fn listed_count(json: &str) -> Result<usize, String> {
+    let all: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| format!("the attestation list is not JSON: {e}"))?;
+    all.get("attestations")
+        .and_then(serde_json::Value::as_array)
+        .map(Vec::len)
+        .ok_or_else(|| "the attestation list has no `attestations` array".into())
 }
 
 /// Checks the JSON that `gh attestation verify --format json` printed: EVERY attestation in it must pass every floor (a second valid one from a
@@ -253,7 +306,7 @@ impl<'a> GhAttestations<'a> {
     ) -> Result<String, String> {
         let file_arg = file.to_str().ok_or("the file path is not UTF-8")?;
         let source_ref = format!("refs/tags/v{version}");
-        let mut command = self.gh.command(&[
+        let command = self.gh.command(&[
             "attestation",
             "verify",
             file_arg,
@@ -278,19 +331,55 @@ impl<'a> GhAttestations<'a> {
             "json",
         ]);
         // the cleared environment passes only the token: no GH_HOST, no GH_REPO, nothing that could point `gh` elsewhere
+        Self::run(command, "gh attestation verify")
+    }
+
+    /// Runs a prepared `gh` command in the cleared environment (only the token, and UTC as the zone: a second guard beside the offset parser) and
+    /// returns its stdout; a failure carries a bounded tail of stderr for the run report.
+    fn run(mut command: std::process::Command, what: &str) -> Result<String, String> {
         command.env_clear();
+        command.env("TZ", "UTC");
         if let Some(token) = std::env::var_os("GH_TOKEN") {
             command.env("GH_TOKEN", token);
         }
         let out = command
             .stdin(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(Stdio::piped())
             .output()
             .map_err(|e| format!("gh could not start: {e}"))?;
         if !out.status.success() {
-            return Err(format!("gh attestation verify failed: {}", out.status));
+            let tail = &out.stderr[out.stderr.len().saturating_sub(STDERR_TAIL)..];
+            return Err(format!(
+                "{what} failed: {}: {}",
+                out.status,
+                String::from_utf8_lossy(tail).trim()
+            ));
         }
-        String::from_utf8(out.stdout).map_err(|_| "the verify output is not UTF-8".into())
+        String::from_utf8(out.stdout).map_err(|_| "the output of gh is not UTF-8".into())
+    }
+
+    /// The number of attestations the API lists for the digest of the asset: `gh attestation verify` drops attestations that do not match the
+    /// policy, so only this list shows a second one of another signer.
+    fn listed(&self, release: &Release, sha256: &str) -> Result<usize, String> {
+        if !release.repo.slug.starts_with("FreeSynergy-Net/")
+            || release.repo.slug.contains(['%', '?', '#', ' '])
+        {
+            return Err(format!("{:?} is not a repo of our org", release.repo.slug));
+        }
+        let path = format!(
+            "repos/{}/attestations/sha256:{sha256}?per_page={LIST_PAGE}",
+            release.repo.slug
+        );
+        let json = Self::run(
+            self.gh
+                .command(&["api", "-H", "Accept: application/vnd.github+json", &path]),
+            "gh api attestations",
+        )?;
+        let count = listed_count(&json)?;
+        if count >= LIST_PAGE {
+            return Err("the attestation list may have a second page: refused".into());
+        }
+        Ok(count)
     }
 
     /// Verifies the downloaded file of `asset` and returns the signed log time.
@@ -323,7 +412,18 @@ impl<'a> GhAttestations<'a> {
         for pair in &self.accepted {
             match self
                 .ask(&downloaded.path, release, &asset.version, &pair.sha)
-                .and_then(|json| check_result(&json, &expect))
+                .and_then(|json| {
+                    let time = check_result(&json, &expect)?;
+                    let listed = self.listed(release, &expect.sha256)?;
+                    if listed == entry_count(&json) {
+                        Ok(time)
+                    } else {
+                        Err(format!(
+                            "the digest has {listed} attestations but {} verified: another signer attested it too",
+                            entry_count(&json)
+                        ))
+                    }
+                })
             {
                 Ok(time) => return Ok(time),
                 Err(e) => last = e,
