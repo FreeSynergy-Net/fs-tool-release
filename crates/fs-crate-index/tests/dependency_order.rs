@@ -1,5 +1,6 @@
 //! Pattern: none (integration test): within ONE run a crate is packaged and entered after what it depends on, whatever the line order or the repo name
 //! (fs-interfaces 0.5.4 and fs-kernel-registry 0.5.4 of one git repo, index runs 47820500397 and 47825988700).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

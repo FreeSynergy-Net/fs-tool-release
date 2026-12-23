@@ -1,4 +1,5 @@
 //! Pattern: none (integration test, r4 of K-2: the identity of an entry (name, version, file name) comes from the plan and the allow list, never from the content of the `.crate`; table in docs/crate-index.md).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,5 +1,6 @@
 //! Pattern: none (test). The flow `frontend-describe` (the LAYOUT of a Frontend as describing data, no function, no connection): existing first, the six steps in order, layout and theme apart, binding not written,
 //! the check command of the PUBLISHED host, missing components as cards with a crop, the gaps as cards (no script, no Python in the flow), the sheet per program with the honest comparison (no verdict per picture), gaps L1 to L7 with target lanes, the copy block rule. Structure test only (user's depth of checking 24.11.: no mutant chains).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body, step_names};

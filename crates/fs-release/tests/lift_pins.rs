@@ -1,4 +1,5 @@
 //! Pattern: none (test). The chain gate of the lift step `pins`: red gate = red step, nothing written.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

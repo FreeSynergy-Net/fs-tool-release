@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: the ONE semver gate, three cases: no version = green and said so, a version = compared, registry not reachable = RED with its own text).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

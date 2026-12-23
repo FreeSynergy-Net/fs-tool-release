@@ -1,4 +1,5 @@
 //! Pattern: none (integration test): several lines of the allow list for ONE repo (`scan`: one clone per repo+tag, a lower bound per package), and a line without tag is said, not green.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

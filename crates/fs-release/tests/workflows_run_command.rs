@@ -1,5 +1,6 @@
 //! Pattern: none (test). The safety rules of a status command (`freesynergy.net:status-command`): `timeout` 1..3600 s, local origin, no shell
 //! syntax, no shell, no interpreter, a script under `scripts/` or a program on the allow list.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{assert_green, assert_red};

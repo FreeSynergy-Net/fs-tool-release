@@ -1,4 +1,5 @@
 //! Pattern: none (test). The bump step after the Pre-release: behind the approval, public reach only, `gh` is a mock (no real call).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

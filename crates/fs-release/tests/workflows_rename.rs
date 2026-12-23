@@ -1,5 +1,6 @@
 //! Pattern: none (test). The flow `rename` (dry run without AI, approval before the GitHub rename, name lock): order, human steps, approval bound to the
 //! checked head and to the pair old -> new. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body};

@@ -1,4 +1,5 @@
 //! Test of the stops of the chain: approval, reach, gates, Blinc lock, CI queue (nothing here touches GitHub).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

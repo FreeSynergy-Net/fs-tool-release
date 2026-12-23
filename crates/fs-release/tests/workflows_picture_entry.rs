@@ -1,4 +1,5 @@
 //! Pattern: none (test). `picture-acceptance`: rule [EINTRITT-SYSTEM] - the entry preconditions come before every picture; a red or missing precondition takes no picture.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, step_body, step_names};

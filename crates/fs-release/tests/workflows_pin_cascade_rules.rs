@@ -1,5 +1,6 @@
 //! Pattern: none (test). `pin-cascade`, conditions B1-B4: the lock switches in the INPUT of both lock steps (mutant M11), the rev-pin edges and foreign sources, the build rules, the
 //! Windows caller without exception; the eight scripts exist and their shell self tests are green. Counter-tests on changed copies.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::cascade::SCRIPTS;

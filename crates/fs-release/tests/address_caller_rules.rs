@@ -1,5 +1,6 @@
 //! Pattern: none (test). `fs-release address caller`, review round 2: repo-root rule, non-ASCII names, look-alike repo name,
 //! composite actions, comment part, and the clone HEAD that is not main (kills the origin/main -> HEAD mutant).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::fs;

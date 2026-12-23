@@ -1,6 +1,7 @@
 //! Pattern: none (test). Rule of the user: before anything is built, look whether it exists or is only extended. The step `vorhanden-pruefen` is the FIRST
 //! step of `scaffold-extract`, `module-new`, `kit-new`, `base-version`, `frontend-rebuild` and `style-new`, its result `befund` needs a proof (gate) and is read by the next
 //! step. Counter-tests on changed copies (not first, no proof check, `befund` not read).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::flowcheck::again_ok;

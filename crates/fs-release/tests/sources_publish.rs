@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate 4 `check-sources`: every publishable package of the workspace has `publish = ["freesynergy"]`; the metadata is read as text (every mutant is red) and once by the real cargo on a fixture workspace.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

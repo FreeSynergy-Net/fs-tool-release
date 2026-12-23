@@ -1,5 +1,6 @@
 //! Pattern: none (test). The workflows of the maintenance run 1: `ff-and-tag`, `branch-rewrite`, `catalog`, the step
 //! `version-abgleich` in `release-flow`, the step `ci-lesen` and the delta mode in `review`. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body, step_names, FILES};

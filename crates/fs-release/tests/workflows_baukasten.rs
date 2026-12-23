@@ -1,5 +1,6 @@
 //! Pattern: none (test). Workflow maintenance run 9: the flows `module-new` and `kit-new`: existing first, user count, standard, checks with at most two repeats.
 //! Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::flowcheck::{again_ok, broken, starts_with_card, with_checks};

@@ -1,5 +1,6 @@
 //! Pattern: none (integration test: the pull path end to end: scan -> apply, index lines, v2 features, fresh resolution of a consumer,
 //! a changed .crate is rejected by cargo, replay, semver gate wired).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

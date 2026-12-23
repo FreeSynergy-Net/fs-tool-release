@@ -1,5 +1,6 @@
 //! CI relief CR-2: a landing needs the FULL run (`workflow_dispatch`) of the workflows the profile names; a cheap push run never counts,
 //! `full-run` starts it, `merge-ff` itself refuses without it.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

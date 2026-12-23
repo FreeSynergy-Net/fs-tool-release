@@ -1,5 +1,6 @@
 //! Pattern: none (test). `push` publishes a branch only: never `main` or the remote's default branch, whatever `--base` says,
 //! and at reach shared never a tag. The remote is a local bare repo.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,5 +1,6 @@
 //! Guards of the landing chains after the review: `all-green-main` looks at main, `merge-ff` judges like `all-green`, the
 //! runner folder is fixed, `step tag` cannot skip the first-tag guard, ids are the command names, `gh` is asked per commit.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

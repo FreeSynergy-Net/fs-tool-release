@@ -1,4 +1,5 @@
 //! Pattern: Arrange-Act-Assert (kit rows of the step `first-landing`: ONE action creates `main` at the rowed root and moves it to the rowed head; every refusal leaves the remote without a branch).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

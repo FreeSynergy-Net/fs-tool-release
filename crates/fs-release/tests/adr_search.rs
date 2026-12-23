@@ -1,5 +1,6 @@
 //! Pattern: none (test). `scripts/adr-search` on a throw-away git repo that stands in for fs-documentation: hits as `ADR <number>`
 //! and `todo` lines, case-insensitive, only the published ref and only the two folders; counter-tests for no hit, a bad repo, no term.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::fs;

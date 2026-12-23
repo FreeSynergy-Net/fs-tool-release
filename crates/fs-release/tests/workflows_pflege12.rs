@@ -1,6 +1,7 @@
 //! Pattern: none (test). Workflow maintenance run 8: rule [GATE-PIPEFAIL] (`scripts/gates.sh` has `pipefail`, prints an rc per gate, never cuts
 //! a gate output with `tail`/`head`; the review text and docs state the rule) and the branch CI of this repo (`branch-ci.yml` runs on `unreviewed/**`).
 //! Each rule has a counter-test on a changed copy. Thirteen step lines (twelve gates, since the nextest gate `doctest` is its own step, plus `daten-modus`, which runs only in a repo without Cargo.toml), each with its rc line through `step`: fmt, clippy, test, doctest, rust-rules, lock, files, licence, doors, identity, guard ([GATES-WAECHTER]); [GATES-SAMMELLISTE]: no gate stops the run at the first red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, root};

@@ -1,5 +1,6 @@
 //! Test of the kind `session-unproven`: what its file must say, what it records, how far it reaches, and that it neither
 //! passes on a runner proof nor borrows one.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

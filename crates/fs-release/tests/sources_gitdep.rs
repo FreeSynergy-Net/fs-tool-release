@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate 2 `check-sources`: no git dependency on an own repo in a library, also none in build-dependencies; every mutant is red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

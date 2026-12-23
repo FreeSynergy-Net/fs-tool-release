@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: `yank` changes only `yanked`, is RED when repeated, and the semver baseline skips a yanked newest version; `check-index-lines` finds an own crate behind another registry).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

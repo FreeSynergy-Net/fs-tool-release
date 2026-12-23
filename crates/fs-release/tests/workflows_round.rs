@@ -3,6 +3,7 @@
 //! 2026-11-15 evening; the earlier foreground rule applied only to coordinators inside the strategy session). The coordinator still ends only when
 //! all agents have reported (`einsammeln` waits for all). Every result is green only when it says so; a missing result is never green.
 //! Each rule has a counter-test on a changed copy. The flows `program-scaffold-base` and `test-run` are in `workflows_belt.rs`.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, step_body, step_names};

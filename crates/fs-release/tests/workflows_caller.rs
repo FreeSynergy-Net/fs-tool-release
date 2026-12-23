@@ -1,5 +1,6 @@
 //! Pattern: none (test). A caller of a flow passes every NEW input the callee reads without a default (`frontend_crate`, `schicht_fertig`): the callers of
 //! `frontend-round` (`program-new`) and `module-new` (`exception-talk`) are red when an input is missing. Counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, FILES};

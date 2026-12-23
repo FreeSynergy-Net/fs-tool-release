@@ -1,5 +1,6 @@
 //! Pattern: none (test). The workflow files in `workflows/`: schema check (`scripts/check_workflows.py`), step names equal to
 //! the code, and mutations (broken YAML, missing actor, duplicate name, ...) that must turn the check red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use fs_release::lift::{self, LiftOpts};

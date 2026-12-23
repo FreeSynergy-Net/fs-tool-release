@@ -1,4 +1,5 @@
 //! Test of the doors in front of the chain, part 2: base branch, clean worktree, profile from the commit, verifier interface.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

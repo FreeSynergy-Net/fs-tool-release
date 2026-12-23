@@ -1,6 +1,7 @@
 //! Pattern: none (test). The style gate of the theme bridge: in `frontend-rebuild` the order is contract (`bruecke`, `alle-stile-erweitern`),
 //! completeness, then `zwei-stile`, all before `convert` (the replacement of painted copies); `frontend-round` saves a style
 //! (`stil-sichern`) and checks completeness. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{assert_red, read, step_body, step_names};

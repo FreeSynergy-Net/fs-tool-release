@@ -1,6 +1,7 @@
 //! Pattern: none (test). The step `gegenprobe` of `decision` (a reader checks the draft `entwurf` against the real code): its place
 //! (after `entwurf`, before `ask` and `record`), its gate and kind, its `if` and its model hint, checked on the real text and on mutants.
 //! The real file is green; every mutant (a removed step, a changed `if`, a changed gate, a moved step) is red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body, step_names};

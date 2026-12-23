@@ -1,4 +1,5 @@
 //! Test of `[verdict-reach]`: how far a kind of verdict is accepted is data from `origin/main`, capped by the floor in code.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

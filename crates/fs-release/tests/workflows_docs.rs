@@ -1,6 +1,7 @@
 //! Pattern: none (test). The rule docs-follow: the documentation moves with every change (sub-workflow `docs-follow`, a mandatory step in
 //! `release-flow`, `program-new`, `upstream-update`, `rename`) and the flow `rename` (dry run without AI, approval before the GitHub
 //! rename, name lock). Each rule has a counter-test on a changed copy; the two scripts run their own self tests.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, pos, read, step_body, step_names};

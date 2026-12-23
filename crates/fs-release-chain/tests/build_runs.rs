@@ -1,5 +1,6 @@
 //! The run object (BW-3): start refuses duplicates and non-build kinds, notes need the profile's words, the status reads the
 //! notes of a run, the observer lists what belongs to no run. Temp directories from `tempfile` like the other tests of the crate.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/status.rs"]
 mod helpers;

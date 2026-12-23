@@ -1,5 +1,5 @@
 //! Pattern: none (integration test: the `semver-skip-package` line in the semver gate: floors F1 (retired name, published row, pointer text byte-equal) and F2 (the CI job)).
-
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 #![allow(clippy::many_single_char_names)] // short names for the fixtures of a test
 
 mod pointer_support;

@@ -1,4 +1,5 @@
 //! Test of the owner boundary: only the two known owners are ours (old and new, exactly), never "any owner".
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

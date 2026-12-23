@@ -1,5 +1,6 @@
 //! Test of the hardening: base branch push, live CI check, required runs, catalog bump with local commits, approval rules,
 //! pinned signing key, fake gates mode, no restart of sign.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

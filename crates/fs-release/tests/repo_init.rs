@@ -1,5 +1,6 @@
 //! `repo-init`: the CI callers of a new repo come from the embedded examples, pinned to the given sha, with the repo name in the release title;
 //! nothing is overwritten and nothing is half written; a branch name, a short sha or a bad name is refused.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 use fs_release::repo_init::{files, run, RepoInitArgs};
 

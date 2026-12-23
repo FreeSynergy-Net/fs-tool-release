@@ -1,5 +1,6 @@
 //! Pattern: none (test). `scaffold-version-lift` is created INACTIVE (until `fs-blueprint` exists): it calls the existing `lift` unchanged, and `lift` / `lift-v1plus`
 //! keep their names and are still called by `release-flow` and `lift-v1plus`. Counter-tests on changed copies.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body};

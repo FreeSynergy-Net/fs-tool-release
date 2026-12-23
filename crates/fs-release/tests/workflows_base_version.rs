@@ -1,6 +1,7 @@
 //! Pattern: none (test). Structure of `base-version.yaml` (rules of 17 Nov.): placeholder rule, version rule, picture verdict by the
 //! strategy with the `accepted` gate before the catalog proposal, `was_kommt` from `feature-list`, release lock by `art`, lessons
 //! and pre-tag check. Each rule has a counter-test.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body, step_names};

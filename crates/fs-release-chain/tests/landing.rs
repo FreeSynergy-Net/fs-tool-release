@@ -1,5 +1,6 @@
 //! Test of the landing chains `ff` and `ff-and-tag` through the registry and the chain FILES, with local remotes and a fake
 //! `gh` (nothing here touches GitHub). The mutants at the end turn the files around: every one has to be refused.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

@@ -1,5 +1,6 @@
 //! Pattern: none (test). Workflow maintenance run 9: the flow `exception-talk` (no agent decides an exception alone, no `[[exception]]` without `talk`), the step `doku-hilfe`
 //! (a `lift` rename is NOT part of it). Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::flowcheck::{broken, starts_with_card, with_checks};

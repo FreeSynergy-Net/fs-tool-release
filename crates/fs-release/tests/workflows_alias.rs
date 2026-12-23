@@ -1,5 +1,6 @@
 //! Pattern: none (test). The hidden alias table of the English-names bundle (step 3): every old workflow name points to an existing new file; `read` accepts the old name.
 //! Removable after one release together with `data/workflow-aliases.tsv`.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

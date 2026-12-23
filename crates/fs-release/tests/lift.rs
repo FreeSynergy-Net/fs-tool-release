@@ -1,4 +1,5 @@
 //! Pattern: none (test). `fs-release lift` against throw-away repos: green, wrong tag, two Blinc sources, red gates, mutation.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,5 +1,6 @@
 //! Pattern: none (test). Workflow maintenance run 9: the flow `scaffold-extract`: order, check steps, no build before the unclear list, `talk` is a human step with gate user.
 //! Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::flowcheck::{again_ok, broken, starts_with_card, with_checks};

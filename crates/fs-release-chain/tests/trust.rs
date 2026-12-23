@@ -1,4 +1,5 @@
 //! Test of what the chain trusts: signing key, fake gates mode, slug, sign without restart.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

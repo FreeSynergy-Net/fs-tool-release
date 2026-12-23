@@ -1,4 +1,5 @@
 //! Test of the ref the pre-approved list comes from: always `origin/main` of the release repo, never the run's `--base`.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

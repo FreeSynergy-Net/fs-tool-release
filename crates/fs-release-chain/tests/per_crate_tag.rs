@@ -1,4 +1,5 @@
 //! Pattern: Arrange-Act-Assert (kit rows of the per-crate release: the tag is `<crate>-v<version>`, and the step `version` reads THAT crate's manifest and CHANGELOG, matched by exact name).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/scripted.rs"]
 #[allow(dead_code)]

@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate `program-code` (decision 8e of 01.12.): no `end`, `replaced_by` is a list, `file-unknown` is red only for code, the kinds of data live in one file.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod pcode;
 

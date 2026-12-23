@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: break with a fitting version step = green, break without = red; fail closed everywhere else).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,5 +1,6 @@
 //! Pattern: none (test). The new gates of `upstream-request` (sender, preview, first contact, AI stance, send only by a human),
 //! each with counter-tests on changed copies. The flow order and the older rules are in `workflows_new.rs`.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, step_body, step_names};

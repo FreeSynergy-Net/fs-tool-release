@@ -1,4 +1,5 @@
 //! Pattern: none (test). The step `generieren` of `base-version.yaml` (S5): the program is made from the blueprint with `fs-blueprint new`, no AI scaffold step.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_names};

@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate 3 `check-sources`: no committed `[patch]`, `[replace]`, `paths` or `path =` onto a neighbour repo; every mutant is red. Plus the command: modes and exit codes.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

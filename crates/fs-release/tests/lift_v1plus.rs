@@ -1,5 +1,6 @@
 //! Pattern: none (test). `fs-release lift` for the V1+ lift: pins never lower, the pin tag is an input, identity and footer of the commit,
 //! libraries by name (`--repo NAME=TAG`, fs-types moves to its own repo).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

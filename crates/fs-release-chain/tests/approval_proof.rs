@@ -1,4 +1,5 @@
 //! Test of the approval by runner proof (no `.ok` files) and of `head-ff`: only a proof for exactly this commit counts.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,5 +1,6 @@
 //! Pattern: none (test). Workflow maintenance run 6: the conditions of the Opus review of `upstream-watch` (own accounts as default, the WHOLE state is
 //! carried on and merged, the first run is a baseline) and the three scripts of the `@fs` calls (read only). Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, root, run_self_test, step_body};

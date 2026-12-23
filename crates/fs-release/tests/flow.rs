@@ -1,4 +1,5 @@
 //! Pattern: none (test). The chain lift -> review-request -> tag -> push: nothing without the approval of exactly this head.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: the guards; a wrong run writes nothing).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

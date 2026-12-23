@@ -1,5 +1,6 @@
 //! The closed JSON of the run wire (`status --json`, `runs show --json`) on fake facts: one test per state word, the phase
 //! mapping and the exact shape of the output.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/status.rs"]
 mod helpers;

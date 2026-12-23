@@ -1,4 +1,5 @@
 //! Pattern: none (test). Wiring rules of the bundle: `resolve-head` output form (K4), [THEME-WAECHTER], [FRISCH] / [RC]. Counter-checks on changed copies.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, root, run_self_test, step_body, step_names};

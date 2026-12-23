@@ -1,6 +1,7 @@
 //! Pattern: none (integration test: a source repo WITHOUT a tracked `Cargo.lock`, decision 8e: libraries carry no lock).
 //! `cargo package` then runs without `--locked`, so the source gates (`--sources-gate`) are mandatory: no binary or a red gate = red, a green gate = packaged.
 //! A tracked lock keeps `--locked` (every other test file of this crate uses a lock).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: the semver gate when the registry already holds the version of the head).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

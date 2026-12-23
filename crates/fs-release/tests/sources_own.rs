@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate 1, "own crate" from the allow list `allowed-sources.txt` (no name prefix) and the one crates.io exception `capnp-compiler` (decision 8e); every mutant is red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

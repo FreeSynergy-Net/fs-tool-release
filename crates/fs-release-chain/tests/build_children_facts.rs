@@ -1,4 +1,5 @@
 #![allow(unused_imports)]
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 //! Child runs per target (BW-3b), part 2: plan, the newest child, the merged error list and done read the facts at exactly one head.
 
 #[path = "support/children.rs"]

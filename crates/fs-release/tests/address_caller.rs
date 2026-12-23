@@ -1,5 +1,6 @@
 //! Pattern: none (test). `fs-release address caller`: green/red/error cases and the mutants (rule 4 off, rule 5 off,
 //! case-insensitive owner) that the suite must catch.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 use std::path::Path;
 

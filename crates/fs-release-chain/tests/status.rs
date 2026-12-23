@@ -1,4 +1,5 @@
 //! The status projection on fake facts: local remotes, the fake `gh`, a verdict table. No network, no real paths.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/status.rs"]
 mod helpers;

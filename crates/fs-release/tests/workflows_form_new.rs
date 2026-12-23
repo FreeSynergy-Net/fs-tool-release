@@ -1,5 +1,6 @@
 //! Pattern: none (test). The flow `form-new` (new or extended form in `forms.txt`): order of the steps, existing first, the reader check with the mutant, the version
 //! only NAMED (no tag), the Opus review per bundle, the notation `name@x.y.z`, and the copy block rule. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body};

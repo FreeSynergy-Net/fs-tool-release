@@ -1,5 +1,6 @@
 //! Pattern: none (integration test): a unit with SEVERAL packages that needs a crate of another repo block of the same run (staged registry, source replacement)
 //! is packaged one package at a time, so a package sees its sibling of the same tag (person 0.6.2: `fs-person-service` needs `fs-person ^0.6.2`, index run 49186696006).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,4 +1,5 @@
 //! Pattern: Arrange-Act-Assert (the step `version` and a Keep-a-Changelog `## Unreleased` on top: an EMPTY one is skipped, one that still holds lines is refused, never skipped silently).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/scripted.rs"]
 #[allow(dead_code)]

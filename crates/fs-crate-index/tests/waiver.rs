@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: the one-time pass of the semver gate; positive case and mutants: other type, other lint, other version/baseline/crate = RED).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

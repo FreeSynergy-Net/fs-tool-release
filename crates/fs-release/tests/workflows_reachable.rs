@@ -1,6 +1,7 @@
 //! Pattern: none (test). Every step of every file under `workflows/` is reachable from the first step: the successor of a step is its `then`,
 //! otherwise the next step; the cases of a `switch` count one by one (a case without `then` goes to the next step); `end` and `exit` stop.
 //! A step that nobody reaches is dead (lesson katalog 7efabd09: `kette-rebase` had no way in; trait-delta: `review-weiche` fell into `auflagen-fix`). No exception list.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::collections::{BTreeSet, HashMap};

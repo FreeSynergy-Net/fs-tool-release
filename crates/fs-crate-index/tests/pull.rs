@@ -1,5 +1,6 @@
 //! Pattern: none (integration test, r3 review of K-2: `scan` without the semver binary is RED (never NOT RUN = green), a tag moved between the two jobs is RED,
 //! ADR 0093 "three cases": 1 = changed `.crate` (tests/registry.rs), 2 = index and `.crate` changed together with an old lock, 3 = fresh consumer without lock).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

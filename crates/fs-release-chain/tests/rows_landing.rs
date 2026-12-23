@@ -1,5 +1,6 @@
 //! Test of the landing chains with the kind `advisor-rows-unproven`: main moves only with full coverage, the tag only with
 //! a grant, and `[verdict-reach]` decides whether rows count at all.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

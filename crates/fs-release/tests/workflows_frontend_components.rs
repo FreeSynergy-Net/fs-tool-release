@@ -1,5 +1,6 @@
 //! Pattern: none (test). Review template frontend: the step `frontend-nur-komponenten` (only component calls; logic or a widget is a finding that
 //! goes to a conversation) stands in `base-version`, `frontend-round` and `frontend-rebuild` before the picture acceptance. Counter-tests on changed copies.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body};

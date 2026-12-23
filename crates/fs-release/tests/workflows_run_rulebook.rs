@@ -1,5 +1,6 @@
 //! Pattern: none (test). More counter-tests of the run rule set (`workflows/run/rules.yaml`): the end state, unknown sources and targets, the fixed
 //! start and name, the mandatory reason of `wartet` and the one-state check, a missing rule set file.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{assert_red_without_any_rules, assert_rules_red, run_state};

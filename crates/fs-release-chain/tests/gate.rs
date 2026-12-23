@@ -1,4 +1,5 @@
 //! Test of the doors in front of the chain: pre-approved repos, public lock, audit log, slug, clean worktree, profile from the commit.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

@@ -1,6 +1,7 @@
 //! Pattern: none (test). The flows `frontend-rebuild`, `upstream-request`, `wrapper-integration`: who does which step, the order of
 //! the steps, and that every sub-workflow a flow runs exists at the crate version. Each rule has a counter-test on a changed copy.
 //! The 0.0.5 rules (one review, data flow, control flow, channel, license) are in `workflows_pflege5.rs`.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, step_body, step_names, FILES};

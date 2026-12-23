@@ -1,5 +1,6 @@
 //! Test of what the record says about the approval: the audit line and the run log of the publishing steps, and how a
 //! line is read, also one from before there was a `proof=` field.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

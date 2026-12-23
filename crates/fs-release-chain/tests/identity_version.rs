@@ -1,6 +1,7 @@
 //! Test of the steps `identity` and `version` with a scripted runner (the gate script and `git ls-remote`
 //! answer what the test says; everything else is real git on local repos). Each test is a mutant guard: the check removed or
 //! turned around makes it red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/scripted.rs"]
 mod scripted;

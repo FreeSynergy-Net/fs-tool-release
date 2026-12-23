@@ -1,5 +1,6 @@
 //! Pattern: none (test). The `yaml-check` step of the lift and `scripts/check_yaml.py`: a workflow file that is not YAML is red
 //! with `file:line`, a valid one is green, a missing `PyYAML` is `skipped` (never green).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

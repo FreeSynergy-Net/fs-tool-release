@@ -1,6 +1,7 @@
 //! Pattern: none (test). The flow `repos-sync` and its script `scripts/repos-sync`: the fast-forward step is `merge --ff-only`
 //! with `gate: none` (only there), set-url only for repos on main, no `--prune`, and no reset/checkout/stash/pull/push in the code of the script
 //! (grep counter-check). Comment lines are not code. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::fs;

@@ -1,4 +1,5 @@
 //! Test of the whole chain against local remotes, a fake `gh` and a virtual clock (nothing here touches GitHub): the paths that publish or fail late.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

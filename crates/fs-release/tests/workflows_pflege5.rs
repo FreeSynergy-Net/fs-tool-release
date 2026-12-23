@@ -1,6 +1,7 @@
 //! Pattern: none (test). The 0.0.5 rules of the workflow files: one review per head, task outputs through `export.as` and `$context`,
 //! loops as `switch` with `then`, the upstream channel before the send, the license compare as a script, the compact order
 //! (a `prompt-template.md` and the `rules.md` blocks named in the steps). Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{read, step_body, step_names, FILES};

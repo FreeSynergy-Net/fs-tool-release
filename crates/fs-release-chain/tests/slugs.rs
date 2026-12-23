@@ -1,4 +1,5 @@
 //! Test of the strict readers: GitHub URLs, slugs, configured origin.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

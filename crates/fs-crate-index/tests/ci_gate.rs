@@ -1,5 +1,6 @@
 //! Pattern: none (integration test): the CI gate at the exact tag commit is fail-closed (fs-components 0.2.0: run 46822333440 red, entered anyway).
 //! Unit cases for the rule (`verdict`) and scan cases with a fake `gh` that records its arguments (mutant-proof: red fake, `exit 1` fake, URL check).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 mod support;
 
 use fs_crate_index::ci::verdict;

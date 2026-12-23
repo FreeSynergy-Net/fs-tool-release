@@ -1,4 +1,5 @@
 //! Pattern: none (test). Gate 1 `check-sources`: one version and one source per own crate, the source is the registry `freesynergy`; every mutant is red.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

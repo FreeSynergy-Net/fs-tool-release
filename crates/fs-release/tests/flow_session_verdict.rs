@@ -1,5 +1,6 @@
 //! Pattern: none (test). With a session verdict the flow pushes a release branch and nothing else: no tag, no catalog.
 //! The remote is a local bare repo. The program is only run where it stops before it could write the audit log.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

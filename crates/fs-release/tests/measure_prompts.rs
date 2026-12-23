@@ -1,5 +1,6 @@
 //! Pattern: none (test). `scripts/measure-prompts.py` on sample data: prompt size and cost per kind of run, with counter-tests
 //! (a missing source, an aborted run without a figure, a `-fix` name).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::fs;

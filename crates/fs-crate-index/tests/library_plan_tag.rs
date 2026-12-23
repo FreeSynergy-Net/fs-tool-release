@@ -1,4 +1,5 @@
 //! Pattern: none (integration test: the per-crate tag `<crate>-vX.Y.Z` in the library release plan; kit rows of 5a).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/lp_fixture.rs"]
 mod lp_fixture;

@@ -1,6 +1,7 @@
 //! Pattern: none (test). The ONE rule set of the states of a run (`workflows/run/rules.yaml`, standard `workflows/STATES.md`, ADR 0103 E2/E3):
 //! the real files pass, the default is exactly the standard (the literals below pin it), and every structure rule of the check has a
 //! counter-test on a changed copy of the rule set.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::collections::BTreeSet;

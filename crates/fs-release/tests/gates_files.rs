@@ -1,6 +1,7 @@
 //! Pattern: none (test). `scripts/gates-files.sh`, the part of `gates.sh` that evaluates the exit codes of `check_yaml.py` and
 //! `check_workflows.py`: a broken workflow file or `workflows/` file makes it exit 1 and say which check failed. Limit: the
 //! "no `PyYAML`" path (exit 2 of the scripts, warning only) is not run here; the scripts' own tests cover their exit 2.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

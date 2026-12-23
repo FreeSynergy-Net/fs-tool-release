@@ -1,6 +1,7 @@
 //! Pattern: none (integration test: the library release plan on a fixture workspace; no GitHub, no network). Kit rows of R1:
 //! only the publishable crates are selected, `cargo package --workspace --locked` verifies them together, the security list is data, a repo without a tracked
 //! Cargo.lock is RED.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/lp_fixture.rs"]
 mod lp_fixture;

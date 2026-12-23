@@ -1,4 +1,5 @@
 //! Test of the named kind of verdict: one kind is asked, an unknown one is red, nothing falls back, the kind is shown.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

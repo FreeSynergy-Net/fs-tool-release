@@ -2,6 +2,7 @@
 //! `branches-cleanup` (list and user script, the agents delete nothing), `people-intake` (consent only by the person) and the
 //! extended `upstream-request` (proof, duplicates, English text without AI words, git-bug id, no pull request, no comment).
 //! Every rule has a counter-test on the real file (step struck, in the wrong place, actor changed or the key phrase changed: red).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{assert_red, in_order, read, step_body, step_names};

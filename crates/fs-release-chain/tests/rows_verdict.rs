@@ -1,5 +1,6 @@
 //! Test of the kind `advisor-rows-unproven`: which row approves a head, what takes it away, and that every commit of
 //! `main..head` is covered or acknowledged.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/rows.rs"]
 mod rows;

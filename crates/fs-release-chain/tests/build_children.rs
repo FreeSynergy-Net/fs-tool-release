@@ -1,4 +1,5 @@
 #![allow(unused_imports)]
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 //! Child runs per target (BW-3b), part 1: bad input is refused, a cycle is refused, spawn is idempotent, a re-run is a new child.
 //! Temp directories under the scratch tree, never /tmp.
 

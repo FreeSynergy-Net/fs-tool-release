@@ -1,5 +1,6 @@
 //! Pattern: none (test). The flow `style-new` (new style in fs-components-styles): order, gates, the dossier gate first, the Rust tests as stand-in for the
 //! missing scripts, the review and the picture OK bound to the head, the release only through the strategy. Each rule has a counter-test on a changed copy.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{in_order, read, step_body};

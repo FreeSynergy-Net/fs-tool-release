@@ -1,4 +1,5 @@
 #![allow(unused_imports)]
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 //! Child runs per target (BW-3b), part 3: BW-3 records still load, the schedule names equal the Task names, `status` counts targets.
 
 #[path = "support/children.rs"]

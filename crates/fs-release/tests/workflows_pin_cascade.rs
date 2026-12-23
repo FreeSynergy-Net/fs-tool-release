@@ -1,6 +1,7 @@
 //! Pattern: none (test). `pin-cascade` (specification): ONE cascade after a new fs-types tag, Glied by Glied in DAG order. Per Glied: the existing `lift`,
 //! strict lock check, gates (`CARGO_BUILD_JOBS=4`, `BUILD_PRIORITY=0`), branch CI, Opus review, `ff-and-tag` as the only way to main and tag, THEN the next Glied.
 //! A red Glied aborts (no skipping, no repeat), resume with `ab`; the end checks one fs-types version in every lock. Counter-tests on changed copies.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::cascade::{cases, graph_ok, switches_ok, with_then, SWITCHES};

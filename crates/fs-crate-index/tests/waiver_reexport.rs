@@ -1,5 +1,6 @@
 //! Pattern: none (integration test with the real output of run 47811629673: fs-interfaces 0.5.4 against 0.5.3, items re-exported from fs-kernel-registry; `gh` prints ESC as `^[`, in the data file it is ESC again).
 //! The 0.5.4 passes have expired and are test data now. The 0.6.2 output is a local run against 0.6.0 (path shortened); the shipped pass is for 0.6.3 and names baseline 0.6.1, which defines `Answer` the same way.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 

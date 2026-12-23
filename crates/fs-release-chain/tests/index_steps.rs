@@ -1,4 +1,5 @@
 //! `index-dryrun`, `index-run`, `crate-served`: green, red, another run in flight, not a registry crate, the layer chain.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

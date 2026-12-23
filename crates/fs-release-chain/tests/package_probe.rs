@@ -1,4 +1,5 @@
 //! `package-probe`: a module release caller makes the head pack before anything is landed or tagged.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/landing.rs"]
 mod landing;

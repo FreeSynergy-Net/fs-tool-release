@@ -1,5 +1,6 @@
 //! Pattern: none (test). What a workflow file owns: no states of its own, rules only for its own stations (`freesynergy.net:station-rules`),
 //! and (the safety rules of a status command are in `workflows_run_command.rs`).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use support::workflows::{assert_green, assert_red, FILES};

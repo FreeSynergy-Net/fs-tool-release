@@ -1,5 +1,6 @@
 //! Pattern: none (test). Self tests of the scripts around the release flows (doku gate, rename, background test, checklists, pin refs, library release,
 //! signing environment, pattern kill, mkdocs quiet) and the rule [PROZESSE] in the flows.
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 mod support;
 use std::process::Command;
