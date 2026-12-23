@@ -5,15 +5,15 @@ use std::path::Path;
 
 use crate::git::short;
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::sys::Cmd;
 
 /// Author and committer of every commit of `origin/<base>..head` is `FreeSynergy <support@freesynergy.net>`.
 pub struct Identity;
 
 /// What the script says in one line: the first non-empty line of stderr, else of stdout.
-fn reason(o: &crate::sys::Out) -> String {
+fn reason(o: &fs_tool_sys::sys::Out) -> String {
     o.first_error()
 }
 

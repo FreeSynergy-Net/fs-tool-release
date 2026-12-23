@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use crate::approval::rows::Row;
 use crate::observer::{Finding, OldStock};
 use crate::runs::RunRecord;
-use crate::slug;
+use fs_tool_sys::slug;
 
 /// The facts of one repo.
 pub struct Sighting<'a> {

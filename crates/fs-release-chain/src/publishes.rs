@@ -4,7 +4,7 @@ use toml::{Table, Value};
 
 use crate::ctx::Ctx;
 use crate::git;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The name of our registry in `publish`.
 const REGISTRY: &str = "freesynergy";

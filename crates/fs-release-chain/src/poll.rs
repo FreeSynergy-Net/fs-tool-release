@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use crate::ctx::Ctx;
 use crate::gh::{self, Run};
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// Which runs belong to the wait.
 #[derive(Debug, Clone, Default)]

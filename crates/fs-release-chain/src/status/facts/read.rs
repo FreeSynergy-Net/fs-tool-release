@@ -7,11 +7,12 @@ use super::{shipped, siblings, Ci, Facts, Review};
 use crate::approval::rows::{table, Row};
 use crate::approval::standing;
 use crate::ctx::Ctx;
+use crate::gh;
 use crate::git;
 use crate::green::{self, Input};
-use crate::outcome::Stop;
 use crate::profile::Profile;
-use crate::{gh, slug};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::slug;
 
 impl Facts {
     /// Reads the facts of `ctx.target.branch`.

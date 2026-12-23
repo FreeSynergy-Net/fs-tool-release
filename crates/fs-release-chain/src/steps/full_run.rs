@@ -7,9 +7,9 @@
 use crate::gh::{self, Run};
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::profile::Profile;
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Every workflow of `full_on_land` has a successful `workflow_dispatch` run at the head, else it is started and the step halts.
 pub struct FullRun;

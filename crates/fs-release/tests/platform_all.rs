@@ -5,7 +5,7 @@ use std::io;
 use std::time::Duration;
 
 use fs_release::platform_all::{all_repos, exit_code, table, RepoList, EMBEDDED};
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_tool_sys::sys::{Cmd, FakeClock, Out, Runner};
 
 /// Pattern: Test Double (rustc, the lock rule, cargo metadata and cargo of a repo with a good, an expected-bad and a bad crate; git clone makes the folder).
 struct Fake {

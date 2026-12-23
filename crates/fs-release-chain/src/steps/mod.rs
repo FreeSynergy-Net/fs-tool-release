@@ -3,7 +3,7 @@
 use crate::ctx::Ctx;
 use crate::ledger::Ledger;
 use crate::meta::Meta;
-use crate::outcome::StepResult;
+use fs_tool_sys::outcome::StepResult;
 
 mod all_green;
 mod catalog;
@@ -61,6 +61,6 @@ pub trait Step {
     /// Does the work or finds it done.
     ///
     /// # Errors
-    /// A [`Stop`](crate::outcome::Stop): halt (somebody else has to act) or red (a check failed).
+    /// A [`Stop`](fs_tool_sys::outcome::Stop): halt (somebody else has to act) or red (a check failed).
     fn run(&self, f: &Frame) -> StepResult;
 }

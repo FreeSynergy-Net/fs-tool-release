@@ -6,7 +6,7 @@ mod support;
 use std::fs;
 
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::{all_green, ci_rows};
 use support::{git, run_json, World, SLUG};
 

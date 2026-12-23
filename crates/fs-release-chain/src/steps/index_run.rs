@@ -5,8 +5,8 @@ use std::time::Duration;
 use crate::ctx::Ctx;
 use crate::index_repo::{self, Planned, INDEX_REPO};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{index_dryrun, Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Dispatches the index workflow of the registry repo, never while another index run is not completed.
 pub struct IndexRun;

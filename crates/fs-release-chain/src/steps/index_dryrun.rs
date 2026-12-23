@@ -5,9 +5,9 @@ use std::fs;
 use crate::git::short;
 use crate::index_repo::{self, Planned};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::sys::Cmd;
 
 /// Data key of the run log: the planned lines, one per line. `index-run` and `crate-served` read it.
 const PLANNED: &str = "planned";

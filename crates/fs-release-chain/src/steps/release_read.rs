@@ -3,10 +3,10 @@
 use crate::gh;
 use crate::git;
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::poll::Filter;
 use crate::steps::ci::{settle, Retry};
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Reads the release run of the tag and the files of the release.
 pub struct ReleaseRead;

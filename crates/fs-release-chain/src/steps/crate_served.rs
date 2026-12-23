@@ -2,8 +2,8 @@
 
 use crate::index_repo::{self, INDEX_REPO};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{index_dryrun, Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Reads the registry repo; publishes nothing.
 pub struct CrateServed;

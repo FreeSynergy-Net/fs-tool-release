@@ -10,8 +10,8 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::outcome::Stop;
 use crate::reader::{Answer, ReaderProfile, Request, Source, Via, Wall};
+use fs_tool_sys::outcome::Stop;
 
 #[derive(Serialize, Deserialize)]
 struct Entry {

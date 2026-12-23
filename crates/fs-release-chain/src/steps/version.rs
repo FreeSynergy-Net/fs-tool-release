@@ -8,8 +8,8 @@
 
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Version of the crate = tag without `v`.
 pub struct Version;

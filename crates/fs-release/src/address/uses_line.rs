@@ -1,6 +1,6 @@
 //! Pattern: none (the one reader of a `uses: <owner>/fs-release/...@<ref>` line, shared by `caller` and the pin-chain gate).
 
-use fs_release_chain::owner::RELEASE_REPO;
+use fs_tool_sys::owner::RELEASE_REPO;
 
 /// The names of the release repo, the current one first. The old one stays readable: it was renamed on 07.12.2026 and states pinned before still say it.
 pub(crate) const REPO_NAMES: [&str; 2] = [RELEASE_REPO, "fs-release"];

@@ -1,6 +1,6 @@
 //! Helpers of the chain tests: what GitHub would answer for a green release, and a short name for where a run stopped.
 
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 
 use std::fs;
 

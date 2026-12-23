@@ -8,7 +8,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::runs::RunError;
-use crate::slug;
+use fs_tool_sys::slug;
 
 /// The file, relative to the release checkout.
 pub const FILE: &str = "data/run-targets.toml";

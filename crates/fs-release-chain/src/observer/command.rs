@@ -15,7 +15,7 @@ use crate::observer::{findings, parse_heads, Finding, OldStock, Sighting};
 use crate::runs::{FileRunStore, RunError, RunRules, RunStore};
 use crate::status::run::WORDS_FILE;
 use crate::status::words::Words;
-use crate::sys::{SystemClock, SystemRunner};
+use fs_tool_sys::sys::{SystemClock, SystemRunner};
 
 /// The arguments of `observer`.
 #[derive(Args)]
@@ -56,8 +56,8 @@ pub fn run(args: &ObserverArgs) -> i32 {
     }
 }
 
-fn stop(e: crate::outcome::Stop) -> RunError {
-    use crate::outcome::Stop;
+fn stop(e: fs_tool_sys::outcome::Stop) -> RunError {
+    use fs_tool_sys::outcome::Stop;
     match e {
         Stop::Red { line } | Stop::Halt { needs: line, .. } => RunError::new("err.read", &[&line]),
     }

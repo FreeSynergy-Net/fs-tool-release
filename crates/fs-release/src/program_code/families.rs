@@ -58,7 +58,7 @@ impl Families {
     }
 }
 
-pub use fs_release_chain::org_rule::names_two_advisors;
+pub use fs_tool_sys::advisors::names_two_advisors;
 
 /// The floors no entry may weaken, whatever its row says.
 #[must_use]

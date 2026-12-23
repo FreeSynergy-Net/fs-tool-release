@@ -1,0 +1,10 @@
+[package]
+name = "fs-tool-sys"
+version = "0.0.1"
+description = "The std-only base of the tool that the CI half and the release half both read: program calls and clock, run outcomes, slugs and owners, the two-advisors rule"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]

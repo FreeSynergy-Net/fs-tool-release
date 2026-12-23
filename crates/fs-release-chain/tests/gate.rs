@@ -7,7 +7,7 @@ use std::fs;
 
 use fs_release_chain::cli::main_with;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::{all_green, stopped_at};
 use support::{git, World};
 
@@ -251,9 +251,9 @@ fn slug_with_dots_or_slashes_is_red_and_never_reaches_a_path() {
         "x/y;z",
         "",
     ] {
-        assert!(fs_release_chain::slug::validate(bad).is_err(), "{bad:?}");
+        assert!(fs_tool_sys::slug::validate(bad).is_err(), "{bad:?}");
     }
-    assert!(fs_release_chain::slug::validate("FreeSynergy/fs-packages").is_ok());
+    assert!(fs_tool_sys::slug::validate("FreeSynergy/fs-packages").is_ok());
     let w = World::new();
     let code = main_with(
         [

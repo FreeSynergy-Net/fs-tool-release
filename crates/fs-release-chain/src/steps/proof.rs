@@ -3,8 +3,8 @@
 
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// `refs/heads/<base>` and `refs/tags/<tag>^{}` on the remote both name the checked commit.
 pub struct LsRemoteProof;

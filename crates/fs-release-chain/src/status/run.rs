@@ -4,12 +4,12 @@ use crate::args::Common;
 use crate::cli::build_target;
 use crate::ctx::{Ctx, Timing};
 use crate::meta::Reach;
-use crate::outcome::Stop;
 use crate::runs::RunView;
 use crate::status::facts::Facts;
 use crate::status::words::Words;
 use crate::status::{steps, Status};
-use crate::sys::{SystemClock, SystemRunner};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{SystemClock, SystemRunner};
 
 /// The steps file, relative to the release checkout (`--release-dir`).
 const STEPS_FILE: &str = "data/build-status-steps.toml";
@@ -64,7 +64,7 @@ pub fn read(ask: &Request, runner: &SystemRunner, clock: &SystemClock) -> Result
     let mut common_with_branch = ask.common.clone();
     common_with_branch.branch = Some(ask.branch.to_string());
     let target = build_target(&common_with_branch, runner)?;
-    if crate::slug::name(&target.slug) != crate::slug::name(ask.repo) {
+    if fs_tool_sys::slug::name(&target.slug) != fs_tool_sys::slug::name(ask.repo) {
         return Err(format!(
             "{} is a clone of {}, not of {}",
             target.repo_dir.display(),

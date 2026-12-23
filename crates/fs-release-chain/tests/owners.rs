@@ -4,9 +4,9 @@
 mod support;
 
 use fs_release_chain::meta::Reach;
-use fs_release_chain::owner::{is_ours, is_release_repo, same_repo, CURRENT_ORG, RELEASE_REPO};
 use fs_release_chain::preapproved::Preapproved;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
+use fs_tool_sys::owner::{is_ours, is_release_repo, same_repo, CURRENT_ORG, RELEASE_REPO};
 use support::flow::all_green;
 use support::{git, World};
 
@@ -130,7 +130,7 @@ fn a_release_dir_whose_origin_is_the_release_repo_of_the_new_owner_is_accepted()
 
 #[test]
 fn the_strict_check_accepts_only_the_current_organisation_and_leaves_is_ours_alone() {
-    use fs_release_chain::owner::is_current_org;
+    use fs_tool_sys::owner::is_current_org;
     assert!(is_current_org("FreeSynergy-Net/fs-x"));
     for bad in [
         "FreeSynergy/fs-x",
@@ -149,7 +149,8 @@ fn the_strict_check_accepts_only_the_current_organisation_and_leaves_is_ours_alo
 }
 
 mod org_rule {
-    use fs_release_chain::org_rule::{admit, names_two_advisors, OrgRule, RepoFacts};
+    use fs_release_chain::org_rule::{admit, OrgRule, RepoFacts};
+    use fs_tool_sys::advisors::names_two_advisors;
 
     fn rule() -> OrgRule {
         OrgRule {

@@ -10,8 +10,8 @@ use crate::git;
 use crate::meta::{Meta, Reach};
 use crate::org_rule::{self, OrgRule};
 use crate::origin::configured_slug;
-use crate::outcome::Stop;
-use crate::owner::{is_release_repo, same_repo, OWNERS, RELEASE_REPO};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::owner::{is_release_repo, same_repo, OWNERS, RELEASE_REPO};
 
 /// The one ref the list is read from, whatever `--base` the run targets (not settable from the command line).
 pub const LIST_BRANCH: &str = "main";

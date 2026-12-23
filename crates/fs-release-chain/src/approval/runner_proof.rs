@@ -5,8 +5,8 @@ use crate::approval::verdict::{relation, Relation, Verdict};
 use crate::approval::{ApprovalVerifier, Proof};
 use crate::ctx::Ctx;
 use crate::git::short;
-use crate::outcome::Stop;
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::Cmd;
 
 /// The folder of the runner (`api-kosten.log`, `out-*.json`) whose proof the approval needs. Fixed like the audit log: there is
 /// no command line option that points a run at another folder (a self-made log would make "only the runner counts" a formality).

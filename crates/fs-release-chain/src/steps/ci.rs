@@ -6,10 +6,10 @@ use crate::gh::{self, Run};
 use crate::git::short;
 use crate::ledger::Entry;
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::poll::{self, Filter, Verdict};
 use crate::profile::Profile;
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// Log lines that mean the runner's DNS or apt failed, not the code: worth one second try. Nothing broader.
 const INFRA: [&str; 4] = [

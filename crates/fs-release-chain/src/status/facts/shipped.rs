@@ -3,8 +3,8 @@
 use std::fs;
 
 use crate::ctx::Ctx;
-use crate::outcome::Stop;
 use crate::{gh, git, packages};
+use fs_tool_sys::outcome::Stop;
 
 /// The tag on the head and what its release shows.
 #[derive(Debug, Clone, PartialEq, Eq)]

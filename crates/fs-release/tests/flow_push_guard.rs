@@ -9,8 +9,8 @@ use fs_release::lift;
 use fs_release::task::run_all;
 use fs_release_chain::ctx::{Ctx, Target, Timing};
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
-use fs_release_chain::sys::FakeClock;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::FakeClock;
 use support::{git, World};
 
 /// Lifted, approved and tagged on `feat`; returns the head. Everything a push needs holds.

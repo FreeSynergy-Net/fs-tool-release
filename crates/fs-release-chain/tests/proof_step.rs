@@ -6,8 +6,8 @@
 mod scripted;
 mod support;
 
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::steps::LsRemoteProof;
+use fs_tool_sys::outcome::Stop;
 use scripted::{red_line, run_step, Scripted};
 use support::World;
 

@@ -6,9 +6,9 @@ use fs_tool_allow_list::{parse_allow, version_of_ref};
 
 use crate::ctx::Ctx;
 use crate::gh::{self, Run};
-use crate::outcome::Stop;
-use crate::owner::same_repo;
 use crate::publishes;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::owner::same_repo;
 
 /// The registry repo.
 pub const INDEX_REPO: &str = "FreeSynergy-Net/fs-crates";
@@ -47,7 +47,7 @@ impl Planned {
     }
 }
 
-fn read(ctx: &Ctx, args: &[&str]) -> Result<crate::sys::Out, Stop> {
+fn read(ctx: &Ctx, args: &[&str]) -> Result<fs_tool_sys::sys::Out, Stop> {
     gh::throttle(ctx);
     gh::gh(ctx, args)
 }

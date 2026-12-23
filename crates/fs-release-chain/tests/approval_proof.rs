@@ -8,7 +8,8 @@ use std::fs;
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::steps::{Frame, HeadFf, Step};
-use fs_release_chain::{Ctx, Outcome, Timing};
+use fs_release_chain::{Ctx, Timing};
+use fs_tool_sys::outcome::Outcome;
 use support::flow::stopped_at;
 use support::{git, World};
 

@@ -2,7 +2,7 @@
 //!
 //! Pattern: Value Object (plain values; the layers are decorators of [`Source`]).
 
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// One read: the REST path below `repos/` or `rate_limit`, e.g. `repos/Owner/name/actions/runs?head_sha=<full sha>&per_page=100`.
 #[derive(Debug, Clone, PartialEq, Eq)]

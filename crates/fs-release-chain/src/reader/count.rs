@@ -8,8 +8,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use crate::outcome::Stop;
 use crate::reader::{Answer, Request, Source, Wall};
+use fs_tool_sys::outcome::Stop;
 
 pub struct Counted<'a, S: Source> {
     pub inner: S,

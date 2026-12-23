@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use fs_release_chain::audit::AUDIT_LOG;
 use fs_release_chain::ctx::Target;
 use fs_release_chain::origin::{configured_slug, now_secs};
-use fs_release_chain::sys::{Cmd, Runner};
+use fs_tool_sys::sys::{Cmd, Runner};
 
 /// The target of a flow run. The approval folder and the audit log are the fixed ones of the chain: there is no way to
 /// point a run at other approvals.
@@ -28,7 +28,7 @@ pub fn build_target(
     {
         return Err(format!("--version {version}: use N.N.N without the v"));
     }
-    fs_release_chain::slug::validate_branch(base).map_err(|e| format!("--base: {e}"))?;
+    fs_tool_sys::slug::validate_branch(base).map_err(|e| format!("--base: {e}"))?;
     let git = |args: &[&str]| -> Result<String, String> {
         let cmd = Cmd {
             program: "git".into(),

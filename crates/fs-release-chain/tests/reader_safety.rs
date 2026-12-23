@@ -2,8 +2,8 @@
 
 use std::cell::Cell;
 
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::reader::{Cached, Gated, ReaderProfile, Request, Source};
+use fs_tool_sys::outcome::Stop;
 
 #[allow(dead_code)]
 mod reader_fake;

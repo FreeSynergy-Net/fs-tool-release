@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use fs_release::lift;
 use fs_release::task::{run_all, Task, SKIPPED};
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 use support::rel_tags::tag_release;
 use support::{have_yaml, python, World};
 
@@ -73,7 +73,7 @@ fn lift_is_red_at_yaml_check_for_the_broken_file_and_green_for_the_valid_one() {
     let w = World::new();
     tag_release(&w, &["v0.0.18"]);
     put_workflow(&w.work(), GOOD);
-    let (r, code) = lift::run(&w.opts(), &fs_release_chain::sys::SystemRunner::default());
+    let (r, code) = lift::run(&w.opts(), &fs_tool_sys::sys::SystemRunner::default());
     assert_eq!(code, 0, "{}", r.markdown());
     let s = step(&r, "yaml-check");
     assert_eq!(
@@ -88,7 +88,7 @@ fn lift_is_red_at_yaml_check_for_the_broken_file_and_green_for_the_valid_one() {
     put_workflow(&w.work(), BAD);
     let mut o = w.opts();
     o.commit = true;
-    let (r, code) = lift::run(&o, &fs_release_chain::sys::SystemRunner::default());
+    let (r, code) = lift::run(&o, &fs_tool_sys::sys::SystemRunner::default());
     assert_eq!(code, 1, "{}", r.markdown());
     let s = step(&r, "yaml-check");
     assert_eq!(s.status, "red");

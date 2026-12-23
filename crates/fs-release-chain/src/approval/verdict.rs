@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::ctx::Ctx;
 use crate::git;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// What the first line of the verdict file says.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use fs_release_chain::ctx::{Ctx, Target, Timing};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::steps::{AllGreen, Frame, Step};
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Cmd, FakeClock, Out, Runner};
 
 const HEAD: &str = "1111111111111111111111111111111111111111";
 const OLD: &str = "2222222222222222222222222222222222222222";

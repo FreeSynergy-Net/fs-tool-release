@@ -3,8 +3,8 @@
 use fs_release_chain::ctx::Ctx;
 use fs_release_chain::gh;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::preapproved::Preapproved;
+use fs_tool_sys::outcome::Stop;
 
 use super::{audited, green_report, guard, meta};
 use crate::task::Task;

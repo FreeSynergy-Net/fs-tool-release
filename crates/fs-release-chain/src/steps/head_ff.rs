@@ -4,8 +4,8 @@
 use crate::approval::{self, verdict::is_full_sha};
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// The clone head equals `--head` equals the commit of the verdict, and the base branch is an ancestor of it.
 pub struct HeadFf;

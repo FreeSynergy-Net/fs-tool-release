@@ -1,6 +1,6 @@
 //! Pattern: Strategy (the optional last step: commit what the lift changed, so a review has a commit to look at).
 
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 use super::LiftEnv;
 use crate::task::Task;

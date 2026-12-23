@@ -8,9 +8,9 @@ use fs_release_chain::audit;
 use fs_release_chain::ctx::Ctx;
 use fs_release_chain::git;
 use fs_release_chain::meta::{Meta, Reach, Risk};
-use fs_release_chain::outcome::{Outcome, Stop};
 use fs_release_chain::preapproved::{require_verdict_reach, Preapproved};
-use fs_release_chain::sys::Runner;
+use fs_tool_sys::outcome::{Outcome, Stop};
+use fs_tool_sys::sys::Runner;
 
 use super::{BumpStep, PushStep, ReviewRequest, TagStep};
 use crate::lift::{self, LiftOpts};

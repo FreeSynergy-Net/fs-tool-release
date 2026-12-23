@@ -10,7 +10,7 @@ use fs_release_chain::approval::SESSION_KIND;
 use fs_release_chain::audit::proof_of;
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::all_green;
 use support::{git, World};
 

@@ -11,7 +11,7 @@ use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::runner::{self, Call};
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use landing::{ready, target};
 use support::{git, World};
 

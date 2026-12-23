@@ -6,7 +6,7 @@ use std::io::Write;
 use crate::approval::Approved;
 use crate::ctx::Ctx;
 use crate::meta::Meta;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The audit log; lives outside every worktree.
 pub const AUDIT_LOG: &str = "/srv/FreeSynergy/.scratch/freigaben/AUDIT.log";

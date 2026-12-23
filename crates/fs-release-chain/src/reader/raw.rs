@@ -2,9 +2,9 @@
 //!
 //! Pattern: Adapter (the `gh` command line behind the [`Source`] trait; the only place of the reader that knows its flags and the shape of the headers).
 
-use crate::outcome::Stop;
 use crate::reader::{Answer, Request, Source};
-use crate::sys::{Cmd, Runner};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Cmd, Runner};
 
 /// Reads through `gh api`.
 pub struct RawGh<'a> {

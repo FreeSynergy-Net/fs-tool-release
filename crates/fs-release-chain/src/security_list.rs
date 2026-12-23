@@ -9,8 +9,8 @@ use serde::Deserialize;
 use crate::ctx::Ctx;
 use crate::git;
 use crate::org_rule::OrgRule;
-use crate::outcome::Stop;
 use crate::preapproved::LIST_BRANCH;
+use fs_tool_sys::outcome::Stop;
 
 /// The part of the file this reader needs; the other tables (`approval`, `modules`) are read by the release workflow and the catalog.
 #[derive(Debug, Deserialize)]

@@ -4,13 +4,14 @@
 use std::collections::BTreeSet;
 use std::fs;
 
+use crate::gh;
 use crate::git::{self, short};
 use crate::green::{self, Gate, Input};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::profile::Profile;
 use crate::steps::{Frame, Step};
-use crate::{gh, owner};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::owner;
 
 /// Every run of the exact head commit must be green: nothing that did not run counts.
 pub struct AllGreen;
@@ -26,7 +27,7 @@ fn tree_equal(f: &Frame, runs: &[gh::Run]) -> BTreeSet<String> {
         let spec = format!("{sha}^{{tree}}");
         git::raw(f.ctx, dir, &["rev-parse", "--verify", "--quiet", &spec])
             .ok()
-            .filter(crate::sys::Out::ok)
+            .filter(fs_tool_sys::sys::Out::ok)
             .map(|o| o.stdout.trim().to_string())
     };
     let Some(mine) = tree(f.head) else {

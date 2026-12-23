@@ -3,7 +3,7 @@
 //! Pattern: Facade (one command over the reader: the free `rate_limit` read, the known note of the last answer, the counter's summary).
 
 use crate::reader::{self, session_name, ReaderProfile, Request, SystemWall, Wall};
-use crate::sys::SystemRunner;
+use fs_tool_sys::sys::SystemRunner;
 
 /// Prints the budget; exit 0 when it could be read, 1 otherwise.
 #[must_use]

@@ -2,8 +2,8 @@
 
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
 
 /// The branch a bundle is pushed to: `unreviewed/bundle-<repo>-<yyyy-mm-dd>` (`repo` without its owner).
 #[must_use]

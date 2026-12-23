@@ -6,8 +6,8 @@ use clap::{Parser, Subcommand};
 use fs_release_chain::approval;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Outcome;
-use fs_release_chain::sys::{SystemClock, SystemRunner};
+use fs_tool_sys::outcome::Outcome;
+use fs_tool_sys::sys::{SystemClock, SystemRunner};
 
 use crate::cli_args::{FlowArgs, LiftArgs, StepArgs};
 use crate::flow;

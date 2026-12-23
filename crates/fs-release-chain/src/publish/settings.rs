@@ -48,8 +48,8 @@ impl Settings {
     /// A sentence when the text is not the profile or a slug is no slug.
     pub fn parse(text: &str) -> Result<Settings, String> {
         let s: Settings = toml::from_str(text).map_err(|e| e.to_string())?;
-        crate::slug::validate(&s.repository)?;
-        crate::slug::validate(&s.catalog)?;
+        fs_tool_sys::slug::validate(&s.repository)?;
+        fs_tool_sys::slug::validate(&s.catalog)?;
         Ok(s)
     }
 

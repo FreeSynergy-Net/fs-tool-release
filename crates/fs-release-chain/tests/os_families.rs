@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 
 use fs_release_chain::gh::Run;
 use fs_release_chain::green::{judge, FamilyState, Gate, Input};
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::profile::OsFamily;
+use fs_tool_sys::outcome::Stop;
 
 const HEAD: &str = "1111111111111111111111111111111111111111";
 const OTHER: &str = "2222222222222222222222222222222222222222";

@@ -13,7 +13,7 @@ use fs_gate::ratchet::Ratchet;
 use fs_gate::registry;
 use fs_gate::stock::{self, Stock};
 use fs_gate::subject::Repo;
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 use crate::program_code::git_show;
 use crate::task::{run_all, Task, SKIPPED};

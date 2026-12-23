@@ -8,7 +8,7 @@ use clap::Args;
 use super::{execute, Facts, Inputs, KeyRef, Report, Settings};
 use crate::reader::{self, ReaderProfile, SystemWall};
 use crate::status::words::Words;
-use crate::sys::{SystemClock, SystemRunner};
+use fs_tool_sys::sys::{SystemClock, SystemRunner};
 
 /// The arguments of `publish`.
 #[derive(Args)]

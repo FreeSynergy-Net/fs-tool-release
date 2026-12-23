@@ -1,6 +1,6 @@
 //! Pattern: none (test). Colour codes (`CARGO_TERM_COLOR=always`, as in the CI) never change the error line the chain shows.
 
-use fs_release_chain::sys::{strip_ansi, Out};
+use fs_tool_sys::sys::{strip_ansi, Out};
 
 const COLOURED: &str =
     "\u{1b}[1m\u{1b}[91merror\u{1b}[0m\u{1b}[1m: this could be `is_empty`\u{1b}[0m\n";

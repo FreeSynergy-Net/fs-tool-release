@@ -5,7 +5,7 @@ use crate::approval::rows::Row;
 use crate::approval::standing;
 use crate::ctx::Ctx;
 use crate::git;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The branch family that has open work.
 const FAMILY: &str = "refs/remotes/origin/unreviewed";
@@ -45,7 +45,7 @@ fn try_read(ctx: &Ctx, head: &str, main: Option<&str>, rows: &[Row]) -> Result<V
             FAMILY,
         ],
     )?;
-    let repo = crate::slug::name(&ctx.target.slug);
+    let repo = fs_tool_sys::slug::name(&ctx.target.slug);
     let mut found = Vec::new();
     for (name, sha) in list.lines().filter_map(|l| l.split_once('\t')) {
         if name == ctx.target.branch || sha == head {

@@ -7,9 +7,9 @@ use serde_norway::Value;
 
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::sys::Cmd;
 
 const CALLER: &str = ".github/workflows/release.yml";
 
@@ -125,7 +125,7 @@ fn blueprint(f: &Frame, pin: Option<&str>) -> Result<(String, String), Stop> {
             )],
             ..Cmd::default()
         });
-        let ok = built.as_ref().is_ok_and(crate::sys::Out::ok);
+        let ok = built.as_ref().is_ok_and(fs_tool_sys::sys::Out::ok);
         if !ok {
             let why = built.map_or_else(|e| e.to_string(), |o| o.first_error());
             return Err(Stop::red(format!(
@@ -182,8 +182,8 @@ pub(super) fn check(f: &Frame) -> StepResult {
     if windows {
         lines.push(("msi module", vec!["package", "msi", "module"]));
     }
-    let mut packed: std::io::Result<(&str, crate::sys::Out)> =
-        Ok(("module", crate::sys::Out::default()));
+    let mut packed: std::io::Result<(&str, fs_tool_sys::sys::Out)> =
+        Ok(("module", fs_tool_sys::sys::Out::default()));
     for (label, lead) in &lines {
         let mut args: Vec<String> = lead.iter().map(|a| (*a).to_string()).collect();
         args.extend([".", "--name", &name, "--pkg-version", version].map(str::to_string));

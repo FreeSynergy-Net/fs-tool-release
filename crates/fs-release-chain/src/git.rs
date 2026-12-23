@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use crate::ctx::Ctx;
-use crate::outcome::Stop;
-use crate::sys::{Cmd, Out};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Cmd, Out};
 
 /// Runs `git args` in `dir`.
 ///

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use super::{dispatch_command, show, Dispatch, Fact, Facts, KeyRef, RepoList, Report, Settings};
 use crate::status::words::Words;
-use crate::sys::{Clock, Runner};
+use fs_tool_sys::sys::{Clock, Runner};
 
 /// Everything one publish needs.
 pub struct Inputs<'a> {

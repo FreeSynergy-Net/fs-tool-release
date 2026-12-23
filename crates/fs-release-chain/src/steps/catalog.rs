@@ -8,12 +8,12 @@ use crate::gh;
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
 use crate::origin::configured_slug;
-use crate::outcome::{Note, StepResult, Stop};
 use crate::packages::set_tag;
 use crate::poll::Filter;
 use crate::steps::ci::{settle, Retry};
 use crate::steps::{Frame, Step};
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::sys::Cmd;
 
 /// Primary fingerprint of the project signing key (fs-catalog README). The key file in the checkout is only imported;
 /// a catalog signed by any other key is red, whatever that file contains.

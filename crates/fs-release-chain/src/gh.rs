@@ -3,8 +3,8 @@
 use serde::Deserialize;
 
 use crate::ctx::Ctx;
-use crate::outcome::Stop;
-use crate::sys::{Cmd, Out};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Cmd, Out};
 
 /// One workflow run as `gh run list --json` reports it.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
