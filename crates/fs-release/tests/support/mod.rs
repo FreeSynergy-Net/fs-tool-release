@@ -1,7 +1,6 @@
 //! Test support: a throw-away world in a temp folder (local git repos stand in for GitHub, real cargo on tiny crates).
 
 #![allow(dead_code)]
-
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,6 +14,7 @@ pub mod cascade;
 pub mod cascade_rules;
 pub mod chain_stub;
 pub mod flow;
+pub mod flow_view;
 pub mod flowcheck;
 pub mod gh;
 pub mod rel_tags;

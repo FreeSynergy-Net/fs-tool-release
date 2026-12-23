@@ -101,7 +101,10 @@ fn counter_catalog_without_the_chain_switch_is_caught() {
     assert_eq!(unreachable_steps(&text), [] as [std::string::String; 0]);
     // the version 7efabd09: no switch after `alt-kopf`, `kette-rebase` has no way in
     let body = support::workflows::step_body(&text, "chain-switch");
-    let old = text.replacen(&format!("  - chain-switch:\n{body}\n"), "", 1);
+    // the view of a moved (TOML) flow has no line break after the key; a flow still in YAML has one
+    let old = text
+        .replacen(&format!("  - chain-switch:\n{body}\n"), "", 1)
+        .replacen(&format!("  - chain-switch:{body}\n"), "", 1);
     assert_ne!(old, text);
     assert_eq!(unreachable_steps(&old), vec!["chain-rebase".to_string()]);
     // the switch exists but the later entries go to `eintrag`: `kette-rebase` is dead again

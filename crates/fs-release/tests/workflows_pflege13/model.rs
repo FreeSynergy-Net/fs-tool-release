@@ -5,8 +5,12 @@ use serde_json::{json, Value};
 pub fn load(name: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../workflows")
-        .join(format!("{name}.yaml"));
-    let text = std::fs::read_to_string(path).unwrap();
+        .join(format!("{name}.toml"));
+    // a flow that has not moved yet is still YAML (plan PLAN-toml-only-workflows)
+    if path.is_file() {
+        return toml::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    }
+    let text = std::fs::read_to_string(path.with_extension("yaml")).unwrap();
     serde_norway::from_str(&text).unwrap()
 }
 

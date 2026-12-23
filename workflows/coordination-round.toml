@@ -1,0 +1,104 @@
+# One round of the coordinator over the running agent runs. FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "coordination-round"
+version = "0.0.18"
+title = "The coordinator checks the runs, evaluates finished ones, starts reviews"
+
+[[do]]
+[do.red-check]
+call = "red-check:0.0.18@fs"
+
+[do.red-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The coordinator acts only on red or at approval gates. One query - `gh search issues --owner FreeSynergy-Net --label rot --state open` (red notices of _notify-red.yml, one issue per workflow and repo). Empty = silence, start nothing. Follow-ups after an approval (bump, sign, catalog check, package repos, docs build) the coordinator never starts by hand; they run by event/CI. Red = `bugfix` or `agent-run` for exactly this run; a gate is never bypassed."
+
+[[do]]
+[do.cost-log]
+call = "read-cost-log:0.0.18@fs"
+
+[do.cost-log.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Reads the cost log; the state changes to read, whatever it says."
+
+[[do]]
+[do.evaluate]
+call = "read-run-result:0.0.18@fs"
+
+[do.evaluate.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "coordination-round.evaluate"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Evaluates every finished run - its report, its commits, what is proven and what is not."
+
+[[do]]
+[do.fmt-rules-commit]
+call = "fmt-rules-commit:0.0.18@fs"
+
+[do.fmt-rules-commit.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "cargo fmt (the coordinator's, not the agent's), the rule check, then the commit in the run's worktree."
+
+[[do]]
+[do.review]
+
+[do.review.run]
+
+[do.review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.review.run.workflow.input]
+head = "${ .input.branch }"
+
+[do.review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "coordination-round.review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Starts the Opus review of the finished head (review.yaml)."
+
+[[do]]
+[do.slots]
+
+[do.slots.run]
+
+[do.slots.run.workflow]
+namespace = "freesynergy.net"
+name = "slot-check"
+version = "0.0.18"
+
+[do.slots.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Looks for orphaned build slots (fuser on build.lock), slot-check.yaml."
+
+[[do]]
+[do.report-need]
+call = "report-need:0.0.18@fs"
+
+[do.report-need.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "coordination-round.report-need"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Decides whether the strategy needs a report; if so report-to-strategy.yaml runs. A report only on red, at a gate or when a result is finished."

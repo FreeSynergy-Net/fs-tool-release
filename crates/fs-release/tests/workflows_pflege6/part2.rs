@@ -25,7 +25,10 @@ fn the_release_of_frontend_round_is_skipped_by_a_switch_and_not_by_an_if() {
         "release"
     )));
     // the whole step removed: the check is red (no such step), and the file check is red as well (`release` must be reached some way)
-    let gone = text.replacen(&format!("  - release-switch:\n{weiche}\n"), "", 1);
+    // the view of a moved (TOML) flow has no line break after the key; a flow still in YAML has one
+    let gone = text
+        .replacen(&format!("  - release-switch:\n{weiche}\n"), "", 1)
+        .replacen(&format!("  - release-switch:{weiche}\n"), "", 1);
     assert_ne!(gone, text);
     assert!(
         std::panic::catch_unwind(|| release_is_skipped_by_a_switch(&gone)).map_or(true, |ok| !ok)

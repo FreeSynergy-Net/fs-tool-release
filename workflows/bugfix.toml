@@ -1,0 +1,122 @@
+# A bug report from the user to a release: reproduce red, fix, green, release (the one Opus review sits in release-flow). Agents never push, tag or
+# merge. Order: `Workflow bugfix, step <id>, parameters tag, repo, branch, head, delta, finding` (docs/prompt-template.md). FS profile: see README.md.
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "bugfix"
+version = "0.0.18"
+title = "From a user finding to a fixed and released bug"
+
+[[do]]
+[do.finding]
+
+[do.finding.set]
+finding = "${ .input.finding }"
+
+[do.finding.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The user's finding (what was done, what was expected, what happened) is taken as it is."
+
+[[do]]
+[do.reproduce]
+call = "build-ai:0.0.18@fs"
+
+[do.reproduce.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+task = "write a test that reproduces ${ .input.finding }"
+
+[do.reproduce.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "bugfix.reproduce"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent writes a test that fails for exactly this bug (red); repeat until it is red for the right reason. Commands one at a time ([BASH]), local commits ([COMMIT])."
+
+[[do]]
+[do.fix]
+call = "build-ai:0.0.18@fs"
+
+[do.fix.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+task = "fix the code, change no test"
+
+[do.fix.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "bugfix.fix"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent changes the code in its own worktree and commits locally ([COMMIT]); no push, no tag; the report follows [REPORT] (finding, cause, fix, gates)."
+
+[[do]]
+[do.green]
+call = "gates:0.0.18@fs"
+
+[do.green.export]
+as = "${ $context + { gates: . } }"
+
+[do.green.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "scripts/gates.sh ([GATES]); the new test and all others must be green; the result is `red` or not (an LLM only on red)."
+
+[[do]]
+[do.red-back]
+
+[[do.red-back.switch]]
+[do.red-back.switch.red]
+when = "${ $context.gates.red }"
+then = "fix"
+
+[[do.red-back.switch]]
+[do.red-back.switch.green]
+then = "continue"
+
+[do.red-back.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red gates go back to fix, green ones go on to the release."
+
+[[do]]
+[do.release]
+
+[do.release.run]
+
+[do.release.run.workflow]
+namespace = "freesynergy.net"
+name = "release-flow"
+version = "0.0.18"
+
+[do.release.run.workflow.input]
+repo = "${ .input.repo }"
+tag = "${ .input.tag }"
+prerelease = true
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.release.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge."
