@@ -1,10 +1,10 @@
 # Pattern: none (check script).
 """The run rule set and the station rules of the workflows (standard `workflows/STATES.md`).
 
-usage as a script: `python3 -I check_run_rules.py <rules.yaml> <state> [reason]` checks one state of a run against the rule set
+usage as a script: `python3 -I check_run_rules.py <rules.toml> <state> [reason]` checks one state of a run against the rule set
 (`wartet` needs a reason of its list, every other state has none); exit 0 ok, 1 red.
 
-`check_rules(rules)` checks the ONE rule set `workflows/run/rules.yaml`. The LIST of states is data: the structure rules are derived from the
+`check_rules(rules)` checks the ONE rule set `workflows/run/rules.toml`. The LIST of states is data: the structure rules are derived from the
 file (every state has a rule, every target is a state, `final` states, the end state without way out, `reasons`, `reopen`, `archive-from`).
 Only the roles are names here: ROLE below (start, run, pause, abort, fail, wait). That the default list is the one of the standard is
 checked by the tests against `STATES.md` (the table), not by this file. The states belong to the run, once; a workflow file owns only rules
@@ -16,7 +16,7 @@ import re
 import sys
 
 ROLE = {"start": "offen", "run": "läuft", "pause": "pausiert", "abort": "abgebrochen", "fail": "fehlgeschlagen", "wait": "wartet"}
-RULES_FILE = "run/rules.yaml"
+RULES_FILE = "run/rules.toml"
 RULE_SET_NAME = "freesynergy"
 META_RULES, META_STATUS, META_RUN_RULES = "freesynergy.net:station-rules", "freesynergy.net:status-command", "freesynergy.net:run-rules"
 META_EXEMPT = "freesynergy.net:timebox-exempt"
@@ -55,7 +55,7 @@ def is_interpreter(p):
 
 
 def check_rules(rules):
-    """Problems of the run rule set (a parsed `run/rules.yaml`)."""
+    """Problems of the run rule set (a parsed `run/rules.toml`)."""
     if not isinstance(rules, dict):
         return ["the rule set is not a mapping"]
     p = []
@@ -178,7 +178,7 @@ def check_station_rules(meta, step_names, rules=None):
         return p
     for key in ("freesynergy.net:states", "freesynergy.net:transitions"):
         if key in meta:
-            p.append(f"document.metadata {key} must not be there (the states belong to the run: workflows/run/rules.yaml)")
+            p.append(f"document.metadata {key} must not be there (the states belong to the run: workflows/run/rules.toml)")
     if META_RUN_RULES in meta and meta[META_RUN_RULES] != RULE_SET_NAME:
         p.append(f"document.metadata {META_RUN_RULES} is {meta[META_RUN_RULES]!r}: only the rule set {RULE_SET_NAME!r} exists (own rule sets follow with fs-flow)")
     rule_map = meta.get(META_RULES)
@@ -235,7 +235,7 @@ def check_timebox_exempt(where, node, meta, rules):
     limit = ((rules or {}).get("timebox") or {}).get("max-minutes")
     if type(limit) is not int or META_EXEMPT in (meta or {}) and str(meta[META_EXEMPT]).strip():
         return []
-    return [f"{where}: a `timeout` of {s} s is longer than the time box of the run ({limit} min, run/rules.yaml); add {META_EXEMPT}: <reason>"
+    return [f"{where}: a `timeout` of {s} s is longer than the time box of the run ({limit} min, run/rules.toml); add {META_EXEMPT}: <reason>"
             for s in timeouts({k: v for k, v in node.items() if k != "metadata"}) if s is not None and s > limit * 60]
 
 
@@ -272,9 +272,9 @@ def check_status_command(where, task, meta):
 
 
 def main(argv):
-    import yaml
-    with open(argv[1], encoding="utf-8") as f:
-        problems = check_run_state(yaml.safe_load(f), argv[2], argv[3] if len(argv) > 3 else None)
+    import tomllib
+    with open(argv[1], "rb") as f:
+        problems = check_run_state(tomllib.load(f), argv[2], argv[3] if len(argv) > 3 else None)
     for p in problems:
         print(p)
     return 1 if problems else 0
