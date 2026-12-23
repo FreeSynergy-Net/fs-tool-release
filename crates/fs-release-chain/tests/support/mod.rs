@@ -7,7 +7,6 @@ pub mod runs;
 pub use runs::run_json;
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -50,9 +49,20 @@ fn ident() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
+/// Makes a fake program executable (the fakes are shell scripts: they only run where there is a shell).
+#[cfg(unix)]
+pub fn executable(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+}
+
+/// No permission bits here: the fakes need a shell and these tests do not run.
+#[cfg(not(unix))]
+pub fn executable(_path: &Path) {}
+
 fn script(path: &Path, body: &str) {
     fs::write(path, body).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    executable(path);
 }
 
 impl World {

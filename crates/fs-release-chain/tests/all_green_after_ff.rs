@@ -63,6 +63,8 @@ fn a_missing_required_run_and_a_run_of_another_sha_stay_ci_missing() {
         not_applicable: &[],
         defaulted: false,
         only_branch: Some("main"),
+        families: &[],
+        gate: Gate::Land,
     };
     match judge(&input) {
         Err(Stop::Halt { reason, .. }) => assert_eq!(reason, "ci-missing"),

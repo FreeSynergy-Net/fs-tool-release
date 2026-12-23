@@ -3,7 +3,6 @@
 #![allow(dead_code)]
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use fs_release_chain::chain::Chain;
@@ -47,7 +46,7 @@ pub fn ready_with(profile: bool, main_runs: bool) -> (World, String) {
         "#!/usr/bin/env bash\necho 'identity ok: 2 commit(s)'\n",
     )
     .unwrap();
-    fs::set_permissions(&gate, fs::Permissions::from_mode(0o755)).unwrap();
+    crate::support::executable(&gate);
     let sha = w.head();
     w.approve(&sha, "JA");
     // Only repos of FreeSynergy-Net count as ours: the answers of the fake `gh` for that repo.

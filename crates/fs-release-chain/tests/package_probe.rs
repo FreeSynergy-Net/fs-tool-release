@@ -6,7 +6,6 @@ mod landing;
 mod support;
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::ledger::Ledger;
@@ -44,7 +43,7 @@ fn module(code: i32) -> (World, String) {
         "#!/bin/sh\ntest -f .github/workflows/release.yml || exit 9\necho 'error: settings-missing' >&2\nexit {code}\n"
     );
     fs::write(&fake, script).unwrap();
-    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    support::executable(&fake);
     let sha = git(&work, &["rev-parse", "HEAD"]);
     (w, sha)
 }
@@ -90,7 +89,7 @@ fn a_data_mode_module_is_packed_without_binary_and_arch_at_the_tag_version() {
     let fake = w.root().join("bin/fs-blueprint");
     let script = format!("#!/bin/sh\necho \"$@\" > {}\nexit 0\n", seen.display());
     fs::write(&fake, script).unwrap();
-    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    support::executable(&fake);
     let sha = git(&work, &["rev-parse", "HEAD"]);
     let o = probe(&w, &sha);
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
@@ -100,4 +99,8 @@ fn a_data_mode_module_is_packed_without_binary_and_arch_at_the_tag_version() {
         "{args}"
     );
     assert!(!args.contains("--pkg-version 0.0.0"), "{args}");
+    assert!(
+        args.contains("--pkg-version 0.0.9"),
+        "the tag version of the fixture: {args}"
+    );
 }
