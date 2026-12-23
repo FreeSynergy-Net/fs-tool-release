@@ -38,8 +38,8 @@ fn a_run_of_another_sha_never_counts_for_main_whatever_its_branch() {
     let (w, sha) = ready_with(true, false);
     // The only runs of the profile's workflows belong to a different commit.
     let rows = [
-        (1, "check", "feat", "completed", "success"),
-        (4, "lint", "feat", "completed", "success"),
+        (1, "check", "unreviewed/feat", "completed", "success"),
+        (4, "lint", "unreviewed/feat", "completed", "success"),
     ];
     w.runs(
         OURS,
@@ -131,8 +131,8 @@ fn a_repo_without_release_toml_goes_through_the_whole_ff_chain_and_skipped_is_ne
     );
     let (w, sha) = ready_with(false, true);
     let rows = [
-        (1, "check", "feat", "completed", "success"),
-        (4, "lint", "feat", "completed", "skipped"),
+        (1, "check", "unreviewed/feat", "completed", "success"),
+        (4, "lint", "unreviewed/feat", "completed", "skipped"),
     ];
     w.runs(OURS, &run_json(&sha, &rows));
     let t = target(&w, &sha, true);

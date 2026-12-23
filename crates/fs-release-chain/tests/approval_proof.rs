@@ -143,7 +143,7 @@ fn head_ff_is_red_for_a_wrong_head_flag_a_foreign_verdict_or_a_moved_main() {
     git(&w.work(), &["checkout", "--quiet", "main"]);
     commit(&w, "on-main");
     git(&w.work(), &["push", "--quiet", "origin", "main"]);
-    git(&w.work(), &["checkout", "--quiet", "feat"]);
+    git(&w.work(), &["checkout", "--quiet", "unreviewed/feat"]);
     let e = head_ff(&w, Some(sha)).unwrap_err();
     assert!(e.contains("not an ancestor"), "{e}");
 }

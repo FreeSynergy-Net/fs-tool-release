@@ -48,14 +48,14 @@ pub fn state(status: &Status, id: &str) -> StepState {
 }
 
 pub fn push_feat(w: &World) -> String {
-    git(&w.work(), &["push", "--quiet", "origin", "feat"]);
+    git(&w.work(), &["push", "--quiet", "origin", "unreviewed/feat"]);
     w.head()
 }
 
 pub fn green(w: &World, head: &str) {
     let all = [
-        (1, "check", "feat", "completed", "success"),
-        (2, "lint", "feat", "completed", "success"),
+        (1, "check", "unreviewed/feat", "completed", "success"),
+        (2, "lint", "unreviewed/feat", "completed", "success"),
     ];
     w.runs(SLUG, &run_json(head, &all));
 }

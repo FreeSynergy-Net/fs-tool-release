@@ -31,8 +31,8 @@ fn fresh() -> (World, String, String) {
         &run_json(
             &head,
             &[
-                (1, "check", "feat", "completed", "success"),
-                (4, "lint", "feat", "completed", "success"),
+                (1, "check", "unreviewed/feat", "completed", "success"),
+                (4, "lint", "unreviewed/feat", "completed", "success"),
             ],
         ),
     );
@@ -141,7 +141,10 @@ fn a_red_ci_creates_nothing() {
     rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
     w.runs(
         OURS,
-        &run_json(&head, &[(1, "check", "feat", "completed", "failure")]),
+        &run_json(
+            &head,
+            &[(1, "check", "unreviewed/feat", "completed", "failure")],
+        ),
     );
     assert!(go(&w, &head).is_err());
     assert_eq!(remote_main(&w), "");

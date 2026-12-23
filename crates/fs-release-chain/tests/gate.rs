@@ -48,7 +48,7 @@ fn repos_outside_the_list_halt_and_public_stays_locked_until_the_entry_exists() 
         "{}",
         o.line()
     );
-    assert_eq!(git(&w.origin(), &["branch", "-l", "feat"]), "");
+    assert_eq!(git(&w.origin(), &["branch", "-l", "unreviewed/feat"]), "");
     w.set_preapproved(&["Org/fs-demo"], "opus-ok-ref");
     assert!(matches!(
         w.run_names(Reach::Public, &names(&["gates", "approval", "push"])),
@@ -174,7 +174,7 @@ fn an_audit_log_that_cannot_be_written_stops_before_the_step() {
         o.line()
     );
     assert_eq!(
-        git(&w.origin(), &["branch", "-l", "feat"]),
+        git(&w.origin(), &["branch", "-l", "unreviewed/feat"]),
         "",
         "the step did not run"
     );

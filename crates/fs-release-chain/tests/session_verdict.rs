@@ -49,7 +49,7 @@ fn checker_asked(w: &World) -> bool {
 }
 
 fn nothing_published(w: &World) -> bool {
-    git(&w.origin(), &["branch", "--list", "feat"]).is_empty()
+    git(&w.origin(), &["branch", "--list", "unreviewed/feat"]).is_empty()
         && !w.root().join("audit/AUDIT.log").exists()
 }
 

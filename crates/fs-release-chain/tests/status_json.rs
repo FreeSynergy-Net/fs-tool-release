@@ -56,7 +56,7 @@ fn the_state_word_running_is_printed_for_a_run_in_progress() {
     let head = push_feat(&w);
     w.runs(
         SLUG,
-        &run_json(&head, &[(1, "check", "feat", "in_progress", "")]),
+        &run_json(&head, &[(1, "check", "unreviewed/feat", "in_progress", "")]),
     );
     assert_eq!(step(&json_of(&w), "8")["state"], "running");
 }
@@ -76,7 +76,10 @@ fn the_state_word_red_is_printed_for_a_failed_run() {
     let head = push_feat(&w);
     w.runs(
         SLUG,
-        &run_json(&head, &[(1, "check", "feat", "completed", "failure")]),
+        &run_json(
+            &head,
+            &[(1, "check", "unreviewed/feat", "completed", "failure")],
+        ),
     );
     assert_eq!(step(&json_of(&w), "8")["state"], "red");
 }
@@ -185,7 +188,7 @@ fn a_sibling_branch_is_listed_with_its_worded_reason() {
         &w.work(),
         &["push", "--quiet", "origin", "unreviewed/other"],
     );
-    git(&w.work(), &["checkout", "--quiet", "feat"]);
+    git(&w.work(), &["checkout", "--quiet", "unreviewed/feat"]);
     let json = json_of(&w);
     let siblings = json["siblings"].as_array().unwrap();
     assert_eq!(siblings.len(), 1);

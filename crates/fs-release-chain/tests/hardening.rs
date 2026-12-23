@@ -49,7 +49,7 @@ fn shared_reach_cannot_push_at_all() {
     let (w, _) = approved_world();
     let o = w.run_names(Reach::Shared, &names(&["gates", "approval", "push"]));
     assert_eq!(stopped_at(&o), "halt push reach-limit", "{}", o.line());
-    assert_eq!(git(&w.origin(), &["branch", "-l", "feat"]), "");
+    assert_eq!(git(&w.origin(), &["branch", "-l", "unreviewed/feat"]), "");
 }
 
 #[test]
@@ -75,7 +75,10 @@ fn a_missing_required_run_is_never_green() {
     let (w, sha) = approved_world();
     w.runs(
         SLUG,
-        &run_json(&sha, &[(1, "check", "feat", "completed", "success")]),
+        &run_json(
+            &sha,
+            &[(1, "check", "unreviewed/feat", "completed", "success")],
+        ),
     );
     let o = w.run_names(
         Reach::Public,
@@ -95,7 +98,7 @@ fn a_missing_required_run_is_never_green() {
 fn a_red_run_that_is_not_required_halts_instead_of_red() {
     let (w, sha) = approved_world();
     let mut rows = ci_rows("success", "success");
-    rows.push((9, "docs", "feat", "completed", "failure"));
+    rows.push((9, "docs", "unreviewed/feat", "completed", "failure"));
     w.runs(SLUG, &run_json(&sha, &rows));
     let o = w.run_names(
         Reach::Public,

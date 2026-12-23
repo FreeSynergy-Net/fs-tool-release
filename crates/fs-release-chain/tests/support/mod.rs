@@ -132,7 +132,10 @@ impl World {
 
     fn program_repo(&self) {
         self.init_pair(&self.origin(), &self.work(), &[("README", "demo\n")]);
-        git(&self.work(), &["checkout", "--quiet", "-b", "feat"]);
+        git(
+            &self.work(),
+            &["checkout", "--quiet", "-b", "unreviewed/feat"],
+        );
         fs::write(self.work().join("feature"), "x\n").unwrap();
         fs::create_dir_all(self.work().join(".fs")).unwrap();
         fs::write(
@@ -227,7 +230,7 @@ impl World {
         Target {
             repo_dir: self.work(),
             slug: SLUG.into(),
-            branch: "feat".into(),
+            branch: "unreviewed/feat".into(),
             base: "main".into(),
             version: "0.0.9".into(),
             release_dir: self.root().join("rel"),

@@ -49,8 +49,8 @@ fn a_run_in_progress_is_running_and_a_failed_one_is_red() {
         &run_json(
             &head,
             &[
-                (1, "check", "feat", "in_progress", ""),
-                (2, "lint", "feat", "completed", "success"),
+                (1, "check", "unreviewed/feat", "in_progress", ""),
+                (2, "lint", "unreviewed/feat", "completed", "success"),
             ],
         ),
     );
@@ -60,8 +60,8 @@ fn a_run_in_progress_is_running_and_a_failed_one_is_red() {
         &run_json(
             &head,
             &[
-                (1, "check", "feat", "completed", "failure"),
-                (2, "lint", "feat", "completed", "success"),
+                (1, "check", "unreviewed/feat", "completed", "failure"),
+                (2, "lint", "unreviewed/feat", "completed", "success"),
             ],
         ),
     );
@@ -112,7 +112,7 @@ fn another_open_branch_on_the_same_base_is_named_as_the_reason_to_rebase() {
         rows::row("fs-demo", &other, &base, 1, "YES"),
     ];
     rows::write(&w, &both);
-    git(&w.work(), &["checkout", "--quiet", "feat"]);
+    git(&w.work(), &["checkout", "--quiet", "unreviewed/feat"]);
     let status = status_of(&w);
     assert_eq!(status.siblings.len(), 1);
     let StepState::Waits(reason) = state(&status, "10") else {
@@ -128,7 +128,10 @@ fn a_landed_tagged_released_branch_is_done_through_step_11() {
     let head = push_feat(&w);
     green(&w, &head);
     yes(&w, &head);
-    git(&w.work(), &["push", "--quiet", "origin", "feat:main"]);
+    git(
+        &w.work(),
+        &["push", "--quiet", "origin", "unreviewed/feat:main"],
+    );
     git(&w.work(), &["tag", "-a", "v0.0.9", "-m", "t"]);
     git(&w.work(), &["push", "--quiet", "origin", "v0.0.9"]);
     assert!(matches!(state(&status_of(&w), "11"), StepState::Running(_)));
@@ -218,7 +221,7 @@ fn a_later_not_yet_row_of_a_sibling_does_not_put_it_ahead() {
         rows::row("fs-demo", &head, &base, 1, "YES"),
     ];
     rows::write(&w, &table);
-    git(&w.work(), &["checkout", "--quiet", "feat"]);
+    git(&w.work(), &["checkout", "--quiet", "unreviewed/feat"]);
     let status = status_of(&w);
     assert_eq!(status.siblings.len(), 1);
     assert!(!status.siblings[0].reviewed);

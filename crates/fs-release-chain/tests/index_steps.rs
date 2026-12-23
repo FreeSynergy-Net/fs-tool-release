@@ -232,7 +232,7 @@ fn the_index_run_and_the_tag_wait_for_the_push_ci_of_main_at_the_tagged_commit()
     let (o, _) = run(&w, target(&w, &sha, true), Reach::Public, "ff");
     done(&o);
     // main moved to the commit, but its push CI has not started: neither step goes on.
-    let rows = [(1, "check", "feat", "completed", "success")];
+    let rows = [(1, "check", "unreviewed/feat", "completed", "success")];
     w.runs(OURS, &run_json(&sha, &rows));
     let o = step(&w, &sha, "index-run", Reach::Public);
     assert!(

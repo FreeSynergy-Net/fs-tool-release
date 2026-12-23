@@ -42,14 +42,21 @@ fn step(w: &World, sha: &str, name: &str) -> Outcome {
 }
 
 const PUSH_ONLY: [Row; 2] = [
-    (1, "check", "feat", "push", "completed", "success"),
-    (4, "lint", "feat", "push", "completed", "success"),
+    (
+        1,
+        "check",
+        "unreviewed/feat",
+        "push",
+        "completed",
+        "success",
+    ),
+    (4, "lint", "unreviewed/feat", "push", "completed", "success"),
 ];
 
 #[test]
 fn a_push_run_is_not_the_full_run_it_is_started_and_waited_for() {
     let (w, sha) = asked(&PUSH_ONLY);
-    git(&w.work(), &["push", "--quiet", "origin", "feat"]);
+    git(&w.work(), &["push", "--quiet", "origin", "unreviewed/feat"]);
     let o = step(&w, &sha, "full-run");
     assert_eq!(stopped_at(&o), "halt full-run ci-pending", "{}", o.line());
     assert_eq!(
@@ -57,7 +64,7 @@ fn a_push_run_is_not_the_full_run_it_is_started_and_waited_for() {
         1,
         "started once, on the branch"
     );
-    assert!(w.calls().contains("--ref feat"), "{}", w.calls());
+    assert!(w.calls().contains("--ref unreviewed/feat"), "{}", w.calls());
 }
 
 #[test]
@@ -91,7 +98,14 @@ fn a_red_or_running_full_run_is_red_or_a_halt() {
     let (w, sha) = asked(&rows);
     assert_eq!(stopped_at(&step(&w, &sha, "full-run")), "red full-run");
     let mut rows = PUSH_ONLY.to_vec();
-    rows.push((9, "check", "feat", "workflow_dispatch", "in_progress", ""));
+    rows.push((
+        9,
+        "check",
+        "unreviewed/feat",
+        "workflow_dispatch",
+        "in_progress",
+        "",
+    ));
     let (w, sha) = asked(&rows);
     assert_eq!(
         stopped_at(&step(&w, &sha, "full-run")),

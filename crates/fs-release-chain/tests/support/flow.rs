@@ -33,8 +33,8 @@ pub fn ci_rows(
     let c: &'static str = Box::leak(conclusion.to_string().into_boxed_str());
     let l: &'static str = Box::leak(lint.to_string().into_boxed_str());
     vec![
-        (1, "check", "feat", "completed", c),
-        (4, "lint", "feat", "completed", l),
+        (1, "check", "unreviewed/feat", "completed", c),
+        (4, "lint", "unreviewed/feat", "completed", l),
     ]
 }
 

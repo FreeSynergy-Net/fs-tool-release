@@ -70,7 +70,10 @@ fn the_profile_comes_from_the_commit_not_from_the_working_tree() {
     .unwrap();
     w.runs(
         SLUG,
-        &run_json(&sha, &[(1, "check", "feat", "completed", "success")]),
+        &run_json(
+            &sha,
+            &[(1, "check", "unreviewed/feat", "completed", "success")],
+        ),
     );
     let o = w.run_names(Reach::Shared, &names(&["wait-ci"]));
     assert_eq!(
@@ -94,9 +97,9 @@ fn an_empty_required_list_halts() {
 fn a_running_optional_run_is_waited_for_and_merge_ff_halts_on_it() {
     let (w, sha) = approved_world();
     let mut running = ci_rows("success", "success");
-    running.push((9, "docs", "feat", "in_progress", ""));
+    running.push((9, "docs", "unreviewed/feat", "in_progress", ""));
     let mut done = ci_rows("success", "success");
-    done.push((9, "docs", "feat", "completed", "success"));
+    done.push((9, "docs", "unreviewed/feat", "completed", "success"));
     w.runs_seq(
         SLUG,
         &[

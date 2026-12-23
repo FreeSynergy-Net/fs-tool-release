@@ -22,7 +22,7 @@ fn new_commit_after_approval_voids_it() {
     assert_eq!(stopped_at(&o), "red approval", "{}", o.line());
     assert_eq!(o.code(), 1);
     assert!(
-        git(&w.origin(), &["branch", "-l", "feat"]).is_empty(),
+        git(&w.origin(), &["branch", "-l", "unreviewed/feat"]).is_empty(),
         "nothing was pushed"
     );
 }
@@ -55,7 +55,7 @@ fn default_reach_local_never_publishes() {
     w.approve(&sha, "JA");
     let o = w.run(Reach::Local);
     assert_eq!(stopped_at(&o), "halt push reach-limit", "{}", o.line());
-    assert_eq!(git(&w.origin(), &["branch", "-l", "feat"]), "");
+    assert_eq!(git(&w.origin(), &["branch", "-l", "unreviewed/feat"]), "");
 }
 
 #[test]
@@ -76,7 +76,7 @@ fn blinc_lock_red_stops_at_gates() {
         !w.fake().join("gates.log").exists(),
         "the slow gates did not even start"
     );
-    assert_eq!(git(&w.origin(), &["branch", "-l", "feat"]), "");
+    assert_eq!(git(&w.origin(), &["branch", "-l", "unreviewed/feat"]), "");
 }
 
 #[test]
@@ -102,8 +102,8 @@ fn queue_without_jobs_halts_after_the_limit_and_polls_slowly() {
         &run_json(
             &sha,
             &[
-                (1, "check", "feat", "queued", ""),
-                (4, "lint", "feat", "queued", ""),
+                (1, "check", "unreviewed/feat", "queued", ""),
+                (4, "lint", "unreviewed/feat", "queued", ""),
             ],
         ),
     );

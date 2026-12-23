@@ -5,6 +5,30 @@ use crate::meta::{Meta, Reach, Risk};
 use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
 
+/// The branch a bundle is pushed to: `unreviewed/bundle-<repo>-<yyyy-mm-dd>` (`repo` without its owner).
+#[must_use]
+pub fn bundle_branch(slug: &str, date: &str) -> String {
+    let repo = slug.rsplit('/').next().unwrap_or(slug);
+    format!("unreviewed/bundle-{repo}-{date}")
+}
+
+/// Today's date in UTC as `yyyy-mm-dd` (days since 1970 turned into a civil date).
+fn today_utc() -> String {
+    let days = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs() / 86_400);
+    let z = i64::try_from(days).unwrap_or(0) + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
 /// Pushes the branch (never forced: a rejected push is red).
 pub struct Push;
 
@@ -21,6 +45,14 @@ impl Step for Push {
 
     fn run(&self, f: &Frame) -> StepResult {
         let t = &f.ctx.target;
+        // Only `unreviewed/**` pushes run the whole land set (picture, platform, security) and only their runs count as landing evidence (PLAN 91b).
+        if !t.branch.starts_with("unreviewed/") {
+            return Err(Stop::red(format!(
+                "{} is not a branch of unreviewed/**: only those runs count for a landing; a bundle goes to {}",
+                t.branch,
+                bundle_branch(&t.slug, &today_utc())
+            )));
+        }
         if git::remote_branch(f.ctx, &t.repo_dir, &t.branch)?.as_deref() == Some(f.head) {
             return Ok(Note::text(format!(
                 "{} is at {} on the remote already",
@@ -167,5 +199,25 @@ impl Step for Tag {
         } else {
             Err(Stop::red(format!("tag push rejected: {}", o.first_error())))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_bundle_branch_has_repo_without_owner_and_the_date() {
+        assert_eq!(
+            bundle_branch("FreeSynergy-Net/fs-tool-release", "2026-12-23"),
+            "unreviewed/bundle-fs-tool-release-2026-12-23"
+        );
+    }
+
+    #[test]
+    fn the_date_is_a_civil_date() {
+        let d = today_utc();
+        assert_eq!(d.len(), 10, "{d}");
+        assert!(d.starts_with("20"), "{d}");
     }
 }

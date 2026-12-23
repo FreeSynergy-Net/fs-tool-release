@@ -86,7 +86,7 @@ fn repeat_after_a_partial_run_goes_on_and_a_full_repeat_changes_nothing() {
         .collect();
     let o = w.run_names(Reach::Public, &names);
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
-    assert_eq!(git(&w.origin(), &["rev-parse", "feat"]), sha);
+    assert_eq!(git(&w.origin(), &["rev-parse", "unreviewed/feat"]), sha);
     let polls = w.count("run list");
     let o = w.run(Reach::Public);
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
@@ -130,8 +130,8 @@ fn runner_dns_failure_is_retried_once_and_then_green() {
         run_json(
             &sha,
             &[
-                (1, "check", "feat", "completed", "success"),
-                (4, "lint", "feat", "completed", "success"),
+                (1, "check", "unreviewed/feat", "completed", "success"),
+                (4, "lint", "unreviewed/feat", "completed", "success"),
                 (2, "release", "v0.0.9", "completed", "success"),
                 (5, "check", "main", "completed", "success"),
                 (6, "lint", "main", "completed", "success"),

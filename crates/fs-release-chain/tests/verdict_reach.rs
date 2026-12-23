@@ -36,7 +36,7 @@ fn push_step(w: &World) -> Outcome {
 }
 
 fn remote_has_branch(w: &World) -> bool {
-    !git(&w.origin(), &["branch", "--list", "feat"]).is_empty()
+    !git(&w.origin(), &["branch", "--list", "unreviewed/feat"]).is_empty()
 }
 
 fn assert_halted(w: &World, o: &Outcome) {
