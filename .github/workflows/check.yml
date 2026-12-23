@@ -121,12 +121,12 @@ jobs:
         run: |
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::program-code runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Program code (fs-release check-program-code)
-        run: '"$RUNNER_TEMP/fspc/bin/fs-release" check-program-code . --repo-id "$REPO_ID" --repo "$REPO"'
+        run: '"$RUNNER_TEMP/fspc/bin/fs-ci" check-program-code . --repo-id "$REPO_ID" --repo "$REPO"'
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity

@@ -35,7 +35,7 @@ jobs:
         id: pinrefs
         continue-on-error: true
         run: bash scripts/test_pin_refs.sh
-      - name: registry variable at every tool install of fs-release
+      - name: registry variable at every tool install (fs-ci, fs-release, fs-blueprint)
         id: registryenv
         continue-on-error: true
         run: bash scripts/registry-env-gate.sh . && bash scripts/test_registry_env_gate.sh

@@ -87,6 +87,15 @@ impl Task<LiftEnv<'_>> for Pins {
         ];
         // The chain gate of the script needs a built `fs-ci`: the one installed beside this binary is handed over (unless the caller named another).
         let sibling = sibling_ci();
+        if sibling.is_none()
+            && std::env::var_os(BIN_ENV).is_none()
+            && !env.opts.env.iter().any(|(k, _)| k == BIN_ENV)
+        {
+            // never an `fs-ci` of unknown version from PATH: the chain gate runs with the tool of this build or not at all
+            return Err(Stop::red(
+                "pins: no fs-ci beside this fs-release (install both together) and FS_CI_BIN is not named; nothing written",
+            ));
+        }
         let extra = bin_env(
             &env.opts.env,
             std::env::var_os(BIN_ENV).is_some(),

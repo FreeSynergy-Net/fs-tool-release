@@ -68,17 +68,17 @@ jobs:
       # built INSIDE fs-release-src: cargo reads `.cargo/config.toml` (registry `freesynergy`, needed by fs-blueprint) from the working directory, not from the manifest's directory
       - name: build source gate
         working-directory: fs-release-src
-        run: cargo build --locked --release -p fs-release --target-dir "$RUNNER_TEMP/gate-target"
+        run: cargo build --locked --release -p fs-ci --target-dir "$RUNNER_TEMP/gate-target"
       - id: sum
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/tool"
           cp "${{ steps.tools.outputs.tool }}" "$RUNNER_TEMP/tool/fs-crate-index"
-          cp "$RUNNER_TEMP/gate-target/release/fs-release" "$RUNNER_TEMP/tool/fs-release"
+          cp "$RUNNER_TEMP/gate-target/release/fs-ci" "$RUNNER_TEMP/tool/fs-ci"
           # the data a `semver-skip-package` line is judged by (the pinned checkout, never the checked source)
           mkdir -p "$RUNNER_TEMP/tool/data"
           cp fs-release-src/data/rename-stage2-map.toml fs-release-src/data/retired-crate-names.tsv "$RUNNER_TEMP/tool/data/"
-          echo "gate-sha256=$(sha256sum "$RUNNER_TEMP/tool/fs-release" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "gate-sha256=$(sha256sum "$RUNNER_TEMP/tool/fs-ci" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "sha256=$(sha256sum "$RUNNER_TEMP/tool/fs-crate-index" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "toolchain=$RUSTUP_TOOLCHAIN" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -86,7 +86,7 @@ jobs:
           name: tool
           path: |
             ${{ runner.temp }}/tool/fs-crate-index
-            ${{ runner.temp }}/tool/fs-release
+            ${{ runner.temp }}/tool/fs-ci
             ${{ runner.temp }}/tool/data/rename-stage2-map.toml
             ${{ runner.temp }}/tool/data/retired-crate-names.tsv
           if-no-files-found: error
@@ -123,8 +123,8 @@ jobs:
           set -euo pipefail
           test -n "$WANT_GATE"
           echo "$WANT  $RUNNER_TEMP/tool/fs-crate-index" | sha256sum -c -
-          echo "$WANT_GATE  $RUNNER_TEMP/tool/fs-release" | sha256sum -c -
-          chmod +x "$RUNNER_TEMP/tool/fs-crate-index" "$RUNNER_TEMP/tool/fs-release"
+          echo "$WANT_GATE  $RUNNER_TEMP/tool/fs-ci" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/tool/fs-crate-index" "$RUNNER_TEMP/tool/fs-ci"
       # ONE implementation of the semver gate and ONE place of the pinned cargo-semver-checks: the action (with `tool` it only installs cargo-semver-checks, it builds nothing)
       - id: tools
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@FS_RELEASE_PIN
@@ -143,7 +143,7 @@ jobs:
           set -euo pipefail
           rc=0
           "$RUNNER_TEMP/tool/fs-crate-index" scan --allow allowed-sources.txt --registry-dir . --work-dir "$RUNNER_TEMP/work" --out "$RUNNER_TEMP/out" \
-            --semver-checks "${{ steps.tools.outputs.semver-checks }}" --sources-gate "$RUNNER_TEMP/tool/fs-release" --ci-gate check --tool-data "$RUNNER_TEMP/tool/data" | tee "$RUNNER_TEMP/scan.log" || rc=$?
+            --semver-checks "${{ steps.tools.outputs.semver-checks }}" --sources-gate "$RUNNER_TEMP/tool/fs-ci" --ci-gate check --tool-data "$RUNNER_TEMP/tool/data" | tee "$RUNNER_TEMP/scan.log" || rc=$?
           grep '^entries=' "$RUNNER_TEMP/scan.log" >> "$GITHUB_OUTPUT" || true
           { echo "### index scan: CI gate at the tag commit"; grep '^note \(CI green\|SKIPPED\)' "$RUNNER_TEMP/scan.log" || echo "(no tag looked at)"; } >> "$GITHUB_STEP_SUMMARY"
           exit "$rc"

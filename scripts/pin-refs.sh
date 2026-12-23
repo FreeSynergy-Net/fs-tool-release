@@ -8,7 +8,7 @@
 # Option `--dir <repo>` (before or after the ref): work in ANOTHER repository (a program or library that calls fs-release).
 # Only `<repo>/.github/workflows/*.yml` is touched, only `uses: <owner>/fs-tool-release/<path>@<old>` (or the old repo name fs-release; owner = one of the two known owners) becomes `fs-tool-release/<path>@<ref>`; other
 # actions (actions/checkout@..., ...) stay as they are. No `.github/workflows/` there = rc 2. Prints the changed files, rc 0.
-# Before writing, `fs-ci check-pin-chain <sha>` (hard, without --melden) must be green in the fs-release clone ($FS_RELEASE_REPO); red or not runnable = rc 4, nothing written ($FS_CI_BIN names a built `fs-ci`, else `fs-ci` on PATH, else rc 4; the lift sets FS_CI_BIN to itself).
+# Before writing, `fs-ci check-pin-chain <sha>` (hard, without --melden) must be green in the fs-release clone ($FS_RELEASE_REPO); red or not runnable = rc 4, nothing written ($FS_CI_BIN names a built `fs-ci`, else `fs-ci` on PATH, else rc 4; the lift sets FS_CI_BIN to the `fs-ci` installed beside it; it never falls back to a PATH binary).
 # A pin is never lowered (rc 3, nothing written; the whole run is red, not line by line): every existing `@<old>` (tag or SHA) must resolve in the fs-release clone ($FS_RELEASE_REPO, default: this repo) and <ref> must be equal to it or a descendant (git merge-base --is-ancestor). Unknown, older or unrelated = rc 3. `@main` is raised. The owner name is rewritten to FreeSynergy-Net.
 # Without `--dir` the script rewrites this repository (workflows and actions) and prints `git diff --stat`; the never-lower check holds there too (rc 3, nothing written).
 set -euo pipefail

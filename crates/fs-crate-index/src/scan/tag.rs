@@ -32,7 +32,7 @@ fn recorded_commit(reg: &Path, repo: &str, tag: &str) -> Result<Option<String>> 
         .map(|r| r.split_whitespace().next().unwrap_or("").to_string()))
 }
 
-/// The source gates for a checkout without a tracked lock (the lock would otherwise carry the rule): `fs-release check-sources` in block mode; no binary or a finding is an error.
+/// The source gates for a checkout without a tracked lock (the lock would otherwise carry the rule): `fs-ci check-sources` in block mode; no binary or a finding is an error.
 fn source_gate(a: &ScanArgs, dir: &Path) -> Result<()> {
     let Some(bin) = &a.sources_gate else {
         bail!("no Cargo.lock is tracked (a library), so cargo package runs without --locked, and no --sources-gate binary was given: the source gates must run, not run is never green");

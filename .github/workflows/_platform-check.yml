@@ -43,9 +43,9 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
       - id: matrix
-        run: echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-release" platform-check --print-matrix)" >> "$GITHUB_OUTPUT"
+        run: echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-ci" platform-check --print-matrix)" >> "$GITHUB_OUTPUT"
   platform:
     name: ${{ matrix.target }}
     needs: targets
@@ -78,12 +78,12 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: cargo steps per crate (fs-release platform-check; the steps of the target come from data/platform-targets.toml)
-        run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-check . --target "$TARGET" --packages="$PACKAGES" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform.md"'
+        run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-check . --target "$TARGET" --packages="$PACKAGES" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform.md"'
       - name: Table in the job summary (without one from the check it says NOT RUN)
         if: always()
         run: |
@@ -114,12 +114,12 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Listed crates compile for iOS (fs-release platform-check --hold)
-        run: '"$RUNNER_TEMP/fspf/bin/fs-release" platform-check . --hold --repo "$REPO" --repo-id "$REPO_ID" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/ios-hold.md"'
+        run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-check . --hold --repo "$REPO" --repo-id "$REPO_ID" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/ios-hold.md"'
       - name: Table in the job summary
         if: always()
         run: cat "$RUNNER_TEMP/ios-hold.md" >> "$GITHUB_STEP_SUMMARY" || echo "ios-hold NOT RUN, see the log" >> "$GITHUB_STEP_SUMMARY"

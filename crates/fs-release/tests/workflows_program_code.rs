@@ -58,7 +58,7 @@ fn the_job_installs_before_the_checkout_from_a_neutral_folder_with_an_explicit_t
     // the call runs the installed binary and takes no input
     let call = steps[3]["run"].as_str().unwrap();
     assert!(call.contains("check-program-code . --repo-id \"$REPO_ID\" --repo \"$REPO\""));
-    assert!(call.contains("$RUNNER_TEMP/fspc/bin/fs-release"));
+    assert!(call.contains("$RUNNER_TEMP/fspc/bin/fs-ci"));
     assert!(
         !call.contains("inputs.") && !run.contains("inputs."),
         "no input in the commands"
