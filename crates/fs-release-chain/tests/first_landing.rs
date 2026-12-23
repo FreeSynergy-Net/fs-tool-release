@@ -171,3 +171,73 @@ fn a_main_without_a_ruleset_is_red_and_named() {
         "the ruleset is checked BEFORE the first push: nothing is pushed"
     );
 }
+
+/// An empty repo makes the first pushed branch the default: the head's OWN bundle branch at exactly the head is accepted, main is created and the default moves to main.
+#[test]
+fn the_default_branch_that_is_the_heads_own_bundle_branch_is_accepted_and_moves_to_main() {
+    let (w, head, root) = fresh();
+    rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
+    git(
+        &w.work(),
+        &[
+            "push",
+            "--quiet",
+            "origin",
+            &format!("{head}:refs/heads/unreviewed/feat"),
+        ],
+    );
+    fs::write(w.fake().join("default-branch"), "unreviewed/feat\n").unwrap();
+    let note = go(&w, &head).expect("a first landing");
+    assert!(format!("{note:?}").contains("created"), "{note:?}");
+    assert_eq!(remote_main(&w), head);
+    assert_eq!(
+        fs::read_to_string(w.fake().join("default-branch"))
+            .unwrap()
+            .trim(),
+        "main",
+        "the default moved to main"
+    );
+}
+
+/// Any other default branch that exists, or the bundle branch at another commit, is history of its own: not a first landing.
+#[test]
+fn another_default_branch_or_a_bundle_branch_at_another_commit_is_not_a_first_landing() {
+    let (w, head, root) = fresh();
+    rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
+    git(
+        &w.work(),
+        &[
+            "push",
+            "--quiet",
+            "origin",
+            &format!("{root}:refs/heads/unreviewed/feat"),
+        ],
+    );
+    fs::write(w.fake().join("default-branch"), "unreviewed/feat\n").unwrap();
+    refused(go(&w, &head), "not a first landing");
+}
+
+/// Fail closed: the default branch is read again after the switch and must be `main`; a refused PATCH, a PATCH that changes nothing and a failed read all halt.
+#[test]
+fn a_refused_switch_a_switch_that_changes_nothing_and_a_failed_read_halt_the_step() {
+    for marker in ["patch-refused", "patch-noop"] {
+        let (w, head, root) = fresh();
+        rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
+        git(
+            &w.work(),
+            &[
+                "push",
+                "--quiet",
+                "origin",
+                &format!("{head}:refs/heads/unreviewed/feat"),
+            ],
+        );
+        fs::write(w.fake().join("default-branch"), "unreviewed/feat\n").unwrap();
+        fs::write(w.fake().join(marker), "").unwrap();
+        refused(go(&w, &head), "first-landing-default");
+    }
+    let (w, head, root) = fresh();
+    rows(&w, &head, &root, &["advisor 3", "advisor 4"]);
+    fs::write(w.fake().join("default-read-fails"), "").unwrap();
+    refused(go(&w, &head), "first-landing-facts");
+}

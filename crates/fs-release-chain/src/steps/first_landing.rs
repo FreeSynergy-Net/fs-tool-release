@@ -65,6 +65,7 @@ impl Step for FirstLanding {
         push(f, &root, "the root commit")?;
         push(f, f.head, "the rowed head")?;
         check_ruleset(f)?;
+        switch_default(f)?;
         Ok(Note::text(format!(
             "{} created at {} and moved to {}",
             t.base,
@@ -82,25 +83,78 @@ fn no_branch_at_all(f: &Frame) -> Result<(), Stop> {
             "master exists on the remote: not a first landing",
         ));
     }
+    let name = default_branch(f)?;
+    let name = name.as_str();
+    let Some(tip) = git::remote_branch(f.ctx, &t.repo_dir, name)? else {
+        return Ok(());
+    };
+    // An EMPTY repo makes the first pushed branch the default, and this step needs a pushed head for the CI look before it creates `main`: the
+    // default is accepted when it is the head's OWN bundle branch at exactly the head (Strategy decision 23.12., option a). Any other
+    // existing default branch means the repo has history of its own: not a first landing.
+    if name == t.branch && name.starts_with("unreviewed/") && tip == f.head {
+        return Ok(());
+    }
+    Err(Stop::red(format!(
+        "the API names {name} as the default branch and it exists: not a first landing, use merge-ff"
+    )))
+}
+
+/// The default branch of the repo as the API names it; a failed or empty answer is a halt (never silently fine).
+fn default_branch(f: &Frame) -> Result<String, Stop> {
+    let t = &f.ctx.target;
     let q = format!("repos/{}", t.slug);
     let o = gh(f.ctx, &["api", &q, "--jq", ".default_branch"])?;
-    let name = o.stdout.trim();
-    if !o.ok() {
+    let name = o.stdout.trim().to_string();
+    if !o.ok() || name.is_empty() {
         return Err(Stop::halt(
             "first-landing-facts",
             format!(
                 "the default branch of {} cannot be read: {}",
                 t.slug,
+                if o.ok() {
+                    "empty answer".to_string()
+                } else {
+                    o.first_error()
+                }
+            ),
+        ));
+    }
+    Ok(name)
+}
+
+/// When the default branch of the repo is still the head's own bundle branch, the default moves to `main` (repo admin; `gh api -X PATCH`)
+/// and is read AGAIN: a new repo must not keep an unreviewed default, so a failed read, a refused PATCH or a default that is not `main`
+/// afterwards halts as `first-landing-default`.
+fn switch_default(f: &Frame) -> Result<(), Stop> {
+    let t = &f.ctx.target;
+    if default_branch(f)? == t.base {
+        return Ok(());
+    }
+    let q = format!("repos/{}", t.slug);
+    let set = format!("default_branch={}", t.base);
+    let o = gh(f.ctx, &["api", "-X", "PATCH", &q, "-f", &set])?;
+    if !o.ok() {
+        return Err(Stop::halt(
+            "first-landing-default",
+            format!(
+                "{} has main now, but its default branch could not be switched (repo admin needed): {}",
+                t.slug,
                 o.first_error()
             ),
         ));
     }
-    if !name.is_empty() && git::remote_branch(f.ctx, &t.repo_dir, name)?.is_some() {
-        return Err(Stop::red(format!(
-            "the API names {name} as the default branch and it exists: not a first landing, use merge-ff"
-        )));
+    let now = default_branch(f)?;
+    if now == t.base {
+        Ok(())
+    } else {
+        Err(Stop::halt(
+            "first-landing-default",
+            format!(
+                "{} still names {now} as the default branch after the switch",
+                t.slug
+            ),
+        ))
     }
-    Ok(())
 }
 
 /// The ONE root commit of the head (a head with several roots is refused: the trust root must be one commit).

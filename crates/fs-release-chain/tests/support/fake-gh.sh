@@ -38,8 +38,13 @@ case "$1 $2" in
   "api repos/FreeSynergy-Net/fs-crates/actions/runs/500")
     if [ -f "$d/run-500.first" ]; then cat "$d/run-500.first"; rm "$d/run-500.first"; exit 0; fi
     cat "$d/run-500.json" 2>/dev/null || echo '{"status":"completed","conclusion":"success"}' ;;
+  "api -X")
+    # PATCH repos/<slug> -f default_branch=<name>: the default branch of the fake repo changes
+    [ -f "$d/patch-refused" ] && { echo "HTTP 403" >&2; exit 1; }
+    [ -f "$d/patch-noop" ] && exit 0
+    for a in "$@"; do case "$a" in default_branch=*) echo "${a#default_branch=}" > "$d/default-branch" ;; esac; done ;;
   "api repos/FreeSynergy-Net/fs-demo")
-    if [[ " $* " == *default_branch* ]]; then cat "$d/default-branch" 2>/dev/null || echo main; else cat "$d/repo-facts" 2>/dev/null || echo "4242 false false FreeSynergy-Net"; fi ;;
+    if [[ " $* " == *default_branch* ]]; then [ -f "$d/default-read-fails" ] && { echo "HTTP 502" >&2; exit 1; }; cat "$d/default-branch" 2>/dev/null || echo main; else cat "$d/repo-facts" 2>/dev/null || echo "4242 false false FreeSynergy-Net"; fi ;;
   "api repos/FreeSynergy-Net/fs-demo/rules/branches/main") cat "$d/rules" 2>/dev/null || echo "non_fast_forward deletion required_status_checks" ;;
   "api repos/"*"/actions/runs/"*"/jobs"*)
     id="${2#*/actions/runs/}"; id="${id%%/*}"
