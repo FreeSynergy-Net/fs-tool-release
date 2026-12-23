@@ -2,6 +2,8 @@
 //! `Cargo.toml`, in the `Cargo.lock` entry of that crate (where a lock is committed) and in the first `CHANGELOG.md` heading.
 //! A data-mode module repo (no `Cargo.toml`, a `metainfo.xml`) has the version in its first `<release version="...">` element instead
 //! of Cargo.toml and Cargo.lock; it must equal the tag and the first CHANGELOG heading too.
+//! A scaffold-only program repo (no `Cargo.toml`, no root `metainfo.xml`, a `scaffold.toml`) has the version in `[program] version`
+//! of `scaffold.toml`; it must equal the tag and the first CHANGELOG heading too.
 //! Everything is read from the checked commit, never from the working tree.
 
 use crate::git::{self, short};
@@ -103,6 +105,9 @@ impl Step for Version {
                 if let Some(meta) = at(f, "metainfo.xml")? {
                     return data_mode(f, want, &meta, &log_path);
                 }
+                if let Some(scaffold) = at(f, "scaffold.toml")? {
+                    return program_mode(f, want, &scaffold, &log_path);
+                }
             }
             return Err(red(format!("no {cargo_path} at {}", short(f.head))));
         };
@@ -173,6 +178,32 @@ fn data_mode(f: &Frame, want: &str, meta: &str, log_path: &str) -> StepResult {
     check_log(f, log_path, want)?;
     Ok(Note::text(format!(
         "version {want} = tag v{want} at {} (data mode: metainfo.xml, no Cargo)",
+        short(f.head)
+    )))
+}
+
+/// `[program] version` of a `scaffold.toml`.
+fn program_version(text: &str) -> Result<String, String> {
+    let doc: toml::Table = text.parse().map_err(|e| format!("scaffold.toml: {e}"))?;
+    doc.get("program")
+        .and_then(|p| p.get("version"))
+        .and_then(toml::Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| "scaffold.toml has no [program] version".to_string())
+}
+
+/// The program mode: `[program] version` of scaffold.toml says the version, the first CHANGELOG heading says it too.
+fn program_mode(f: &Frame, want: &str, scaffold: &str, log_path: &str) -> StepResult {
+    let red = |m: String| Stop::red(format!("version: {m}"));
+    let have = program_version(scaffold).map_err(red)?;
+    if have != want {
+        return Err(red(format!(
+            "scaffold.toml says {have}, the tag is v{want}"
+        )));
+    }
+    check_log(f, log_path, want)?;
+    Ok(Note::text(format!(
+        "version {want} = tag v{want} at {} (program mode: scaffold.toml, no Cargo)",
         short(f.head)
     )))
 }
