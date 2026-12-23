@@ -11,7 +11,7 @@ Per file: parses; `document` has dsl (1.0.x), namespace, name, version; `do` is 
 state whatever the result, e.g. show images, ask for a verdict). A `then` (task or `switch` case) is continue, exit, end
 or the name of a step of the same flow.
 
-States (standard `workflows/STATES.md`): the states belong to the RUN, once: the rule set `workflows/run/rules.yaml` (checked by
+States (standard `workflows/STATES.md`): the states belong to the RUN, once: the rule set `workflows/run/rules.toml` (checked by
 `check_run_rules.py`). A flow carries no states; it may carry rules only for its own steps (`freesynergy.net:station-rules`: who may, what
 happens on entry) and steps with a status command (`timeout`, local origin, no shell). No step may carry the name of a state.
 """
@@ -20,6 +20,7 @@ import glob
 import os
 import re
 import sys
+import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import check_run_rules as runrules  # noqa: E402
@@ -206,16 +207,16 @@ def main(argv):
         return 1
     bad = 0
     warned = 0
-    # the repo's own `run/rules.yaml` when it has one (the tool's own folder has), else the tool's rule set (a module repo ships only flow files)
+    # the repo's own `run/rules.toml` when it has one (the tool's own folder has), else the tool's rule set (a module repo ships only flow files)
     rules_path = os.path.join(folder, runrules.RULES_FILE)
     if not os.path.exists(rules_path):
         rules_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "workflows", runrules.RULES_FILE)
     rules = None
     try:
-        with open(rules_path, encoding="utf-8") as f:
-            rules = yaml.safe_load(f)
+        with open(rules_path, "rb") as f:
+            rules = tomllib.load(f)
         rule_problems = runrules.check_rules(rules)
-    except (OSError, yaml.YAMLError) as e:
+    except (OSError, tomllib.TOMLDecodeError) as e:
         rule_problems = [f"the run rule set is not readable: {e}"]
     if not isinstance(rules, dict):
         rules = None

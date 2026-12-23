@@ -1,7 +1,7 @@
 # States of a run
 
 A workflow file describes the stations (the `do` steps). A **run** (Lauf) is one pass of an object through a workflow. The run owns its
-states, ONCE: the rule set `workflows/run/rules.yaml` is the default (the tables below say the same; a test compares both pair by pair).
+states, ONCE: the rule set `workflows/run/rules.toml` is the default (the tables below say the same; a test compares both pair by pair).
 No workflow file repeats the states (ADR 0097 E4, ADR 0103 E2/E3). A workflow owns only the rules for its own stations.
 `scripts/check_run_rules.py` checks the structure of the rule set (derived from its data), `scripts/check_workflows.py` the files; the tests are
 `crates/fs-release/tests/workflows_lauf*.rs`. No build logic lives here.
@@ -19,7 +19,7 @@ No workflow file repeats the states (ADR 0097 E4, ADR 0103 E2/E3). A workflow ow
 
 **Wait reasons / Wartegründe** (`reasons` of `wartet`; one column per reason is a display setting, not part of this rule set): `auf-entscheidung`
 (a person must decide), `auf-anfrage` (an answer from outside), `in-prüfung` (a review or check is running). A `wartet` without a reason, or with a
-reason outside this list, is red (`python3 scripts/check_run_rules.py workflows/run/rules.yaml wartet [reason]`). The word `stationen` is gone
+reason outside this list, is red (`python3 scripts/check_run_rules.py workflows/run/rules.toml wartet [reason]`). The word `stationen` is gone
 (it is `läuft`). / `wartet` ohne Grund oder mit einem Grund außerhalb der Liste ist rot. Das Wort `stationen` entfällt (es heißt `läuft`).
 
 **Time box / Zeitbox** (`timebox` of the rule set, CLAUDE.md 4a): an order of a run takes at most `max-minutes` (60) and shows visible progress or a clear
