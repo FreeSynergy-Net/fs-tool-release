@@ -40,7 +40,12 @@ fn drop_nulls(v: &mut Value, path: &str, dropped: &mut Vec<String>) {
 /// sides are read with the same words, so the proof compares the data and not that one rename.
 fn name_moved_files(v: &mut Value) {
     match v {
-        Value::String(text) => *text = text.replace(".yaml", ".toml"),
+        Value::String(text) => {
+            // the move renamed the file words, and the crate cut renamed the binary of the check commands in the prose
+            *text = text
+                .replace(".yaml", ".toml")
+                .replace("fs-release check-", "fs-ci check-");
+        }
         Value::Object(map) => map.values_mut().for_each(name_moved_files),
         Value::Array(items) => items.iter_mut().for_each(name_moved_files),
         _ => {}
