@@ -38,7 +38,7 @@ pub struct PlatformArgs {
     #[arg(default_value = ".")]
     dir: PathBuf,
     /// The Rust target, e.g. aarch64-linux-android (with `--hold` the list says it).
-    #[arg(long, required_unless_present_any = ["hold", "list_ratchet"])]
+    #[arg(long, required_unless_present_any = ["hold", "list_ratchet", "print_matrix"])]
     target: Option<String>,
     /// The gate: check the crates `data/ios-green.toml` lists for `--repo`; every one must compile (no SDK, pure Rust).
     #[arg(long, requires = "repo", conflicts_with_all = ["target", "packages"])]
