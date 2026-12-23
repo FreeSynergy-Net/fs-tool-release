@@ -163,18 +163,48 @@ fn is_build_pin(path: &str) -> bool {
         || name == "rust-toolchain.toml"
 }
 
-/// The conversion shape: a crate manifest deleted, and a sheet (`commands.toml` + `metainfo.xml`) added at the root.
-fn is_conversion(changes: &[FileChange]) -> bool {
-    let added = |p: &str| {
-        changes
+/// What the head itself holds, read from its tree (not from the diff): a sheet kept or added still counts for the conversion shape.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Head {
+    /// `commands.toml` and `metainfo.xml` are both present at the head root (added or kept).
+    pub sheet: bool,
+    /// At least one `Cargo.toml` is still in the head tree (a native crate stays).
+    pub manifest_left: bool,
+}
+
+/// The conversion shape: the sheet is at the head root and at least one crate manifest is deleted. Deleted files are excused; a kept
+/// manifest or a changed lock is judged on its own (a native crate that stays may not be pinned or renamed).
+fn is_conversion(changes: &[FileChange], head: Head) -> bool {
+    head.sheet
+        && changes
             .iter()
-            .any(|c| c.path == p && c.old.is_none() && c.new.is_some())
+            .any(|c| is_manifest(&c.path) && c.new.is_none())
+}
+
+/// The packages `(name, version, source)` of a `Cargo.lock` text; `None` when it does not parse.
+fn lock_packages(text: &str) -> Option<Vec<(String, String, String)>> {
+    let doc: toml::Table = text.parse().ok()?;
+    let Some(toml::Value::Array(pkgs)) = doc.get("package") else {
+        return Some(Vec::new());
     };
-    changes
-        .iter()
-        .any(|c| is_manifest(&c.path) && c.new.is_none())
-        && added("commands.toml")
-        && added("metainfo.xml")
+    let field = |p: &toml::Value, k: &str| {
+        p.get(k)
+            .and_then(toml::Value::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    Some(
+        pkgs.iter()
+            .map(|p| (field(p, "name"), field(p, "version"), field(p, "source")))
+            .collect(),
+    )
+}
+
+/// A lock change is excused only when the lock shrinks: every package of the new lock is in the old one with the same version
+/// and source (nothing added, nothing bumped).
+fn lock_only_shrinks(old: &str, new: &str) -> Option<bool> {
+    let (old, new) = (lock_packages(old)?, lock_packages(new)?);
+    Some(new.iter().all(|p| old.contains(p)))
 }
 
 /// The lines present in one text and not in the other (a value switch is a changed line that names the key).
@@ -197,11 +227,29 @@ fn names_key(line: &str, key: &str) -> bool {
 /// The reasons a frozen repo refuses this head (empty: it may land). A conversion head is judged by what it keeps: the deleted
 /// manifests and locks are the conversion; a pin or rename in a file that stays is still a no.
 #[must_use]
-pub fn refusals(entry: &FrozenRepo, changes: &[FileChange]) -> Vec<Reason> {
-    let conversion = is_conversion(changes);
+pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<Reason> {
+    let conversion = is_conversion(changes, head);
     let mut out = Vec::new();
     for c in changes {
         let gone = c.new.is_none();
+        if is_lock(&c.path) && conversion {
+            // gone: excused when no manifest is left to resolve against; changed: excused only when it shrinks.
+            let excused = match (&c.old, &c.new) {
+                (_, None) => !head.manifest_left,
+                (Some(old), Some(new)) => match lock_only_shrinks(old, new) {
+                    Some(ok) => ok,
+                    None => {
+                        out.push(Reason::Unreadable(c.path.clone()));
+                        continue;
+                    }
+                },
+                (None, Some(_)) => false,
+            };
+            if !excused {
+                out.push(Reason::Pin(c.path.clone()));
+            }
+            continue;
+        }
         if is_lock(&c.path) || is_build_pin(&c.path) {
             if !(conversion && gone) {
                 out.push(Reason::Pin(c.path.clone()));
