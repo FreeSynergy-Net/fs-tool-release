@@ -71,6 +71,9 @@ impl NameKind for StepIds {
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
         per_line(root, is_workflow, |line| {
+            if let Some(id) = super::toml_flow::step_id(line) {
+                return Some(vec![id]);
+            }
             let id = line.strip_prefix("  - ")?.split_once(':')?;
             (is_ident(id.0) && id.1.trim().is_empty()).then(|| vec![id.0.to_string()])
         })
@@ -83,6 +86,9 @@ impl NameKind for CallTargets {
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
         per_line(root, is_workflow, |line| {
+            if let Some(t) = super::toml_flow::call_target(line) {
+                return Some(vec![t]);
+            }
             let v = line.trim_start().strip_prefix("call: ")?;
             let target = v.split(':').next()?;
             is_ident(target).then(|| vec![target.to_string()])
@@ -147,7 +153,7 @@ const ITEM_KEYWORDS: [&str; 8] = [
 ];
 
 pub(super) fn is_workflow(rel: &str) -> bool {
-    rel.starts_with("workflows/") && has_extension(rel, "yaml")
+    rel.starts_with("workflows/") && (has_extension(rel, "yaml") || has_extension(rel, "toml"))
 }
 
 fn has_extension(rel: &str, ext: &str) -> bool {

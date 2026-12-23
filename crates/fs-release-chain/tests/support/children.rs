@@ -29,7 +29,7 @@ impl Setup {
         let tmp = tempfile::tempdir().unwrap();
         let wf = tmp.path().join("workflows");
         fs::create_dir_all(&wf).unwrap();
-        fs::write(wf.join("build.yaml"), "x: 1\n").unwrap();
+        fs::write(wf.join("build.toml"), "x = 1\n").unwrap();
         let s = Setup {
             rules: RunRules::parse(&data("runs.toml")).unwrap(),
             words: Words::parse(&data("build-status-words.toml"), "en").unwrap(),

@@ -68,4 +68,4 @@ do:
         freesynergy.net:bot-seat: restart-handoff.take-over
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: Takes over the running runs - one round of coordination-round.yaml shows what runs and what is finished.
+        freesynergy.net:summary: Takes over the running runs - one round of coordination-round.toml shows what runs and what is finished.

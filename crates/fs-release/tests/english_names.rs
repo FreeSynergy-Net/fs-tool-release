@@ -277,3 +277,20 @@ fn script_literals_find_german_dict_keys_and_values_but_not_comments_or_old_flag
         .collect();
     assert_eq!(names, ["befunde", "gruen", "state", "--links"], "{names:?}");
 }
+
+#[test]
+fn a_toml_flow_gives_the_same_kinds_of_name_as_a_yaml_flow() {
+    let d = tempfile::tempdir().unwrap();
+    put(
+        d.path(),
+        "workflows/a.toml",
+        "form = \"structural\"\n\n[[do]]\n[do.freigabe]\ncall = \"pruefung:0.0.1@fs\"\n\n[do.freigabe.with]\nkern = \"${ .input.modul }\"\n\n\
+[[do]]\n[do.verteiler]\n\n[[do.verteiler.switch]]\n[do.verteiler.switch.lesen]\nthen = \"end\"\n\n[do.verteiler.set]\nzaehler = 1\n",
+    );
+    assert_eq!(names(&StepIds, d.path()), ["freigabe", "verteiler"]);
+    assert_eq!(names(&CallTargets, d.path()), ["pruefung"]);
+    assert_eq!(names(&CaseLabels, d.path()), ["lesen"]);
+    assert_eq!(names(&WithKeys, d.path()), ["kern"]);
+    assert!(names(&Subfields, d.path()).contains(&"zaehler".to_string()));
+    assert_eq!(names(&InputKeys, d.path()), ["modul"]);
+}

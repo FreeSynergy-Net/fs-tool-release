@@ -12,7 +12,7 @@ no inventory in the dossier, wrong dump schema, bad exception list; never green)
 
 ## 1. Dossier (docs, `programs/.../frontends/<model>/latest/`)
 
-The existing files are prose, so the script reads two machine-readable parts that the dossier research (`dossier.yaml`,
+The existing files are prose, so the script reads two machine-readable parts that the dossier research (`dossier.toml`,
 step `research`) writes:
 
 - `menus.md`: a heading `## Menü-Inventar` (or `## Menu inventory`), below it a nested bullet list (menu, sub menu, entry; the

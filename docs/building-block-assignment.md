@@ -1,6 +1,6 @@
 # building-block-assignment
 
-Step `building-block-assignment` of `workflows/dossier.yaml` (shown in `frontend-round`). Order for every Frontend: (1) block analysis,
+Step `building-block-assignment` of `workflows/dossier.toml` (shown in `frontend-round`). Order for every Frontend: (1) block analysis,
 (2) look (style analysis, tokens and rules per block, ADR 0074), (3) composition. This step is (1), checked deterministically,
 without network and AI:
 
@@ -41,7 +41,7 @@ through an adapter (wrapper with pin, no fork; the stock of the Blinc widgets is
 - Inventories (`--stock` family, `--blinc` Blinc widgets): one block id per line, or a JSON list; the coordinator writes them from the
   `fs-components` crates and from the Blinc stock.
 - Round counter: the state file `.baustein-zuordnung-runde` in the dossier folder counts the red rounds (+1 on red, 0 on green); the
-  output line `runde=N` and rc 3 from N >= 3 are what `dossier.yaml` uses to stop and send the person (`input-error`).
+  output line `runde=N` and rc 3 from N >= 3 are what `dossier.toml` uses to stop and send the person (`input-error`).
 
 ## Report
 

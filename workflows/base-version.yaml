@@ -112,7 +112,7 @@ do:
         freesynergy.net:bot-seat: base-version.feature-liste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Runs the flow `feature-list` (`workflows/feature-list.yaml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<programm>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: open (Nutzer)\"). `window` and `user-docs` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `reference` (`features.reference` is the model of `.input.reference` from the `research` dossier, with its pictures) and `main-view` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.reference`, `$context.features.main_view`), read by `main-view`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-list` is in main."
+        freesynergy.net:summary: "Runs the flow `feature-list` (`workflows/feature-list.toml` of fs-release, in main): the complete feature list from the research goes to fs-documentation `todo/features/<programm>.md`, sorted into today / next / later (`- [ ]`/`- [x]`; note \"Feature-Freeze: open (Nutzer)\"). `window` and `user-docs` read \"today\" and \"next\" from this list (`$context.features`), not from an own input. It also delivers `reference` (`features.reference` is the model of `.input.reference` from the `research` dossier, with its pictures) and `main-view` (areas and controls of the main view, from the plan table of the program) as RESULTS (`$context.features.reference`, `$context.features.main_view`), read by `main-view`. There is no own input `was_kommt`; it is a RESULT of this step. The flow `feature-list` is in main."
   - contract-standard:
       call: run-flow:0.0.18@fs
       with:
@@ -368,7 +368,7 @@ do:
         freesynergy.net:bot-seat: base-version.doku
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory gate (rule docs-follow) as a check AFTER nutzer-doku - sub-workflow docs-follow.yaml checks only places and consistency; red stops before the picture."
+        freesynergy.net:summary: "Mandatory gate (rule docs-follow) as a check AFTER nutzer-doku - sub-workflow docs-follow.toml checks only places and consistency; red stops before the picture."
   - picture:
       call: window-picture:0.0.18@fs
       with:

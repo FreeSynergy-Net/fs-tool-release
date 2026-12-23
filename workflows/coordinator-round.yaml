@@ -362,7 +362,7 @@ do:
         freesynergy.net:bot-seat: coordinator-round.korrektur
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Every red or rejected branch is fixed by ONE agent through agent-run for exactly this branch with its own findings (never the branch of the round start, never by the coordinator, and never through bugfix.yaml: that flow ends in release-flow with review, tag, push and release, which a round must not start). `publish: false`: the run ends after the clean-up without a human push step. Background, its message goes to the coordinator; then `correction-collect`, then the gates run again on the new heads. Gate and review output are passed as the named field `findings` (data), not as free text of the order."
+        freesynergy.net:summary: "Every red or rejected branch is fixed by ONE agent through agent-run for exactly this branch with its own findings (never the branch of the round start, never by the coordinator, and never through bugfix.toml: that flow ends in release-flow with review, tag, push and release, which a round must not start). `publish: false`: the run ends after the clean-up without a human push step. Background, its message goes to the coordinator; then `correction-collect`, then the gates run again on the new heads. Gate and review output are passed as the named field `findings` (data), not as free text of the order."
   - correction-collect:
       call: collect-agent-reports:0.0.18@fs
       with:
@@ -621,7 +621,7 @@ do:
         freesynergy.net:bot-seat: coordinator-round.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Sub-workflow docs-cleanup.yaml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nothing_to_do`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
+        freesynergy.net:summary: "Sub-workflow docs-cleanup.toml (daily, once per round that is due): machine inventory first; AI only for pages of changed topics since the mark (none changed = `nothing_to_do`, no AI); branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only when something changed. Its result (status, findings of `befunde_offen` as a message, `notice` of `skipped`, `push_open`) goes into the report; it does not change the gates of the round. The push is the own step `docs-push` AFTER the report. No agent pushes."
   - report:
       run:
         workflow:

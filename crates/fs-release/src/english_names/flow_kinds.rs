@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use super::kinds::{files, is_ident, is_workflow, Name, NameKind};
+use super::toml_flow::table_children;
 
 /// Labels of the cases of a `switch:` (`- <label>:` under it).
 pub struct CaseLabels;
@@ -19,7 +20,11 @@ impl NameKind for CaseLabels {
         "case"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_workflow(root, |text| block_children(text, "switch", true))
+        per_workflow(root, |text| {
+            let mut out = block_children(text, "switch", true);
+            out.extend(table_children(text, "switch"));
+            out
+        })
     }
 }
 
@@ -28,7 +33,11 @@ impl NameKind for WithKeys {
         "with"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_workflow(root, |text| block_children(text, "with", false))
+        per_workflow(root, |text| {
+            let mut out = block_children(text, "with", false);
+            out.extend(table_children(text, "with"));
+            out
+        })
     }
 }
 
@@ -39,6 +48,7 @@ impl NameKind for Subfields {
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
         per_workflow(root, |text| {
             let mut out = block_children(text, "set", false);
+            out.extend(table_children(text, "set"));
             for (i, line) in text.lines().enumerate() {
                 for f in path_fields(line).into_iter().chain(object_keys(line)) {
                     out.push((i + 1, f));

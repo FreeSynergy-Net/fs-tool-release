@@ -37,7 +37,7 @@ impl Setup {
         let tmp = tempfile::tempdir().unwrap();
         let wf = tmp.path().join("workflows");
         fs::create_dir_all(&wf).unwrap();
-        for name in ["build.yaml", "build-module.yaml", "review.yaml"] {
+        for name in ["build.toml", "build-module.toml", "review.yaml"] {
             fs::write(wf.join(name), "x: 1\n").unwrap();
         }
         Setup {
@@ -245,5 +245,16 @@ fn the_observer_lists_a_branch_and_a_row_without_a_run_and_spares_old_stock_and_
             Finding::Branch("unreviewed/lonely".into()),
             Finding::Row("dddddddd".into(), "fs-demo bw3".into()),
         ]
+    );
+}
+
+#[test]
+fn the_run_kinds_of_the_real_workflow_folder_are_the_build_flows() {
+    // the real folder, not a fake one: a flow file moves from YAML to TOML and its kind must stay
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../workflows");
+    let kinds = KindSet::read(&dir, "build").unwrap();
+    assert_eq!(
+        kinds.listing(),
+        "build, build-library, build-module, build-program"
     );
 }

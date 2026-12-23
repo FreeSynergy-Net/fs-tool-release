@@ -46,7 +46,7 @@ do:
         freesynergy.net:bot-seat: user-decision.record
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The answer goes into memory and the handoff file (handoff-update.yaml) so that it survives a session change.
+        freesynergy.net:summary: The answer goes into memory and the handoff file (handoff-update.toml) so that it survives a session change.
   - order:
       call: write-order:0.0.18@fs
       metadata:
