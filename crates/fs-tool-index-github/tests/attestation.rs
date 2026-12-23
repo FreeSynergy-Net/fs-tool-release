@@ -117,6 +117,7 @@ fn e5_02_the_trigger_and_the_build_config_are_pinned() {
         ("another repo", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/other/.github/workflows/release.yml@refs/tags/v0.1.0"))),
         ("another ref", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/fs-lib-a/.github/workflows/release.yml@refs/heads/main"))),
         ("a file outside the workflows folder", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/fs-lib-a/evil.yml@refs/tags/v0.1.0"))),
+        ("another workflow file of the repo", cert("buildConfigURI", json!("https://github.com/FreeSynergy-Net/fs-lib-a/.github/workflows/other.yml@refs/tags/v0.1.0"))),
         ("no config", cert("buildConfigURI", Value::Null)),
     ] {
         assert!(run(&[bad]).is_err(), "{what} must be red");
