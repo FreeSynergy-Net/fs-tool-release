@@ -24,9 +24,8 @@ pub fn lists(import_sha: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-pub fn old_index(name: &str, version: &str) -> (std::path::PathBuf, String) {
-    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("run-old-{name}-{version}"));
+pub fn old_index(tag: &str, name: &str, version: &str) -> (std::path::PathBuf, String) {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-old-{tag}"));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("crates").join(name)).expect("mkdir");
     let bytes = crate_bytes(name, version);
@@ -63,7 +62,7 @@ pub fn world(
     Fake,
     std::path::PathBuf,
 ) {
-    let (old, import_sha) = old_index("fs-old", "0.3.0");
+    let (old, import_sha) = old_index(name, "fs-old", "0.3.0");
     old_row_file(&old, old_cksum);
     let files = lists_files(&import_sha);
     let (origin, clone) = origin_and_clone(

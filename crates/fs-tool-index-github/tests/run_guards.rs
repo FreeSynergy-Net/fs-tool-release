@@ -21,7 +21,7 @@ fn r3_a_changed_checksum_of_a_version_of_the_old_index_is_red_and_nothing_is_wri
         "run-r3",
         "0000000000000000000000000000000000000000000000000000000000000000",
     );
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r3");
     let err = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -39,7 +39,7 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
     let (origin, clone, fake, out) = world("run-r4", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r4");
     let written = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -78,7 +78,7 @@ fn r6_a_deployed_version_that_the_run_does_not_produce_is_red_and_nothing_is_wri
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
     let (origin, clone, fake, out) = world("run-r6", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r6");
     // the deployed index also holds a version that neither the import list nor any release brings back
     let dir = old.join("fs/-g");
     std::fs::create_dir_all(&dir).expect("mkdir");
@@ -125,7 +125,7 @@ fn r7_the_refusals_are_named_in_the_summary() {
             )
         ]),
     );
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r7");
     let written = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -167,7 +167,7 @@ fn r8_a_control_character_of_a_github_tag_is_not_printed() {
             )
         ]),
     );
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r8");
     let written = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -197,7 +197,7 @@ fn r9_a_failing_gh_is_could_not_ask_and_a_red_run_is_red() {
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
     let (origin, clone, fake, out) = world("run-r9", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r9");
     // no fixture for the org listing: the fake gh fails like an unreachable API or a rate limit
     std::fs::remove_file(
         fake.dir
