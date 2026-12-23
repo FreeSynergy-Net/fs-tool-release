@@ -141,7 +141,8 @@ pub fn step_names(text: &str) -> Vec<String> {
 /// The text of one step of a file (from its `  - name:` line to the next step).
 pub fn step_body(text: &str, step: &str) -> String {
     let body = text.split(&format!("\n  - {step}:\n")).nth(1).unwrap();
-    body.split("\n  - ").next().unwrap().to_string()
+    // the body keeps the line break before its first line, so a key that comes first (`then: end`) is found like any other
+    format!("\n{}", body.split("\n  - ").next().unwrap())
 }
 
 /// The run rule set `workflows/run/rules.toml` (the ONE place of the states of a run).
