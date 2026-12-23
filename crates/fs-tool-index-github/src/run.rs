@@ -8,6 +8,7 @@ use fs_tool_index_generator::{
     combine, generate, generate_imports, CrateDir, Release, Releases, Report, Row,
 };
 
+use crate::collect_error::CollectError;
 use crate::download::GhDownloader;
 use crate::gh::Gh;
 use crate::gh_attestations::GhAttestations;
@@ -56,7 +57,10 @@ pub fn generate_index(
     let downloader = GhDownloader::new(gh.clone(), scratch);
     let collected = GhReleases::new(gh.clone(), data.workflows.clone())
         .collect(&downloader)
-        .map_err(RunError::CouldNotAsk)?;
+        .map_err(|why| match why {
+            CollectError::CouldNotAsk(w) => RunError::CouldNotAsk(w),
+            CollectError::Red(w) => RunError::Red(w),
+        })?;
     let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone());
     let attested = generate(
         &Fixed(collected.releases),

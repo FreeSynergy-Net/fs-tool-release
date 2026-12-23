@@ -178,6 +178,29 @@ pub fn write_files(out: &Path, files: &BTreeMap<String, String>) -> Result<(), S
 /// through.
 fn plain(text: &str) -> String {
     text.chars()
-        .map(|c| if c.is_control() { '?' } else { c })
+        .map(|c| {
+            if c.is_control() || is_bidi_format(c) {
+                '?'
+            } else {
+                c
+            }
+        })
         .collect()
+}
+
+/// The bidirectional format characters (U+202A-202E, U+2066-2069, and the marks U+200E, U+200F, U+061C): they reorder printed text.
+fn is_bidi_format(c: char) -> bool {
+    matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{200E}' | '\u{200F}' | '\u{061C}')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::plain;
+
+    #[test]
+    fn plain_maps_control_and_bidi_format_characters() {
+        assert_eq!(plain("a\u{1b}[31mb"), "a?[31mb");
+        assert_eq!(plain("x\u{202E}evil\u{2066}y\u{200F}"), "x?evil?y?");
+        assert_eq!(plain("ordinary text"), "ordinary text");
+    }
 }
