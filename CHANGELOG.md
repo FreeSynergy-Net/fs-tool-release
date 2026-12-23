@@ -44,6 +44,8 @@
 
 - Sheet base kind `history-entry` (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): a kind may say `extends = ["history-entry"]` (also `HistoryEntry`). The base brings `at` and `by` read-only; the sheet check refuses a history kind that keeps a shared word (`sets` not empty) or whose `at` or `by` is missing or not read-only, the same rule the object host applies at start (`host.sheet.history`).
 
+- Sheet projection key `forms` (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): `[projections.<name>] forms = ["<name>@<x.y.z>", ...]` lists the page forms that may read the projection (at least one, none twice, never a form of a hosted kind); written to `commands.json` `projections.<name>.forms`, which the object host reads.
+
 - Sheet kind key `forms` (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): `forms = ["<name>@<version>", ...]` lists the forms a kind delivers for a sheet module without a `forms.json` (lower kebab name starting with a letter, `major.minor.patch` only, each name once: the shape `FormEntry::parse` takes); written to `commands.json` only when set.
 
 - Sheet kind key `sees` (module data mode; workflow module-extend; AI-assisted by Claude Sonnet 5.5; additive): who sees which record of the kind, passed to `commands.json` as written: ONE source object or a LIST (OR-combined), exactly one of `owner`, `via`, `through`, `group`, `by`, `shipped` per source; only a `by` source may carry `of`, `on`, `who`, `at`, `from`, `until`, `unless` (field names, checked by the host at start); `shipped` is `true`. None = owner only (the host's rule).
