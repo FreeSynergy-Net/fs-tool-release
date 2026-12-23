@@ -92,6 +92,11 @@ pub(crate) fn words_declared(doc: &Table) -> Result<(), String> {
     Ok(())
 }
 
+/// The name of a form entry `<name>@<version>`: what stands before the `@`.
+fn form_name(entry: &str) -> &str {
+    entry.split_once('@').map_or(entry, |(name, _)| name)
+}
+
 /// The projections against the RESOLVED kinds of the generated JSON: the kind is in the sheet, every named field exists in it, none is a `secret`, none stands twice, the naming field is listed, a kind stands once per projection.
 ///
 /// # Errors
@@ -106,6 +111,7 @@ pub(crate) fn against_kinds(json: &Json) -> Result<(), String> {
         .flatten()
         .flat_map(|k| k["forms"].as_array().into_iter().flatten())
         .filter_map(Json::as_str)
+        .map(form_name)
         .collect();
     for (name, spec) in all {
         for form in spec["forms"]
@@ -114,9 +120,9 @@ pub(crate) fn against_kinds(json: &Json) -> Result<(), String> {
             .flatten()
             .filter_map(Json::as_str)
         {
-            if hosted.contains(form) {
+            if hosted.contains(form_name(form)) {
                 return Err(format!(
-                    "projection `{name}`: the form `{form}` is a form of a hosted kind (a projection grants page forms only)"
+                    "projection `{name}`: the form `{form}` has the name of a form of a hosted kind (the name counts, whatever the version) (a projection grants page forms only)"
                 ));
             }
         }

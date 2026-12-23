@@ -151,4 +151,10 @@ fn a_projection_lists_the_page_forms_that_may_read_it() {
         "forms = [\"task-list@1.0.0\"]\nsets = [{ set = \"records\", version = 1 }]\n",
     );
     assert!(emit(&hosted, "0.0.1").unwrap_err().contains("hosted kind"));
+    // the same name with another version is the same form
+    let other = hosted.replace(
+        "forms = [\"task-list@1.0.0\"]\nkinds",
+        "forms = [\"task-list@1.0.1\"]\nkinds",
+    );
+    assert!(emit(&other, "0.0.1").unwrap_err().contains("hosted kind"));
 }
