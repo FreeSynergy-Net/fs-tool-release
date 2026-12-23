@@ -17,6 +17,7 @@ mod pattern_line;
 mod pattern_sites;
 mod pointer_crate;
 mod reachable;
+mod sealed_constructor;
 
 pub use bare_primitive::NoBarePrimitive;
 pub use data_only_crate::DataOnlyCrate;
@@ -30,3 +31,4 @@ pub use kit_run::KitRun;
 pub use one_decision_place::OneDecisionPlace;
 pub use pattern_line::PatternLine;
 pub use pointer_crate::PointerCrate;
+pub use sealed_constructor::{OutsideAllow, Sealed, SealedConstructor};
