@@ -38,6 +38,7 @@ pub mod module_commands;
 mod module_commands_fields;
 mod module_commands_forms;
 mod module_commands_sees;
+mod module_commands_stamped;
 mod module_history_base;
 pub mod module_hybrid;
 mod module_kinds;

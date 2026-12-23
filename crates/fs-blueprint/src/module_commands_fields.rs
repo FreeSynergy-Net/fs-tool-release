@@ -138,6 +138,8 @@ const KIND: &[Field] = &[
     Field("forms", false, crate::module_commands_forms::forms),
     // who sees which record of the kind (the host reads it; the field names inside are checked by the host at start): one source object or a list; none = owner only
     Field("sees", false, crate::module_commands_sees::sees),
+    // a record of this kind is created once and never updated or deleted by the seat (the host reads it)
+    Field("append_only", false, flag),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
@@ -166,6 +168,8 @@ pub(crate) const KIND_FIELD: &[Field] = &[
     Field("read_only", false, flag),
     // the records of a reference field with `owned = true` go with their owner (trash, restore, purge); written as the kind's `owned` list
     Field("owned", false, flag),
+    // the host fills this field and refuses a caller value: `"now"`, `"initiator"` or `{ sequence = { within = "<field>" } }` (written as the kind's `stamped` object)
+    Field("stamped", false, crate::module_commands_stamped::shape),
     // for a `measure`: the dimension its unit belongs to (a lower kebab name, checked by fs-types)
     Field("dimension", false, word),
 ];
