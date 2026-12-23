@@ -108,9 +108,10 @@ fn a_release_run_compares_with_the_lower_version_and_a_break_is_red() {
     assert!(scan(&s).unwrap().entries >= 3);
     apply(&w.apply_args(&s)).unwrap();
     let green = fake(&w, "g.sh", 0);
+    // 0.0.7 -> 0.0.8 is a breaking step by the caret rule, also when 0.0.8 is already in the registry: the run is `major` against the LOWER baseline
     assert_eq!(
         gate(&strict(&w, green, 1, "0.0.8")).unwrap(),
-        Outcome::Compared("0.0.7".parse().unwrap())
+        Outcome::BreakingStep("0.0.7".parse().unwrap(), "0.0.8".parse().unwrap())
     );
     let red = fake(&w, "r.sh", 1);
     let e = gate(&strict(&w, red, 2, "0.0.8")).unwrap_err();
@@ -161,7 +162,7 @@ fn a_per_crate_release_without_a_baseline_is_red() {
     assert!(e.contains("no baseline") && e.contains("per-crate"), "{e}");
 }
 
-/// The first per-crate tag of a crate that the lockstep release published: the lockstep version is the baseline (the newest registry version below the new one), compared green.
+/// The first per-crate tag of a crate that the lockstep release published: the lockstep version is the baseline (the newest registry version below the new one), green as a breaking step (0.0.7 -> 0.0.8).
 #[test]
 fn the_first_per_crate_tag_takes_the_lockstep_version_as_its_baseline() {
     let mut w = World::new();
@@ -174,6 +175,6 @@ fn the_first_per_crate_tag_takes_the_lockstep_version_as_its_baseline() {
     a.require_baseline = true;
     assert!(matches!(
         gate(&a).unwrap(),
-        Outcome::Compared(v) if v.to_string() == "0.0.7"
+        Outcome::BreakingStep(v, _) if v.to_string() == "0.0.7"
     ));
 }
