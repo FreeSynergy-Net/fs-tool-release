@@ -114,7 +114,7 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-release at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file
         working-directory: ${{ runner.temp }}
         env:
           JOB: ${{ toJSON(job) }}

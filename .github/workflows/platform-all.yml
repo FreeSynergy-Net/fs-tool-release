@@ -61,7 +61,7 @@ jobs:
         run: |
           CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspf" fs-ci
           "$RUNNER_TEMP/fspf/bin/fs-ci" platform-check --print-matrix | jq -r --arg r "$RUNNER_LABEL" '.[] | select(.runner == $r) | .target' | while read -r t; do rustup target add "$t" || true; done
-      - name: every listed repo, every target of this runner (fs-release platform-all)
+      - name: every listed repo, every target of this runner (fs-ci platform-all)
         run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-all --runner "$RUNNER_LABEL" --work "$RUNNER_TEMP/repos" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform-all.md"'
       - name: Tables in the job summary (without one from the check it says NOT RUN)
         if: always()

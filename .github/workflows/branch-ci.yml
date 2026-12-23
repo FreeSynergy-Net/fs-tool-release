@@ -45,35 +45,35 @@ jobs:
         id: nextest-config
         continue-on-error: true
         run: bash scripts/test_nextest_config.sh
-      - name: program-code list may only shrink (fs-release check-program-code --list-ratchet against origin/main)
+      - name: program-code list may only shrink (fs-ci check-program-code --list-ratchet against origin/main)
         id: program-code-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-program-code . --list-ratchet
-      - name: english-names baseline may only shrink (fs-release check-english-names --list-ratchet against origin/main)
+      - name: english-names baseline may only shrink (fs-ci check-english-names --list-ratchet against origin/main)
         id: english-names-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-english-names . --list-ratchet
-      - name: no German word in a name (fs-release check-english-names, the full gate, a new finding is red even with an untouched baseline)
+      - name: no German word in a name (fs-ci check-english-names, the full gate, a new finding is red even with an untouched baseline)
         id: english-names
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-english-names .
-      - name: crate-names baseline may only shrink (fs-release check-crate-names --list-ratchet against origin/main)
+      - name: crate-names baseline may only shrink (fs-ci check-crate-names --list-ratchet against origin/main)
         id: crate-names-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-crate-names . --repo fs-tool-release --list-ratchet
-      - name: crate names carry a keyword, a bare fs-<name> only in a program repo, no new use of an old name (fs-release check-crate-names, a new finding is red even with an untouched baseline)
+      - name: crate names carry a keyword, a bare fs-<name> only in a program repo, no new use of an old name (fs-ci check-crate-names, a new finding is red even with an untouched baseline)
         id: crate-names
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-crate-names . --repo fs-tool-release
-      - name: generated pointer members equal the tool output (fs-release check-pointers; this repo owns no published row, so it is green by itself, the same gate runs in the repos that own pointers through actions/pointer-probe)
+      - name: generated pointer members equal the tool output (fs-ci check-pointers; this repo owns no published row, so it is green by itself, the same gate runs in the repos that own pointers through actions/pointer-probe)
         id: pointers
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- check-pointers . --repo fs-tool-release
-      - name: iOS list loses nothing without a reason (fs-release platform-check --list-ratchet against origin/main)
+      - name: iOS list loses nothing without a reason (fs-ci platform-check --list-ratchet against origin/main)
         id: ios-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- platform-check . --list-ratchet
-      - name: stock of the architecture gate may only shrink (fs-release gate --list-ratchet against origin/main)
+      - name: stock of the architecture gate may only shrink (fs-ci gate --list-ratchet against origin/main)
         id: gate-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-ci -- gate . --list-ratchet
