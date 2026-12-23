@@ -187,6 +187,10 @@ fn the_probe_packs_with_the_blueprint_of_the_pinned_tool_commit() {
         calls.contains(&format!("--rev {PIN}")) && calls.contains("fs-blueprint"),
         "{calls}"
     );
+    assert!(
+        calls.contains("--target-dir") && calls.contains("blueprint-target"),
+        "{calls}"
+    );
 }
 
 #[test]

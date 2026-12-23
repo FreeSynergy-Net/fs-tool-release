@@ -107,6 +107,14 @@ fn blueprint(f: &Frame, pin: Option<&str>) -> Result<(String, String), Stop> {
                 "--locked",
                 "--root",
                 &root.display().to_string(),
+                // never the default under $TMPDIR (/tmp is RAM, CLAUDE.md section 6): one shared build folder in the state folder
+                "--target-dir",
+                &f.ctx
+                    .target
+                    .state_dir
+                    .join("blueprint-target")
+                    .display()
+                    .to_string(),
                 "fs-blueprint",
             ]
             .map(str::to_string)
