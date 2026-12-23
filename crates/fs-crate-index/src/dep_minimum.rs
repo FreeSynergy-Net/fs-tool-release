@@ -10,7 +10,7 @@ use anyhow::{bail, Context, Result};
 
 use crate::guard::index_file;
 
-/// The live versions of `name` in the index of `registry_dir`: none when the crate has no index file (NotFound and nothing else).
+/// The live versions of `name` in the index of `registry_dir`: none when the crate has no index file (`NotFound` and nothing else).
 ///
 /// # Errors
 /// The file cannot be read, or a line of it is not an index line: a damaged index never reads as "no version" (that would defer or pass silently).
