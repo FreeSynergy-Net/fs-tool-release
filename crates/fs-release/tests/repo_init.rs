@@ -193,6 +193,19 @@ fn a_sheet_module_has_a_sheet_a_metainfo_and_no_cargo_anywhere() {
     assert!(release.contains("kind: module"), "{release}");
     assert!(release.contains("name: game"), "{release}");
     assert!(!release.contains("kind: library"));
+    // the permissions and secrets a sheet release needs (a caller that grants less never starts: startup_failure of fs-module-task v0.1.0)
+    for need in [
+        "actions: read",
+        "contents: write",
+        "id-token: write",
+        "attestations: write",
+        "packages: write",
+        "GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}",
+        "GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}",
+        "macos: false",
+    ] {
+        assert!(release.contains(need), "{need}: {release}");
+    }
     for p in ["Cargo.toml", "Cargo.lock", "crates", "src", "clippy.toml"] {
         assert!(!dir.path().join(p).exists(), "{p} must not exist");
     }

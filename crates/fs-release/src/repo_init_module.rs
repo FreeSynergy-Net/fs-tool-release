@@ -68,9 +68,49 @@ pub fn sheet_release(library_release: &str, host: &str, repo: &str) -> Result<St
     if !library_release.contains(kind) || !library_release.contains(&name) {
         return Err("the release caller of the examples has no `kind: library` or `name: <repo>` line to turn into a sheet module".into());
     }
-    Ok(library_release
-        .replace(kind, "kind: module")
-        .replace(&name, &format!("name: {host}")))
+    // A sheet module ships a signed noarch RPM and one Windows MSI: the called workflow asks for id-token, attestations and packages
+    // (the container job too, GitHub checks it even when skipped) and for the signing secrets; a caller that grants less never starts.
+    let grant = "    permissions:\n      actions: read\n      contents: write\n";
+    if !library_release.contains(grant) {
+        return Err("the release caller of the examples has no job `permissions:` block (actions: read, contents: write) to widen for a sheet module".into());
+    }
+    // The three lines below are appended at the END of the text: that is only right while the example ends inside `with:` and holds
+    // no `secrets:` of its own. Anything else is refused, never mis-edited.
+    let after_with = library_release
+        .split_once("\n    with:\n")
+        .map(|(_, rest)| rest)
+        .ok_or("the release caller of the examples has no job `with:` block")?;
+    let outside = after_with.lines().any(|l| {
+        !l.trim().is_empty() && !l.trim_start().starts_with('#') && !l.starts_with("      ")
+    });
+    if library_release.contains("secrets:") || outside {
+        return Err("the release caller of the examples has a `secrets:` or a job key after `with:`; the sheet module lines cannot be appended safely".into());
+    }
+    let body = library_release
+        .split_once("\nname: release")
+        .map_or(library_release, |(_, rest)| rest);
+    let mut caller = format!(
+        "# Release of the sheet module `{host}` on a version tag: a signed noarch RPM and one Windows MSI of `fs-blueprint package module` (module data mode: no binary, no Cargo).\n# Every tag vX.Y.Z creates the release; the tag, `metainfo.xml` and the first CHANGELOG heading say one version (checked before the tag).\n# The called workflow can only have the rights its caller grants and gets the signing secrets only when they are passed by name.\n# Pin to a full commit SHA of a reviewed state of fs-tool-release (NOT @main).\nname: release{body}"
+    )
+    .replace(kind, "kind: module")
+    .replace(&name, &format!("name: {host}"))
+    .replace(
+        "# library mode must be asked for; an empty `binaries` without it is an error (no silent release without packages)",
+        "# module data mode: a sheet module has no binary (commands.toml + metainfo.xml, no Cargo.toml)",
+    )
+    .replace(
+        "library mode needs contents: write for the release, actions: read for the check run of the tag",
+        "a sheet release needs contents: write (the release), actions: read (the check run of the tag), id-token and attestations (signing, provenance), packages (the container job, checked even when skipped)",
+    )
+    .replace(
+        grant,
+        "    permissions:\n      actions: read\n      contents: write\n      id-token: write\n      attestations: write\n      packages: write   # required by the optional container job (GitHub checks it even when skipped)\n",
+    );
+    if !caller.ends_with('\n') {
+        caller.push('\n');
+    }
+    caller.push_str("      macos: false                   # a sheet module has no macOS build\n      windows-targets: \"x86_64\"       # the one Windows MSI\n    secrets:\n      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}\n      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}\n");
+    Ok(caller)
 }
 
 /// The files of a SHEET module repo (module data mode: no Cargo.toml, no Cargo.lock, no `.rs`): `(path, content)`.
@@ -103,3 +143,6 @@ pub fn sheet_files(repo: &str, host: &str) -> Result<Vec<(String, String)>, Stri
         ("LICENSE-APACHE".into(), LICENSE_APACHE.into()),
     ])
 }
+
+#[cfg(test)]
+mod tests;
