@@ -1,0 +1,174 @@
+# data/file-owners.toml: the ONE list of who owns each file of data/ (cut tool split, R2 of PAPER-tool-split-2026-12-23, step R6.1).
+# Owner `ci` = the repo fs-tool-ci (read by the CI crates and the workflows callers use); owner `release` = the repo fs-tool-release
+# (read only by the chain, the index generator and the lander). `shared` files are OWNED by `ci` and read by `release` at its pin of `ci` (S1).
+# A test fails when a file of data/ is not listed here, listed twice, or listed but missing: one owner per file, never two readers' copies.
+# `accepted-release-workflows.toml` stays with `release` (the index generator reads it) but names the SIGNER workflow of fs-tool-ci after the split.
+# Removed here: `old-ways.toml` (no reader; the observer plan is `observer-old-stock.toml` and ideas/CUT-github-pipe.md section 8).
+
+[[file]]
+name = "gate-contracts.toml"
+owner = "ci"
+
+[[file]]
+name = "gate-profiles.toml"
+owner = "ci"
+
+[[file]]
+name = "crate-names.toml"
+owner = "ci"
+
+[[file]]
+name = "crate-names-baseline.tsv"
+owner = "ci"
+
+[[file]]
+name = "english-names-allow.tsv"
+owner = "ci"
+
+[[file]]
+name = "english-names-baseline.tsv"
+owner = "ci"
+
+[[file]]
+name = "english-names-glossary.tsv"
+owner = "ci"
+
+[[file]]
+name = "name-families.toml"
+owner = "ci"
+
+[[file]]
+name = "identity.toml"
+owner = "ci"
+
+[[file]]
+name = "ci-cancel.toml"
+owner = "ci"
+
+[[file]]
+name = "pin-deps-new-names.txt"
+owner = "ci"
+
+[[file]]
+name = "platforms.toml"
+owner = "ci"
+
+[[file]]
+name = "platform-repos.toml"
+owner = "ci"
+
+[[file]]
+name = "platform-targets.toml"
+owner = "ci"
+
+[[file]]
+name = "ios-green.toml"
+owner = "ci"
+
+[[file]]
+name = "program-code-data.toml"
+owner = "ci"
+
+[[file]]
+name = "program-code-legacy.toml"
+owner = "ci"
+
+[[file]]
+name = "workflow-aliases.tsv"
+owner = "ci"
+
+[[file]]
+name = "msrv.toml"
+owner = "ci"
+
+[[file]]
+name = "signing-purposes.toml"
+owner = "ci"
+
+[[file]]
+name = "security-list.toml"
+owner = "shared"
+
+[[file]]
+name = "rename-stage2-map.toml"
+owner = "shared"
+
+[[file]]
+name = "retired-crate-names.tsv"
+owner = "shared"
+
+[[file]]
+name = "gate-stock.toml"
+owner = "shared"
+
+[[file]]
+name = "crate-import.toml"
+owner = "release"
+
+[[file]]
+name = "crate-import.proof.txt"
+owner = "release"
+
+[[file]]
+name = "crate-owners-pinned.toml"
+owner = "release"
+
+[[file]]
+name = "crate-owner-transfers.toml"
+owner = "release"
+
+[[file]]
+name = "crate-skip.toml"
+owner = "release"
+
+[[file]]
+name = "crate-yanks.toml"
+owner = "release"
+
+[[file]]
+name = "crates-index-snapshot.tsv"
+owner = "release"
+
+[[file]]
+name = "allowed-registries.toml"
+owner = "release"
+
+[[file]]
+name = "build-status-steps.toml"
+owner = "release"
+
+[[file]]
+name = "build-status-words.toml"
+owner = "release"
+
+[[file]]
+name = "observer-old-stock.toml"
+owner = "release"
+
+[[file]]
+name = "publish.toml"
+owner = "release"
+
+[[file]]
+name = "publish-words.toml"
+owner = "release"
+
+[[file]]
+name = "runs.toml"
+owner = "release"
+
+[[file]]
+name = "run-targets.toml"
+owner = "release"
+
+[[file]]
+name = "cleanup-targets.toml"
+owner = "release"
+
+[[file]]
+name = "accepted-release-workflows.toml"
+owner = "release"
+
+[[file]]
+name = "review-depth.toml"
+owner = "release"

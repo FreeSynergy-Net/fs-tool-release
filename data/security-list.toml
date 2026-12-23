@@ -48,6 +48,9 @@ name = "fs-connection-mcp"
 reason = "The MCP bridge is human-only (CLAUDE.md section 4); listed by name so that dropping the prefix later cannot drop it."
 
 [[approval.repo]]
+name = "fs-tool-ci"
+reason = "The release workflow with the attest job, the signing and publish actions and the gates every caller runs: a wrong release signs or lets through what it must not (cut tool split R1, S4: listed from its first head)."
+[[approval.repo]]
 name = "fs-kernel-rpc"
 reason = "The door: caller identity, permission checks, the socket and the trusted-path check (fs-rpc, fs-trusted-path, fs-record-words)."
 [[approval.repo]]
@@ -119,5 +122,5 @@ reason = "Anonymous answers and special-category data."
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
+except_names = ["fs-tool-release", "fs-tool-ci", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-module-group", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
