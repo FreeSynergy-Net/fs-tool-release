@@ -1,6 +1,6 @@
 # Old stock of the architecture gate: breaks that existed before a check, by place (crate + item path, no line numbers).
 # One entry per (repository_id, check) = the stock of that pair is taken and closed (places = [] means clean).
-# An entry may only lose places and never vanishes. Written by `fs-release gate --stock-out`, never typed by hand.
+# An entry may only lose places and never vanishes. Written by `fs-ci gate --stock-out`, never typed by hand.
 #
 # First taking 08.12.2026, profile `report`, static (no cargo on the inspected repos), origin/main of: components 536dbe54, forms 009b8ec3,
 # interfaces 14ae29a3, objects 6e090d9b, rpc 458b70e9, starter 665967d9, types 4e5f2426 (all `fs-kernel-*`).

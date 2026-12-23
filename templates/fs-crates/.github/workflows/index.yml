@@ -58,7 +58,7 @@ jobs:
       # builds fs-crate-index from the pinned checkout of this action (and fetches the pinned cargo-semver-checks, checked by sha256, not used here)
       - id: tools
         uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@FS_RELEASE_PIN
-      # the source gate (`fs-release check-sources`; `scan` needs it for source repos WITHOUT a tracked Cargo.lock): built --locked from the SAME pinned fs-release commit, here and never in `package`
+      # the source gate (`fs-ci check-sources`; `scan` needs it for source repos WITHOUT a tracked Cargo.lock): built --locked from the SAME pinned fs-release commit, here and never in `package`
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: FreeSynergy-Net/fs-tool-release

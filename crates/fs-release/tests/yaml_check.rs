@@ -7,8 +7,8 @@ mod support;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use fs_ci::task::{run_all, Task, SKIPPED};
 use fs_release::lift;
-use fs_release::task::{run_all, Task, SKIPPED};
 use fs_tool_sys::outcome::Stop;
 use support::rel_tags::tag_release;
 use support::{have_yaml, python, World};
@@ -27,7 +27,7 @@ fn put_workflow(root: &Path, text: &str) {
     fs::write(dir.join("ci.yml"), text).unwrap();
 }
 
-fn step<'a>(r: &'a lift::Report, name: &str) -> &'a fs_release::task::Record {
+fn step<'a>(r: &'a lift::Report, name: &str) -> &'a fs_ci::task::Record {
     r.steps.iter().find(|s| s.name == name).unwrap()
 }
 

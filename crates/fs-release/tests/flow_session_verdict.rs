@@ -7,9 +7,9 @@ mod support;
 use std::fs;
 use std::process::Command;
 
+use fs_ci::task::{run_all, Task};
 use fs_release::flow::{self, BumpStep};
 use fs_release::lift;
-use fs_release::task::{run_all, Task};
 use fs_release_chain::approval::SESSION_KIND;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;

@@ -1,8 +1,8 @@
 """`pointer --into-repo CLONE --repo R`: the pointer crates of the published old names of repo R as WORKSPACE MEMBERS of the clone that owns the new crates
 (decision of advisor b9, option d: no new repo, same tag, same index run). Pattern: Facade - the text of a member has ONE definition, the Rust gate
-`fs-release check-pointers` (crates/fs-release/src/pointers); this module only calls it (`--write`, then `--check`) and refreshes `Cargo.lock`.
+`fs-ci check-pointers` (crates/fs-release/src/pointers); this module only calls it (`--write`, then `--check`) and refreshes `Cargo.lock`.
 
-The binary is `--gate-bin PATH` or `$FS_RELEASE_BIN`, else `cargo run -p fs-release` in the tool checkout. A member is written to
+The binary is `--gate-bin PATH` or `$FS_CI_BIN`, else `cargo run -p fs-ci` in the tool checkout. A member is written to
 `<clone>/<[pointer] members_dir>/<old>/`, the glob `<members_dir>/*` goes into the workspace `members`, the version is the workspace version.
 Every value (registry, edition, licence, repository, folder) is read from the map `[pointer]` table by the gate. R-7 removes the members.
 """
@@ -18,7 +18,7 @@ TOOL_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__f
 
 
 def gate_command(a):
-    binary = getattr(a, "gate_bin", None) or os.environ.get("FS_RELEASE_BIN")
+    binary = getattr(a, "gate_bin", None) or os.environ.get("FS_CI_BIN")
     return [binary] if binary else ["cargo", "run", "--locked", "-q", "--manifest-path", os.path.join(TOOL_ROOT, "Cargo.toml"), "-p", "fs-release", "--"]
 
 

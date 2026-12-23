@@ -67,7 +67,7 @@ gates_guard_sweep "$guard_dir"
 guard_snap="$guard_dir/snap.$$"
 gates_guard_snapshot "$root" "$guard_snap"
 # [BIBLIOTHEKS-MODUS] lock rule, decided ONCE here (gates_lock_mode, scripts/lib_gates_list.sh): `library` = no TRACKED Cargo.lock and no binary target; then every cargo call below runs WITHOUT --locked (cargo makes the lock
-# in the run, it is removed again at the end and never committed), the gate `lock` checks no lock file and the supply-chain rule comes from `fs-release check-sources --kind library --mode block` (step `sources`).
+# in the run, it is removed again at the end and never committed), the gate `lock` checks no lock file and the supply-chain rule comes from `fs-ci check-sources --kind library --mode block` (step `sources`).
 # Anything else (a committed lock, a program, no manifest) keeps --locked exactly as before; --library (or FS_GATES_LIBRARY=1) only DEMANDS the mode and is red when the repo is not one. The variable is always set here (a value from outside is overwritten).
 lock_mode_rc=0; lock_mode_out="$(gates_lock_mode "$root")" || lock_mode_rc=$?
 if [ "$lock_mode_rc" != 0 ]; then echo "gates FAILED: the file list of $root could not be read (git ls-files), so the lock rule is unknown" >&2; exit 1; fi

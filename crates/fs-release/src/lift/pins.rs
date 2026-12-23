@@ -4,13 +4,13 @@ use fs_tool_sys::outcome::Stop;
 
 use super::checks::red_line;
 use super::LiftEnv;
-use crate::task::{Task, SKIPPED};
+use fs_ci::task::{Task, SKIPPED};
 
 /// Environment variable that overrides the tag the pins are raised to (`vX.Y.Z`).
 pub const TAG_ENV: &str = "FS_LIFT_PIN_TAG";
 
-/// Environment variable the script `pin-refs.sh` reads for the built `fs-release` that runs its chain gate (`check-pin-chain`).
-pub const BIN_ENV: &str = "FS_RELEASE_BIN";
+/// Environment variable the script `pin-refs.sh` reads for the built `fs-ci` that runs its chain gate (`check-pin-chain`).
+pub const BIN_ENV: &str = "FS_CI_BIN";
 
 /// `vX.Y.Z` of exactly this string.
 fn is_tag(t: &str) -> bool {
@@ -37,7 +37,14 @@ pub fn tag(env: &LiftEnv) -> String {
         .unwrap_or_else(|| format!("v{}", env!("CARGO_PKG_VERSION")))
 }
 
-/// The extra environment for `pin-refs.sh`: `FS_RELEASE_BIN` = the own binary `exe`, unless the lift options (`opts_env`) or the process environment (`in_process_env`) already name one (or the own path is unknown): then nothing.
+/// The `fs-ci` binary that lies beside the running binary (both are built and installed together), when it exists.
+fn sibling_ci() -> Option<std::path::PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let ci = exe.with_file_name(format!("fs-ci{}", std::env::consts::EXE_SUFFIX));
+    ci.is_file().then_some(ci)
+}
+
+/// The extra environment for `pin-refs.sh`: `FS_CI_BIN` = the binary `exe` (the `fs-ci` beside this one), unless the lift options (`opts_env`) or the process environment (`in_process_env`) already name one (or the own path is unknown): then nothing.
 #[must_use]
 pub fn bin_env(
     opts_env: &[(String, String)],
@@ -54,7 +61,7 @@ pub fn bin_env(
 /// `scripts/pin-refs.sh --dir <repo> <tag>`: (owner rewritten to FreeSynergy-Net) every `uses: FreeSynergy-Net/fs-release/...@<ref>` of the repo's `.github/workflows/*.yml`
 /// (`@main`, an older tag or a commit) becomes `@<tag>`; other actions stay. No workflows = skipped. A pin is never lowered, the whole run is red (not line by
 /// line): the script checks (`FS_RELEASE_REPO`, default its own repo) in the fs-release clone that the tag equals or descends from every existing pin (git merge-base --is-ancestor); a lower, unrelated or unknown pin = red (rc 3), nothing written. Before writing, the script runs the hard chain gate
-/// (`fs-release check-pin-chain <sha>`) with the running binary (`FS_RELEASE_BIN`, set here unless the caller or the environment names one): red or not runnable = red (rc 4), nothing written. It changes
+/// (`fs-ci check-pin-chain <sha>`) with the `fs-ci` beside the running binary (`FS_CI_BIN`, set here unless the caller or the environment names one): red or not runnable = red (rc 4), nothing written. It changes
 /// files; the step `commit` takes them along.
 pub struct Pins;
 
@@ -78,11 +85,12 @@ impl Task<LiftEnv<'_>> for Pins {
             dir.display().to_string(),
             tag(env),
         ];
-        // The chain gate of the script needs a built `fs-release`: lift IS one, so it hands itself over (unless the caller named another).
+        // The chain gate of the script needs a built `fs-ci`: the one installed beside this binary is handed over (unless the caller named another).
+        let sibling = sibling_ci();
         let extra = bin_env(
             &env.opts.env,
             std::env::var_os(BIN_ENV).is_some(),
-            std::env::current_exe().ok().as_deref(),
+            sibling.as_deref(),
         );
         let o = env.exec("bash", args, extra)?;
         if o.ok() {

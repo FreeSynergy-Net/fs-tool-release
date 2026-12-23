@@ -1,5 +1,5 @@
 # The identity every commit of the organisation carries (author AND committer). Read by the tools that make a clone or a first commit
-# (`fs-release repo-init --git`); the CI gate `scripts/identity-check` checks the ADDRESS of every commit (its own floor, not read from here).
+# (`fs-ci repo-init --git`); the CI gate `scripts/identity-check` checks the ADDRESS of every commit (its own floor, not read from here).
 # Changed only with two advisor rows: a different address would make every commit red.
 name = "FreeSynergy"
 email = "support@freesynergy.net"

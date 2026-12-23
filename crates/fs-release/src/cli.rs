@@ -1,6 +1,6 @@
 //! Pattern: Facade (command line in, one run out: `lift` prints the report path and the verdict, the flow commands print one line).
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use clap::{Parser, Subcommand};
 use fs_release_chain::approval;
@@ -12,13 +12,13 @@ use fs_tool_sys::sys::{SystemClock, SystemRunner};
 use crate::cli_args::{FlowArgs, LiftArgs, StepArgs};
 use crate::flow;
 use crate::lift::{self, LiftOpts};
-use crate::task::{run_all, NOT_RUN};
+use fs_ci::task::{run_all, NOT_RUN};
 
 #[derive(Parser)]
 #[command(
     name = "fs-release",
     version,
-    about = "Lift a program onto new tags and walk it through review, tag and push"
+    about = "The release half of the tool: lift a program onto new tags, walk it through review, tag and push, build the registry index"
 )]
 struct Cli {
     #[command(subcommand)]
@@ -37,46 +37,8 @@ enum Sub {
     Push(StepArgs),
     /// After the Pre-release: start bump.yml of the catalog (--reach public); needs the approval and the pre-approved list.
     Bump(StepArgs),
-    /// Every `cargo install` / `cargo binstall` / install-action line in `.github/` and `actions/` pins an exact version and uses --locked (rc 1 = a line to fix).
-    CheckCiTools {
-        /// The checkout to scan.
-        #[arg(default_value = ".")]
-        dir: PathBuf,
-    },
-    /// The cancel rule (template K1) in the callers check.yml, windows.yml and semver.yml of a checkout: report, or `--write` (rc 1 = a caller differs).
-    CiCancel(crate::ci_cancel::CiCancelArgs),
-    /// The platform rows of data/platforms.toml: the matrix of the plan job (`--print-matrix`) and the required check names (`--required-checks [--have FILE]`, rc 1 = they differ).
-    Platforms(crate::platforms::PlatformsArgs),
-    CheckNeutral(crate::neutral::NeutralArgs),
-    PlatformCheck(crate::platform_check::PlatformArgs),
-    PlatformAll(crate::platform_all::PlatformAllArgs),
-    RepoInit(crate::repo_init::RepoInitArgs),
-    /// Chain gate: the code reached through the self-pins (release.yml -> _release-publish.yml -> publish-release ...) equals the code at the start head, except the pins (rc 1 = red, 2 = bad input).
-    CheckPinChain(crate::pin_chain::PinChainArgs),
-    /// `JA am <SHA>` only with the proof of the runner (cost-log row, run record, byte-equal report); rc 1 = refused (hand-written verdict).
-    CheckApproval(crate::approval::cmd::ApprovalArgs),
-    /// The source gates: one version and one source per own crate (registry), no git dependency on an own repo in a library, no committed patch onto a neighbour (default mode warn).
-    CheckSources(crate::sources::SourcesArgs),
-    /// The gate `program-code`: a program repo holds no code (no Rust, no Cargo file); the old stock is held by a list that may only shrink (rc 1 = a finding, 2 = bad input).
-    CheckProgramCode(crate::program_code::ProgramCodeArgs),
-    /// The gate `english-names`: no German word in file names, step ids, call targets, input keys and Rust item names; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
-    CheckEnglishNames(crate::english_names::EnglishNamesArgs),
-    /// The gate `crate-names`: a crate name carries a keyword, a bare `fs-<name>` only in a program repo, an old crate name of the name wave is not used again; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
-    CheckCrateNames(crate::crate_names::CrateNamesArgs),
-    /// The registry-version pins of a checkout: every dependency on a named crate gets the given minimum version, a minimum is never lowered (`--set NAME=VERSION`, `--check` writes nothing; rc 1 = a line would change).
-    PinDeps(crate::pin_deps::PinDepsArgs),
-    /// The gate `pointers`: every published row of the rename map for this repo has its generated pointer member, equal to the tool output (`--write` produces it; rc 1 = a finding, 2 = bad input).
-    CheckPointers(crate::pointers::PointersArgs),
     /// The registry index: `generate` (releases and imports into an empty folder) and `compare` (two index folders, row by row).
     Index(crate::index_cmd::IndexArgs),
-    /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
-    Gate(crate::gate::GateArgs),
-    /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
-    PackTexts(crate::texts_pack::TextsPackArgs),
-    /// Fold the .mf2 pairs of a module into one file of AS2 text objects (one `fs:Text` per id, all languages inside); the check of pack-texts runs first (CUT-text-objects 3.7).
-    TextsFold(crate::texts_fold::TextsFoldArgs),
-    /// Owner swap in GitHub addresses: stock, replace, after, caller (workflow address-change).
-    Address(crate::address::cmd::AddressArgs),
     /// lift --commit, review-request, tag, push, bump in one run; halts until the approval and the Pre-release exist, run again to go on.
     Flow {
         #[command(flatten)]
@@ -98,30 +60,11 @@ pub fn main_with(args: Vec<String>) -> i32 {
     };
     match cli.command {
         Sub::Lift(a) => lift_cmd(&a),
-        Sub::Address(a) => crate::address::cmd::run(&a),
-        Sub::PackTexts(a) => crate::texts_pack::run(&a),
-        Sub::TextsFold(a) => crate::texts_fold::run(&a),
         Sub::ReviewRequest(s) => one(&s, 0),
         Sub::Tag(s) => one(&s, 1),
         Sub::Push(s) => one(&s, 2),
         Sub::Bump(s) => one(&s, 3),
         Sub::Flow { lift, flow } => full(&lift, &flow),
-        Sub::CheckCiTools { dir } => crate::ci_tools::run(&dir),
-        Sub::CiCancel(a) => crate::ci_cancel::run(&a),
-        Sub::Platforms(a) => crate::platforms::run(&a),
-        Sub::CheckNeutral(a) => crate::neutral::run(&a),
-        Sub::PlatformCheck(a) => crate::platform_check::run(&a),
-        Sub::PlatformAll(a) => crate::platform_all::run(&a),
-        Sub::RepoInit(a) => crate::repo_init::run(&a),
-        Sub::CheckPinChain(a) => crate::pin_chain::run(&a),
-        Sub::CheckApproval(a) => crate::approval::cmd::run(&a),
-        Sub::CheckSources(a) => crate::sources::run(&a),
-        Sub::CheckProgramCode(a) => crate::program_code::run(&a),
-        Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
-        Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
-        Sub::PinDeps(a) => crate::pin_deps::run(&a),
-        Sub::CheckPointers(a) => crate::pointers::run(&a),
-        Sub::Gate(a) => crate::gate::run(&a),
         Sub::Index(a) => crate::index_cmd::run(&a),
     }
 }

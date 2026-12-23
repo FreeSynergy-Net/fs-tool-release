@@ -4,7 +4,7 @@ use fs_tool_sys::outcome::Stop;
 use fs_tool_sys::sys::Out;
 
 use super::LiftEnv;
-use crate::task::{Task, SKIPPED};
+use fs_ci::task::{Task, SKIPPED};
 
 /// The line a person (or an agent) should see first: a compiler error, a failed test, a panic, a format diff.
 pub(super) fn red_line(o: &Out) -> String {

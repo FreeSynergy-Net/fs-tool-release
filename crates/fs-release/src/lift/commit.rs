@@ -3,7 +3,7 @@
 use fs_tool_sys::outcome::Stop;
 
 use super::LiftEnv;
-use crate::task::Task;
+use fs_ci::task::Task;
 
 /// The identity of every lift commit (house rule: author and committer are the project, never a person).
 pub const NAME: &str = "FreeSynergy";

@@ -14,12 +14,12 @@ pub fn stub(w: &World, name: &str, rc: i32) -> String {
     p.display().to_string()
 }
 
-/// `FS_RELEASE_BIN` for a gate that is green.
+/// `FS_CI_BIN` for a gate that is green.
 pub fn green(w: &World) -> (String, String) {
-    ("FS_RELEASE_BIN".into(), stub(w, "chain-green", 0))
+    ("FS_CI_BIN".into(), stub(w, "chain-green", 0))
 }
 
-/// `FS_RELEASE_BIN` for a gate that is red.
+/// `FS_CI_BIN` for a gate that is red.
 pub fn red(w: &World) -> (String, String) {
-    ("FS_RELEASE_BIN".into(), stub(w, "chain-red", 1))
+    ("FS_CI_BIN".into(), stub(w, "chain-red", 1))
 }

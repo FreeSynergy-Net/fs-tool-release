@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
 # Self test of the library mode of scripts/gates.sh (workflow workflow-maintenance + bibliothek-fassung): a repo WITHOUT a tracked Cargo.lock and without a binary target is a library: every cargo call runs without
-# --locked, the lock gate checks no file, and the step `sources` (fs-release check-sources --kind library --mode block) is mandatory. Everything else keeps --locked: a committed lock, a program without its lock.
+# --locked, the lock gate checks no file, and the step `sources` (fs-ci check-sources --kind library --mode block) is mandatory. Everything else keeps --locked: a committed lock, a program without its lock.
 # A STUB cargo logs every call. Cases: (a) lock committed -> --locked, no step sources; (b) no lock -> no --locked anywhere, step sources ran; (c) a library with a git source on an own repo -> red (the REAL
 # fs-release binary); (d) a program without its lock -> --locked, red lock gate as before; the untracked lock case; --library; mutants of gates.sh and of the detection.
-#   bash scripts/test_gates_library_mode.sh        (builds target/debug/fs-release when FS_RELEASE_REAL is not set)
+#   bash scripts/test_gates_library_mode.sh        (builds target/debug/fs-ci when FS_CI_REAL is not set)
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 mkdir -p "$here/../.test-tmp"; tmp="$(TMPDIR="${TEST_TMPDIR:-$here/../.test-tmp}" mktemp -d)"  # never /tmp (RAM, rule [PLATTE])
@@ -14,17 +14,17 @@ ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 chk() { local name="$1"; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-unset CI GITHUB_ACTIONS FS_RELEASE_BIN CARGO_TERM_COLOR FS_GATES_SKIP_TEST FS_GATES_LIBRARY FS_GATES_LOCK_MODE FS_GATES_ALLOW_SOURCES
+unset CI GITHUB_ACTIONS FS_CI_BIN CARGO_TERM_COLOR FS_GATES_SKIP_TEST FS_GATES_LIBRARY FS_GATES_LOCK_MODE FS_GATES_ALLOW_SOURCES
 export TMPDIR_GATES="$tmp" PYTHONDONTWRITEBYTECODE=1
-real="${FS_RELEASE_REAL:-$here/../target/debug/fs-release}"
-[ -x "$real" ] || { (cd "$here/.." && cargo build --locked --quiet -p fs-release) || true; }
-[ -x "$real" ] || { echo "FAIL the real fs-release binary is missing ($real): build it first (cargo build -p fs-release)"; exit 1; }
+real="${FS_CI_REAL:-$here/../target/debug/fs-ci}"
+[ -x "$real" ] || { (cd "$here/.." && cargo build --locked --quiet -p fs-ci) || true; }
+[ -x "$real" ] || { echo "FAIL the real fs-ci binary is missing ($real): build it first (cargo build -p fs-ci)"; exit 1; }
 realcargo="$(command -v cargo)"
 mkdir -p "$tmp/bin"
 { printf '#!/usr/bin/env bash\nif [ "$1" = metadata ]; then exec env -u RUSTUP_TOOLCHAIN %s "$@"; fi\n' "$realcargo"
   printf 'echo "cargo $*" >>"$STUBLOG"\n[ "$1" = nextest ] && [ "$2" = --version ] && echo "cargo-nextest 0.9.151 (stub)"\n[ "$1" = package ] && exit "${STUB_PACKAGE_RC:-0}"\n[ "$1" = clippy ] && [ ! -e Cargo.lock ] && echo "version = 4" >Cargo.lock\n[ "$1" = generate-lockfile ] && [ ! -e Cargo.lock ] && echo "version = 4" >Cargo.lock\nexit 0\n'; } >"$tmp/bin/cargo"
 printf '#!/usr/bin/env bash\necho rustc-stub\n' >"$tmp/bin/rustc"
-printf '#!/usr/bin/env bash\necho "fs-release $*" >>"$STUBLOG"\nexit "${STUB_SOURCES_RC:-0}"\n' >"$tmp/bin/fs-release-stub"
+printf '#!/usr/bin/env bash\necho "fs-ci $*" >>"$STUBLOG"\nexit "${STUB_SOURCES_RC:-0}"\n' >"$tmp/bin/fs-release-stub"
 chmod +x "$tmp/bin/cargo" "$tmp/bin/rustc" "$tmp/bin/fs-release-stub"
 export STUBLOG="$tmp/cargo.log"
 mkrepo() { # <dir> <gates.sh to copy or empty> <lib_gates_list.sh to copy or empty> <lock-mode.sh to copy or empty>
@@ -37,7 +37,7 @@ mkrepo() { # <dir> <gates.sh to copy or empty> <lib_gates_list.sh to copy or emp
 }
 commit() { git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
 libsrc() { mkdir -p "$1/src"; printf '[workspace]\n[package]\nname = "x"\nversion = "0.1.0"\nedition = "2021"\npublish = ["freesynergy"]\n' >"$1/Cargo.toml"; printf '//! Pattern: none (test).\n' >"$1/src/lib.rs"; }
-run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_RELEASE_BIN="${BIN-$tmp/bin/fs-release-stub}" FS_GATES_FEHLERLISTE_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" "${@:2}" >"$tmp/o.txt" 2>&1; }
+run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_CI_BIN="${BIN-$tmp/bin/fs-release-stub}" FS_GATES_FEHLERLISTE_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" "${@:2}" >"$tmp/o.txt" 2>&1; }
 cargo_lines() { grep -E '^cargo (clippy|nextest run|test|metadata|check)' "$STUBLOG"; }
 no_locked() { ! cargo_lines | grep -q -- '--locked'; }
 all_locked() { cargo_lines | grep -E "^cargo (clippy|nextest run|test)" | grep -q -- "--locked" && ! { cargo_lines | grep -E "^cargo (clippy|nextest run|test)" | grep -vq -- "--locked"; }; }
@@ -47,7 +47,7 @@ a="$tmp/a"; mkrepo "$a"; libsrc "$a"; printf 'version = 4\n' >"$a/Cargo.lock"; c
 chk "(a) lock committed: gates rc 0" [ "$rc" -eq 0 ]
 chk "(a) lock committed: clippy, nextest, doc tests ran WITH --locked, none without" all_locked
 chk "(a) lock committed: no library mode line, no step sources" bash -c "! grep -qE 'LIBRARY MODE|^gate sources:|^gate package-line:' '$tmp/o.txt'"
-chk "(a) lock committed: fs-release check-sources was not called" bash -c "! grep -q '^fs-release' '$STUBLOG'"
+chk "(a) lock committed: fs-ci check-sources was not called" bash -c "! grep -q "^fs-ci" '$STUBLOG'"
 
 # (b) library WITHOUT a lock: no --locked on any cargo call, lock gate skipped, step sources ran with --kind library --mode block
 b="$tmp/b"; mkrepo "$b"; libsrc "$b"; commit "$b"; run "$b"; rc=$?
@@ -55,7 +55,7 @@ chk "(b) no lock: gates rc 0" [ "$rc" -eq 0 ]
 chk "(b) no lock: the output says LIBRARY MODE" grep -q 'LIBRARY MODE' "$tmp/o.txt"
 chk "(b) no lock: cargo clippy, nextest run, test --doc were called and none carries --locked" bash -c "$(declare -f cargo_lines no_locked); STUBLOG='$STUBLOG'; grep -q '^cargo clippy' '$STUBLOG' && grep -q '^cargo nextest run' '$STUBLOG' && grep -q '^cargo test --doc' '$STUBLOG' && no_locked"
 chk "(b) no lock: the lock gate checked no file" grep -q 'lock check skipped (library mode' "$tmp/o.txt"
-chk "(b) no lock: step sources ran green and called check-sources --kind library --mode block" bash -c "grep -q '^gate sources: rc=0' '$tmp/o.txt' && grep -q '^fs-release check-sources .* --kind library --mode block' '$STUBLOG'"
+chk "(b) no lock: step sources ran green and called check-sources --kind library --mode block" bash -c "grep -q '^gate sources: rc=0' '$tmp/o.txt' && grep -q '^fs-ci check-sources .* --kind library --mode block' '$STUBLOG'"
 chk "(b) no lock: step package-line ran green and called cargo package --no-verify -p x --allow-dirty (one call, the publish.rs form)" bash -c "grep -q '^gate package-line: rc=0' '$tmp/o.txt' && grep -qE '^cargo package --no-verify -p x --allow-dirty --target-dir ' '$STUBLOG' && [ \$(grep -c '^cargo package' '$STUBLOG') -eq 1 ]"
 chk "(b) no lock: the tree is unchanged (no Cargo.lock left behind)" bash -c "[ -z \"\$(git -C '$b' status --porcelain --untracked-files=all)\" ]"
 STUB_SOURCES_RC=1 run "$b"; rc=$?
@@ -64,7 +64,7 @@ chk "(b) the nachpruefung list of a red step carries no --locked either" bash -c
 BIN="$tmp/bin/does-not-exist" run "$b"; rc=$?
 chk "(b) check-sources binary missing: red, never skipped" bash -c "[ $rc -eq 1 ] && grep -q '^gate sources: rc=' '$tmp/o.txt' && ! grep -q '^gate sources: rc=0' '$tmp/o.txt'"
 
-# (c) a library whose Cargo.toml takes an own crate by git: the REAL fs-release says red
+# (c) a library whose Cargo.toml takes an own crate by git: the REAL fs-ci says red
 c="$tmp/c"; mkrepo "$c"; libsrc "$c"; printf '\n[dependencies]\nfs-types = { git = "https://github.com/FreeSynergy-Net/fs-types", rev = "ddd9e136" }\n' >>"$c/Cargo.toml"; commit "$c"; BIN="$real" run "$c"; rc=$?
 chk "(c) git source on an own repo: gates rc 1" [ "$rc" -eq 1 ]
 chk "(c) git source on an own repo: step sources is red and names the finding" bash -c "grep -q '^gate sources: rc=1' '$tmp/o.txt' && grep -q 'fs-types' '$tmp/o.txt'"
@@ -146,10 +146,10 @@ done
 # git failing is rc 2, never library (S11)
 printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/bin/git-fail"; mkdir -p "$tmp/gitfail"; printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/gitfail/git"; chmod +x "$tmp/gitfail/git"
 chk "git failing: lock-mode.sh rc 2, never library" bash -c "out=\"\$(PATH='$tmp/gitfail':\$PATH bash '$here/lock-mode.sh' '$b')\"; rc=\$?; [ \$rc -eq 2 ] && [ \"\$out\" != library ]"
-# M2: without FS_RELEASE_BIN (the CI way) fs-release is built from the action checkout WITH --locked, after a lock for gate 1 was made
+# M2: without FS_CI_BIN (the CI way) fs-ci is built from the action checkout WITH --locked, after a lock for gate 1 was made
 BIN="" run "$b"; rc=$?
-chk "no FS_RELEASE_BIN: cargo run --locked -p fs-release check-sources (stub) ran, gate green" bash -c "[ $rc -eq 0 ] && grep -q '^cargo run --locked --quiet -p fs-release -- check-sources .* --kind library --mode block' '$STUBLOG'"
-rm -f "$b/Cargo.lock"; : >"$STUBLOG"; env PATH="$tmp/bin:$PATH" FS_RELEASE_BIN= bash "$here/sources-gate.sh" "$b" >/dev/null 2>&1
+chk "no FS_CI_BIN: cargo run --locked -p fs-ci check-sources (stub) ran, gate green" bash -c "[ $rc -eq 0 ] && grep -q '^cargo run --locked --quiet -p fs-ci -- check-sources .* --kind library --mode block' '$STUBLOG'"
+rm -f "$b/Cargo.lock"; : >"$STUBLOG"; env PATH="$tmp/bin:$PATH" FS_CI_BIN= bash "$here/sources-gate.sh" "$b" >/dev/null 2>&1
 chk "gate 1 reads a lock: sources-gate.sh itself runs cargo generate-lockfile before check-sources (not by luck of clippy)" bash -c "grep -n -E '^cargo (generate-lockfile|run)' '$STUBLOG' | head -2 | tr '\n' ' ' | grep -q 'generate-lockfile.*run'"
 chk "sources-gate.sh run on its own leaves no Cargo.lock behind (D-S2)" test ! -e "$b/Cargo.lock"
 # D-M1: the flag the workflows derive is TESTED: the copied block runs (real cargo) and gives no flag for a library, --locked for a program / a committed lock; every cargo check|clippy|test call carries $LOCK_FLAG
@@ -179,9 +179,9 @@ wf_mutant '_windows-check.yml: condition inverted' _windows-check.yml 's/\[ "\$m
 wf_mutant '_windows-check.yml: $LOCK_FLAG removed from cargo test' _windows-check.yml 's/ \$LOCK_FLAG "\$\{extra/ "${extra/'
 wf_mutant 'ci.yml: result not exported' ci.yml 's/^( *)fs_lock_flag \. >> "\$GITHUB_ENV"/\1fs_lock_flag . >\/dev\/null/'
 rm -f "$b/Cargo.lock"
-# S6: in GitHub Actions FS_RELEASE_BIN is ignored (a caller env: must not make the step green without a run)
+# S6: in GitHub Actions FS_CI_BIN is ignored (a caller env: must not make the step green without a run)
 GITHUB_ACTIONS=true run "$b"; rc=$?
-chk "GITHUB_ACTIONS: FS_RELEASE_BIN is ignored and said, fs-release built by cargo run --locked" bash -c "grep -q 'FS_RELEASE_BIN ignored' '$tmp/o.txt' && grep -q '^cargo run --locked' '$STUBLOG' && ! grep -q '^fs-release ' '$STUBLOG'"
+chk "GITHUB_ACTIONS: FS_CI_BIN is ignored and said, fs-ci built by cargo run --locked" bash -c "grep -q 'FS_CI_BIN ignored' '$tmp/o.txt' && grep -q '^cargo run --locked' '$STUBLOG' && ! grep -q '^fs-release ' '$STUBLOG'"
 # S5: the nachpruefung line of the step sources is an allowed command
 chk "nachpruefung of step sources is bash {SCRIPTS}/sources-gate.sh {ROOT}" bash -c "grep -q 'sources) echo \"bash {SCRIPTS}/sources-gate.sh {ROOT}\"' '$here/gates.sh'"
 

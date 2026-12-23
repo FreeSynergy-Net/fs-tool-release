@@ -1,4 +1,4 @@
-# The NEW crate names of data/retired-crate-names.tsv that exist in the registry today (`fs-release pin-deps` renames an old name to one of these and refuses `--set <old name>`).
+# The NEW crate names of data/retired-crate-names.tsv that exist in the registry today (`fs-ci pin-deps` renames an old name to one of these and refuses `--set <old name>`).
 # A new name is added here by the owner when its first release is in the index (e.g. fs-kernel-rpc and fs-kernel-objects with rpc 0.15.0); until then the old name is the live one.
 fs-kernel-types
 fs-kernel-types-conformance
