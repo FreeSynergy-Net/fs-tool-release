@@ -24,7 +24,7 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@1536f6188464543b87612d29bb5197d255a63f1c
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@628768cb282ad066e2206d4ba604674c35714d4b
         with:
           toolchain: pinned
           cache: "false"
@@ -56,11 +56,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@1536f6188464543b87612d29bb5197d255a63f1c
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@628768cb282ad066e2206d4ba604674c35714d4b
         with:
           toolchain: pinned
       - name: Gates (fmt, clippy pedantic, test, coding rules; the same step list on every platform)
-        uses: FreeSynergy-Net/fs-tool-release/actions/gates@1536f6188464543b87612d29bb5197d255a63f1c
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@628768cb282ad066e2206d4ba604674c35714d4b
         with:
           working-directory: ${{ inputs.working-directory }}
           profile: ${{ inputs.profile }}
