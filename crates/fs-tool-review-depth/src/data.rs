@@ -58,9 +58,17 @@ pub fn parse(text: &str) -> Result<Data, String> {
             kinds: list_of(c, "kinds"),
         });
     }
-    for need in ["machine", "normal", "security"] {
-        if !classes.iter().any(|c| c.name == need) {
-            return Err(format!("review-depth.toml: the class {need} is missing"));
+    // the floors of the row counts are code: a data file can ask for more rows, never for fewer
+    for (need, floor) in [("machine", 0), ("normal", 1), ("security", 2)] {
+        match classes.iter().find(|c| c.name == need) {
+            None => return Err(format!("review-depth.toml: the class {need} is missing")),
+            Some(c) if c.rows < floor => {
+                return Err(format!(
+                "review-depth.toml: the class {need} needs at least {floor} rows, the file says {}",
+                c.rows
+            ))
+            }
+            Some(_) => {}
         }
     }
     let mut kinds = BTreeMap::new();

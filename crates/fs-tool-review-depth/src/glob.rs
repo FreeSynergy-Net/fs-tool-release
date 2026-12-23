@@ -11,8 +11,12 @@ fn walk(p: &[u8], s: &[u8]) -> bool {
         None => s.is_empty(),
         Some((b'*', rest)) if rest.first() == Some(&b'*') => {
             let rest = &rest[1..];
-            let rest = rest.strip_prefix(b"/").unwrap_or(rest);
-            (0..=s.len()).any(|at| walk(rest, &s[at..]))
+            if let Some(after) = rest.strip_prefix(b"/") {
+                // `**/name` matches `name` at the start or after a `/`, never in the middle of a part (`NOTname`)
+                (0..=s.len()).any(|at| (at == 0 || s[at - 1] == b'/') && walk(after, &s[at..]))
+            } else {
+                (0..=s.len()).any(|at| walk(rest, &s[at..]))
+            }
         }
         Some((b'*', rest)) => {
             let stop = s.iter().position(|&c| c == b'/').unwrap_or(s.len());

@@ -1,52 +1,9 @@
-//! Pattern: Arrange-Act-Assert (the kit rows of the floors of CUT PAPER-review-depth-by-risk: one row per floor).
+//! Pattern: Arrange-Act-Assert (the kit rows of the floors of PAPER-review-depth-by-risk: one row per floor, part 1).
 
-use fs_tool_allow_list::Listed;
+mod support;
+
 use fs_tool_review_depth::{classify, parse, Change, Class, Proof, Status};
-
-const TOOL: &str = "FreeSynergy-Net/fs-tool-release";
-const DATA: &str = r#"
-[[class]]
-name = "machine"
-rows = 0
-kinds = ["docs", "checklist", "format", "pins"]
-[[class]]
-name = "normal"
-rows = 1
-[[class]]
-name = "security"
-rows = 2
-[kind.docs]
-paths = ["*.md", "docs/**", "knowledge/**"]
-except = ["CHANGELOG.md", "**/CHANGELOG.md", "README.md"]
-[kind.checklist]
-paths = ["CHECKLIST.md", "**/CHECKLIST.md"]
-[kind.format]
-proof = "rustfmt"
-[kind.pins]
-proof = "pins"
-"#;
-
-fn security() -> Listed {
-    Listed::parse(
-        "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n",
-        "",
-    )
-}
-
-fn class_of(changes: &[Change], repo: &str) -> Class {
-    classify(
-        changes,
-        &parse(DATA).expect("data"),
-        &security(),
-        repo,
-        TOOL,
-    )
-    .class
-}
-
-fn modified(path: &str) -> Change {
-    Change::modified(path)
-}
+use support::*;
 
 #[test]
 fn k1_checklist_and_docs_alone_are_machine_and_need_no_row() {
@@ -138,7 +95,7 @@ fn k6_the_classifier_its_data_and_the_steering_files_are_security() {
     ] {
         assert_eq!(class_of(&[modified(path)], TOOL), Class::Security, "{path}");
     }
-    // a workflow of the tool repo is security; the same path in another repo is only normal
+    // a workflow is security in the tool repo and in any other repo (M4 of Advisor2)
     assert_eq!(
         class_of(&[modified(".github/workflows/release.yml")], TOOL),
         Class::Security
@@ -148,7 +105,7 @@ fn k6_the_classifier_its_data_and_the_steering_files_are_security() {
             &[modified(".github/workflows/release.yml")],
             "FreeSynergy-Net/fs-lib-a"
         ),
-        Class::Normal
+        Class::Security
     );
 }
 

@@ -46,6 +46,8 @@ pub enum Proof {
 pub struct Change {
     pub path: String,
     pub status: Status,
+    /// For a renamed file: the path it had before; the head is security when the old path is.
+    pub old_path: Option<String>,
     pub proof: Option<Proof>,
     /// The diff of this file deletes a `#[test]`.
     pub removed_test: bool,
@@ -62,6 +64,7 @@ impl Change {
         Self {
             path: path.to_string(),
             status: Status::Modified,
+            old_path: None,
             proof: None,
             removed_test: false,
             added_ignore: false,
@@ -79,21 +82,34 @@ pub struct Verdict {
 }
 
 /// Files whose change steers the release itself or the agents that hold push rights: always security (the classifier and its data included).
-const SECURITY_PATHS: [&str; 8] = [
+const SECURITY_FILES: [&str; 3] = [
     "data/security-list.toml",
     "data/review-depth.toml",
     ".fs/release.toml",
-    "CLAUDE.md",
-    "AGENTS.md",
-    "crates/fs-tool-review-depth/",
-    ".claude/",
-    "crates/fs-gate/",
 ];
 
-/// Paths in the tool repo itself that are security: workflows and actions.
-const TOOL_SECURITY_PREFIXES: [&str; 2] = [".github/workflows/", "actions/"];
+/// Folders whose change is security in the tool repo or in any repo, at ANY depth (a part of the path): the steering files of the agents, and `.github`
+/// (a caller workflow carries `secrets: inherit` and `id-token` into the release chain).
+const SECURITY_PARTS: [&str; 3] = [".claude", ".github", ".cargo"];
 
-const CODE_OR_DATA: [&str; 5] = [".rs", ".toml", ".yaml", ".yml", ".json"];
+/// Files that steer agents with push rights, at any depth.
+const SECURITY_NAMES: [&str; 4] = ["CLAUDE.md", "AGENTS.md", "build.rs", "deny.toml"];
+
+/// Prefixes of the tool repo itself (and of the classifier): gates, the classifier, actions.
+const SECURITY_PREFIXES: [&str; 3] = [
+    "crates/fs-tool-review-depth/",
+    "crates/fs-gate/",
+    "actions/",
+];
+
+/// A docs or checklist kind covers TEXT only: an allow-list of extensions (behaviour is never text, and a script, a picture or a binary under `docs/`
+/// is not documentation).
+const TEXT_EXTENSIONS: [&str; 2] = [".md", ".txt"];
+
+/// GitHub names are not case-sensitive.
+fn same_repo(a: &str, b: &str) -> bool {
+    a.eq_ignore_ascii_case(b)
+}
 
 /// The class of a head from its changes. `repo` is `Owner/name` of the head's repo, `tool_repo` the slug of the tool repo.
 #[must_use]
@@ -136,10 +152,21 @@ fn classify_one(
         return (Class::Security, why);
     }
     if c.status == Status::Renamed {
-        return (Class::Normal, "a renamed file is a change of its kind");
+        return if same_repo(repo, tool_repo) {
+            (Class::Security, "a renamed file of the tool repo")
+        } else {
+            (Class::Normal, "a renamed file is a change of its kind")
+        };
     }
     if machine_kind(c, data) {
         (Class::Machine, "machine")
+    } else if same_repo(repo, tool_repo) {
+        // the land, tag and row-reader logic, the gates, the scripts, the data and the workflows all live in the tool repo: no path of it outside
+        // a machine kind is only normal
+        (
+            Class::Security,
+            "a change of the tool repo that is not text, a checklist or a proven pin or format",
+        )
     } else {
         (
             Class::Normal,
@@ -154,17 +181,32 @@ fn security_reason(
     repo: &str,
     tool_repo: &str,
 ) -> Option<&'static str> {
+    if let Some(old) = &c.old_path {
+        // a rename away from a security path is checked on the OLD path too
+        let before = Change {
+            path: old.clone(),
+            old_path: None,
+            status: Status::Modified,
+            proof: None,
+            ..c.clone()
+        };
+        if let Some(why) = security_reason(&before, security, repo, tool_repo) {
+            return Some(why);
+        }
+    }
     if c.removed_test || c.added_ignore || c.added_continue_on_error {
         return Some("removes or loosens a test, a kit row or a gate");
     }
-    if SECURITY_PATHS
-        .iter()
-        .any(|p| c.path == *p || (p.ends_with('/') && c.path.starts_with(p)))
+    let name = c.path.rsplit('/').next().unwrap_or(&c.path);
+    if SECURITY_FILES.contains(&c.path.as_str())
+        || SECURITY_NAMES.contains(&name)
+        || name.starts_with("rust-toolchain")
+        || (c.path.split('/').any(|part| SECURITY_PARTS.contains(&part)) && !is_pins_proof(c))
+        || (same_repo(repo, tool_repo) && SECURITY_PREFIXES.iter().any(|p| c.path.starts_with(p)))
     {
-        return Some("a file that steers the release, the gates, the classifier or the agents");
-    }
-    if repo == tool_repo && TOOL_SECURITY_PREFIXES.iter().any(|p| c.path.starts_with(p)) {
-        return Some("a workflow or an action of the tool repo");
+        return Some(
+            "a file that steers the release, the gates, the classifier, a workflow or the agents",
+        );
     }
     let krate = c
         .path
@@ -179,6 +221,11 @@ fn security_reason(
     None
 }
 
+/// The reviewed-pins proof the adapter computed on a modified file: the only way a `.github` file is not security.
+fn is_pins_proof(c: &Change) -> bool {
+    c.proof == Some(Proof::Pins) && c.status == Status::Modified
+}
+
 fn machine_kind(c: &Change, data: &Data) -> bool {
     let Some(machine) = data.classes.iter().find(|k| k.name == "machine") else {
         return false;
@@ -191,8 +238,7 @@ fn machine_kind(c: &Change, data: &Data) -> bool {
             Some("rustfmt") => c.proof == Some(Proof::Rustfmt) && c.status == Status::Modified,
             Some("pins") => c.proof == Some(Proof::Pins) && c.status == Status::Modified,
             _ => {
-                // behaviour is never text: code and data files are not docs, whatever folder they sit in
-                !CODE_OR_DATA.iter().any(|ext| c.path.ends_with(ext))
+                TEXT_EXTENSIONS.iter().any(|ext| c.path.ends_with(ext))
                     && kind.paths.iter().any(|p| matches(p, &c.path))
                     && !kind.except.iter().any(|p| matches(p, &c.path))
             }
