@@ -96,6 +96,7 @@ fn t6_only_a_plain_data_path_is_read_and_production_needs_a_listed_git() {
     let files = all_files();
     let (origin, clone) = origin_and_clone("tool-data-t6", &refs(&files));
     let reader = reader(&origin, &clone);
+    let fresh = reader.refresh().expect("fresh");
     for bad in [
         "../x",
         "data/../Cargo.toml",
@@ -105,7 +106,7 @@ fn t6_only_a_plain_data_path_is_read_and_production_needs_a_listed_git() {
         "data/",
         "data/a b",
     ] {
-        assert!(reader.read(bad).is_err(), "{bad}");
+        assert!(fresh.read(bad).is_err(), "{bad}");
     }
     assert!(OriginReader::production(&["git", "/definitely/not/git"], &clone).is_err());
 }

@@ -79,12 +79,18 @@ impl OriginReader {
     ///
     /// # Errors
     /// The origin is not the tool repo, or the fetch failed.
-    pub fn refresh(&self) -> Result<(), String> {
+    pub fn refresh(&self) -> Result<Fresh<'_>, String> {
         self.check_origin()?;
-        self.run(&["fetch", "--quiet", "origin", "main"])
-            .map(|_| ())
+        self.run(&["fetch", "--quiet", "origin", "main"])?;
+        Ok(Fresh(self))
     }
+}
 
+/// An `origin/main` that was fetched just now from the checked origin: only this handle can read (the order refresh, then read is a type).
+#[derive(Debug)]
+pub struct Fresh<'a>(&'a OriginReader);
+
+impl Fresh<'_> {
     /// The text of `path` (a plain repo path under `data/`) on `origin/main`.
     ///
     /// # Errors
@@ -99,6 +105,7 @@ impl OriginReader {
         if !plain {
             return Err(format!("{path:?} is not a plain data/<name> path"));
         }
-        self.run(&["show", &format!("refs/remotes/origin/main:{path}")])
+        self.0
+            .run(&["show", &format!("refs/remotes/origin/main:{path}")])
     }
 }
