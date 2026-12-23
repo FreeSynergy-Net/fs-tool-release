@@ -18,7 +18,7 @@ use support_run::*;
 #[test]
 fn r1_an_attested_crate_and_an_imported_old_crate_are_one_report() {
     let _serial = serial();
-    let (old, import_sha) = old_index("fs-old", "0.3.0");
+    let (old, import_sha) = old_index("run-r1", "fs-old", "0.3.0");
     let files = lists(&import_sha);
     let (origin, clone) = origin_and_clone(
         "run-r1",
@@ -62,7 +62,7 @@ fn r1_an_attested_crate_and_an_imported_old_crate_are_one_report() {
 fn r2_a_version_that_is_imported_and_released_is_red() {
     let _serial = serial();
     // the import list names fs-lib-a 0.1.0, which the org also releases
-    let (old, import_sha) = old_index("fs-lib-a", "0.1.0");
+    let (old, import_sha) = old_index("run-r2", "fs-lib-a", "0.1.0");
     let mut files = lists(&import_sha);
     files[7].1 = format!("# source: fs-crates commit {OLD_COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"{import_sha}\"\nversion = \"0.1.0\"\n");
     let (origin, clone) = origin_and_clone(

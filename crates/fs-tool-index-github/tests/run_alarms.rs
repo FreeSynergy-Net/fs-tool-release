@@ -17,7 +17,7 @@ fn run_with(name: &str, set: impl FnOnce(&Fake)) -> fs_tool_index_github::RunErr
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
     let (origin, clone, fake, out) = world(name, &sha);
     set(&fake);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-old-{name}"));
     let err = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
