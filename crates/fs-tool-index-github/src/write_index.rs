@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 
 use fs_tool_index_generator::{read_index_dir, rows_of_index};
 
+use crate::config::config_json;
 use crate::gh::Gh;
 use crate::git::OriginReader;
 use crate::run::generate_index;
@@ -63,7 +64,7 @@ pub struct Written {
 pub const SHOWN_REFUSALS: usize = 12;
 
 /// Runs the generator with the rows of `old_index` as the deployed rows (a version that is there may not change its checksum: that is RED) and
-/// writes the files into `out` (empty or missing).
+/// writes the files into `out` (empty or missing), plus the `config.json` of the registry at `registry_url`.
 ///
 /// # Errors
 /// The output folder is not empty, the run fails, any repo or version is red (NOTHING is written), or a file cannot be written (the folder is not
@@ -74,8 +75,10 @@ pub fn generate_to_folder(
     scratch: &Path,
     old_index: &Path,
     out: &Path,
+    registry_url: &str,
 ) -> Result<Written, RunError> {
     empty_or_missing(out)?;
+    let config = config_json(registry_url)?;
     let previous = rows_of_index(&read_index_dir(old_index)?)?;
     let run = generate_index(origin, gh, scratch, old_index, &previous)?;
     if !run.report.red.is_empty() {
@@ -102,9 +105,11 @@ pub fn generate_to_folder(
             missing.iter().take(5).collect::<Vec<_>>()
         )));
     }
-    write_all_or_nothing(out, &run.report.files)?;
+    let mut files = run.report.files.clone();
+    files.insert("config.json".to_string(), config);
+    write_all_or_nothing(out, &files)?;
     Ok(Written {
-        files: run.report.files.len(),
+        files: files.len(),
         refused: run.refusals.len(),
         reasons: run
             .refusals
