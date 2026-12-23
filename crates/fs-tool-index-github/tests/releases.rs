@@ -29,6 +29,8 @@ fn key(path: &str) -> String {
 
 struct Fake {
     dir: PathBuf,
+    /// The tag name the fixtures attest (default `v<version>` of the asset).
+    ref_tag: std::cell::RefCell<Option<String>>,
 }
 
 impl Fake {
@@ -51,7 +53,10 @@ impl Fake {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         }
-        Self { dir }
+        Self {
+            dir,
+            ref_tag: std::cell::RefCell::new(None),
+        }
     }
 
     fn put(&self, path: &str, content: &str) {
@@ -118,7 +123,7 @@ impl Fake {
                 "issuer": "https://token.actions.githubusercontent.com",
                 "buildSignerURI": "https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v0.0.19",
                 "buildSignerDigest": SIGNER_SHA,
-                "sourceRepositoryRef": format!("refs/tags/v{}", crate_name.rsplit('-').next().unwrap_or("")),
+                "sourceRepositoryRef": format!("refs/tags/{}", self.ref_tag.borrow().clone().unwrap_or_else(|| format!("v{}", crate_name.rsplit('-').next().unwrap_or("")))),
                 "sourceRepositoryDigest": COMMIT,
                 "sourceRepositoryIdentifier": "77",
                 "sourceRepositoryURI": format!("https://github.com/{slug}"),
@@ -222,11 +227,10 @@ fn e4_02_forks_and_archived_repos_get_nothing() {
 }
 
 #[test]
-fn e4_03_a_draft_a_prerelease_and_a_tag_that_is_not_v_version_are_refused() {
+fn e4_03_a_draft_and_a_tag_of_no_known_form_are_refused() {
     let _serial = serial();
     for (tag, draft, pre, needle) in [
         ("v0.1.0", true, false, "draft"),
-        ("v0.1.0", false, true, "draft or prerelease"),
         ("0.1.0", false, false, "not v<version>"),
     ] {
         let fake = good("rel-e4-03");
@@ -429,4 +433,95 @@ fn e4_12_an_unattested_asset_is_refused_and_the_attested_one_stays() {
         "{:?}",
         got.refusals
     );
+}
+
+/// A release shaped like `actions/library-release/release.sh` makes it: published as a GitHub pre-release (working versions).
+#[test]
+fn e4_13_a_github_prerelease_flag_decides_nothing_but_a_semver_prerelease_version_does() {
+    let _serial = serial();
+    let fake = good("rel-e4-13");
+    fake.releases(
+        SLUG,
+        &json!([release(
+            "v0.1.0",
+            false,
+            true,
+            &json!([asset_entry(5, "fs-lib-a-0.1.0.crate", 12)])
+        )]),
+    );
+    let got = fake.run().expect("run");
+    assert_eq!(got.releases.len(), 1, "{:?}", got.refusals);
+    let fake = good("rel-e4-13b");
+    fake.releases(
+        SLUG,
+        &json!([release(
+            "v0.1.0-rc.1",
+            false,
+            true,
+            &json!([asset_entry(5, "fs-lib-a-0.1.0-rc.1.crate", 12)])
+        )]),
+    );
+    refused(&fake, "SemVer pre-release");
+}
+
+#[test]
+fn e4_14_a_per_crate_tag_is_accepted_for_that_crate_only_and_the_real_tag_name_is_attested() {
+    let _serial = serial();
+    let tag = "fs-lib-a-v0.1.0";
+    let fake = good("rel-e4-14");
+    *fake.ref_tag.borrow_mut() = Some(tag.into());
+    fake.asset(SLUG, 5, "fs-lib-a-0.1.0.crate", "crate bytes 1", 11);
+    fake.releases(
+        SLUG,
+        &json!([release(
+            tag,
+            false,
+            true,
+            &json!([asset_entry(5, "fs-lib-a-0.1.0.crate", 12)])
+        )]),
+    );
+    fake.tag(SLUG, tag, "tag", "ahead");
+    let got = fake.run().expect("run");
+    let [rel] = got.releases.as_slice() else {
+        panic!("{:?}", got.refusals)
+    };
+    assert_eq!(rel.tag, tag);
+    // another crate in the release of a per-crate tag is refused
+    let fake = good("rel-e4-14b");
+    *fake.ref_tag.borrow_mut() = Some(tag.into());
+    fake.asset(SLUG, 5, "fs-lib-a-0.1.0.crate", "crate bytes 1", 11);
+    fake.releases(
+        SLUG,
+        &json!([release(
+            tag,
+            false,
+            true,
+            &json!([
+                asset_entry(5, "fs-lib-a-0.1.0.crate", 12),
+                asset_entry(6, "fs-lib-b-0.1.0.crate", 12)
+            ])
+        )]),
+    );
+    fake.tag(SLUG, tag, "tag", "ahead");
+    fake.asset(SLUG, 6, "fs-lib-b-0.1.0.crate", "crate bytes 2", 12);
+    let got = fake.run().expect("run");
+    assert_eq!(got.releases[0].assets.len(), 1);
+    assert!(
+        got.refusals.iter().any(|r| r.what.contains("fs-lib-b")),
+        "{:?}",
+        got.refusals
+    );
+    // the attestation of a per-crate tag that names `refs/tags/v0.1.0` (a rebuilt ref) is refused
+    let fake = good("rel-e4-14c");
+    fake.releases(
+        SLUG,
+        &json!([release(
+            tag,
+            false,
+            true,
+            &json!([asset_entry(5, "fs-lib-a-0.1.0.crate", 12)])
+        )]),
+    );
+    fake.tag(SLUG, tag, "tag", "ahead");
+    refused(&fake, "source ref");
 }

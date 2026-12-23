@@ -18,6 +18,7 @@ fn expect() -> Expect {
         repo_slug: "FreeSynergy-Net/fs-lib-a".into(),
         repo_id: 77,
         version: "0.1.0".into(),
+        tag: "v0.1.0".into(),
         tag_commit: TAG_COMMIT.into(),
         subject_name: "fs-lib-a-0.1.0.crate".into(),
         sha256: DIGEST.into(),
@@ -384,4 +385,25 @@ fn e3_13_a_failure_carries_a_bounded_tail_of_stderr() {
         .expect_err("fails");
     assert!(err.contains("the real reason"), "{err}");
     assert!(err.len() < 1500, "{}", err.len());
+}
+
+#[test]
+fn e3_14_the_source_ref_is_the_real_tag_name_for_both_tag_forms() {
+    let mut per_crate = expect();
+    per_crate.tag = "fs-lib-a-v0.1.0".into();
+    let ok = mutate(
+        &[
+            "verificationResult",
+            "signature",
+            "certificate",
+            "sourceRepositoryRef",
+        ],
+        json!("refs/tags/fs-lib-a-v0.1.0"),
+    );
+    let json = Value::Array(vec![ok]).to_string();
+    assert_eq!(check_result(&json, &per_crate).map(|c| c.time), Ok(TIME));
+    // a ref REBUILT from the version (`v0.1.0`) is not the real tag `fs-lib-a-v0.1.0`
+    assert!(run(&[entry()]).is_ok());
+    let rebuilt = Value::Array(vec![entry()]).to_string();
+    assert!(check_result(&rebuilt, &per_crate).is_err());
 }

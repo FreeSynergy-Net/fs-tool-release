@@ -27,8 +27,10 @@ pub struct Expect {
     pub repo_slug: String,
     /// The numeric id of the source repo.
     pub repo_id: u64,
-    /// The crate version (the ref must be `refs/tags/v<version>`).
+    /// The crate version.
     pub version: String,
+    /// The REAL tag name of the release (`v<version>` or `<crate>-v<version>`); the source ref must be exactly `refs/tags/<tag>`.
+    pub tag: String,
     /// The commit the tag points to.
     pub tag_commit: String,
     /// `<name>-<version>.crate`.
@@ -259,7 +261,7 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
         same(
             "the source ref",
             text(cert, "sourceRepositoryRef")?,
-            &format!("refs/tags/v{}", expect.version),
+            &format!("refs/tags/{}", expect.tag),
         )?;
         same(
             "the source commit",
@@ -330,15 +332,9 @@ impl<'a> GhAttestations<'a> {
             .ok_or_else(|| "gh printed no version".into())
     }
 
-    fn ask(
-        &self,
-        file: &Path,
-        release: &Release,
-        version: &str,
-        signer_sha: &str,
-    ) -> Result<String, String> {
+    fn ask(&self, file: &Path, release: &Release, signer_sha: &str) -> Result<String, String> {
         let file_arg = file.to_str().ok_or("the file path is not UTF-8")?;
-        let source_ref = format!("refs/tags/v{version}");
+        let source_ref = format!("refs/tags/{}", release.tag);
         let command = self.gh.command(&[
             "attestation",
             "verify",
@@ -410,6 +406,7 @@ impl<'a> GhAttestations<'a> {
             repo_slug: release.repo.slug.clone(),
             repo_id: release.repo.id,
             version: asset.version.clone(),
+            tag: release.tag.clone(),
             tag_commit: release.tag_commit.clone(),
             subject_name: format!("{}-{}.crate", asset.name, asset.version),
             sha256: downloaded.sha256.clone(),
@@ -418,7 +415,7 @@ impl<'a> GhAttestations<'a> {
         let mut last = String::from("no listed signer");
         for pair in &self.accepted {
             match self
-                .ask(&downloaded.path, release, &asset.version, &pair.sha)
+                .ask(&downloaded.path, release, &pair.sha)
                 .and_then(|json| {
                     let checked = check_result(&json, &expect)?;
                     let listed = self.listed(release, &expect.sha256)?;
