@@ -143,6 +143,10 @@ jobs:
         id: gates-data-mode
         continue-on-error: true
         run: bash scripts/test_gates_data_mode.sh
+      - name: docs-only mode of the gates self test (repo with only text, Cargo gates omitted and said so; code without a root Cargo.toml red; gained Cargo.toml = full gates; mutants)
+        id: gates-docs-only
+        continue-on-error: true
+        run: bash scripts/test_gates_docs_only.sh
       - name: light gate of the semver check self test (checklist-only head = true, also from a depth-1 clone; code commit then checklist commit = false)
         id: semver-light
         continue-on-error: true
@@ -260,6 +264,7 @@ jobs:
             plan-probe-step ${{ steps.plan-probe-step.outcome }}
             affected-crates ${{ steps.affected-crates.outcome }}
             gates-data-mode ${{ steps.gates-data-mode.outcome }}
+            gates-docs-only ${{ steps.gates-docs-only.outcome }}
             semver-light ${{ steps.semver-light.outcome }}
             gates-library-mode ${{ steps.gates-library-mode.outcome }}
             topmost-changelog-section ${{ steps.topmost-changelog-section.outcome }}

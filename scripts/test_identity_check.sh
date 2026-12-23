@@ -85,9 +85,14 @@ chk "N1c static: step identity exists exactly once" test "$(grep -c '^  step ide
 GK="$tmp/gk"; mkdir -p "$GK/scripts" "$GK/bin"
 cp "$here/gates.sh" "$here/lib_gates_guard.sh" "$here/lib_gates_list.sh" "$here/lock-mode.sh" "$tool" "$GK/scripts/"
 echo 1.0.0 >"$GK/RUST_VERSION"; printf '#!/usr/bin/env bash\nexit 0\n' >"$GK/scripts/gates-lock.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/gates-files.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/licence-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/doors-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/bin-build-gate.sh"; : >"$GK/scripts/check_rust_rules.py"
-printf '#!/usr/bin/env bash\ngit -C "$FIXTURE" update-ref refs/remotes/origin/main HEAD\nexit 0\n' >"$GK/bin/cargo"
+cat >"$GK/bin/cargo" <<'STUB'
+#!/usr/bin/env bash
+if [ "$1" = metadata ]; then echo '{"packages":[],"workspace_members":[]}'; exit 0; fi
+git -C "$FIXTURE" update-ref refs/remotes/origin/main HEAD
+exit 0
+STUB
 printf '#!/usr/bin/env bash\necho rustc 0\n' >"$GK/bin/rustc"; chmod +x "$GK/bin/cargo" "$GK/bin/rustc"
-cp -r "$tmp/c" "$tmp/e"; git -C "$tmp/e" update-ref refs/remotes/origin/main "$(git -C "$tmp/e" rev-parse HEAD~2)"; git -C "$tmp/e" config --local --unset freesynergy.identity-test-base 2>/dev/null
+cp -r "$tmp/c" "$tmp/e"; printf "[workspace]\n" >"$tmp/e/Cargo.toml"; : >"$tmp/e/Cargo.lock"; git -C "$tmp/e" update-ref refs/remotes/origin/main "$(git -C "$tmp/e" rev-parse HEAD~2)"; git -C "$tmp/e" config --local --unset freesynergy.identity-test-base 2>/dev/null
 gates_ci() { env -u GATES_ONLY_GUARD -u GIT_DIR PATH="$GK/bin:$PATH" FIXTURE="$tmp/e" CI=true GITHUB_ACTIONS=true TMPDIR="$tmp" FS_GATES_FEHLERLISTE_DIR="$tmp" bash "$1" "$tmp/e" >"$tmp/g.out" 2>&1; }
 gates_ci "$GK/scripts/gates.sh"; grc=$?
 chk "N1c: stub cargo moves origin/main, identity still red: 'gate identity: rc=1', gates rc 1" test "$grc" -eq 1 -a -n "$(grep -x 'gate identity: rc=1' "$tmp/g.out")"

@@ -221,6 +221,11 @@ else
   if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f commands.toml ]; }; then
     step data-mode error gates_data_mode_check "$root"
     if found_rs="$(gates_rust_files "$root")" && [ -z "$found_rs" ]; then data_mode=1; fi # a failed listing (rc 2) is never data mode
+  # [DOCS-ONLY] No Cargo.toml, no scaffold.toml, no commands.toml: a repo that holds only text (README, CHECKLIST, licences, a program repo before its first description). Same rule as data mode: said out loud,
+  # and RED when a Cargo.toml / Cargo.lock / *.rs exists anywhere in the tree (losing the manifest never switches the gates off). Self test: scripts/test_gates_docs_only.sh.
+  elif [ ! -f Cargo.toml ]; then
+    step docs-only error gates_docs_only_check "$root"
+    if found_rs="$(gates_rust_files "$root")" && [ -z "$found_rs" ]; then data_mode=1; fi
   fi
   if [ -z "$data_mode" ]; then
   step fmt style cargo fmt --check

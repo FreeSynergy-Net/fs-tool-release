@@ -38,7 +38,7 @@ export STUBLOG="$tmp/cargo.log"
 
 # a mechanism folder (scripts + RUST_VERSION) and a repo with its own copy of it (no fs-release tag is pinned: the repo's own scripts count)
 mkmech() { rm -rf "$1"; mkdir -p "$1"; cp -r "$here" "$1/scripts"; mkdir -p "$1/configs"; cp "$here/../configs/nextest.toml" "$1/configs/"; rm -rf "$1/scripts/__pycache__"; printf '#!/usr/bin/env bash\n[ -n "${RED_LICENCE:-}" ] && { echo "licence gate NOT RUN: stub" >&2; exit 64; }\nexit 0\n' >"$1/scripts/licence-gate.sh"; printf '#!/usr/bin/env bash\nexit 0\n' >"$1/scripts/doors-gate.sh"; cp "$1/scripts/doors-gate.sh" "$1/scripts/bin-build-gate.sh"; echo 1.0.0 >"$1/RUST_VERSION"; }
-mkrepo() { mkmech "$1"; git init -q -b main "$1"; echo x >"$1/a.txt"; echo "__pycache__/" >"$1/.gitignore"; git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
+mkrepo() { mkmech "$1"; git init -q -b main "$1"; echo x >"$1/a.txt"; printf "[workspace]\n" >"$1/Cargo.toml"; : >"$1/Cargo.lock"; echo "__pycache__/" >"$1/.gitignore"; git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
 app="$tmp/app"; mkrepo "$app"
 gates() { # <gates.sh> <list dir> [env...]: stdout+stderr in $tmp/o.txt; the rc is returned
   local g="$1" d="$2"; shift 2
