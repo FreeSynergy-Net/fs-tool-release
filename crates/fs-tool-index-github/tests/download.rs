@@ -220,7 +220,10 @@ fn n1_a_slow_drip_is_killed_at_the_time_limit() {
         .expect_err("too slow");
     assert!(started.elapsed() < std::time::Duration::from_secs(10));
     assert!(err.contains("more than"), "{err}");
-    assert!(!dir.join("slow.crate").exists(), "the partial file is removed");
+    assert!(
+        !dir.join("slow.crate").exists(),
+        "the partial file is removed"
+    );
 }
 
 #[test]

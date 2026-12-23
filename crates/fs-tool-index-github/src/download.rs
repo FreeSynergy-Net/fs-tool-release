@@ -111,7 +111,10 @@ impl GhDownloader {
             .map_err(|e| format!("gh: {e}"))?;
         if timed_out.load(std::sync::atomic::Ordering::SeqCst) {
             let _ = std::fs::remove_file(&path);
-            return Err(format!("gh was killed: more than {:?} for one download", self.limit));
+            return Err(format!(
+                "gh was killed: more than {:?} for one download",
+                self.limit
+            ));
         }
         let copied = copied.inspect_err(|_| {
             let _ = std::fs::remove_file(&path);
