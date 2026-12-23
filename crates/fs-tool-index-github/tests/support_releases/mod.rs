@@ -113,9 +113,16 @@ impl Fake {
     }
 
     /// An asset: its bytes behind the download path, the attestation fixture for its file, the list of attestations of its digest.
-    pub fn asset(&self, slug: &str, id: u64, file: &str, bytes: &str, minute: u8) {
-        self.put(&format!("repos/{slug}/releases/assets/{id}"), bytes);
-        let digest = sha256_hex(bytes.as_bytes());
+    pub fn asset(&self, slug: &str, id: u64, file: &str, bytes: impl AsRef<[u8]>, minute: u8) {
+        let bytes = bytes.as_ref();
+        std::fs::write(
+            self.dir
+                .join("api")
+                .join(key(&format!("repos/{slug}/releases/assets/{id}"))),
+            bytes,
+        )
+        .expect("asset bytes");
+        let digest = sha256_hex(bytes);
         let crate_name = file.trim_end_matches(".crate");
         let entry = json!([{"verificationResult": {
             "statement": {"predicateType": "https://slsa.dev/provenance/v1",

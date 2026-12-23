@@ -1,69 +1,11 @@
 //! Pattern: Arrange-Act-Assert (head e2b: the lists are read from `origin/main` of a real git origin built in the target tmp dir; a failed fetch,
 //! a file that is not on origin/main, a working-tree edit that is not committed and a path outside `data/` are all errors).
 
-use std::path::{Path, PathBuf};
-use std::process::Command;
+mod support_origin;
 
 use fs_tool_index_generator::SecurityNames;
 use fs_tool_index_github::{load_tool_data, OriginReader};
-
-const GIT: &str = "/usr/bin/git";
-const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
-const COMMIT: &str = "eab685cd24414fc1c390af941019cb4df5279b08";
-
-fn git(dir: &Path, args: &[&str]) {
-    let out = Command::new(GIT)
-        .arg("-C")
-        .arg(dir)
-        .args([
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@example.invalid",
-            "-c",
-            "init.defaultBranch=main",
-        ])
-        .args(args)
-        .output()
-        .expect("git");
-    assert!(
-        out.status.success(),
-        "git {args:?}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-}
-
-fn scratch(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("mkdir");
-    dir
-}
-
-/// An origin repo with the five data files committed on main, and a clone of it that is the tool checkout.
-fn origin_and_clone(name: &str, files: &[(&str, &str)]) -> (PathBuf, PathBuf) {
-    let root = scratch(name);
-    let (origin, clone) = (root.join("origin"), root.join("clone"));
-    std::fs::create_dir_all(origin.join("data")).expect("mkdir");
-    git(&origin, &["init", "-q"]);
-    for (file, text) in files {
-        std::fs::write(origin.join("data").join(file), text).expect("write");
-    }
-    git(&origin, &["add", "-A"]);
-    git(&origin, &["commit", "-q", "-m", "data"]);
-    let out = Command::new(GIT)
-        .args(["clone", "-q"])
-        .arg(&origin)
-        .arg(&clone)
-        .output()
-        .expect("clone");
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    (origin, clone)
-}
+use support_origin::*;
 
 fn all_files() -> Vec<(&'static str, String)> {
     vec![
@@ -76,13 +18,6 @@ fn all_files() -> Vec<(&'static str, String)> {
         ("crate-import.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"aa\"\nversion = \"0.1.0\"\n")),
         ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n".into()),
     ]
-}
-
-/// The tool checkout trusts the test origin (a folder) only through the test-double feature.
-fn reader(origin: &Path, clone: &Path) -> OriginReader {
-    OriginReader::production(&[GIT], clone)
-        .expect("git")
-        .allowing_origin(origin.to_str().expect("utf-8 path"))
 }
 
 fn refs<'a>(files: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a str)> {

@@ -6,12 +6,12 @@
 //! `<old-index-dir>/crates/<name>/`, recomputes the sha256 and compares with the old index; exit 0 only when all rows are equal.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 use fs_tool_index_generator::{
     compare, generate_imports, import_list_from_index, parse_import_file, parse_yanks_file,
-    render_import_file, render_yanks_file, yanks_from_index, CrateFiles, Lists,
+    render_import_file, render_yanks_file, yanks_from_index, CrateDir, Lists,
 };
 
 /// Files of the old index repo that are not index files.
@@ -23,19 +23,6 @@ const NOT_INDEX: [&str; 6] = [
     ".gitignore",
     ".gitattributes",
 ];
-
-struct Dir(PathBuf);
-impl CrateFiles for Dir {
-    fn bytes(&self, name: &str, version: &str) -> Option<Vec<u8>> {
-        std::fs::read(
-            self.0
-                .join("crates")
-                .join(name)
-                .join(format!("{name}-{version}.crate")),
-        )
-        .ok()
-    }
-}
 
 fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<(), String> {
     for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
@@ -133,7 +120,12 @@ fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
         yanks: yanked,
         ..Lists::default()
     };
-    let report = generate_imports(&imports, &Dir(dir.to_path_buf()), &lists, &BTreeMap::new());
+    let report = generate_imports(
+        &imports,
+        &CrateDir(dir.to_path_buf()),
+        &lists,
+        &BTreeMap::new(),
+    );
     let result = compare(&report.files, &index);
     let summary = format!(
         "source {commit}: {} imports, {} refused, {} rows generated, {} in the old index, {} differing, config.json: {}",
