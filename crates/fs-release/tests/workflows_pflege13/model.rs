@@ -5,9 +5,9 @@ use serde_json::{json, Value};
 pub fn load(name: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../workflows")
-        .join(format!("{name}.yaml"));
+        .join(format!("{name}.toml"));
     let text = std::fs::read_to_string(path).unwrap();
-    serde_norway::from_str(&text).unwrap()
+    toml::from_str(&text).unwrap()
 }
 
 fn list(d: &Value) -> &Vec<Value> {

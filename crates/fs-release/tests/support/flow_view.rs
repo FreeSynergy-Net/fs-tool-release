@@ -82,7 +82,7 @@ fn entry(k: &str, v: &Node, indent: usize, out: &mut String) {
         }
         Node::Map(t) => {
             let _ = writeln!(out, "{}{key}:", pad(indent));
-            for (k, v) in t {
+            for (k, v) in step_order(t) {
                 entry(k, v, indent + 2, out);
             }
         }
@@ -109,6 +109,19 @@ fn entry(k: &str, v: &Node, indent: usize, out: &mut String) {
     }
 }
 
+/// TOML needs the scalars before the tables, so the file holds `then` before `with`/`set`; the old text layout has `then` after the
+/// body keys and before `metadata` (the tests read `then: end` as the end of a step).
+fn step_order(t: &[(String, Node)]) -> Vec<(&String, &Node)> {
+    let rank = |k: &str| match k {
+        "then" => 1,
+        "metadata" => 2,
+        _ => 0,
+    };
+    let mut keys: Vec<(&String, &Node)> = t.iter().map(|(k, v)| (k, v)).collect();
+    keys.sort_by_key(|(k, _)| rank(k));
+    keys
+}
+
 fn seq(a: &[Node], indent: usize, out: &mut String) {
     for item in a {
         match item {
@@ -118,7 +131,7 @@ fn seq(a: &[Node], indent: usize, out: &mut String) {
                 match v {
                     Node::Map(sub) if !sub.is_empty() => {
                         let _ = writeln!(out, "{}- {key}:", pad(indent));
-                        for (k, v) in sub {
+                        for (k, v) in step_order(sub) {
                             entry(k, v, indent + 4, out);
                         }
                     }

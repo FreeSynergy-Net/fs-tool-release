@@ -20,7 +20,7 @@ fn every_alias_points_to_an_existing_file_and_no_old_name_is_a_file_any_more() {
             if n.contains('.') {
                 n.to_string()
             } else {
-                format!("{n}.yaml")
+                format!("{n}.toml")
             }
         };
         let (old_f, new_f) = (ext(old), ext(new));
