@@ -211,6 +211,26 @@ gates_data_mode_check() {
   return 1
 }
 
+# gates_docs_only_check <root>: step `docs-only` of gates.sh, run when the root has no Cargo.toml, no scaffold.toml and no commands.toml. Green ONLY when no Cargo.toml/Cargo.lock/*.rs exists anywhere in the tree
+# (gates_rust_files); then the Cargo gates are skipped and said so (log, `gates-skipped:` lines, and the run summary of CI). Code without a root manifest is RED. The licence gate (cargo-deny) has no manifest to read and is skipped with the rest.
+gates_docs_only_check() {
+  local root="$1" what found
+  found="$(gates_rust_files "$root")" || { echo "gates FAILED: the file list of $root could not be read (git ls-files), so the repo kind is unknown" >&2; return 1; }
+  if [ -z "$found" ]; then
+    # the licence of a docs-only repo: cargo-deny has nothing to scan, so the files themselves are the check (both licence texts must be tracked, as in every FreeSynergy repo)
+    for what in LICENSE-APACHE LICENSE-MIT; do
+      git -C "$root" ls-files --error-unmatch -- "$what" >/dev/null 2>&1 || { echo "gates FAILED: docs-only repo without a tracked $what (the licence gate has no manifest to scan, so the licence files are required)" >&2; return 1; }
+    done
+    echo "gates: docs-only: cargo gates skipped (no Cargo.toml, no scaffold.toml, no commands.toml, no Cargo.lock, no .rs file)"
+    [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "docs-only: cargo gates skipped" >> "$GITHUB_STEP_SUMMARY"
+    for what in fmt clippy test doctest licence doors bin-build msrv clippy-windows; do echo "gates-skipped: $what (Cargo gate, docs-only: no Cargo.toml)"; done
+    echo "gates: in docs-only mode these run: identity, rust-rules, lock, files (and with --like-ci: shellcheck, actionlint, selftests)"
+    return 0
+  fi
+  echo "gates FAILED: no Cargo.toml in the root, but Rust files exist: not a docs-only repo (a Rust repo must not lose its Cargo gates by losing or hiding the manifest): ${found%%$'\n'*}" >&2
+  return 1
+}
+
 # --- [BIBLIOTHEKS-MODUS] Pattern: Template Method (the skeleton of gates.sh stays; the lock rule is the one variable part) ---
 # gates_lock_mode <root>: prints `library` or `locked <reason>`, rc 2 = git failed (never guessed). The rule (tracked lock, binary targets by cargo metadata) is ONLY in scripts/lock-mode.sh.
 gates_lock_mode() { bash "$(dirname "${BASH_SOURCE[0]}")/lock-mode.sh" "$1"; } # the rule lives in scripts/lock-mode.sh (ONE place, also copied into the reusable workflows)

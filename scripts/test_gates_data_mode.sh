@@ -125,9 +125,9 @@ cmp -s "$tmp/mu.sh" "$here/lib_gates_list.sh" && bad "mutant 'no -a / LC_ALL=C' 
 m="$tmp/mutu"; datarepo "$m"; cp "$tmp/mu.sh" "$m/scripts/lib_gates_list.sh"; mkdir -p "$m/$(printf 'q\377')"; printf '//! Pattern: none (test).\n' >"$m/$(printf 'q\377/lib.rs')"; commit "$m"; run "$m"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "mutant 'no -a / LC_ALL=C' lets the invalid UTF-8 name through (the real case above is red)"; else bad "mutant 'no -a / LC_ALL=C' SURVIVES (still red)"; fi
 
-# 4. neither scaffold.toml nor Cargo.toml: unchanged behaviour, the Cargo gates run (red by themselves with the real cargo)
-n="$tmp/neither"; mkrepo "$n"; echo x >"$n/a.txt"; commit "$n"; run "$n"
-chk "neither file: no data mode (fmt ran)" bash -c "grep -q '^gate fmt: ' '$tmp/o.txt' && ! grep -q 'Cargo gates skipped' '$tmp/o.txt'"
+# 4. neither scaffold.toml, commands.toml nor Cargo.toml: DOCS-ONLY mode (scripts/test_gates_docs_only.sh covers it); it is not the data mode: no `Cargo gates skipped (kind data` line, no step data-mode
+n="$tmp/neither"; mkrepo "$n"; echo x >"$n/a.txt"; echo a >"$n/LICENSE-APACHE"; echo m >"$n/LICENSE-MIT"; commit "$n"; run "$n"
+chk "neither file: docs-only, not data mode" bash -c "grep -q 'docs-only: cargo gates skipped' '$tmp/o.txt' && ! grep -qE 'Cargo gates skipped \\(kind data|^gate data-mode' '$tmp/o.txt'"
 
 # 5. a data repo with a broken workflow yaml: the files gate stays red (the other gates still count)
 y="$tmp/yaml"; datarepo "$y"; mkdir -p "$y/.github/workflows"; printf 'a: [unclosed\n' >"$y/.github/workflows/x.yml"; commit "$y"; run "$y"; rc=$?

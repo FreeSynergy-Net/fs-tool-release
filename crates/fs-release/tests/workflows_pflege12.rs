@@ -24,7 +24,7 @@ fn gates_ok(text: &str) -> bool {
             .lines()
             .filter(|l| l.trim_start().starts_with("step ") && !l.contains("()"))
             .count()
-            >= 13
+            >= 14
         && !text.lines().filter(code).any(cut)
 }
 
