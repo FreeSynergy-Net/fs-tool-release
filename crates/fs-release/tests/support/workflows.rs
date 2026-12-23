@@ -130,9 +130,9 @@ pub fn step_body(text: &str, step: &str) -> String {
     body.split("\n  - ").next().unwrap().to_string()
 }
 
-/// The run rule set `workflows/run/rules.yaml` (the ONE place of the states of a run).
+/// The run rule set `workflows/run/rules.toml` (the ONE place of the states of a run).
 pub fn rules() -> String {
-    fs::read_to_string(root().join("workflows/run/rules.yaml")).unwrap()
+    fs::read_to_string(root().join("workflows/run/rules.toml")).unwrap()
 }
 
 /// A copy of `workflows/` in a temp folder with `file` changed by `edit` and the rule set changed by `edit_rules`; returns exit code and
@@ -149,7 +149,7 @@ pub fn mutated_both(
         fs::write(tmp.path().join(format!("{f}.yaml")), text).unwrap();
     }
     fs::create_dir(tmp.path().join("run")).unwrap();
-    fs::write(tmp.path().join("run/rules.yaml"), edit_rules(rules())).unwrap();
+    fs::write(tmp.path().join("run/rules.toml"), edit_rules(rules())).unwrap();
     python(&script(), &[tmp.path()])
 }
 
@@ -197,7 +197,7 @@ pub fn assert_red_without_any_rules(needle: &str) {
 
 /// One state of a run checked against the real rule set (`check_run_rules.py <rules> <state> [reason]`).
 pub fn run_state(state: &str, reason: Option<&str>) -> (i32, String) {
-    let rules = root().join("workflows/run/rules.yaml");
+    let rules = root().join("workflows/run/rules.toml");
     let state = PathBuf::from(state);
     let reason = reason.map(PathBuf::from);
     let mut args: Vec<&Path> = vec![&rules, &state];
