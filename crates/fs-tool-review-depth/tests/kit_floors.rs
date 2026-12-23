@@ -251,3 +251,19 @@ fn k23_a_forged_pins_proof_does_not_free_a_cargo_or_claude_file() {
         );
     }
 }
+
+#[test]
+fn k23_a_head_in_fs_tool_ci_gets_the_tool_repo_floors() {
+    assert_eq!(
+        class_of(&[modified("docs/other.md")], TOOL_CI),
+        Class::Machine
+    );
+    assert_eq!(
+        class_of(&[modified("crates/fs-gate/src/lib.rs")], TOOL_CI),
+        Class::Security
+    );
+    assert_eq!(
+        class_of(&[modified("docs/prompt-template.md")], TOOL_CI),
+        Class::Security
+    );
+}

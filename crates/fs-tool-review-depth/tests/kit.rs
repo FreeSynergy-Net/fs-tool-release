@@ -12,7 +12,7 @@ fn k1_checklist_and_docs_alone_are_machine_and_need_no_row() {
         &parse(DATA).unwrap(),
         &security(),
         "FreeSynergy-Net/fs-lib-a",
-        TOOL,
+        &[TOOL, TOOL_CI],
     );
     assert_eq!((v.class, v.rows), (Class::Machine, 0), "{:?}", v.reasons);
 }

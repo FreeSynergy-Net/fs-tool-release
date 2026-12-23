@@ -6,6 +6,7 @@ use fs_tool_allow_list::Listed;
 use fs_tool_review_depth::{classify, parse, Change, Class};
 
 pub const TOOL: &str = "FreeSynergy-Net/fs-tool-release";
+pub const TOOL_CI: &str = "FreeSynergy-Net/fs-tool-ci";
 pub const DATA: &str = r#"
 [[class]]
 name = "machine"
@@ -41,7 +42,7 @@ pub fn class_of(changes: &[Change], repo: &str) -> Class {
         &parse(DATA).expect("data"),
         &security(),
         repo,
-        TOOL,
+        &[TOOL, TOOL_CI],
     )
     .class
 }

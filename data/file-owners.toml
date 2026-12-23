@@ -3,7 +3,7 @@
 # (read only by the chain, the index generator and the lander). `shared` files are OWNED by `ci` and read by `release` at its pin of `ci` (S1).
 # A test fails when a file of data/ is not listed here, listed twice, or listed but missing: one owner per file, never two readers' copies.
 # `accepted-release-workflows.toml` stays with `release` (the index generator reads it) but names the SIGNER workflow of fs-tool-ci after the split.
-# Removed here: `old-ways.toml` (no reader; the observer plan is `observer-old-stock.toml` and ideas/CUT-github-pipe.md section 8).
+# `old-ways.toml` stays (owner `release`): its entry raw-gh-polling is the old-stock count of the observer plan (CHECKLIST card of the GitHub reader).
 
 [[file]]
 name = "gate-contracts.toml"
@@ -171,4 +171,8 @@ owner = "release"
 
 [[file]]
 name = "review-depth.toml"
+owner = "release"
+
+[[file]]
+name = "old-ways.toml"
 owner = "release"

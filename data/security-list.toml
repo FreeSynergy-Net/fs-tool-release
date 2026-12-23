@@ -50,6 +50,7 @@ reason = "The MCP bridge is human-only (CLAUDE.md section 4); listed by name so 
 [[approval.repo]]
 name = "fs-tool-ci"
 reason = "The release workflow with the attest job, the signing and publish actions and the gates every caller runs: a wrong release signs or lets through what it must not (cut tool split R1, S4: listed from its first head)."
+
 [[approval.repo]]
 name = "fs-kernel-rpc"
 reason = "The door: caller identity, permission checks, the socket and the trusted-path check (fs-rpc, fs-trusted-path, fs-record-words)."

@@ -62,9 +62,3 @@ fn an_owner_is_ci_release_or_shared() {
         );
     }
 }
-
-#[test]
-fn old_ways_has_no_file_and_no_row() {
-    assert!(!root().join("data/old-ways.toml").exists());
-    assert!(listed().iter().all(|r| r.0 != "old-ways.toml"));
-}
