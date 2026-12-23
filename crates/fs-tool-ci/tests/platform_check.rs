@@ -211,3 +211,19 @@ fn the_workflow_takes_its_matrix_from_the_data_file() {
         "no target is named in the yml any more"
     );
 }
+
+#[test]
+fn print_matrix_needs_no_target() {
+    // the workflow `_platform-check.yml` runs exactly `platform-check --print-matrix` (no --target): clap must not ask for one (run 51396643514 failed on it)
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_fs-ci"))
+        .args(["platform-check", "--print-matrix"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let json = String::from_utf8(out.stdout).unwrap();
+    assert!(json.trim_start().starts_with('['), "a JSON list: {json}");
+}
