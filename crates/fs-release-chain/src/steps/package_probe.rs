@@ -33,8 +33,8 @@ impl Step for PackageProbe {
     }
 }
 
-/// The host module name, when the caller at the head releases `kind: module`.
-fn module_name(caller: &str) -> Result<Option<String>, String> {
+/// The host module name and whether the caller builds a Windows MSI (`windows-targets` is not empty), when the caller at the head releases `kind: module`.
+fn module_name(caller: &str) -> Result<Option<(String, bool)>, String> {
     let doc: Value = serde_norway::from_str(caller).map_err(|e| format!("{CALLER}: {e}"))?;
     let Some(jobs) = doc.get("jobs").and_then(Value::as_mapping) else {
         return Ok(None);
@@ -43,8 +43,10 @@ fn module_name(caller: &str) -> Result<Option<String>, String> {
         let with = job.get("with");
         let word = |key| with.and_then(|w| w.get(key)).and_then(Value::as_str);
         if word("kind") == Some("module") {
+            // the central workflow's default of `windows-targets` is `x86_64`; an explicit empty word switches Windows off
+            let windows = word("windows-targets").is_none_or(|t| !t.trim().is_empty());
             return word("name")
-                .map(|n| Some(n.to_string()))
+                .map(|n| Some((n.to_string(), windows)))
                 .ok_or_else(|| format!("{CALLER}: kind module without a name"));
         }
     }
@@ -71,7 +73,7 @@ pub(super) fn check(f: &Frame) -> StepResult {
     if !shown.ok() {
         return Ok(Note::text("no release caller, nothing to pack".to_string()));
     }
-    let Some(name) = module_name(&shown.stdout).map_err(Stop::red)? else {
+    let Some((name, windows)) = module_name(&shown.stdout).map_err(Stop::red)? else {
         return Ok(Note::text(
             "not a module release, nothing to pack".to_string(),
         ));
@@ -95,45 +97,55 @@ pub(super) fn check(f: &Frame) -> StepResult {
         && tree.join("metainfo.xml").is_file()
         && !tree.join("Cargo.toml").exists();
     let version = if sheet { t.version.as_str() } else { "0.0.0" };
-    let mut args: Vec<String> = [
-        "package",
-        "module",
-        ".",
-        "--name",
-        &name,
-        "--pkg-version",
-        version,
-    ]
-    .iter()
-    .map(|a| (*a).to_string())
-    .collect();
-    if !sheet {
-        args.extend(["--arch".into(), "x86_64".into()]);
-        args.extend(["--binary".into(), bin.display().to_string()]);
+    // the lines the release jobs run: the RPM (`package module`) and, when the caller builds Windows, the MSI (`package msi module`, its own place table)
+    let mut lines: Vec<(&str, Vec<&str>)> = vec![("module", vec!["package", "module"])];
+    if windows {
+        lines.push(("msi module", vec!["package", "msi", "module"]));
     }
-    args.extend(["--out".into(), work.join("out").display().to_string()]);
-    let packed = f.ctx.runner.run(&Cmd {
-        program: blueprint().display().to_string(),
-        args,
-        cwd: Some(tree),
-        ..Cmd::default()
-    });
+    let mut packed: std::io::Result<(&str, crate::sys::Out)> =
+        Ok(("module", crate::sys::Out::default()));
+    for (label, lead) in &lines {
+        let mut args: Vec<String> = lead.iter().map(|a| (*a).to_string()).collect();
+        args.extend([".", "--name", &name, "--pkg-version", version].map(str::to_string));
+        if !sheet {
+            args.extend(["--arch".into(), "x86_64".into()]);
+            args.extend(["--binary".into(), bin.display().to_string()]);
+        }
+        args.extend([
+            "--out".into(),
+            work.join(format!("out-{}", label.replace(' ', "-")))
+                .display()
+                .to_string(),
+        ]);
+        let one = f.ctx.runner.run(&Cmd {
+            program: blueprint().display().to_string(),
+            args,
+            cwd: Some(tree.clone()),
+            ..Cmd::default()
+        });
+        let stop = one.as_ref().map_or(true, |o| !o.ok());
+        packed = one.map(|o| (*label, o));
+        if stop {
+            break;
+        }
+    }
     git::out(
         f.ctx,
         &t.repo_dir,
         &["worktree", "remove", "--force", &tree_text],
     )?;
     let _ = fs::remove_dir_all(&work);
-    let out = packed?;
+    let (failed_line, out) = packed?;
     if !out.ok() {
         return Err(Stop::red(format!(
-            "module {name} does not pack at {}: {}",
+            "module {name} does not pack ({failed_line}) at {}: {}",
             short(f.head),
             out.first_error()
         )));
     }
     Ok(Note::text(format!(
-        "module {name} packs at {}",
-        short(f.head)
+        "module {name} packs at {} ({})",
+        short(f.head),
+        lines.iter().map(|l| l.0).collect::<Vec<_>>().join(" + ")
     )))
 }

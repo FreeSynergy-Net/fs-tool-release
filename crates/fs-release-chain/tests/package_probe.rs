@@ -104,3 +104,38 @@ fn a_data_mode_module_is_packed_without_binary_and_arch_at_the_tag_version() {
         "the tag version of the fixture: {args}"
     );
 }
+
+/// A module head whose `fs-blueprint` refuses the MSI line only (the Windows place of a file is missing).
+fn module_msi_refused(caller: &str) -> (World, String) {
+    let (w, _) = ready();
+    let work = w.work();
+    fs::create_dir_all(work.join(".github/workflows")).unwrap();
+    fs::write(work.join(".github/workflows/release.yml"), caller).unwrap();
+    git(&work, &["add", "."]);
+    git(&work, &["commit", "--quiet", "-m", "release caller"]);
+    let fake = w.root().join("bin/fs-blueprint");
+    let script = "#!/bin/sh\ncase \"$*\" in *' msi '*) echo 'fs-blueprint: no Windows place for /usr/share/x' >&2; exit 2;; esac\nexit 0\n";
+    fs::write(&fake, script).unwrap();
+    support::executable(&fake);
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    (w, sha)
+}
+
+/// The release of a module builds a Windows MSI by default: a file with no Windows place is red BEFORE the tag.
+#[test]
+fn a_module_whose_msi_does_not_pack_is_red() {
+    let (w, sha) = module_msi_refused(CALLER);
+    let o = probe(&w, &sha);
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains("no Windows place"), "{}", o.line());
+    assert!(o.line().contains("msi module"), "{}", o.line());
+}
+
+/// A caller that switches Windows off (`windows-targets: ""`) has no MSI to pack.
+#[test]
+fn a_module_without_windows_targets_packs_no_msi() {
+    let caller = "on: push\njobs:\n  release:\n    with:\n      kind: module\n      name: demo\n      windows-targets: \"\"\n";
+    let (w, sha) = module_msi_refused(caller);
+    let o = probe(&w, &sha);
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+}
