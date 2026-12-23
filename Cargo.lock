@@ -1447,11 +1447,13 @@ dependencies = [
 name = "fs-tool-index-github"
 version = "0.0.1"
 dependencies = [
+ "flate2",
  "fs-tool-allow-list",
  "fs-tool-index-generator",
  "fs-tool-index-github",
  "serde_json",
  "sha2 0.10.9",
+ "tar",
 ]
 
 [[package]]

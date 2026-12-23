@@ -21,3 +21,5 @@ fs-tool-allow-list = { path = "../fs-tool-allow-list" }
 
 [dev-dependencies]
 fs-tool-index-github = { path = ".", features = ["test-double"] }
+tar = "0.4"
+flate2 = "1"
