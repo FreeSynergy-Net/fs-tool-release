@@ -297,3 +297,50 @@ fn r7_the_refusals_are_named_in_the_summary() {
         written.reasons
     );
 }
+
+#[test]
+fn r8_a_control_character_of_a_github_tag_is_not_printed() {
+    let _serial = serial();
+    let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
+    let (origin, clone, fake, out) = world("run-r8", &sha);
+    fake.releases(
+        SLUG,
+        &serde_json::json!([
+            release(
+                "v0.1.0",
+                false,
+                false,
+                &serde_json::json!([asset_entry(5, "fs-lib-a-0.1.0.crate", 12)])
+            ),
+            release(
+                "\u{1b}[31mred\n",
+                false,
+                false,
+                &serde_json::json!([asset_entry(6, "fs-lib-a-9.9.9.crate", 12)])
+            )
+        ]),
+    );
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    let written = fs_tool_index_github::generate_to_folder(
+        &reader(&origin, &clone),
+        &fake.gh(),
+        &fake.dir.join("scratch"),
+        &old,
+        &out,
+    )
+    .expect("green");
+    assert_eq!(written.reasons.len(), 1);
+    assert!(
+        written
+            .reasons
+            .iter()
+            .all(|r| !r.chars().any(char::is_control)),
+        "{:?}",
+        written.reasons
+    );
+    assert!(
+        written.reasons[0].contains("?[31mred?"),
+        "{:?}",
+        written.reasons
+    );
+}

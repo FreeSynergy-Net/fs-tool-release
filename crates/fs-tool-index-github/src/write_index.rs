@@ -69,7 +69,7 @@ pub fn generate_to_folder(
             .refusals
             .iter()
             .take(SHOWN_REFUSALS)
-            .map(|r| format!("{} {}: {}", r.repo, r.tag, r.what))
+            .map(|r| plain(&format!("{} {}: {}", r.repo, r.tag, r.what)))
             .collect(),
     })
 }
@@ -123,4 +123,12 @@ fn write_into(dir: &Path, files: &BTreeMap<String, String>) -> Result<(), String
 /// A file cannot be written; `out` does not exist afterwards.
 pub fn write_files(out: &Path, files: &BTreeMap<String, String>) -> Result<(), String> {
     write_all_or_nothing(out, files)
+}
+
+/// GitHub text (a tag name, a reason that quotes one) is printed to a terminal: every control character becomes `?`, so no escape sequence gets
+/// through.
+fn plain(text: &str) -> String {
+    text.chars()
+        .map(|c| if c.is_control() { '?' } else { c })
+        .collect()
 }
