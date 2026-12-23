@@ -1,0 +1,249 @@
+changed_by = "PROPOSAL (C12, 23.12.2026): rows of two advisors pending. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd)"
+
+[[pin]]
+name = "fs-actor-kinds"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-agreement-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-conformance"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-connection-mcp"
+repo = "FreeSynergy-Net/fs-connection-mcp"
+
+[[pin]]
+name = "fs-events"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-group"
+repo = "FreeSynergy-Net/fs-module-group"
+
+[[pin]]
+name = "fs-group-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-group-service"
+repo = "FreeSynergy-Net/fs-module-group"
+
+[[pin]]
+name = "fs-interfaces"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-actor-kinds"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-agreement-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-catalogs"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-connection"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-decision"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-events"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-fixture-kit"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-formats"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-group-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-guard"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-interfaces"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-license"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-module"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-os"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-person-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-proposal-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-providers"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-kernel-registry"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-rights"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-kernel-risk"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-scene-frame"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-scene-stage"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-service-kit"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-kernel-service-shell"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-kernel-signing"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-storage"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-kernel-types"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-kernel-types-conformance"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-kernel-types-records"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-kernel-types-time-zone"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-kernel-weather-source"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-lib-ballot"
+repo = "FreeSynergy-Net/fs-lib-ballot"
+
+[[pin]]
+name = "fs-lib-signature"
+repo = "FreeSynergy-Net/fs-lib-signature"
+
+[[pin]]
+name = "fs-lib-tuf"
+repo = "FreeSynergy-Net/fs-lib-tuf"
+
+[[pin]]
+name = "fs-message"
+repo = "FreeSynergy-Net/fs-module-message"
+
+[[pin]]
+name = "fs-module"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-module-capture"
+repo = "FreeSynergy-Net/fs-module-capture"
+
+[[pin]]
+name = "fs-module-message-contract"
+repo = "FreeSynergy-Net/fs-module-message"
+
+[[pin]]
+name = "fs-module-survey"
+repo = "FreeSynergy-Net/fs-module-survey"
+
+[[pin]]
+name = "fs-object-host"
+repo = "FreeSynergy-Net/fs-kernel-object-host"
+
+[[pin]]
+name = "fs-object-model"
+repo = "FreeSynergy-Net/fs-kernel-objects"
+
+[[pin]]
+name = "fs-objects"
+repo = "FreeSynergy-Net/fs-kernel-objects"
+
+[[pin]]
+name = "fs-person"
+repo = "FreeSynergy-Net/fs-module-person"
+
+[[pin]]
+name = "fs-person-ai"
+repo = "FreeSynergy-Net/fs-module-person"
+
+[[pin]]
+name = "fs-person-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-person-service"
+repo = "FreeSynergy-Net/fs-module-person"
+
+[[pin]]
+name = "fs-proposal-directory"
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+
+[[pin]]
+name = "fs-record-words"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-records"
+repo = "FreeSynergy-Net/fs-kernel-types"
+
+[[pin]]
+name = "fs-rpc"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-signing-openpgp"
+repo = "FreeSynergy-Net/fs-signing-openpgp"
+
+[[pin]]
+name = "fs-trusted-path"
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+
+[[pin]]
+name = "fs-types"
+repo = "FreeSynergy-Net/fs-kernel-types"
