@@ -69,7 +69,7 @@ findings = "${ .input.findings // null }"
 "freesynergy.net:actor-type" = "Person"
 "freesynergy.net:gate" = "none"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "The order comes from the coordinator or the user and holds only the parameters repo, branch (unreviewed/<task>), head, delta, erwartete_laeufe (the CI run names that must exist at the head) and the task text; everything recurring is in this file and in rules.md. The rule - the coordinator acts only on red or at approval gates (see coordination-round.yaml, step rot-pruefen). [NACHBAR-STAENDE] The order says how unpublished neighbour states are used - ONLY via `cargo --config <file>` with a file OUTSIDE the repo (its `[patch]` table points to the local heads); a `[patch]` is never committed (the gate `no-patch` of `fs-release check-sources` forbids it)."
+"freesynergy.net:summary" = "The order comes from the coordinator or the user and holds only the parameters repo, branch (unreviewed/<task>), head, delta, erwartete_laeufe (the CI run names that must exist at the head) and the task text; everything recurring is in this file and in rules.md. The rule - the coordinator acts only on red or at approval gates (see coordination-round.toml, step rot-pruefen). [NACHBAR-STAENDE] The order says how unpublished neighbour states are used - ONLY via `cargo --config <file>` with a file OUTSIDE the repo (its `[patch]` table points to the local heads); a `[patch]` is never committed (the gate `no-patch` of `fs-release check-sources` forbids it)."
 
 [[do]]
 [do.worktree]

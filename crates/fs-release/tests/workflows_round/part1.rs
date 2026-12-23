@@ -206,7 +206,7 @@ fn counter_a_foreground_start_a_second_report_a_late_head_or_a_release_is_caught
     bad("sleep", "wait");
     bad(">= 3", ">= 99");
     bad("wait: all", "wait: none");
-    // R2: the fix goes through bugfix.yaml (ends in release-flow) instead of agent-run
+    // R2: the fix goes through bugfix.toml (ends in release-flow) instead of agent-run
     let fix = step_body(&t, "correction");
     assert!(!round_is_sound(&t.replacen(
         &fix,

@@ -1,0 +1,1417 @@
+# DEPRECATED (BW-2): replaced by the workflow `build` and its kind `build-program` (workflows/build.toml, workflows/build-program.toml); its useful steps moved there. Deleted after the next fs-tool-release release; then an alias line in data/workflow-aliases.tsv stays for one more release.
+# Input: contract (the theme contract file), tag (the release tag), program, frontend_crate (the frontend crate, for the review template frontend), reference (the model program, name), stock (block inventory of the fs-components family), blinc (inventory of the Blinc widgets), dossier (folder of the model dossier), model (pictures of the model), dump, exceptions (menu dump and exception list), repo, branch, head, delta, docs, docs_base (clone of fs-documentation and its commit at the start of the run, for `doku`), old, new, allow (empty lists unless names changed).
+# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `round`
+# (red rounds of that check so far). `round` is NOT reset by a green result inside one loop (a loop of several checks counts its rounds together);
+# it is reset only when the flow leaves the phase.
+# New program: from the test question 'whose data?' to acceptance by the user, 17 steps (plus 9a) in the phases P0 to P6.
+# Every agent step (objective) is followed by an objective script check; red goes back (switch with then); every step names its ADRs
+# (freesynergy.net:adr). Outcomes Facette, Modul and Suite leave the flow at a stub (facette-abzweig, modul-abzweig, suite-abzweig, at the
+# end of the file); `facette-anlegen` does not exist yet (TODO, not invented). Agents never push, tag or merge, never touch a real server,
+# never handle secrets. Order: `Workflow program-new, step <id>, parameters contract, tag, repo, branch, head, delta, program, frontend_crate, reference, stock, blinc, dossier, model, dump, exceptions`
+# (docs/prompt-template.md). FS profile: see README.md.
+# Inputs docs, docs_base, old, new, allow, delta are passed on to release-flow (step `doku`, rule docs-follow).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "program-new"
+version = "0.0.18"
+title = "Build a new program from the test question to the user acceptance"
+
+[[do]]
+[do.whose-data]
+call = "classify-ai:0.0.18@fs"
+
+[do.whose-data.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.whose-data.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.wessen-daten"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076, 0061"
+"freesynergy.net:summary" = "Step 1 - the test question 'whose data?' (ADR 0076): the agent writes einordnung.md with exactly one outcome Programm, Facette, Modul or Suite and the reason (own data and own rules = Programm; a fixed filter on another program's data = Facette, ADR 0061; a part inside a program = Modul; several programs = Suite). The outcome is a decision, so the gate is opus-yes and it carries the decision (the script check below tests only the form: one outcome, a reason). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step whose-data, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.outcome-check]
+call = "classification-check:0.0.18@fs"
+
+[do.outcome-check.with]
+program = "${ .input.program }"
+
+[do.outcome-check.export]
+as = "${ $context + { classification: . } }"
+
+[do.outcome-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076"
+"freesynergy.net:summary" = "Script (no network, no AI) - einordnung.md has exactly one outcome of Programm, Facette, Modul, Suite and a non-empty reason; the result carries the flags `facet`, `module`, `suite` (at most one true). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.classification-again]
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.runden]
+when = "${ ($context.classification.red and ($context.classification.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.red]
+when = "${ $context.classification.red }"
+then = "whose-data"
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.facet]
+when = "${ $context.classification.facet }"
+then = "facet-branch-off"
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.module]
+when = "${ $context.classification.module }"
+then = "module-branch-off"
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.suite]
+when = "${ $context.classification.suite }"
+then = "suite-branch-off"
+
+[[do.classification-again.switch]]
+[do.classification-again.switch.green]
+then = "continue"
+
+[do.classification-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to wessen-daten; then `ausgang` branches (below): Facette, Modul and Suite leave this flow at their stub, only Programm continues."
+
+[[do]]
+[do.catalog-search]
+call = "catalog-lookup:0.0.18@fs"
+
+[do.catalog-search.with]
+program = "${ .input.program }"
+
+[do.catalog-search.export]
+as = "${ $context + { catalog: . } }"
+
+[do.catalog-search.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0068, 0077"
+"freesynergy.net:summary" = "Step 2 - hub and catalog: the script looks in fs-catalog (and the hub) for a package that already provides the capability (AppStream provides, ADR 0068; kind per ADR 0077); `existing` true means: use or extend that package, no new program. The result carries `error` (true = the lookup itself failed, e.g. catalog not readable; rc 2 of the script) and `existing`; a lookup error is not green and is not `new`."
+
+[[do]]
+[do.catalog-next]
+
+[[do.catalog-next.switch]]
+[do.catalog-next.switch.error]
+when = "${ $context.catalog.error }"
+then = "catalog-error"
+
+[[do.catalog-next.switch]]
+[do.catalog-next.switch.existing]
+when = "${ $context.catalog.existing }"
+then = "existing-report"
+
+[[do.catalog-next.switch]]
+[do.catalog-next.switch.new]
+then = "continue"
+
+[do.catalog-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0068"
+"freesynergy.net:summary" = "Control flow - a failed lookup goes to `catalog-error` (the person); the capability exists already: to `existing-report` (report and the human gate, then the flow ends; the existing package is used or extended in its own workflow); otherwise it goes on to P1."
+
+[[do]]
+[do.standards]
+call = "standards-research-ai:0.0.18@fs"
+
+[do.standards.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.standards.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.standards"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0014"
+"freesynergy.net:summary" = "Step 3 - standards first (ADR 0014): for every data type of the program the agent names the standard (AS2 as the common base, JSContact, JSCalendar ...) with its official test collections (conformance suites); an own format only where no standard exists, with the proof of the search; nothing is copied (ADR 0013). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step standards, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.standards-check]
+call = "standards-check:0.0.18@fs"
+
+[do.standards-check.with]
+program = "${ .input.program }"
+
+[do.standards-check.export]
+as = "${ $context + { standards: . } }"
+
+[do.standards-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0014"
+"freesynergy.net:summary" = "Script - every data type names a standard or a search proof for 'none', and every named standard names its test collection or `[keine Testsammlung]` with a reason; red when one is missing. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.standards-again]
+
+[[do.standards-again.switch]]
+[do.standards-again.switch.runden]
+when = "${ ($context.standards.red and ($context.standards.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.standards-again.switch]]
+[do.standards-again.switch.red]
+when = "${ $context.standards.red }"
+then = "standards"
+
+[[do.standards-again.switch]]
+[do.standards-again.switch.green]
+then = "continue"
+
+[do.standards-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0014"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to standards."
+
+[[do]]
+[do.core-crate]
+call = "core-crate-ai:0.0.18@fs"
+
+[do.core-crate.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.core-crate.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.kern-crate"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0015, 0014"
+"freesynergy.net:summary" = "Step 4 - search the core crate: candidates with licence (list of allowed licences), maturity (releases, maintenance, tests) and the way in (wrapper with a Git pin and an adapter, never a fork; flow wrapper-einbindung); no suitable crate means an own core: the outcome `eigener-kern` with the reason and the list of the rejected candidates (each with the reason), written to kern.md. The choice of a dependency is a decision, so the gate is opus-yes. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step core-crate, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.core-check]
+call = "core-check:0.0.18@fs"
+
+[do.core-check.with]
+program = "${ .input.program }"
+
+[do.core-check.export]
+as = "${ $context + { core: . } }"
+
+[do.core-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0015"
+"freesynergy.net:summary" = "Script - two outcomes. Crate chosen: the licences of the crate and its dependencies against the allowed list, a pin exists, the repo is no fork. Own core (`eigener-kern` in kern.md): no pin is asked for; instead kern.md lists at least one rejected candidate with a reason (or the proof of the search for none) and a non-empty reason for the own core. Red on a forbidden licence, a fork, or a missing reason. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.core-again]
+
+[[do.core-again.switch]]
+[do.core-again.switch.runden]
+when = "${ ($context.core.red and ($context.core.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.core-again.switch]]
+[do.core-again.switch.red]
+when = "${ $context.core.red }"
+then = "core-crate"
+
+[[do.core-again.switch]]
+[do.core-again.switch.green]
+then = "continue"
+
+[do.core-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0015"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to kern-crate."
+
+[[do]]
+[do.move]
+call = "migration-ai:0.0.18@fs"
+
+[do.move.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.move.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.umzug"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0014, 0046, 0085"
+"freesynergy.net:summary" = "Step 5 - fix the formats and the way of moving house: the formats of the widespread programs of this topic (read and write their files) with sample files as fixtures, and for every time and every person field the inner form per ADR 0085 (draft): times in UTC plus IANA zone id where the local meaning counts, all-day dates without time, persons as references to People (frozen extract only for bookings, invoices, contracts); the import and export commands and the round trip over the fixtures are built and checked only in step 9a (grenz-adapter, grenz-check); export is its own command, not saving (ADR 0046). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step move, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.move-check]
+call = "format-check:0.0.18@fs"
+
+[do.move-check.with]
+program = "${ .input.program }"
+
+[do.move-check.export]
+as = "${ $context + { move: . } }"
+
+[do.move-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0046"
+"freesynergy.net:summary" = "Script - only what step 5 produces: the list of formats exists, every format has sample files (fixtures) that parse, every time and person field has its inner form per ADR 0085 (draft); NO import or export command and NO round trip here (they exist only after step 9a and are checked in grenz-check); red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.move-again]
+
+[[do.move-again.switch]]
+[do.move-again.switch.runden]
+when = "${ ($context.move.red and ($context.move.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.move-again.switch]]
+[do.move-again.switch.red]
+when = "${ $context.move.red }"
+then = "move"
+
+[[do.move-again.switch]]
+[do.move-again.switch.green]
+then = "continue"
+
+[do.move-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P1"
+"freesynergy.net:adr" = "0046"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to umzug."
+
+[[do]]
+[do.data-model]
+call = "datamodel-ai:0.0.18@fs"
+
+[do.data-model.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.data-model.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.datenmodell"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0014, 0046, 0076, 0085"
+"freesynergy.net:summary" = "Step 6 - the data model on the standards: types and fields map to the standards of step 3 (time and person fields as in step 5, ADR 0085 draft: UTC plus zone id, date only, person reference), storage through fs-objects, history as AS2 activities through fs-activities, saving is not exporting (ADR 0046: work on the database copy, export is separate). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step data-model, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.model-check]
+call = "model-check:0.0.18@fs"
+
+[do.model-check.with]
+program = "${ .input.program }"
+
+[do.model-check.export]
+as = "${ $context + { modeled: . } }"
+
+[do.model-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0046"
+"freesynergy.net:summary" = "Script - every field maps to a standard field, storage goes through fs-objects, changes are AS2 activities in fs-activities, no export inside the save path; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.model-again]
+
+[[do.model-again.switch]]
+[do.model-again.switch.runden]
+when = "${ ($context.modeled.red and ($context.modeled.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.model-again.switch]]
+[do.model-again.switch.red]
+when = "${ $context.modeled.red }"
+then = "data-model"
+
+[[do.model-again.switch]]
+[do.model-again.switch.green]
+then = "continue"
+
+[do.model-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0046"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to datenmodell."
+
+[[do]]
+[do.storage-check]
+call = "storage-typed-check:0.0.18@fs"
+
+[do.storage-check.with]
+program = "${ .input.program }"
+
+[do.storage-check.export]
+as = "${ $context + { storage: . } }"
+
+[do.storage-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0086"
+"freesynergy.net:summary" = "Script check (ADR 0086, typed storage): the schema has no JSON and no blob column except `original`; every field of the data model is a typed column of a primitive type; the round trip import - store - export loses nothing. Red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.storage-again]
+
+[[do.storage-again.switch]]
+[do.storage-again.switch.runden]
+when = "${ ($context.storage.red == true and ($context.storage.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.storage-again.switch]]
+[do.storage-again.switch.red]
+when = "${ $context.storage.red == true }"
+then = "data-model"
+
+[[do.storage-again.switch]]
+[do.storage-again.switch.green]
+when = "${ $context.storage.red == false }"
+then = "continue"
+
+[[do.storage-again.switch]]
+[do.storage-again.switch.without-result]
+then = "escalation"
+
+[do.storage-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0086"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to datenmodell (typed columns, no JSON or blob); only `red == false` goes on, a missing result goes to eskalation."
+
+[[do]]
+[do.interface]
+call = "interface-ai:0.0.18@fs"
+
+[do.interface.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.interface.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.schnittstelle"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0045, 0066"
+"freesynergy.net:summary" = "Step 7 - the topic interface in fs-interfaces: a capnp schema plus a trait; what a backend cannot do answers Unsupported (ADR 0045, an interface is a target, a change is a jump); every command carries `supported` (ADR 0066) and the type description reports fields, base types and commands. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step interface, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.interface-check]
+call = "interface-check:0.0.18@fs"
+
+[do.interface-check.with]
+program = "${ .input.program }"
+
+[do.interface-check.export]
+as = "${ $context + { interface: . } }"
+
+[do.interface-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0045, 0066"
+"freesynergy.net:summary" = "Script - the capnp schema compiles, a trait exists, Unsupported is returned for a missing capability, every command has `supported`; the result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.interface-again]
+
+[[do.interface-again.switch]]
+[do.interface-again.switch.runden]
+when = "${ ($context.interface.red and ($context.interface.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.interface-again.switch]]
+[do.interface-again.switch.model]
+when = "${ $context.interface.red and $context.interface.model }"
+then = "data-model"
+
+[[do.interface-again.switch]]
+[do.interface-again.switch.red]
+when = "${ $context.interface.red }"
+then = "interface"
+
+[[do.interface-again.switch]]
+[do.interface-again.switch.green]
+then = "continue"
+
+[do.interface-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0045"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a model fault (flag `modeled`) goes back to datenmodell, any other red to interface."
+
+[[do]]
+[do.manifest]
+call = "manifest-ai:0.0.18@fs"
+
+[do.manifest.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.manifest.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.manifest"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0068, 0074"
+"freesynergy.net:summary" = "Step 8 - the manifest: the functions and objects the program publishes for menus (ADR 0074) and what it provides and requires as capabilities (ADR 0068, AppStream provides/requires, no own format). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step manifest, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.manifest-check]
+call = "manifest-check:0.0.18@fs"
+
+[do.manifest-check.with]
+program = "${ .input.program }"
+
+[do.manifest-check.export]
+as = "${ $context + { manifest: . } }"
+
+[do.manifest-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0068, 0074"
+"freesynergy.net:summary" = "Script - the manifest parses, every function and object has a name and a command of the interface, provides and requires use versions; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.manifest-again]
+
+[[do.manifest-again.switch]]
+[do.manifest-again.switch.runden]
+when = "${ ($context.manifest.red and ($context.manifest.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.manifest-again.switch]]
+[do.manifest-again.switch.red]
+when = "${ $context.manifest.red }"
+then = "manifest"
+
+[[do.manifest-again.switch]]
+[do.manifest-again.switch.green]
+then = "continue"
+
+[do.manifest-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P2"
+"freesynergy.net:adr" = "0068"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to manifest."
+
+[[do]]
+[do.engine]
+call = "engine-ai:0.0.18@fs"
+
+[do.engine.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.engine.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.engine"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0021, 0045, 0014"
+"freesynergy.net:summary" = "Step 9 - the engine against the interface: the engine implements the trait; the contract tests (same for every backend) and the standard test collection of step 3 run against it ([GATES]). Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step engine, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.engine-check]
+call = "contract-tests:0.0.18@fs"
+
+[do.engine-check.with]
+program = "${ .input.program }"
+
+[do.engine-check.export]
+as = "${ $context + { engine: . } }"
+
+[do.engine-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0045, 0014"
+"freesynergy.net:summary" = "Script - contract tests and the standard test collection are green; the result may carry `interface` (the contract itself is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.engine-again]
+
+[[do.engine-again.switch]]
+[do.engine-again.switch.runden]
+when = "${ ($context.engine.red and ($context.engine.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.engine-again.switch]]
+[do.engine-again.switch.contract]
+when = "${ $context.engine.red and $context.engine.interface }"
+then = "interface"
+
+[[do.engine-again.switch]]
+[do.engine-again.switch.red]
+when = "${ $context.engine.red }"
+then = "engine"
+
+[[do.engine-again.switch]]
+[do.engine-again.switch.green]
+then = "continue"
+
+[do.engine-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0045"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a contract fault goes back to interface, any other red to engine."
+
+[[do]]
+[do.boundary-adapter]
+call = "boundary-adapter-ai:0.0.18@fs"
+
+[do.boundary-adapter.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.boundary-adapter.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.grenz-adapter"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0085, 0014, 0046"
+"freesynergy.net:summary" = "Step 9a - importers and exporters as border adapters (ADR 0085, draft): every importer reads a foreign format and normalizes it into the inner model (times to UTC plus IANA zone id, all-day dates stay dates, person names become references to People or to the small local store); every exporter converts for the target and is its own command, not saving (ADR 0046); what cannot be mapped is kept as the original and reported. Tests with the sample files of step 5 and a round trip. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step boundary-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.boundary-check]
+call = "boundary-check:0.0.18@fs"
+
+[do.boundary-check.with]
+program = "${ .input.program }"
+
+[do.boundary-check.export]
+as = "${ $context + { boundary: . } }"
+
+[do.boundary-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0085"
+"freesynergy.net:summary" = "Script - every import and export command has tests with foreign sample files and a round trip over the fixtures of step 5 keeps the data (or names the loss, ADR 0046); no free person name and no local time without zone in the inner model after an import; export of an all-day date stays a date; red otherwise. The result may carry `modeled` (the model is wrong). The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.boundary-again]
+
+[[do.boundary-again.switch]]
+[do.boundary-again.switch.runden]
+when = "${ ($context.boundary.red and ($context.boundary.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.boundary-again.switch]]
+[do.boundary-again.switch.model]
+when = "${ $context.boundary.red and $context.boundary.model }"
+then = "data-model"
+
+[[do.boundary-again.switch]]
+[do.boundary-again.switch.red]
+when = "${ $context.boundary.red }"
+then = "boundary-adapter"
+
+[[do.boundary-again.switch]]
+[do.boundary-again.switch.green]
+then = "continue"
+
+[do.boundary-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0085"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a model fault (flag `modeled`, e.g. a field of the model cannot take the inner form) goes back to datenmodell, any other red to grenz-adapter."
+
+[[do]]
+[do.admin-frontend]
+call = "admin-frontend-ai:0.0.18@fs"
+
+[do.admin-frontend.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.admin-frontend.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.admin-frontend"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0061, 0066"
+"freesynergy.net:summary" = "Step 10 - the admin Frontend generated from the type description (Fiori idea, ADR 0066: all fields, all settings, all commands; mandatory for program and facet, ADR 0061); no data of its own. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step admin-frontend, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.admin-check]
+call = "admin-check:0.0.18@fs"
+
+[do.admin-check.with]
+program = "${ .input.program }"
+
+[do.admin-check.export]
+as = "${ $context + { admin: . } }"
+
+[do.admin-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0061, 0066"
+"freesynergy.net:summary" = "Script - every field and command of the type description appears in the admin Frontend; nothing is hard-coded per field; the result may carry `interface`. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.admin-again]
+
+[[do.admin-again.switch]]
+[do.admin-again.switch.runden]
+when = "${ ($context.admin.red and ($context.admin.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.admin-again.switch]]
+[do.admin-again.switch.typ]
+when = "${ $context.admin.red and $context.admin.interface }"
+then = "interface"
+
+[[do.admin-again.switch]]
+[do.admin-again.switch.red]
+when = "${ $context.admin.red }"
+then = "admin-frontend"
+
+[[do.admin-again.switch]]
+[do.admin-again.switch.green]
+then = "continue"
+
+[do.admin-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P3"
+"freesynergy.net:adr" = "0066"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise a type-description fault goes back to interface, any other red to admin-frontend."
+
+[[do]]
+[do.reference-dossier]
+
+[do.reference-dossier.run]
+
+[do.reference-dossier.run.workflow]
+namespace = "freesynergy.net"
+name = "dossier"
+version = "0.0.18"
+
+[do.reference-dossier.run.workflow.input]
+reference = "${ .input.reference }"
+stock = "${ .input.stock }"
+blinc = "${ .input.blinc }"
+dossier = "${ .input.dossier }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+
+[do.reference-dossier.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0074, 0084"
+"freesynergy.net:summary" = "Step 11 - the model dossier with the menu inventory (`## Menü-Inventar`, dialogs, workflows) for the model program of this topic: sub-workflow dossier.toml, repeat until check-docs is green; it ends with the human publish, so the step carries that gate. The next step (frontend-round) starts with the same sub-workflow with the same input (`reference` = the model program, same `dossier`, `stock`, `blinc`, `repo`, `branch`; `frontend` of step 12 is our program `program`, the dossier is about the model) and finds it green at once; the dossier is about the model, not about our program."
+
+[[do]]
+[do.frontend]
+
+[do.frontend.run]
+
+[do.frontend.run.workflow]
+namespace = "freesynergy.net"
+name = "frontend-round"
+version = "0.0.18"
+
+[do.frontend.run.workflow.input]
+contract = "${ .input.contract }"
+tag = "${ .input.tag }"
+reference = "${ .input.reference }"
+frontend = "${ .input.program }"
+frontend_crate = "${ .input.frontend_crate }"
+stock = "${ .input.stock }"
+blinc = "${ .input.blinc }"
+dossier = "${ .input.dossier }"
+model = "${ .input.model }"
+dump = "${ .input.dump }"
+exceptions = "${ .input.exceptions }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+release = false
+
+[do.frontend.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0074, 0084"
+"freesynergy.net:summary" = "Step 12 - sub-workflow frontend-round.yaml in its fixed order: block assignment (building-block-assignment), then the look (style analysis), then composition, then the objective menu-comparison against the dossier; red there goes back inside that flow. It holds the pictures and the one review per head, so the step carries its human gate. Input `release: false`: frontend-round does NOT release here; the one release comes in the step `release` after language, security and packages."
+
+[[do]]
+[do.language]
+call = "texts-ai:0.0.18@fs"
+
+[do.language.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.language.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.sprache"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0057, 0074 (blocks only; accessibility: [kein ADR])"
+"freesynergy.net:summary" = "Step 13 - language and accessibility: every fixed text of program and Frontend as an MF2 message in German and English (ADR 0057, not Fluent), accessible names, roles and keyboard use for every block. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step language, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.texts-check]
+call = "texts-check:0.0.18@fs"
+
+[do.texts-check.with]
+program = "${ .input.program }"
+
+[do.texts-check.export]
+as = "${ $context + { texts: . } }"
+
+[do.texts-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0057"
+"freesynergy.net:summary" = "Script - the gate texts-check: no fixed text left, every message in de and en, valid MF2. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.a11y-check]
+call = "a11y-check:0.0.18@fs"
+
+[do.a11y-check.with]
+program = "${ .input.program }"
+
+[do.a11y-check.export]
+as = "${ $context + { a11y: . } }"
+
+[do.a11y-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0074 (blocks only; accessibility has no ADR of its own: [kein ADR])"
+"freesynergy.net:summary" = "Script - every interactive element has an accessible name and role and can be reached by keyboard. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.language-again]
+
+[[do.language-again.switch]]
+[do.language-again.switch.runden]
+when = "${ ($context.texts.red and ($context.texts.round // 0) >= 3) or ($context.a11y.red and ($context.a11y.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.language-again.switch]]
+[do.language-again.switch.red]
+when = "${ $context.texts.red or $context.a11y.red }"
+then = "language"
+
+[[do.language-again.switch]]
+[do.language-again.switch.green]
+then = "continue"
+
+[do.language-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P4"
+"freesynergy.net:adr" = "0057, 0074 (blocks only; accessibility: [kein ADR])"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red texts or red accessibility go back to sprache."
+
+[[do]]
+[do.hub-adapter]
+call = "hub-adapter-ai:0.0.18@fs"
+
+[do.hub-adapter.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.hub-adapter.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.hub-adapter"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0082, 0056, 0068"
+"freesynergy.net:summary" = "Step 14 - registration at the hub and the fs-server adapter (ADR 0082): rights through Kanidm groups (a Kanidm flat list where it must, ADR 0056), settings readable and settable from outside, online. Agents work ONLY locally against test instances and mocks; nothing on a real server, no SSH or root for an agent; the script for a real run is written for the human. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step hub-adapter, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.adapter-check]
+call = "adapter-test:0.0.18@fs"
+
+[do.adapter-check.with]
+program = "${ .input.program }"
+
+[do.adapter-check.export]
+as = "${ $context + { adapter: . } }"
+
+[do.adapter-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0082"
+"freesynergy.net:summary" = "Script - the adapter tests run against a local test instance (a temporary home and ports), no remote target in the configuration; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.adapter-again]
+
+[[do.adapter-again.switch]]
+[do.adapter-again.switch.runden]
+when = "${ ($context.adapter.red and ($context.adapter.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.adapter-again.switch]]
+[do.adapter-again.switch.red]
+when = "${ $context.adapter.red }"
+then = "hub-adapter"
+
+[[do.adapter-again.switch]]
+[do.adapter-again.switch.green]
+then = "continue"
+
+[do.adapter-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0082"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to hub-adapter."
+
+[[do]]
+[do.security]
+call = "security-ai:0.0.18@fs"
+
+[do.security.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.security.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.sicherheit"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0054, 0056, 0067"
+"freesynergy.net:summary" = "Step 15 - security and privacy: AI participants are marked and can be shut out completely (ADR 0054), agents are never admin and run in their own sandbox (ADR 0056), secrets only through the vault fs-vault (ADR 0067), nothing secret in the repo; personal data as in the privacy notes of the program. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step security, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.security-check]
+call = "security-check:0.0.18@fs"
+
+[do.security-check.with]
+program = "${ .input.program }"
+
+[do.security-check.export]
+as = "${ $context + { security: . } }"
+
+[do.security-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0054, 0056, 0067"
+"freesynergy.net:summary" = "Script - secret scan of the repo green, no secret outside the vault interface, the participant mark and the shut-out command exist; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.security-again]
+
+[[do.security-again.switch]]
+[do.security-again.switch.runden]
+when = "${ ($context.security.red and ($context.security.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.security-again.switch]]
+[do.security-again.switch.red]
+when = "${ $context.security.red }"
+then = "security"
+
+[[do.security-again.switch]]
+[do.security-again.switch.green]
+then = "continue"
+
+[do.security-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0067"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to sicherheit."
+
+[[do]]
+[do.packages]
+call = "package-ai:0.0.18@fs"
+
+[do.packages.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.packages.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-new.pakete"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077, 0068"
+"freesynergy.net:summary" = "Step 16 - packages and catalog: rpm and deb, the catalog entry with `kind` (ADR 0077) and provides/requires (ADR 0068), documentation and help in German and English (official docs always current), release notes for release-flow. Own worktree, local commits ([COMMIT]), no push, no tag; gates one at a time ([GATES], [BASH]); no secrets ([REPORT] names none); report per [REPORT]. Order - `Workflow program-new, step packages, parameters repo, branch, head, delta, program` (docs/prompt-template.md)."
+
+[[do]]
+[do.packages-check]
+call = "check-docs:0.0.18@fs"
+
+[do.packages-check.with]
+program = "${ .input.program }"
+
+[do.packages-check.export]
+as = "${ $context + { packages: . } }"
+
+[do.packages-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077"
+"freesynergy.net:summary" = "Script - check-docs on the documentation (de and en), the catalog entry validates against the schema, the packages build and install in a temporary root; red otherwise. The result carries `red` (true = back) and `round` (the red rounds of this step so far, counted by the script in its state file; from the third red round the flow goes to `escalation`)."
+
+[[do]]
+[do.packages-again]
+
+[[do.packages-again.switch]]
+[do.packages-again.switch.runden]
+when = "${ ($context.packages.red and ($context.packages.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.packages-again.switch]]
+[do.packages-again.switch.red]
+when = "${ $context.packages.red }"
+then = "packages"
+
+[[do.packages-again.switch]]
+[do.packages-again.switch.green]
+then = "continue"
+
+[do.packages-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077"
+"freesynergy.net:summary" = "Control flow - from the third red round the flow goes to `escalation` (the person decides); otherwise red goes back to packages."
+
+[[do]]
+[do.release-signing-dry]
+call = "release-signing-dry:0.0.18@fs"
+
+[do.release-signing-dry.with]
+command = "REVIEWER=${ $profile.reviewer } TAG_PUSHER=${ $profile.tag_pusher } bash scripts/set-signing-secrets.sh --env --repos ${ .input.repo } --ruleset-tags ${ .input.repo } --tag-pusher ${ $profile.tag_pusher } --dry-run"
+
+[do.release-signing-dry.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077"
+"freesynergy.net:summary" = "Dry run first: prints only the `gh` calls of the environment `release-signing` (required reviewer, `prevent_self_review`, tag rule `v*`) and of the tag ruleset, redacted, rc 0; nothing is read or written. The tag pusher (the account that PUSHES the tag, the bot) comes from the FS profile values (README.md, one place) and is compared with the reviewer: the same account would block its own signing run. The account that starts the script plays no role."
+
+[[do]]
+[do.release-signing]
+call = "release-signing:0.0.18@fs"
+
+[do.release-signing.with]
+command = "REVIEWER=${ $profile.reviewer } TAG_PUSHER=${ $profile.tag_pusher } bash scripts/set-signing-secrets.sh --env --repos ${ .input.repo } --ruleset-tags ${ .input.repo } --tag-pusher ${ $profile.tag_pusher }"
+
+[do.release-signing.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077"
+"freesynergy.net:summary" = "The person runs the SAME call without `--dry-run`: environment, reviewer, tag rule and ruleset (the bot may do those parts, see README 'What the bot may do'), then the two signing secrets as ENVIRONMENT secrets (typed passphrase, never in a file or argument) and, after a question per repository, deleting the old repository secrets. Only this admin part and the secret stay with the person. Copy block WITHOUT `set -e`. Before the release (`release`) / the first tag (`ff-tag`), because without the environment secrets the signing job is red (fs-module-event v0.0.1)."
+
+[[do]]
+[do.release]
+
+[do.release.run]
+
+[do.release.run.workflow]
+namespace = "freesynergy.net"
+name = "release-flow"
+version = "0.0.18"
+
+[do.release.run.workflow.input]
+repo = "${ .input.repo }"
+tag = "${ .input.tag }"
+prerelease = true
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.release.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0077"
+"freesynergy.net:summary" = "After language, security and packages (the Frontend round did not release, `release: false`): release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge, push or tag. The documentation moves along inside release-flow (its step `doku`, rule docs-follow, before the review; the docs main branch is pushed there only after the approval), so programm-neu has no own `doku` step."
+
+[[do]]
+[do.server-run]
+call = "server-run-human:0.0.18@fs"
+
+[do.server-run.with]
+program = "${ .input.program }"
+
+[do.server-run.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P5"
+"freesynergy.net:adr" = "0082, 0079"
+"freesynergy.net:summary" = "Only after the release, the person runs the script of hub-adapter on the real server (VPS or home PC, with or without a domain) and logs it; no agent ever has SSH or root there, the workflow part itself runs without AI. Skipped by the person when the program needs no server. The result of the run is what it is (subjective)."
+
+[[do]]
+[do.acceptance]
+call = "user-acceptance:0.0.18@fs"
+
+[do.acceptance.with]
+program = "${ .input.program }"
+dossier = "${ .input.dossier }"
+
+[do.acceptance.export]
+as = "${ $context + { acceptance: . } }"
+
+[do.acceptance.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P6"
+"freesynergy.net:adr" = "0074"
+"freesynergy.net:summary" = "Step 17 - acceptance by the user: the user clicks through the working flows of the dossier in the installed Frontend (picture-acceptance helps with pictures) and says what is wrong; the result is `findings` (a list, empty when accepted). A verdict, so subjective; no agent decides it."
+
+[[do]]
+[do.acceptance-again]
+
+[[do.acceptance-again.switch]]
+[do.acceptance-again.switch.open]
+when = "${ $context.acceptance.findings != null and ($context.acceptance.findings | length) > 0 }"
+then = "findings"
+
+[[do.acceptance-again.switch]]
+[do.acceptance-again.switch.angenommen]
+then = "end"
+
+[do.acceptance-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P6"
+"freesynergy.net:adr" = "0074"
+"freesynergy.net:summary" = "Control flow - findings go to the bugfix flow and back to the acceptance, an empty list ends the flow."
+
+[[do]]
+[do.findings]
+then = "acceptance"
+
+[do.findings.for]
+each = "befund"
+in = "${ $context.acceptance.findings }"
+
+[[do.findings.do]]
+[do.findings.do.bugfix]
+
+[do.findings.do.bugfix.run]
+
+[do.findings.do.bugfix.run.workflow]
+namespace = "freesynergy.net"
+name = "bugfix"
+version = "0.0.18"
+
+[do.findings.do.bugfix.run.workflow.input]
+finding = "${ $befund }"
+tag = "${ .input.tag }"
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.findings.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:phase" = "P6"
+"freesynergy.net:adr" = "0074"
+"freesynergy.net:summary" = "Every finding of the acceptance runs through bugfix.toml (reproduce, fix, gates, release-flow) with the user's words as the finding; afterwards the user accepts again."
+
+[[do]]
+[do.facet-branch-off]
+then = "end"
+
+[do.facet-branch-off.set]
+todo = "facette-abzweig"
+
+[do.facet-branch-off.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0061, 0076"
+"freesynergy.net:summary" = "TODO - outcome Facette: the flow `facette-anlegen` does NOT exist yet and is not invented here; the strategy session writes it (workflow-pflege), until then the person decides by hand. This flow ends."
+
+[[do]]
+[do.module-branch-off]
+then = "end"
+
+[do.module-branch-off.set]
+todo = "modul-abzweig"
+
+[do.module-branch-off.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076, 0084"
+"freesynergy.net:summary" = "TODO - outcome Modul: no flow for a module exists yet (pattern ADR 0084: one block with modules); the strategy session writes it (workflow-pflege), until then the person decides by hand. This flow ends."
+
+[[do]]
+[do.suite-branch-off]
+then = "end"
+
+[do.suite-branch-off.set]
+todo = "suite-abzweig"
+
+[do.suite-branch-off.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076, 0068"
+"freesynergy.net:summary" = "Outcome Suite: split into its programs and run programm-neu once per program; the person does the split. This flow ends."
+
+[[do]]
+[do.catalog-error]
+then = "end"
+
+[do.catalog-error.set]
+todo = "katalog-fehler"
+
+[do.catalog-error.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0068"
+"freesynergy.net:summary" = "The catalog lookup (step 2) failed (`error`); the person looks at the catalog and decides by hand; a failed lookup is neither green nor `new`. This flow ends."
+
+[[do]]
+[do.existing-report]
+then = "end"
+
+[do.existing-report.set]
+todo = "vorhanden-bericht"
+
+[do.existing-report.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0068, 0077"
+"freesynergy.net:summary" = "The capability exists already (step 2): the report names the package found; the person decides whether it is used or extended (own workflow) - the gate human carries this, nothing ends unseen. This flow ends."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:phase" = "P0"
+"freesynergy.net:adr" = "0076 (no ADR of its own for the escalation rule: [kein ADR])"
+"freesynergy.net:summary" = "A check step was red for the third time (`round` >= 3; a green result inside the loop does not reset the counter): the loop stops and the person decides (what the step asks for may be wrong or not reachable). The report names the step and the last red result. This flow ends."

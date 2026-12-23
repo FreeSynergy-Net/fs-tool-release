@@ -31,7 +31,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: The research dossier of the Frontend exists and passes check-docs (sub-workflow dossier.yaml, research by the agent, check-docs by the machine); repeat until it does. The sub-workflow holds block analysis (building_blocks.md, objective check building-block-assignment with the share of new blocks, red goes back to research). It ends with the human publish into the docs main branch, so the step carries that gate.
+        freesynergy.net:summary: The research dossier of the Frontend exists and passes check-docs (sub-workflow dossier.toml, research by the agent, check-docs by the machine); repeat until it does. The sub-workflow holds block analysis (building_blocks.md, objective check building-block-assignment with the share of new blocks, red goes back to research). It ends with the human publish into the docs main branch, so the step carries that gate.
   - gap-list:
       call: gap-list:0.0.18@fs
       with:

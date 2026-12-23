@@ -16,7 +16,7 @@ pub struct KindSet {
 }
 
 impl KindSet {
-    /// Every `workflows/<name>.yaml` whose name starts with `prefix`.
+    /// Every `workflows/<name>.toml` (or `.yaml`, for a flow that has not moved yet) whose name starts with `prefix`.
     ///
     /// # Errors
     /// `err.io` when the directory cannot be read.
@@ -27,7 +27,9 @@ impl KindSet {
             .filter_map(Result::ok)
             .filter_map(|e| {
                 let name = e.file_name().to_string_lossy().into_owned();
-                name.strip_suffix(".yaml").map(str::to_string)
+                name.strip_suffix(".toml")
+                    .or_else(|| name.strip_suffix(".yaml"))
+                    .map(str::to_string)
             })
             .filter(|n| n.starts_with(prefix))
             .collect();

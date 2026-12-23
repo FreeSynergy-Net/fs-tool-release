@@ -1,0 +1,749 @@
+# Sort existing code of the programs into the scaffold crates (plan baukasten section e, start S1 to S3): traits first, then the crate scaffold, then the code goes behind the traits, WITHOUT a build.
+# Order: `Workflow scaffold-extract, step <id>, parameters crate, sources, trait_file, layer, layer_done, program_page, help_marker` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [REPORT]; one board card per run (fs-tasks).
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
+# Inputs: `crate` (name from plan section b1, binding order), `sources` (list repo@head), `trait_file` (`TRAIT-ENTWUERFE-geruest.md` or `traits.md` of the crate), `layer` (layer repo of plan section b0), `layer_done` (true when ALL crates of the layer are sorted in, each with its `talk` protocol; else no bundled build), `program_page` (program page in fs-documentation en + de, for the help part), `help_marker` (optional).
+# Rules. (1) Traits first: no crate without a trait draft the review has passed. (2) NO build in the sort-in steps (user, conversation 2: "noch nicht kompilieren"); the gates run only in the bundled step `build-bundle`. (3) Origin: every copied file starts with `//! Herkunft: <repo>@<head>:<path>` (line 2, after the pattern line); the programs stay unchanged until their lift. (4) Only sort in, never rewrite (N10); what does not fit goes to the unclear list, never silently dropped. (5) An exception is a conversation (answer 128): no `[[exception]]` without a protocol (`talk`).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "scaffold-extract"
+version = "0.0.18"
+title = "Lift code from the programs into scaffold crates - trait draft, trait review, crate scaffold, sort in WITHOUT build, unclear list, talk, bundled build"
+
+[[do]]
+[do.existing-check]
+call = "existing-check-ai:0.0.18@fs"
+
+[do.existing-check.with]
+search = "${ .input }"
+
+[do.existing-check.export]
+as = "${ $context + { finding: . } }"
+
+[do.existing-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.vorhanden-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches (`git ls-remote ... 'refs/heads/unreviewed/*'`), `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. For scaffold crates (e.g. fs-conformance) the existing `Report` copies and conformance frames are looked at and extended first. The following steps read `finding`; nothing is built without it."
+
+[[do]]
+[do.existing-check-check]
+call = "finding-evidence:0.0.18@fs"
+
+[do.existing-check-check.with]
+finding = "${ $context.finding }"
+
+[do.existing-check-check.export]
+as = "${ $context + { belegcheck: . } }"
+
+[do.existing-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
+
+[[do]]
+[do.existing-check-again]
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.runden]
+when = "${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.red]
+when = "${ $context.belegcheck.red == true }"
+then = "existing-check"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.green]
+when = "${ $context.belegcheck.red == false }"
+then = "continue"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.without-result]
+then = "escalation"
+
+[do.existing-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.card]
+call = "board-card:0.0.18@fs"
+
+[do.card.with]
+workflow = "scaffold-extract"
+crate = "${ .input.crate }"
+
+[do.card.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - the board card of this run in fs-tasks (project `bahn5-crates`; `timeout 15 fs-tasks list` first, then add, claim, in-progress; a note per interim state, done at the end). Specification, no script yet (`board-card`). Rule [ARBEIT-IN-FS-TASKS]."
+
+[[do]]
+[do.state]
+call = "scaffold-state:0.0.18@fs"
+
+[do.state.with]
+crate = "${ .input.crate }"
+sources = "${ .input.sources }"
+finding = "${ $context.finding }"
+
+[do.state.export]
+as = "${ $context + { state: . } }"
+
+[do.state.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script, read only - the heads of all sources are proven by `git ls-remote` (never from an old clone), and the inventory lines of the sources are fetched (`INVENTUR-programme.md`, key of the target crate). Result `state.md` with `{ sources, ziel }`."
+
+[[do]]
+[do.state-check]
+call = "scaffold-state-rules:0.0.18@fs"
+
+[do.state-check.with]
+state = "${ $context.state }"
+
+[do.state-check.export]
+as = "${ $context + { lagecheck: . } }"
+
+[do.state-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every source has a head, and the target crate stands in plan section b1 (binding order); a missing head or an unknown crate is red."
+
+[[do]]
+[do.state-again]
+
+[[do.state-again.switch]]
+[do.state-again.switch.runden]
+when = "${ $context.lagecheck.red == true and ($context.lagecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.state-again.switch]]
+[do.state-again.switch.red]
+when = "${ $context.lagecheck.red == true }"
+then = "state"
+
+[[do.state-again.switch]]
+[do.state-again.switch.green]
+when = "${ $context.lagecheck.red == false }"
+then = "continue"
+
+[[do.state-again.switch]]
+[do.state-again.switch.without-result]
+then = "escalation"
+
+[do.state-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `state` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.trait-draft]
+call = "trait-draft-ai:0.0.18@fs"
+
+[do.trait-draft.with]
+crate = "${ .input.crate }"
+trait_file = "${ .input.trait_file }"
+state = "${ $context.state }"
+
+[do.trait-draft.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.trait-entwurf"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Opus reads the trait draft of the crate and completes it: traits, types, errors, standard per method. Output `traits.md`. Only an own rule or a standard may stand behind a method; no dependency upward (plan section b0)."
+
+[[do]]
+[do.trait-draft-check]
+call = "trait-rules:0.0.18@fs"
+
+[do.trait-draft-check.with]
+crate = "${ .input.crate }"
+
+[do.trait-draft-check.export]
+as = "${ $context + { traitcheck: . } }"
+
+[do.trait-draft-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every public method has a default or the words \"own Regel\"; the crate depends only on crates of lower layers; the draft names the standard per method."
+
+[[do]]
+[do.trait-draft-again]
+
+[[do.trait-draft-again.switch]]
+[do.trait-draft-again.switch.runden]
+when = "${ $context.traitcheck.red == true and ($context.traitcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.trait-draft-again.switch]]
+[do.trait-draft-again.switch.red]
+when = "${ $context.traitcheck.red == true }"
+then = "trait-draft"
+
+[[do.trait-draft-again.switch]]
+[do.trait-draft-again.switch.green]
+when = "${ $context.traitcheck.red == false }"
+then = "continue"
+
+[[do.trait-draft-again.switch]]
+[do.trait-draft-again.switch.without-result]
+then = "escalation"
+
+[do.trait-draft-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `trait-draft` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.trait-review]
+call = "trait-review-opus:0.0.18@fs"
+
+[do.trait-review.with]
+crate = "${ .input.crate }"
+trait_file = "${ .input.trait_file }"
+
+[do.trait-review.export]
+as = "${ $context + { verdict: . } }"
+
+[do.trait-review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.trait-review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Own review step of Opus on `traits.md` (NOT the flow `trait-delta`: that one treats the data trait of one program, runs a compile probe and sets a lock): report, line 1 YES or NO for exactly this draft. Reads only; no build."
+
+[[do]]
+[do.trait-review-again]
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.runden]
+when = "${ $context.verdict.verdict == \"NEIN\" and ($context.verdict.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.nein]
+when = "${ $context.verdict.verdict == \"NEIN\" }"
+then = "trait-draft"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.yes]
+when = "${ $context.verdict.verdict == \"JA\" }"
+then = "continue"
+
+[[do.trait-review-again.switch]]
+[do.trait-review-again.switch.without-verdict]
+then = "escalation"
+
+[do.trait-review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to `trait-draft` (at most two repeats), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+
+[[do]]
+[do.crate-scaffold]
+call = "crate-scaffold-ai:0.0.18@fs"
+
+[do.crate-scaffold.with]
+crate = "${ .input.crate }"
+layer = "${ .input.layer }"
+traits = "${ $context.verdict }"
+
+[do.crate-scaffold.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.crate-geruest"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sonnet creates the crate in the layer repo (plan section b0) on the branch `unreviewed/geruest-<crate>`: `Cargo.toml` (licence MIT OR Apache-2.0, Claude named), `lib.rs` with the traits of `traits.md`, README, CHANGELOG. Local commit, no push."
+
+[[do]]
+[do.crate-scaffold-check]
+call = "scaffold-rules:0.0.18@fs"
+
+[do.crate-scaffold-check.with]
+crate = "${ .input.crate }"
+
+[do.crate-scaffold-check.export]
+as = "${ $context + { geruestcheck: . } }"
+
+[do.crate-scaffold-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: the crate hangs only on crates of lower layers; every file has at most 300 lines and the `//! Pattern:` line; licence and the Claude mention are there."
+
+[[do]]
+[do.crate-scaffold-again]
+
+[[do.crate-scaffold-again.switch]]
+[do.crate-scaffold-again.switch.runden]
+when = "${ $context.geruestcheck.red == true and ($context.geruestcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.crate-scaffold-again.switch]]
+[do.crate-scaffold-again.switch.red]
+when = "${ $context.geruestcheck.red == true }"
+then = "crate-scaffold"
+
+[[do.crate-scaffold-again.switch]]
+[do.crate-scaffold-again.switch.green]
+when = "${ $context.geruestcheck.red == false }"
+then = "continue"
+
+[[do.crate-scaffold-again.switch]]
+[do.crate-scaffold-again.switch.without-result]
+then = "escalation"
+
+[do.crate-scaffold-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `crate-scaffold` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.docs-help]
+call = "docs-help-ai:0.0.18@fs"
+
+[do.docs-help.with]
+program_page = "${ .input.program_page // (\"programs/apps/\" + (.input.program // .input.name) + \"/index.md\") }"
+help_marker = "${ .input.help_marker // \"fs:help\" }"
+
+[do.docs-help.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.doku-hilfe"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Help = docs after ADR 0072 [akz.] (the manual in the wiki, blocks with purpose `help.<topic>`; supplement G2b point 1): prove that the program page in fs-documentation (`docs/en` and `docs/de`, input `program_page`, default `programs/apps/<programm>/index.md`) has the MARKED help part, the block with purpose `help.<topic>` from the manual in the wiki (marker `help_marker`, default `fs:help`); if not, a placeholder block is created. The help block reads only this part through fs-texts: one source, never a second text. No help text is written into the program repo."
+
+[[do]]
+[do.docs-help-check]
+call = "docs-help-rule:0.0.18@fs"
+
+[do.docs-help-check.with]
+program_page = "${ .input.program_page // (\"programs/apps/\" + (.input.program // .input.name) + \"/index.md\") }"
+
+[do.docs-help-check.export]
+as = "${ $context + { hilfecheck: . } }"
+
+[do.docs-help-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: the marker is there in BOTH languages (en and de) and encloses a part; no help text in the program repo (a second source is red)."
+
+[[do]]
+[do.docs-help-again]
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.runden]
+when = "${ $context.hilfecheck.red == true and ($context.hilfecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.red]
+when = "${ $context.hilfecheck.red == true }"
+then = "docs-help"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.green]
+when = "${ $context.hilfecheck.red == false }"
+then = "continue"
+
+[[do.docs-help-again.switch]]
+[do.docs-help-again.switch.without-result]
+then = "escalation"
+
+[do.docs-help-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `docs-help` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never to green."
+
+[[do]]
+[do.sort-in]
+call = "sort-in-ai:0.0.18@fs"
+
+[do.sort-in.with]
+crate = "${ .input.crate }"
+state = "${ $context.state }"
+
+[do.sort-in.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.einsortieren"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sonnet copies the modules of the sources named by the inventory key and sorts them behind the traits. Zunächst NICHT kompilieren (spart Slots): no compile, no test, no build call in this step; the build comes only in `build-bundle`. Every copied file starts with `//! Herkunft: <repo>@<head>:<path>`; the source repos stay unchanged."
+
+[[do]]
+[do.sort-in-check]
+call = "origin-rule:0.0.18@fs"
+
+[do.sort-in-check.with]
+crate = "${ .input.crate }"
+sources = "${ .input.sources }"
+
+[do.sort-in-check.export]
+as = "${ $context + { origin: . } }"
+
+[do.sort-in-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every copied file has the origin line (line 2); no source repo was changed (`git status` of the sources is clean)."
+
+[[do]]
+[do.sort-in-again]
+
+[[do.sort-in-again.switch]]
+[do.sort-in-again.switch.runden]
+when = "${ $context.origin.red == true and ($context.origin.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.sort-in-again.switch]]
+[do.sort-in-again.switch.red]
+when = "${ $context.origin.red == true }"
+then = "sort-in"
+
+[[do.sort-in-again.switch]]
+[do.sort-in-again.switch.green]
+when = "${ $context.origin.red == false }"
+then = "continue"
+
+[[do.sort-in-again.switch]]
+[do.sort-in-again.switch.without-result]
+then = "escalation"
+
+[do.sort-in-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `sort-in` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.unclear-list]
+call = "unclear-ai:0.0.18@fs"
+
+[do.unclear-list.with]
+crate = "${ .input.crate }"
+state = "${ $context.state }"
+
+[do.unclear-list.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.unklar-liste"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sonnet writes `UNKLAR-<crate>.md`: every part that does not fit behind a trait, with reason and proposal (module / specialist module / delete / \"Schrott?\"). Nothing is dropped silently."
+
+[[do]]
+[do.unclear-list-check]
+call = "unclear-rule:0.0.18@fs"
+
+[do.unclear-list-check.with]
+crate = "${ .input.crate }"
+
+[do.unclear-list-check.export]
+as = "${ $context + { unklarcheck: . } }"
+
+[do.unclear-list-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every source file that was not taken over stands in `UNKLAR-<crate>.md` or in `state.md` as \"passt\"."
+
+[[do]]
+[do.unclear-list-again]
+
+[[do.unclear-list-again.switch]]
+[do.unclear-list-again.switch.runden]
+when = "${ $context.unklarcheck.red == true and ($context.unklarcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.unclear-list-again.switch]]
+[do.unclear-list-again.switch.red]
+when = "${ $context.unklarcheck.red == true }"
+then = "unclear-list"
+
+[[do.unclear-list-again.switch]]
+[do.unclear-list-again.switch.green]
+when = "${ $context.unklarcheck.red == false }"
+then = "continue"
+
+[[do.unclear-list-again.switch]]
+[do.unclear-list-again.switch.without-result]
+then = "escalation"
+
+[do.unclear-list-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `unclear-list` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.talk-prepare]
+call = "talk-prepare-ai:0.0.18@fs"
+
+[do.talk-prepare.with]
+crate = "${ .input.crate }"
+list = "UNKLAR-${ .input.crate }.md"
+
+[do.talk-prepare.export]
+as = "${ $context + { template: . } }"
+
+[do.talk-prepare.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.talk-vorbereiten"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Per unclear case: alternatives and \"to what does it fit?\"; output `talk-vorlage-<crate>.md`. The conversation reads this template."
+
+[[do]]
+[do.talk-prepare-check]
+call = "template-rule:0.0.18@fs"
+
+[do.talk-prepare-check.with]
+template = "${ $context.template }"
+
+[do.talk-prepare-check.export]
+as = "${ $context + { vorlagecheck: . } }"
+
+[do.talk-prepare-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check: every unclear case has at least 2 alternatives, or the template says why there is none."
+
+[[do]]
+[do.talk-prepare-again]
+
+[[do.talk-prepare-again.switch]]
+[do.talk-prepare-again.switch.runden]
+when = "${ $context.vorlagecheck.red == true and ($context.vorlagecheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.talk-prepare-again.switch]]
+[do.talk-prepare-again.switch.red]
+when = "${ $context.vorlagecheck.red == true }"
+then = "talk-prepare"
+
+[[do.talk-prepare-again.switch]]
+[do.talk-prepare-again.switch.green]
+when = "${ $context.vorlagecheck.red == false }"
+then = "continue"
+
+[[do.talk-prepare-again.switch]]
+[do.talk-prepare-again.switch.without-result]
+then = "escalation"
+
+[do.talk-prepare-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `talk-prepare` (at most two repeats), from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.talk]
+call = "talk:0.0.18@fs"
+
+[do.talk.with]
+crate = "${ .input.crate }"
+list = "UNKLAR-${ .input.crate }.md"
+
+[do.talk.export]
+as = "${ $context + { talked: . } }"
+
+[do.talk.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Conversation of the user and Opus about the unclear cases (user, conversation 2: \"dann wird er aussortiert ... ggf. schrott, dann kann das weg\"). Protocol `talk-<crate>-<datum>.md`; no agent decides a case alone."
+
+[[do]]
+[do.talk-again]
+
+[[do.talk-again.switch]]
+[do.talk-again.switch.runden]
+when = "${ $context.talked.open != null and ($context.talked.open | length) > 0 and ($context.talked.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.talk-again.switch]]
+[do.talk-again.switch.open]
+when = "${ $context.talked.open != null and ($context.talked.open | length) > 0 }"
+then = "talk"
+
+[[do.talk-again.switch]]
+[do.talk-again.switch.entschieden]
+when = "${ $context.talked.open != null and ($context.talked.open | length) == 0 }"
+then = "continue"
+
+[[do.talk-again.switch]]
+[do.talk-again.switch.without-result]
+then = "escalation"
+
+[do.talk-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - an open case goes back to `talk` (at most two repeats); every case decided (insert / module / specialist module with `[[exception]]` and `talk` / delete) goes on; a missing result goes to `escalation`."
+
+[[do]]
+[do.layer-switch]
+
+[[do.layer-switch.switch]]
+[do.layer-switch.switch.done]
+when = "${ .input.layer_done == true }"
+then = "build-bundle"
+
+[[do.layer-switch.switch]]
+[do.layer-switch.switch.open]
+when = "${ .input.layer_done == false }"
+then = "report"
+
+[[do.layer-switch.switch]]
+[do.layer-switch.switch.without-result]
+then = "escalation"
+
+[do.layer-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - the bundled build runs only when ALL crates of the layer are sorted in; otherwise the run reports without a build."
+
+[[do]]
+[do.build-bundle]
+call = "gates-bundle:0.0.18@fs"
+
+[do.build-bundle.with]
+crate = "${ .input.crate }"
+layer = "${ .input.layer }"
+
+[do.build-bundle.export]
+as = "${ $context + { built: . } }"
+
+[do.build-bundle.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - the bundled build: [GATES] one after the other through `build-slot.sh` (test, clippy pedantic, rules check, shellcheck); `set -o pipefail`, rc per gate, no output cut with `tail`/`head` ([GATE-PIPEFAIL]); at most one build of this run."
+
+[[do]]
+[do.build-again]
+
+[[do.build-again.switch]]
+[do.build-again.switch.runden]
+when = "${ $context.built.red == true and ($context.built.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.build-again.switch]]
+[do.build-again.switch.red]
+when = "${ $context.built.red == true }"
+then = "build-fix"
+
+[[do.build-again.switch]]
+[do.build-again.switch.green]
+when = "${ $context.built.red == false }"
+then = "report"
+
+[[do.build-again.switch]]
+[do.build-again.switch.without-result]
+then = "escalation"
+
+[do.build-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes to `build-fix` and back to the build (at most two repeats), from the third red round to `escalation`; only `red == false` goes to the report; a missing result goes to `escalation`."
+
+[[do]]
+[do.build-fix]
+call = "build-fix-ai:0.0.18@fs"
+then = "build-bundle"
+
+[do.build-fix.with]
+build = "${ $context.built }"
+
+[do.build-fix.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-extract.bau-fix"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sonnet fixes ALL errors of the bundled build in one pass (local commit, no push), then the bundle runs again."
+
+[[do]]
+[do.report]
+call = "report-write:0.0.18@fs"
+then = "end"
+
+[do.report.with]
+crate = "${ .input.crate }"
+zahlen = "inventur-classify.py"
+
+[do.report.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Report: lines before and after per program (script `inventur-classify.py`), state of the unclear list; the numbers come from the script, not from an estimate."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a NO came for the third time, a decision is open, or a result is missing: the loop stops and the person decides. The report names the step and the last red result; nothing goes on by itself."

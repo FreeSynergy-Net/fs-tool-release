@@ -7,6 +7,7 @@ mod baseline;
 mod flow_kinds;
 mod kinds;
 mod run;
+mod toml_flow;
 mod words;
 
 pub use baseline::{declared_kinds, Finding, Report};

@@ -1,0 +1,103 @@
+# What happens in fs-catalog after a program was released (the workflows of the catalog repo). FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "catalog-bump"
+version = "0.0.18"
+title = "Raise a program in the catalog, sign the catalog, test it"
+
+# Start by event (net.freesynergy.release.published, see README.md), nothing is sent across repos and no token is needed: fs-catalog
+# pulls. The 15-minute schedule of bump.yml (7,22,37,52 * * * *) stays as the safety net and is NOT changed; whether `every` and
+# `on` may stand together in SW 1.0.3 is not proven, so the net is described here and not as a second trigger.
+[schedule]
+
+[schedule.on]
+
+[[schedule.on.any]]
+[schedule.on.any.with]
+type = "net.freesynergy.release.published"
+
+[[do]]
+[do.bump]
+call = "bump:0.0.18@fs"
+
+[do.bump.with]
+workflow = "bump.yml"
+repo = "FreeSynergy-Net/Catalog"
+
+[do.bump.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Started by the event release.published; bump.yml finds the new published Pre-release and raises the tag in packages.toml. The 15-minute schedule is the safety net (lost delivery, GitHub load); doing it twice is harmless (idempotent - no change, no commit, no sign). Gate none - a follow-up of the released step."
+
+[[do]]
+[do.sign]
+call = "sign:0.0.18@fs"
+
+[do.sign.with]
+workflow = "sign.yml"
+repo = "FreeSynergy-Net/Catalog"
+
+[do.sign.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Signs catalog.xml with the project key (the key is a repository secret, never in a file)."
+
+[[do]]
+[do.announce-signed]
+
+[do.announce-signed.emit]
+
+[do.announce-signed.emit.event]
+
+[do.announce-signed.emit.event.with]
+source = "https://github.com/FreeSynergy-Net/Catalog"
+type = "net.freesynergy.catalog.signed"
+
+[do.announce-signed.emit.event.with.data]
+commit = "${ .input.commit }"
+
+[do.announce-signed.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "sign.yml says at its end, after the push, that catalog.xml is signed (the sender of the event release-flow waits for)."
+
+[[do]]
+[do.test]
+call = "check:0.0.18@fs"
+
+[do.test.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Looks at the catalog like a user - fresh clone, signature against the project key, the version is in it. Planned (a task in the repo fs-catalog, not here) - it runs in the same sign.yml run after the push, because a push with GITHUB_TOKEN starts no other workflow; today it does not run by itself."
+
+[[do]]
+[do.announce-tested]
+
+[do.announce-tested.emit]
+
+[do.announce-tested.emit.event]
+
+[do.announce-tested.emit.event.with]
+source = "https://github.com/FreeSynergy-Net/Catalog"
+type = "net.freesynergy.catalog.tested"
+
+[do.announce-tested.emit.event.with.data]
+ok = "${ .input.ok }"
+
+[do.announce-tested.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Result of the check; ok false is red (net.freesynergy.run.failed, issue with label rot)."
