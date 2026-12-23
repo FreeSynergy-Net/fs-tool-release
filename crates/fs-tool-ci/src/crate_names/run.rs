@@ -1,6 +1,6 @@
 //! Pattern: Specification (command of the gate `crate-names`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -172,20 +172,49 @@ fn ratchet(dir: &Path, now: &str) -> Result<i32, String> {
     Ok(i32::from(!red.is_empty()))
 }
 
-/// Red lines for every baseline line of `now` that is not in `old_text` (pure, so a test runs it without git).
+/// Red lines for every baseline line of `now` that origin/main does not hold (pure, so a test runs it without git).
+///
+/// A `keyword` line must be there exactly. An `old-use` line (`<manifest> <old crate>`) follows its manifest: when a manifest MOVES (a crate cut moves
+/// `crates/a/Cargo.toml` to `crates/b/Cargo.toml`) the same use of the same old crate in the same repo is the SAME break in a new place. So the
+/// number of `old-use` lines per (repo, old crate) may not grow; the path does not count. A second manifest that newly uses the old crate raises the count and is red.
 ///
 /// # Errors
 /// A line of either text is not three columns.
 pub fn compare_lists(old_text: &str, now: &str) -> Result<Vec<String>, String> {
-    let old: BTreeSet<Entry> = parse(old_text)?.into_iter().collect();
-    Ok(parse(now)?
-        .into_iter()
-        .filter(|e| !old.contains(e))
-        .map(|e| {
-            format!(
+    let old = parse(old_text)?;
+    let exact: BTreeSet<&Entry> = old.iter().filter(|e| e.kind != OLD_USE).collect();
+    let mut allowed: BTreeMap<(String, String), usize> = BTreeMap::new();
+    for e in old.iter().filter(|e| e.kind == OLD_USE) {
+        *allowed.entry(old_use_key(e)).or_default() += 1;
+    }
+    let mut red = Vec::new();
+    for e in parse(now)? {
+        let known = if e.kind == OLD_USE {
+            match allowed.get_mut(&old_use_key(&e)) {
+                Some(n) if *n > 0 => {
+                    *n -= 1;
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            exact.contains(&e)
+        };
+        if !known {
+            red.push(format!(
                 "red: [crate-names] baseline grew: ({}) `{}` of `{}` is not on origin/main",
                 e.kind, e.name, e.repo
-            )
-        })
-        .collect())
+            ));
+        }
+    }
+    Ok(red)
+}
+
+/// The kind word of a baseline line that names a use of an old crate name.
+const OLD_USE: &str = "old-use";
+
+/// (repo, old crate) of an `old-use` line: the name is `<manifest> <old crate>`, the path is dropped.
+fn old_use_key(e: &Entry) -> (String, String) {
+    let crate_name = e.name.rsplit(' ').next().unwrap_or("").to_string();
+    (e.repo.clone(), crate_name)
 }

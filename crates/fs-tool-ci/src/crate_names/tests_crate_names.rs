@@ -154,6 +154,45 @@ fn the_baseline_may_not_grow_against_origin_main() {
 }
 
 #[test]
+fn an_old_use_follows_its_moved_manifest_but_a_second_manifest_is_a_new_break() {
+    let old = "old-use\tr\tcrates/a/Cargo.toml fs-types\n";
+    // the same use in a new place (a crate cut moved the manifest): the same break
+    assert!(none(
+        &compare_lists(old, "old-use\tr\tcrates/b/Cargo.toml fs-types\n").unwrap()
+    ));
+    // a second manifest that newly uses the old crate raises the count: red
+    assert_eq!(
+        compare_lists(
+            old,
+            "old-use\tr\tcrates/a/Cargo.toml fs-types\nold-use\tr\tcrates/b/Cargo.toml fs-types\n"
+        )
+        .unwrap()
+        .len(),
+        1
+    );
+    // another old crate, or the same one in another repo, is new
+    assert_eq!(
+        compare_lists(old, "old-use\tr\tcrates/b/Cargo.toml fs-records\n")
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        compare_lists(old, "old-use\tq\tcrates/b/Cargo.toml fs-types\n")
+            .unwrap()
+            .len(),
+        1
+    );
+    // a keyword line is still compared exactly
+    assert_eq!(
+        compare_lists("keyword\tr\ta\n", "keyword\tq\ta\n")
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
 fn fixtures_and_target_folders_are_not_scanned() {
     let t = tempfile::tempdir().unwrap();
     manifest(

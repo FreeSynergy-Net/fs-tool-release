@@ -47,7 +47,7 @@ a="$tmp/a"; mkrepo "$a"; libsrc "$a"; printf 'version = 4\n' >"$a/Cargo.lock"; c
 chk "(a) lock committed: gates rc 0" [ "$rc" -eq 0 ]
 chk "(a) lock committed: clippy, nextest, doc tests ran WITH --locked, none without" all_locked
 chk "(a) lock committed: no library mode line, no step sources" bash -c "! grep -qE 'LIBRARY MODE|^gate sources:|^gate package-line:' '$tmp/o.txt'"
-chk "(a) lock committed: fs-ci check-sources was not called" bash -c "! grep -q "^fs-ci" '$STUBLOG'"
+chk "(a) lock committed: fs-ci check-sources was not called" bash -c "! grep -q '^fs-ci' '$STUBLOG'"
 
 # (b) library WITHOUT a lock: no --locked on any cargo call, lock gate skipped, step sources ran with --kind library --mode block
 b="$tmp/b"; mkrepo "$b"; libsrc "$b"; commit "$b"; run "$b"; rc=$?
