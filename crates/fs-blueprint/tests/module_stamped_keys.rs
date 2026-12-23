@@ -125,3 +125,37 @@ fn a_multiple_stamped_field_is_refused() {
         .expect_err("refused")
         .contains("stamped"));
 }
+
+#[test]
+fn an_append_only_kind_with_an_update_or_delete_command_is_refused() {
+    for activity in ["Update", "Delete"] {
+        let sheet = SHEET.replace(
+            "[[kinds]]",
+            &format!(
+                "[[commands]]\ncapability = \"workflow.change\"\nobject = \"run-steps\"\nactivity = \"{activity}\"\n\n[[kinds]]"
+            ),
+        );
+        let err = emit(&sheet, "0.0.1").expect_err("refused");
+        assert!(
+            err.contains("append_only") && err.contains("workflow.change"),
+            "{err}"
+        );
+    }
+    // without append_only the same command is fine
+    let open = SHEET.replace("append_only = true\n", "").replace(
+        "[[kinds]]",
+        "[[commands]]\ncapability = \"workflow.change\"\nobject = \"run-steps\"\nactivity = \"Update\"\n\n[[kinds]]",
+    );
+    assert!(emit(&open, "0.0.1").is_ok());
+}
+
+#[test]
+fn a_stamped_field_without_name_or_basic_is_refused_by_the_general_field_check() {
+    for broken in [
+        SHEET.replace("name = \"startedAt\"\n", ""),
+        SHEET.replace("basic = \"dateTime\"\n", ""),
+    ] {
+        let err = emit(&broken, "0.0.1").expect_err("refused");
+        assert!(err.contains("missing"), "{err}");
+    }
+}

@@ -277,11 +277,36 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
             }
         }
         crate::module_word_facts::check(k, &here)?;
+        append_only_has_no_writer(doc, k, name, &here)?;
         for f in rows(k, "field") {
             known(f, KIND_FIELD, &format!("{here}, a field"))?;
         }
         if !seen.insert(name) {
             return Err(format!("{here} is declared twice"));
+        }
+    }
+    Ok(())
+}
+
+/// A kind with `append_only = true` has no command that updates or deletes its objects: such a command would promise what the host refuses (the commands of the kind are those whose `object` is the kind's `kind` key).
+fn append_only_has_no_writer(
+    doc: &Table,
+    kind: &Table,
+    name: &str,
+    at: &str,
+) -> Result<(), String> {
+    if kind.get("append_only").and_then(Value::as_bool) != Some(true) {
+        return Ok(());
+    }
+    for c in rows(doc, "commands") {
+        let on = c.get("object").and_then(Value::as_str) == Some(name);
+        let activity = c.get("activity").and_then(Value::as_str);
+        if on && matches!(activity, Some("Update" | "Delete")) {
+            let capability = c.get("capability").and_then(Value::as_str).unwrap_or("?");
+            return Err(format!(
+                "{at}: `append_only` but command `{capability}` has the activity {} on it",
+                activity.unwrap_or_default()
+            ));
         }
     }
     Ok(())
