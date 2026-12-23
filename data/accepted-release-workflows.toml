@@ -1,2 +1,2 @@
-changed_by = "PROPOSAL (C12, 23.12.2026): rows of two advisors pending."
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026."
 # No tool release tag carries the library attest job yet (no tag up to v0.0.18: they have only the binary finalize attest): the list is EMPTY, so no NEW attested row is accepted; the old versions enter by the import path. The first pair (tag, sha) comes with the first tool tag that contains the R1 library release workflow, with the API proof that the tag points to the sha.
