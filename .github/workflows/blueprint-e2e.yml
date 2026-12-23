@@ -17,7 +17,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: blueprint-e2e-${{ github.ref }}
+  # a push run and a dispatch run of the SAME ref must not cancel each other: the landing starts the full (dispatch) run while the push run may still run, and a cancelled push run turned the check of main RED
+  group: blueprint-e2e-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
