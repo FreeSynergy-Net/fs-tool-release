@@ -117,6 +117,15 @@ pub(crate) const PARENT: &[Field] = &[
     Field("version", true, version),
     Field("digest", true, word),
 ];
+/// One entry of the kind key `gives`: the item kind it names and the fields of that kind it hands out (cut repository-kinds RP7b, M2).
+pub(crate) const GIVE: &[Field] = &[
+    Field("item", true, word),
+    Field("fields", true, field_words),
+];
+fn field_words(v: &Value) -> bool {
+    v.as_array()
+        .is_some_and(|a| !a.is_empty() && a.iter().all(word))
+}
 const KIND: &[Field] = &[
     Field("kind", true, word),
     Field("object", false, word),
@@ -138,6 +147,10 @@ const KIND: &[Field] = &[
     Field("forms", false, crate::module_commands_forms::forms),
     // who sees which record of the kind (the host reads it; the field names inside are checked by the host at start): one source object or a list; none = owner only
     Field("sees", false, crate::module_commands_sees::sees),
+    // what a repository kind gives: `[{ item, fields }]`, references to item kinds of the object layer (shape here, names resolved by the host)
+    Field("gives", false, tables),
+    // may the export publish records of this kind: `true`; absent means no (fail closed)
+    Field("exportable", false, flag),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
@@ -273,6 +286,8 @@ pub(crate) fn kinds_known(doc: &Table) -> Result<(), String> {
             }
         }
         crate::module_word_facts::check(k, &here)?;
+        crate::module_commands_gives::check(k, &here)?;
+        crate::module_commands_gives::no_secret(k, &here)?;
         for f in rows(k, "field") {
             known(f, KIND_FIELD, &format!("{here}, a field"))?;
         }

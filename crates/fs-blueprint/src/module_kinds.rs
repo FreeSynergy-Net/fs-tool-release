@@ -92,6 +92,51 @@ fn owned_parts(doc: &Table, row: &Table, walked: &mut Vec<String>) -> Result<Vec
     Ok(owned)
 }
 
+/// Whether `name` is a kind that holds no secret (`Repository`, `Platform`) or has one among its ancestors, the whole chain: a parent of the same batch is read from `registry`, a parent from another package from `published` (a published kind is resolved, its own parents are listed in it).
+fn is_no_secret_kind(
+    name: &str,
+    registry: &TypeRegistry,
+    published: &dyn PublishedKinds,
+    depth: usize,
+) -> bool {
+    if crate::module_commands_gives::NO_SECRET_KINDS.contains(&name) {
+        return true;
+    }
+    let found = registry
+        .get(name)
+        .or_else(|| KindName::parse(name).ok().and_then(|k| published.kind(&k)));
+    // a chain deeper than the registry could hold is a cycle the resolver already refused; stop anyway
+    depth < 64
+        && found.is_some_and(|d| {
+            d.parents()
+                .iter()
+                .any(|p| is_no_secret_kind(p.as_str(), registry, published, depth + 1))
+        })
+}
+
+/// F1/F7: a kind that is, or descends from, `Repository` or `Platform` has no field of basic type `secret`, own or inherited (the resolved `fields` hold both).
+fn no_secret_field(
+    kind: &KindName,
+    done: &TypeDescription,
+    row: &Table,
+    registry: &TypeRegistry,
+    published: &dyn PublishedKinds,
+) -> Result<(), String> {
+    let by_object = text(row, "object")
+        .is_some_and(|o| crate::module_commands_gives::NO_SECRET_KINDS.contains(&o));
+    if !by_object && !is_no_secret_kind(kind.as_str(), registry, published, 0) {
+        return Ok(());
+    }
+    match done.fields.iter().find(|f| f.basic.word() == "secret") {
+        Some(f) => Err(format!(
+            "kind `{}`: field `{}` is a `secret`; a repository or platform record, or a kind that extends one, holds none (cut repository-kinds F1/F7)",
+            text(row, "kind").unwrap_or_default(),
+            f.name
+        )),
+        None => Ok(()),
+    }
+}
+
 /// Resolves every sheet row of `doc` in one batch against `published` and writes the result into `json` (`kinds[i]`: `extends`, `fields`, `standard`, `label`; the own `field` rows are gone).
 ///
 /// # Errors
@@ -134,6 +179,7 @@ pub(crate) fn resolve_into(
             let owned: Vec<&str> = owned.iter().map(String::as_str).collect();
             entry.insert("owned".into(), owned.into());
         }
+        no_secret_field(&kind, done, row, &registry, &published)?;
         entry.insert("standard".into(), done.standard.as_str().into());
         entry.insert("label".into(), done.label.as_str().into());
         let parents: Vec<&str> = done.parents().iter().map(CheckedName::as_str).collect();
