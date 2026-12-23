@@ -1,4 +1,5 @@
 //! Test of the row check of a FIRST landing: there is no `main` on the remote, so every commit of the head must be covered (the root by its create-main row, the rest by the land row range).
+#![cfg(unix)] // the test runs stubs and links of a Unix system (fake executables, symlinks)
 
 #[path = "support/rows.rs"]
 mod rows;
