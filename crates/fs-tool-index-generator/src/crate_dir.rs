@@ -1,6 +1,7 @@
 //! Pattern: Adapter (the `.crate` files of the old index checkout, `crates/<name>/<name>-<version>.crate`, as the crate bytes of the import path).
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 
 use crate::import::CrateFiles;
 
@@ -18,4 +19,46 @@ impl CrateFiles for CrateDir {
         )
         .ok()
     }
+}
+
+/// Files of the old index repo that are not index files.
+const NOT_INDEX: [&str; 6] = [
+    "README.md",
+    "CHECKLIST.md",
+    "LICENSE",
+    "allowed-sources.txt",
+    ".gitignore",
+    ".gitattributes",
+];
+
+fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<(), String> {
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
+        let rel = path
+            .strip_prefix(base)
+            .map_err(|e| e.to_string())?
+            .to_string_lossy()
+            .into_owned();
+        if path.is_dir() {
+            if !matches!(rel.as_str(), ".git" | "crates" | ".github") {
+                walk(base, &path, out)?;
+            }
+        } else if !NOT_INDEX.contains(&rel.as_str()) {
+            out.insert(
+                rel.clone(),
+                std::fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?,
+            );
+        }
+    }
+    Ok(())
+}
+
+/// The index files of a checkout or of a generated folder, by path (the repo files, `crates/`, `.git` and `.github` are left out).
+///
+/// # Errors
+/// A folder or a file that cannot be read.
+pub fn read_index_dir(dir: &Path) -> Result<BTreeMap<String, String>, String> {
+    let mut index = BTreeMap::new();
+    walk(dir, dir, &mut index)?;
+    Ok(index)
 }

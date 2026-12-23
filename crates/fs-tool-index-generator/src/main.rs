@@ -11,46 +11,8 @@ use std::process::ExitCode;
 
 use fs_tool_index_generator::{
     compare, generate_imports, import_list_from_index, parse_import_file, parse_yanks_file,
-    render_import_file, render_yanks_file, yanks_from_index, CrateDir, Lists,
+    read_index_dir, render_import_file, render_yanks_file, yanks_from_index, CrateDir, Lists,
 };
-
-/// Files of the old index repo that are not index files.
-const NOT_INDEX: [&str; 6] = [
-    "README.md",
-    "CHECKLIST.md",
-    "LICENSE",
-    "allowed-sources.txt",
-    ".gitignore",
-    ".gitattributes",
-];
-
-fn walk(base: &Path, dir: &Path, out: &mut BTreeMap<String, String>) -> Result<(), String> {
-    for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-        let path = entry.map_err(|e| format!("{}: {e}", dir.display()))?.path();
-        let rel = path
-            .strip_prefix(base)
-            .map_err(|e| e.to_string())?
-            .to_string_lossy()
-            .into_owned();
-        if path.is_dir() {
-            if !matches!(rel.as_str(), ".git" | "crates" | ".github") {
-                walk(base, &path, out)?;
-            }
-        } else if !NOT_INDEX.contains(&rel.as_str()) {
-            out.insert(
-                rel.clone(),
-                std::fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?,
-            );
-        }
-    }
-    Ok(())
-}
-
-fn index_of(dir: &Path) -> Result<BTreeMap<String, String>, String> {
-    let mut index = BTreeMap::new();
-    walk(dir, dir, &mut index)?;
-    Ok(index)
-}
 
 /// The checkout must be the commit the data names, and clean: otherwise the proof would be about something else.
 fn tied_to(dir: &Path, commit: &str) -> Result<(), String> {
@@ -84,7 +46,7 @@ fn import_file(dir: &Path, commit: &str, out: &Path) -> Result<String, String> {
         return Err("the commit must be 40 hex digits".into());
     }
     tied_to(dir, commit)?;
-    let index = index_of(dir)?;
+    let index = read_index_dir(dir)?;
     let rows = import_list_from_index(&index)?;
     let yanks = yanks_from_index(&index, commit)?;
     std::fs::write(
@@ -115,7 +77,7 @@ fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
         ));
     }
     tied_to(dir, &commit)?;
-    let index = index_of(dir)?;
+    let index = read_index_dir(dir)?;
     let lists = Lists {
         yanks: yanked,
         ..Lists::default()

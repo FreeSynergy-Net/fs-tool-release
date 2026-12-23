@@ -14,6 +14,7 @@ pub mod crate_names;
 pub mod english_names;
 pub mod flow;
 pub mod gate;
+pub mod index_cmd;
 pub mod lift;
 pub mod neutral;
 pub mod pin_chain;

@@ -1,0 +1,43 @@
+//! Pattern: Value object (the arguments of the two index commands).
+
+use std::path::PathBuf;
+
+use clap::{Args, Subcommand};
+
+#[derive(Args, Debug)]
+pub struct IndexArgs {
+    #[command(subcommand)]
+    pub(super) command: IndexSub,
+}
+
+#[derive(Subcommand, Debug)]
+pub(super) enum IndexSub {
+    /// Generate the index from the releases of the org and the import list into an empty folder (nothing is written when a repo is red).
+    Generate(GenerateArgs),
+    /// Compare two index folders row by row (rc 0 only when every row is equal and at least one row was compared).
+    Compare(CompareArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct GenerateArgs {
+    /// The checkout of the tool repo: its `origin/main` holds the data lists (its origin must be the tool repo).
+    #[arg(long)]
+    pub tool_checkout: PathBuf,
+    /// The checkout of the old index with the crate files of the imported versions (`crates/<name>/<name>-<version>.crate`).
+    #[arg(long)]
+    pub old_index: PathBuf,
+    /// A private folder (mode 0700) for the downloads of this run.
+    #[arg(long)]
+    pub scratch: PathBuf,
+    /// The folder the index files are written to: it must be empty or missing.
+    #[arg(long)]
+    pub out: PathBuf,
+}
+
+#[derive(Args, Debug)]
+pub struct CompareArgs {
+    /// The generated folder.
+    pub generated: PathBuf,
+    /// The reference folder (a checkout of the old index).
+    pub reference: PathBuf,
+}

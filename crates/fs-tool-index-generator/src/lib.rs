@@ -19,7 +19,7 @@ mod row;
 
 pub use combine::combine;
 pub use compare::{compare, Comparison};
-pub use crate_dir::CrateDir;
+pub use crate_dir::{read_index_dir, CrateDir};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners, parse_skips,
     parse_transfers, AcceptedWorkflow, PinnedOwner,

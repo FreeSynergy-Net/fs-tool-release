@@ -67,6 +67,8 @@ enum Sub {
     PinDeps(crate::pin_deps::PinDepsArgs),
     /// The gate `pointers`: every published row of the rename map for this repo has its generated pointer member, equal to the tool output (`--write` produces it; rc 1 = a finding, 2 = bad input).
     CheckPointers(crate::pointers::PointersArgs),
+    /// The registry index: `generate` (releases and imports into an empty folder) and `compare` (two index folders, row by row).
+    Index(crate::index_cmd::IndexArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
     Gate(crate::gate::GateArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
@@ -120,6 +122,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::PinDeps(a) => crate::pin_deps::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
+        Sub::Index(a) => crate::index_cmd::run(&a),
     }
 }
 

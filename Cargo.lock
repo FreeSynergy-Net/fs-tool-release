@@ -1349,6 +1349,8 @@ dependencies = [
  "fs-program-rule",
  "fs-release-chain",
  "fs-texts-pack",
+ "fs-tool-index-generator",
+ "fs-tool-index-github",
  "fs-tool-pointer-text",
  "serde",
  "serde_json",

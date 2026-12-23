@@ -25,6 +25,9 @@ cargo-lock = "11"
 toml = "1"
 # the allow list is read by the parser of the pull job (one list, one parser; adapter crate of the registry)
 fs-crate-index = { path = "../fs-crate-index" }
+# the index tool: the command `index` only wires its library crates
+fs-tool-index-generator = { path = "../fs-tool-index-generator" }
+fs-tool-index-github = { path = "../fs-tool-index-github" }
 
 [dev-dependencies]
 tempfile = "3"
