@@ -254,6 +254,34 @@ fn budget_spent(minutes: u64, elapsed: std::time::Duration) -> bool {
     minutes > 0 && elapsed >= std::time::Duration::from_secs(minutes * 60)
 }
 
+/// Hours since the commit of the tag (`git log -1 --format=%ct`); none when the date cannot be read (the limit then does not fire: said by the note, not guessed).
+fn age_hours(u: &Unit) -> Option<u64> {
+    let out = std::process::Command::new("git")
+        .args(["log", "-1", "--format=%ct", &u.commit])
+        .current_dir(&u.dir)
+        .output()
+        .ok()?;
+    let then: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs();
+    Some(now.saturating_sub(then) / 3600)
+}
+
+/// A deferral as a warning in the job summary (never only in the log of a green run).
+fn summary_warning(summary: Option<&std::path::Path>, line: &str) -> Result<()> {
+    use std::io::Write as _;
+    let Some(path) = summary else { return Ok(()) };
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .with_context(|| format!("cannot append to {}", path.display()))?;
+    writeln!(f, "WARNING: {line}")?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod budget_tests {
     use super::{budget_spent, quarantine_verdict, ScanReport};
@@ -285,32 +313,4 @@ mod budget_tests {
         assert!(budget_spent(25, Duration::from_mins(25)));
         assert!(!budget_spent(0, Duration::from_secs(10_000_000)));
     }
-}
-
-/// Hours since the commit of the tag (`git log -1 --format=%ct`); none when the date cannot be read (the limit then does not fire: said by the note, not guessed).
-fn age_hours(u: &Unit) -> Option<u64> {
-    let out = std::process::Command::new("git")
-        .args(["log", "-1", "--format=%ct", &u.commit])
-        .current_dir(&u.dir)
-        .output()
-        .ok()?;
-    let then: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?
-        .as_secs();
-    Some(now.saturating_sub(then) / 3600)
-}
-
-/// A deferral as a warning in the job summary (never only in the log of a green run).
-fn summary_warning(summary: Option<&std::path::Path>, line: &str) -> Result<()> {
-    use std::io::Write as _;
-    let Some(path) = summary else { return Ok(()) };
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-        .with_context(|| format!("cannot append to {}", path.display()))?;
-    writeln!(f, "WARNING: {line}")?;
-    Ok(())
 }
