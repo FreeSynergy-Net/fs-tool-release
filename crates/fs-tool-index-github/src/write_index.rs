@@ -10,6 +10,40 @@ use crate::gh::Gh;
 use crate::git::OriginReader;
 use crate::run::generate_index;
 
+/// Why a run did not finish: the three outcomes a caller (a workflow) must tell apart.
+#[derive(Debug, PartialEq, Eq)]
+pub enum RunError {
+    /// GitHub could not be asked (the API failed, the rate limit, no network): not a difference, the night does not count.
+    CouldNotAsk(String),
+    /// The run was asked and the answer is a refusal: a red repo or version, a changed or vanished deployed row, bad lists, a folder that is not empty.
+    Red(String),
+}
+
+impl RunError {
+    /// `could-not-ask` or `red`: the `result=` word of the summary line.
+    #[must_use]
+    pub fn word(&self) -> &'static str {
+        match self {
+            Self::CouldNotAsk(_) => "could-not-ask",
+            Self::Red(_) => "red",
+        }
+    }
+}
+
+impl std::fmt::Display for RunError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::CouldNotAsk(why) | Self::Red(why) => f.write_str(why),
+        }
+    }
+}
+
+impl From<String> for RunError {
+    fn from(why: String) -> Self {
+        Self::Red(why)
+    }
+}
+
 /// The summary of a finished run.
 #[derive(Debug)]
 pub struct Written {
@@ -19,6 +53,10 @@ pub struct Written {
     pub refused: usize,
     /// The first of those refusals as text lines (`repo tag: reason`), at most [`SHOWN_REFUSALS`].
     pub reasons: Vec<String>,
+    /// The commit of the tool's `origin/main` the lists were read at.
+    pub tool_commit: String,
+    /// The commit of the old index the import list names.
+    pub import_commit: String,
 }
 
 /// How many refusals the summary names.
@@ -36,12 +74,15 @@ pub fn generate_to_folder(
     scratch: &Path,
     old_index: &Path,
     out: &Path,
-) -> Result<Written, String> {
+) -> Result<Written, RunError> {
     empty_or_missing(out)?;
     let previous = rows_of_index(&read_index_dir(old_index)?)?;
     let run = generate_index(origin, gh, scratch, old_index, &previous)?;
     if !run.report.red.is_empty() {
-        return Err(format!("RED, nothing written: {:?}", run.report.red));
+        return Err(RunError::Red(format!(
+            "RED, nothing written: {:?}",
+            run.report.red
+        )));
     }
     // a deployed row that this run does not produce would vanish from the index: that is RED too, never a silent drop
     let missing: Vec<String> = previous
@@ -55,11 +96,11 @@ pub fn generate_to_folder(
         .map(|(name, version)| format!("{name} {version}"))
         .collect();
     if !missing.is_empty() {
-        return Err(format!(
+        return Err(RunError::Red(format!(
             "RED, nothing written: {} deployed versions are missing from the run, first: {:?}",
             missing.len(),
             missing.iter().take(5).collect::<Vec<_>>()
-        ));
+        )));
     }
     write_all_or_nothing(out, &run.report.files)?;
     Ok(Written {
@@ -71,6 +112,8 @@ pub fn generate_to_folder(
             .take(SHOWN_REFUSALS)
             .map(|r| plain(&format!("{} {}: {}", r.repo, r.tag, r.what)))
             .collect(),
+        tool_commit: run.tool_commit,
+        import_commit: run.import_commit,
     })
 }
 

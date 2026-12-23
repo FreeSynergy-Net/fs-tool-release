@@ -29,4 +29,4 @@ pub use git::{Fresh, OriginReader};
 pub use releases::{Collected, GhReleases, Refusal, ORG};
 pub use run::{generate_index, IndexRun};
 pub use tool_data::{load_tool_data, SecurityList, ToolData};
-pub use write_index::{generate_to_folder, write_files, Written, SHOWN_REFUSALS};
+pub use write_index::{generate_to_folder, write_files, RunError, Written, SHOWN_REFUSALS};

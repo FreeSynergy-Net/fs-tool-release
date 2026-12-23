@@ -30,7 +30,7 @@ fn r3_a_changed_checksum_of_a_version_of_the_old_index_is_red_and_nothing_is_wri
         &out,
     )
     .expect_err("a changed deployed row is red");
-    assert!(err.contains("RED, nothing written"), "{err}");
+    assert!(err.to_string().contains("RED, nothing written"), "{err}");
     assert!(!out.exists(), "nothing is written");
 }
 
@@ -90,7 +90,7 @@ fn r6_a_deployed_version_that_the_run_does_not_produce_is_red_and_nothing_is_wri
     )
     .expect_err("a vanished row is red");
     assert!(
-        err.contains("fs-gone 9.9.9") && err.contains("missing"),
+        err.to_string().contains("fs-gone 9.9.9") && err.to_string().contains("missing"),
         "{err}"
     );
     assert!(!out.exists());
@@ -184,4 +184,45 @@ fn r8_a_control_character_of_a_github_tag_is_not_printed() {
         "{:?}",
         written.reasons
     );
+}
+
+#[test]
+fn r9_a_failing_gh_is_could_not_ask_and_a_red_run_is_red() {
+    let _serial = serial();
+    let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
+    let (origin, clone, fake, out) = world("run-r9", &sha);
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-fs-old-0.3.0");
+    // no fixture for the org listing: the fake gh fails like an unreachable API or a rate limit
+    std::fs::remove_file(
+        fake.dir
+            .join("api")
+            .join(key("orgs/FreeSynergy-Net/repos?per_page=100&type=all")),
+    )
+    .expect("rm");
+    let err = fs_tool_index_github::generate_to_folder(
+        &reader(&origin, &clone),
+        &fake.gh(),
+        &fake.dir.join("scratch"),
+        &old,
+        &out,
+    )
+    .expect_err("no answer");
+    assert!(
+        matches!(err, fs_tool_index_github::RunError::CouldNotAsk(_)),
+        "{err}"
+    );
+    assert_eq!(err.word(), "could-not-ask");
+    assert!(!out.exists());
+    // a non-empty output folder is red, not could-not-ask
+    std::fs::create_dir_all(&out).expect("mkdir");
+    std::fs::write(out.join("x"), "x").expect("x");
+    let red = fs_tool_index_github::generate_to_folder(
+        &reader(&origin, &clone),
+        &fake.gh(),
+        &fake.dir.join("scratch"),
+        &old,
+        &out,
+    )
+    .expect_err("red");
+    assert_eq!(red.word(), "red");
 }

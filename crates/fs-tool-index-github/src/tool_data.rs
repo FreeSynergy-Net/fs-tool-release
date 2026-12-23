@@ -29,6 +29,10 @@ pub struct ToolData {
     pub workflows: Vec<AcceptedWorkflow>,
     /// The security names.
     pub security: SecurityList,
+    /// The commit of the tool's `origin/main` the lists were read at.
+    pub tool_commit: String,
+    /// The commit of the old index the import list names.
+    pub import_commit: String,
 }
 
 /// Fetch, then read every list. A failed fetch or an unparsable file is an error; only the security list falls back to "everything is listed".
@@ -68,5 +72,7 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         lists,
         workflows,
         security: SecurityList(security),
+        tool_commit: origin.commit()?,
+        import_commit,
     })
 }
