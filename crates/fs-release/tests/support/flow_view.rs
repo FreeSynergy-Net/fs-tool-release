@@ -103,7 +103,10 @@ fn entry(k: &str, v: &Node, indent: usize, out: &mut String) {
         }
         Node::Text(t) if t.starts_with("${") => {
             // an expression: single-quoted under `when`, when it holds `: ` or an inner `{` (as in the old files), else plain
-            let quote = k == "when" || t.contains(": ") || t[2..].contains('{');
+            let quote = k == "when"
+                || t.contains(": ")
+                || t[2..].contains('{')
+                || (k == "if" && t.contains('"'));
             let shown = if quote { quoted(t) } else { t.clone() };
             let _ = writeln!(out, "{}{key}: {shown}", pad(indent));
         }

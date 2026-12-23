@@ -149,13 +149,17 @@ pub(super) fn run_inputs_missing(caller: &str, text: &str) -> Vec<String> {
             .filter_map(|l| l.trim().split_once(": ").map(|(k, _)| k.to_string()))
             .collect();
         let callee_text = read(&target_flow);
+        // TOML has no null: a caller that gave `name: null` in the old files gives nothing now, which reads the same through the
+        // default `// null` of the callee; so a read that carries that default needs no input from the caller
         let mut used: Vec<String> = callee_text
             .split(".input.")
             .skip(1)
-            .map(|r| {
-                r.chars()
+            .filter_map(|r| {
+                let name: String = r
+                    .chars()
                     .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
-                    .collect()
+                    .collect();
+                (!r[name.len()..].starts_with(" // null")).then_some(name)
             })
             .collect();
         used.sort();
