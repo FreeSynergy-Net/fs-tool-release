@@ -9,6 +9,7 @@ use fs_tool_index_github::{load_tool_data, OriginReader};
 
 const GIT: &str = "/usr/bin/git";
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+const COMMIT: &str = "eab685cd24414fc1c390af941019cb4df5279b08";
 
 fn git(dir: &Path, args: &[&str]) {
     let out = Command::new(GIT)
@@ -71,7 +72,9 @@ fn all_files() -> Vec<(&'static str, String)> {
         ("crate-owner-transfers.toml", "changed_by = \"rows\"\n".into()),
         ("crate-skip.toml", "changed_by = \"rows\"\n".into()),
         ("allowed-registries.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://example.invalid/index\"\n".into()),
-        ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n".into()),
+        ("crate-yanks.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[yank]]\nname = \"fs-lib-a\"\nreason = \"bad\"\nversion = \"0.1.0\"\n")),
+        ("crate-import.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"aa\"\nversion = \"0.1.0\"\n")),
+        ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n".into()),
     ]
 }
 
@@ -91,8 +94,17 @@ fn t1_every_list_is_read_from_origin_main_and_the_security_list_answers_for_name
         data.lists.allowed_registries,
         vec!["https://example.invalid/index".to_string()]
     );
-    assert!(data.security.lists("fs-signing-anything"));
-    assert!(!data.security.lists("fs-lib-plain"));
+    assert!(data
+        .security
+        .lists("fs-signing-anything", "FreeSynergy-Net/other"));
+    assert!(!data.security.lists("fs-lib-plain", "FreeSynergy-Net/other"));
+    // a listed REPO lists every crate it releases, whatever the name (M1)
+    assert!(data
+        .security
+        .lists("fs-lib-plain", "FreeSynergy-Net/fs-lib-vault"));
+    // the yank and import lists are read too (M2): nothing is un-yanked or dropped
+    assert_eq!(data.lists.yanks[0].name, "fs-lib-a");
+    assert_eq!(data.lists.imports[0].version, "0.1.0");
 }
 
 #[test]
@@ -138,7 +150,7 @@ fn t5_a_missing_security_list_lists_every_name_fail_closed() {
     let (_, clone) = origin_and_clone("tool-data-t5", &refs(&files));
     let data =
         load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).expect("data");
-    assert!(data.security.lists("fs-lib-plain"));
+    assert!(data.security.lists("fs-lib-plain", "FreeSynergy-Net/other"));
 }
 
 #[test]
@@ -158,4 +170,18 @@ fn t6_only_a_plain_data_path_is_read_and_production_needs_a_listed_git() {
         assert!(reader.read(bad).is_err(), "{bad}");
     }
     assert!(OriginReader::production(&["git", "/definitely/not/git"], &clone).is_err());
+}
+
+#[test]
+fn t7_yank_and_import_lists_that_name_different_commits_are_an_error() {
+    let mut files = all_files();
+    for (name, text) in &mut files {
+        if *name == "crate-yanks.toml" {
+            *text = text.replace(COMMIT, "0000000000000000000000000000000000000000");
+        }
+    }
+    let (_, clone) = origin_and_clone("tool-data-t7", &refs(&files));
+    let err = load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git"))
+        .expect_err("two commits");
+    assert!(err.contains("crate-yanks.toml names"), "{err}");
 }

@@ -26,11 +26,11 @@ impl Attestations for AllValid {
         Ok(())
     }
 }
-/// Everything that starts with `fs-secret-` is security-listed.
+/// Everything that starts with `fs-secret-` is security-listed, and so is every crate of the repo fs-lib-vault.
 struct Secret;
 impl SecurityNames for Secret {
-    fn lists(&self, name: &str) -> bool {
-        name.starts_with("fs-secret-")
+    fn lists(&self, name: &str, repo_slug: &str) -> bool {
+        name.starts_with("fs-secret-") || repo_slug == "FreeSynergy-Net/fs-lib-vault"
     }
 }
 
@@ -156,4 +156,18 @@ fn l2_pins_transfers_and_skips_are_strict() {
     );
     let skips = "changed_by = \"x\"\n[[skip]]\nname = \"a\"\nversion = \"1.0.0\"\nreason = \"r\"\n";
     assert_eq!(parse_skips(skips).expect("skips")[0].version, "1.0.0");
+}
+
+#[test]
+fn f6d_a_crate_with_an_unlisted_name_from_a_listed_repo_needs_a_pin_too() {
+    let red = red(
+        "FreeSynergy-Net/fs-lib-vault",
+        "fs-lib-plain",
+        &Lists::default(),
+    );
+    assert!(
+        red["FreeSynergy-Net/fs-lib-vault"]
+            .contains("until data/crate-owners-pinned.toml names its repo"),
+        "{red:?}"
+    );
 }

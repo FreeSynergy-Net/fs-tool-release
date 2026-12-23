@@ -80,8 +80,9 @@ pub struct Transfer {
 
 /// Whether a crate name is security-listed (the ONE list `data/security-list.toml`, read by the adapter; the generator never has a second list).
 pub trait SecurityNames {
-    /// `true` when the name is listed (a prefix, a name) or when the list could not be read (fail closed).
-    fn lists(&self, name: &str) -> bool;
+    /// `true` when the name is listed (a prefix, a name), or its repo is listed (`repo_slug` is `Owner/name`; a listed repo lists every crate it
+    /// releases), or when the list could not be read (fail closed).
+    fn lists(&self, name: &str, repo_slug: &str) -> bool;
 }
 
 /// The data lists the floors let a human change (each change needs two advisor rows; read from origin/main by the command).

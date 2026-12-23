@@ -92,9 +92,15 @@ impl Listed {
     /// True when the crate waits for the approval: listed prefix, listed crate, listed repo, or the fail-closed list.
     #[must_use]
     pub fn contains(&self, name: &str) -> bool {
+        self.contains_in(name, &self.repo)
+    }
+
+    /// As [`Self::contains`] for a crate released from `repo` (the repo name without the owner): a listed REPO lists every crate of it, whatever its name.
+    #[must_use]
+    pub fn contains_in(&self, name: &str, repo: &str) -> bool {
         self.all
             || self.names.iter().any(|n| n == name)
             || self.prefixes.iter().any(|p| name.starts_with(p))
-            || self.repos.contains(&self.repo)
+            || self.repos.iter().any(|r| r == repo)
     }
 }
