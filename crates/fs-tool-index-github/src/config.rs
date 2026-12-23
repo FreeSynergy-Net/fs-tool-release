@@ -7,16 +7,16 @@ pub const DEFAULT_REGISTRY_URL: &str = "https://crates.freesynergy.net";
 /// index (`crates/<name>/<name>-<version>.crate`), `api` is the address itself.
 ///
 /// # Errors
-/// `base` is not an `https://` address, or has a query, a fragment, a space or a control character.
+/// `base` is not an `https://` address, or has a query, a fragment, an @, a space or a control character.
 pub fn config_json(base: &str) -> Result<String, String> {
     let base = base.trim_end_matches('/');
     let host = base
         .strip_prefix("https://")
         .ok_or_else(|| format!("the registry address {base:?} must start with https://"))?;
     if host.is_empty()
-        || host
-            .chars()
-            .any(|c| c.is_control() || c.is_whitespace() || matches!(c, '?' | '#' | '"' | '\\'))
+        || host.chars().any(|c| {
+            c.is_control() || c.is_whitespace() || matches!(c, '?' | '#' | '"' | '\\' | '@')
+        })
     {
         return Err(format!(
             "the registry address {base:?} is not a plain address"
