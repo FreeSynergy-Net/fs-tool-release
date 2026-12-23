@@ -1,7 +1,7 @@
 # The cancel rule of the CI callers (advisors' template K1, 22.12.2026): a newer push of a branch cancels the older run of the same caller;
 # never a run on main (its group holds the sha, so two main runs never share a group) and never a tag. The group is set in the CALLER only,
 # never in the shared workflow (the same name in both would cancel or deadlock the pair). Release, index, channel and publish callers are not
-# listed here on purpose: they are never cancelled. `fs-release ci-cancel [--write] <checkout>...` reads this file.
+# listed here on purpose: they are never cancelled. `fs-ci ci-cancel [--write] <checkout>...` reads this file.
 
 group_ref = "${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"
 cancel = "${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}"

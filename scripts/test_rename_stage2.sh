@@ -269,8 +269,8 @@ check "C1 a README hit is listed for docs-follow, never written" has "$n/strs.ou
 check "C1 the README is untouched" has "$sn/README.md" "-p fs-module"
 check "B1 a folder line, a longer string and a non-test file keep the old text" eval 'has "$sn/tests/placement.rs" "FOLDER: &str = \"fs-module\"" && has "$sn/tests/placement.rs" "\"fs-module = 1\"" && has "$sn/src/lib.rs" "\"fs-module\""'
 
-# --- pointer MEMBERS (R-1 round c): `pointer --into-repo` calls the Rust gate (ONE definition of the text); needs the binary: $FS_RELEASE_BIN or target/debug of the tool
-gate_bin="${FS_RELEASE_BIN:-}"; [ -n "$gate_bin" ] || gate_bin="$(ls /srv/FreeSynergy/.scratch/target/tool/tool/debug/fs-release "$here/../target/debug/fs-release" 2>/dev/null | head -1)"
+# --- pointer MEMBERS (R-1 round c): `pointer --into-repo` calls the Rust gate (ONE definition of the text); needs the binary: $FS_CI_BIN or target/debug of the tool
+gate_bin="${FS_CI_BIN:-}"; [ -n "$gate_bin" ] || gate_bin="$(ls /srv/FreeSynergy/.scratch/target/tool/tool/debug/fs-ci "$here/../target/debug/fs-ci" 2>/dev/null | head -1)"
 if [ -n "$gate_bin" ] && [ -x "$gate_bin" ]; then
   pm="$n/member/fs-own"; mkdir -p "$pm/crates/core/src"
   printf '[workspace]\nresolver = "2"\nmembers = ["crates/core"]\n\n[workspace.package]\nversion = "0.2.5"\n' >"$pm/Cargo.toml"
@@ -283,7 +283,7 @@ if [ -n "$gate_bin" ] && [ -x "$gate_bin" ]; then
   gate_out="$("$gate_bin" check-pointers "$pm" --repo fs-own --map "$n/map-member.toml" 2>&1)"; rc=$?
   if [ "$rc" -eq 1 ] && grep -qF "differs from the generated text" <<<"$gate_out"; then echo "ok   M1 counter: a hand edit of the member is red in the gate"; else echo "FAIL M1 hand edit not red (rc=$rc)"; fails=$((fails + 1)); fi
 else
-  echo "skip M1 pointer members: no fs-release binary (set FS_RELEASE_BIN)"
+  echo "skip M1 pointer members: no fs-release binary (set FS_CI_BIN)"
 fi
 
 # --- a qualified path `<T as old::Trait>` is no alias `use x as old`: the file is still written (it was skipped whole before)

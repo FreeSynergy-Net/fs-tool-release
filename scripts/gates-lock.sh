@@ -7,7 +7,7 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$1" && pwd)" || exit 1
-# library mode (FS_GATES_LOCK_MODE=library, set by gates.sh for a repo with NO committed Cargo.lock): there is no lock to check; the supply-chain rule is the step `sources` (fs-release check-sources)
+# library mode (FS_GATES_LOCK_MODE=library, set by gates.sh for a repo with NO committed Cargo.lock): there is no lock to check; the supply-chain rule is the step `sources` (fs-ci check-sources)
 if [ "${FS_GATES_LOCK_MODE:-}" = library ]; then echo "gates: lock check skipped (library mode: no committed Cargo.lock; step sources checks the supply chain)"; exit 0; fi
 strict="$(python3 -I "$here/check_lock_sources.py" --print-strict "$root")" || { echo "gates FAILED: lock check configuration" >&2; exit 1; }
 rc=0

@@ -9,7 +9,7 @@
   python3 -I scripts/rename retire  --old fs-wiki --new fs-text --retired FILE
   python3 -I scripts/rename dry-run|rename --map data/rename-stage2-map.toml [--repo R]... [--step N]... --repos DIR...   (stage 2, crate names)
   python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --out DIR --last FILE [--semver [--semver-skip]] | --out DIR --verify
-  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --repo R --into-repo CLONE [--gate-bin PATH] [--tool-pin SHA]   (the pointers as workspace MEMBERS of the clone of R; text by `fs-release check-pointers --write`)
+  python3 -I scripts/rename pointer --map data/rename-stage2-map.toml --repo R --into-repo CLONE [--gate-bin PATH] [--tool-pin SHA]   (the pointers as workspace MEMBERS of the clone of R; text by `fs-ci check-pointers --write`)
   python3 -I scripts/rename probe --map data/rename-stage2-map.toml --repo R --into-repo CLONE --registry REGISTRY_CHECKOUT [--work DIR]   (T2 probe of every pointer member of the clone, member.py)
   python3 -I scripts/rename index marks|last|snapshot|retired --map data/rename-stage2-map.toml --index DIR | --snapshot data/crates-index-snapshot.tsv [--out FILE]   (the pointer crates of the published old names)
   python3 -I scripts/rename probe --old X --new Y --pointer DIR --new-dir DIR --baseline DIR --work DIR [--feature F]...   (the compile probe of ONE pointer, probe.py)

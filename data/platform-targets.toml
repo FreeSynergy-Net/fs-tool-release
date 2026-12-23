@@ -1,5 +1,5 @@
 # The targets of the reusable workflow `_platform-check.yml` (information only, never a gate) and what is run for each. DATA: the matrix of the workflow is made from this
-# file by `fs-release platform-check --print-matrix` (from the revision of the workflow file, never from the caller); `steps` is read by `fs-release platform-check --target`.
+# file by `fs-ci platform-check --print-matrix` (from the revision of the workflow file, never from the caller); `steps` is read by `fs-ci platform-check --target`.
 # A target here needs an object in `PLATFORMS` (crates/fs-release/src/platform_check/platforms.rs); a test compares both lists.
 #   name   the Rust target triple
 #   runner the GitHub runner label

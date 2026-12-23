@@ -75,7 +75,7 @@ echo "\$*" >>"$tmp/stub.log"
 exit "\$(cat "$tmp/stub.rc" 2>/dev/null || echo 0)"
 STUB
 chmod +x "$tmp/stub-fs-release"
-export FS_RELEASE_BIN="$tmp/stub-fs-release"
+export FS_CI_BIN="$tmp/stub-fs-release"
 tagsha() { git -C "$tmp/rel" rev-parse "$1^{commit}"; }
 side="$(git -C "$tmp/rel" rev-parse side)"
 
@@ -199,12 +199,12 @@ chain_checks() {
     [ "$(cat "$tmp/stub.log")" = "$want" ] && ok "$l chain gate rc $stubrc called as '$want' (no --melden)" || bad "$l chain gate call was: $(cat "$tmp/stub.log")"
   done
   mkforeign "$d.missing"; : >"$tmp/stub.log"
-  FS_RELEASE_BIN="$tmp/no-such-tool" bash "$s" --dir "$d.missing" v0.0.10 >/dev/null 2>&1; rc=$?
+  FS_CI_BIN="$tmp/no-such-tool" bash "$s" --dir "$d.missing" v0.0.10 >/dev/null 2>&1; rc=$?
   { [ "$rc" -eq 4 ] && [ -z "$(git -C "$d.missing" status --porcelain)" ]; } && ok "$l chain gate tool missing: rc 4, nothing written" || bad "$l chain gate tool missing (rc=$rc)"
   if ! command -v fs-release >/dev/null 2>&1; then
     mkforeign "$d.notool"
-    out=$(env -u FS_RELEASE_BIN bash "$s" --dir "$d.notool" v0.0.10 2>&1); rc=$?
-    { [ "$rc" -eq 4 ] && [ -z "$(git -C "$d.notool" status --porcelain)" ] && echo "$out" | grep -q 'FS_RELEASE_BIN'; } && ok "$l no tool at all: rc 4 with a clear message, nothing written, no cargo run" || bad "$l no tool (rc=$rc): $out"
+    out=$(env -u FS_CI_BIN bash "$s" --dir "$d.notool" v0.0.10 2>&1); rc=$?
+    { [ "$rc" -eq 4 ] && [ -z "$(git -C "$d.notool" status --porcelain)" ] && echo "$out" | grep -q 'FS_CI_BIN'; } && ok "$l no tool at all: rc 4 with a clear message, nothing written, no cargo run" || bad "$l no tool (rc=$rc): $out"
   fi
   echo 0 >"$tmp/stub.rc"
 }

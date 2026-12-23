@@ -21,7 +21,7 @@ fn red_chain_gate_makes_pins_red_and_writes_nothing() {
     git(&w.work(), &["add", "-A"]);
     git(&w.work(), &["commit", "--quiet", "-m", "workflow"]);
     let mut o = w.opts();
-    o.env.retain(|(k, _)| k != "FS_RELEASE_BIN");
+    o.env.retain(|(k, _)| k != "FS_CI_BIN");
     o.env.push(chain_stub::red(&w));
     let (r, _) = lift::run(&o, &SystemRunner::default());
     let s = r.steps.iter().find(|s| s.name == "pins").unwrap();

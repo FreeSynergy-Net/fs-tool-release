@@ -1,6 +1,6 @@
 //! Pattern: none (pure checks of the lift step `lock-sources`: fs-release pin and `strict` switch of a repo lifted to V1+).
 
-use crate::address::uses_line::REPO_NAMES;
+use fs_ci::address::uses_line::REPO_NAMES;
 
 /// First fs-release tag that carries the lock check (`scripts/check_lock_sources.py`).
 const FIRST_TAG: (u64, u64, u64) = (0, 0, 10);

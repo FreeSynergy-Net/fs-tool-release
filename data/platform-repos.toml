@@ -1,4 +1,4 @@
-# The repos `fs-release platform-all` checks in ONE run (workflow platform-all.yml) and what is expected NOT to build for a target.
+# The repos `fs-ci platform-all` checks in ONE run (workflow platform-all.yml) and what is expected NOT to build for a target.
 # `[[repo]]`: every Rust repo of the organisation that has crates (starting list: the repos of the first Linux run, 22.12.). `[[not-for]]`: a crate that is not meant for a target BY DESIGN,
 # reason `<code>: <one line>`, code one of sockets (tokio net / mio), native-only (filesystem, process, errno, C build script), desktop-shell (window around the app),
 # native-tool (our own tools), foreign (mirrors, not ours). A red row that is a BUG has no row here and stays red until its card is done (C8: getrandom/uuid W-2/W-3, open_no_follow W-5, tokio features W-6, Android desktop-shell A-1).

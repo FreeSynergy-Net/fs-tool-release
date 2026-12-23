@@ -3,7 +3,7 @@
 use fs_tool_sys::sys::Runner;
 
 use super::{checks, commit, pins, steps, LiftEnv, LiftOpts, Report};
-use crate::task::{run_all, Task};
+use fs_ci::task::{run_all, Task};
 
 /// The steps in order. The checks after the lock are independent: all of them run, so one report shows every red.
 #[must_use]
@@ -33,7 +33,7 @@ pub fn run(opts: &LiftOpts, runner: &dyn Runner) -> (Report, i32) {
     let started = std::time::Instant::now();
     let mut rep = super::report::start(opts, runner);
     let ok = if opts.wanted().is_empty() {
-        rep.steps = vec![crate::task::Record {
+        rep.steps = vec![fs_ci::task::Record {
             name: "setup".into(),
             status: "red".into(),
             detail: String::new(),

@@ -1,5 +1,5 @@
-# Crates that MUST compile for aarch64-apple-ios (`cargo check`, on Linux, pure Rust): `fs-release platform-check --hold`, job `hold` of _platform-check.yml.
-# Ratchet (`fs-release platform-check --list-ratchet`, against origin/main): add freely; a crate leaves `crates` only with a line
+# Crates that MUST compile for aarch64-apple-ios (`cargo check`, on Linux, pure Rust): `fs-ci platform-check --hold`, job `hold` of _platform-check.yml.
+# Ratchet (`fs-ci platform-check --list-ratchet`, against origin/main): add freely; a crate leaves `crates` only with a line
 #   [[left]]
 #   repo = "FreeSynergy-Net/fs-x"
 #   crate = "fs-x-core"

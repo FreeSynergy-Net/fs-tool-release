@@ -6,7 +6,7 @@ use fs_tool_sys::outcome::Stop;
 use fs_tool_sys::owner::OWNERS;
 
 use super::LiftEnv;
-use crate::task::Task;
+use fs_ci::task::Task;
 
 /// The repos whose dependency is lifted, with the tag the caller asked for.
 fn wanted(env: &LiftEnv) -> Vec<(&'static str, String)> {

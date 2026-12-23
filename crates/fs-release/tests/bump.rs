@@ -3,9 +3,9 @@
 
 mod support;
 
+use fs_ci::task::Task;
 use fs_release::flow::BumpStep;
 use fs_release::lift;
-use fs_release::task::Task;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
 use fs_tool_sys::outcome::Stop;

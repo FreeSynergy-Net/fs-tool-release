@@ -1,5 +1,5 @@
-# Old stock of program repos that still hold code (gate `program-code`: fs-release check-program-code).
-# Closed list: an entry may only shrink or vanish, never grow or be added (fs-release check-program-code --list-ratchet).
+# Old stock of program repos that still hold code (gate `program-code`: fs-ci check-program-code).
+# Closed list: an entry may only shrink or vanish, never grow or be added (fs-ci check-program-code --list-ratchet).
 # One entry per repo, key = GitHub repository_id (stays when the repo is renamed; 0 = no such repository found on GitHub, the entry is matched by name in the ratchet and can never match a CI run).
 # The old stock is REPLACED, not ended by a date: `replaced_by` names the new repos (a list, empty until named).
 # Counts = what this gate counts: the forbidden files and their lines (crates/fs-program-rule: Rust, .cargo/, scripts, binaries, files with the execute bit, ...)

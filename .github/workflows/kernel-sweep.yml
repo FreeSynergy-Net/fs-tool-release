@@ -22,6 +22,6 @@ jobs:
           toolchain: pinned
           cache-key: kernel-sweep
       - name: build the tool once from this repo
-        run: cargo build --locked -q -p fs-release
+        run: cargo build --locked -q -p fs-ci
       - name: new places in the kernel mains (noted, never red for a finding)
-        run: scripts/kernel-sweep.sh target/debug/fs-release data/gate-stock.toml "$RUNNER_TEMP/sweep"
+        run: scripts/kernel-sweep.sh target/debug/fs-ci data/gate-stock.toml "$RUNNER_TEMP/sweep"

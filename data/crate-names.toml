@@ -1,4 +1,4 @@
-# Data of the gate `crate-names` (fs-release check-crate-names; CUT-rename-stage2-run section 4). Nothing of this is in code.
+# Data of the gate `crate-names` (fs-ci check-crate-names; CUT-rename-stage2-run section 4). Nothing of this is in code.
 #
 # A `[package] name` carries one of these keywords (the kind of its repo); a bare `fs-<name>` is allowed only in a repo whose scaffold.toml has
 # `[program]`. data/program-code-data.toml `prefixes` is the same idea for REPO names and is a subset: merging the two lists into one is a card.
