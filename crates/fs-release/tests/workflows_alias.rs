@@ -19,6 +19,8 @@ fn every_alias_points_to_an_existing_file_and_no_old_name_is_a_file_any_more() {
         let ext = |n: &str| {
             if n.contains('.') {
                 n.to_string()
+            } else if root().join("workflows").join(format!("{n}.toml")).is_file() {
+                format!("{n}.toml")
             } else {
                 format!("{n}.yaml")
             }

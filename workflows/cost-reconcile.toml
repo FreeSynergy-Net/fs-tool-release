@@ -1,0 +1,72 @@
+# The cost log against the console of the provider. FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "cost-reconcile"
+version = "0.0.18"
+title = "Compare the cost log with the console, write the correction, check the limit"
+
+[[do]]
+[do.compare]
+call = "cost-compare:0.0.18@fs"
+
+[do.compare.with]
+console = "${ .input.console }"
+
+[do.compare.export]
+as = "${ $context + { compare: . } }"
+
+[do.compare.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - log sum against the console figure the user named; the difference is computed, not guessed."
+
+[[do]]
+[do.unknown]
+call = "mark-unknown:0.0.18@fs"
+
+[do.unknown.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - aborted runs without a cost figure are marked cost UNKNOWN, never as zero."
+
+[[do]]
+[do.correction]
+call = "cost-correction:0.0.18@fs"
+
+[do.correction.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - appends one correction line with the difference to the log; existing lines are never changed."
+
+[[do]]
+[do.explain]
+call = "explain-deviation:0.0.18@fs"
+if = "${ $context.compare.deviates }"
+
+[do.explain.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "cost-reconcile.explain"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Only when the log deviates from the console - the agent looks for the cause (runs without a figure, a wrong rate) and reports it; the corrected figures stay as the script wrote them."
+
+[[do]]
+[do.limit]
+call = "cost-limit:0.0.18@fs"
+
+[do.limit.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script - checks the corrected sum against the limit; over the limit halts new runs until the coordinator decides."

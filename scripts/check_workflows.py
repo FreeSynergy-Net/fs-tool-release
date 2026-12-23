@@ -187,7 +187,22 @@ def check_events(doc, name, readme):
     return problems
 
 
+
+def load_flow(path):
+    """A flow file as a dict: `.toml` is the structural form (marker `form = "structural"`, removed here), `.yaml` is read as before
+    (module repos still ship YAML until their flows move; plan PLAN-toml-only-workflows)."""
+    if path.endswith(".toml"):
+        with open(path, "rb") as f:
+            doc = tomllib.load(f)
+        if doc.pop("form", None) != "structural":
+            raise ValueError('a TOML flow file must carry `form = "structural"` (the structural form of the TOML-only plan)')
+        return doc
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
 def main(argv):
+    global yaml
     try:
         if "--simulate-missing-yaml" in argv:
             raise ImportError("simulated")
@@ -201,7 +216,7 @@ def main(argv):
         print(f"configuration error: FS_BOTSEAT_ERROR_FROM / BOTSEAT_ERROR_FROM is not an ISO date YYYY-MM-DD ({e})")
         return 2
     folder = argv[1]
-    files = sorted(glob.glob(os.path.join(folder, "*.yaml")) + glob.glob(os.path.join(folder, "*.yml")))
+    files = sorted(glob.glob(os.path.join(folder, "*.toml")) + glob.glob(os.path.join(folder, "*.yaml")) + glob.glob(os.path.join(folder, "*.yml")))
     if not files:
         print(f"{folder}: no workflow files")
         return 1
@@ -228,8 +243,15 @@ def main(argv):
     for path in files:
         rel = os.path.basename(path)
         try:
-            with open(path, encoding="utf-8") as f:
-                doc = yaml.safe_load(f)
+            doc = load_flow(path)
+        except tomllib.TOMLDecodeError as e:
+            print(f"{rel}: not TOML ({e})")
+            bad += 1
+            continue
+        except ValueError as e:
+            print(f"{rel}: {e}")
+            bad += 1
+            continue
         except yaml.YAMLError as e:
             mark = getattr(e, "problem_mark", None)
             print(f"{rel}:{mark.line + 1 if mark else 0}: {getattr(e, 'problem', None) or 'not YAML'}")

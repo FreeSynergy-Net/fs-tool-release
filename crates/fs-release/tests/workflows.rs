@@ -24,7 +24,10 @@ fn the_list_equals_the_files_in_the_folder_and_all_carry_the_crate_version() {
         .unwrap()
         .filter_map(|e| {
             let name = e.unwrap().file_name().into_string().unwrap();
-            name.strip_suffix(".yaml").map(str::to_string)
+            // a flow file is `.toml` once it has moved, `.yaml` before (plan PLAN-toml-only-workflows)
+            name.strip_suffix(".toml")
+                .or_else(|| name.strip_suffix(".yaml"))
+                .map(str::to_string)
         })
         .collect();
     on_disk.sort();

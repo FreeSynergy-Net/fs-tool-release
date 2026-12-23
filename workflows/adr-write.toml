@@ -1,0 +1,81 @@
+# An ADR of the strategy session: draft, the user decides, work it in, check, push. FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "adr-write"
+version = "0.0.18"
+title = "From an ADR draft through the user's decision into the docs"
+
+[[do]]
+[do.draft]
+call = "adr-draft:0.0.18@fs"
+
+[do.draft.with]
+topic = "${ .input.topic }"
+
+[do.draft.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "adr-write.draft"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Writes the draft (context, options, recommendation); what is not proven is marked [nicht proven]."
+
+[[do]]
+[do.decision]
+
+[do.decision.run]
+
+[do.decision.run.workflow]
+namespace = "freesynergy.net"
+name = "user-decision"
+version = "0.0.18"
+
+[do.decision.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The user decides on the draft (user-decision.yaml); the decision is taken as it is."
+
+[[do]]
+[do.work-in]
+call = "adr-update:0.0.18@fs"
+
+[do.work-in.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "adr-write.work-in"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Works the decision into the ADR; the status follows the decision, nothing is added on the side."
+
+[[do]]
+[do.check-docs]
+call = "check-docs:0.0.18@fs"
+
+[do.check-docs.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "check-docs on the ADR in a FRESH worktree of the branch head or origin/main (never the main checkout, rule [FRISCH] of docs-follow); mkdocs strict WITHOUT the quiet flag, red on rc != 0 or a line starting with WARNING or ERROR; red goes back to work-in."
+
+[[do]]
+[do.push]
+
+[do.push.run]
+
+[do.push.run.workflow]
+namespace = "freesynergy.net"
+name = "publish-doc"
+version = "0.0.18"
+
+[do.push.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The coordinator pushes - rebase, generator and fast-forward push (publish-doc.yaml); the agent never does."
