@@ -127,3 +127,28 @@ fn a_history_kind_without_the_stamps_inherits_them_and_a_kept_word_or_a_writable
         run_steps(&STAMPS.replacen("required = true, read_only = true", "required = true", 1));
     assert!(emit(&writable, "0.0.1").is_err());
 }
+
+#[test]
+fn a_projection_lists_the_page_forms_that_may_read_it() {
+    let with = |forms: &str| {
+        projected(&format!(
+            "[projections.card]\nwords = [\"w\"]\nforms = {forms}\nkinds = [{{ kind = \"people\", fields = [\"title\"] }}]\n"
+        ))
+    };
+    let out = json(&with("[\"persons@1.0.0\", \"person@1.0.0\"]"));
+    assert_eq!(out["projections"]["card"]["forms"][1], "person@1.0.0");
+    for bad in [
+        "[]",
+        "\"persons@1.0.0\"",
+        "[\"persons@1\"]",
+        "[\"a@1.0.0\", \"a@2.0.0\"]",
+    ] {
+        assert!(emit(&with(bad), "0.0.1").is_err(), "{bad}");
+    }
+    // a form of a hosted kind is no page form
+    let hosted = with("[\"task-list@1.0.0\"]").replace(
+        "sets = [{ set = \"records\", version = 1 }]\n",
+        "forms = [\"task-list@1.0.0\"]\nsets = [{ set = \"records\", version = 1 }]\n",
+    );
+    assert!(emit(&hosted, "0.0.1").unwrap_err().contains("hosted kind"));
+}

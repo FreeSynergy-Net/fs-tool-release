@@ -29,9 +29,18 @@ pub(crate) fn shape(doc: &Table) -> Result<(), String> {
         let spec = spec.as_table().ok_or(format!("{at}: not a table"))?;
         if let Some(extra) = spec
             .keys()
-            .find(|k| !["words", "kinds"].contains(&k.as_str()))
+            .find(|k| !["words", "kinds", "forms"].contains(&k.as_str()))
         {
             return Err(format!("{at}: unknown field `{extra}`"));
+        }
+        // the page forms that may read the projection: `<name>@<x.y.z>`, at least one, none twice
+        if let Some(listed) = spec.get("forms") {
+            let entries = listed.as_array().is_some_and(|l| !l.is_empty());
+            if !entries || !crate::module_commands_forms::forms(listed) {
+                return Err(format!(
+                    "{at}: `forms` lists `<name>@<x.y.z>` entries, at least one, none twice"
+                ));
+            }
         }
         word_list(spec.get("words"))
             .ok_or(format!("{at}: `words` lists the native words that read it"))?;
@@ -92,7 +101,25 @@ pub(crate) fn against_kinds(json: &Json) -> Result<(), String> {
         return Ok(());
     };
     let kinds = json.get("kinds").and_then(Json::as_array);
+    let hosted: BTreeSet<&str> = kinds
+        .into_iter()
+        .flatten()
+        .flat_map(|k| k["forms"].as_array().into_iter().flatten())
+        .filter_map(Json::as_str)
+        .collect();
     for (name, spec) in all {
+        for form in spec["forms"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Json::as_str)
+        {
+            if hosted.contains(form) {
+                return Err(format!(
+                    "projection `{name}`: the form `{form}` is a form of a hosted kind (a projection grants page forms only)"
+                ));
+            }
+        }
         let mut seen = BTreeSet::new();
         for entry in spec["kinds"].as_array().into_iter().flatten() {
             let key = entry["kind"].as_str().unwrap_or_default();
