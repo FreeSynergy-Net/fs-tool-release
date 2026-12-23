@@ -132,7 +132,7 @@ impl GhReleases {
         let repos = self.api(&format!("orgs/{ORG}/repos?per_page=100&type=all"), true)?;
         for repo in repos.as_array().into_iter().flatten() {
             let slug = text(repo, "full_name")?.to_string();
-            if !slug.starts_with(&format!("{ORG}/")) {
+            if !crate::download::valid_slug(&slug) {
                 return Err(format!("{slug:?} is not a repo of {ORG}"));
             }
             let facts = RepoFacts {

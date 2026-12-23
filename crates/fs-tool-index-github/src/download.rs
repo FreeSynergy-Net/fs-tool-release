@@ -150,7 +150,21 @@ pub(crate) fn check_api_path(api_path: &str) -> Result<(), String> {
     }
 }
 
+/// Is this `FreeSynergy-Net/<name>` with exactly one slash and a plain name (letters, digits, `.`, `_`, `-`; never `.` or `..`)?
+pub(crate) fn valid_slug(slug: &str) -> bool {
+    slug.strip_prefix("FreeSynergy-Net/").is_some_and(|name| {
+        !name.is_empty()
+            && name != "."
+            && name != ".."
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
+    })
+}
+
 /// The scratch folder must be ours alone: a folder others can enter lets them swap the file between the download and the check (N3).
+/// The check reads the Unix mode bits, so it runs on Unix only; on Windows the folder must be made private by the ACL of its parent (no
+/// check is made there).
 fn check_scratch(dir: &Path) -> Result<(), String> {
     let meta = std::fs::metadata(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     if !meta.is_dir() {

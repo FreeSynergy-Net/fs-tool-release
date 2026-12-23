@@ -168,6 +168,22 @@ fn tlog_time(result: &serde_json::Value) -> Result<u64, String> {
         .ok_or_else(|| "no verified transparency-log timestamp (a TSA time is not enough)".into())
 }
 
+/// The workflow run of one certificate: a run of the source repo itself, and the same one as the entries before it.
+fn run_of(
+    cert: &serde_json::Value,
+    repo_slug: &str,
+    before: Option<&str>,
+) -> Result<String, String> {
+    let run = text(cert, "runInvocationURI")?;
+    if !run.starts_with(&format!("https://{HOSTNAME}/{repo_slug}/actions/runs/")) {
+        return Err(format!("the run {run:?} is not a run of {repo_slug}"));
+    }
+    if before.is_some_and(|r| r != run) {
+        return Err("the attestations name no single workflow run".into());
+    }
+    Ok(run.to_string())
+}
+
 /// What a verified attestation says that the index keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Checked {
@@ -267,11 +283,8 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
         )?;
         let tlog = tlog_time(result)?;
         time = Some(time.map_or(tlog, |t| t.min(tlog)));
-        let run = text(cert, "runInvocationURI")?;
-        if run.is_empty() || run_uri.as_deref().is_some_and(|r| r != run) {
-            return Err("the attestations name no single workflow run".into());
-        }
-        run_uri = Some(run.to_string());
+        let run = run_of(cert, &expect.repo_slug, run_uri.as_deref())?;
+        run_uri = Some(run);
     }
     match (time, run_uri) {
         (Some(time), Some(run_uri)) => Ok(Checked { time, run_uri }),
@@ -357,9 +370,7 @@ impl<'a> GhAttestations<'a> {
     /// The number of attestations the API lists for the digest of the asset: `gh attestation verify` drops attestations that do not match the
     /// policy, so only this list shows a second one of another signer.
     fn listed(&self, release: &Release, sha256: &str) -> Result<usize, String> {
-        if !release.repo.slug.starts_with("FreeSynergy-Net/")
-            || release.repo.slug.contains(['%', '?', '#', ' '])
-        {
+        if !crate::download::valid_slug(&release.repo.slug) {
             return Err(format!("{:?} is not a repo of our org", release.repo.slug));
         }
         let path = format!(

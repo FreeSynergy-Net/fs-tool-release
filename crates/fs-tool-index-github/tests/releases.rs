@@ -363,8 +363,19 @@ fn e4_09_a_failing_api_call_fails_the_whole_run() {
 fn e4_10_a_repo_outside_the_org_is_an_error() {
     let _serial = serial();
     let fake = Fake::new("rel-e4-10");
-    fake.org(&json!([repo("Evil/fs-lib-a", false, false)]));
-    assert!(fake.run().expect_err("outside").contains("not a repo"));
+    for bad in [
+        "Evil/fs-lib-a",
+        "FreeSynergy-Net/..",
+        "FreeSynergy-Net/a/b",
+        "FreeSynergy-Net/a%2fb",
+        "FreeSynergy-Net/",
+    ] {
+        fake.org(&json!([repo(bad, false, false)]));
+        assert!(
+            fake.run().expect_err("outside").contains("not a repo"),
+            "{bad}"
+        );
+    }
 }
 
 #[test]

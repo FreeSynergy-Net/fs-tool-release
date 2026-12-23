@@ -80,6 +80,13 @@ fn e3_02_each_floor_is_red_on_its_own() {
         ("repo id", with("sourceRepositoryIdentifier", json!("78"))),
         ("repo", with("sourceRepositoryURI", json!("https://github.com/FreeSynergy-Net/other"))),
         ("runner", with("runnerEnvironment", json!("self-hosted"))),
+        (
+            "run of another repo",
+            with(
+                "runInvocationURI",
+                json!("https://github.com/FreeSynergy-Net/other/actions/runs/9/attempts/1"),
+            ),
+        ),
         ("predicate", mutate(&["verificationResult", "statement", "predicateType"], json!("https://example/other"))),
         ("subject name", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "x.crate", "digest": {"sha256": DIGEST}}]))),
         ("subject digest", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": "dead"}}]))),
