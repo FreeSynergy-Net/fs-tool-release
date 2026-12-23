@@ -35,7 +35,7 @@ pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
 pub fn default_own_registries() -> Vec<String> {
     vec![
         "https://github.com/FreeSynergy-Net/fs-crates".to_string(),
-        "sparse+https://crates.freesynergy.net/".to_string(),
+        "sparse+https://repository.freesynergy.net/crates/".to_string(),
     ]
 }
 

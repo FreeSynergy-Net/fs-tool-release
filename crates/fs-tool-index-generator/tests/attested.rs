@@ -145,7 +145,7 @@ fn a4_our_registry_in_another_spelling_is_still_ours_and_written_without_registr
     for spelled in [
         "https://github.com/FreeSynergy-Net/fs-crates/",
         "https://github.com/freesynergy-net/fs-crates.git",
-        "sparse+https://crates.freesynergy.net/",
+        "sparse+https://repository.freesynergy.net/crates/",
     ] {
         let deps = format!("fs-x = {{ version = \"0.1\", registry-index = \"{spelled}\" }}");
         let (world, crates) = one_release("", &deps);
