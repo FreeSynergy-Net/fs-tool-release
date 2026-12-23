@@ -114,6 +114,14 @@ reason = "Ballots: vote integrity."
 name = "fs-module-survey"
 reason = "Anonymous answers and special-category data."
 
+[[approval.repo]]
+name = "fs-lib-git"
+reason = "The git facts the release flow decides on."
+
+[[approval.repo]]
+name = "fs-module-git"
+reason = "Starts the git process and leases a token to a git host."
+
 # fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out.
 
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
