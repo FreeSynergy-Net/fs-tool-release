@@ -1,0 +1,12 @@
+# The sealed constructors and minting doors (check `sealed-constructor` of fs-gate; define once). One `[[sealed]]` per guarded thing.
+# `forbidden` forms: `literal X` (a struct literal X { .. }), `call X::f` (a call of that path), `impl T` (any impl of trait T, blanket and generic ones too).
+# `allowed` = folders (ending in `/`) or files inside the OWNER crate where the forms may stand; `tests_ok` = files under tests/ may; `outside_allow` = files elsewhere
+# with a reason (a non-test entry needs the rows of both pair-2 advisors). A new entry or an outside file is a security-class change: rows of two.
+
+# The caller of a link (fs-kernel-os, K1): made only by the system measurement in `link`; `made_up` is for tests (the feature `fake` is guarded by the doors gate).
+[[sealed]]
+name = "Caller"
+crate = "fs-kernel-os"
+allowed = ["src/link/"]
+forbidden = ["literal Caller", "call Caller::new", "call Caller::made_up"]
+tests_ok = true
