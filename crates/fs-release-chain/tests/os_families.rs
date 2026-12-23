@@ -58,6 +58,8 @@ fn verdict(
         only_branch: None,
         families: &fam,
         gate,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     judge(&input).map(|e| e.families().to_vec())
 }
@@ -189,6 +191,8 @@ fn no_families_means_every_run_must_be_green() {
         only_branch: None,
         families: &[],
         gate: Gate::Land,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     assert!(matches!(judge(&input), Err(Stop::Halt { .. })));
 }
@@ -261,6 +265,8 @@ fn the_tag_refuses_a_family_with_no_run_even_when_it_is_not_required() {
         only_branch: None,
         families: &fam,
         gate: Gate::Tag,
+        tags: &BTreeSet::new(),
+        own_tag: "",
     };
     let Err(Stop::Halt { reason, needs }) = judge(&input) else {
         panic!("refused")
