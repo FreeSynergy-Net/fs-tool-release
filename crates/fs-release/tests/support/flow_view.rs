@@ -93,6 +93,10 @@ fn entry(k: &str, v: &Node, indent: usize, out: &mut String) {
             let _ = writeln!(out, "{}{key}:", pad(indent));
             seq(a, indent + 2, out);
         }
+        Node::Text(t) if k.ends_with(":adr") => {
+            // the ADR numbers are single-quoted in the old files ('0076, 0061'), so that a number stays a text
+            let _ = writeln!(out, "{}{key}: '{t}'", pad(indent));
+        }
         Node::Text(t) if k.ends_with(":summary") => {
             // the step summaries are double-quoted in most old files
             let _ = writeln!(out, "{}{key}: {}", pad(indent), double_quoted(t));
