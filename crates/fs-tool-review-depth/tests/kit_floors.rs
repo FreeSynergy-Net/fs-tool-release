@@ -216,3 +216,38 @@ fn k21_the_tool_repo_is_compared_without_regard_to_case() {
         Class::Security
     );
 }
+
+#[test]
+fn k22_the_order_text_of_the_agents_is_security_in_the_tool_repo_only() {
+    assert_eq!(
+        class_of(&[modified("docs/prompt-template.md")], TOOL),
+        Class::Security
+    );
+    // another docs file of the tool repo stays text (machine), and the same name in another repo is just docs
+    assert_eq!(class_of(&[modified("docs/other.md")], TOOL), Class::Machine);
+    assert_eq!(
+        class_of(
+            &[modified("docs/prompt-template.md")],
+            "FreeSynergy-Net/fs-lib-a"
+        ),
+        Class::Machine
+    );
+}
+
+#[test]
+fn k23_a_forged_pins_proof_does_not_free_a_cargo_or_claude_file() {
+    for path in [
+        ".cargo/config.toml",
+        "sub/.cargo/config.toml",
+        ".claude/settings.json",
+        "sub/.github/workflows/x.yml",
+    ] {
+        let mut forged = modified(path);
+        forged.proof = Some(Proof::Pins);
+        assert_eq!(
+            class_of(&[forged], "FreeSynergy-Net/fs-lib-a"),
+            Class::Security,
+            "{path}"
+        );
+    }
+}

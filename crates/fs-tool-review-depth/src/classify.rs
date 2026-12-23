@@ -102,6 +102,9 @@ const SECURITY_PREFIXES: [&str; 3] = [
     "actions/",
 ];
 
+/// Text files of the tool repo that agents with push rights read as their orders (workflows name them): text, but security.
+const AGENT_INPUT: [&str; 1] = ["docs/prompt-template.md"];
+
 /// A docs or checklist kind covers TEXT only: an allow-list of extensions (behaviour is never text, and a script, a picture or a binary under `docs/`
 /// is not documentation).
 const TEXT_EXTENSIONS: [&str; 2] = [".md", ".txt"];
@@ -201,8 +204,10 @@ fn security_reason(
     if SECURITY_FILES.contains(&c.path.as_str())
         || SECURITY_NAMES.contains(&name)
         || name.starts_with("rust-toolchain")
-        || (c.path.split('/').any(|part| SECURITY_PARTS.contains(&part)) && !is_pins_proof(c))
-        || (same_repo(repo, tool_repo) && SECURITY_PREFIXES.iter().any(|p| c.path.starts_with(p)))
+        || (c.path.split('/').any(|part| SECURITY_PARTS.contains(&part)) && !pins_exempt(c))
+        || (same_repo(repo, tool_repo)
+            && (SECURITY_PREFIXES.iter().any(|p| c.path.starts_with(p))
+                || AGENT_INPUT.contains(&c.path.as_str())))
     {
         return Some(
             "a file that steers the release, the gates, the classifier, a workflow or the agents",
@@ -221,9 +226,16 @@ fn security_reason(
     None
 }
 
-/// The reviewed-pins proof the adapter computed on a modified file: the only way a `.github` file is not security.
-fn is_pins_proof(c: &Change) -> bool {
-    c.proof == Some(Proof::Pins) && c.status == Status::Modified
+/// The reviewed-pins proof the adapter computed on a modified file: the only way a `.github` file is not security. It never frees `.claude` or
+/// `.cargo`: a `.cargo/config.toml` is not a pin.
+fn pins_exempt(c: &Change) -> bool {
+    c.proof == Some(Proof::Pins)
+        && c.status == Status::Modified
+        && c.path.starts_with(".github/")
+        && !c
+            .path
+            .split('/')
+            .any(|part| part == ".claude" || part == ".cargo")
 }
 
 fn machine_kind(c: &Change, data: &Data) -> bool {
