@@ -78,6 +78,13 @@ fn all_files() -> Vec<(&'static str, String)> {
     ]
 }
 
+/// The tool checkout trusts the test origin (a folder) only through the test-double feature.
+fn reader(origin: &Path, clone: &Path) -> OriginReader {
+    OriginReader::production(&[GIT], clone)
+        .expect("git")
+        .allowing_origin(origin.to_str().expect("utf-8 path"))
+}
+
 fn refs<'a>(files: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a str)> {
     files.iter().map(|(n, t)| (*n, t.as_str())).collect()
 }
@@ -85,9 +92,8 @@ fn refs<'a>(files: &'a [(&'static str, String)]) -> Vec<(&'static str, &'a str)>
 #[test]
 fn t1_every_list_is_read_from_origin_main_and_the_security_list_answers_for_names() {
     let files = all_files();
-    let (_, clone) = origin_and_clone("tool-data-t1", &refs(&files));
-    let data =
-        load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).expect("data");
+    let (origin, clone) = origin_and_clone("tool-data-t1", &refs(&files));
+    let data = load_tool_data(&reader(&origin, &clone)).expect("data");
     assert_eq!(data.workflows[0].tag, "v0.3.0");
     assert_eq!(data.lists.pinned[0].name, "fs-signing-x");
     assert_eq!(
@@ -110,14 +116,13 @@ fn t1_every_list_is_read_from_origin_main_and_the_security_list_answers_for_name
 #[test]
 fn t2_a_working_tree_edit_is_never_read_only_origin_main() {
     let files = all_files();
-    let (_, clone) = origin_and_clone("tool-data-t2", &refs(&files));
+    let (origin, clone) = origin_and_clone("tool-data-t2", &refs(&files));
     std::fs::write(
         clone.join("data/crate-owners-pinned.toml"),
         "changed_by = \"x\"\n[[pin]]\nname = \"evil\"\nrepo = \"o/r\"\n",
     )
     .expect("edit");
-    let data =
-        load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).expect("data");
+    let data = load_tool_data(&reader(&origin, &clone)).expect("data");
     assert_eq!(data.lists.pinned[0].name, "fs-signing-x");
 }
 
@@ -126,8 +131,7 @@ fn t3_a_failed_fetch_is_an_error_not_a_stale_list() {
     let files = all_files();
     let (origin, clone) = origin_and_clone("tool-data-t3", &refs(&files));
     std::fs::remove_dir_all(&origin).expect("origin gone");
-    let err = load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git"))
-        .expect_err("no fetch");
+    let err = load_tool_data(&reader(&origin, &clone)).expect_err("no fetch");
     assert!(err.contains("fetch"), "{err}");
 }
 
@@ -135,29 +139,28 @@ fn t3_a_failed_fetch_is_an_error_not_a_stale_list() {
 fn t4_a_list_that_is_not_on_origin_or_not_valid_is_an_error() {
     let mut files = all_files();
     files.retain(|(n, _)| *n != "crate-skip.toml");
-    let (_, clone) = origin_and_clone("tool-data-t4", &refs(&files));
-    assert!(load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).is_err());
+    let (origin, clone) = origin_and_clone("tool-data-t4", &refs(&files));
+    assert!(load_tool_data(&reader(&origin, &clone)).is_err());
     let mut bad = all_files();
     bad[0].1 = "[[workflow]]\ntag = \"v1\"\nsha = \"abc\"\n".into();
-    let (_, clone) = origin_and_clone("tool-data-t4b", &refs(&bad));
-    assert!(load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).is_err());
+    let (origin, clone) = origin_and_clone("tool-data-t4b", &refs(&bad));
+    assert!(load_tool_data(&reader(&origin, &clone)).is_err());
 }
 
 #[test]
 fn t5_a_missing_security_list_lists_every_name_fail_closed() {
     let mut files = all_files();
     files.retain(|(n, _)| *n != "security-list.toml");
-    let (_, clone) = origin_and_clone("tool-data-t5", &refs(&files));
-    let data =
-        load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git")).expect("data");
+    let (origin, clone) = origin_and_clone("tool-data-t5", &refs(&files));
+    let data = load_tool_data(&reader(&origin, &clone)).expect("data");
     assert!(data.security.lists("fs-lib-plain", "FreeSynergy-Net/other"));
 }
 
 #[test]
 fn t6_only_a_plain_data_path_is_read_and_production_needs_a_listed_git() {
     let files = all_files();
-    let (_, clone) = origin_and_clone("tool-data-t6", &refs(&files));
-    let reader = OriginReader::production(&[GIT], &clone).expect("git");
+    let (origin, clone) = origin_and_clone("tool-data-t6", &refs(&files));
+    let reader = reader(&origin, &clone);
     for bad in [
         "../x",
         "data/../Cargo.toml",
@@ -180,8 +183,19 @@ fn t7_yank_and_import_lists_that_name_different_commits_are_an_error() {
             *text = text.replace(COMMIT, "0000000000000000000000000000000000000000");
         }
     }
-    let (_, clone) = origin_and_clone("tool-data-t7", &refs(&files));
-    let err = load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git"))
-        .expect_err("two commits");
+    let (origin, clone) = origin_and_clone("tool-data-t7", &refs(&files));
+    let err = load_tool_data(&reader(&origin, &clone)).expect_err("two commits");
     assert!(err.contains("crate-yanks.toml names"), "{err}");
+}
+
+#[test]
+fn n21_a_checkout_whose_origin_is_not_the_tool_repo_is_refused_before_the_fetch() {
+    let files = all_files();
+    let (origin, clone) = origin_and_clone("tool-data-n21", &refs(&files));
+    // the production reader knows only the URL of the tool repo: a folder origin is another repo
+    let err = load_tool_data(&OriginReader::production(&[GIT], &clone).expect("git"))
+        .expect_err("not the tool origin");
+    assert!(err.contains("not the tool repo"), "{err}");
+    // the same checkout is fine when the test names its origin
+    assert!(load_tool_data(&reader(&origin, &clone)).is_ok());
 }

@@ -4,11 +4,19 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// The only remote URLs of the tool checkout that are trusted (N21): `origin/main` of any other remote is not the tool.
+const TOOL_ORIGINS: [&str; 2] = [
+    "https://github.com/FreeSynergy-Net/fs-tool-release",
+    "https://github.com/FreeSynergy-Net/fs-tool-release.git",
+];
+
 /// The tool checkout whose `origin/main` holds the data lists.
 #[derive(Clone, Debug)]
 pub struct OriginReader {
     git: PathBuf,
     checkout: PathBuf,
+    /// Extra origin URLs that count as the tool: tests only (the feature `test-double`); production has exactly [`TOOL_ORIGINS`].
+    extra_origins: Vec<String>,
 }
 
 impl OriginReader {
@@ -25,7 +33,29 @@ impl OriginReader {
         Ok(Self {
             git: git.to_path_buf(),
             checkout: checkout.to_path_buf(),
+            extra_origins: Vec::new(),
         })
+    }
+
+    /// Also trusts `url` as the origin of the tool checkout: tests only, where the origin is a folder.
+    #[cfg(feature = "test-double")]
+    #[must_use]
+    pub fn allowing_origin(mut self, url: &str) -> Self {
+        self.extra_origins.push(url.to_string());
+        self
+    }
+
+    /// The `origin` of the checkout must be the tool repo itself before anything read from `origin/main` is trusted.
+    fn check_origin(&self) -> Result<(), String> {
+        let url = self.run(&["remote", "get-url", "origin"])?;
+        let url = url.trim();
+        if TOOL_ORIGINS.contains(&url) || self.extra_origins.iter().any(|o| o == url) {
+            Ok(())
+        } else {
+            Err(format!(
+                "the origin {url:?} of the checkout is not the tool repo FreeSynergy-Net/fs-tool-release"
+            ))
+        }
     }
 
     fn run(&self, args: &[&str]) -> Result<String, String> {
@@ -48,8 +78,9 @@ impl OriginReader {
     /// Fetch `origin main`; the lists are read after it and never when it failed.
     ///
     /// # Errors
-    /// The fetch failed.
+    /// The origin is not the tool repo, or the fetch failed.
     pub fn refresh(&self) -> Result<(), String> {
+        self.check_origin()?;
         self.run(&["fetch", "--quiet", "origin", "main"])
             .map(|_| ())
     }
