@@ -41,7 +41,7 @@ pub struct ScanArgs {
     /// `cargo-semver-checks` binary (pinned, checksum checked by the workflow). REQUIRED (r3, M2): without it a crate with a baseline cannot be checked, and then nothing is planned (RED).
     #[arg(long, required = true)]
     pub semver_checks: Option<PathBuf>,
-    /// `fs-release` binary for the source gates (`check-sources --kind library --mode block --allow <allow list>`). REQUIRED for a source repo WITHOUT a tracked `Cargo.lock` (a library, decision 8e): `cargo package` then runs without `--locked`, so the supply-chain rule must be checked here; without the binary such a tag is RED, never unchecked.
+    /// `fs-ci` binary for the source gates (`check-sources --kind library --mode block --allow <allow list>`). REQUIRED for a source repo WITHOUT a tracked `Cargo.lock` (a library, decision 8e): `cargo package` then runs without `--locked`, so the supply-chain rule must be checked here; without the binary such a tag is RED, never unchecked.
     #[arg(long)]
     pub sources_gate: Option<PathBuf>,
     /// Name of the CI workflow of the source repos that must be green at the exact tag commit (`check`). REQUIRED: without it nothing is planned (RED), never "not checked = green".

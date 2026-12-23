@@ -36,9 +36,9 @@ jobs:
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platforms runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspl" fs-release
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspl" fs-ci
       - id: matrix
-        run: echo "matrix=$("$RUNNER_TEMP/fspl/bin/fs-release" platforms --print-matrix)" >> "$GITHUB_OUTPUT"
+        run: echo "matrix=$("$RUNNER_TEMP/fspl/bin/fs-ci" platforms --print-matrix)" >> "$GITHUB_OUTPUT"
   platform:
     name: ${{ matrix.name }}
     needs: plan
