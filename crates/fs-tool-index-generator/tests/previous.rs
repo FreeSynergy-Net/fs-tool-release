@@ -68,3 +68,22 @@ fn p3_two_red_reasons_under_one_key_are_both_kept() {
         "{why}"
     );
 }
+
+#[test]
+fn p_a_site_tree_with_crate_files_reads_back_as_exactly_the_index_files() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("site-tree-with-crates");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("fs/-l")).expect("mkdir");
+    std::fs::create_dir_all(dir.join("crates/fs-lib-a")).expect("mkdir");
+    std::fs::write(dir.join("config.json"), "{}\n").expect("config");
+    std::fs::write(dir.join("fs/-l/fs-lib-a"), "{\"name\":\"fs-lib-a\"}\n").expect("row");
+    // binary bytes that are not UTF-8: reading them as text would fail
+    std::fs::write(
+        dir.join("crates/fs-lib-a/fs-lib-a-0.1.0.crate"),
+        [0x1f, 0x8b, 0xff, 0xfe],
+    )
+    .expect("crate");
+    let read = fs_tool_index_generator::read_index_dir(&dir).expect("a site tree reads");
+    let names: Vec<&str> = read.keys().map(String::as_str).collect();
+    assert_eq!(names, ["config.json", "fs/-l/fs-lib-a"]);
+}

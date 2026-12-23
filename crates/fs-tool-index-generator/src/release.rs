@@ -102,7 +102,7 @@ pub struct Lists {
     pub skips: Vec<ListedVersion>,
     /// Old versions that enter by the import path (R0 result): `data/crate-import.toml`.
     pub imports: Vec<ImportRow>,
-    /// Registries that count as OURS (empty: the defaults of `default_own_registries`).
+    /// Registries that count as OURS (from `data/registry-address.toml`; empty: none, a dependency that names our registry is then judged like a foreign one).
     pub own_registries: Vec<String>,
     /// Security names and the one repo that may carry each (`data/crate-owners-pinned.toml`).
     pub pinned: Vec<crate::data_lists::PinnedOwner>,

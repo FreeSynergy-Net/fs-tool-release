@@ -21,29 +21,12 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// The row of a `.crate`: identity, dependencies and features come from the crate's own `Cargo.toml`, the checksum is the recomputed sha256 of
-/// the bytes. `Err` names why the file cannot be read.
+/// the bytes; the registries of `own` count as ours (a dependency that names one is written without a `registry`). `Err` names why the file
+/// cannot be read.
 ///
 /// # Errors
 /// The archive is not a gzip tar, holds no `<name>-<version>/Cargo.toml`, or the manifest is not valid.
-pub fn row_from_crate(bytes: &[u8]) -> Result<Row, String> {
-    row_from_crate_with(bytes, &default_own_registries())
-}
-
-/// The registries of OUR index (the old git index and the new sparse address): a dependency that names one of them is written without a
-/// `registry`, the way Cargo writes a dependency of the registry the crate is published to.
-#[must_use]
-pub fn default_own_registries() -> Vec<String> {
-    vec![
-        "https://github.com/FreeSynergy-Net/fs-crates".to_string(),
-        "sparse+https://repository.freesynergy.net/crates/".to_string(),
-    ]
-}
-
-/// As [`row_from_crate`], with the registries that count as ours given.
-///
-/// # Errors
-/// As [`row_from_crate`].
-pub fn row_from_crate_with(bytes: &[u8], own: &[String]) -> Result<Row, String> {
+pub fn row_from_crate(bytes: &[u8], own: &[String]) -> Result<Row, String> {
     let (top, manifest) = read_manifest(bytes)?;
     let package = manifest.get("package").ok_or("no [package] table")?;
     let text = |k: &str| package.get(k).and_then(Value::as_str).map(str::to_string);

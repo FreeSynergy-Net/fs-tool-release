@@ -58,12 +58,13 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
             "crate-yanks.toml names {yanks_commit}, crate-import.toml {import_commit}"
         ));
     }
-    let registry_address = parse_registry_address(&origin.read("data/registry-address.toml")?)?;
+    let addresses = parse_registry_address(&origin.read("data/registry-address.toml")?)?;
     let security = match origin.read("data/security-list.toml") {
         Ok(text) => Listed::parse(&text, ""),
         Err(_) => Listed::parse("", ""),
     };
     let lists = Lists {
+        own_registries: addresses.own_registries(),
         transfers,
         skips,
         pinned,
@@ -78,6 +79,6 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         security: SecurityList(security),
         tool_commit: origin.commit()?,
         import_commit,
-        registry_address,
+        registry_address: addresses.address,
     })
 }
