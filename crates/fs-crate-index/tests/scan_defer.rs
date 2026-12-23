@@ -11,8 +11,13 @@ use fs_crate_index::{apply, scan};
 use support::{ok, run, World};
 
 /// Tag v0.5.4: `fs-kernel-registry` (no own dependency), `fs-interfaces` and `fs-iface-service` (need it), `fs-missing` (the late one).
-/// `fs-iface-service` needs `fs-missing` and `fs-interfaces`.
+/// `fs-interfaces` needs `fs-missing`; `fs-iface-service` needs only `fs-interfaces` (so it waits for `fs-missing` through it).
 fn kernel(w: &World) {
+    kernel_at(w, None);
+}
+
+/// The same, the commit made at `date` (an old tag).
+fn kernel_at(w: &World, date: Option<&str>) {
     let _ = fs::remove_dir_all(w.src.join("demo-base"));
     fs::write(
         w.src.join("Cargo.toml"),
@@ -22,7 +27,7 @@ fn kernel(w: &World) {
     let dep = |n: &str| {
         format!("{n} = {{ path = \"../{n}\", version = \"0.5.4\", registry = \"freesynergy\" }}\n")
     };
-    let service = format!("{}{}", dep("fs-missing"), dep("fs-interfaces"));
+    let service = dep("fs-interfaces");
     for (name, deps, lib) in [
         (
             "fs-kernel-registry",
@@ -50,12 +55,23 @@ fn kernel(w: &World) {
         .unwrap();
     }
     ok(&run(&w.src, "cargo", &["generate-lockfile"], &[]));
-    w.commit("release 0.5.4");
+    ok(&run(&w.src, "git", &["add", "-A"], &[]));
+    let when = date.map(std::path::Path::new);
+    let envs: Vec<(&str, &std::path::Path)> = when
+        .into_iter()
+        .flat_map(|d| [("GIT_COMMITTER_DATE", d), ("GIT_AUTHOR_DATE", d)])
+        .collect();
+    ok(&run(
+        &w.src,
+        "git",
+        &["commit", "-q", "-m", "release 0.5.4"],
+        &envs,
+    ));
     ok(&run(
         &w.src,
         "git",
         &["tag", "-a", "-m", "release", "v0.5.4"],
-        &[],
+        &envs,
     ));
 }
 
@@ -109,4 +125,67 @@ fn the_deferred_tag_is_entered_when_its_minimum_is_there() {
         "{notes:?}"
     );
     assert_eq!(got, ["fs-missing", "fs-interfaces", "fs-iface-service"]);
+}
+
+#[test]
+fn a_unit_that_needs_a_deferred_unit_is_deferred_too() {
+    let mut w = World::new();
+    kernel(&w);
+    std::os::unix::fs::symlink(&w.src, w.root.join("owner/types.git")).unwrap();
+    std::os::unix::fs::symlink(&w.src, w.root.join("owner/top.git")).unwrap();
+    // `demo` brings `fs-interfaces` (needs the unlisted `fs-missing`: deferred); `top` brings only the service (needs `fs-interfaces`, which nobody brought)
+    let (notes, got) = entered(
+        &mut w,
+        "owner/types 0.5.4 fs-kernel-registry\nowner/demo 0.5.4 fs-interfaces\nowner/top 0.5.4 fs-iface-service\n",
+    );
+    assert_eq!(got, ["fs-kernel-registry"]);
+    let deferred: Vec<_> = notes.iter().filter(|n| n.starts_with("DEFERRED")).collect();
+    assert_eq!(deferred.len(), 2, "{notes:?}");
+    assert!(
+        deferred.iter().any(|n| n.contains("fs-interfaces")),
+        "{deferred:?}"
+    );
+}
+
+#[test]
+fn every_deferral_is_a_warning_in_the_job_summary() {
+    let mut w = World::new();
+    kernel(&w);
+    fs::write(&w.allow, "owner/demo 0.5.4 fs-interfaces\n").unwrap();
+    let mut s = w.scan_args();
+    let summary = w.root.join("summary.md");
+    s.step_summary = Some(summary.clone());
+    let r = scan(&s).unwrap();
+    assert!(r.error.is_none(), "{r:?}");
+    let text = fs::read_to_string(summary).unwrap();
+    assert!(text.contains("WARNING: DEFERRED"), "{text}");
+}
+
+#[test]
+fn an_old_deferral_turns_the_scan_red_and_names_the_dependency() {
+    let mut w = World::new();
+    kernel_at(&w, Some("2020-01-01T00:00:00"));
+    fs::write(&w.allow, "owner/demo 0.5.4 fs-interfaces\n").unwrap();
+    let mut s = w.scan_args();
+    s.defer_hours = 24;
+    let r = scan(&s).unwrap();
+    let e = r.error.expect("an old deferral is red");
+    assert!(
+        e.contains("DEFERRED TOO LONG") && e.contains("fs-missing"),
+        "{e}"
+    );
+}
+
+#[test]
+fn a_damaged_index_file_is_red_and_never_a_silent_deferral() {
+    let mut w = World::new();
+    kernel(&w);
+    // the registry holds a file for `fs-missing` that is not an index line
+    let file = w.reg.join(fs_crate_index::guard::index_file("fs-missing"));
+    fs::create_dir_all(file.parent().unwrap()).unwrap();
+    fs::write(&file, "this is not json\n").unwrap();
+    fs::write(&w.allow, "owner/demo 0.5.4 fs-interfaces\n").unwrap();
+    let r = scan(&w.scan_args()).unwrap();
+    let e = r.error.expect("a damaged index is red");
+    assert!(e.contains("not an index line"), "{e}");
 }

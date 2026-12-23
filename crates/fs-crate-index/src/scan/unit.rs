@@ -16,6 +16,8 @@ pub(super) struct Dep {
     pub req: VersionReq,
     /// Index URL of the registry, as cargo reads it from the source repo.
     pub registry: String,
+    /// A development dependency (the minimum check does not ask it, `dep_minimum`).
+    pub dev: bool,
 }
 
 /// One tag that passed all checks before packaging.
@@ -56,6 +58,7 @@ pub(super) fn deps_of(dir: &Path, packages: &[String]) -> Result<Vec<Dep>> {
                 name: name.to_string(),
                 req: VersionReq::parse(req)?,
                 registry: registry.to_string(),
+                dev: d["kind"].as_str() == Some("dev"),
             });
         }
     }
@@ -84,22 +87,28 @@ impl Unit {
 
     /// The first own-registry dependency of a pending package that nobody can offer: not the unit itself, not a unit planned before it in this
     /// run (`offered`: package and version), not the index. `None` = every minimum is met and the unit may be packaged.
+    ///
+    /// # Errors
+    /// The index file of a dependency is damaged.
     pub(super) fn unmet(
         &self,
         registry_dir: &Path,
         offered: &[(String, Version)],
-    ) -> Option<String> {
-        self.deps
+    ) -> Result<Option<String>> {
+        for d in self
+            .deps
             .iter()
-            .filter(|d| self.pending.contains(&d.package))
-            .find(|d| {
-                !self.offers(d)
-                    && !offered
-                        .iter()
-                        .any(|(name, version)| name == &d.name && d.req.matches(version))
-                    && !crate::dep_minimum::satisfied(registry_dir, &d.name, &d.req)
-            })
-            .map(|d| format!("{} needs {} {}", d.package, d.name, d.req))
+            .filter(|d| !d.dev && self.pending.contains(&d.package))
+        {
+            let brought = self.offers(d)
+                || offered
+                    .iter()
+                    .any(|(name, version)| name == &d.name && d.req.matches(version));
+            if !brought && !crate::dep_minimum::satisfied(registry_dir, &d.name, &d.req)? {
+                return Ok(Some(format!("{} needs {} {}", d.package, d.name, d.req)));
+            }
+        }
+        Ok(None)
     }
 
     /// The packages this unit puts into the index when it is planned, with their version.
@@ -247,6 +256,7 @@ mod tests {
                     name: (*n).into(),
                     req: VersionReq::parse(r).unwrap(),
                     registry: "freesynergy".into(),
+                    dev: false,
                 })
                 .collect(),
             from_run: Vec::new(),

@@ -58,6 +58,10 @@ pub struct ScanArgs {
     /// A scan never works without a limit (a run of the 0.8.1 + 0.8.2 tags of fs-kernel-interfaces ran past 40 minutes and looked hung). 0 = no limit (tests only).
     #[arg(long, default_value_t = 25)]
     pub budget_minutes: u64,
+    /// How long a tag may stay deferred (its dependency not in the index): counted from the commit date of the tag. After it the scan is RED and names the dependency
+    /// (a deferral is a wait, never a place to rot). 0 = no limit (tests only).
+    #[arg(long, default_value_t = 24)]
+    pub defer_hours: u64,
 }
 
 /// Result of a scan: how many crates are in the plan and the first problem (the scan stops there; earlier tags stay in the plan).
@@ -159,6 +163,7 @@ fn build_all(
     let total = ordered.units.len();
     // what the units planned so far bring: a later unit may rely on it. A deferred unit brings nothing, so a unit that needs it is deferred too.
     let mut offered: Vec<(String, semver::Version)> = Vec::new();
+    let mut stale: Vec<String> = Vec::new();
     'units: for (done, u) in ordered.units.into_iter().enumerate() {
         if over(planned) {
             // what is planned so far is a complete prefix in dependency order: it is entered, the rest comes with the next run
@@ -172,10 +177,23 @@ fn build_all(
         let what = format!("{} {}", u.repo, u.tag.name);
         // a unit whose own dependency minimum nobody offers is DEFERRED (said, skipped, never red): it is entered by a later run when the
         // dependency is in the index; one such tag must not stop the tags that do not need it
-        if let Some(missing) = u.unmet(&a.registry_dir, &offered) {
-            report.notes.push(format!(
+        if let Some(missing) = u
+            .unmet(&a.registry_dir, &offered)
+            .with_context(|| what.clone())?
+        {
+            let line = format!(
                 "DEFERRED: {what}: {missing}, not indexed yet and not in this run; it is entered by a later run"
-            ));
+            );
+            summary_warning(a.step_summary.as_deref(), &line)?;
+            report.notes.push(line);
+            let age = age_hours(&u);
+            if a.defer_hours > 0 && age.is_some_and(|h| h > a.defer_hours) {
+                stale.push(format!(
+                    "{what} is deferred for {} h (limit {} h): {missing}; release the dependency or take the tag off the allow list",
+                    age.unwrap_or_default(),
+                    a.defer_hours
+                ));
+            }
             continue;
         }
         let brings: Vec<_> = u.brings().collect();
@@ -209,6 +227,8 @@ fn build_all(
         }
         offered.extend(brings);
     }
+    // a deferral that is too old is red, so a dependency that never comes is seen
+    ensure!(stale.is_empty(), "DEFERRED TOO LONG: {}", stale.join("; "));
     // the rest is planned; the run stays red so the bad group is not forgotten (the plan above is kept and can be entered)
     quarantine_verdict(quarantined, report)
 }
@@ -265,4 +285,32 @@ mod budget_tests {
         assert!(budget_spent(25, Duration::from_mins(25)));
         assert!(!budget_spent(0, Duration::from_secs(10_000_000)));
     }
+}
+
+/// Hours since the commit of the tag (`git log -1 --format=%ct`); none when the date cannot be read (the limit then does not fire: said by the note, not guessed).
+fn age_hours(u: &Unit) -> Option<u64> {
+    let out = std::process::Command::new("git")
+        .args(["log", "-1", "--format=%ct", &u.commit])
+        .current_dir(&u.dir)
+        .output()
+        .ok()?;
+    let then: u64 = String::from_utf8_lossy(&out.stdout).trim().parse().ok()?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs();
+    Some(now.saturating_sub(then) / 3600)
+}
+
+/// A deferral as a warning in the job summary (never only in the log of a green run).
+fn summary_warning(summary: Option<&std::path::Path>, line: &str) -> Result<()> {
+    use std::io::Write as _;
+    let Some(path) = summary else { return Ok(()) };
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .with_context(|| format!("cannot append to {}", path.display()))?;
+    writeln!(f, "WARNING: {line}")?;
+    Ok(())
 }

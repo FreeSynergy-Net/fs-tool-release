@@ -6,27 +6,42 @@
 
 use std::path::Path;
 
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
 
 use crate::guard::index_file;
 
-/// The live versions of `name` in the index of `registry_dir` (empty when the crate has no index file).
-fn live_versions(registry_dir: &Path, name: &str) -> Vec<semver::Version> {
-    let Ok(text) = std::fs::read_to_string(registry_dir.join(index_file(name))) else {
-        return Vec::new();
+/// The live versions of `name` in the index of `registry_dir`: none when the crate has no index file (NotFound and nothing else).
+///
+/// # Errors
+/// The file cannot be read, or a line of it is not an index line: a damaged index never reads as "no version" (that would defer or pass silently).
+fn live_versions(registry_dir: &Path, name: &str) -> Result<Vec<semver::Version>> {
+    let path = registry_dir.join(index_file(name));
+    let text = match std::fs::read_to_string(&path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) => return Err(e).with_context(|| format!("cannot read {}", path.display())),
     };
-    text.lines()
-        .filter_map(|l| serde_json::from_str::<reg_index::IndexPackage>(l).ok())
-        .filter(|p| !p.yanked)
-        .map(|p| p.vers)
-        .collect()
+    let mut live = Vec::new();
+    for line in text.lines().filter(|l| !l.trim().is_empty()) {
+        let p: reg_index::IndexPackage = serde_json::from_str(line).with_context(|| {
+            format!("{} holds a line that is not an index line", path.display())
+        })?;
+        if !p.yanked {
+            live.push(p.vers);
+        }
+    }
+    Ok(live)
 }
 
-/// The index of `registry_dir` holds a live version of `name` that satisfies `req` (the question of the scan before it plans a unit).
-pub(crate) fn satisfied(registry_dir: &Path, name: &str, req: &semver::VersionReq) -> bool {
-    live_versions(registry_dir, name)
+/// The index of `registry_dir` holds a live version of `name` that satisfies `req` (the question of the scan before it plans a unit). A development
+/// dependency is never asked, here as in `check_minimums`: one rule (cargo resolves it when the package is built, and a dev dependency it cannot resolve is red there).
+///
+/// # Errors
+/// The index file of `name` is damaged (see `live_versions`).
+pub(crate) fn satisfied(registry_dir: &Path, name: &str, req: &semver::VersionReq) -> Result<bool> {
+    Ok(live_versions(registry_dir, name)?
         .iter()
-        .any(|v| req.matches(v))
+        .any(|v| req.matches(v)))
 }
 
 /// Every internal dependency of `pkg` has a live version that satisfies its requirement in the index.
@@ -39,7 +54,7 @@ pub fn check_minimums(registry_dir: &Path, pkg: &reg_index::IndexPackage) -> Res
             continue;
         }
         let real = d.package.as_deref().unwrap_or(&d.name);
-        let have = live_versions(registry_dir, real);
+        let have = live_versions(registry_dir, real)?;
         if !have.iter().any(|v| d.req.matches(v)) {
             let shown = if have.is_empty() {
                 "none".to_string()
