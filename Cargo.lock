@@ -1466,6 +1466,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-tool-review-depth"
+version = "0.0.1"
+dependencies = [
+ "fs-tool-allow-list",
+ "toml 0.8.23",
+]
+
+[[package]]
 name = "fs-types"
 version = "0.1.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

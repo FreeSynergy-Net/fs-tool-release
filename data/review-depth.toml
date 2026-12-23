@@ -1,0 +1,30 @@
+# The review depth of a head: how many advisor rows the land action needs for its CLASS (PAPER-review-depth-by-risk, Advisor3 + Advisor1).
+# The class is computed from the diff by `crates/fs-tool-review-depth`; the floors (security paths, an unknown file is never machine, code and
+# data are never docs, a loosened test is security) are code and cannot be loosened here. Changed only with rows of TWO advisors.
+changed_by = "pending rows of Advisor1 + Advisor3 (head rd1)"
+
+[[class]]
+name = "machine"            # no advisor row; the machine gate must be green; a machine head is never tagged on its own
+rows = 0
+kinds = ["docs", "checklist", "format", "pins"]
+
+[[class]]
+name = "normal"
+rows = 1
+
+[[class]]
+name = "security"
+rows = 2                    # from two different advisors
+
+[kind.docs]                 # text a person reads, no behaviour
+paths = ["*.md", "docs/**", "knowledge/**"]
+except = ["CHANGELOG.md", "**/CHANGELOG.md", "README.md"]   # release text and the package's self-description: normal
+
+[kind.checklist]
+paths = ["CHECKLIST.md", "**/CHECKLIST.md"]
+
+[kind.format]               # proven by recomputation, not by path: the diff equals `cargo fmt` applied to the base
+proof = "rustfmt"
+
+[kind.pins]                 # proven by recomputation: reviewed `uses:` pins of the tool and registry versions already indexed
+proof = "pins"

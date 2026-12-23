@@ -1,0 +1,12 @@
+[package]
+name = "fs-tool-review-depth"
+version = "0.0.1"
+description = "How many advisor rows a head needs: the class of a head computed FROM ITS DIFF (machine, normal, security); the classes are data, the floors are code"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+toml = "0.8"
+fs-tool-allow-list = { path = "../fs-tool-allow-list" }
