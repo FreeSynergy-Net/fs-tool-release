@@ -71,7 +71,6 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         allowed_registries,
         yanks,
         imports,
-        ..Lists::default()
     };
     Ok(ToolData {
         lists,
