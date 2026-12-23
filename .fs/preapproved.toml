@@ -18,6 +18,7 @@ repos = [
   "FreeSynergy-Net/fs-crates",
   "FreeSynergy-Net/fs-kernel-words",
   "FreeSynergy-Net/fs-kernel-settings",
+  "FreeSynergy-Net/fs-lib-source-graph",
   "FreeSynergy-Net/fs-kernel-forms",
   "FreeSynergy-Net/fs-kernel-objects",
   "FreeSynergy-Net/fs-kernel-rpc",
