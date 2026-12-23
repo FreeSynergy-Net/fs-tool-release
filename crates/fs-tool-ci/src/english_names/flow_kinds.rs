@@ -3,8 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use super::kinds::{files, is_ident, is_workflow, Name, NameKind};
-use super::toml_flow::table_children;
+use super::kinds::{files, has_extension, is_ident, is_workflow, Name, NameKind};
+use super::toml_flow::{names as toml_names, Kind};
 
 /// Labels of the cases of a `switch:` (`- <label>:` under it).
 pub struct CaseLabels;
@@ -20,11 +20,11 @@ impl NameKind for CaseLabels {
         "case"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_workflow(root, |text| {
-            let mut out = block_children(text, "switch", true);
-            out.extend(table_children(text, "switch"));
-            out
-        })
+        per_workflow(
+            root,
+            |text| block_children(text, "switch", true),
+            Some(Kind::Case),
+        )
     }
 }
 
@@ -33,11 +33,11 @@ impl NameKind for WithKeys {
         "with"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_workflow(root, |text| {
-            let mut out = block_children(text, "with", false);
-            out.extend(table_children(text, "with"));
-            out
-        })
+        per_workflow(
+            root,
+            |text| block_children(text, "with", false),
+            Some(Kind::With),
+        )
     }
 }
 
@@ -46,16 +46,19 @@ impl NameKind for Subfields {
         "subfield"
     }
     fn names(&self, root: &Path) -> Result<Vec<Name>, String> {
-        per_workflow(root, |text| {
-            let mut out = block_children(text, "set", false);
-            out.extend(table_children(text, "set"));
-            for (i, line) in text.lines().enumerate() {
-                for f in path_fields(line).into_iter().chain(object_keys(line)) {
-                    out.push((i + 1, f));
+        per_workflow(
+            root,
+            |text| {
+                let mut out = block_children(text, "set", false);
+                for (i, line) in text.lines().enumerate() {
+                    for f in path_fields(line).into_iter().chain(object_keys(line)) {
+                        out.push((i + 1, f));
+                    }
                 }
-            }
-            out
-        })
+                out
+            },
+            Some(Kind::Set),
+        )
     }
 }
 
@@ -109,11 +112,20 @@ fn quoted_words(line: &str) -> Vec<String> {
 fn per_workflow(
     root: &Path,
     extract: impl Fn(&str) -> Vec<(usize, String)>,
+    toml: Option<Kind>,
 ) -> Result<Vec<Name>, String> {
     let mut out = Vec::new();
     for (rel, path) in files(root, is_workflow)? {
         // an unreadable or non-UTF-8 workflow is an error, never skipped: a skipped file would hide its names
         let text = fs::read_to_string(&path).map_err(|e| format!("{rel}: {e}"))?;
+        if let (true, Some(kind)) = (has_extension(&rel, "toml"), toml) {
+            for (place, name) in toml_names(&text, kind).map_err(|e| format!("{rel}: {e}"))? {
+                out.push(Name {
+                    text: name,
+                    place: format!("{rel}:{place}"),
+                });
+            }
+        }
         for (line, t) in extract(&text) {
             out.push(Name {
                 text: t,
