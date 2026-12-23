@@ -2,7 +2,7 @@
 //! switch (the Specification is `frozen_repos`; the list is data of this build). The changed files are read from git: the diff of the
 //! base against the head; where git or a file cannot be read, the answer is no.
 
-use crate::frozen_repos::{refusals, FileChange, FrozenRepos};
+use crate::frozen_repos::{refusals, FileChange, FrozenRepos, Head};
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
 use crate::outcome::{Note, StepResult, Stop};
@@ -90,6 +90,28 @@ fn changes(f: &Frame, base: &str) -> Result<Vec<FileChange>, Stop> {
     Ok(out)
 }
 
+/// What the head tree holds: the sheet files at the root and whether any `Cargo.toml` is left (a failed read is a refusal).
+fn head(f: &Frame) -> Result<Head, Stop> {
+    let dir = &f.ctx.target.repo_dir;
+    let sheet =
+        at(f, f.head, "commands.toml")?.is_some() && at(f, f.head, "metainfo.xml")?.is_some();
+    let tree = git::raw(f.ctx, dir, &["ls-tree", "-r", "-z", "--name-only", f.head])?;
+    if !tree.ok() {
+        return Err(Stop::red(format!(
+            "frozen-repo: the tree of {} cannot be read (fail closed)",
+            short(f.head)
+        )));
+    }
+    let manifest_left = tree
+        .stdout
+        .split('\0')
+        .any(|p| p == "Cargo.toml" || p.ends_with("/Cargo.toml"));
+    Ok(Head {
+        sheet,
+        manifest_left,
+    })
+}
+
 /// Refuses the head of a frozen module repo that pins, renames or switches a value.
 ///
 /// # Errors
@@ -101,7 +123,7 @@ pub fn require(f: &Frame) -> Result<(), Stop> {
         return Ok(());
     };
     let base = format!("origin/{}", f.ctx.target.base);
-    let why = refusals(entry, &changes(f, &base)?);
+    let why = refusals(entry, &changes(f, &base)?, head(f)?);
     if why.is_empty() {
         return Ok(());
     }
