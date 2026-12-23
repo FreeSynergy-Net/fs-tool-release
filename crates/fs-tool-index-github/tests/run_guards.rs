@@ -52,7 +52,7 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
     let config = std::fs::read_to_string(out.join("config.json")).expect("config.json");
     assert_eq!(
         config,
-        "{\"dl\":\"https://crates.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}
+        "{\"dl\":\"https://repository.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}
 "
     );
     assert!(out.join(path_of("fs-old")).is_file() && out.join(path_of("fs-lib-a")).is_file());
