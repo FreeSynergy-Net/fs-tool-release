@@ -157,6 +157,8 @@ fn build_all(
     }
     let quarantined = ordered.held.first().cloned();
     let total = ordered.units.len();
+    // what the units planned so far bring: a later unit may rely on it. A deferred unit brings nothing, so a unit that needs it is deferred too.
+    let mut offered: Vec<(String, semver::Version)> = Vec::new();
     'units: for (done, u) in ordered.units.into_iter().enumerate() {
         if over(planned) {
             // what is planned so far is a complete prefix in dependency order: it is entered, the rest comes with the next run
@@ -168,9 +170,19 @@ fn build_all(
             break;
         }
         let what = format!("{} {}", u.repo, u.tag.name);
+        // a unit whose own dependency minimum nobody offers is DEFERRED (said, skipped, never red): it is entered by a later run when the
+        // dependency is in the index; one such tag must not stop the tags that do not need it
+        if let Some(missing) = u.unmet(&a.registry_dir, &offered) {
+            report.notes.push(format!(
+                "DEFERRED: {what}: {missing}, not indexed yet and not in this run; it is entered by a later run"
+            ));
+            continue;
+        }
+        let brings: Vec<_> = u.brings().collect();
         if u.from_run.is_empty() {
             build(a, &u, allow, plan, report).with_context(|| what)?;
             planned += 1;
+            offered.extend(brings);
             continue;
         }
         // staged registry: one package at a time, each offered after the one before it was planned
@@ -195,6 +207,7 @@ fn build_all(
             build(a, &part, allow, plan, report).with_context(|| what.clone())?;
             planned += 1;
         }
+        offered.extend(brings);
     }
     // the rest is planned; the run stays red so the bad group is not forgotten (the plan above is kept and can be entered)
     quarantine_verdict(quarantined, report)

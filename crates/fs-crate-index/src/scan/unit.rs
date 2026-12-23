@@ -82,6 +82,33 @@ impl Unit {
         self.pending.contains(&d.name) && d.req.matches(&self.tag.version)
     }
 
+    /// The first own-registry dependency of a pending package that nobody can offer: not the unit itself, not a unit planned before it in this
+    /// run (`offered`: package and version), not the index. `None` = every minimum is met and the unit may be packaged.
+    pub(super) fn unmet(
+        &self,
+        registry_dir: &Path,
+        offered: &[(String, Version)],
+    ) -> Option<String> {
+        self.deps
+            .iter()
+            .filter(|d| self.pending.contains(&d.package))
+            .find(|d| {
+                !self.offers(d)
+                    && !offered
+                        .iter()
+                        .any(|(name, version)| name == &d.name && d.req.matches(version))
+                    && !crate::dep_minimum::satisfied(registry_dir, &d.name, &d.req)
+            })
+            .map(|d| format!("{} needs {} {}", d.package, d.name, d.req))
+    }
+
+    /// The packages this unit puts into the index when it is planned, with their version.
+    pub(super) fn brings(&self) -> impl Iterator<Item = (String, Version)> + '_ {
+        self.pending
+            .iter()
+            .map(|p| (p.clone(), self.tag.version.clone()))
+    }
+
     fn label(&self) -> String {
         format!("{} {}", self.repo, self.tag.name)
     }

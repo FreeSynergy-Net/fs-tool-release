@@ -22,6 +22,13 @@ fn live_versions(registry_dir: &Path, name: &str) -> Vec<semver::Version> {
         .collect()
 }
 
+/// The index of `registry_dir` holds a live version of `name` that satisfies `req` (the question of the scan before it plans a unit).
+pub(crate) fn satisfied(registry_dir: &Path, name: &str, req: &semver::VersionReq) -> bool {
+    live_versions(registry_dir, name)
+        .iter()
+        .any(|v| req.matches(v))
+}
+
 /// Every internal dependency of `pkg` has a live version that satisfies its requirement in the index.
 ///
 /// # Errors

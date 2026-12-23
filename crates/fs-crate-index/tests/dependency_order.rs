@@ -82,16 +82,20 @@ fn a_dependency_planned_under_another_repo_block_is_visible_to_cargo_package() {
 }
 
 #[test]
-fn a_dependency_that_is_neither_in_the_registry_nor_in_the_run_stays_red() {
+fn a_dependency_that_is_neither_in_the_registry_nor_in_the_run_is_deferred_not_red() {
     let mut w = World::new();
     kernel(&w);
     fs::write(&w.allow, "owner/demo 0.5.4 fs-interfaces\n").unwrap();
     let r = scan(&w.scan_args()).unwrap();
     assert_eq!(r.entries, 0, "{r:?}");
     assert!(
-        r.error
-            .as_deref()
-            .is_some_and(|e| e.contains("fs-kernel-registry")),
+        r.error.is_none(),
+        "a deferred tag never turns the scan red: {r:?}"
+    );
+    assert!(
+        r.notes
+            .iter()
+            .any(|n| n.starts_with("DEFERRED") && n.contains("fs-kernel-registry")),
         "{r:?}"
     );
 }
