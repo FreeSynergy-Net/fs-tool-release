@@ -4,7 +4,7 @@
 # says NOT RUN, never green. No link, no tests, no signing, no Apple account, no APK. A caller is a few lines: examples/callers/platform.yml. No secrets.
 # `hold: true` is the GATE instead (job `hold`, Linux, no SDK): the crates data/ios-green.toml lists for the calling repo must compile for aarch64-apple-ios; anything not green is red
 # (examples/callers/ios-hold.yml; the list comes from the revision of this file, never from the caller).
-# The check and the table are Rust (`fs-release platform-check`, crates/fs-release/src/platform_check.rs), installed from the revision of THIS file before the checkout, like the job program-code of check.yml.
+# The check and the table are Rust (`fs-ci platform-check`, crates/fs-ci/src/platform_check.rs), installed from the revision of THIS file before the checkout, like the job program-code of check.yml.
 name: _platform-check
 on:
   workflow_call:
@@ -22,7 +22,7 @@ env:
 
 jobs:
   targets:
-    # The matrix is DATA: data/platform-targets.toml of the revision of THIS file (never of the caller), printed by `fs-release platform-check --print-matrix`.
+    # The matrix is DATA: data/platform-targets.toml of the revision of THIS file (never of the caller), printed by `fs-ci platform-check --print-matrix`.
     name: targets
     if: '!inputs.hold'
     runs-on: ubuntu-24.04
@@ -34,7 +34,7 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-release at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file
         working-directory: ${{ runner.temp }}
         env:
           JOB: ${{ toJSON(job) }}
@@ -69,7 +69,7 @@ jobs:
           toolchain: pinned
           targets: ${{ matrix.target }}
           cache: "false"
-      - name: Install fs-release at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file
         working-directory: ${{ runner.temp }}
         env:
           JOB: ${{ toJSON(job) }}
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: cargo steps per crate (fs-release platform-check; the steps of the target come from data/platform-targets.toml)
+      - name: cargo steps per crate (fs-ci platform-check; the steps of the target come from data/platform-targets.toml)
         run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-check . --target "$TARGET" --packages="$PACKAGES" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform.md"'
       - name: Table in the job summary (without one from the check it says NOT RUN)
         if: always()
@@ -105,7 +105,7 @@ jobs:
           toolchain: pinned
           targets: aarch64-apple-ios
           cache: "false"
-      - name: Install fs-release at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file
         working-directory: ${{ runner.temp }}
         env:
           JOB: ${{ toJSON(job) }}
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Listed crates compile for iOS (fs-release platform-check --hold)
+      - name: Listed crates compile for iOS (fs-ci platform-check --hold)
         run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-check . --hold --repo "$REPO" --repo-id "$REPO_ID" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/ios-hold.md"'
       - name: Table in the job summary
         if: always()

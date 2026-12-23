@@ -12,7 +12,7 @@ root=${FS_DRYRUN_DIR:-/srv/FreeSynergy/.scratch/index-dryrun}; mkdir -p "$root";
 origin=${FS_SOURCE:-$(git -C "$repo" remote get-url origin)}
 semver=$(command -v cargo-semver-checks) || { echo "index-dryrun RED: cargo-semver-checks is missing (not run is never green)"; exit 1; }
 tool=${FS_INDEX_TOOL:-}; gate=${FS_SOURCES_GATE:-}
-if [ -z "$tool" ] || [ -z "$gate" ]; then (cd "$here" && cargo build --locked -q -p fs-crate-index -p fs-release --target-dir "$root/tool"); tool=$root/tool/debug/fs-crate-index; gate=$root/tool/debug/fs-release; fi
+if [ -z "$tool" ] || [ -z "$gate" ]; then (cd "$here" && cargo build --locked -q -p fs-crate-index -p fs-ci --target-dir "$root/tool"); tool=$root/tool/debug/fs-crate-index; gate=$root/tool/debug/fs-ci; fi
 git clone -q "${FS_REGISTRY:-https://github.com/FreeSynergy-Net/fs-crates}" "$w/registry"
 allow=${FS_ALLOW:-$w/registry/allowed-sources.txt}
 names=${FS_NAMES:-}
