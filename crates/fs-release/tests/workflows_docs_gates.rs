@@ -21,8 +21,15 @@ fn every_resolve_head_caller_reads_the_same_output_form() {
     let mut seen = 0;
     for e in std::fs::read_dir(&dir).unwrap() {
         let p = e.unwrap().path();
-        if p.extension().is_some_and(|x| x == "yaml") {
-            let t = std::fs::read_to_string(&p).unwrap();
+        let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("");
+        if ext == "toml" || ext == "yaml" {
+            // a moved flow is TOML (the text view keeps the old layout the check reads); a flow not moved yet is YAML
+            let raw = std::fs::read_to_string(&p).unwrap();
+            let t = if ext == "toml" {
+                support::flow_view::view_text(&raw)
+            } else {
+                raw
+            };
             if t.contains("call: resolve-head") {
                 seen += 1;
                 assert!(resolve_head_paths_are_sound(&t), "{}", p.display());

@@ -1,0 +1,539 @@
+# New style in fs-components-styles (Glass plan .scratch/theme-glass/PLAN.md, section 5 and appendix; strategy 16.11.): dossier of the model, style contract,
+# tokens light/dark, every block on its own, then the gates (completeness, contrast, distance to every other style, theme guard, pictures), Opus review,
+# the picture OK of the user, release by the strategy. Agents never push, tag or merge; the tag is set by the strategy only.
+# Input: repo (fs-components), branch, tag, style (name of the new style), reference (the model, name), dossier (folder of the model dossier), contract (contracts/THEME-CONTRACT.md),
+# blocks (folder blocks/*.toml), pictures (folder of the picture run), delta, docs, docs_base, old, new, allow (docs inputs for release-flow, empty lists unless names changed).
+# Loops: a red check jumps back at most twice (red rounds 1 and 2); the third red round goes to `escalation` (the person). The script carries `round`;
+# `round` is NOT reset by a green result inside one loop, only when the flow leaves the phase.
+# Order: `Workflow style-new, step <id>, parameters repo, branch, tag, style, reference, dossier, contract, blocks, pictures, delta` (docs/prompt-template.md). FS profile: see README.md.
+# TODO (not invented): the scripts `style-completeness` and `two-styles` do NOT exist in fs-release (O12 report: only the wiring). The steps `completeness`
+# and `distance` therefore run the Rust tests of fs-components (`block_tokens.rs`: one entry per style for ALL blocks, 16 block_tokens; `blocks_styles.rs`: distance r >= 0.25 to
+# every other style) through /srv/FreeSynergy/.scratch/build-slot.sh; the scripts follow as their own work, then the call names `style-completeness` and `two-styles` replace the test run.
+# The names `contrast-gate`, `theme-guard` and `picture-gate` are specifications, not runnable (see the status table in README.md).
+# Mandatory first step `existing-check` (rule of the user): look whether it exists or is only extended; the result `finding` (with proof) is read by the following steps.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "style-new"
+version = "0.0.18"
+title = "Create a new style in fs-components-styles - dossier, contract, tokens, blocks, gates, pictures, review, user OK, release"
+
+[[do]]
+[do.existing-check]
+call = "existing-check-ai:0.0.18@fs"
+
+[do.existing-check.with]
+search = "${ .input }"
+
+[do.existing-check.export]
+as = "${ $context + { finding: . } }"
+
+[do.existing-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.vorhanden-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "MANDATORY FIRST STEP (rule of the user: before anything is built, look whether it already exists and whether it is only extended): search ALL repos, the `unreviewed/` branches, `.scratch` and the inventories (`katalog-plan/INVENTUR-*.md`). Result `finding` = { art: existing | neu, verweis (\"extend X\"), evidence (what was searched, with paths and heads) }. `new` only WITH a reason and proof. The following steps read `finding`; nothing is built without it."
+
+[[do]]
+[do.existing-check-check]
+call = "finding-evidence:0.0.18@fs"
+
+[do.existing-check-check.with]
+finding = "${ $context.finding }"
+
+[do.existing-check-check.export]
+as = "${ $context + { belegcheck: . } }"
+
+[do.existing-check-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Check (gate): `finding` without proof is RED - `neu` needs a reason and a proof (what was searched), `existing` needs a reference \"extend X\"; a missing `finding` is red."
+
+[[do]]
+[do.existing-check-again]
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.runden]
+when = "${ $context.belegcheck.red == true and ($context.belegcheck.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.red]
+when = "${ $context.belegcheck.red == true }"
+then = "existing-check"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.green]
+when = "${ $context.belegcheck.red == false }"
+then = "continue"
+
+[[do.existing-check-again.switch]]
+[do.existing-check-again.switch.without-result]
+then = "escalation"
+
+[do.existing-check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `existing-check` (at most two repeats), from the third red round to the escalation; only `red == false` goes on; a missing result goes to the escalation, never on."
+
+[[do]]
+[do.dossier]
+call = "dossier-ai:0.0.18@fs"
+
+[do.dossier.with]
+finding = "${ $context.finding }"
+style = "${ .input.style }"
+reference = "${ .input.reference }"
+dossier = "${ .input.dossier }"
+
+[do.dossier.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.dossier"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sonnet writes the dossier of the model (pictures, colours, edges, depth, motion, states of the blocks) in the dossier folder; every row of the table `Zustand | proven | Quelle` carries a source or is `[open]` marked `ohne Vorbild` (own version). No model at all is allowed, but then the whole style is `ohne Vorbild`."
+
+[[do]]
+[do.dossier-gate]
+call = "dossier-gate:0.0.18@fs"
+
+[do.dossier-gate.with]
+dossier = "${ .input.dossier }"
+
+[do.dossier-gate.export]
+as = "${ $context + { gate: . } }"
+
+[do.dossier-gate.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Dossier gate (decision of the strategy, 16.11.): scripts/dossier-gate (python3 -I, read only, no AI; self test scripts/test_dossier_gate.sh, the flow name dossier-gate@fs is not runnable yet). Every row is `proven` with a source (`yes`) or `[open]` marked `ohne Vorbild`; any other row is red, and so is a proven row without a source. rc 2 (no table, bad input) is NOT green. The script keeps no state: the flow counts `round`. Carries red and round."
+
+[[do]]
+[do.dossier-again]
+
+[[do.dossier-again.switch]]
+[do.dossier-again.switch.runden]
+when = "${ $context.gate.red == true and ($context.gate.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.dossier-again.switch]]
+[do.dossier-again.switch.red]
+when = "${ $context.gate.red == true }"
+then = "dossier"
+
+[[do.dossier-again.switch]]
+[do.dossier-again.switch.green]
+when = "${ $context.gate.red == false }"
+then = "continue"
+
+[[do.dossier-again.switch]]
+[do.dossier-again.switch.without-result]
+then = "escalation"
+
+[do.dossier-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `dossier`, from the third red round to `escalation`; only `red == false` goes on, a missing result goes to `escalation`."
+
+[[do]]
+[do.contract-set]
+call = "style-contract-read:0.0.18@fs"
+
+[do.contract-set.with]
+contract = "${ .input.contract }"
+blocks = "${ .input.blocks }"
+
+[do.contract-set.export]
+as = "${ $context + { contracted: . } }"
+
+[do.contract-set.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.vertrag"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent reads contracts/THEME-CONTRACT.md and blocks/*.toml and writes down the list of ALL blocks of the contract (result field `building-blocks`). Rule `style-completeness`: a new style has one entry for EVERY block and the 16 block_tokens, otherwise fs-components does not compile; a block missing in the list is a defect of this step."
+
+[[do]]
+[do.tokens]
+call = "style-tokens-ai:0.0.18@fs"
+
+[do.tokens.with]
+style = "${ .input.style }"
+dossier = "${ .input.dossier }"
+branch = "${ .input.branch }"
+
+[do.tokens.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.tokens"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The agent writes the colour and shape tokens of the style for light AND dark in fs-components-styles on the branch (own worktree, local commit, no push). The OLD styles are not touched; their pictures must stay byte-identical (step `pictures`)."
+
+[[do]]
+[do.building-blocks]
+
+[do.building-blocks.for]
+each = "block"
+in = "${ $context.contracted.building_blocks }"
+
+[[do.building-blocks.do]]
+[do.building-blocks.do.building-block]
+call = "style-block-ai:0.0.18@fs"
+
+[do.building-blocks.do.building-block.with]
+style = "${ .input.style }"
+building_block = "${ $block }"
+branch = "${ .input.branch }"
+
+[do.building-blocks.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.bausteine"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Every block of the contract list on its own: one entry per block in blocks/*.toml with the 16 block_tokens, light and dark; no block is left out or copied from another style without a look (the distance gate below catches a copy)."
+
+[[do]]
+[do.completeness]
+call = "style-completeness:0.0.18@fs"
+
+[do.completeness.with]
+repo = "${ .input.repo }"
+style = "${ .input.style }"
+blocks = "${ .input.blocks }"
+
+[do.completeness.export]
+as = "${ $context + { full: . } }"
+
+[do.completeness.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Rule `style-completeness` (script follows, TODO - not invented, see the header): until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test block_tokens --locked` (one entry per style for ALL blocks, 16 block_tokens, a missing entry does not compile). Carries red and round."
+
+[[do]]
+[do.contrast]
+call = "contrast-gate:0.0.18@fs"
+
+[do.contrast.with]
+repo = "${ .input.repo }"
+style = "${ .input.style }"
+
+[do.contrast.export]
+as = "${ $context + { contrast: . } }"
+
+[do.contrast.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Contrast gate on the DRAWN colours (not on the tokens alone): text 4.5:1, edges and controls 3:1, light and dark. An exception is allowed only when it is written down with a reason in the contract exception list; an undocumented miss is red. Specification, no script yet. Carries red and round."
+
+[[do]]
+[do.distance]
+call = "two-styles:0.0.18@fs"
+
+[do.distance.with]
+repo = "${ .input.repo }"
+style = "${ .input.style }"
+r = 0.25
+
+[do.distance.export]
+as = "${ $context + { distance: . } }"
+
+[do.distance.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Two-styles distance: r >= 0.25 against EVERY other style (a new style that is only a recolour of another is red). Script `two-styles` follows (TODO, not invented); until then `/srv/FreeSynergy/.scratch/build-slot.sh cargo test -p fs-components --test blocks_styles --locked`. Carries red and round."
+
+[[do]]
+[do.guard]
+call = "theme-guard:0.0.18@fs"
+
+[do.guard.with]
+repo = "${ .input.repo }"
+
+[do.guard.export]
+as = "${ $context + { guard: . } }"
+
+[do.guard.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Rule [THEME-WAECHTER]: the picture tests share no global theme state; every picture result carries the theme it was drawn with, and a test that sets the theme restores it. Specification, no script yet (`theme-guard`). Carries red and round."
+
+[[do]]
+[do.checks-again]
+
+[[do.checks-again.switch]]
+[do.checks-again.switch.runden]
+when = "${ ($context.full.red == true or $context.contrast.red == true or $context.distance.red == true or $context.guard.red == true) and (($context.full.round // 0) >= 3 or ($context.contrast.round // 0) >= 3 or ($context.distance.round // 0) >= 3 or ($context.guard.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.checks-again.switch]]
+[do.checks-again.switch.red]
+when = "${ $context.full.red == true or $context.contrast.red == true or $context.distance.red == true or $context.guard.red == true }"
+then = "tokens"
+
+[[do.checks-again.switch]]
+[do.checks-again.switch.green]
+when = "${ $context.full.red == false and $context.contrast.red == false and $context.distance.red == false and $context.guard.red == false }"
+then = "continue"
+
+[[do.checks-again.switch]]
+[do.checks-again.switch.without-result]
+then = "escalation"
+
+[do.checks-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `tokens`, from the third red round to `escalation`; only all four `red == false` goes on, a missing result goes to `escalation`, never to green."
+
+[[do]]
+[do.pictures]
+call = "picture-gate:0.0.18@fs"
+
+[do.pictures.with]
+repo = "${ .input.repo }"
+style = "${ .input.style }"
+pictures = "${ .input.pictures }"
+
+[do.pictures.export]
+as = "${ $context + { picture: . } }"
+
+[do.pictures.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Picture gate: pictures of ALL blocks in light and dark in the new style, and the pictures of the OLD styles before and after the change are byte-identical (the new style must not move any other style). Specification, no script yet. Carries red and round."
+
+[[do]]
+[do.pictures-again]
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.runden]
+when = "${ $context.picture.red == true and ($context.picture.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.red]
+when = "${ $context.picture.red == true }"
+then = "tokens"
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.green]
+when = "${ $context.picture.red == false }"
+then = "continue"
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.without-result]
+then = "escalation"
+
+[do.pictures-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `tokens` (and through `checks-again` again), from the third red round to `escalation`; a missing result goes to `escalation`."
+
+[[do]]
+[do.head]
+call = "resolve-head:0.0.18@fs"
+
+[do.head.with]
+branch = "${ .input.branch }"
+
+[do.head.export]
+as = "${ $context + { head_resolved: . } }"
+
+[do.head.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Resolves the branch to the commit hash of its tip (git rev-parse, read only) after all gates; review, picture OK and release are bound to exactly this hash."
+
+[[do]]
+[do.review]
+
+[do.review.run]
+
+[do.review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.review.run.workflow.input]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ $context.head_resolved.head }"
+delta = "${ .input.delta }"
+
+[do.review.export]
+as = "${ $context + { review: . } }"
+
+[do.review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "style-new.review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Sub-workflow review.toml for exactly the head hash of step `head` - the JA is bound to this hash, a new head makes it void."
+
+[[do]]
+[do.review-again]
+
+[[do.review-again.switch]]
+[do.review-again.switch.rounds]
+when = "${ $context.review.verdict == \"NEIN\" and ($context.review.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.review-again.switch]]
+[do.review-again.switch.nein]
+when = "${ $context.review.verdict == \"NEIN\" }"
+then = "tokens"
+
+[[do.review-again.switch]]
+[do.review-again.switch.yes]
+when = "${ $context.review.verdict == \"JA\" }"
+then = "continue"
+
+[[do.review-again.switch]]
+[do.review-again.switch.without-verdict]
+then = "escalation"
+
+[do.review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to `tokens` (the gates run again, the head changes), from the third NO to `escalation`; only a JA goes on; a missing verdict goes to `escalation`."
+
+[[do]]
+[do.picture-ok]
+call = "user-acceptance:0.0.18@fs"
+
+[do.picture-ok.with]
+style = "${ .input.style }"
+pictures = "${ .input.pictures }"
+head = "${ $context.head_resolved.head }"
+
+[do.picture-ok.export]
+as = "${ $context + { acceptance: . } }"
+
+[do.picture-ok.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The user looks at the pictures of all blocks in light and dark (side by side with the model; picture-acceptance helps) and says OK or what is wrong; result `findings` (empty = accepted). Pictures first, then the strategy approval and the release."
+
+[[do]]
+[do.picture-ok-again]
+
+[[do.picture-ok-again.switch]]
+[do.picture-ok-again.switch.open]
+when = "${ $context.acceptance.findings != null and ($context.acceptance.findings | length) > 0 }"
+then = "tokens"
+
+[[do.picture-ok-again.switch]]
+[do.picture-ok-again.switch.angenommen]
+when = "${ $context.acceptance.findings != null and ($context.acceptance.findings | length) == 0 }"
+then = "continue"
+
+[[do.picture-ok-again.switch]]
+[do.picture-ok-again.switch.without-result]
+then = "escalation"
+
+[do.picture-ok-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - findings of the user go back to `tokens` (new head, gates again); only an empty list (not a missing result) goes on; a missing result goes to `escalation`, never to the release."
+
+[[do]]
+[do.approval]
+
+[do.approval.listen]
+
+[do.approval.listen.to]
+
+[do.approval.listen.to.one]
+
+[do.approval.listen.to.one.with]
+type = "net.freesynergy.approval"
+subject = "${ $context.head_resolved.head }"
+
+[do.approval.export]
+as = "${ $context + { approved: . } }"
+
+[do.approval.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The strategy approves the release for exactly this head hash (event net.freesynergy.approval with the subject = head); an approval for another head does not open the gate."
+
+[[do]]
+[do.release]
+
+[do.release.run]
+
+[do.release.run.workflow]
+namespace = "freesynergy.net"
+name = "release-flow"
+version = "0.0.18"
+
+[do.release.run.workflow.input]
+repo = "${ .input.repo }"
+tag = "${ .input.tag }"
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.release.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The tag is set through the strategy only (agents never push, tag or merge); release-flow.toml holds CI, merge and release. The documentation moves along inside release-flow (step `doku`, rule docs-follow)."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check step was red for the third time (`round` >= 3), a NO came for the third time, or a result is missing: the loop stops and the person decides. The report names the step and the last red result."

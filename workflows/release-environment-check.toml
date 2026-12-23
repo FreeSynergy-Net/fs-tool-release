@@ -1,0 +1,60 @@
+# Report on the GitHub environment `release-signing` in every repo that calls release.yml of fs-release (docs/usage.md, "Approval for the signing job").
+# Read only: `scripts/check_release_env.sh` makes GET calls of `gh api` and never changes anything; the environments are set up by the owner on GitHub (step `set-up`).
+# Order: `Workflow release-environment-check for <repos>` (inputs repos, org, env, tag, sha, strict; docs/prompt-template.md). FS profile: see README.md.
+# Run it by the helper of the strategy (the agents do not call `gh`); rc 0 = report (WARN and MISSING are the finding), rc 2 = call or gh error (401/403/5xx is never "missing").
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "release-environment-check"
+version = "0.0.18"
+title = "Check the signing environment release-signing in all calling repos - report only"
+
+[[do]]
+[do.check]
+call = "check-release-env:0.0.18@fs"
+
+[do.check.with]
+repos = "${ .input.repos }"
+org = "${ .input.org }"
+env = "${ .input.env }"
+tag = "${ .input.tag }"
+sha = "${ .input.sha }"
+strict = "${ .input.strict }"
+
+[do.check.export]
+as = "${ $context + { checked: . } }"
+
+[do.check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Script `scripts/check_release_env.sh` (bash, GET calls of `gh api` only, a write flag is refused; self test `scripts/test_check_release_env.sh` with a mock gh and mutants) - one line per repo: environment exists (404 = missing), required reviewer >= 1, tag rule `v*`, GPG_PRIVATE_KEY and GPG_PASSPHRASE as environment secrets, the same names as repository secrets (hint: double holding), calls release.yml (info); result OK, WARN (no protection, secrets only in the repository), MISSING (404 where release.yml is called or unknown) or nicht nötig (404, no release.yml call; not counted). Section fs-release: rulesets (only at status ok; 404/odd answer = Tag-Schutz unbekannt; empty = Tag-Schutz missing) and whether the tag points at the expected commit. rc 0 = report, rc 2 = call or gh error (401/403/5xx is not 404), with `strict` rc 1 if a repo is not OK (nicht nötig excluded) or the tag is a MISMATCH. Only names of secrets, never values."
+
+[[do]]
+[do.report]
+call = "report-to-strategy:0.0.18@fs"
+
+[do.report.with]
+report = "${ $context.checked }"
+
+[do.report.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "release-environment-check.melden"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Hands the table (workflow, run, result) to the strategy; names every repo that is WARN or MISSING and the rulesets finding. The AI changes nothing on GitHub and does not call `gh` itself."
+
+[[do]]
+[do.set-up]
+call = "owner-sets-environment:0.0.18@fs"
+
+[do.set-up.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "owner"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The owner creates or repairs the environment on GitHub (docs/usage.md steps 1 to 4 and 6; reviewer = the owner, tag rule v*, secrets as environment secrets) and a ruleset for the tags of fs-release; then the workflow is run again until every repo is OK."

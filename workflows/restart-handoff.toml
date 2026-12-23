@@ -1,0 +1,96 @@
+# A change of the strategy or a controller session: the new session takes over without loss. FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "restart-handoff"
+version = "0.0.18"
+title = "A new strategy or controller session takes over from the handoff"
+
+[[do]]
+[do.leftovers-check]
+call = "check-leftovers:0.0.18@fs"
+
+[do.leftovers-check.export]
+as = "${ $context + { leftovers: . } }"
+
+[do.leftovers-check.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "restart-handoff.reste-pruefen"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "[RESTE-PRUEFEN] (CLAUDE.md section 11) MANDATORY FIRST step, also before the handoff is written or taken over: `git status`, untracked files, local branches without push, `unreviewed/*` without request, begun reports in every repo/worktree the session touched. Each find is finished, carded in `.scratch/FEATURES-OPEN.md`, or noted obsolete with a reason; nothing silent, nothing deleted. The result `leftovers` goes into the handoff. After the week boundary (Sunday 18:00) or any hard end of a session: first read what was last done on the branch (log, diff, report, handoff)."
+
+[[do]]
+[do.handoff-size]
+
+[do.handoff-size.run]
+
+[do.handoff-size.run.shell]
+command = "scripts/check-handoff-size \"${ .input.workspace // \"..\" }/${ .input.handoff // \".scratch/HANDOFF-strategy-current.md\" }\""
+
+[do.handoff-size.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The handoff holds the current state only, under 30 KB; replaced text goes to a history file. Applies to the strategy handoff and to every controller handoff (`.scratch/sonnet/C<N>-HANDOFF.md`), when it is written and when it is taken over. Red: move the replaced text, unchanged, to the end of a history file beside it (strategy `.scratch/HANDOFF-strategy-history-*.md`, controller `.scratch/sonnet/HANDOFF-C<N>-history-*.md`), delete nothing, run `scripts/check-handoff-size <file>` again until green."
+
+[[do]]
+[do.read-handoff]
+call = "read-file:0.0.18@fs"
+
+[do.read-handoff.with]
+file = "${ .input.handoff // \".scratch/HANDOFF-strategy-current.md\" }"
+
+[do.read-handoff.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "restart-handoff.read-handoff"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Reads the handoff in use, whole; the state changes to read. Strategy: the file `.scratch/STRATEGIE-START.md` names in its start steps (today the default above). Controller: input `handoff` = `.scratch/sonnet/C<N>-HANDOFF.md` (`.scratch/sonnet/CONTROLLER-RULES.md`)."
+
+[[do]]
+[do.read-memory]
+call = "read-memory:0.0.18@fs"
+
+[do.read-memory.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "restart-handoff.read-memory"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Reads the memory index and the files it names; a note that names a file or a flag is checked before it is used."
+
+[[do]]
+[do.inform]
+call = "inform-coordinator:0.0.18@fs"
+
+[do.inform.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "restart-handoff.inform"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Tells the coordinator that the new session is there and from which handoff it works."
+
+[[do]]
+[do.take-over]
+
+[do.take-over.run]
+
+[do.take-over.run.workflow]
+namespace = "freesynergy.net"
+name = "coordination-round"
+version = "0.0.18"
+
+[do.take-over.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "restart-handoff.take-over"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Takes over the running runs - one round of coordination-round.toml shows what runs and what is finished."

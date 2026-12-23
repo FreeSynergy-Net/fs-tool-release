@@ -1,0 +1,736 @@
+# ENTWURF / DRAFT - SPECIFICATION, NOT RUNNABLE, NOT PART OF 0.0.7: nearly all `@fs` names have no script (`trait-lock`, `trait-verify`, `core-ai`, ...), the approval gate `strategy-ok`
+# is open (A3') and no SW 1.0 run exists. It describes the intended belt; do not run it.
+# Conveyor belt (ADR 0087 item 7): every program gets the basics - it starts, does simple things and ends; the frontends come with it.
+# Dossier gate (decision of the strategy, 16.11.): a state is `proven` (with a source) or `[open]`. Only proven states demand a source; a [open] state runs as
+# `ohne Vorbild` (own version, own Fassung); the picture gate takes the class `ohne Vorbild`; a second model (Zweitvorbild) does not block; foreign pictures are never quoted, only notes in the dossier.
+# Stage 1 in parallel: (a) dossier and documentation (model apps, menus, workflows), (b) research (standards, data model, crates, licence, state of care;
+# Haiku, read and write of notes only). Stage 2: Opus plan with a FIXED trait (hash locked), then the gate `strategy-ok` (counts only from an authorised sender, step `sender`).
+# Stage 3 in parallel (Sonnet): core (trait, typed storage after ADR 0086, CLI) and frontend (block assignment first, test data against the trait).
+# Stage 4: `docs-follow` FIRST (the doc commits are part of the head), then the head is resolved and Opus reviews exactly it, then the picture gate (`pictures-again`: accepted = green, not accepted = back to stufe-3, no verdict = eskalation, never green without a verdict). A change of the trait after the lock is a new plan and a new `strategy-ok`.
+# Relation to `program-new` (decision of bundle 0.0.7, ADR 0087 item 7): this flow does NOT replace a part of `program-new`; it is the basics belt for every
+# program, also existing ones. `program-new` stays the only entry for NEW programs; it calls this flow as its component for the steps after the
+# interface in a later bundle (not wired in 0.0.7). Agents never push, tag or merge; the release goes through `release-flow` of the caller.
+# Every check is green only when it says so (`red == false`); a missing result goes to `escalation`, never on. Output: `status`, `eskaliert`.
+# Input: program, lock_dir (outside every worktree, default $XDG_STATE_HOME/freesynergy/trait-lock), reference, tag, dossier, model, stock, blinc, contract, dump, exceptions, repo, branch, head, delta, docs, docs_base, old, new, allow.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "program-scaffold-base"
+version = "0.0.18"
+title = "Conveyor belt for the basics of a program: dossier and research, fixed trait, core and frontend, review, pictures, docs"
+
+[[do]]
+[do.stage-1]
+
+[do.stage-1.fork]
+compete = false
+
+[[do.stage-1.fork.branches]]
+[do.stage-1.fork.branches.dossier-docs]
+call = "dossier-ai:0.0.18@fs"
+
+[do.stage-1.fork.branches.dossier-docs.with]
+program = "${ .input.program }"
+reference = "${ .input.reference }"
+dossier = "${ .input.dossier }"
+
+[[do.stage-1.fork.branches]]
+[do.stage-1.fork.branches.research]
+call = "research-haiku:0.0.18@fs"
+
+[do.stage-1.fork.branches.research.with]
+program = "${ .input.program }"
+topics = "standards, data model, crates, licence, state of care"
+mode = "read-and-write-notes-only"
+
+[do.stage-1.export]
+as = "${ $context + { stage_1: . } }"
+
+[do.stage-1.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.stufe-1"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Two branches at the same time. (a) dossier-doku (Sonnet): dossier with states, menus and workflows of the model apps, documentation. (b) recherche (Haiku, only reading and writing notes, never code): standards, data model, crates, licence, state of care. Both write into the dossier folder."
+
+[[do]]
+[do.stage-1-check]
+call = "scaffold-base-stage-1-check:0.0.18@fs"
+
+[do.stage-1-check.with]
+dossier = "${ .input.dossier }"
+
+[do.stage-1-check.export]
+as = "${ $context + { stufe1check: . } }"
+
+[do.stage-1-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script check without AI: the dossier has states, menus and workflows of the model apps; the research file names standards, data model, crates, licence and state of care with a source each. Carries red and round."
+
+[[do]]
+[do.dossier-gate]
+call = "dossier-gate:0.0.18@fs"
+
+[do.dossier-gate.with]
+dossier = "${ .input.dossier }"
+
+[do.dossier-gate.export]
+as = "${ $context + { gate: . } }"
+
+[do.dossier-gate.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Dossier gate (decision of the strategy, 16.11.): scripts/dossier-gate (python3 -I, read only, no AI; script built with the self test scripts/test_dossier_gate.sh, the flow name dossier-gate@fs is not runnable yet). Every row of the table `Zustand | proven | Quelle` is either proven with a source (`yes`), or `[open]` marked `ohne Vorbild` (own version, own Fassung, no source needed). Any other row is red, and so is a proven row without source. Gaps of a second model (line `Rolle: Zweitvorbild`) are notice, never red. rc 2 (no table, bad input) is NOT green. The script keeps no state: the flow counts `round`. Carries red and round."
+
+[[do]]
+[do.stage-1-again]
+
+[[do.stage-1-again.switch]]
+[do.stage-1-again.switch.runden]
+when = "${ (($context.stufe1check.red == true or $context.gate.red == true) and (($context.stufe1check.round // 0) >= 3 or ($context.gate.round // 0) >= 3)) }"
+then = "escalation"
+
+[[do.stage-1-again.switch]]
+[do.stage-1-again.switch.red]
+when = "${ ($context.stufe1check.red == true or $context.gate.red == true) }"
+then = "stage-1"
+
+[[do.stage-1-again.switch]]
+[do.stage-1-again.switch.green]
+when = "${ ($context.stufe1check.red == false and $context.gate.red == false) }"
+then = "continue"
+
+[[do.stage-1-again.switch]]
+[do.stage-1-again.switch.without-result]
+then = "escalation"
+
+[do.stage-1-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to stufe-1, from the third red round to eskalation; only `red == false` goes on, a missing result goes to eskalation."
+
+[[do]]
+[do.adr-search]
+call = "adr-search:0.0.18@fs"
+
+[do.adr-search.with]
+docs = "${ .input.docs }"
+terms = "0086, 0087, 0085, ${ .input.program }"
+
+[do.adr-search.export]
+as = "${ $context + { adrs: . } }"
+
+[do.adr-search.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "scripts/adr-search on fs-documentation origin/main (conventions/decisions) for the terms of the program, at least ADR 0086 (typed storage), 0087 (generic names), 0085 (normalisation); the hits are input of the plan."
+
+[[do]]
+[do.plan]
+call = "plan-ai:0.0.18@fs"
+
+[do.plan.with]
+dossier = "${ .input.dossier }"
+adrs = "${ $context.adrs }"
+program = "${ .input.program }"
+
+[do.plan.export]
+as = "${ $context + { plan: . } }"
+
+[do.plan.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.plan"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Opus writes the plan with a FIXED trait (result field `trait` = the path of the trait file; the public interface of the program as a Rust trait file, signatures final), the data model as typed tables (ADR 0086) and the split into core and frontend. Model: Opus."
+
+[[do]]
+[do.plan-check]
+call = "scaffold-base-plan-check:0.0.18@fs"
+
+[do.plan-check.export]
+as = "${ $context + { plancheck: . } }"
+
+[do.plan-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script check: the trait file exists and compiles as a signature check; the name follows ADR 0087 (a capability or data, not a kind of app); no JSON or blob column except `original` (ADR 0086); every ADR of the hits is named. Carries red and round."
+
+[[do]]
+[do.plan-again]
+
+[[do.plan-again.switch]]
+[do.plan-again.switch.runden]
+when = "${ ($context.plancheck.red and ($context.plancheck.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.plan-again.switch]]
+[do.plan-again.switch.red]
+when = "${ $context.plancheck.red == true }"
+then = "plan"
+
+[[do.plan-again.switch]]
+[do.plan-again.switch.green]
+when = "${ $context.plancheck.red == false }"
+then = "continue"
+
+[[do.plan-again.switch]]
+[do.plan-again.switch.without-result]
+then = "escalation"
+
+[do.plan-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to plan, from the third red round to eskalation; only `red == false` goes on, a missing result goes to eskalation."
+
+[[do]]
+[do.trait-lock]
+call = "trait-lock:0.0.18@fs"
+
+[do.trait-lock.with]
+trait = "${ $context.plan.trait }"
+lock_dir = "${ .input.lock_dir }"
+
+[do.trait-lock.export]
+as = "${ $context + { lock: . } }"
+
+[do.trait-lock.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "BEFORE the approval: computes the SHA-256 of the trait file and writes it into a read-only file in `lock_dir` (outside every agent worktree and not writable for agents; written by the coordinator side only), and returns `sha256` and `trait` to this flow (`$context.lock`). The approval below binds exactly this hash."
+
+[[do]]
+[do.strategy-ok]
+
+[do.strategy-ok.listen]
+
+[do.strategy-ok.listen.to]
+
+[do.strategy-ok.listen.to.one]
+
+[do.strategy-ok.listen.to.one.with]
+type = "net.freesynergy.approval"
+subject = "${ $context.lock.sha256 }"
+
+[do.strategy-ok.export]
+as = "${ $context + { approved: . } }"
+
+[do.strategy-ok.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Approval gate: the strategy (or the user) approves the plan and the fixed trait; the approval event must carry the subject = the SHA-256 of the locked trait (`$context.lock.sha256`), an approval for another plan or trait does not open the gate. The lock lies BEFORE this gate, so what is approved is what is locked. The event is kept as `approved`; WHO sent it is checked by the next step `sender` (the hash alone is readable by agents, so it proves nothing about the sender). Without this approval stage 3 does not start."
+
+[[do]]
+[do.sender]
+
+[[do.sender.switch]]
+[do.sender.switch.berechtigt]
+when = "${ ($context.approved.subject == $context.lock.sha256) and (($context.approved.source // \"\") == \"net.freesynergy.strategie\" or ($context.approved.source // \"\") == \"net.freesynergy.nutzer\") and (($context.approved.data.actor // \"\") == \"human\") }"
+then = "stage-3"
+
+[[do.sender.switch]]
+[do.sender.switch.fremd]
+then = "escalation"
+
+[do.sender.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - the approval counts only from an authorised sender: `source` is `net.freesynergy.strategie` or `net.freesynergy.user` and `data.actor` is `human`, and the subject is the locked hash. An event from any other source (an agent, a worktree, a CI job) or without `data.actor: human` never opens stage 3: the flow goes to `escalation` (the person decides). Who may send `net.freesynergy.approval` is fixed in the event catalog of README.md."
+
+[[do]]
+[do.stage-3]
+
+[do.stage-3.fork]
+compete = false
+
+[[do.stage-3.fork.branches]]
+[do.stage-3.fork.branches.core]
+call = "core-ai:0.0.18@fs"
+
+[do.stage-3.fork.branches.core.with]
+program = "${ .input.program }"
+trait = "${ $context.lock.trait }"
+storage = "typed tables after ADR 0086"
+cli = "start, simple commands, stop"
+
+[[do.stage-3.fork.branches]]
+[do.stage-3.fork.branches.frontend]
+call = "frontend-ai:0.0.18@fs"
+
+[do.stage-3.fork.branches.frontend.with]
+program = "${ .input.program }"
+reference = "${ .input.reference }"
+first = "block assignment (building-block-assignment)"
+test_data = "against the trait"
+
+[do.stage-3.export]
+as = "${ $context + { stufe3: . } }"
+
+[do.stage-3.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.stufe-3"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Two Sonnet branches at the same time, each in its own worktree. (a) kern: the trait, typed storage after ADR 0086 (no JSON, no blob), the CLI. (b) frontend: first the block assignment (scripts/building-block-assignment), then test data against the trait, no own data model. Neither branch changes the trait."
+
+[[do]]
+[do.trait-unchanged]
+call = "trait-verify:0.0.18@fs"
+
+[do.trait-unchanged.with]
+trait = "${ $context.lock.trait }"
+expected = "${ $context.lock.sha256 }"
+lock_dir = "${ .input.lock_dir }"
+
+[do.trait-unchanged.export]
+as = "${ $context + { traitcheck: . } }"
+
+[do.trait-unchanged.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Compares the SHA-256 of the trait file with the hash the flow holds (`$context.lock.sha256`, passed as `expected`) AND with the read-only lock file in `lock_dir` (outside every worktree; an agent cannot move the reference); a changed trait or a differing reference is red (a new plan and a new strategy-ok are needed). A missing lock file or result is red, never green. Carries red."
+
+[[do]]
+[do.trait-again]
+
+[[do.trait-again.switch]]
+[do.trait-again.switch.red]
+when = "${ $context.traitcheck.red == true }"
+then = "plan"
+
+[[do.trait-again.switch]]
+[do.trait-again.switch.green]
+when = "${ $context.traitcheck.red == false }"
+then = "gates"
+
+[[do.trait-again.switch]]
+[do.trait-again.switch.without-result]
+then = "escalation"
+
+[do.trait-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a changed trait goes back to plan (and so to a new lock and a new strategy-ok); only `red == false` goes on; a missing result is NOT green and goes to eskalation."
+
+[[do]]
+[do.gates]
+
+[do.gates.run]
+
+[do.gates.run.workflow]
+namespace = "freesynergy.net"
+name = "test-run"
+version = "0.0.18"
+
+[do.gates.run.workflow.input]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+scope = "gezielt"
+
+[do.gates.export]
+as = "${ $context + { gates: . } }"
+
+[do.gates.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.gates"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Targeted tests of the changed crates and test files through the flow testlauf (the full workspace run only as an end gate); the flow contains the AI step `fix`. The result carries `status`, `red`, `round`, `eskaliert`."
+
+[[do]]
+[do.gates-again]
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.runden]
+when = "${ ($context.gates.red == true and ($context.gates.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.red]
+when = "${ $context.gates.red == true }"
+then = "stage-3"
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.green]
+when = "${ $context.gates.status == \"green\" and $context.gates.red == false }"
+then = "storage-check"
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.without-result]
+then = "escalation"
+
+[do.gates-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red tests go back to stufe-3, from the third red round to eskalation; only `status == green` goes on; a missing result is NOT green. Red tests no longer slip through."
+
+[[do]]
+[do.storage-check]
+call = "storage-typed-check:0.0.18@fs"
+
+[do.storage-check.with]
+program = "${ .input.program }"
+repo = "${ .input.repo }"
+
+[do.storage-check.export]
+as = "${ $context + { storage: . } }"
+
+[do.storage-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script check (ADR 0086): no JSON and no blob column in the schema except `original`; every field of the trait has a typed column; round trip import - store - export loses nothing. Carries red and round."
+
+[[do]]
+[do.run-check]
+call = "lifecycle-smoke:0.0.18@fs"
+
+[do.run-check.with]
+repo = "${ .input.repo }"
+
+[do.run-check.export]
+as = "${ $context + { run: . } }"
+
+[do.run-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script check of the goal: the program starts, does simple things (the CLI commands of the plan) and ends cleanly; the frontend test data run against the trait. Carries red and round."
+
+[[do]]
+[do.stage-3-again]
+
+[[do.stage-3-again.switch]]
+[do.stage-3-again.switch.runden]
+when = "${ (($context.storage.red == true or $context.run.red == true) and (($context.run.round // 0) >= 3 or ($context.storage.round // 0) >= 3)) }"
+then = "escalation"
+
+[[do.stage-3-again.switch]]
+[do.stage-3-again.switch.red]
+when = "${ $context.storage.red == true or $context.run.red == true }"
+then = "stage-3"
+
+[[do.stage-3-again.switch]]
+[do.stage-3-again.switch.green]
+when = "${ $context.storage.red == false and $context.run.red == false }"
+then = "docs-follow"
+
+[[do.stage-3-again.switch]]
+[do.stage-3-again.switch.without-result]
+then = "escalation"
+
+[do.stage-3-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to stufe-3, from the third red round to eskalation; only `red == false` of BOTH checks goes on to `docs-follow`; a missing result is NOT green."
+
+[[do]]
+[do.docs-follow]
+
+[do.docs-follow.run]
+
+[do.docs-follow.run.workflow]
+namespace = "freesynergy.net"
+name = "docs-follow"
+version = "0.0.18"
+
+[do.docs-follow.run.workflow.input]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ .input.old }"
+new = "${ .input.new }"
+allow = "${ .input.allow }"
+
+[do.docs-follow.export]
+as = "${ $context + { docs_followed: . } }"
+
+[do.docs-follow.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.doku"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Mandatory step (rule docs-follow), BEFORE the review so that the doc commits are part of the reviewed head: documentation of the program in de and en, links, manifest and catalog texts; without a matching docs change the gate is RED. The sub-workflow contains an AI step; its result `status` and `eskaliert` is read by `docs-next`."
+
+[[do]]
+[do.docs-next]
+
+[[do.docs-next.switch]]
+[do.docs-next.switch.eskaliert]
+when = "${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != \"green\" }"
+then = "escalation"
+
+[[do.docs-next.switch]]
+[do.docs-next.switch.next]
+then = "head-resolve"
+
+[do.docs-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - docs-follow ended with `eskaliert` or without `status == green`: the belt goes to `escalation`, never on to the review. Only green goes on."
+
+[[do]]
+[do.head-resolve]
+call = "resolve-head:0.0.18@fs"
+
+[do.head-resolve.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+
+[do.head-resolve.export]
+as = "${ $context + { head_resolved: . } }"
+
+[do.head-resolve.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Resolves the branch to the commit hash of its tip (git rev-parse, read only) AFTER stage 3, the gates and the docs - all their commits are in it. From here on only this hash counts for the review, never the branch name and never the head the belt was started with."
+
+[[do]]
+[do.review]
+
+[do.review.run]
+
+[do.review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.review.run.workflow.input]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ $context.head_resolved.head }"
+delta = "${ .input.delta }"
+
+[do.review.export]
+as = "${ $context + { review: . } }"
+
+[do.review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "program-scaffold-base.review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Opus review of exactly the head of step `head-resolve` (resolved after the docs; repo, branch, delta given; the delta and the file list only), one review per head; the JA is bound to this hash."
+
+[[do]]
+[do.review-again]
+
+[[do.review-again.switch]]
+[do.review-again.switch.rounds]
+when = "${ $context.review.verdict == \"NEIN\" and ($context.review.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.review-again.switch]]
+[do.review-again.switch.nein]
+when = "${ $context.review.verdict == \"NEIN\" }"
+then = "stage-3"
+
+[[do.review-again.switch]]
+[do.review-again.switch.yes]
+when = "${ $context.review.verdict == \"JA\" }"
+then = "pictures-generate"
+
+[[do.review-again.switch]]
+[do.review-again.switch.without-result]
+then = "escalation"
+
+[do.review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to stufe-3 with the findings as the order (new commits mean new gates, new docs, a new head and a new review); from the third NO (`round`) the belt ends in `escalation`; only a JA goes on to the picture gate; a missing verdict (null) or any other value is NOT a JA and goes to `escalation` - never an endless loop back to stufe-3."
+
+[[do]]
+[do.pictures-generate]
+call = "render-images:0.0.18@fs"
+
+[do.pictures-generate.with]
+frontend = "${ .input.program }"
+
+[do.pictures-generate.export]
+as = "${ $context + { images: . } }"
+
+[do.pictures-generate.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Renders our pictures of the frontend (as in frontend-round `images`); whatever they look like, the state changes to shown."
+
+[[do]]
+[do.pictures-guard]
+call = "theme-guard-check:0.0.18@fs"
+
+[do.pictures-guard.with]
+frontend = "${ .input.program }"
+images = "${ $context.images }"
+
+[do.pictures-guard.export]
+as = "${ $context + { guard: . } }"
+
+[do.pictures-guard.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "SPECIFICATION, NOT RUNNABLE (no script yet). Theme guard (rule [THEME-WAECHTER] of testlauf): every rendered picture carries the requested theme and a token colour at a fixed place matches it; no shared theme state between the picture tests. A wrong theme is red; a missing result is not green."
+
+[[do]]
+[do.guard-switch]
+
+[[do.guard-switch.switch]]
+[do.guard-switch.switch.green]
+when = "${ $context.guard.red == false }"
+then = "pictures"
+
+[[do.guard-switch.switch]]
+[do.guard-switch.switch.red]
+when = "${ $context.guard.red == true }"
+then = "stage-3"
+
+[[do.guard-switch.switch]]
+[do.guard-switch.switch.without-result]
+then = "escalation"
+
+[do.guard-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - only `red == false` shows the pictures to the picture gate; pictures with a red guard go back to stufe-3 with the finding, pictures without a guard result are an escalation. Pictures without a green guard never count as evidence."
+
+[[do]]
+[do.pictures]
+
+[do.pictures.run]
+
+[do.pictures.run.workflow]
+namespace = "freesynergy.net"
+name = "picture-acceptance"
+version = "0.0.18"
+
+[do.pictures.run.workflow.input]
+program = "${ .input.program }"
+dossier = "${ .input.dossier }"
+model = "${ .input.model }"
+ours = "${ $context.images }"
+guard = "${ $context.guard }"
+installed = false
+
+[do.pictures.export]
+as = "${ $context + { picture: . } }"
+
+[do.pictures.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Picture gate: the model and our picture side by side; the strategy and the user give their verdict. A picture of class `ohne Vorbild` (dossier gate: [open] marked as own version) has no model picture: it is shown as our own version alone, and no foreign picture is quoted. The result `accepted` is read by `pictures-again`; without `accepted == true` nothing is green and no release follows."
+
+[[do]]
+[do.pictures-again]
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.yes]
+when = "${ $context.picture.accepted == true }"
+then = "done"
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.nein]
+when = "${ $context.picture.accepted == false }"
+then = "stage-3"
+
+[[do.pictures-again.switch]]
+[do.pictures-again.switch.without-verdict]
+then = "escalation"
+
+[do.pictures-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - only `accepted == true` ends the belt green (`done`); `accepted == false` goes back to stufe-3 with the words of the verdict as the order (correction, then new gates, docs, head, review and pictures); a missing verdict is NOT green and goes to `escalation`."
+
+[[do]]
+[do.done]
+then = "end"
+
+[do.done.set]
+status = "green"
+
+[do.done.export]
+as = "${ $context + { result: . } }"
+
+[do.done.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The only way to a green result: every check above was green, the review said JA for the head and the pictures are accepted. Sets `status: green`."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "grundgeruest-eskalation"
+status = "escalated"
+eskaliert = true
+
+[do.escalation.export]
+as = "${ $context + { result: . } }"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a result was missing or the docs gate escalated: the belt stops and the person decides. The report names the last red lines. This flow ends with `eskaliert: true`; the caller stops there."
+
+[output]
+as = "${ { status: ($context.result.status // \"skipped\"), eskaliert: ($context.result.eskaliert // false) } }"

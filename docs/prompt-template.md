@@ -73,7 +73,7 @@ window_draws unter Windows ohne GPU (cfg?); Version 0.0.16, CHANGELOG/README/DES
 ```
 
 What moved out of the order: the gates ([GATES]), the Bash rule ([BASH]), "only BERICHT.md" and "lean" ([REVIEW]), the report
-form and the binding to the head ([REPORT]), the word rule ([WORTWAHL]); the check list by kind is in `review.yaml`, step
+form and the binding to the head ([REPORT]), the word rule ([WORTWAHL]); the check list by kind is in `review.toml`, step
 `read`. The size is measured, not guessed: `scripts/measure-prompts.py` shows the mean size per kind before and after the
 switch (the table of the day is the "before" figure; run it again after some orders in the new form).
 

@@ -147,7 +147,7 @@ terms = "${ .input.terms }"
 "freesynergy.net:actor-type" = "Person"
 "freesynergy.net:gate" = "human"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "Only when `open` (`verdict.open`, `cut.open` (the cut departs from an ADR) or `draft.open` (the draft carries questions for the user, at most 2)) - the user decides (user-decision.yaml, which searches the ADRs itself first); the answer is taken as it is. Without `open` the existing ADR applies and nobody is asked."
+"freesynergy.net:summary" = "Only when `open` (`verdict.open`, `cut.open` (the cut departs from an ADR) or `draft.open` (the draft carries questions for the user, at most 2)) - the user decides (user-decision.toml, which searches the ADRs itself first); the answer is taken as it is. Without `open` the existing ADR applies and nobody is asked."
 
 [[do]]
 [do.record]

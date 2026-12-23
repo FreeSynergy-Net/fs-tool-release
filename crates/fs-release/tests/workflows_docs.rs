@@ -175,7 +175,7 @@ fn upstream_update_has_a_resolved_head_a_caught_timeout_and_a_review_with_a_verd
         pos(&up, "wait-build") < pos(&up, "build-next")
             && pos(&up, "build-next") < pos(&up, "publish")
     );
-    // K3: review.yaml returns verdict and runde, which review-again reads
+    // K3: review.toml returns verdict and runde, which review-again reads
     let rv = read("review");
     assert!(
         rv.contains("\noutput:\n")

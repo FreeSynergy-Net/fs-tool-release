@@ -1,0 +1,827 @@
+# Rename a program: repo, crates (each one a row of the crate table), catalog entry with `replaces`, docs, pins in other repos (ADR 0080, ADR 0063, ADR 0077).
+# The old name is never given out again (scripts/retired-names.txt). Everything up to the approval gate is reversible work in worktrees
+# and branches; the GitHub rename is a step of its own, only after the approval gate (strategy OK for exactly this head). The dry run
+# (`dry-run`) and the after-check run without AI and without network. Agents never push, tag, merge, rename or delete a repo.
+# Order: `Workflow rename, step <id>, parameters old, new, table, repos, catalog, docs, docs_base, allow, retired, branch, delta, tag`
+# (docs/prompt-template.md). FS profile: see README.md.
+# Inputs docs, docs_base, old, new (as lists), allow, delta are passed on to release-flow (step `docs-follow`, rule docs-follow).
+# Input keep (JSON, L2): list of {pattern, reason, area} for the names that stay on purpose (area: Typ, Contract, Capability-ID, PROGRAM, MIME, Seitenpfad, sonstiges); checked by trockenlauf and nachher.
+# The head under review is NOT an input: it is resolved after the gates (step `head`); review, approval (`approval`) and the rename are bound to exactly this hash, the plan approval to the pair old -> new (subject of the event).
+# Order of the end: gates, head, review (NO goes back to `rebuild`), approval for this head, code merge, GitHub rename, docs merge (only after the rename), switch the remotes, redirect check, catalog with `replaces` (own LAST step `catalog`), release.
+# Marks: "(Spezifikation, Skript folgt)" = the script part does not exist yet (step `lock`, the lock part of `rename`, the FS_<X>_* environment variables); the rest (--keep, --world, `rename`, `id=` in the catalog) runs in scripts/rename.
+# STAGE 2 (chain over many repos, input `map` = data/rename-stage2-map.toml, steps `chain-*` at the end): scripts/rename chain/pointer; clone, plan, write, lock, check, pointers, semver and the report are scripts; the version line and the pins are the step `chain-version`.
+# Input table (file, one `old new` per line): the ONLY source of crate renames, no prefix rule; without it old -> new is the one row. Crate renames without a program (naming wave): `dry-run` and `rename` with `--table` alone, no GitHub rename, no `--pins`.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "rename"
+version = "0.0.18"
+title = "Rename a program - repo, crates, catalog with replaces, docs, pins - the old name is never given out again"
+
+[[do]]
+[do.mode]
+
+[[do.mode.switch]]
+[do.mode.switch.stage-2]
+when = "${ .input.map != null }"
+then = "chain-clone"
+
+[[do.mode.switch]]
+[do.mode.switch.program]
+then = "continue"
+
+[do.mode.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - an input `map` (the data file data/rename-stage2-map.toml) starts the stage 2 chain over many repos (steps `chain-*` at the end of this file); without it the flow below renames ONE program as before (the old flow is unchanged). The two flows share the steps `dry-run`/`lock`/`rename-lock-check` by name (define once): the chain calls the same script modes with `--map` instead of the pair old/new."
+
+[[do]]
+[do.dry-run]
+call = "rename-dry-run:0.0.18@fs"
+
+[do.dry-run.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+repos = "${ .input.repos }"
+catalog = "${ .input.catalog }"
+docs = "${ .input.docs }"
+retired = "${ .input.retired }"
+keep = "${ .input.keep }"
+allow = "${ .input.allow }"
+
+[do.dry-run.export]
+as = "${ $context + { plan: . } }"
+
+[do.dry-run.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename dry-run` (Python, no network, no AI, reads only) - lists the crates of the table (`--table`, exact names, no prefix rule; longer names outside the table are a warning) with their new names, CI files, pins in other repos, the catalog entry and the hits in the docs; RED when the new name was given up before (retired list), the old name is already retired, a new name already exists as a checkout (other than the repository that holds that old crate) or a catalog entry, or a name is not of the form fs-<x>. Self test `scripts/test_rename.sh`. Red stops the flow before anything is changed. (L2) `keep` is a JSON list of objects `{pattern, reason, area}`: `pattern` is the word pattern that stays on purpose, `reason` is the reason in one line, `area` is one of `Typ`, `Contract`, `Capability-ID`, `PROGRAM`, `MIME`, `Seitenpfad`, `sonstiges`. Example (valid JSON): `[{\"pattern\": \"history.*\", \"reason\": \"Capability-IDs gehoeren zum Contract in fs-interfaces, eigener Beschluss noetig\", \"area\": \"Capability-ID\"}]`. The dry run lists every hit of the old name that no `pattern` covers as an open point; a `pattern` that matches nothing in the tree is RED (a stale entry), so `bewusst belassen` is checked by the machine. (L3) The search covers every `/srv/FreeSynergy/fs-*` checkout on `origin/main` (not only the old repo and the docs), so repos that name the old program (fs-interfaces, fs-hub, fs-release) are found. (L4) `allow` is a setting of the flow: the pages that may keep the old name as a record (e.g. `docs/*/conventions/*`, `docs/*/temp/thread-r/*`, `docs/*/temp/research/*`, `docs/*/todo/*`; accepted ADRs are NOT rewritten and are named in the ADR status line instead); only files tracked in git on the head count. `docs/*/decisions/` is generated and ignored by `.gitignore`, its copies are not counted, so the 60 hits of a plain grep are not the number of open points."
+
+[[do]]
+[do.plan-red]
+
+[[do.plan-red.switch]]
+[do.plan-red.switch.red]
+when = "${ $context.plan.red != false }"
+then = "end"
+
+[[do.plan-red.switch]]
+[do.plan-red.switch.green]
+then = "continue"
+
+[do.plan-red.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red dry run ends the flow (the person changes the plan or the names); so does a run without a result (bad input, rc 2, `red` is null or missing): only `red == false` goes on."
+
+[[do]]
+[do.plan-gate]
+
+[do.plan-gate.listen]
+
+[do.plan-gate.listen.to]
+
+[do.plan-gate.listen.to.one]
+
+[do.plan-gate.listen.to.one.with]
+type = "net.freesynergy.approval"
+subject = "${ .input.old + \"->\" + .input.new }"
+
+[do.plan-gate.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The plan of the dry run (crates, files, pins, catalog, docs) is looked at and accepted by the strategy before any file is changed; the approval event must carry the subject `<old>-><new>` (exactly this plan), an approval for anything else does not open the gate. The first run of a rename also needs the user's yes for the rename (ADR 0080 F1)."
+
+[[do]]
+[do.rebuild]
+call = "rename-ai:0.0.18@fs"
+
+[do.rebuild.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+repos = "${ .input.repos }"
+branch = "${ .input.branch }"
+
+[do.rebuild.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "rename.umbau"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "In the worktree branch of the program (not in main). First `scripts/rename rename --table <table>` (the write mode): it writes ONLY `[package] name`, dependency keys, `package =` and Rust crate paths, never a `[[bin]]` name, a folder, a command word, a CHANGELOG or the lock; it is RED when a binary is named only by its package (add `[[bin]]` first), honours `--keep` and `--allow`, refuses a dirty tree and leaves pin URLs until step `pins`. Then the agent works through the printed hand list of each repository, line by line: CI files (release, typing-test, windows), release chain allowlist, package names, features, clippy.toml, documents; binary names and history stay; the catalog entry of the new name with `replaces = [old]` (ADR 0080, schema 2) in a branch of fs-catalog; pins in other repos only on the new tag (a later run, never a path dependency). Only what the plan lists. Own worktree, local commits ([COMMIT]), no push, no tag, no rename of a GitHub repo; gates one at a time ([GATES], [BASH]); report per [REPORT]. (L1) The write mode never touches Cargo.lock: after the rename let cargo rewrite it once (`cargo metadata` WITHOUT `--locked`, through the build slot), look at the lock diff (only the renamed packages) and commit it, step `lock` then checks it; the FS_<X>_* environment variables are not written (Spezifikation, Skript folgt). (L5) CI comments that name the old program are renamed too (they are in the hand list); a branch with open work in the repo is brought to main first (a human step, not this one)."
+
+[[do]]
+[do.lock]
+call = "rename-lock-check:0.0.18@fs"
+
+[do.lock.with]
+branch = "${ .input.branch }"
+
+[do.lock.export]
+as = "${ $context + { lock: . } }"
+
+[do.lock.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "(Spezifikation, Skript folgt - the script step `lock-check` does not exist yet.) (L1) Runs `cargo metadata --locked` in the worktree branch after `rebuild` (the lock file must match the renamed crates without an update; `--locked` fails on any needed change). Reports `red`, `round` (red rounds counted by the script in its state file, rc 3 from the third red round) and the lines of cargo. Build through `/srv/FreeSynergy/.scratch/build-slot.sh cargo metadata --locked` ([GATES]). Not a test of the program: it checks only the names and the lock."
+
+[[do]]
+[do.lock-next]
+
+[[do.lock-next.switch]]
+[do.lock-next.switch.runden]
+when = "${ $context.lock.red != false and ($context.lock.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.lock-next.switch]]
+[do.lock-next.switch.red]
+when = "${ $context.lock.red != false }"
+then = "rebuild"
+
+[[do.lock-next.switch]]
+[do.lock-next.switch.green]
+then = "continue"
+
+[do.lock-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red lock check goes back to `rebuild` with the cargo lines (the write mode is run again on the same branch, the script is idempotent: names already renamed are a no-op); from the third red round (`round`) the flow ends in `escalation`; only `red == false` goes on. A run without a result is not green."
+
+[[do]]
+[do.lock-set]
+call = "rename-retire:0.0.18@fs"
+
+[do.lock-set.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+retired = "${ .input.retired }"
+
+[do.lock-set.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename retire` writes `<old> -> <new>` into scripts/retired-names.txt (a local commit that goes through the same review; written before `afterwards` so the checked head carries it, in effect only at the end, with the merge of fs-release, i.e. geschrieben vor nachher, wirksam am Schluss); the old name is never given out again, the same pair again is a no-op (the loops back to `rebuild` run this step again), any other entry for the old name is refused. (L5) A new repo with the old name must never exist again (it would take over the GitHub redirect); the retired list covers that, and the other fs-* repos that still name the old program (found by the search of `dry-run`, e.g. fs-interfaces, fs-hub, fs-release) are cleaned up before this step, otherwise the after-check is RED."
+
+[[do]]
+[do.docs-follow]
+
+[do.docs-follow.run]
+
+[do.docs-follow.run.workflow]
+namespace = "freesynergy.net"
+name = "docs-follow"
+version = "0.0.18"
+
+[do.docs-follow.run.workflow.input]
+repo = "${ .input.repos[0] }"
+branch = "${ .input.branch }"
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ [.input.old] }"
+new = "${ [.input.new] }"
+allow = "${ .input.allow }"
+
+[do.docs-follow.export]
+as = "${ $context + { docs_followed: . } }"
+
+[do.docs-follow.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "rename.doku"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sub-workflow docs-follow.toml - the docs in fs-documentation (de and en, links, pages, ADR status lines; ADR texts are not rewritten, `allow` names the history pages) move in the same run, grep for the old name, `mkdocs build --strict`, check-docs; a rename without the docs is RED."
+
+[[do]]
+[do.docs-next]
+
+[[do.docs-next.switch]]
+[do.docs-next.switch.eskaliert]
+when = "${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != \"green\" }"
+then = "escalation"
+
+[[do.docs-next.switch]]
+[do.docs-next.switch.next]
+then = "continue"
+
+[do.docs-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - the sub-workflow docs-follow ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review. Only green goes on."
+
+[[do]]
+[do.afterwards]
+call = "rename-after:0.0.18@fs"
+
+[do.afterwards.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+repos = "${ .input.repos }"
+catalog = "${ .input.catalog }"
+docs = "${ .input.docs }"
+retired = "${ .input.retired }"
+keep = "${ .input.keep }"
+allow = "${ .input.allow }"
+
+[do.afterwards.export]
+as = "${ $context + { after: . } }"
+
+[do.afterwards.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename after` - RED when the old name is still in a crate name, in `.github/`, in a pin or in the docs (outside the allowed history pages), when the catalog entry of the new name has no `replaces`, or when the old name is not on the retired list. (L2) Every `pattern` of `keep` still matches the tree as the dry run saw it; a kept name that changed or vanished is RED (the list of `keep` is the same format as in `dry-run`). The result carries `red` and `round` (red rounds counted by the script in its state file, rc 3 from the third red round); the third red round goes to `escalation`."
+
+[[do]]
+[do.after-again]
+
+[[do.after-again.switch]]
+[do.after-again.switch.runden]
+when = "${ ($context.after.red and ($context.after.round // 0) >= 3) }"
+then = "escalation"
+
+[[do.after-again.switch]]
+[do.after-again.switch.red]
+when = "${ $context.after.red == true }"
+then = "rebuild"
+
+[[do.after-again.switch]]
+[do.after-again.switch.green]
+when = "${ $context.after.red == false }"
+then = "continue"
+
+[[do.after-again.switch]]
+[do.after-again.switch.without-result]
+then = "escalation"
+
+[do.after-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `rebuild` with the lines of the check, from the third red round the flow ends in `escalation`; a run without a result is not green and goes to `escalation` too."
+
+[[do]]
+[do.gates]
+call = "repo-gates:0.0.18@fs"
+
+[do.gates.export]
+as = "${ $context + { gates: . } }"
+
+[do.gates.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The gates of every changed repo, once per head (scripts/gates.sh on a fresh clone; the checks of the catalog schema for the `replaces` field); the order is after the check of the names, so a red gate never hides a name leftover."
+
+[[do]]
+[do.gates-again]
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.runden]
+when = "${ $context.gates.red and ($context.gates.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.red]
+when = "${ $context.gates.red }"
+then = "rebuild"
+
+[[do.gates-again.switch]]
+[do.gates-again.switch.green]
+then = "continue"
+
+[do.gates-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red goes back to `rebuild`, the third red round ends in `escalation`."
+
+[[do]]
+[do.head]
+call = "resolve-head:0.0.18@fs"
+
+[do.head.with]
+branch = "${ .input.branch }"
+
+[do.head.export]
+as = "${ $context + { head_resolved: . } }"
+
+[do.head.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Resolves the branch to the commit hash of its tip (git rev-parse, read only) AFTER `rebuild`, `lock-set`, `docs-follow` and the gates - the commits of those steps are in it. From here on only this hash counts (review, approval, merge), never the branch name; a new commit means a new `head` and a new review."
+
+[[do]]
+[do.review]
+
+[do.review.run]
+
+[do.review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.review.run.workflow.input]
+repo = "${ .input.repos[0] }"
+branch = "${ .input.branch }"
+head = "${ $context.head_resolved.head }"
+delta = "${ .input.delta }"
+
+[do.review.export]
+as = "${ $context + { review: . } }"
+
+[do.review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "rename.review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Sub-workflow review.toml for exactly the head hash of step `head` (`$context.head_resolved.head`, resolved after the gates, never a branch name) - the JA is bound to this hash by `bind`; a new head makes it void."
+
+[[do]]
+[do.review-again]
+
+[[do.review-again.switch]]
+[do.review-again.switch.rounds]
+when = "${ $context.review.verdict == \"NEIN\" and ($context.review.round // 0) >= 3 }"
+then = "escalation"
+
+[[do.review-again.switch]]
+[do.review-again.switch.nein]
+when = "${ $context.review.verdict != \"JA\" }"
+then = "rebuild"
+
+[[do.review-again.switch]]
+[do.review-again.switch.yes]
+then = "continue"
+
+[do.review-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO (or no clear JA) goes back to `rebuild` with the findings of BERICHT.md as the order and a new head after `gates`/`head`; from the third NO (`round` of review.toml) the flow ends in `escalation`. Only a JA for this head goes on to the approval."
+
+[[do]]
+[do.approval]
+
+[do.approval.listen]
+
+[do.approval.listen.to]
+
+[do.approval.listen.to.one]
+
+[do.approval.listen.to.one.with]
+type = "net.freesynergy.approval"
+subject = "${ $context.head_resolved.head }"
+
+[do.approval.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The approval gate before the GitHub rename - the strategy OK (approval file, event with the subject `$context.head_resolved.head`) for exactly this head (and this pair old -> new, bound by the plan approval); an approval of another head or subject does not open it; without it nothing is renamed, merged or pushed. The dry run (step `dry-run`) can be run alone at any time; it changes nothing and needs no approval."
+
+[[do]]
+[do.merge]
+call = "merge-ff:0.0.18@fs"
+
+[do.merge.with]
+into = "main"
+
+[do.merge.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The human or the coordinator fast-forwards main of the program and of the repos with changed pins to the approved head (NOT fs-catalog, that is the own last step `catalog-update`) (no merge commit, never forced); only after the approval for exactly this head; agents never do. (L5) Before it, the human pushes both branches (program and docs, `unreviewed/...` branches named in the plan) - the push is a human step, not an agent step. The rename on GitHub below runs on this state of main. Order after the umbau (strategy) - code merge (this step), GitHub rename, docs merge, switch the remotes, catalog with replaces, name lock in effect."
+
+[[do]]
+[do.github-rename]
+call = "rename-github:0.0.18@fs"
+
+[do.github-rename.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+
+[do.github-rename.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "strategy-ok"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The human or the coordinator renames the repo on GitHub (tags, releases, issues and the redirect stay) after the approval above and after the step `merge` (main is on the approved head); a placeholder repo of the new name is saved and removed or archived first (ADR 0080 F1, only with the user's yes). Agents never do this. (L5) The docs step below is only after this step (otherwise the links 404); the local remotes are switched in the own step `remotes` after the docs merge."
+
+[[do]]
+[do.docs-publish]
+
+[do.docs-publish.run]
+
+[do.docs-publish.run.workflow]
+namespace = "freesynergy.net"
+name = "publish-doc"
+version = "0.0.18"
+
+[do.docs-publish.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sub-workflow publish-doc.toml - rebase, generate and fast-forward push of the docs main branch by the coordinator or the human, only AFTER the review (opus-yes) and the approval of the code, together with its merge; never before, never forced; the agent never pushes. (L5) Doku-Merge erst NACH der GitHub-Umbenennung (`github-rename`): davor zeigen die Links auf github.com/FreeSynergy-Net/<new> und liefern 404 (mkdocs --strict prueft externe Links nicht). Reihenfolge nach dem Umbau (Strategie): Code-Merge (`merge`), GitHub-Umbenennung, Doku-Merge (hier), danach lokale Remotes umstellen (`remotes`), dann Katalog mit replaces (`catalog`, letzter Schritt)."
+
+[[do]]
+[do.remotes]
+call = "rename-remotes:0.0.18@fs"
+
+[do.remotes.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+repos = "${ .input.repos }"
+
+[do.remotes.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "(L5) After the GitHub rename and after the docs merge the local remotes are switched (`git remote set-url origin` to the new URL, in every checkout of the changed repos); the old URL redirects, the new one is the truth. Human or coordinator, never an agent."
+
+[[do]]
+[do.pins]
+call = "rename-pins:0.0.18@fs"
+
+[do.pins.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+repos = "${ .input.repos }"
+allow = "${ .input.allow }"
+
+[do.pins.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename rename --pins` (it runs only now, AFTER the GitHub rename and the remotes): replaces the `git =` URLs `github.com/FreeSynergy-Net/<old>` of dependencies in Cargo.toml by `<new>` in the repos that carry pins, nothing else (other mentions are printed as the hand list; a dirty tree is refused; never with `--table`). The normal `rename` of `rebuild` leaves these URLs as they are, because before the GitHub rename the new URL would 404. The change is a local commit in its own branch and goes through a short review and a human fast-forward like every other change; agents never push."
+
+[[do]]
+[do.forwarding]
+call = "rename-redirect-check:0.0.18@fs"
+
+[do.forwarding.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+
+[do.forwarding.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Read only - `git ls-remote` on the old and the new URL answers with the same refs (clone redirect). NOT proven: the redirect of release assets after the rename (ADR 0080, open) - the first release as the new name downloads from the new URL."
+
+[[do]]
+[do.catalog-update]
+call = "merge-ff:0.0.18@fs"
+
+[do.catalog-update.with]
+into = "main"
+repo = "${ .input.catalog }"
+
+[do.catalog-update.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "(L5) The own LAST step of the rename order: the human or the coordinator fast-forwards main of fs-catalog (the entry of the new name with `replaces = [old]`, ADR 0080) to the approved head, only after the GitHub rename, the docs merge, the remotes and the redirect check; before that the release URL and `replaces` in the catalog would point to a 404. Then the name lock (`lock-set`, already in the checked head) is in effect with the merge of fs-release. Never forced; agents never do."
+
+[[do]]
+[do.release]
+then = "end"
+
+[do.release.run]
+
+[do.release.run.workflow]
+namespace = "freesynergy.net"
+name = "release-flow"
+version = "0.0.18"
+
+[do.release.run.workflow.input]
+repo = "${ .input.new }"
+tag = "${ .input.tag }"
+prerelease = true
+delta = "${ .input.delta }"
+docs = "${ .input.docs }"
+docs_base = "${ .input.docs_base }"
+old = "${ [.input.old] }"
+new = "${ [.input.new] }"
+allow = "${ .input.allow }"
+
+[do.release.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The first release as the new name (next tag of the same count, ADR 0064) runs through release-flow.toml with its own review; the catalog shows the new entry as an update of the old one (`replaces`); user data is copied, never moved. MANDATORY after the merge: the SHA of `<owner>/fs-release/...@<sha>` in release.yml, ci.yml and check.yml is raised to the merge commit in a second reviewed commit (scripts/pin-refs.sh), see docs/usage.md."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "umbenennen-eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time: the loop stops and the person decides. Nothing was renamed on GitHub. The report names the step and the last red lines. This flow ends."
+
+[[do]]
+[do.chain-clone]
+call = "rename-chain-clone:0.0.18@fs"
+
+[do.chain-clone.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+
+[do.chain-clone.export]
+as = "${ $context + { chain_clone: . } }"
+
+[do.chain-clone.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain clone` - fresh shallow clones of every repo of the map (and its `extra_repos`, the consumers) into the scratch folder `work`; clones that already exist are kept (re-runnable). Never the real checkouts, no write access needed."
+
+[[do]]
+[do.chain-plan]
+call = "rename-chain-plan:0.0.18@fs"
+
+[do.chain-plan.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+repo = "${ .input.repo }"
+step = "${ .input.step }"
+json = "${ .input.json }"
+
+[do.chain-plan.export]
+as = "${ $context + { plan: . } }"
+
+[do.chain-plan.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain plan` - ONE dry run per repo group in the step order of the map (CHAIN section 2) over all clones, a line green/red per repo and `summary: N of M pairs plan green`; writes nothing. Red = a name problem (a crate of the new name beside the old one, a stale keep pattern, a table error); history, fixtures, kept paths, capnp files, binary words and FS_<X>_* variables are listed, never red. Run again after the write (idempotent)."
+
+[[do]]
+[do.chain-plan-red]
+
+[[do.chain-plan-red.switch]]
+[do.chain-plan-red.switch.red]
+when = "${ $context.plan.red != false }"
+then = "end"
+
+[[do.chain-plan-red.switch]]
+[do.chain-plan-red.switch.green]
+then = "continue"
+
+[do.chain-plan-red.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red or missing plan ends the chain before anything is changed (the person fixes the map data/rename-stage2-map.toml, never the code around it)."
+
+[[do]]
+[do.chain-write]
+call = "rename-chain-write:0.0.18@fs"
+
+[do.chain-write.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+
+[do.chain-write.export]
+as = "${ $context + { chain_write: . } }"
+
+[do.chain-write.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain write` - in the scratch clones only: branch `unreviewed/rename-stage2`, then ONE all-or-nothing `rename --map` over all clones (manifests, dependency keys, `package =`, Rust paths, and scripts, CI and workflow files, JSON, packaging and list files in a package context only; binary and program words stay; history, fixtures, .capnp never written), then one local commit per changed clone. No push, no tag, no version bump, Cargo.lock untouched."
+
+[[do]]
+[do.chain-version]
+call = "rename-chain-version:0.0.18@fs"
+
+[do.chain-version.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+index = "${ .input.index }"
+step = "${ .input.step }"
+
+[do.chain-version.export]
+as = "${ $context + { chain_version: . } }"
+
+[do.chain-version.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain version` (R-1, advisor T1) - after the write, in the scratch clones only: the version line CONTINUES under the new name (new version = the next patch of the LAST published version of the old name, read from the registry index `index`, never from the tree): workspace version and path-dependency versions, the pin of every dependent on the new name at that version (a git dependency is listed, never guessed), one English line in CHANGELOG.md (an Unreleased heading becomes the version), the `version:` of semver.yml, golden files that print the tool version; one more local commit per changed clone, no push, no tag. A repo whose rows are all unpublished keeps its version. Idempotent. Cargo.lock is not written (made after the tags)."
+
+[[do]]
+[do.chain-pointers-check]
+call = "rename-chain-pointers:0.0.18@fs"
+
+[do.chain-pointers-check.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+index = "${ .input.index }"
+step = "${ .input.step }"
+
+[do.chain-pointers-check.export]
+as = "${ $context + { pointers_check: . } }"
+
+[do.chain-pointers-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain pointers` - generates the pointer crates of the published old names into `<work>/.pointers/<old>/` (never into a repo: generated at publish time, so no copy is committed), verifies them, runs cargo semver-checks against the last old version when the tool is installed, and `cargo check` of each pointer with the new crates patched to the sibling scratch clones. Runs BEFORE `chain-lock` and `chain-check`: those patch the pointers too, so a registry crate that still names an old crate sees the re-export (one type identity)."
+
+[[do]]
+[do.chain-lock]
+call = "rename-chain-lock:0.0.18@fs"
+
+[do.chain-lock.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+
+[do.chain-lock.export]
+as = "${ $context + { lock: . } }"
+
+[do.chain-lock.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain lock` (round 2) - per repo in step order, inside the scratch clones only: the workspace is resolved with every renamed crate patched to its sibling scratch clone by `cargo --config patch.<registry>.<crate>.path=...` (command line only: no file of any repo is written, so the patch never reaches a commit or a push; the version stays, the bump is R-1). The committed Cargo.lock is restored afterwards (the real lock is made after the tags). One line green/red per repo with the first cargo error."
+
+[[do]]
+[do.chain-lock-next]
+
+[[do.chain-lock-next.switch]]
+[do.chain-lock-next.switch.red]
+when = "${ $context.lock.red != false }"
+then = "end"
+
+[[do.chain-lock-next.switch]]
+[do.chain-lock-next.switch.green]
+then = "continue"
+
+[do.chain-lock-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red lock check ends the chain ."
+
+[[do]]
+[do.chain-check]
+call = "rename-chain-check:0.0.18@fs"
+
+[do.chain-check.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+
+[do.chain-check.export]
+as = "${ $context + { check: . } }"
+
+[do.chain-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename chain check` (round 2) - `cargo check --workspace` per repo in step order under the same command-line patch as `chain-lock` (no tests, CLAUDE.md 4), one line green/red per repo with the first error and a log per repo. Red usually means a dependent whose version requirement is older than the sibling (pins: R-1) or a crate that is not renamed yet (an earlier step)."
+
+[[do]]
+[do.chain-check-next]
+
+[[do.chain-check-next.switch]]
+[do.chain-check-next.switch.red]
+when = "${ $context.check.red != false }"
+then = "end"
+
+[[do.chain-check-next.switch]]
+[do.chain-check-next.switch.green]
+then = "continue"
+
+[do.chain-check-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red check ends the chain with the report of the repo that failed."
+
+[[do]]
+[do.chain-pointers]
+call = "rename-pointer:0.0.18@fs"
+
+[do.chain-pointers.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+last = "${ .input.last }"
+
+[do.chain-pointers.export]
+as = "${ $context + { pointers: . } }"
+
+[do.chain-pointers.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Script `scripts/rename pointer` - the generated pointer crate (`pub use <new>::*`, a PATCH of the last old version, depends on the new crate) for every PUBLISHED old name of the map, into a scratch folder; unpublished old names get none. `last` is the TSV `<old> <last old version> <new version>` read from the registry index. The pointer depends on the new crate on the registry (never crates.io), has `publish = [registry]` and forwards every feature of the old version; `--verify` refuses one that does not. With --semver cargo semver-checks --all-features runs against the last old version and is red without the tool (only a local dry run skips it with --semver-skip)."
+
+[[do]]
+[do.chain-semver]
+call = "rename-pointer:0.0.18@fs"
+
+[do.chain-semver.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+last = "${ .input.last }"
+semver = true
+
+[do.chain-semver.export]
+as = "${ $context + { semver: . } }"
+
+[do.chain-semver.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The same script mode as `chain-pointers` with `--semver`: cargo semver-checks --all-features of every generated pointer against the LAST published version of its old name (the CI runner installs cargo-semver-checks; a missing tool is RED, never skipped: only a local dry run passes `--semver-skip`). A red pointer ends the chain: it would break the users of the old name."
+
+[[do]]
+[do.chain-semver-next]
+
+[[do.chain-semver-next.switch]]
+[do.chain-semver-next.switch.red]
+when = "${ $context.semver.red != false }"
+then = "end"
+
+[[do.chain-semver-next.switch]]
+[do.chain-semver-next.switch.green]
+then = "continue"
+
+[do.chain-semver-next.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red or missing semver result ends the chain before the report; only `red == false` goes on."
+
+[[do]]
+[do.chain-report]
+call = "rename-chain-plan:0.0.18@fs"
+then = "end"
+
+[do.chain-report.with]
+map = "${ .input.map }"
+work = "${ .input.work }"
+json = "${ .input.json }"
+
+[do.chain-report.export]
+as = "${ $context + { report: . } }"
+
+[do.chain-report.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The same script mode as `chain-plan`, run again on the written clones: the report per repo green/red is the result of the chain (the clones, the branch and the report are handed to the review; push, tag and the fs-crates pull request are separate steps of the person and the CI)."

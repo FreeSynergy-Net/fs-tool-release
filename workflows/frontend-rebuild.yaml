@@ -315,7 +315,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Picture comparison with a verdict instead of a pixel gate (a different host shell never draws pixel-identical): the images before | after side by side (`before` as model, `after` as ours), Opus judges each pair (`strategy-verdict`, accepted or what differs), then the user (`user-verdict`), see picture-acceptance.yaml. Result `pictures.accepted`; `repeat` reads it (not `accepted == true` goes back to `convert`). The verdict is taken as it is; a red guard (`gates`) shows no pictures."
+        freesynergy.net:summary: "Picture comparison with a verdict instead of a pixel gate (a different host shell never draws pixel-identical): the images before | after side by side (`before` as model, `after` as ours), Opus judges each pair (`strategy-verdict`, accepted or what differs), then the user (`user-verdict`), see picture-acceptance.toml. Result `pictures.accepted`; `repeat` reads it (not `accepted == true` goes back to `convert`). The verdict is taken as it is; a red guard (`gates`) shows no pictures."
   - repeat:
       switch:
         - again:
@@ -411,7 +411,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-yes; NEIN goes back to convert with the findings as the order), then CI; the person merges and releases, agents never do. There is no second review here.
+        freesynergy.net:summary: release-flow.toml holds the one Opus review of this head (opus-yes; NEIN goes back to convert with the findings as the order), then CI; the person merges and releases, agents never do. There is no second review here.
   - rebuild-escalation:
       set:
         todo: umbau-eskalation
