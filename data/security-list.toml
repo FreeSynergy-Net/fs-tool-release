@@ -69,6 +69,9 @@ reason = "Starts processes: what a module may run as."
 name = "fs-kernel-settings"
 reason = "The settings rules: write rules, locks, profiles and access of every program (security class)."
 [[approval.repo]]
+name = "fs-lib-source-graph"
+reason = "It reads files from a project that may come from anywhere (Cargo.toml, rustdoc JSON) and the answer is shown to people: parsing untrusted input (security class)."
+[[approval.repo]]
 name = "fs-module-vault"
 reason = "The vault: secrets, the presence proof, the lease (every crate of the repo, including the store key)."
 [[approval.repo]]
