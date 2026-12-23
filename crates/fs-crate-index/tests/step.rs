@@ -176,3 +176,50 @@ fn two_compatible_new_versions_in_one_run_the_second_waits_until_the_first_is_th
         "{rep:?}"
     );
 }
+
+/// Registry with `old` and, after it, `new` (both entered; the second with a `cargo-semver-checks` that finds nothing).
+fn two_published(old: &str, new: &str) -> World {
+    let mut w = published(old);
+    fs::write(
+        &w.allow,
+        format!("owner/demo {new} demo-base demo-lib demo-app\n"),
+    )
+    .unwrap();
+    w.release(new, 2);
+    let mut s = w.scan_args();
+    s.semver_checks = Some(script(&w, "clean", "exit 0"));
+    let rep = scan(&s).unwrap();
+    assert!(rep.error.is_none(), "{rep:?}");
+    apply(&w.apply_args(&s)).unwrap();
+    w
+}
+
+#[test]
+fn a_run_after_the_publish_keeps_the_type_of_the_baseline_that_is_used() {
+    // path 1: the registry holds 0.1.0 and 0.2.0; a branch at 0.2.0 is compared with the release itself (`minor`): a break made after the release is RED
+    let mut w = two_published("0.1.0", "0.2.0");
+    let bin = breaking(&w);
+    red(
+        call(&mut w, "0.2.0", Some("0.2.0"), bin.clone()),
+        "released head with a break",
+    );
+    // path 2: the tag run (strictly lower) is compared with 0.1.0: the step 0.1 -> 0.2 may break (`major`), green and said so
+    w.write_crates("0.2.0", 2);
+    w.n += 1;
+    let line = gate(&SemverArgs {
+        registry: w.reg.to_string_lossy().into_owned(),
+        package: "demo-base".into(),
+        source: w.src.clone(),
+        version: Some("0.2.0".parse().unwrap()),
+        semver_checks: Some(bin),
+        work_dir: w.root.join(format!("step-work-{}", w.n)),
+        strictly_lower: true,
+        require_baseline: false,
+    })
+    .unwrap()
+    .line("demo-base");
+    assert!(
+        line.contains("breaking step") && line.contains("0.2.0"),
+        "{line}"
+    );
+}
