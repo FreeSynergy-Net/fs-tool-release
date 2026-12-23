@@ -16,6 +16,7 @@ repos = [
   "FreeSynergy-Net/fs-messages",
   "FreeSynergy-Net/fs-tool-release",
   "FreeSynergy-Net/fs-crates",
+  "FreeSynergy-Net/fs-kernel-words",
   "FreeSynergy-Net/fs-kernel-forms",
   "FreeSynergy-Net/fs-kernel-objects",
   "FreeSynergy-Net/fs-kernel-rpc",
