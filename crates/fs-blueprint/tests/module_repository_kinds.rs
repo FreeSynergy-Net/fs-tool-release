@@ -1,4 +1,4 @@
-//! Pattern: Arrange-Act-Assert (cut repository-kinds RP7b: the kind keys `gives` and `exportable` reach commands.json; a secret field on `Repository` or `Platform` is refused).
+//! Pattern: Arrange-Act-Assert (cut repository-kinds step `RP7b`: the kind keys `gives` and `exportable` reach commands.json; a secret field on `Repository` or `Platform` is refused).
 
 use fs_blueprint::module_commands::emit;
 use serde_json::{json, Value};
