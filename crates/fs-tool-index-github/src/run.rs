@@ -36,6 +36,8 @@ pub struct IndexRun {
     pub tool_commit: String,
     /// The commit of the old index the import list names.
     pub import_commit: String,
+    /// The address of the generated index, from the data file of `origin/main`.
+    pub registry_address: String,
 }
 
 /// One run: `origin` is the tool checkout (its `origin/main` holds the lists), `import_dir` the checkout of the old index with the crate files of
@@ -75,5 +77,6 @@ pub fn generate_index(
         refusals: collected.refusals,
         tool_commit: data.tool_commit,
         import_commit: data.import_commit,
+        registry_address: data.registry_address,
     })
 }

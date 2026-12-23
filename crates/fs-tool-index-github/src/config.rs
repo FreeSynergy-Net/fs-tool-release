@@ -1,10 +1,7 @@
 //! Pattern: Value object (the `config.json` of the generated index: where cargo downloads the crates and where the registry API lives).
 
-/// The registry address decided for R3 (GitHub Pages of the repo `fs-index-crates`); the command takes it as an argument, this is its default.
-pub const DEFAULT_REGISTRY_URL: &str = "https://crates.freesynergy.net";
-
 /// The text of `config.json` for the registry at `base` (an `https` address, with or without a trailing slash): `dl` keeps the layout of the old
-/// index (`crates/<name>/<name>-<version>.crate`), `api` is the address itself.
+/// index (`crates/<name>/<name>-<version>.crate`). No `api`: a static Pages host has no publish API.
 ///
 /// # Errors
 /// `base` is not an `https://` address, or has a query, a fragment, an @, a space or a control character.
@@ -24,7 +21,6 @@ pub fn config_json(base: &str) -> Result<String, String> {
     }
     let value = serde_json::json!({
         "dl": format!("{base}/crates/{{crate}}/{{crate}}-{{version}}.crate"),
-        "api": base,
     });
     Ok(format!("{value}\n"))
 }
@@ -34,10 +30,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_address_gives_the_decided_config() {
+    fn the_decided_address_gives_the_decided_config() {
         assert_eq!(
-            config_json(DEFAULT_REGISTRY_URL).unwrap(),
-            "{\"api\":\"https://crates.freesynergy.net\",\"dl\":\"https://crates.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}\n"
+            config_json("https://crates.freesynergy.net").unwrap(),
+            "{\"dl\":\"https://crates.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}\n"
         );
     }
 
@@ -45,7 +41,7 @@ mod tests {
     fn trailing_slash_is_dropped() {
         assert_eq!(
             config_json("https://crates.freesynergy.net/").unwrap(),
-            config_json(DEFAULT_REGISTRY_URL).unwrap()
+            config_json("https://crates.freesynergy.net").unwrap()
         );
     }
 

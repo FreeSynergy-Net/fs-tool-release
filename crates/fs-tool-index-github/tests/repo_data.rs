@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
     parse_accepted_workflows, parse_allowed_registries, parse_import_file, parse_pinned_owners,
-    parse_skips, parse_transfers, parse_yanks_file,
+    parse_registry_address, parse_skips, parse_transfers, parse_yanks_file,
 };
 
 fn data(name: &str) -> String {
@@ -23,6 +23,10 @@ fn r1_every_data_file_parses_strictly_and_the_two_commit_headers_agree() {
     parse_transfers(&data("crate-owner-transfers.toml")).expect("transfers");
     parse_skips(&data("crate-skip.toml")).expect("skips");
     parse_allowed_registries(&data("allowed-registries.toml")).expect("registries");
+    assert_eq!(
+        parse_registry_address(&data("registry-address.toml")).expect("address"),
+        "https://crates.freesynergy.net"
+    );
     let (import_commit, imports) = parse_import_file(&data("crate-import.toml")).expect("imports");
     let (yank_commit, _) = parse_yanks_file(&data("crate-yanks.toml")).expect("yanks");
     assert_eq!(import_commit, yank_commit);

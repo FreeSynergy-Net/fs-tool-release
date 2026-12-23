@@ -139,3 +139,18 @@ pub fn parse_allowed_registries(text: &str) -> Result<Vec<String>, String> {
         .map(|e| field(e, "url"))
         .collect()
 }
+
+/// `data/registry-address.toml`: exactly one `[[registry]]` with `url`: the address the generated index is served at (the ONE place of it).
+///
+/// # Errors
+/// The file is not valid, has no `changed_by`, has not exactly one entry, or the entry has no url.
+pub fn parse_registry_address(text: &str) -> Result<String, String> {
+    let mut urls = load(text, "registry")?
+        .iter()
+        .map(|e| field(e, "url"))
+        .collect::<Result<Vec<_>, _>>()?;
+    match (urls.pop(), urls.is_empty()) {
+        (Some(url), true) => Ok(url),
+        _ => Err("registry-address.toml must hold exactly one [[registry]]".into()),
+    }
+}

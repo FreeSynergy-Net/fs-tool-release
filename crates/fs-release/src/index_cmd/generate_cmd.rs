@@ -69,14 +69,7 @@ fn generate(args: &GenerateArgs) -> i32 {
         .map_err(|_| RunError::Red("no gh at a listed path".to_string()))
         .and_then(|gh| {
             let origin = OriginReader::production(&GIT_PATHS, &args.tool_checkout)?;
-            generate_to_folder(
-                &origin,
-                &gh,
-                &args.scratch,
-                &args.old_index,
-                &args.out,
-                &args.registry_url,
-            )
+            generate_to_folder(&origin, &gh, &args.scratch, &args.old_index, &args.out)
         });
     match outcome {
         Ok(written) => {
