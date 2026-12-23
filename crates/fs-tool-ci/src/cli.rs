@@ -45,6 +45,8 @@ enum Sub {
     CheckCrateNames(crate::crate_names::CrateNamesArgs),
     /// The registry-version pins of a checkout: every dependency on a named crate gets the given minimum version, a minimum is never lowered (`--set NAME=VERSION`, `--check` writes nothing; rc 1 = a line would change).
     PinDeps(crate::pin_deps::PinDepsArgs),
+    /// The count of retired crate names over the live state (`origin/main`, after a fetch) of every repo of a list: consumers, pointer folders still there, unreadable repos (rc 1 = something remains).
+    RetiredCount(crate::retired_count::RetiredCountArgs),
     /// The gate `pointers`: every published row of the rename map for this repo has its generated pointer member, equal to the tool output (`--write` produces it; rc 1 = a finding, 2 = bad input).
     CheckPointers(crate::pointers::PointersArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
@@ -85,6 +87,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
         Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
         Sub::PinDeps(a) => crate::pin_deps::run(&a),
+        Sub::RetiredCount(a) => crate::retired_count::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
     }
