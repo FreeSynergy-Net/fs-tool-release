@@ -1,6 +1,6 @@
 //! Pattern: Specification (the ONE rule that admits every repo of our organisation to the release chain without an entry of its own, and what it never covers).
 //!
-//! Security boundary (advisor decision of 22.12.2026, floors F1-F5): the rule covers a repo only when its owner is exactly [`crate::owner::CURRENT_ORG`]
+//! Security boundary (advisor decision of 22.12.2026, floors F1-F5): the rule covers a repo only when its owner is exactly [`fs_tool_sys::owner::CURRENT_ORG`]
 //! (no case folding, no old owner), its name is on neither exclusion list (family prefixes and names of the security repos: they stay on the explicit list),
 //! and the repo itself is what the first landing saw: the numeric id from the API is recorded at the first landing and must match from then on; a fork or an
 //! archived repo is never covered. The lists and the rule change only in a commit whose `changed_by` names two advisors. The rule relaxes nothing else:
@@ -14,9 +14,10 @@ use serde::Deserialize;
 
 use crate::ctx::Ctx;
 use crate::gh::gh;
-use crate::outcome::Stop;
-use crate::owner::CURRENT_ORG;
-use crate::slug;
+use fs_tool_sys::advisors::names_two_advisors;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::owner::CURRENT_ORG;
+use fs_tool_sys::slug;
 
 /// The `[org-rule]` table of `data/security-list.toml` (its `changed_by` is the one of the file's top level).
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -31,20 +32,6 @@ pub struct OrgRule {
     /// The reference of the decision, naming at least two different advisors (`Advisor<N>`); the tool refuses a rule without it. This is only a text check: the real floor is that `.fs/preapproved.toml` lands only with two advisor rows.
     #[serde(default)]
     pub changed_by: String,
-}
-
-/// True when `text` names at least two different advisors (`Advisor<digits>`): the reference shape of every change of a closed list.
-#[must_use]
-pub fn names_two_advisors(text: &str) -> bool {
-    let mut seen: Vec<&str> = Vec::new();
-    for (i, _) in text.match_indices("Advisor") {
-        let rest = &text[i + "Advisor".len()..];
-        let n = rest.chars().take_while(char::is_ascii_digit).count();
-        if n > 0 && !seen.contains(&&rest[..n]) {
-            seen.push(&rest[..n]);
-        }
-    }
-    seen.len() >= 2
 }
 
 impl OrgRule {

@@ -1,7 +1,7 @@
 //! Pattern: Builder – the one `gh workflow run` call of the publish (the only write of the command), built from facts and data.
 
 use super::{KeyRef, RepoList, Settings};
-use crate::sys::Cmd;
+use fs_tool_sys::sys::Cmd;
 
 /// What is dispatched: the list, the key and the deploy flag.
 pub struct Dispatch<'a> {

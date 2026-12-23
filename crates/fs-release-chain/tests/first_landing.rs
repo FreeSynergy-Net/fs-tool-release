@@ -11,8 +11,8 @@ use fs_release_chain::approval::ROWS_KIND;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::{Note, Stop};
 use fs_release_chain::steps::{FirstLanding, Frame, Step};
+use fs_tool_sys::outcome::{Note, Stop};
 use landing::{ready_with, target, OURS};
 use support::{git, run_json, World};
 

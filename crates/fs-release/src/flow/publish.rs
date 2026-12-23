@@ -3,9 +3,9 @@
 use fs_release_chain::ctx::Ctx;
 use fs_release_chain::git::{self, short};
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::preapproved::Preapproved;
-use fs_release_chain::slug::validate_branch;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::slug::validate_branch;
 
 use super::{audited, green_report, guard, meta};
 use crate::task::Task;

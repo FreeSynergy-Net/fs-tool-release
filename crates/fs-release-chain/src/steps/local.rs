@@ -6,9 +6,9 @@ use crate::approval;
 use crate::git::short;
 use crate::ledger::Ledger;
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
 use crate::steps::{Frame, Step};
-use crate::sys::Cmd;
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::sys::Cmd;
 
 /// Blinc lock check, then the one measure (`scripts/gates.sh`: fmt, clippy pedantic, tests, rules).
 pub struct Gates;

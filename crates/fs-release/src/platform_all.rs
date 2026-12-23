@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap::Args;
-use fs_release_chain::sys::{Clock, Cmd, Runner, SystemClock, SystemRunner};
+use fs_tool_sys::sys::{Clock, Cmd, Runner, SystemClock, SystemRunner};
 use serde::Deserialize;
 
 use crate::platform_check::targets::{TargetList, EMBEDDED as TARGETS};

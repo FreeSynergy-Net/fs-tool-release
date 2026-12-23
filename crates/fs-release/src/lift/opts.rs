@@ -3,8 +3,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use fs_release_chain::outcome::Stop;
-use fs_release_chain::sys::{Cmd, Out, Runner};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Cmd, Out, Runner};
 
 /// The shared build slots: every cargo call of a lift goes through this script when it exists.
 pub const BUILD_SLOT: &str = "/srv/FreeSynergy/.scratch/build-slot.sh";

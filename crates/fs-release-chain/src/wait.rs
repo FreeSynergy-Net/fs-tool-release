@@ -13,10 +13,10 @@ use crate::args::Common;
 use crate::cli::build_target;
 use crate::ctx::{Ctx, Timing, MIN_POLL};
 use crate::meta::Reach;
-use crate::outcome::Stop;
 use crate::poll::{self, Filter, Verdict};
 use crate::reader::{self, Lease, SystemWall, Taken, Wall};
-use crate::sys::{Clock, SystemClock, SystemRunner};
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::sys::{Clock, SystemClock, SystemRunner};
 
 /// A clock whose sleep refreshes the lease first: a live holder keeps it however long the wait is.
 struct Leasing<'a> {

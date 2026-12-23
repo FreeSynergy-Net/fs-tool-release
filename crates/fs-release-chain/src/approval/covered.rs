@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use crate::approval::rows::{Row, Says};
 use crate::ctx::Ctx;
 use crate::git::{self, short};
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// Commit messages with one of these cannot be acknowledged: only a YES row lifts them.
 const MARKS: &[&str] = &["do not land", "not to land", "nicht landen", "not yet"];

@@ -13,7 +13,7 @@ use fs_release_chain::approval::RUNNER_DIR;
 use fs_release_chain::chain::Chain;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::runner;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use landing::{chain_file, ready, ready_with, run, target, OURS};
 use support::flow::stopped_at;
 use support::runs::run_json_events as fs_release_chain_runs;

@@ -12,9 +12,9 @@ use crate::ledger::Ledger;
 use crate::meta::Reach;
 pub use crate::origin::check_slug;
 use crate::origin::{configured_slug, now_secs};
-use crate::outcome::Outcome;
 use crate::runner::{self, Call};
-use crate::sys::{Cmd, Runner, SystemClock, SystemRunner};
+use fs_tool_sys::outcome::Outcome;
+use fs_tool_sys::sys::{Cmd, Runner, SystemClock, SystemRunner};
 
 /// The shared build slots (builds only run through this script).
 const BUILD_SLOT: &str = "/srv/FreeSynergy/.scratch/build-slot.sh";
@@ -138,7 +138,7 @@ fn wrapper(c: &Common) -> Vec<String> {
 
 pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, String> {
     if let Some(s) = &c.slug {
-        crate::slug::validate(s)?;
+        fs_tool_sys::slug::validate(s)?;
     }
     let git = |args: &[&str]| -> Result<String, String> {
         let cmd = Cmd {
@@ -161,7 +161,7 @@ pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, St
     let origin = configured_slug(runner, &c.repo_dir)?;
     let slug = match &c.slug {
         Some(given) => {
-            crate::slug::validate(given)?;
+            fs_tool_sys::slug::validate(given)?;
             if !given.eq_ignore_ascii_case(&origin) {
                 return Err(format!("--slug {given} but origin is {origin}"));
             }
@@ -169,8 +169,8 @@ pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, St
         }
         None => origin,
     };
-    crate::slug::validate(&slug)?;
-    crate::slug::validate(&c.catalog_slug)?;
+    fs_tool_sys::slug::validate(&slug)?;
+    fs_tool_sys::slug::validate(&c.catalog_slug)?;
     let state_dir = match &c.state_dir {
         Some(d) => d.clone(),
         None => PathBuf::from(git(&["rev-parse", "--absolute-git-dir"])?).join("fs-release-chain"),

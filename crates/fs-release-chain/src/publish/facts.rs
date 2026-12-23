@@ -8,7 +8,7 @@ use serde::Deserialize;
 use super::{Fact, Settings};
 use crate::reader::{self, ReaderProfile, Request, Wall};
 use crate::status::words::Words;
-use crate::sys::Runner;
+use fs_tool_sys::sys::Runner;
 
 /// One workflow run, as far as the publish needs it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

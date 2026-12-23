@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use std::io;
 
 use base64::Engine;
-use fs_release_chain::sys::{Cmd, Out, Runner};
+use fs_tool_sys::sys::{Cmd, Out, Runner};
 
 pub const LIST: &str = "# comment\n\nfs-one\nfs-two\n";
 

@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::io;
 
-use fs_release_chain::sys::{Cmd, Out, Runner, SystemRunner};
+use fs_tool_sys::sys::{Cmd, Out, Runner, SystemRunner};
 
 /// `release view` answers the given state, `workflow run` succeeds, any other `gh` call is an error. Every `gh` call is kept.
 pub struct MockGh {

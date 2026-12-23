@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use fs_release_chain::sys::Runner;
+use fs_tool_sys::sys::Runner;
 
 use super::command;
 

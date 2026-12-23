@@ -3,8 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use fs_release_chain::owner::OWNERS;
-use fs_release_chain::sys::{Cmd, Runner};
+use fs_tool_sys::owner::OWNERS;
+use fs_tool_sys::sys::{Cmd, Runner};
 use serde::Serialize;
 
 use super::LiftOpts;

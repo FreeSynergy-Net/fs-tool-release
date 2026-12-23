@@ -4,7 +4,7 @@
 mod support;
 
 use fs_release::lift;
-use fs_release_chain::sys::SystemRunner;
+use fs_tool_sys::sys::SystemRunner;
 use std::fs;
 use support::rel_tags::tag_release;
 use support::{chain_stub, git, World};

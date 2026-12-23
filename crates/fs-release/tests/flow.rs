@@ -8,8 +8,8 @@ use fs_release::lift;
 use fs_release::task::run_all;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Outcome;
-use fs_release_chain::sys::{FakeClock, Runner};
+use fs_tool_sys::outcome::Outcome;
+use fs_tool_sys::sys::{FakeClock, Runner};
 use support::gh::MockGh;
 use support::{git, World};
 
@@ -36,7 +36,7 @@ fn run_flow(w: &World, reach: Reach) -> (Outcome, Vec<String>) {
     (out, mock.dispatched())
 }
 
-fn one(w: &World, reach: Reach, which: usize) -> Result<String, fs_release_chain::outcome::Stop> {
+fn one(w: &World, reach: Reach, which: usize) -> Result<String, fs_tool_sys::outcome::Stop> {
     let (runner, clock) = (w.runner(), FakeClock::default());
     let c = ctx(w, &runner, &clock, reach);
     let mut all = flow::tasks();
@@ -48,9 +48,9 @@ fn one(w: &World, reach: Reach, which: usize) -> Result<String, fs_release_chain
     }
 }
 
-fn halt_reason(r: Result<String, fs_release_chain::outcome::Stop>) -> String {
+fn halt_reason(r: Result<String, fs_tool_sys::outcome::Stop>) -> String {
     match r {
-        Err(fs_release_chain::outcome::Stop::Halt { reason, .. }) => reason,
+        Err(fs_tool_sys::outcome::Stop::Halt { reason, .. }) => reason,
         other => panic!("expected a halt, got {other:?}"),
     }
 }
@@ -82,7 +82,7 @@ fn review_request_needs_a_green_lift_report_for_this_head() {
     assert!(
         matches!(
             one(&w, Reach::Local, 0),
-            Err(fs_release_chain::outcome::Stop::Red { .. })
+            Err(fs_tool_sys::outcome::Stop::Red { .. })
         ),
         "no report"
     );
@@ -92,7 +92,7 @@ fn review_request_needs_a_green_lift_report_for_this_head() {
     git(&w.work(), &["commit", "--quiet", "-m", "later"]);
     let r = one(&w, Reach::Local, 0);
     assert!(
-        matches!(&r, Err(fs_release_chain::outcome::Stop::Red { line }) if line.contains("lift again")),
+        matches!(&r, Err(fs_tool_sys::outcome::Stop::Red { line }) if line.contains("lift again")),
         "{r:?}"
     );
 }
@@ -129,14 +129,14 @@ fn an_approval_for_another_commit_is_stale_and_a_wrong_tag_is_red() {
     // Semantics changed by the runner-proof approval: a JA for another tree is RED now (it was a HALT), still no step runs.
     let stale = one(&w, Reach::Local, 1);
     assert!(
-        matches!(&stale, Err(fs_release_chain::outcome::Stop::Red { line }) if line.contains("approval-stale")),
+        matches!(&stale, Err(fs_tool_sys::outcome::Stop::Red { line }) if line.contains("approval-stale")),
         "{stale:?}"
     );
     git(&w.work(), &["tag", "-a", "v0.0.9", &old, "-m", "x"]);
     w.approve(&head, "JA");
     let r = one(&w, Reach::Local, 1);
     assert!(
-        matches!(&r, Err(fs_release_chain::outcome::Stop::Red { line }) if line.contains("exists on")),
+        matches!(&r, Err(fs_tool_sys::outcome::Stop::Red { line }) if line.contains("exists on")),
         "{r:?}"
     );
 }
@@ -226,7 +226,7 @@ fn a_local_tags_lock_cannot_go_through_the_flow() {
     assert_eq!(code, 0);
     let r = one(&w, Reach::Local, 0);
     assert!(
-        matches!(&r, Err(fs_release_chain::outcome::Stop::Red { line }) if line.contains("uncommitted")),
+        matches!(&r, Err(fs_tool_sys::outcome::Stop::Red { line }) if line.contains("uncommitted")),
         "{r:?}"
     );
 }

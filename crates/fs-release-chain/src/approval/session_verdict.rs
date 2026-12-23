@@ -12,7 +12,7 @@ use crate::approval::{ApprovalVerifier, Proof, VerdictKind};
 use crate::ctx::Ctx;
 use crate::git::{self, short};
 use crate::meta::Reach;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The word of this kind in every record: it must say "unproven".
 pub const SESSION_KIND: &str = "session-unproven";

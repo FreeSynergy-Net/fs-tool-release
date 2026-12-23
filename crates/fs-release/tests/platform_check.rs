@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use fs_release::platform_check::targets::{TargetList, EMBEDDED};
 use fs_release::platform_check::{check, exit_code, step_table, table, Request, Row, PLATFORMS};
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_tool_sys::sys::{Cmd, FakeClock, Out, Runner};
 
 /// Pattern: Test Double (answers like rustc, xcrun, the lock rule and cargo of a three crate workspace).
 struct Fake {

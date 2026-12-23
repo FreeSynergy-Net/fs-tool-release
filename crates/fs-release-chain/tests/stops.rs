@@ -7,7 +7,7 @@ use std::fs;
 use std::time::Duration;
 
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::{all_green, stopped_at};
 use support::{git, run_json, World, SLUG};
 

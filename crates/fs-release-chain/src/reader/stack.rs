@@ -3,7 +3,7 @@
 //! Pattern: Builder (the decorators in their fixed order over the raw source).
 
 use super::{Answer, Cached, Counted, Gated, RawGh, ReaderProfile, Request, Source, Wall};
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The private state folder of the reader (`$XDG_STATE_HOME/freesynergy/github-reader`, else below `$HOME/.local/state`): created `0700`.
 ///
@@ -34,7 +34,7 @@ pub fn state_dir() -> Result<std::path::PathBuf, Stop> {
 /// # Errors
 /// [`Stop::Red`] when the read fails or the gate delays it (the line says `retry-after=<seconds>`).
 pub fn read(
-    runner: &dyn crate::sys::Runner,
+    runner: &dyn fs_tool_sys::sys::Runner,
     profile: &ReaderProfile,
     wall: &dyn Wall,
     dir: &std::path::Path,

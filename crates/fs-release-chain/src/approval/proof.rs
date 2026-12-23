@@ -8,7 +8,7 @@ use crate::approval::{AdvisorRows, RunnerProof, SessionVerdict};
 use crate::ctx::Ctx;
 use crate::git::short;
 use crate::meta::Reach;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// The kind a run uses when the caller names none (`--verdict-kind`).
 pub const DEFAULT_KIND: &str = "runner";

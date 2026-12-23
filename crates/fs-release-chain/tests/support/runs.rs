@@ -7,7 +7,7 @@ use fs_release_chain::ctx::{Ctx, Target, Timing};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::runner;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 
 use super::World;
 

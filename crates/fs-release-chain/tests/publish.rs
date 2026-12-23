@@ -9,7 +9,7 @@ use fs_release_chain::publish::{
 };
 use fs_release_chain::reader::{ReaderProfile, SystemWall};
 use fs_release_chain::status::words::Words;
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_tool_sys::sys::{Cmd, FakeClock, Out, Runner};
 
 mod publish_fake;
 use publish_fake::FakeGh;

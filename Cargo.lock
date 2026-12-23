@@ -1352,6 +1352,7 @@ dependencies = [
  "fs-tool-index-generator",
  "fs-tool-index-github",
  "fs-tool-pointer-text",
+ "fs-tool-sys",
  "serde",
  "serde_json",
  "serde_norway",
@@ -1368,6 +1369,7 @@ dependencies = [
  "clap",
  "fs-kernel-registry 0.5.5",
  "fs-tool-allow-list",
+ "fs-tool-sys",
  "semver",
  "serde",
  "serde_json",
@@ -1473,6 +1475,10 @@ dependencies = [
  "fs-tool-allow-list",
  "toml 0.8.23",
 ]
+
+[[package]]
+name = "fs-tool-sys"
+version = "0.0.1"
 
 [[package]]
 name = "fs-types"

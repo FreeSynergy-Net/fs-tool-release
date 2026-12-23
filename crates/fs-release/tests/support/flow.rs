@@ -4,7 +4,7 @@ use std::fs;
 
 use fs_release_chain::ctx::Target;
 use fs_release_chain::origin::parse_date;
-use fs_release_chain::sys::SystemRunner;
+use fs_tool_sys::sys::SystemRunner;
 
 use super::{git, World};
 

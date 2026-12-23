@@ -4,7 +4,7 @@
 mod support;
 
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use std::fs;
 
 use support::flow::{all_green, stopped_at};

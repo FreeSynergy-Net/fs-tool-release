@@ -11,8 +11,8 @@ use crate::approval::{tag_grant, ApprovalVerifier, Proof, VerdictKind};
 use crate::ctx::Ctx;
 use crate::git::short;
 use crate::meta::Reach;
-use crate::outcome::Stop;
-use crate::slug;
+use fs_tool_sys::outcome::Stop;
+use fs_tool_sys::slug;
 
 /// The word of this kind in every record: it must say "unproven".
 pub const ROWS_KIND: &str = "advisor-rows-unproven";

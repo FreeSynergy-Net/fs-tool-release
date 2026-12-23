@@ -9,7 +9,7 @@ mod support;
 use std::fs;
 
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use landing::{ready, target, OURS};
 use support::flow::stopped_at;
 use support::runs::run_json_events;

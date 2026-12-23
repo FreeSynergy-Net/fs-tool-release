@@ -6,8 +6,8 @@ use std::fs;
 
 use fs_release_chain::approval::{verify, verify_publish, Ack, Approved, ROWS_KIND};
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::{Ctx, Timing};
+use fs_tool_sys::outcome::Stop;
 
 use crate::support::{git, World};
 

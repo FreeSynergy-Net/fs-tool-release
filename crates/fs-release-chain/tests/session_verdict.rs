@@ -9,8 +9,9 @@ use std::fs;
 use fs_release_chain::approval::{verify, SESSION_KIND};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
-use fs_release_chain::{runner, Ctx, Outcome, Timing};
+use fs_release_chain::{runner, Ctx, Timing};
+use fs_tool_sys::outcome::Outcome;
+use fs_tool_sys::outcome::Stop;
 use support::flow::{all_green, stopped_at};
 use support::{git, World};
 

@@ -11,8 +11,8 @@ use std::fs;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::steps::{Frame, Step, Version};
+use fs_tool_sys::outcome::Stop;
 use scripted::Scripted;
 use support::{git, World};
 

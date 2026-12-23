@@ -8,8 +8,8 @@ use crate::runs::{
     KindOf, KindSet, ObjectKind, RunError, RunId, RunKind, RunRecord, RunRules, RunStore, UsedBy,
     WhatIsIt,
 };
-use crate::slug;
 use crate::status::words::Words;
+use fs_tool_sys::slug;
 
 /// The note word that stands for the three-part line.
 const LINE_WORD: &str = "what-is-it";
@@ -154,8 +154,8 @@ pub fn show_json(
             language,
             format: crate::status::run::Format::Json,
         },
-        &crate::sys::SystemRunner::default(),
-        &crate::sys::SystemClock::new(),
+        &fs_tool_sys::sys::SystemRunner::default(),
+        &fs_tool_sys::sys::SystemClock::new(),
     )
     .map_err(|e| RunError::new("err.read", &[&e]))?;
     Ok(vec![status.json()])

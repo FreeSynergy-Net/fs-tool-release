@@ -8,17 +8,17 @@ use crate::ctx::Ctx;
 use crate::git::{self, short};
 use crate::ledger::{Entry, Ledger};
 use crate::meta::{Reach, Risk};
-use crate::outcome::{Note, Outcome, Stop};
 use crate::preapproved::{require_verdict_reach, Preapproved};
 use crate::registry;
 use crate::steps::Frame;
+use fs_tool_sys::outcome::{Note, Outcome, Stop};
 
 /// What has to hold before the first command; returns the list of `origin/main` read once for the whole run (none at
 /// local reach).
 fn preflight(ctx: &Ctx) -> Result<Option<Preapproved>, Stop> {
     let t = &ctx.target;
     approval::known(&ctx.verdict_kind, !ctx.acks.is_empty())?;
-    crate::slug::validate_branch(&t.base).map_err(Stop::red)?;
+    fs_tool_sys::slug::validate_branch(&t.base).map_err(Stop::red)?;
     if t.branch == t.base {
         return Err(Stop::red(format!(
             "{} is the base branch: the chain releases a branch, main only moves by merge-ff",

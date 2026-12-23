@@ -2,7 +2,7 @@
 
 use crate::ctx::Ctx;
 use crate::gh::gh;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// Starts a workflow by hand (`workflow_dispatch`), on the default branch.
 ///

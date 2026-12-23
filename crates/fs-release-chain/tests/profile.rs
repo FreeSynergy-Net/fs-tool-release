@@ -4,8 +4,8 @@ use std::path::Path;
 use std::process::Command;
 
 use fs_release_chain::chain::Chain;
-use fs_release_chain::outcome::Outcome;
 use fs_release_chain::registry;
+use fs_tool_sys::outcome::Outcome;
 
 fn file() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../chains/release.chain.yaml")

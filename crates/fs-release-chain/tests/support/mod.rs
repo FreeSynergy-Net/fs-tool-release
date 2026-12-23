@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use fs_release_chain::ctx::Target;
-use fs_release_chain::sys::{FakeClock, SystemRunner};
+use fs_tool_sys::sys::{FakeClock, SystemRunner};
 use tempfile::TempDir;
 
 pub const SLUG: &str = "Org/fs-demo";

@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::approval::{Ack, DEFAULT_KIND};
 use crate::meta::Reach;
 use crate::reader::ReaderProfile;
-use crate::sys::{Clock, Runner};
+use fs_tool_sys::sys::{Clock, Runner};
 
 /// The GitHub rate limit is tight: never more than one run query per this time.
 pub const MIN_POLL: Duration = Duration::from_secs(30);

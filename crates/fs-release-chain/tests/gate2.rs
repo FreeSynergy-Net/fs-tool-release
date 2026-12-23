@@ -7,7 +7,7 @@ use std::fs;
 
 use fs_release_chain::approval::ApprovalVerifier;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::{all_green, ci_rows, stopped_at};
 use support::{git, run_json, World, SLUG};
 
@@ -126,11 +126,8 @@ impl ApprovalVerifier for Never {
         &self,
         _: &fs_release_chain::Ctx,
         _: &str,
-    ) -> Result<fs_release_chain::approval::Proof, fs_release_chain::outcome::Stop> {
-        Err(fs_release_chain::outcome::Stop::halt(
-            "signature",
-            "a signature",
-        ))
+    ) -> Result<fs_release_chain::approval::Proof, fs_tool_sys::outcome::Stop> {
+        Err(fs_tool_sys::outcome::Stop::halt("signature", "a signature"))
     }
 }
 

@@ -8,9 +8,9 @@ use crate::gh::gh;
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
 use crate::org_rule;
-use crate::outcome::{Note, StepResult, Stop};
-use crate::slug;
 use crate::steps::{Frame, Identity, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::slug;
 
 /// The rule types a ruleset must hold on the new `main` (no force push, no deletion, required checks); data of the rule, one place.
 const REQUIRED_RULES: &[&str] = &["non_fast_forward", "deletion", "required_status_checks"];

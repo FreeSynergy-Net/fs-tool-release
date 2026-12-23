@@ -10,8 +10,8 @@ use crate::family::{family_states, later_family};
 pub use crate::family::{FamilyState, Gate};
 use crate::gh::Run;
 use crate::git::short;
-use crate::outcome::Stop;
 use crate::profile::OsFamily;
+use fs_tool_sys::outcome::Stop;
 
 /// What the judgement needs, nothing more.
 pub struct Input<'a> {

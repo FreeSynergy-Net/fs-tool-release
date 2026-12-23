@@ -5,9 +5,9 @@
 use crate::frozen_repos::{refusals, FileChange, FrozenRepos, Head};
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
-use crate::outcome::{Note, StepResult, Stop};
-use crate::slug;
 use crate::steps::{Frame, Step};
+use fs_tool_sys::outcome::{Note, StepResult, Stop};
+use fs_tool_sys::slug;
 
 /// The text of `path` at `rev`: `Ok(None)` when the path is not there, an error when git cannot tell (no answer is a no).
 fn at(f: &Frame, rev: &str, path: &str) -> Result<Option<String>, Stop> {

@@ -3,8 +3,8 @@
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 
-use fs_release_chain::outcome::Stop;
 use fs_release_chain::reader::{Answer, Request, Source, Wall};
+use fs_tool_sys::outcome::Stop;
 
 pub struct Fixed(pub Cell<u64>);
 impl Wall for Fixed {

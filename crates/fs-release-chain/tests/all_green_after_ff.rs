@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use fs_release_chain::gh::Run;
 use fs_release_chain::green::{judge, Gate, Input};
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 const HEAD: &str = "f392239e0a7328973a396dea8cbc11a33af07481";
 

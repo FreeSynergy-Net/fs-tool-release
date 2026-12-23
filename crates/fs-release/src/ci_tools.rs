@@ -8,7 +8,7 @@
 use std::fs;
 use std::path::Path;
 
-use fs_release_chain::owner::OWNERS;
+use fs_tool_sys::owner::OWNERS;
 
 use crate::address::uses_line::REPO_NAMES;
 

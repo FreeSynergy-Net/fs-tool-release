@@ -4,7 +4,7 @@ use std::fs;
 
 use fs_release_chain::ctx::Ctx;
 use fs_release_chain::git;
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 use super::{green_report, guard, report_path};
 use crate::task::Task;

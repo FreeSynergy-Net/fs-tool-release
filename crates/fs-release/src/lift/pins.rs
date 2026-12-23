@@ -1,6 +1,6 @@
 //! Pattern: Strategy (the step `pins`, before `lock-sources`: raise the fs-release pins of the lifted repo to the release tag, never lower one).
 
-use fs_release_chain::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 use super::checks::red_line;
 use super::LiftEnv;

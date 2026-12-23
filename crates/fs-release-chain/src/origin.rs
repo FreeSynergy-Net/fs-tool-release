@@ -3,18 +3,20 @@
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use crate::sys::{Cmd, Runner};
+use fs_tool_sys::sys::{Cmd, Runner};
 
 /// `Owner/name` of a GitHub URL. Only two exact forms count: `https://github.com/<owner>/<name>[.git]` and
 /// `git@github.com:<owner>/<name>[.git]`. No substring match, no other host, no user part, no trailing junk; the slug must
-/// also pass [`crate::slug::validate`] (so no Unicode, `%`, NUL, `..`).
+/// also pass [`fs_tool_sys::slug::validate`] (so no Unicode, `%`, NUL, `..`).
 #[must_use]
 pub fn slug_of(url: &str) -> Option<String> {
     let rest = ["https://github.com/", "git@github.com:"]
         .iter()
         .find_map(|p| url.strip_prefix(p))?;
     let slug = rest.strip_suffix(".git").unwrap_or(rest);
-    crate::slug::validate(slug).ok().map(|()| slug.to_string())
+    fs_tool_sys::slug::validate(slug)
+        .ok()
+        .map(|()| slug.to_string())
 }
 
 /// The repo `origin` of `dir` is configured for: the raw `remote.origin.url` (not rewritten by `insteadOf`) and every
@@ -54,7 +56,7 @@ pub fn configured_slug(runner: &dyn Runner, dir: &Path) -> Result<String, String
 /// # Errors
 /// A sentence when the origin URL names another repo (or none).
 pub fn check_slug(given: &str, origin_url: &str) -> Result<(), String> {
-    crate::slug::validate(given)?;
+    fs_tool_sys::slug::validate(given)?;
     match slug_of(origin_url) {
         Some(o) if o.eq_ignore_ascii_case(given) => Ok(()),
         Some(o) => Err(format!("--slug {given} but origin is {o}")),

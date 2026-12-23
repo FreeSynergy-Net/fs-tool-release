@@ -7,7 +7,7 @@ use std::fs;
 
 use fs_release_chain::cli::check_slug;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use support::flow::all_green;
 use support::{git, run_json, World, CAT};
 

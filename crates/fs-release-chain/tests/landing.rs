@@ -11,7 +11,7 @@ use std::fs;
 use fs_release_chain::chain::Chain;
 use fs_release_chain::evidence;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::Outcome;
+use fs_tool_sys::outcome::Outcome;
 use landing::{chain_file, ready, release_answer, run, target};
 use support::flow::stopped_at;
 use support::git;

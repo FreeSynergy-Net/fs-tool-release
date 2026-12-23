@@ -9,7 +9,8 @@ use std::process::Command;
 use fs_release_chain::approval::{verifiers, DEFAULT_KIND, ROWS_KIND, SESSION_KIND};
 use fs_release_chain::ledger::Ledger;
 use fs_release_chain::meta::Reach;
-use fs_release_chain::{runner, Ctx, Outcome, Timing};
+use fs_release_chain::{runner, Ctx, Timing};
+use fs_tool_sys::outcome::Outcome;
 use support::flow::stopped_at;
 use support::World;
 

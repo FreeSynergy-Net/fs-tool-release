@@ -7,7 +7,7 @@ use fs_release_chain::ctx::{Ctx, ReaderSetup, Target, Timing};
 use fs_release_chain::gh;
 use fs_release_chain::meta::Reach;
 use fs_release_chain::reader::ReaderProfile;
-use fs_release_chain::sys::{Cmd, FakeClock, Out, Runner};
+use fs_tool_sys::sys::{Cmd, FakeClock, Out, Runner};
 
 /// Answers every `gh api --include` with one scripted body and remembers the calls.
 struct FakeGh {

@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 # The one reader of the registry allow list (and the version of a tag): no second parser in this tool.
 fs-tool-allow-list = { path = "../fs-tool-allow-list" }
+fs-tool-sys = { path = "../fs-tool-sys" }
 semver = "1"
 clap = { version = "4", features = ["derive", "env"] }
 # The one registry and its key trait (std only): no second one in this tool.

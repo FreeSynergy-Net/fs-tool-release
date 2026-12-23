@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// One finished or stopped command.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::ctx::Ctx;
 use crate::git;
-use crate::outcome::Stop;
+use fs_tool_sys::outcome::Stop;
 
 /// One OS family and the workflows that run its build and test legs (`linux = ["check"]`, `windows = ["windows"]`).
 /// Pattern: Value object. The FIRST family of the list is the one landing and pinning wait for; the others gate the tag.

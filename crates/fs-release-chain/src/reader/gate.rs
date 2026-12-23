@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::outcome::Stop;
 use crate::reader::{Answer, ReaderProfile, Request, Source, Wall};
+use fs_tool_sys::outcome::Stop;
 
 const FILE: &str = "budget.toml";
 
