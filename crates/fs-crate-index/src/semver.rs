@@ -254,7 +254,9 @@ pub fn gate_skipping(
         krate.display()
     );
     let new = manifest_version(&a.source, pkg)?;
-    let breaking = step::may_break(&published, &new);
+    // the type of the release: `major` only when the baseline is BELOW the new version and the step may break (the new version itself is no prior, see `step::may_break`);
+    // the new version as its own baseline (a branch at a released version) is `minor`: a break made after the release is red
+    let breaking = base < new && step::may_break(&published, &new);
     let flags = match &applied {
         Some(x) => x.flags(pkg, &into.join(format!("{pkg}-{base}")))?,
         None => Vec::new(),
