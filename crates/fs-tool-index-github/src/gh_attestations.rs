@@ -77,6 +77,8 @@ impl<'a> GhAttestations<'a> {
             "--deny-self-hosted-runners",
             "--format",
             "json",
+            "--limit",
+            "100",
         ]);
         // the cleared environment passes only the token: no GH_HOST, no GH_REPO, nothing that could point `gh` elsewhere
         crate::gh::run_cleared(command, "gh attestation verify")

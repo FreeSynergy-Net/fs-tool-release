@@ -16,6 +16,8 @@ fn k1_01_a_tag_with_a_path_or_shell_character_is_refused_before_any_api_path() {
         "v1.2",
         "v0.1.0 ",
         "v0.1.0/../x",
+        "main",
+        "heads/main",
     ]
     .iter()
     .enumerate()

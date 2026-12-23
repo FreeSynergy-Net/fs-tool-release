@@ -82,3 +82,22 @@ fn e3_05_not_json_or_empty_is_red() {
 }
 
 // ---- the whole object with a fake gh
+
+#[test]
+fn e5_01_a_time_field_with_a_sign_or_a_letter_is_red() {
+    for stamp in [
+        "+026-12-23T10:11:12Z",
+        "2026-+1-23T10:11:12Z",
+        "2026-12-+3T10:11:12Z",
+        "2026-12-23T+0:11:12Z",
+        "2026-12-23T10:-1:12Z",
+        "2026-12-23T10:11:+2Z",
+        "2026-12-23T10:11:12+0a:00",
+    ] {
+        let signed = mutate(
+            &["verificationResult", "verifiedTimestamps"],
+            json!([{"type": "Tlog", "timestamp": stamp}]),
+        );
+        assert!(run(&[signed]).is_err(), "{stamp} must be red");
+    }
+}

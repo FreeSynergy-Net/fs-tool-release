@@ -10,7 +10,7 @@ fn e4_09_a_failing_api_call_fails_the_whole_run() {
     std::fs::remove_file(
         fake.dir
             .join("api")
-            .join(key(&format!("repos/{SLUG}/compare/{COMMIT}...main"))),
+            .join(key(&format!("repos/{SLUG}/compare/{COMMIT}...heads/main"))),
     )
     .expect("rm");
     let err = fake.run().expect_err("no partial index");

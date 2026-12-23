@@ -107,7 +107,7 @@ impl Fake {
             &json!({"object": {"type": "commit", "sha": COMMIT}}),
         );
         self.put_json(
-            &format!("repos/{slug}/compare/{COMMIT}...main"),
+            &format!("repos/{slug}/compare/{COMMIT}...heads/main"),
             &json!({"status": status}),
         );
     }

@@ -28,9 +28,12 @@ impl GhReleases {
         Ok(Ok(text(target, "sha")?.to_string()))
     }
 
-    /// Is the commit on main? `compare/<commit>...main` says `ahead` or `identical` when it is; `behind` and `diverged` mean it is NOT.
+    /// Is the commit on main? `compare/<commit>...heads/main` says `ahead` or `identical` when it is; `behind` and `diverged` mean it is NOT.
     pub(crate) fn on_main(&self, slug: &str, commit: &str) -> Result<bool, String> {
-        let answer = self.api(&format!("repos/{slug}/compare/{commit}...main"), false)?;
+        let answer = self.api(
+            &format!("repos/{slug}/compare/{commit}...heads/main"),
+            false,
+        )?;
         Ok(matches!(text(&answer, "status")?, "ahead" | "identical"))
     }
 }

@@ -64,6 +64,7 @@ fn epoch(stamp: &str) -> Result<u64, String> {
     let field = |range: std::ops::Range<usize>| {
         stamp
             .get(range)
+            .filter(|t| t.bytes().all(|b| b.is_ascii_digit()))
             .and_then(|t| t.parse::<i64>().ok())
             .ok_or_else(bad)
     };

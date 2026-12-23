@@ -107,6 +107,7 @@ fn e3_06_the_object_accepts_a_good_run_and_passes_every_pinned_flag() {
         &format!("--signer-digest {SIGNER_SHA}"),
         "--signer-workflow FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml",
         "--repo FreeSynergy-Net/fs-lib-a",
+        "--limit 100",
     ] {
         assert!(args.contains(flag), "missing `{flag}` in {args}");
     }
