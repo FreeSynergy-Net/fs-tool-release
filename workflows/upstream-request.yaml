@@ -556,7 +556,7 @@ do:
         freesynergy.net:bot-seat: upstream-request.korrektur-eintragen
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Notes in the report: place, old and new version (commit or edit time), the diff, the proofs of the numbers, who changed it. Checklist (`.scratch/FEATURES-OFFEN.md`) is updated by the caller."
+        freesynergy.net:summary: "Notes in the report: place, old and new version (commit or edit time), the diff, the proofs of the numbers, who changed it. Checklist (`.scratch/FEATURES-OPEN.md`) is updated by the caller."
   - pr-after-answer:
       call: pr-gate:0.0.18@fs
       with:

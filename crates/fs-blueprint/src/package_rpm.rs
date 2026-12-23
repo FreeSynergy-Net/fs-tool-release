@@ -137,7 +137,7 @@ pub(crate) fn program_package(
             config: false,
         });
         tree(&folder.join("forms"), &format!("{base}/forms"), &mut files)?;
-        // N3 (card in FEATURES-OFFEN): once the starter looks into the frontend package, `[[frontend]]` layouts leave this package (files.retain). Until then the layout is in BOTH packages (paths differ: programs/<p>/forms/.. and frontends/<p>/forms/.., no conflict).
+        // N3 (card in FEATURES-OPEN): once the starter looks into the frontend package, `[[frontend]]` layouts leave this package (files.retain). Until then the layout is in BOTH packages (paths differ: programs/<p>/forms/.. and frontends/<p>/forms/.., no conflict).
     }
     // the declaration of the settings (Pflicht, an empty list is valid) and the words of the program: the same relative paths as in a module package
     let settings =

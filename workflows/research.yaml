@@ -64,7 +64,7 @@ do:
         freesynergy.net:bot-seat: research.sammeln
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Haiku (level 1) answers each question of `questions` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht proven` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OFFEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
+        freesynergy.net:summary: "Haiku (level 1) answers each question of `questions` in the result file, one block per question. The first line of the result is `Haiku, ungegengelesen`. EVERY statement carries a SOURCE (URL or file:line) and its STATE (head hash or date of reading); a statement from memory is marked `Kopfwissen` and counts as unproven; `unbekannt` / `nicht proven` is allowed and preferred to a guess. A page that cannot be read is named as such and reported, never filled from memory (the user may copy its content). Short: no narrative, no evidence by adjectives; a table or list with source lines. No code is written, no build slot is used, nothing is copied from a source (ADR 0013, own words). Haiku does not tick the checklist `.scratch/FEATURES-OPEN.md` (CLAUDE.md 13): it names in the report which existing line it would tick."
   - sources-check:
       call: sources-check:0.0.18@fs
       with:
@@ -88,7 +88,7 @@ do:
         freesynergy.net:bot-seat: research.karten
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Proposes lines for `.scratch/FEATURES-OFFEN.md` in the result file only (the controller enters them; Haiku does not write the checklist): `[ ]` lines for what is new (a needed `cut` or `dossier`, a needed upstream hint as a copy block for the user, a gap), and the quoted text of the EXISTING line that the result ticks (CLAUDE.md 6)."
+        freesynergy.net:summary: "Proposes lines for `.scratch/FEATURES-OPEN.md` in the result file only (the controller enters them; Haiku does not write the checklist): `[ ]` lines for what is new (a needed `cut` or `dossier`, a needed upstream hint as a copy block for the user, a gap), and the quoted text of the EXISTING line that the result ticks (CLAUDE.md 6)."
   - count:
       call: count-read-only:0.0.18@fs
       with:

@@ -1,4 +1,4 @@
-# checklist-tick: replaces the hand edit of CHECKLIST.md / FEATURES-OFFEN. Interim until `task.end` with an outcome on the bound checklist (TV-2/TV-9). Input: file, line (the exact quoted `- [ ] ...` line).
+# checklist-tick: replaces the hand edit of CHECKLIST.md / FEATURES-OPEN. Interim until `task.end` with an outcome on the bound checklist (TV-2/TV-9). Input: file, line (the exact quoted `- [ ] ...` line).
 # Specification (OX-W0, PLAN-objects-everything section 1.4, user rule 14.12. CLAUDE.md section 7): a recurring job is a WORKFLOW over MODULE COMMANDS, not a tool. Every `call` below is a module command (`<command>@<module>`), not a script; a command a module lacks is a card in CHECKLIST.md (`module X lacks command Y`) and EXTENDS that module, never a script. Until the commands exist the job is done by hand and the hand work is the proof of the spec.
 # Order: `Workflow <name>, step <id>, parameters ...` (docs/prompt-template.md). FS profile: see README.md. Nothing here is runnable yet; the interim chains are the scripts named in the summaries.
 document:

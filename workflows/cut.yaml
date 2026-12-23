@@ -85,7 +85,7 @@ do:
         freesynergy.net:bot-seat: cut.karten
         freesynergy.net:gate: none
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "Proposes lines for .scratch/FEATURES-OFFEN.md as `[ ]` lines in the matching section, in the result file only (the client enters them; an agent of this flow does not write the checklist). An existing line is only ticked `[x]` plus date (CLAUDE.md 6), a new line only for something really new. Blockers are listed visibly."
+        freesynergy.net:summary: "Proposes lines for .scratch/FEATURES-OPEN.md as `[ ]` lines in the matching section, in the result file only (the client enters them; an agent of this flow does not write the checklist). An existing line is only ticked `[x]` plus date (CLAUDE.md 6), a new line only for something really new. Blockers are listed visibly."
   - report:
       call: report-to-strategy:0.0.18@fs
       with:

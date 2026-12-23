@@ -395,14 +395,14 @@ do:
       call: checklist-tick:0.0.18@fs
       with:
         card: ${ .input.card }
-        file: .scratch/FEATURES-OFFEN.md
+        file: .scratch/FEATURES-OPEN.md
       metadata:
         freesynergy.net:actor: ai
         freesynergy.net:actor-type: Service
         freesynergy.net:bot-seat: components-build.checkliste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Tick the EXISTING line in `.scratch/FEATURES-OFFEN.md` (`[ ]` to `[x]` plus date), never a new `[x]` line; new things as `[ ]` in the right section; read before writing (lesson 24.11.). No report is final before this."
+        freesynergy.net:summary: "Tick the EXISTING line in `.scratch/FEATURES-OPEN.md` (`[ ]` to `[x]` plus date), never a new `[x]` line; new things as `[ ]` in the right section; read before writing (lesson 24.11.). No report is final before this."
   - report:
       call: report-to-strategy:0.0.18@fs
       with:

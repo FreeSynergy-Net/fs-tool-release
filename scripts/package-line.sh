@@ -5,7 +5,7 @@
 # Publishable = `publish` null (any registry; also red by gate 4) or naming `freesynergy` (cargo metadata --no-deps); `publish = false` is left out. All of them in one call = one line: the allow list of fs-crates
 # (which packages form a line) is NOT read here (honest limit: a repo with two lines is packaged as one; harmless, the call only needs the overlay). No publishable package = a line `gates-skipped:`, rc 0.
 # Limit: ONE package without the field is NOT found here (no overlay is needed for it, cargo package stays green): only gate 4 of `check-sources` catches that. Runs only where the lock rule says `library`
-# (no tracked Cargo.lock): a repo with a lock + binary (fs-components) is not covered (card C4 in FEATURES-OFFEN.md).
+# (no tracked Cargo.lock): a repo with a lock + binary (fs-components) is not covered (card C4 in FEATURES-OPEN.md).
 # --no-verify: no build (the pull job verifies). Metadata that cannot be listed or read (cargo metadata fails, jq missing or fails, not JSON, no `packages`) is red, never `gates-skipped`: an error is read into a variable and its rc checked.
 set -uo pipefail
 root="$(cd "${1:?usage: package-line.sh <repo root>}" && pwd)"

@@ -345,7 +345,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "The machine checks: no copy is left anywhere (`git grep` over all repos), old branches of the move are marked \"never merge\", `keep` entries still justified, the checklist `.scratch/FEATURES-OFFEN.md` is pulled along (the EXISTING line is ticked `[ ]` -> `[x]` with a date, no new line). Red goes back to the step it names. (Spezifikation, Werkzeug folgt)"
+        freesynergy.net:summary: "The machine checks: no copy is left anywhere (`git grep` over all repos), old branches of the move are marked \"never merge\", `keep` entries still justified, the checklist `.scratch/FEATURES-OPEN.md` is pulled along (the EXISTING line is ticked `[ ]` -> `[x]` with a date, no new line). Red goes back to the step it names. (Spezifikation, Werkzeug folgt)"
   - escalation:
       set:
         todo: lib-umzug-eskalation

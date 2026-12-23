@@ -23,7 +23,7 @@ do:
         freesynergy.net:bot-seat: module-extend.reste-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md 11) MANDATORY FIRST step, read only: git status, untracked files, local branches without push, unreviewed/* without a request, begun reports in the repo of the order. What is found is finished or classified (card in FEATURES-OFFEN.md, outdated with reason) BEFORE the cut is touched; nothing is deleted or overwritten silently."
+        freesynergy.net:summary: "[RESTE-PRUEFEN] (CLAUDE.md 11) MANDATORY FIRST step, read only: git status, untracked files, local branches without push, unreviewed/* without a request, begun reports in the repo of the order. What is found is finished or classified (card in FEATURES-OPEN.md, outdated with reason) BEFORE the cut is touched; nothing is deleted or overwritten silently."
   - cut-read:
       call: cut-read:0.0.18@fs
       with:
@@ -193,7 +193,7 @@ do:
         freesynergy.net:bot-seat: module-extend.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Report: head, packages, test and review result, what is not proven; tick the EXISTING line in .scratch/FEATURES-OFFEN.md (CLAUDE.md 6) and write the pin line to PINS.md."
+        freesynergy.net:summary: "Report: head, packages, test and review result, what is not proven; tick the EXISTING line in .scratch/FEATURES-OPEN.md (CLAUDE.md 6) and write the pin line to PINS.md."
   - escalation:
       set:
         todo: eskalation

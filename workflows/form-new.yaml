@@ -27,7 +27,7 @@ do:
         freesynergy.net:bot-seat: form-new.vorhanden-pruefen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OFFEN.md`. Result `finding` = { art: existing | neu, verweis (\"extend <name>@<version>\"), extend (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `existing`, `new` sets `false`), evidence (what was searched, paths, heads) }. `existing` = the form is extended by a minor line (`extend: true`) or nothing is done (`extend: false`); `new` needs a reason and proof."
+        freesynergy.net:summary: "MANDATORY FIRST STEP: is the form or the standard already there? Read `schema/forms.txt` on origin/main of fs-interfaces (`gh api`, NOT a stale clone), the branches `unreviewed/*` of fs-interfaces (`git ls-remote`), the drafts under `.scratch/woche-*/form/formkatalog/`, the catalog of components (`contract/blocks/*.toml` in fs-components: `forms = [...]`) and `FEATURES-OPEN.md`. Result `finding` = { art: existing | neu, verweis (\"extend <name>@<version>\"), extend (bool: `true` = a minor line is needed, `false` = nothing to change; only read for `existing`, `new` sets `false`), evidence (what was searched, paths, heads) }. `existing` = the form is extended by a minor line (`extend: true`) or nothing is done (`extend: false`); `new` needs a reason and proof."
   - existing-check-check:
       call: finding-evidence:0.0.18@fs
       with:
@@ -211,7 +211,7 @@ do:
         freesynergy.net:bot-seat: form-new.bericht
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Report: full SHAs, CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows, as named by the caller; id, conclusion, headSha, read with `gh` at the exact head), the named version line (not decided), the counterpart gaps, the open points. The checklist `FEATURES-OFFEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule (6)."
+        freesynergy.net:summary: "Report: full SHAs, CI run ids per repo (ALL workflows of the target repo at the exact head, incl. Windows, as named by the caller; id, conclusion, headSha, read with `gh` at the exact head), the named version line (not decided), the counterpart gaps, the open points. The checklist `FEATURES-OPEN.md`: the EXISTING lines are ticked (`[ ]` to `[x]` + date), a new line only for something really new. Copy blocks in the report follow rule (6)."
   - abort:
       set:
         todo: abbruch

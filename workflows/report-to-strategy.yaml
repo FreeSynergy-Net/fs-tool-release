@@ -43,7 +43,7 @@ do:
         freesynergy.net:bot-seat: report-to-strategy.arbeitsliste
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Runs only when the goal was not reached (`if`); MANDATORY then (user rule 20.11.): never report only `blocked`. The agent keeps going as far as it can and delivers a WORK LIST: (1) the concrete steps still to do, (2) the errors with file:line, error text and cause if known, (3) what is missing (decision, dependency, tool). Each entry is small enough to become the next order. The list goes into the branch report (_bericht/BERICHT.md) and every open item as a new `[ ]` line into _bericht/FEATURES.md (the coordinator copies them into .scratch/FEATURES-OFFEN.md in the fitting section, CLAUDE.md section 6). A report of an unfinished goal without this list is red; a plain `blocked` or `es klemmt` is not a result."
+        freesynergy.net:summary: "Runs only when the goal was not reached (`if`); MANDATORY then (user rule 20.11.): never report only `blocked`. The agent keeps going as far as it can and delivers a WORK LIST: (1) the concrete steps still to do, (2) the errors with file:line, error text and cause if known, (3) what is missing (decision, dependency, tool). Each entry is small enough to become the next order. The list goes into the branch report (_bericht/BERICHT.md) and every open item as a new `[ ]` line into _bericht/FEATURES.md (the coordinator copies them into .scratch/FEATURES-OPEN.md in the fitting section, CLAUDE.md section 6). A report of an unfinished goal without this list is red; a plain `blocked` or `es klemmt` is not a result."
   - send:
       call: send-report:0.0.18@fs
       metadata:
