@@ -99,6 +99,20 @@ impl Row {
             .any(|w| names_head(&w[0], commit) && says(&w[1], commit) == Says::No)
     }
 
+    /// The advisor number of the agreed marker `[by AdvisorN]` as the FIRST token of the cell after the verdict (cell 4 of the row), nowhere else; `None` for a
+    /// row without it. The one author mark of every advisor row (the same one the pipe row gate counts).
+    #[must_use]
+    pub fn marker(&self) -> Option<String> {
+        let cell = self.rest.get(2)?.trim_start();
+        let after = cell.strip_prefix("[by ")?;
+        let word = after.split(']').next()?.trim();
+        let digits = word
+            .strip_prefix("Advisor")
+            .or_else(|| word.strip_prefix("advisor"))?;
+        (!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()))
+            .then(|| digits.to_string())
+    }
+
     /// `N commits on <base>` in the sha cell, when it is written so.
     #[must_use]
     pub fn range(&self) -> Option<(usize, &str)> {

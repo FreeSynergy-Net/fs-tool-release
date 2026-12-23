@@ -46,8 +46,12 @@ pub fn allowed(rows: &[Row], repo: &str, head: &str) -> bool {
     advisors(rows, repo, head).len() >= 2
 }
 
-/// The ONE advisor a row names (subject and verdict cell: `advisor 3`, `Advisor3`), as its number; a row naming two different advisors names none.
+/// The ONE advisor a row names, as its number: the marker `[by AdvisorN]` that starts cell 4 FIRST (the row shape all advisors agreed; a verdict that mentions another advisor, like "second
+/// row beside Advisor1", then counts for its author), and only without a marker the subject and verdict cell (`advisor 3`, `Advisor3`); a row naming two different advisors names none.
 fn advisor_of(row: &Row) -> Option<String> {
+    if let Some(n) = row.marker() {
+        return Some(n);
+    }
     let text = format!("{} {}", row.subject, row.verdict).to_ascii_lowercase();
     let mut found = BTreeSet::new();
     for (at, _) in text.match_indices("advisor") {
