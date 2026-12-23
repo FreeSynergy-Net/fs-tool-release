@@ -14,6 +14,7 @@ fn all_files() -> Vec<(&'static str, String)> {
         ("crate-owner-transfers.toml", "changed_by = \"rows\"\n".into()),
         ("crate-skip.toml", "changed_by = \"rows\"\n".into()),
         ("allowed-registries.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://example.invalid/index\"\n".into()),
+        ("registry-address.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://crates.freesynergy.net\"\n".into()),
         ("crate-yanks.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[yank]]\nname = \"fs-lib-a\"\nreason = \"bad\"\nversion = \"0.1.0\"\n")),
         ("crate-import.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"aa\"\nversion = \"0.1.0\"\n")),
         ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n".into()),
@@ -30,6 +31,7 @@ fn t1_every_list_is_read_from_origin_main_and_the_security_list_answers_for_name
     let (origin, clone) = origin_and_clone("tool-data-t1", &refs(&files));
     let data = load_tool_data(&reader(&origin, &clone)).expect("data");
     assert_eq!(data.workflows[0].tag, "v0.3.0");
+    assert_eq!(data.registry_address, "https://crates.freesynergy.net");
     assert_eq!(data.lists.pinned[0].name, "fs-signing-x");
     assert_eq!(
         data.lists.allowed_registries,

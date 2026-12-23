@@ -32,9 +32,6 @@ pub struct GenerateArgs {
     /// The folder the index files are written to: it must be empty or missing.
     #[arg(long)]
     pub out: PathBuf,
-    /// The address the generated index is served at (`dl` and `api` of its `config.json`).
-    #[arg(long, default_value = fs_tool_index_github::DEFAULT_REGISTRY_URL)]
-    pub registry_url: String,
 }
 
 #[derive(Args, Debug)]

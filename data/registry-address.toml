@@ -1,0 +1,5 @@
+changed_by = "rows: Advisor2 + Advisor3, 24.12.2026 (user decision: the address of the generated index)."
+# The ONE place of the address of the generated crate index (GitHub Pages of FreeSynergy-Net/fs-index-crates).
+# `config.json` (`dl`) and every consumer switch read it from here; nothing else holds the address as a constant.
+[[registry]]
+url = "https://crates.freesynergy.net"

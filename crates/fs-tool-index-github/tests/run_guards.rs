@@ -28,7 +28,6 @@ fn r3_a_changed_checksum_of_a_version_of_the_old_index_is_red_and_nothing_is_wri
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect_err("a changed deployed row is red");
     assert!(err.to_string().contains("RED, nothing written"), "{err}");
@@ -47,15 +46,14 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect("a green run");
     assert_eq!(written.files, 3, "two crate files and config.json");
     let config = std::fs::read_to_string(out.join("config.json")).expect("config.json");
-    assert!(
-        config.contains("https://crates.freesynergy.net/crates/{crate}/{crate}-{version}.crate")
-            && config.contains("\"api\":\"https://crates.freesynergy.net\""),
-        "{config}"
+    assert_eq!(
+        config,
+        "{\"dl\":\"https://crates.freesynergy.net/crates/{crate}/{crate}-{version}.crate\"}
+"
     );
     assert!(out.join(path_of("fs-old")).is_file() && out.join(path_of("fs-lib-a")).is_file());
     assert!(!out.with_file_name(".out.writing").exists());
@@ -95,7 +93,6 @@ fn r6_a_deployed_version_that_the_run_does_not_produce_is_red_and_nothing_is_wri
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect_err("a vanished row is red");
     assert!(
@@ -135,7 +132,6 @@ fn r7_the_refusals_are_named_in_the_summary() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect("green");
     assert_eq!(written.refused, 1);
@@ -178,7 +174,6 @@ fn r8_a_control_character_of_a_github_tag_is_not_printed() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect("green");
     assert_eq!(written.reasons.len(), 1);
@@ -216,7 +211,6 @@ fn r9_a_failing_gh_is_could_not_ask_and_a_red_run_is_red() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect_err("no answer");
     assert!(
@@ -234,7 +228,6 @@ fn r9_a_failing_gh_is_could_not_ask_and_a_red_run_is_red() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        "https://crates.freesynergy.net",
     )
     .expect_err("red");
     assert_eq!(red.word(), "red");

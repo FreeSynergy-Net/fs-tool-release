@@ -20,6 +20,7 @@ pub fn lists(import_sha: &str) -> Vec<(&'static str, String)> {
         ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n".into()),
         ("crate-yanks.toml", format!("# source: fs-crates commit {OLD_COMMIT}\n\n")),
         ("crate-import.toml", format!("# source: fs-crates commit {OLD_COMMIT}\n\n[[import]]\nname = \"fs-old\"\nsha256 = \"{import_sha}\"\nversion = \"0.3.0\"\n")),
+        ("registry-address.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://crates.freesynergy.net\"\n".into()),
     ]
 }
 
