@@ -126,7 +126,7 @@ do:
         freesynergy.net:bot-seat: base-version.vertrag-standard
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Contract and standard per program, at the same time as the basics and the frontend ([BRUECKE-BEIDE-SEITEN]): the trait or capnp schema in fs-interfaces and the standard it follows. If the contract is missing, the flow `trait-delta` is started (`workflows/trait-delta.yaml`, in main). The basics may start with a MINIMAL contract; the release of a feature run only when the lock file `sperren/<programm>_v1.sha256` exists (fixed point, set by the strategy, never by an agent; a lock is no feature freeze); `release-lock` checks it (`kind: feature`: a missing lock is red, never green; `kind: base-version`: draft contract, visibly marked). `trait-delta.yaml` is in main."
+        freesynergy.net:summary: "Contract and standard per program, at the same time as the basics and the frontend ([BRUECKE-BEIDE-SEITEN]): the trait or capnp schema in fs-interfaces and the standard it follows. If the contract is missing, the flow `trait-delta` is started (`workflows/trait-delta.toml`, in main). The basics may start with a MINIMAL contract; the release of a feature run only when the lock file `sperren/<programm>_v1.sha256` exists (fixed point, set by the strategy, never by an agent; a lock is no feature freeze); `release-lock` checks it (`kind: feature`: a missing lock is red, never green; `kind: base-version`: draft contract, visibly marked). `trait-delta.toml` is in main."
   - generate:
       call: fs-blueprint:0.0.18@fs
       with:
@@ -643,7 +643,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "release-flow.yaml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `kind: feature` the trait lock `release_free` must be there first (`contract-standard`, `release-lock`); a basics release may go out with the draft contract; push and tag only through the flow `ff-and-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `pre-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
+        freesynergy.net:summary: "release-flow.toml holds the ONE Opus review of this head (bound to exactly this head, green branch CI of all workflows first), then tag, CI, release; for `kind: feature` the trait lock `release_free` must be there first (`contract-standard`, `release-lock`); a basics release may go out with the draft contract; push and tag only through the flow `ff-and-tag` (until that file exists: the steps of `release-flow`), the tag only after the review YES (and the open Opus conditions resolved, `pre-tag`) through the strategy's helper, never by an agent. Versions may currently jump (the basics directly v0.0.2); version = tag. There is no second review here."
   - bundle-collect:
       set:
         todo: buendel-sammeln

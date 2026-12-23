@@ -181,7 +181,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: The user's verdict on the images (picture-acceptance.yaml) is taken as it is; the result is `accepted` or not.
+        freesynergy.net:summary: The user's verdict on the images (picture-acceptance.toml) is taken as it is; the result is `accepted` or not.
   - picture-again:
       switch:
         - accepted:
@@ -376,7 +376,7 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: objective
-        freesynergy.net:summary: release-flow.yaml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge. Not reached when the input `release` is false (see `release-switch`).
+        freesynergy.net:summary: release-flow.toml holds the one Opus review of this head (opus-yes), then CI, then the human or the coordinator merges and releases; there is no second review here, agents never merge. Not reached when the input `release` is false (see `release-switch`).
   - style-escalation:
       set:
         todo: stil-eskalation

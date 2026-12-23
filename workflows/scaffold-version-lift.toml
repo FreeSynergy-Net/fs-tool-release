@@ -1,0 +1,125 @@
+# INACTIVE (only created, not to be run): lifts the `skeleton` version in the blueprint of a program, generates, runs the existing flow `lift` UNCHANGED and checks. Active only when `fs-blueprint` exists (plan section e, M4).
+# Order: `Workflow scaffold-version-lift, step <id>, parameters program, repo, skeleton_new, libs` (docs/prompt-template.md). FS profile: see README.md. Run through `workflow-maintenance` (detect, write, schema-check, glance, to-main by the strategy).
+# DRAFT / SPECIFICATION: the `@fs` calls have no script yet, a real run is not proven. Agents never push to main, tag or merge; output only on `unreviewed/<workflow>-<ziel>` branches; no `gh` call; reports per [REPORT]; one board card per run (fs-tasks).
+# Loops: a red check jumps back at most twice; the third red round goes to `escalation` (the person). Only `red == false` goes on; a missing result goes to `escalation`, never on.
+# Source: .scratch/katalog-plan/PFLEGE9-AUFTRAG-workflows.md and PLAN-baukasten-architektur.md section c2 (program = manifest), conversation 2 ("not compile yet"; every exception is a conversation).
+# Inputs: `program`, `repo`, `skeleton_new` (the new scaffold version), `libs` (tags of the libraries, as `lift` takes them).
+# `lift` and `lift-v1plus` stay as they are: `lift` lifts library tags per program, this flow lifts the `skeleton` of the blueprint and then CALLS `lift`. No step runs before `fs-blueprint` exists.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "scaffold-version-lift"
+version = "0.0.18"
+title = "Lift the scaffold version of a program - INACTIVE, only created; active from fs-blueprint on (plan baukasten section c2)"
+
+[[do]]
+[do.program-sheet-lift]
+call = "program-sheet-lift-ai:0.0.18@fs"
+
+[do.program-sheet-lift.with]
+program = "${ .input.program }"
+skeleton_new = "${ .input.skeleton_new }"
+
+[do.program-sheet-lift.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "scaffold-version-lift.bauplan-anheben"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "INACTIVE until `fs-blueprint` exists. Raise `skeleton` in the blueprint of the program to `skeleton_new` (local commit on `unreviewed/geruest-lift-<programm>`, no push)."
+
+[[do]]
+[do.generate]
+call = "fs-blueprint-generate:0.0.18@fs"
+
+[do.generate.with]
+program = "${ .input.program }"
+
+[do.generate.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "INACTIVE until `fs-blueprint` exists. `fs-blueprint generate` - the generated part is not written by hand."
+
+[[do]]
+[do.lift]
+
+[do.lift.run]
+
+[do.lift.run.workflow]
+namespace = "freesynergy.net"
+name = "lift"
+version = "0.0.18"
+
+[do.lift.run.workflow.input]
+repo = "${ .input.repo }"
+commit = true
+libs = "${ .input.libs }"
+
+[do.lift.export]
+as = "${ $context + { lift: . } }"
+
+[do.lift.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The existing sub-workflow `lift`, called UNCHANGED (library tags of the program)."
+
+[[do]]
+[do.check]
+call = "fs-blueprint-check:0.0.18@fs"
+
+[do.check.with]
+program = "${ .input.program }"
+
+[do.check.export]
+as = "${ $context + { bauplancheck: . } }"
+
+[do.check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "INACTIVE until `fs-blueprint` exists. `fs-blueprint check` - the generated part equals the blueprint; red is a finding."
+
+[[do]]
+[do.check-again]
+
+[[do.check-again.switch]]
+[do.check-again.switch.red]
+when = "${ $context.bauplancheck.red == true }"
+then = "escalation"
+
+[[do.check-again.switch]]
+[do.check-again.switch.green]
+when = "${ $context.bauplancheck.red == false }"
+then = "end"
+
+[[do.check-again.switch]]
+[do.check-again.switch.without-result]
+then = "escalation"
+
+[do.check-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red or a missing result goes to `escalation`; only `red == false` ends the flow."
+
+[[do]]
+[do.escalation]
+then = "end"
+
+[do.escalation.set]
+todo = "eskalation"
+
+[do.escalation.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "A check was red for the third time, a NO came for the third time, a decision is open, or a result is missing: the loop stops and the person decides. The report names the step and the last red result; nothing goes on by itself."

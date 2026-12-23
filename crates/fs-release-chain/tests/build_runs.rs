@@ -37,7 +37,7 @@ impl Setup {
         let tmp = tempfile::tempdir().unwrap();
         let wf = tmp.path().join("workflows");
         fs::create_dir_all(&wf).unwrap();
-        for name in ["build.toml", "build-module.toml", "review.yaml"] {
+        for name in ["build.toml", "build-module.toml", "review.toml"] {
             fs::write(wf.join(name), "x: 1\n").unwrap();
         }
         Setup {

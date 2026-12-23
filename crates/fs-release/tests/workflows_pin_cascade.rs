@@ -208,7 +208,7 @@ fn counter_own_tag_way_skipped_abort_or_changed_order_are_caught() {
     assert!(bad(t.replace("FS_LOCK_ONLY_FROM=1", "")));
 
     assert!(bad(t.replace(
-        "          delta: ${ $context.branch.basis }..${ $context.branch.head }\n",
+        "          delta: '${ $context.branch.basis }..${ $context.branch.head }'\n",
         ""
     )));
     assert!(bad(t.replace("branch-prefix: ", "branch: ")));
