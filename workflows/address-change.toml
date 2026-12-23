@@ -78,7 +78,7 @@ as = "${ $context + { head_fs_release: . } }"
 "freesynergy.net:bot-seat" = "address-change.fs-release-zuerst"
 "freesynergy.net:gate" = "opus-yes"
 "freesynergy.net:kind" = "objective"
-"freesynergy.net:summary" = "(Spezifikation, Folgeauftrag) FIRST work step after the plan gate, in fs-release itself: make every owner comparison owner-neutral - the owner comes from the run (`github.repository_owner`) or old AND new owner are accepted (the rule is written down in the order; no hard-coded owner stays). Work list of the places (from the review of the first draft, plus grep): `.github/workflows/check.yml` (plan probe `startswith(\"FreeSynergy/fs-release/.github/workflows/release.yml@\")`, `workflow_repository ==`), `actions/publish-release/publish.sh` (`--signer-workflow`), `crates/fs-release-chain/src/preapproved.rs` and `.fs/preapproved.toml` (security module: full test + Opus review), `scripts/pin-refs.sh`, `scripts/gates-complete`, `scripts/cascade_lib/kwindows.py`, `scripts/check_release_env.sh`, `.github/workflows/lint.yml` (guard against `@ref` in composite actions), `crates/fs-release/src/cli.rs`, `crates/fs-release/src/flow/target.rs`, `workflows/catalog.yaml`, `workflows/catalog-bump.yaml`, Blueprint templates (`repository: FreeSynergy-Net/fs-documentation`). Risk class HIGH: Opus review, a security module (`preapproved`) gets the full test before release. Own branch per repo head, no push."
+"freesynergy.net:summary" = "(Spezifikation, Folgeauftrag) FIRST work step after the plan gate, in fs-release itself: make every owner comparison owner-neutral - the owner comes from the run (`github.repository_owner`) or old AND new owner are accepted (the rule is written down in the order; no hard-coded owner stays). Work list of the places (from the review of the first draft, plus grep): `.github/workflows/check.yml` (plan probe `startswith(\"FreeSynergy/fs-release/.github/workflows/release.yml@\")`, `workflow_repository ==`), `actions/publish-release/publish.sh` (`--signer-workflow`), `crates/fs-release-chain/src/preapproved.rs` and `.fs/preapproved.toml` (security module: full test + Opus review), `scripts/pin-refs.sh`, `scripts/gates-complete`, `scripts/cascade_lib/kwindows.py`, `scripts/check_release_env.sh`, `.github/workflows/lint.yml` (guard against `@ref` in composite actions), `crates/fs-release/src/cli.rs`, `crates/fs-release/src/flow/target.rs`, `workflows/catalog.toml`, `workflows/catalog-bump.toml`, Blueprint templates (`repository: FreeSynergy-Net/fs-documentation`). Risk class HIGH: Opus review, a security module (`preapproved`) gets the full test before release. Own branch per repo head, no push."
 
 [[do]]
 [do.fs-release-ref]
@@ -226,7 +226,7 @@ as = "${ $context + { review: . } }"
 "freesynergy.net:bot-seat" = "address-change.review"
 "freesynergy.net:gate" = "opus-yes"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "`review.yaml` for exactly the `head` of this repo (parameters repo, branch, head, delta `origin/main..<head>`, scope, tests), per repo. Risk class NORMAL, fs-release and Catalog HIGH with Opus. The JA is bound to this hash by `bind`; NEIN goes back to `replace` of this repo."
+"freesynergy.net:summary" = "`review.toml` for exactly the `head` of this repo (parameters repo, branch, head, delta `origin/main..<head>`, scope, tests), per repo. Risk class NORMAL, fs-release and Catalog HIGH with Opus. The JA is bound to this hash by `bind`; NEIN goes back to `replace` of this repo."
 
 [[do.replace-without-cargo.do]]
 [do.replace-without-cargo.do.ff]

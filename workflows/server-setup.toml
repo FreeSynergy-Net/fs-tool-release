@@ -1,0 +1,370 @@
+# Set up a server, way A only - our layer ("Biotop") on top of an existing system with SSH access; the disks stay as they are (ADR 0079).
+# Not here (own workflows, only referred to): B kexec, C provider rescue, D disk rebuild (human gate, risk note).
+# Every step runs WITHOUT an AI: deterministic scripts, dry run, log. No agent gets SSH or root on a real server; the PERSON starts
+# fs-server-run LOCALLY on the target and hands back the one log file. Agents only write and test locally (VM, container).
+# Order: `Workflow server-setup, step <id>, parameters host, hostname, fqdn, network, services, data_path, source_address`. FS profile: see README.md.
+# Scripts log through fs-server-run - command, output, exit code, duration; secrets are redacted before writing and never in a command.
+# Actions of this flow (names and with-fields are fixed when fs-server-run is built; this table is the work list for the wrapper).
+# The log of every action is ONE format for all (JSONL of fs-server-run); the inventory writes its step records into it too.
+#   action               | purpose                                             | with-fields
+#   fs-server-stock    | read-only inventory of the system                   | mode, output
+#   fs-server-plan       | dry run, resolve variables, print the commands      | mode, variables, output
+#   confirm-plan         | the person confirms plan.txt                        | file
+#   fs-server-source     | enter the package source, check the key fingerprint | address, format, file
+#   fs-server-layer      | data directory, rights, file system notes           | path, default, owner, mode
+#   fs-server-hardening  | report or apply firewall base rules, SSH check     | mode, ssh, firewall
+#   fs-server-service    | install a service package, config from variables    | package, unit, unit-file, config-from
+#   fs-server-reboot-report | report reboot-required and kernel versions       | marker, compare
+#   fs-server-check      | services running, ports listening                   | services, ports
+#   fs-server-timer      | unattended-upgrades and the security-update timer   | unit, runs
+#   return-log           | the person hands back the one log file              | files
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "server-setup"
+version = "0.0.18"
+title = "Set up a server on an existing system (way A) - inventory, dry run, human approval, layer, hardening, services, check"
+
+[[do]]
+[do.variables]
+
+[do.variables.set]
+server = "${ .input }"
+
+[do.variables.export]
+as = "${ $context + { server: . } }"
+
+[do.variables.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The person writes the variable set of this server - host, hostname, FQDN or domain (optional), network, services, data path, package source address. Plain text, no secrets (credentials stay in the vault). Without a domain the first run is local or LAN only; with one, ACME DNS-01 can be used without open ports. No Tailscale-like service."
+
+[[do]]
+[do.inventory]
+call = "fs-server-stock:0.0.18@fs"
+
+[do.inventory.with]
+mode = "read-only"
+output = "bestand.txt"
+
+[do.inventory.export]
+as = "${ $context + { inventory: . } }"
+
+[do.inventory.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The person starts fs-server-run on the target; the script fs-server-stock only reads - OS and version, boot, disks, RAID, file system, memory, network, ports, systemd, domain yes or no, container type (OpenVZ, LXC), package manager. Expected - one output file bestand.txt, exit code 0, nothing changed on the system. The duration and the output go into the log."
+
+[[do]]
+[do.fit-check]
+
+[[do.fit-check.switch]]
+[do.fit-check.switch.not-fit]
+when = "${ $context.inventory.unfit }"
+then = "not-fit-notice"
+
+[[do.fit-check.switch]]
+[do.fit-check.switch.fit]
+then = "continue"
+
+[do.fit-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow by script, from the inventory only. A system without systemd, without apt (first throw) or without a supported file system (ext4, xfs; btrfs with subvolume) ends the flow with the reason in the log. A container VServer (OpenVZ, LXC) stays on way A with limits - no file system or kernel change, no snapshots - and the limits are reported. A wish for a disk change or a restart into another system is not this flow - the log names the separate workflows (B kexec, C provider rescue, D disk rebuild)."
+
+[[do]]
+[do.plan]
+call = "fs-server-plan:0.0.18@fs"
+
+[do.plan.with]
+mode = "dry-run"
+variables = "${ .input }"
+output = "plan.txt"
+
+[do.plan.export]
+as = "${ $context + { plan: . } }"
+
+[do.plan.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Dry run. Resolves the variables against the inventory and prints every command that would run, in order, per phase (layer, hardening, services, check) - changes nothing. Expected - plan.txt with resolved values and exit code 0; an unresolved variable is red."
+
+[[do]]
+[do.back-to-variables]
+
+[[do.back-to-variables.switch]]
+[do.back-to-variables.switch.unresolved]
+when = "${ $context.plan.red }"
+then = "variables"
+
+[[do.back-to-variables.switch]]
+[do.back-to-variables.switch.resolved]
+then = "continue"
+
+[do.back-to-variables.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red dry run (variable missing or not resolvable) goes back to variables, green goes on to the approval."
+
+[[do]]
+[do.plan-approval]
+call = "confirm-plan:0.0.18@fs"
+
+[do.plan-approval.with]
+file = "plan.txt"
+
+[do.plan-approval.export]
+as = "${ $context + { approval: . } }"
+
+[do.plan-approval.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The person reads plan.txt and confirms it or not. Nothing below runs without this YES; an agent never gives it (ADR 0056). The plan names every file, package and service that will be changed; a restart or a reinstall is not part of it and always needs a gate of its own."
+
+[[do]]
+[do.back-to-plan]
+
+[[do.back-to-plan.switch]]
+[do.back-to-plan.switch.rejected]
+when = "${ $context.approval.no }"
+then = "variables"
+
+[[do.back-to-plan.switch]]
+[do.back-to-plan.switch.approved]
+then = "continue"
+
+[do.back-to-plan.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a NO goes back to variables, a YES goes on to the layer."
+
+[[do]]
+[do.package-source]
+call = "fs-server-source:0.0.18@fs"
+
+[do.package-source.with]
+address = "${ .input.source_address }"
+format = "apt-deb822"
+file = "/etc/apt/sources.list.d/freesynergy.sources"
+
+[do.package-source.export]
+as = "${ $context + { source: . } }"
+
+[do.package-source.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Enters the package source (ADR 0078) as deb822 freesynergy.sources with Signed-By; the first address is the github.io address of FreeSynergy-Net/fs-packages, later packages.freesynergy.net by switching the variable. The key is checked against the fingerprint 16A4...4342 BEFORE it is trusted; a mismatch is red and the file is removed. Expected - the file, apt update without error, exit code 0. Idempotent."
+
+[[do]]
+[do.data-directory]
+call = "fs-server-layer:0.0.18@fs"
+
+[do.data-directory.with]
+path = "${ .input.data_path }"
+default = "/srv/freesynergy"
+owner = "root"
+mode = "0755"
+
+[do.data-directory.export]
+as = "${ $context + { layer: . } }"
+
+[do.data-directory.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Creates /srv/freesynergy (or the data path variable) with the rights from the plan - no second location. Minimum base is ext4 or xfs; snapshots only where the file system can do them (no promise on ext4 or xfs); on btrfs a subvolume is created for the data path. On a container VServer no file system change is tried. Expected - directory, rights and file system kind in the log, exit code 0. Idempotent."
+
+[[do]]
+[do.back-to-layer]
+
+[[do.back-to-layer.switch]]
+[do.back-to-layer.switch.red]
+when = "${ $context.layer.red or $context.source.red }"
+then = "package-source"
+
+[[do.back-to-layer.switch]]
+[do.back-to-layer.switch.green]
+then = "continue"
+
+[do.back-to-layer.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - red in the layer goes back to package-source (the steps are idempotent, a repeat is safe); after three red runs the script stops and the person reads the log. Green goes on to hardening."
+
+[[do]]
+[do.hardening-check]
+call = "fs-server-hardening:0.0.18@fs"
+
+[do.hardening-check.with]
+mode = "report"
+
+[do.hardening-check.export]
+as = "${ $context + { hardening: . } }"
+
+[do.hardening-check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Only reads and reports - key-only SSH login (checked and reported, never switched off by us), open ports against the firewall base rules, state of unattended-upgrades (installed only in schedule). Expected - a report in the log, exit code 0, nothing changed."
+
+[[do]]
+[do.hardening-apply]
+call = "fs-server-hardening:0.0.18@fs"
+
+[do.hardening-apply.with]
+mode = "apply"
+ssh = "keep-port-and-keys"
+firewall = "base-rules"
+
+[do.hardening-apply.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Changes only after this gate - the person confirms the report of hardening-check. Sets the firewall base rules (the running SSH port stays open, so no lock-out; no rule is active before the check that the current session is allowed) SSH settings are not changed; password login on is reported, the person decides. Expected - the changed files and rules in the log, exit code 0."
+
+[[do]]
+[do.kanidm]
+call = "fs-server-service:0.0.18@fs"
+
+[do.kanidm.with]
+package = "kanidmd"
+unit = "kanidmd.service"
+unit-file = "unchanged"
+config-from = "${ .input }"
+
+[do.kanidm.export]
+as = "${ $context + { kanidm: . } }"
+
+[do.kanidm.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "First service - kanidmd from OUR package source (apt install kanidmd). The systemd unit stays as the package ships it (DynamicUser); only the configuration is written from the variables (domain or LAN name, bind address, data under the data path), no secret in the file or on the command line. Then enable and start. Expected - package installed, config written, unit active, exit code 0. Other services from the variable list follow the same pattern as further steps."
+
+[[do]]
+[do.reboot-needed]
+call = "fs-server-reboot-report:0.0.18@fs"
+
+[do.reboot-needed.with]
+marker = "/run/reboot-required"
+compare = "running-and-installed-kernel"
+
+[do.reboot-needed.export]
+as = "${ $context + { reboot: . } }"
+
+[do.reboot-needed.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "After the steps that change packages or the kernel, the script reports whether /run/reboot-required exists and the running kernel against the newest installed one (uname -r against the installed image). The person decides about the reboot, never automatic, and there is no jump back; a reboot is done by the person outside this flow and the check can be run again afterwards. Expected - two lines in the log, exit code 0, nothing changed."
+
+[[do]]
+[do.check]
+call = "fs-server-check:0.0.18@fs"
+
+[do.check.with]
+services = "${ .input.services }"
+ports = "from-plan"
+
+[do.check.export]
+as = "${ $context + { check: . } }"
+
+[do.check.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The services run (systemctl is-active, no failed unit), the planned ports listen and only those, the answer of the service is looked at locally. Expected - one line per check in the log, exit code 0. Not proven on the server until the person hands back the log."
+
+[[do]]
+[do.back-to-service]
+
+[[do.back-to-service.switch]]
+[do.back-to-service.switch.red]
+when = "${ $context.check.red and $context.check.tries < 3 }"
+then = "kanidm"
+
+[[do.back-to-service.switch]]
+[do.back-to-service.switch.red-goes-on]
+when = "${ $context.check.red }"
+then = "schedule"
+
+[[do.back-to-service.switch]]
+[do.back-to-service.switch.green]
+then = "continue"
+
+[do.back-to-service.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow - a red check goes back to kanidm up to three times (idempotent); then the case `red-goes-on` (still red, `tries` >= 3) leaves the loop on purpose and the log shows the red lines to the person; `green` is only a green check. A restart of the machine or a reinstall is never a jump back, it is a human gate."
+
+[[do]]
+[do.schedule]
+call = "fs-server-timer:0.0.18@fs"
+
+[do.schedule.with]
+unit = "freesynergy-security-updates.timer"
+runs = "gate-none-steps"
+
+[do.schedule.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The person sets up, once, unattended-upgrades and a systemd timer ON the server for security updates (steps with gate none). Without an AI, the log as always. Only steps that need no approval run by schedule; everything with a gate waits for the person. Expected - timer enabled, next run shown, exit code 0."
+
+[[do]]
+[do.hand-back]
+call = "return-log:0.0.18@fs"
+then = "end"
+
+[do.hand-back.with]
+files = ["bestand.txt", "plan.txt", "protocol.log"]
+
+[do.hand-back.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The person hands back the one log file (the full log, appended only; secrets are redacted). Agents read it, they never log in. Each step of this run also leaves a short summary for the history (ADR 0020, 0079)."
+
+[[do]]
+[do.not-fit-notice]
+then = "end"
+
+[do.not-fit-notice.set]
+todo = "not-fit"
+
+[do.not-fit-notice.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The inventory says the system does not fit way A (no systemd, no apt, no supported file system). The person reads the reason in the log and is told which separate workflow applies (B kexec, C provider rescue, D disk rebuild). This flow ends here, nothing was changed."

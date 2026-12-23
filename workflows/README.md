@@ -86,7 +86,7 @@ schedule of `bump.yml` stays as the safety net; there is no token between repos 
 **Mapping to Serverless Workflow 1.0 / what is proven.** Send = `emit.event.with` (`source`, `type`, `subject`, `data`; `id` is made by the
 runtime) - in the spec (dsl-reference, `emit`), also in v1.0.0. Start by event = top-level `schedule.on` (`one`/`any` with `with.type`) -
 in the spec. Wait in the flow = `listen.to` (`one`/`any`/`all`) - in the spec. NOT proven: `schedule.read` in 1.0.x (not set, the default
-`data` is used), and whether `every` and `on` may stand together (so the 15-minute net is written in the comment of `catalog-bump.yaml`,
+`data` is used), and whether `every` and `on` may stand together (so the 15-minute net is written in the comment of `catalog-bump.toml`,
 not as a second trigger). The spec defines no transport: how an event really arrives is the implementation. Today: `release.published`
 reaches fs-catalog as the schedule of `bump.yml` (pull), `run.failed` as an issue; `listen` steps only describe the wait (the flow stops,
 the continuation is a new run). The check (`scripts/check_workflows.py`) requires that every type is `net.freesynergy.*` and is in

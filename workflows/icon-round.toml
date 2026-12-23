@@ -1,0 +1,109 @@
+# One icon round: images old and new, the user's verdict, then the catalog entry (PNG export, hash, license, schema 2).
+# Agents never push, tag or merge. FS profile: see README.md.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "icon-round"
+version = "0.0.18"
+title = "From new icon images through the user's verdict into the catalog"
+
+[[do]]
+[do.draw]
+call = "draw-ai:0.0.18@fs"
+
+[do.draw.with]
+icons = "${ .input.icons }"
+
+[do.draw.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "icon-round.draw"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Draws the new versions of the icons; repeat until they render and pass the format checks."
+
+[[do]]
+[do.compare]
+call = "show-images:0.0.18@fs"
+
+[do.compare.with]
+old = "${ .input.old }"
+new = "${ .input.new }"
+
+[do.compare.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Shows every icon old next to new; whatever they look like, the state changes to shown."
+
+[[do]]
+[do.verdict]
+call = "ask:0.0.18@fs"
+
+[do.verdict.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "The user decides per icon - old, new or draw again; the verdict is taken as it is."
+
+[[do]]
+[do.export]
+call = "png-export:0.0.18@fs"
+
+[do.export.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "PNG export of the accepted icons and the hash of every file; repeat until export and hash match."
+
+[[do]]
+[do.catalog]
+call = "catalog-entry:0.0.18@fs"
+
+[do.catalog.with]
+schema = 2
+license = "${ .input.license }"
+
+[do.catalog.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Writes the catalog entries in schema 2 with PNG, hash and license; an icon without a license is red."
+
+[[do]]
+[do.review]
+
+[do.review.run]
+
+[do.review.run.workflow]
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+
+[do.review.run.workflow.input]
+head = "${ .input.branch }"
+
+[do.review.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "icon-round.review"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Opus reviews exactly this head of the catalog change; JA is bound to it."
+
+[[do]]
+[do.publish]
+call = "publish:0.0.18@fs"
+
+[do.publish.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "human"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "After Opus JA and green CI the human or the coordinator merges; agents never do."
