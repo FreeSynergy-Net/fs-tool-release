@@ -93,25 +93,37 @@ fn owned_parts(doc: &Table, row: &Table, walked: &mut Vec<String>) -> Result<Vec
 }
 
 /// Whether `name` is a kind that holds no secret (`Repository`, `Platform`) or has one among its ancestors, the whole chain: a parent of the same batch is read from `registry`, a parent from another package from `published` (a published kind is resolved, its own parents are listed in it).
+///
+/// # Errors
+/// Fail closed: a parent that cannot be found, or a chain deeper than 64, is an error and never "not a repository kind" (the resolver refuses both first; this holds if it ever did not).
 fn is_no_secret_kind(
     name: &str,
     registry: &TypeRegistry,
     published: &dyn PublishedKinds,
     depth: usize,
-) -> bool {
+) -> Result<bool, String> {
     if crate::module_commands_gives::NO_SECRET_KINDS.contains(&name) {
-        return true;
+        return Ok(true);
+    }
+    if depth >= 64 {
+        return Err(format!(
+            "kind `{name}`: the chain of `extends` is deeper than 64"
+        ));
     }
     let found = registry
         .get(name)
         .or_else(|| KindName::parse(name).ok().and_then(|k| published.kind(&k)));
-    // a chain deeper than the registry could hold is a cycle the resolver already refused; stop anyway
-    depth < 64
-        && found.is_some_and(|d| {
-            d.parents()
-                .iter()
-                .any(|p| is_no_secret_kind(p.as_str(), registry, published, depth + 1))
-        })
+    let Some(found) = found else {
+        return Err(format!(
+            "kind `{name}`: the parent is not found, so it cannot be checked for a secret field"
+        ));
+    };
+    for parent in found.parents() {
+        if is_no_secret_kind(parent.as_str(), registry, published, depth + 1)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// F1/F7: a kind that is, or descends from, `Repository` or `Platform` has no field of basic type `secret`, own or inherited (the resolved `fields` hold both).
@@ -124,7 +136,7 @@ fn no_secret_field(
 ) -> Result<(), String> {
     let by_object = text(row, "object")
         .is_some_and(|o| crate::module_commands_gives::NO_SECRET_KINDS.contains(&o));
-    if !by_object && !is_no_secret_kind(kind.as_str(), registry, published, 0) {
+    if !by_object && !is_no_secret_kind(kind.as_str(), registry, published, 0)? {
         return Ok(());
     }
     match done.fields.iter().find(|f| f.basic.word() == "secret") {
