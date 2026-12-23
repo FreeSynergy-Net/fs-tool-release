@@ -89,3 +89,31 @@ fn only_a_verdict_cell_that_starts_with_yes_to_create_main_counts() {
         "the phrase somewhere inside a land row is no create-main row"
     );
 }
+
+/// The marker `[by AdvisorN]` at the start of cell 4 decides who wrote a row: an older "CONTENT YES" of Advisor1 does not block the YES rows of Advisor3 and Advisor4, and "second row beside Advisor1"
+/// in a NOT YET of Advisor4 is Advisor4's row (found at fs-lib-source-graph, root af9d67b7, 23.12.2026).
+#[test]
+fn the_marker_attributes_an_old_content_yes_and_a_beside_row_to_their_authors() {
+    let t = format!(
+        "| fs-lib-source-graph (first landing) | {HEAD} | CONTENT YES (security class); create-main and land rows follow | [by Advisor1] first reading |\n\
+         | fs-lib-source-graph | {HEAD} | NOT YET: one must (second row beside Advisor1) | [by Advisor4] first reading |\n\
+         | fs-lib-source-graph first landing (Advisor3 create-main row) | {HEAD} | YES to create main at exactly this sha | [by Advisor3] root checked |\n\
+         | fs-lib-source-graph first landing (Advisor4 create-main row) | {HEAD} | YES to create main at exactly this sha | [by Advisor4] root checked |\n"
+    );
+    assert!(
+        allowed(&rows(&t), "fs-lib-source-graph", HEAD),
+        "{:?}",
+        advisors(&rows(&t), "fs-lib-source-graph", HEAD)
+    );
+}
+
+/// A refusal with neither a marker nor an advisor number still blocks the head for good (unreadable refusal).
+#[test]
+fn a_refusal_with_neither_marker_nor_number_still_blocks() {
+    let t = format!(
+        "| fs-lib-source-graph | {HEAD} | NO, do not create main | someone |\n\
+         | fs-lib-source-graph first landing | {HEAD} | YES to create main at exactly this sha | [by Advisor3] ok |\n\
+         | fs-lib-source-graph first landing | {HEAD} | YES to create main at exactly this sha | [by Advisor4] ok |\n"
+    );
+    assert!(!allowed(&rows(&t), "fs-lib-source-graph", HEAD));
+}
