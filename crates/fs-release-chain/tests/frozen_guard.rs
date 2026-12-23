@@ -83,3 +83,39 @@ fn a_diff_that_git_cannot_make_is_refused() {
     assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
     assert!(o.line().contains("fail closed"), "{}", o.line());
 }
+
+/// A repo whose main already holds the manifest and a `commands.toml` (an earlier sheet slice); returns the world.
+fn with_kept_sheet() -> World {
+    let (w, _) = ready();
+    let work = w.work();
+    fs::write(work.join("commands.toml"), "module = \"demo\"\n").unwrap();
+    git(&work, &["add", "commands.toml"]);
+    git(&work, &["commit", "--quiet", "-m", "earlier sheet slice"]);
+    git(&work, &["push", "--quiet", "origin", "HEAD:main"]);
+    w
+}
+
+#[test]
+fn a_conversion_that_keeps_its_commands_toml_lands() {
+    let w = with_kept_sheet();
+    let work = w.work();
+    git(&work, &["rm", "--quiet", "Cargo.toml"]);
+    fs::write(work.join("metainfo.xml"), "<component/>").unwrap();
+    git(&work, &["add", "metainfo.xml"]);
+    git(&work, &["commit", "--quiet", "-m", "convert"]);
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    let o = frozen_step(&w, &sha, "fs-module-movie");
+    assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
+}
+
+#[test]
+fn deleting_the_crate_without_a_metainfo_is_no_conversion() {
+    let w = with_kept_sheet();
+    let work = w.work();
+    git(&work, &["rm", "--quiet", "Cargo.toml"]);
+    git(&work, &["commit", "--quiet", "-m", "delete"]);
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    let o = frozen_step(&w, &sha, "fs-module-movie");
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains("frozen"), "{}", o.line());
+}
