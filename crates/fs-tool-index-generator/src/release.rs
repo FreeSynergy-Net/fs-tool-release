@@ -33,6 +33,8 @@ pub struct Release {
     pub repo: RepoFacts,
     /// The tag.
     pub tag: String,
+    /// The 40-hex sha of the commit the annotated tag points to (the attestation must name exactly this source commit).
+    pub tag_commit: String,
     /// The signed transparency-log time of the attestation (never the tagger date): decides who carried a name FIRST.
     pub attested_at: u64,
     /// The assets.

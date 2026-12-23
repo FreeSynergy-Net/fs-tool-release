@@ -50,6 +50,7 @@ fn release(repo: &str, name: &str) -> (World, Folder) {
     let world = World(vec![Release {
         repo: facts,
         tag: "v0.1.0".into(),
+        tag_commit: "0".repeat(40),
         attested_at: 1,
         assets: vec![asset],
     }]);

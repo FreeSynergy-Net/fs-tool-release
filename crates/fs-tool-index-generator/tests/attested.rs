@@ -51,6 +51,7 @@ fn one_release(package_extra: &str, deps: &str) -> (World, Folder) {
     let release = Release {
         repo,
         tag: "v0.1.0".into(),
+        tag_commit: "0".repeat(40),
         attested_at: 1,
         assets: vec![asset],
     };

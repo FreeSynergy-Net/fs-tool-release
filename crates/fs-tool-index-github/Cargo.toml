@@ -14,6 +14,7 @@ test-double = []
 
 [dependencies]
 sha2 = "0.10"
+serde_json = "1"
 fs-tool-index-generator = { path = "../fs-tool-index-generator" }
 # the ONE reader of the security list (`Listed`, shared with the library release plan; no second reader here)
 fs-tool-allow-list = { path = "../fs-tool-allow-list" }

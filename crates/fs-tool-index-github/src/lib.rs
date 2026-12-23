@@ -1,14 +1,18 @@
 //! Pattern: Adapter (GitHub behind the traits of the generator: the only crate of the index tool that starts a process).
 //!
-//! STATE (R2 step 2, head e1): the bounded download that hashes ONCE (N17) and the `gh` runner. The attestation and the release objects follow in
-//! the heads e3 and e4; nothing here is wired into a command.
+//! STATE (R2 step 2, heads e1 + e3): the bounded download that hashes ONCE (N17), the `gh` runner and the attestation object. The release objects
+//! follow in the head e4; nothing here is wired into a command.
 
+mod attestation;
 mod capped;
 mod download;
 mod gh;
 mod git;
 mod tool_data;
 
+pub use attestation::{
+    check_result, Expect, GhAttestations, HOSTNAME, OIDC_ISSUER, PREDICATE_TYPE, SIGNER_WORKFLOW,
+};
 pub use capped::{copy_capped, Capped};
 pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};
 pub use gh::{Gh, GhRefusal};

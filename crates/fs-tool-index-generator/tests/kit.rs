@@ -51,6 +51,7 @@ fn release(crates: &mut Folder, repo: RepoFacts, at: u64, name: &str, vers: &str
     Release {
         repo,
         tag: format!("v{vers}"),
+        tag_commit: "0".repeat(40),
         attested_at: at,
         assets: vec![Asset {
             name: name.into(),
