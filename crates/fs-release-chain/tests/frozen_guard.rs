@@ -1,4 +1,5 @@
 //! Pattern: Arrange-Act-Assert (the step `frozen-repo` against a real git repo: the diff is read from the merge base, a frozen repo that pins is refused, an unreadable diff is a refusal).
+#![cfg(unix)] // the test runs fake executables of a Unix system (support/landing.rs)
 
 #[path = "support/landing.rs"]
 mod landing;
