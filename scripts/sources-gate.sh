@@ -15,4 +15,4 @@ made=""
 if [ ! -e "$root/Cargo.lock" ]; then (cd "$root" && cargo generate-lockfile) || { echo "sources gate FAILED: no Cargo.lock could be made for gate 1" >&2; exit 1; }; made=1; fi
 trap 'if [ -n "$made" ]; then rm -f "$root/Cargo.lock"; fi' EXIT # a lock this script made is not left behind (gates.sh also removes its own; a run on its own, e.g. a nachpruefung line, must not dirty the tree)
 if [ -n "$bin" ]; then "$bin" check-sources "$root" --kind library --mode block "${allow[@]}"; exit $?; fi
-cd "$here/.." && cargo run --locked --quiet -p fs-ci -- check-sources "$root" --kind library --mode block "${allow[@]}"
+cd "$here/.." && cargo run --locked --quiet -p fs-tool-ci -- check-sources "$root" --kind library --mode block "${allow[@]}"

@@ -4,7 +4,7 @@ use fs_tool_sys::outcome::Stop;
 
 use super::checks::red_line;
 use super::LiftEnv;
-use fs_ci::task::{Task, SKIPPED};
+use fs_tool_ci::task::{Task, SKIPPED};
 
 /// Environment variable that overrides the tag the pins are raised to (`vX.Y.Z`).
 pub const TAG_ENV: &str = "FS_LIFT_PIN_TAG";

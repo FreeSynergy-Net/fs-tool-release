@@ -7,7 +7,7 @@ use fs_release_chain::git;
 use fs_tool_sys::outcome::Stop;
 
 use super::{green_report, guard, report_path};
-use fs_ci::task::Task;
+use fs_tool_ci::task::Task;
 
 /// Writes `<worktree>/.fs-release/review-request.md`: what to review (repo, branch, head, diff head), the lift report to read
 /// and where the approval file has to be written. Needs a green lift report for exactly this head. Changes nothing else.

@@ -4,11 +4,11 @@
 
 mod support;
 
-use fs_ci::task::run_all;
 use fs_release::flow;
 use fs_release::lift;
 use fs_release_chain::ctx::{Ctx, Target, Timing};
 use fs_release_chain::meta::Reach;
+use fs_tool_ci::task::run_all;
 use fs_tool_sys::outcome::Stop;
 use fs_tool_sys::sys::FakeClock;
 use support::{git, World};

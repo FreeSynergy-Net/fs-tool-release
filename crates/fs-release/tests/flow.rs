@@ -3,11 +3,11 @@
 
 mod support;
 
-use fs_ci::task::run_all;
 use fs_release::flow;
 use fs_release::lift;
 use fs_release_chain::ctx::{Ctx, Timing};
 use fs_release_chain::meta::Reach;
+use fs_tool_ci::task::run_all;
 use fs_tool_sys::outcome::Outcome;
 use fs_tool_sys::sys::{FakeClock, Runner};
 use support::gh::MockGh;

@@ -10,7 +10,7 @@ use std::fs;
 use support::rel_tags::tag_release;
 use support::{git, World};
 
-fn step<'a>(r: &'a Report, name: &str) -> &'a fs_ci::task::Record {
+fn step<'a>(r: &'a Report, name: &str) -> &'a fs_tool_ci::task::Record {
     r.steps
         .iter()
         .find(|s| s.name == name)

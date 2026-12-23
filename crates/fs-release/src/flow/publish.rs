@@ -8,7 +8,7 @@ use fs_tool_sys::outcome::Stop;
 use fs_tool_sys::slug::validate_branch;
 
 use super::{audited, green_report, guard, meta};
-use fs_ci::task::Task;
+use fs_tool_ci::task::Task;
 
 /// Sets the annotated tag `v<version>` on the approved head, locally. Nothing leaves the machine.
 pub struct TagStep;

@@ -14,7 +14,7 @@ use fs_tool_sys::sys::Runner;
 
 use super::{BumpStep, PushStep, ReviewRequest, TagStep};
 use crate::lift::{self, LiftOpts};
-use fs_ci::task::{run_all, Task};
+use fs_tool_ci::task::{run_all, Task};
 
 /// The flow steps after the lift, in order. Tag comes before push: what is pushed is already tagged and approved. The bump
 /// comes last: it needs the Pre-release that the pushed tag makes `release.yml` publish.

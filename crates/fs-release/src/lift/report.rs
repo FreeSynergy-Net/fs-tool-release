@@ -8,7 +8,7 @@ use fs_tool_sys::sys::{Cmd, Runner};
 use serde::Serialize;
 
 use super::LiftOpts;
-use fs_ci::task::Record;
+use fs_tool_ci::task::Record;
 
 /// A git dependency the lock resolved: repo, tag and the commit the tag points at.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]

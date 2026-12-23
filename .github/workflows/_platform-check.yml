@@ -4,7 +4,7 @@
 # says NOT RUN, never green. No link, no tests, no signing, no Apple account, no APK. A caller is a few lines: examples/callers/platform.yml. No secrets.
 # `hold: true` is the GATE instead (job `hold`, Linux, no SDK): the crates data/ios-green.toml lists for the calling repo must compile for aarch64-apple-ios; anything not green is red
 # (examples/callers/ios-hold.yml; the list comes from the revision of this file, never from the caller).
-# The check and the table are Rust (`fs-ci platform-check`, crates/fs-ci/src/platform_check.rs), installed from the revision of THIS file before the checkout, like the job program-code of check.yml.
+# The check and the table are Rust (`fs-ci platform-check`, crates/fs-tool-ci/src/platform_check.rs), installed from the revision of THIS file before the checkout, like the job program-code of check.yml.
 name: _platform-check
 on:
   workflow_call:
@@ -43,7 +43,7 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
       - id: matrix
         run: echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-ci" platform-check --print-matrix)" >> "$GITHUB_OUTPUT"
   platform:
@@ -78,7 +78,7 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -114,7 +114,7 @@ jobs:
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-ci
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

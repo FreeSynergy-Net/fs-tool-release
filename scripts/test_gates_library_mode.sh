@@ -17,8 +17,8 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 unset CI GITHUB_ACTIONS FS_CI_BIN CARGO_TERM_COLOR FS_GATES_SKIP_TEST FS_GATES_LIBRARY FS_GATES_LOCK_MODE FS_GATES_ALLOW_SOURCES
 export TMPDIR_GATES="$tmp" PYTHONDONTWRITEBYTECODE=1
 real="${FS_CI_REAL:-$here/../target/debug/fs-ci}"
-[ -x "$real" ] || { (cd "$here/.." && cargo build --locked --quiet -p fs-ci) || true; }
-[ -x "$real" ] || { echo "FAIL the real fs-ci binary is missing ($real): build it first (cargo build -p fs-ci)"; exit 1; }
+[ -x "$real" ] || { (cd "$here/.." && cargo build --locked --quiet -p fs-tool-ci) || true; }
+[ -x "$real" ] || { echo "FAIL the real fs-ci binary is missing ($real): build it first (cargo build -p fs-tool-ci)"; exit 1; }
 realcargo="$(command -v cargo)"
 mkdir -p "$tmp/bin"
 { printf '#!/usr/bin/env bash\nif [ "$1" = metadata ]; then exec env -u RUSTUP_TOOLCHAIN %s "$@"; fi\n' "$realcargo"
@@ -148,7 +148,7 @@ printf '#!/usr/bin/env bash\nexit 1\n' >"$tmp/bin/git-fail"; mkdir -p "$tmp/gitf
 chk "git failing: lock-mode.sh rc 2, never library" bash -c "out=\"\$(PATH='$tmp/gitfail':\$PATH bash '$here/lock-mode.sh' '$b')\"; rc=\$?; [ \$rc -eq 2 ] && [ \"\$out\" != library ]"
 # M2: without FS_CI_BIN (the CI way) fs-ci is built from the action checkout WITH --locked, after a lock for gate 1 was made
 BIN="" run "$b"; rc=$?
-chk "no FS_CI_BIN: cargo run --locked -p fs-ci check-sources (stub) ran, gate green" bash -c "[ $rc -eq 0 ] && grep -q '^cargo run --locked --quiet -p fs-ci -- check-sources .* --kind library --mode block' '$STUBLOG'"
+chk "no FS_CI_BIN: cargo run --locked -p fs-tool-ci check-sources (stub) ran, gate green" bash -c "[ $rc -eq 0 ] && grep -q '^cargo run --locked --quiet -p fs-tool-ci -- check-sources .* --kind library --mode block' '$STUBLOG'"
 rm -f "$b/Cargo.lock"; : >"$STUBLOG"; env PATH="$tmp/bin:$PATH" FS_CI_BIN= bash "$here/sources-gate.sh" "$b" >/dev/null 2>&1
 chk "gate 1 reads a lock: sources-gate.sh itself runs cargo generate-lockfile before check-sources (not by luck of clippy)" bash -c "grep -n -E '^cargo (generate-lockfile|run)' '$STUBLOG' | head -2 | tr '\n' ' ' | grep -q 'generate-lockfile.*run'"
 chk "sources-gate.sh run on its own leaves no Cargo.lock behind (D-S2)" test ! -e "$b/Cargo.lock"

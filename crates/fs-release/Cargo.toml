@@ -12,7 +12,7 @@ name = "fs-release"
 path = "src/main.rs"
 
 [dependencies]
-fs-ci = { path = "../fs-ci" }
+fs-tool-ci = { path = "../fs-tool-ci" }
 fs-tool-sys = { path = "../fs-tool-sys" }
 fs-release-chain = { path = "../fs-release-chain" }
 clap = { version = "4", features = ["derive"] }

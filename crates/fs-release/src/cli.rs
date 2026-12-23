@@ -12,7 +12,7 @@ use fs_tool_sys::sys::{SystemClock, SystemRunner};
 use crate::cli_args::{FlowArgs, LiftArgs, StepArgs};
 use crate::flow;
 use crate::lift::{self, LiftOpts};
-use fs_ci::task::{run_all, NOT_RUN};
+use fs_tool_ci::task::{run_all, NOT_RUN};
 
 #[derive(Parser)]
 #[command(

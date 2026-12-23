@@ -68,7 +68,7 @@ jobs:
       # built INSIDE fs-release-src: cargo reads `.cargo/config.toml` (registry `freesynergy`, needed by fs-blueprint) from the working directory, not from the manifest's directory
       - name: build source gate
         working-directory: fs-release-src
-        run: cargo build --locked --release -p fs-ci --target-dir "$RUNNER_TEMP/gate-target"
+        run: cargo build --locked --release -p fs-tool-ci --target-dir "$RUNNER_TEMP/gate-target"
       - id: sum
         run: |
           set -euo pipefail

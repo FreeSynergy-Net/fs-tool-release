@@ -17,7 +17,7 @@ runs:
         tool="$GITHUB_ACTION_PATH/../.."
         map="$tool/data/rename-stage2-map.toml"
         # the gate first: its code is built from the commit this action comes from (the map and the text definition always fit each other)
-        (cd "$tool" && cargo build --locked --release -p fs-ci --target-dir "$RUNNER_TEMP/pointer-gate-target")
+        (cd "$tool" && cargo build --locked --release -p fs-tool-ci --target-dir "$RUNNER_TEMP/pointer-gate-target")
         "$RUNNER_TEMP/pointer-gate-target/release/fs-ci" check-pointers "$SOURCE" --repo "$REPO" --map "$map"
         bin="$("$tool/actions/semver-baseline/install-semver-checks.sh" "$RUNNER_TEMP/semver-bin")"
         export PATH="$(dirname "$bin"):$PATH"

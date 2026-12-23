@@ -2,7 +2,7 @@
 (decision of advisor b9, option d: no new repo, same tag, same index run). Pattern: Facade - the text of a member has ONE definition, the Rust gate
 `fs-ci check-pointers` (crates/fs-release/src/pointers); this module only calls it (`--write`, then `--check`) and refreshes `Cargo.lock`.
 
-The binary is `--gate-bin PATH` or `$FS_CI_BIN`, else `cargo run -p fs-ci` in the tool checkout. A member is written to
+The binary is `--gate-bin PATH` or `$FS_CI_BIN`, else `cargo run -p fs-tool-ci` in the tool checkout. A member is written to
 `<clone>/<[pointer] members_dir>/<old>/`, the glob `<members_dir>/*` goes into the workspace `members`, the version is the workspace version.
 Every value (registry, edition, licence, repository, folder) is read from the map `[pointer]` table by the gate. R-7 removes the members.
 """

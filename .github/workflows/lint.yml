@@ -315,12 +315,12 @@ jobs:
         id: pin-chain
         continue-on-error: true
         shell: bash # pipefail: a build error or rc 2 of the tool must not pass as success behind the tee
-        run: cargo run --locked --quiet -p fs-ci -- check-pin-chain --melden | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+        run: cargo run --locked --quiet -p fs-tool-ci -- check-pin-chain --melden | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
       - name: source gates (report only, mode warn; W1)
         id: check-sources
         continue-on-error: true
         shell: bash
-        run: cargo run --locked --quiet -p fs-ci -- check-sources . --kind program --mode warn | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+        run: cargo run --locked --quiet -p fs-tool-ci -- check-sources . --kind program --mode warn | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
       - name: Collect the results (every step above ran; the job is red when one was)
         if: always()
         env:

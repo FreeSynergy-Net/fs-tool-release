@@ -7,7 +7,7 @@ use fs_release_chain::preapproved::Preapproved;
 use fs_tool_sys::outcome::Stop;
 
 use super::{audited, green_report, guard, meta};
-use fs_ci::task::Task;
+use fs_tool_ci::task::Task;
 
 /// The catalog workflow that raises the tag in `packages.toml` (`gh workflow run bump.yml -R <catalog>`).
 pub const BUMP_WORKFLOW: &str = "bump.yml";

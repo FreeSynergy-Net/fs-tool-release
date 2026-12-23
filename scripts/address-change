@@ -3,4 +3,4 @@
 # usage: OLD=FreeSynergy NEW=FreeSynergy-Net [REF=origin/main] [ALLOW=allow.json] scripts/address-change stock|replace|after [--all-classes] <repo-dir>...
 set -euo pipefail
 mode=${1:?stock|replace|after}; shift
-exec cargo run -q -p fs-ci -- address "$mode" --old "${OLD:-FreeSynergy-Net}" --new "${NEW:-FreeSynergy-Net}" --ref "${REF:-origin/main}" ${ALLOW:+--allow "$ALLOW"} "$@"
+exec cargo run -q -p fs-tool-ci -- address "$mode" --old "${OLD:-FreeSynergy-Net}" --new "${NEW:-FreeSynergy-Net}" --ref "${REF:-origin/main}" ${ALLOW:+--allow "$ALLOW"} "$@"
