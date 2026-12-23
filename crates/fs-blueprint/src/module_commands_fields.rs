@@ -117,7 +117,7 @@ pub(crate) const PARENT: &[Field] = &[
     Field("version", true, version),
     Field("digest", true, word),
 ];
-/// One entry of the kind key `gives`: the item kind it names and the fields of that kind it hands out (cut repository-kinds RP7b, M2).
+/// One entry of the kind key `gives`: the item kind it names and the fields of that kind it hands out (cut repository-kinds, step `RP7b`, must `M2`).
 pub(crate) const GIVE: &[Field] = &[
     Field("item", true, word),
     Field("fields", true, field_words),

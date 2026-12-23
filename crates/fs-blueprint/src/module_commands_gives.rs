@@ -1,4 +1,4 @@
-//! Pattern: Specification (the kind keys `gives` and `exportable` of a repository kind, cut repository-kinds RP7b, M2: what a kind gives is a list of REFERENCES to item kinds of the object layer with their fields, never free words; the host resolves the names at start, the sheet checks the shape).
+//! Pattern: Specification (the kind keys `gives` and `exportable` of a repository kind, cut repository-kinds step `RP7b`, must `M2`: what a kind gives is a list of REFERENCES to item kinds of the object layer with their fields, never free words; the host resolves the names at start, the sheet checks the shape).
 
 use crate::module_commands_fields::{known, rows, GIVE};
 use toml::{Table, Value};
