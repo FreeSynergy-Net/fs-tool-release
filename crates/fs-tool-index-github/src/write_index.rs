@@ -17,7 +17,12 @@ pub struct Written {
     pub files: usize,
     /// Releases and assets the collection refused.
     pub refused: usize,
+    /// The first of those refusals as text lines (`repo tag: reason`), at most [`SHOWN_REFUSALS`].
+    pub reasons: Vec<String>,
 }
+
+/// How many refusals the summary names.
+pub const SHOWN_REFUSALS: usize = 12;
 
 /// Runs the generator with the rows of `old_index` as the deployed rows (a version that is there may not change its checksum: that is RED) and
 /// writes the files into `out` (empty or missing).
@@ -38,10 +43,34 @@ pub fn generate_to_folder(
     if !run.report.red.is_empty() {
         return Err(format!("RED, nothing written: {:?}", run.report.red));
     }
+    // a deployed row that this run does not produce would vanish from the index: that is RED too, never a silent drop
+    let missing: Vec<String> = previous
+        .keys()
+        .filter(|(name, version)| {
+            !run.report
+                .rows
+                .get(name)
+                .is_some_and(|rows| rows.iter().any(|r| &r.vers == version))
+        })
+        .map(|(name, version)| format!("{name} {version}"))
+        .collect();
+    if !missing.is_empty() {
+        return Err(format!(
+            "RED, nothing written: {} deployed versions are missing from the run, first: {:?}",
+            missing.len(),
+            missing.iter().take(5).collect::<Vec<_>>()
+        ));
+    }
     write_all_or_nothing(out, &run.report.files)?;
     Ok(Written {
         files: run.report.files.len(),
         refused: run.refusals.len(),
+        reasons: run
+            .refusals
+            .iter()
+            .take(SHOWN_REFUSALS)
+            .map(|r| format!("{} {}: {}", r.repo, r.tag, r.what))
+            .collect(),
     })
 }
 

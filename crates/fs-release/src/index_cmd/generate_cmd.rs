@@ -31,10 +31,15 @@ fn generate(args: &GenerateArgs) -> Result<String, String> {
     let gh = Gh::production(&GH_PATHS).map_err(|_| "no gh at a listed path".to_string())?;
     let origin = OriginReader::production(&GIT_PATHS, &args.tool_checkout)?;
     let written = generate_to_folder(&origin, &gh, &args.scratch, &args.old_index, &args.out)?;
-    Ok(format!(
+    let mut text = format!(
         "{} index files written to {}, {} releases or assets refused",
         written.files,
         args.out.display(),
         written.refused
-    ))
+    );
+    for reason in &written.reasons {
+        text.push_str("\n  refused: ");
+        text.push_str(reason);
+    }
+    Ok(text)
 }

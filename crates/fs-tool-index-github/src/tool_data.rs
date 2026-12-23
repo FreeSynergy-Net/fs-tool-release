@@ -36,7 +36,7 @@ pub struct ToolData {
 /// # Errors
 /// The fetch failed, or a list file is missing or invalid.
 pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
-    origin.refresh()?;
+    let origin = origin.refresh()?;
     let workflows =
         parse_accepted_workflows(&origin.read("data/accepted-release-workflows.toml")?)?;
     let pinned = parse_pinned_owners(&origin.read("data/crate-owners-pinned.toml")?)?;
