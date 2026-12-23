@@ -100,7 +100,7 @@ pub fn run(a: &CrateNamesArgs) -> i32 {
     match go(a) {
         Ok(rc) => rc,
         Err(e) => {
-            eprintln!("fs-release check-crate-names: {e}");
+            eprintln!("fs-ci check-crate-names: {e}");
             2
         }
     }
@@ -177,6 +177,8 @@ fn ratchet(dir: &Path, now: &str) -> Result<i32, String> {
 /// A `keyword` line must be there exactly. An `old-use` line (`<manifest> <old crate>`) follows its manifest: when a manifest MOVES (a crate cut moves
 /// `crates/a/Cargo.toml` to `crates/b/Cargo.toml`) the same use of the same old crate in the same repo is the SAME break in a new place. So the
 /// number of `old-use` lines per (repo, old crate) may not grow; the path does not count. A second manifest that newly uses the old crate raises the count and is red.
+/// KNOWN LIMIT (a SWAP): manifest A drops an old crate while manifest B newly takes it, in one head that also re-paths the baseline line: the count stays equal, so the
+/// ratchet and the full gate both pass. The row `a_swap_between_two_manifests_passes_the_ratchet` shows it, so nobody believes it is covered.
 ///
 /// # Errors
 /// A line of either text is not three columns.

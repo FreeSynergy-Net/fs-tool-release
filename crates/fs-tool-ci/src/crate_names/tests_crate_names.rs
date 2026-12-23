@@ -193,6 +193,15 @@ fn an_old_use_follows_its_moved_manifest_but_a_second_manifest_is_a_new_break() 
 }
 
 #[test]
+fn a_swap_between_two_manifests_passes_the_ratchet() {
+    // KNOWN LIMIT: A drops the old crate, B newly takes it, the baseline line is re-pathed: equal count, nothing red
+    let old = "old-use\tr\tcrates/a/Cargo.toml fs-types\n";
+    assert!(none(
+        &compare_lists(old, "old-use\tr\tcrates/b/Cargo.toml fs-types\n").unwrap()
+    ));
+}
+
+#[test]
 fn fixtures_and_target_folders_are_not_scanned() {
     let t = tempfile::tempdir().unwrap();
     manifest(

@@ -95,10 +95,10 @@ pub fn parse(text: &str) -> Result<Vec<Entry>, String> {
 #[must_use]
 pub fn render(entries: &BTreeSet<Entry>) -> String {
     let mut s = String::from(
-        "# Old stock of the gate `crate-names` (fs-release check-crate-names): breaks that existed before the gate, one `kind<TAB>repo<TAB>name` per line.\n\
+        "# Old stock of the gate `crate-names` (fs-ci check-crate-names): breaks that existed before the gate, one `kind<TAB>repo<TAB>name` per line.\n\
          # kind `keyword` = a crate name without a keyword of data/crate-names.toml in a repo that is not a program; kind `old-use` = a manifest that\n\
          # depends on an old crate name of data/retired-crate-names.tsv (`name` = `<manifest> <old crate>`). A line may only vanish, never be added;\n\
-         # written by `fs-release check-crate-names --write-baseline`, never typed by hand.\n",
+         # written by `fs-ci check-crate-names --write-baseline`, never typed by hand.\n",
     );
     for e in entries {
         let _ = writeln!(s, "{}\t{}\t{}", e.kind, e.repo, e.name);
