@@ -2,6 +2,7 @@
 //!
 //! Split from `package_msi` (one responsibility: which kind puts what where). The folder word of a kind below the anchor is the last word of its RPM folder, so the two layouts cannot drift apart.
 
+use crate::package_flows::WORKFLOWS_SHARE;
 use crate::package_frontend::FRONTENDS_DIR;
 use crate::package_module::{MODULES_LIBEXEC, MODULES_SHARE};
 use crate::package_rpm::PROGRAMS_DIR;
@@ -128,6 +129,12 @@ pub(crate) fn place(art: Art, inner: &str, dest: &str) -> Result<Option<String>,
         } else {
             rest.to_string()
         }));
+    }
+    // the optional flow files of a module (`pack_workflows`): they stay in the module's own folder below the anchor (`workflows\`)
+    if art == Art::Module {
+        if let Some(rest) = dest.strip_prefix(&format!("{WORKFLOWS_SHARE}/{inner}/")) {
+            return Ok(Some(format!("workflows/{rest}")));
+        }
     }
     if dest == format!("{MODULES_SHARE}/{inner}.metainfo.xml") {
         return Ok(Some("metainfo.xml".into()));

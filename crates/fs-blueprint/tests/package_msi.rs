@@ -222,3 +222,36 @@ fn wrong_words_are_refused() {
     );
     assert!(!out.exists(), "nothing is written on an error");
 }
+
+#[test]
+fn the_flow_files_of_a_module_go_to_its_own_workflows_folder() {
+    let (d, bin) = module_folder("msi-module-flows");
+    std::fs::create_dir_all(d.join("workflows")).unwrap();
+    std::fs::write(d.join("workflows/encounter.fight.show.yaml"), "name: x\n").unwrap();
+    let out = scratch("msi-module-flows-out");
+    let (code, _, e) = cli(&[
+        "package",
+        "msi",
+        "module",
+        d.to_str().unwrap(),
+        "--name",
+        "workflow",
+        "--pkg-version",
+        "0.4.1",
+        "--binary",
+        bin.to_str().unwrap(),
+        "--arch",
+        "x86_64",
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{e}");
+    let sources = check_wxs(&wxs(&out));
+    assert!(
+        sources.contains(&"$(var.Stage)\\workflows\\encounter.fight.show.yaml".to_string()),
+        "{sources:?}"
+    );
+    assert!(out
+        .join("stage/workflows/encounter.fight.show.yaml")
+        .is_file());
+}
