@@ -1,0 +1,140 @@
+# An Opus review: read-only, the verdict goes into BERICHT.md, JA/NEIN, a JA is bound to exactly one head.
+# The order to the reviewer is compact: `Workflow review, step <id>, parameters repo, branch, head, delta, scope, tests, expected_runs`
+# (docs/prompt-template.md); the check list below and rules.md [REVIEW] [REPORT] are not repeated in the order. rules.md is the file
+# /srv/FreeSynergy/.scratch/api-runner/rules.md (the one that applies; there is no copy in the repo). FS profile: see README.md.
+# [BEDROHUNGSMODELL] (decision 9f): the identity gate protects against MISTAKES (wrong commit identity, forgotten setting, CI differs from local), NOT against someone who can change the workflow, the toolchain or the scripts of the repo; against that stand the review and the landing only after a JA (no pretend protection). The review checks AGAINST this model (docs/usage.md "Threat model of the gates"): a MUST is only what lets a mistake through or contradicts the documentation; "a malicious caller in the same job" is expressly outside.
+# [EFFICIENCY] (strategy c5) as step rules: a review reads only the delta (git diff <old>..<new>) with the file list of the order;
+# gates run once per head - a green result for exactly this head is reused, the review does not run them again unless told to;
+# [EIGENES-SKRIPT-EIGENER-ORDNER] (decision b7): scripts and logs only in the own TMPDIR under a unique name, never in the shared scratchpad;
+# [VERGLEICHSBASIS] (card 9, 23.11.2026) The diff of a review is made against `origin/main` (after `git fetch`) or against the SHA the order names - NEVER against the local `main` of a clone (it can be behind: the review then shows foreign commits as the change, or hides some). The report names the base SHA it compared against. Agents read `main` of the remote AGAIN right before their push (`git ls-remote`) and rebase when it moved: every new main costs one CI round for all branches built on it.
+# [NICHT-GELAUFEN-NIE-GRUEN] (card 2) A gate or check that did not run (skipped, cancelled, no result, `NotRun`) is never green in a report: the review lists it under "not proven" and a JA never covers it (occasion: K-2-r2 M2).
+# [VOLLE-LISTE] (user 30.11.2026, card TUEV DURCHGAENGIG) A review ALWAYS delivers the COMPLETE list of findings - it never stops at the first MUST. It expects the head to have passed ONE full run without fail-fast (`test-run` scope `tuev`, see `agent-run` step `tuev`); the worker fixes the whole list, then ONE recheck (mode Delta) follows, not a chain of single-defect rounds. A head without that run is named under "not proven". The review also lists which of the four rotation profiles (security, picture, platform, time; `test-run` [TESTPROFILE-REIHUM]) ran for the changes of the branch and which did not (not proven, never green).
+# [JA-KOPF] (card 11) Every JA names EXACTLY this head (full hash) and is void for any other; a summary line "JA" without the head is no approval.
+# the order names the files to read; mode DELTA (a recheck after conditions or after a new head): only the diff since the last JA/NEIN is read,
+# the parameter delta is `<last reviewed head>..<new head>`, the rest of the earlier verdict stays (the JA itself is void for the new head); mechanics is a script of the coordinator; after a timeout find the cause first (rc=124).
+# [GATE-BELEG] a local gate run (`scripts/gates.sh --like-ci`) is never proof of CI: its `gates-evidence:` block says `CI-gleich: NEIN` and lists what ran / did NOT run; the proof for a JA, a tag or an ff is the branch CI at the exact head incl. the windows job.
+# [IOS-BAUBAR] (user 08.12.2026, "it should be compilable"; rules R1-R5 of .scratch/ideas/RISK-ios.md section 6) The review says NO to a NEW violation; an existing one is a card, not a blocker.
+#   R1 Every part has a `linked` way (it runs inside the host process); no code path NEEDS a spawn.
+#   R2 A module core never assumes "I am the process": no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment.
+#   R1/R2 A module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO; that code belongs in the `main.rs` of its service binary.
+#   R3 Places come from ONE object; no absolute path and no environment variable in a module or the host.
+#   R4 What the catalog may install is data of the build; code packages can be absent.
+#   R5 A description never carries logic that is executed.
+# [KI-HELFER-EIGENER-NUTZER] (user 08.12.2026; decisions in .scratch/ideas/RISK-vault.md)
+#   KI-1 AI or bot helpers that are their own processes never run as the person's OS user (separate user or sandbox). Reviewers say NO to a design where such a process shares the person's OS user AND a secret is said to be safe from it.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "review"
+version = "0.0.18"
+title = "Opus reviews one head and writes a report with JA or NEIN"
+
+[[do]]
+[do.request]
+call = "review-request:0.0.18@fs"
+
+[do.request.with]
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+
+[do.request.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Writes the file Opus reads (diff, gate output) for exactly the head ${ .input.head }. [VERGLEICHSBASIS] The diff is `git diff origin/main...<head>` (after `git fetch`) or against the SHA named in `delta`, never against the local `main`; the file names the base SHA it used."
+
+[[do]]
+[do.ci-read]
+call = "branch-ci:0.0.18@fs"
+
+[do.ci-read.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+
+[do.ci-read.export]
+as = "${ $context + { ci: . } }"
+
+[do.ci-read.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The branch CI of ALL workflows for exactly this head (read only, via `branch-ci` (the script side delivering runs with id, name, headSha, conclusion is not built yet, specification only), also the Windows jobs) is attached to the file of the review as the finding of the branch CI (standing rule ZWEIG-CI): green, red with the failing job, or still running. Scripts and logs of this step only in the own TMPDIR under a unique name, never in the shared scratchpad ([EIGENES-SKRIPT-EIGENER-ORDNER]). The review does not run the CI again; a red or hanging CI is a finding, a JA never covers a head whose CI nobody read."
+
+[[do]]
+[do.ci-evidence-switch]
+
+[[do.ci-evidence-switch.switch]]
+[do.ci-evidence-switch.switch.without-run-id]
+when = "${ $context.ci == null or ($context.ci.runs // [] | length) == 0 or (($workflow.input.expected_runs // []) | length) == 0 or ([$context.ci.runs[] | select(.id == null or .conclusion == null or .conclusion == \"\" or .headSha != $workflow.input.head)] | length) > 0 or ([($workflow.input.expected_runs // [])[] as $n | select(([$context.ci.runs[].name] | index($n)) == null) | $n] | length) > 0 }"
+then = "end"
+
+[[do.ci-evidence-switch.switch]]
+[do.ci-evidence-switch.switch.proven]
+then = "continue"
+
+[do.ci-evidence-switch.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow (rule CI-BELEG) - the review reads the CI ITSELF at the exact head (`ci-read`, via `branch-ci`; its script side that delivers runs with id, name, headSha and conclusion is NOT built yet, specification only; an empty `conclusion` (empty string) of a running run and null both count as not proven; all runs named in the input `expected_runs` must be present at the head, without that list the gate stops), it does not take the word of the worker report. A `green` without a run ID, no run at the exact head, or a run of another head is NOT passed on to the review (the step ends here, the report is incomplete); a red run is passed on as a finding (ZWEIG-CI)."
+
+[[do]]
+[do.read]
+call = "review-ai:0.0.18@fs"
+
+[do.read.with]
+repo = "${ .input.repo }"
+branch = "${ .input.branch }"
+head = "${ .input.head }"
+delta = "${ .input.delta }"
+scope = "${ .input.scope }"
+tests = "${ .input.tests }"
+
+[do.read.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "review.read"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Opus only reads ([REVIEW]); it changes no code, writes only BERICHT.md and runs only the named tests, never the whole workspace while the slots are busy ([GATES]). Check list by kind - code - rules of the order, tests with a counter-test per rule, files <= 300 lines, no stray files, no orphan processes, [IOS-BAUBAR] R1 every part has a `linked` way and no code path needs a spawn, R2 a module core never assumes it is the process (no person from the effective user id, no process-global state, no `process::exit`, no static stop flag, no time zone from the environment), a module core that starts a program, reads an environment variable, a uid, a pid or a static, or calls `process::exit`, gets a NO because that code belongs in the `main.rs` of its service binary, R3 places come from ONE object (no absolute path, no environment variable in a module or the host), R4 what the catalog may install is data of the build and code packages can be absent, R5 a description never carries executed logic (NO for a NEW violation, an existing one is a card), [KI-HELFER-EIGENER-NUTZER] KI-1 an AI or bot helper that is its own process never runs as the person's OS user (separate user or sandbox) and a design where it shares that user AND a secret is said to be safe from it is a NO; workflow files - actor/gate/kind per step, sub-workflows exist at the version; docs - sources, DE/EN in step; icons or images - license and look. Does this already exist in a sibling module or in the kit (ideas/CUT-module-kit.md)? If yes: NO, use/extend it. Findings as file:line, blocker versus small point, and what is not proven. Own scripts and logs only in the own TMPDIR under a unique name, never in the shared scratchpad ([EIGENES-SKRIPT-EIGENER-ORDNER]). [GATE-PIPEFAIL] - gates always with `set -o pipefail` or with the rc printed; never shortened through `tail`/`head` (a pipe into them swallows the exit code); `check_rust_rules` only filtered with `grep -E 'ERROR|errors'` AND a visible rc (the line `N errors` must be seen, green only at 0); check scripts come from the fs-release tag that the CI file of the repo pins ([GATE-GLEICH-CI]); a red branch CI beats every local green. [NICHT-GELAUFEN-NIE-GRUEN] a gate or check that did not run (skipped, cancelled, no result, `NotRun`) is listed under \"not proven\", never as green. [VERGLEICHSBASIS] compare against `origin/main` or the SHA of the order, never the local `main`. [EFFICIENCY] - only the delta with the file list of the order is read, not the whole repo; the gate result of exactly this head (head hash in the build report) is reused, not run again; only the files the order names and what they directly need are read; after a timeout or rc=124 the cause is checked first (lock holders, orphans, slot queue), then the review restarts with a continuation prompt, never blindly. Review template frontend - only component calls? The frontend crate holds only the plugging together of fs-components components plus theme, style, menu tree and texts; logic or an own widget is a FINDING (conversation of the user and Opus, step `frontend-only-components` of `base-version`, `frontend-round`, `frontend-rebuild`)."
+
+[[do]]
+[do.verdict]
+call = "verdict:0.0.18@fs"
+
+[do.verdict.with]
+report = "BERICHT.md"
+
+[do.verdict.export]
+as = "${ $context + { review: . } }"
+
+[do.verdict.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "review.verdict"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Line 1 of the report is JA or NEIN ([REPORT]) for the push of release-<version> and the tag after green CI; a JA names exactly one head and is void for any other, NEIN comes with findings. Delta mode - the report names the earlier head and the delta read, and what was NOT read again. The result of the step is `verdict` (JA | NEIN) and `round` (the number of NEIN reports of this delta so far, counted by the verdict command in the reports of the delta); the workflow returns `verdict`, `round` and `head` to the caller, which jumps back on NEIN and escalates from the third NEIN."
+
+[[do]]
+[do.bind]
+call = "approval:0.0.18@fs"
+
+[do.bind.with]
+head = "${ .input.head }"
+
+[do.bind.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "opus-yes"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Writes the approval file for the head of a JA only; a new head makes it invalid and the review starts again. Which kind (docs/usage.md \"Reach and verdict\"): a review run of the API runner is kind `runner`, its file is that run's report. A review by a session that goes through `fs-release tag` / `push` is kind `session-unproven`: ONE file per head, `/srv/FreeSynergy/.scratch/verdicts/<40 hex>.md`, line 1 `JA am <40 hex>`, line 2 `session-verdict reviewer=<role>(<session>) author=<role>(<session>) model=<word>`; never changed or deleted once a record names it (the record keeps only its blob id, and `git gc` prunes the object). A line in a table of verdicts is no such file. It proves nothing about who wrote it, and nothing may look as if it did."
+
+[output]
+as = "${ { verdict: $context.review.verdict, round: ($context.review.round // 0), head: $workflow.input.head } }"

@@ -128,11 +128,8 @@ fn lanes_round_files_and_mutants_are_red_in_the_schema_check() {
         t.replacen("then: bundle-collect", "then: nirgends", 1)
     });
     assert_red("base-version", "no step of this flow", |t| {
-        t.replacen(
-            "$context.picture_pair.red != false }\n            then: picture-escalation",
-            "$context.picture_pair.red != false }\n            then: nirgends",
-            1,
-        )
+        // the first `then: picture-escalation` is the case of the picture pair switch
+        t.replacen("then: picture-escalation", "then: nirgends", 1)
     });
 }
 

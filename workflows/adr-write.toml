@@ -38,7 +38,7 @@ version = "0.0.18"
 "freesynergy.net:actor-type" = "Person"
 "freesynergy.net:gate" = "human"
 "freesynergy.net:kind" = "subjective"
-"freesynergy.net:summary" = "The user decides on the draft (user-decision.yaml); the decision is taken as it is."
+"freesynergy.net:summary" = "The user decides on the draft (user-decision.toml); the decision is taken as it is."
 
 [[do]]
 [do.work-in]
@@ -78,4 +78,4 @@ version = "0.0.18"
 "freesynergy.net:actor-type" = "Person"
 "freesynergy.net:gate" = "human"
 "freesynergy.net:kind" = "objective"
-"freesynergy.net:summary" = "The coordinator pushes - rebase, generator and fast-forward push (publish-doc.yaml); the agent never does."
+"freesynergy.net:summary" = "The coordinator pushes - rebase, generator and fast-forward push (publish-doc.toml); the agent never does."
