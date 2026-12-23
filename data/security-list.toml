@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor1 + Advisor3, rows in fable/release/VERDICTS-2026-12-09.md, 23.12.2026"
+changed_by = "Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 24.12.2026"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -197,6 +197,22 @@ reason = "Builds the package commands that elevated tools run, until its last re
 [[approval.repo]]
 name = "fs-module-packages"
 reason = "Installs and removes packages on the machine."
+
+[[approval.repo]]
+name = "fs-os-rpm"
+reason = "Runs the rpm tools as root, until its last release is gone."
+
+[[approval.repo]]
+name = "fs-os-deb"
+reason = "Runs the deb tools as root, until its last release is gone."
+
+[[approval.repo]]
+name = "fs-os-targz"
+reason = "Unpacks archives onto the machine, until its last release is gone."
+
+[[approval.repo]]
+name = "fs-lib-archive-guard"
+reason = "Reads archives from strangers (becomes fs-format-zip), until its last release is gone."
 
 [[approval.repo]]
 name = "fs-lib-identity"
