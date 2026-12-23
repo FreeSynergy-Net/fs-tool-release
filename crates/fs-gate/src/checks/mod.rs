@@ -18,6 +18,8 @@ mod pattern_sites;
 mod pointer_crate;
 mod reachable;
 mod sealed_constructor;
+mod sealed_forms;
+mod sealed_never;
 
 pub use bare_primitive::NoBarePrimitive;
 pub use data_only_crate::DataOnlyCrate;

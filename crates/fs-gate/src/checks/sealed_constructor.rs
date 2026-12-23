@@ -8,8 +8,10 @@
 use std::path::Path;
 
 use serde::Deserialize;
-use syn::spanned::Spanned;
 use syn::visit::Visit;
+
+use super::sealed_forms::Walk;
+use super::sealed_never::NeverWalk;
 
 use crate::check::{Check, Inspection};
 use crate::finding::{Evidence, Finding, Findings, Place, Spot};
@@ -44,6 +46,13 @@ pub struct Sealed {
     pub tests_ok: bool,
     #[serde(default)]
     pub outside_allow: Vec<OutsideAllow>,
+    /// Crates whose name starts with one of these are owners too (a family of crates that may mint: `fs-signing-`).
+    #[serde(default)]
+    pub owner_prefixes: Vec<String>,
+    /// Forms that stand NOWHERE, the owner crate and tests included: `derive T` (the guarded type derives T), `impl-for T` (an impl of
+    /// trait T for the guarded type), `arg f=Path::g` (every call of `f` has an argument that is a call of `Path::g`).
+    #[serde(default)]
+    pub never: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -91,6 +100,23 @@ impl SealedConstructor {
                     )));
                 }
             }
+            for f in &s.never {
+                let ok = f
+                    .strip_prefix("derive ")
+                    .is_some_and(|t| !t.trim().is_empty())
+                    || f.strip_prefix("impl-for ")
+                        .is_some_and(|t| !t.trim().is_empty())
+                    || f.strip_prefix("arg ").is_some_and(|a| {
+                        a.split_once('=')
+                            .is_some_and(|(f, p)| !f.is_empty() && p.contains("::"))
+                    });
+                if !ok {
+                    return Err(Reason(format!(
+                        "{}: unknown never form `{f}` (derive T | impl-for T | arg f=Path::g)",
+                        s.name
+                    )));
+                }
+            }
             if s.outside_allow.iter().any(|o| o.reason.trim().is_empty()) {
                 return Err(Reason(format!(
                     "{}: an outside_allow entry without a reason",
@@ -99,76 +125,6 @@ impl SealedConstructor {
             }
         }
         Ok(Self { list: file.sealed })
-    }
-}
-
-/// What one walk over a file saw: (form text, line).
-struct Walk<'a> {
-    forbidden: &'a [String],
-    hits: Vec<(String, usize)>,
-}
-
-fn last(path: &syn::Path) -> Option<String> {
-    path.segments.last().map(|s| s.ident.to_string())
-}
-
-fn tail2(path: &syn::Path) -> Option<String> {
-    let n = path.segments.len();
-    (n >= 2).then(|| {
-        format!(
-            "{}::{}",
-            path.segments[n - 2].ident,
-            path.segments[n - 1].ident
-        )
-    })
-}
-
-impl<'ast> Visit<'ast> for Walk<'_> {
-    fn visit_expr_struct(&mut self, node: &'ast syn::ExprStruct) {
-        if let Some(name) = last(&node.path) {
-            if self
-                .forbidden
-                .iter()
-                .any(|f| f.strip_prefix("literal ") == Some(name.as_str()))
-            {
-                self.hits
-                    .push((format!("literal {name}"), node.span().start().line));
-            }
-        }
-        syn::visit::visit_expr_struct(self, node);
-    }
-
-    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if let syn::Expr::Path(p) = &*node.func {
-            if let Some(t) = tail2(&p.path) {
-                if self
-                    .forbidden
-                    .iter()
-                    .any(|f| f.strip_prefix("call ") == Some(t.as_str()))
-                {
-                    self.hits
-                        .push((format!("call {t}"), node.span().start().line));
-                }
-            }
-        }
-        syn::visit::visit_expr_call(self, node);
-    }
-
-    fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
-        // every impl of the trait counts: a blanket (`impl<T> V for T`), a reference or a boxed one included
-        if let Some((path, _)) = &node.trait_ {
-            if let Some(name) = last(path) {
-                if self
-                    .forbidden
-                    .iter()
-                    .any(|f| f.strip_prefix("impl ") == Some(name.as_str()))
-                {
-                    self.hits
-                        .push((format!("impl {name}"), node.span().start().line));
-                }
-            }
-        }
-        syn::visit::visit_item_impl(self, node);
     }
 }
 
@@ -249,6 +205,21 @@ impl SealedConstructor {
     ) {
         let rel = relative(repo.root(), &file.path().0);
         for s in &self.list {
+            if !s.never.is_empty() {
+                let mut never = NeverWalk {
+                    name: &s.name,
+                    never: &s.never,
+                    hits: Vec::new(),
+                };
+                never.visit_file(file.tree());
+                for (form, line) in never.hits {
+                    out.push(Finding {
+                        place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(format!("{} ({form}) {rel}:{line}", s.name)) },
+                        spot: Spot { file: file.path().clone(), line },
+                        seen: Evidence(format!("`{form}` of the sealed {}: this form stands nowhere (not even in the owner crate or in tests)", s.name)),
+                    });
+                }
+            }
             let mut walk = Walk {
                 forbidden: &s.forbidden,
                 hits: Vec::new(),
@@ -258,7 +229,11 @@ impl SealedConstructor {
                 continue;
             }
             let owner = krate.replace('-', "_") == s.owner.replace('-', "_");
-            let ok = (owner && under(&rel, crate_dir, &s.allowed))
+            let family = s
+                .owner_prefixes
+                .iter()
+                .any(|p| krate.starts_with(p.as_str()));
+            let ok = ((owner || family) && under(&rel, crate_dir, &s.allowed))
                 || (is_test && s.tests_ok)
                 || s.outside_allow.iter().any(|o| o.path == rel);
             if ok {

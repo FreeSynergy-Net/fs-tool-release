@@ -10,3 +10,49 @@ crate = "fs-kernel-os"
 allowed = ["src/link/"]
 forbidden = ["literal Caller", "call Caller::new", "call Caller::made_up"]
 tests_ok = true
+
+# The proofs of the signing family (the Verifier minting gate; DECISION-interfaces-three-waves 2.6, PLAN-verifier-gate of C12): a `Verified` / `MessageVerified` is made only through a
+# verifier object, so only the crate that defines them and the signer crates `fs-signing-*` may call `by` or implement the verifier traits. MINTING only: receiving, holding and reading a
+# proof needs no entry. The `never` forms stand nowhere: a proof made from bytes, a default or a conversion is a mint too (`Clone` is fine). A line here is a security-class change (rows of
+# two, and of both pair-2 advisors for a non-test file outside `fs-signing-*`); removing a line is one too. Honest limit: syntax, not types.
+[[sealed]]
+name = "Verified"
+crate = "fs-kernel-signing"
+owner_prefixes = ["fs-signing-"]
+allowed = ["src/", "tests/"]
+forbidden = ["call Verified::by", "impl Verifier"]
+never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
+
+# Test-only places outside the family (list of C6; each file holds a test verifier or a test proof; NOT production code):
+[[sealed.outside_allow]]
+path = "crates/fs-package/tests/common/mod.rs"
+reason = "a test verifier (impl Verifier for Never) of the package flow tests"
+
+[[sealed.outside_allow]]
+path = "crates/fs-package/tests/flow/fakes.rs"
+reason = "test verifiers and one test proof of the package flow tests"
+
+[[sealed.outside_allow]]
+path = "crates/fs-package-service/tests/door/world.rs"
+reason = "a test verifier of the door tests of the package service"
+
+[[sealed.outside_allow]]
+path = "crates/fs-package/src/check.rs"
+reason = "the file is production code, but the only impl of the trait in it (`impl Verifier for Nothing`, line 155) stands in its inline #[cfg(test)] module; the production part only chooses a registered verifier and holds it to the bytes (read by C12 before this entry, as the pair required; a non-test file outside fs-signing-*: rows of both pair-2 advisors)"
+
+[[sealed]]
+name = "MessageVerified"
+crate = "fs-kernel-signing"
+owner_prefixes = ["fs-signing-"]
+allowed = ["src/", "tests/"]
+forbidden = ["call MessageVerified::by", "impl MessageVerifier"]
+never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
+
+# The twin of the source trust (fs-kernel-catalogs trust.rs): `Vouched::by` is for trust objects only; same class of mistake, same list. Trust objects outside the crate get an entry
+# when they exist (none today).
+[[sealed]]
+name = "Vouched"
+crate = "fs-kernel-catalogs"
+allowed = ["src/", "tests/"]
+forbidden = ["call Vouched::by"]
+never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
