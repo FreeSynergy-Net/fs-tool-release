@@ -132,9 +132,12 @@ impl GhDownloader {
 }
 
 /// The `gh api` path of an asset: only a path of our own org, never an option, a full URL or a way up.
-fn check_api_path(api_path: &str) -> Result<(), String> {
-    let ok = api_path.starts_with("repos/FreeSynergy-Net/")
-        && !api_path.contains("..")
+pub(crate) fn check_api_path(api_path: &str) -> Result<(), String> {
+    let ok = (api_path.starts_with("repos/FreeSynergy-Net/")
+        || api_path.starts_with("orgs/FreeSynergy-Net/repos?"))
+        && !api_path
+            .split('/')
+            .any(|part| part == ".." || part.starts_with("..?"))
         && !api_path.contains(char::is_whitespace)
         && !api_path.contains("://")
         && !api_path.contains('%');
@@ -142,7 +145,7 @@ fn check_api_path(api_path: &str) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "the api path {api_path:?} is not a path of repos/FreeSynergy-Net/"
+            "the api path {api_path:?} is not a path of repos/FreeSynergy-Net/ or the org listing"
         ))
     }
 }

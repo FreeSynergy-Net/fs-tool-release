@@ -1,7 +1,7 @@
 //! Pattern: Facade (the one place that knows where `gh` is and how it is started; production mode runs only a `gh` at a listed absolute path).
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// Why `gh` cannot be used.
 #[derive(Debug, PartialEq, Eq)]
@@ -49,4 +49,31 @@ impl Gh {
         command.args(args);
         command
     }
+}
+
+/// The part of stderr of `gh` kept in a failure message.
+const STDERR_TAIL: usize = 1000;
+
+/// Runs a prepared `gh` command in the cleared environment (only the token, and UTC as the zone) and returns its stdout; a failure carries a bounded
+/// tail of stderr for the run report.
+pub(crate) fn run_cleared(mut command: Command, what: &str) -> Result<String, String> {
+    command.env_clear();
+    command.env("TZ", "UTC");
+    if let Some(token) = std::env::var_os("GH_TOKEN") {
+        command.env("GH_TOKEN", token);
+    }
+    let out = command
+        .stdin(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| format!("gh could not start: {e}"))?;
+    if !out.status.success() {
+        let tail = &out.stderr[out.stderr.len().saturating_sub(STDERR_TAIL)..];
+        return Err(format!(
+            "{what} failed: {}: {}",
+            out.status,
+            String::from_utf8_lossy(tail).trim()
+        ));
+    }
+    String::from_utf8(out.stdout).map_err(|_| "the output of gh is not UTF-8".into())
 }

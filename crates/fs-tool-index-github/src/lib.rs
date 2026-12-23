@@ -8,6 +8,7 @@ mod capped;
 mod download;
 mod gh;
 mod git;
+mod releases;
 mod tool_data;
 
 pub use attestation::{
@@ -18,4 +19,5 @@ pub use capped::{copy_capped, Capped};
 pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};
 pub use gh::{Gh, GhRefusal};
 pub use git::OriginReader;
+pub use releases::{Collected, GhReleases, Refusal, ORG};
 pub use tool_data::{load_tool_data, SecurityList, ToolData};

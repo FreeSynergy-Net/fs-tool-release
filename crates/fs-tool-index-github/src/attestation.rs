@@ -2,7 +2,6 @@
 //! pins every flag as a constant and then RE-CHECKS every value in the JSON it printed; the exit code alone is never trusted).
 
 use std::path::Path;
-use std::process::Stdio;
 
 use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, Release};
 
@@ -18,8 +17,6 @@ pub const OIDC_ISSUER: &str = "https://token.actions.githubusercontent.com";
 /// The only host accepted.
 pub const HOSTNAME: &str = "github.com";
 
-/// The part of stderr of `gh` kept in a failure message.
-const STDERR_TAIL: usize = 1000;
 /// The page size of the attestation list (a full page is refused: a second page could hide one).
 const LIST_PAGE: usize = 100;
 
@@ -354,31 +351,7 @@ impl<'a> GhAttestations<'a> {
             "json",
         ]);
         // the cleared environment passes only the token: no GH_HOST, no GH_REPO, nothing that could point `gh` elsewhere
-        Self::run(command, "gh attestation verify")
-    }
-
-    /// Runs a prepared `gh` command in the cleared environment (only the token, and UTC as the zone: a second guard beside the offset parser) and
-    /// returns its stdout; a failure carries a bounded tail of stderr for the run report.
-    fn run(mut command: std::process::Command, what: &str) -> Result<String, String> {
-        command.env_clear();
-        command.env("TZ", "UTC");
-        if let Some(token) = std::env::var_os("GH_TOKEN") {
-            command.env("GH_TOKEN", token);
-        }
-        let out = command
-            .stdin(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()
-            .map_err(|e| format!("gh could not start: {e}"))?;
-        if !out.status.success() {
-            let tail = &out.stderr[out.stderr.len().saturating_sub(STDERR_TAIL)..];
-            return Err(format!(
-                "{what} failed: {}: {}",
-                out.status,
-                String::from_utf8_lossy(tail).trim()
-            ));
-        }
-        String::from_utf8(out.stdout).map_err(|_| "the output of gh is not UTF-8".into())
+        crate::gh::run_cleared(command, "gh attestation verify")
     }
 
     /// The number of attestations the API lists for the digest of the asset: `gh attestation verify` drops attestations that do not match the
@@ -393,7 +366,7 @@ impl<'a> GhAttestations<'a> {
             "repos/{}/attestations/sha256:{sha256}?per_page={LIST_PAGE}",
             release.repo.slug
         );
-        let json = Self::run(
+        let json = crate::gh::run_cleared(
             self.gh
                 .command(&["api", "-H", "Accept: application/vnd.github+json", &path]),
             "gh api attestations",
