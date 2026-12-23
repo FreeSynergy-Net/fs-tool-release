@@ -6,6 +6,7 @@
 mod attestation;
 mod build_pins;
 mod capped;
+mod collect_error;
 mod config;
 mod download;
 mod gh;
@@ -23,6 +24,7 @@ pub use attestation::{
     PREDICATE_TYPE, SIGNER_WORKFLOW,
 };
 pub use capped::{copy_capped, Capped};
+pub use collect_error::CollectError;
 pub use config::config_json;
 pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};
 pub use gh::{Gh, GhRefusal};

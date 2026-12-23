@@ -1,5 +1,6 @@
 //! Pattern: Adapter (what GitHub says about one tag: the commit an annotated tag points to, and whether that commit is on main).
 
+use crate::collect_error::CollectError;
 use crate::releases::GhReleases;
 use crate::tag_words::text;
 
@@ -9,7 +10,7 @@ impl GhReleases {
         &self,
         slug: &str,
         tag: &str,
-    ) -> Result<Result<String, String>, String> {
+    ) -> Result<Result<String, String>, CollectError> {
         let reference = self.api(&format!("repos/{slug}/git/ref/tags/{tag}"), false)?;
         let object = reference.get("object").ok_or("the tag ref has no object")?;
         if text(object, "type")? != "tag" {
@@ -29,7 +30,7 @@ impl GhReleases {
     }
 
     /// Is the commit on main? `compare/<commit>...heads/main` says `ahead` or `identical` when it is; `behind` and `diverged` mean it is NOT.
-    pub(crate) fn on_main(&self, slug: &str, commit: &str) -> Result<bool, String> {
+    pub(crate) fn on_main(&self, slug: &str, commit: &str) -> Result<bool, CollectError> {
         let answer = self.api(
             &format!("repos/{slug}/compare/{commit}...heads/main"),
             false,

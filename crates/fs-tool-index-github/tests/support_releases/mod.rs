@@ -78,7 +78,9 @@ impl Fake {
             sha: SIGNER_SHA.into(),
         }];
         let downloader = GhDownloader::new(self.gh(), &self.dir.join("scratch"));
-        GhReleases::new(self.gh(), accepted).collect(&downloader)
+        GhReleases::new(self.gh(), accepted)
+            .collect(&downloader)
+            .map_err(|e| e.to_string())
     }
 
     /// One org with the given repos (a slurped list: one page).

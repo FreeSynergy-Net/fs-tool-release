@@ -5,6 +5,7 @@ use serde_json::Value;
 
 use fs_tool_index_generator::{AcceptedWorkflow, Asset, Release, RepoFacts};
 
+use crate::collect_error::CollectError;
 use crate::download::{check_api_path, Downloads, GhDownloader, MAX_CRATE_BYTES};
 use crate::gh::{run_cleared, Gh};
 use crate::gh_attestations::GhAttestations;
@@ -49,14 +50,15 @@ impl GhReleases {
         Self { gh, accepted }
     }
 
-    pub(crate) fn api(&self, path: &str, paginate: bool) -> Result<Value, String> {
+    pub(crate) fn api(&self, path: &str, paginate: bool) -> Result<Value, CollectError> {
         check_api_path(path)?;
         let mut args = vec!["api", "-H", "Accept: application/vnd.github+json"];
         if paginate {
             args.extend(["--paginate", "--slurp"]);
         }
         args.push(path);
-        let json = run_cleared(self.gh.command(&args), &format!("gh api {path}"))?;
+        let json = run_cleared(self.gh.command(&args), &format!("gh api {path}"))
+            .map_err(CollectError::CouldNotAsk)?;
         let value: Value =
             serde_json::from_str(&json).map_err(|e| format!("{path}: not JSON: {e}"))?;
         if paginate {
@@ -81,22 +83,22 @@ impl GhReleases {
     /// Lists, downloads and attests every release of every repo of the org.
     ///
     /// # Errors
-    /// Any failure of the API (listing, tag, compare): there is no partial index. A refused release or asset is NOT an error; it is in
+    /// [`CollectError::CouldNotAsk`] for a failed `gh` call (listing, tag, compare), [`CollectError::Red`] for an alarm or a wrong shape: there is no partial index. A refused release or asset is NOT an error; it is in
     /// [`Collected::refusals`].
-    pub fn collect(&self, downloader: &GhDownloader) -> Result<Collected, String> {
+    pub fn collect(&self, downloader: &GhDownloader) -> Result<Collected, CollectError> {
         let mut out = Collected::default();
         let repos = self.api(&format!("orgs/{ORG}/repos?per_page=100&type=all"), true)?;
         let listed = repos.as_array().map_or(&[][..], Vec::as_slice);
         if listed.is_empty() {
-            return Err(format!(
+            return Err(CollectError::Red(format!(
                 "the org {ORG} lists no repos: an alarm, not an empty index"
-            ));
+            )));
         }
         let mut seen_releases = 0_usize;
         for repo in listed {
             let slug = text(repo, "full_name")?.to_string();
             if !crate::download::valid_slug(&slug) {
-                return Err(format!("{slug:?} is not a repo of {ORG}"));
+                return Err(format!("{slug:?} is not a repo of {ORG}").into());
             }
             let facts = RepoFacts {
                 slug: slug.clone(),
@@ -118,9 +120,9 @@ impl GhReleases {
             }
         }
         if seen_releases == 0 {
-            return Err(format!(
+            return Err(CollectError::Red(format!(
                 "the org {ORG} has no releases at all: an alarm, not an empty index"
-            ));
+            )));
         }
         Ok(out)
     }
@@ -131,7 +133,7 @@ impl GhReleases {
         facts: &RepoFacts,
         release: &Value,
         out: &mut Collected,
-    ) -> Result<(), String> {
+    ) -> Result<(), CollectError> {
         let slug = facts.slug.as_str();
         let tag = text(release, "tag_name")?.to_string();
         let crates: Vec<&Value> = release
