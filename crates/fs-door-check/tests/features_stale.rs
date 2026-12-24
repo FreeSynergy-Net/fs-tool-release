@@ -21,12 +21,15 @@ fn run(root: &Path, conf: &Path) -> fs_door_check::Report {
 }
 
 fn list(entries: &[(&str, &str)]) -> String {
-    entries
-        .iter()
-        .map(|(p, f)| {
-            format!("[[feature]]\npackage = \"{p}\"\nfeature = \"{f}\"\nreason = \"x\"\n")
-        })
-        .collect()
+    let mut out = String::new();
+    for (p, f) in entries {
+        out.push_str("[[feature]]\npackage = \"");
+        out.push_str(p);
+        out.push_str("\"\nfeature = \"");
+        out.push_str(f);
+        out.push_str("\"\nreason = \"x\"\n");
+    }
+    out
 }
 
 #[test]
