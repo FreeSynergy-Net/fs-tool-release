@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs the packaging tests (tests/packaging/*.sh). Needs bash, jq, python3, cargo. Run it under scripts/limited.sh.
 set -euo pipefail
+# the tests expect <repo>/target/...: a CARGO_TARGET_DIR of the caller must not leak in (card of 22.12., evidence 24.12.); target_dir.sh sets its own
+unset CARGO_TARGET_DIR
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # shellcheck source=../tests/packaging/harness.sh
 source "$here/../tests/packaging/harness.sh"

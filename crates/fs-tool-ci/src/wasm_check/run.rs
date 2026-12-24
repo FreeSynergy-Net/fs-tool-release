@@ -193,8 +193,18 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
             println!("wasm: RED {} does not compile for {TARGET}", l.package);
             bad = true;
         }
-        let manifest = fs::read_to_string(folder.join("Cargo.toml")).unwrap_or_default();
-        let defaults = default_features(&manifest);
+        let manifest = fs::read_to_string(folder.join("Cargo.toml"));
+        let defaults = match manifest
+            .map_err(|e| e.to_string())
+            .and_then(|m| default_features(&m))
+        {
+            Ok(d) => d,
+            Err(e) => {
+                println!("wasm: RED {}: {e}", l.package);
+                red = true;
+                continue;
+            }
+        };
         for f in reachable(folder, &defaults) {
             for (n, tok) in os_hits(
                 &fs::read_to_string(&f).unwrap_or_default(),

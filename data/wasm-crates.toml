@@ -6,6 +6,8 @@
 # or cfg(test). Measured 24.12.2026 with the real command on every listed repo: log .scratch/c7/wasm-measure.log (+ the two repos that need the wave patch table, see CHANGELOG).
 # Only the DEFAULT features are checked (cargo check without --features); a listed feature set is a later card.
 exception_ceiling = 4
+# Pending marks (a package that cannot be checked yet: counted, not checked, owner named, cleared by the check.yml head once CI resolves the registry); only shrinks.
+pending_ceiling = 2
 
 # Rule R7 tokens (a text of the CODE: strings and comments are cut out first, so a policy string like "/proc" is no hit). The first six are call sites that compile
 # for wasm32-unknown-unknown but fail or panic when run; the others are native worlds. Scanned: the files of the DEFAULT build only (from lib.rs or main.rs along
@@ -70,6 +72,7 @@ reason = "package description data"
 repo = "fs-lib-formats"
 package = "fs-lib-formats"
 reason = "format library, no OS"
+pending_owner = "C7 (check.yml wasm head)"
 pending = "depends on fs-kernel-formats ^0.9 and the registry `freesynergy`, which a plain --locked clone does not resolve; green with the wave patch table (wasm-measure.log)"
 
 [[crate]]
@@ -91,6 +94,7 @@ reason = "tar.gz format reader and writer"
 repo = "fs-format-appstream"
 package = "fs-format-appstream"
 reason = "appstream format reader and writer"
+pending_owner = "C7 (check.yml wasm head)"
 pending = "depends on fs-kernel-formats ^0.9 from the registry `freesynergy`, which a plain --locked clone does not resolve; green with the wave patch table (wasm-measure.log)"
 
 [[crate]]

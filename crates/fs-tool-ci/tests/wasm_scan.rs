@@ -128,12 +128,18 @@ fn w19_a_default_feature_is_open_and_a_non_default_one_is_a_gate() {
 #[test]
 fn w20_default_features_are_closed_over_what_they_switch_on() {
     let manifest = "[package]\nname = \"x\"\n[features]\ndefault = [\"std\"]\nstd = [\"alloc\", \"dep:serde\", \"serde/std\"]\nalloc = []\nkit = []\n";
-    let d = default_features(manifest);
+    let d = default_features(manifest).expect("parses");
     for f in ["default", "std", "alloc"] {
         assert!(d.contains(&f.to_string()), "{f} in {d:?}");
     }
     assert!(!d.contains(&"kit".to_string()));
-    assert_eq!(default_features("[package]\nname = \"x\"\n").len(), 0);
+    assert_eq!(
+        default_features("[package]\nname = \"x\"\n")
+            .expect("parses")
+            .len(),
+        0
+    );
+    assert!(default_features("[package\nname").is_err());
 }
 
 #[test]

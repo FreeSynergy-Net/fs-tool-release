@@ -12,6 +12,9 @@ pub struct Listed {
     /// Set while the package cannot be checked yet (a dependency is not in the index): counted, not checked; may not be set newly against the base.
     #[serde(default)]
     pub pending: Option<String>,
+    /// Who clears the pending mark (required with `pending`).
+    #[serde(default)]
+    pub pending_owner: Option<String>,
 }
 
 /// A listed package that is not OS-free yet: counted, with an owner.
@@ -30,6 +33,8 @@ pub struct Exception {
 #[serde(deny_unknown_fields)]
 pub struct Data {
     pub exception_ceiling: usize,
+    /// The most pending packages; only shrinks (against the base).
+    pub pending_ceiling: usize,
     /// The tokens of rule R7 (data, not code).
     pub tokens: Vec<String>,
     #[serde(default, rename = "crate")]
@@ -61,6 +66,12 @@ impl Data {
             if l.pending.as_ref().is_some_and(|p| p.trim().is_empty()) {
                 return Err(format!(
                     "{}/{}: a pending mark needs its reason",
+                    l.repo, l.package
+                ));
+            }
+            if l.pending.is_some() && l.pending_owner.as_ref().is_none_or(|o| o.trim().is_empty()) {
+                return Err(format!(
+                    "{}/{}: a pending mark needs a pending_owner",
                     l.repo, l.package
                 ));
             }
@@ -99,6 +110,13 @@ impl Data {
                 data.exception_ceiling
             ));
         }
+        if data.pending() > data.pending_ceiling {
+            return Err(format!(
+                "{} pending packages, the pending ceiling is {} (it only shrinks)",
+                data.pending(),
+                data.pending_ceiling
+            ));
+        }
         Ok(data)
     }
 
@@ -120,6 +138,12 @@ impl Data {
             return Err(format!(
                 "ceiling {} is above the base ceiling {}",
                 self.exception_ceiling, base.exception_ceiling
+            ));
+        }
+        if self.pending_ceiling > base.pending_ceiling {
+            return Err(format!(
+                "pending ceiling {} is above the base {}",
+                self.pending_ceiling, base.pending_ceiling
             ));
         }
         for e in &self.exception {

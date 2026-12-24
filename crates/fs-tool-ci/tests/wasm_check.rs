@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use fs_tool_ci::wasm_check::Data;
 
-const GOOD: &str = "exception_ceiling = 1\ntokens = [\"libc::\", \"std::process::\", \"/proc\", \"std::fs::\"]\n[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n[[crate]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"x\"\n[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n";
+const GOOD: &str = "exception_ceiling = 1\npending_ceiling = 1\ntokens = [\"libc::\", \"std::process::\", \"/proc\", \"std::fs::\"]\n[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n[[crate]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"x\"\n[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n";
 
 fn package(root: &Path, name: &str, src: &str) {
     let dir = root.join("crates").join(name);
@@ -226,7 +226,7 @@ fn w25_a_pending_package_is_counted_not_checked_and_cannot_be_newly_pending() {
     package(t.path(), "b", "");
     let pending = GOOD.replacen(
         "package = \"a\"\nreason = \"x\"",
-        "package = \"a\"\nreason = \"x\"\npending = \"dependency not in the index\"",
+        "package = \"a\"\nreason = \"x\"\npending = \"dependency not in the index\"\npending_owner = \"C7\"",
         1,
     );
     assert_eq!(
@@ -247,4 +247,17 @@ fn w25_a_pending_package_is_counted_not_checked_and_cannot_be_newly_pending() {
         "checking a pending package again is allowed"
     );
     assert!(Data::parse(&pending.replace("dependency not in the index", " ")).is_err());
+}
+
+#[test]
+fn w27_an_unparseable_package_manifest_is_red() {
+    let t = tempfile::tempdir().expect("tmp");
+    package(t.path(), "a", "pub fn f() {}\n");
+    fs::write(
+        t.path().join("crates/a/Cargo.toml"),
+        "[package]\nname = \"a\"\n[features\n",
+    )
+    .expect("toml");
+    package(t.path(), "b", "");
+    assert_eq!(run(t.path(), "r", "none", GOOD), 1);
 }

@@ -215,13 +215,15 @@ pub fn open_modules(text: &str, defaults: &[String]) -> Vec<String> {
 }
 
 /// The default feature set of a package manifest, closed over the features that the defaults switch on (`dep:x` and `x/y` entries name no feature of this package).
-#[must_use]
-pub fn default_features(manifest: &str) -> Vec<String> {
-    let Ok(doc) = manifest.parse::<toml::Table>() else {
-        return Vec::new();
-    };
+///
+/// # Errors
+/// The manifest does not parse: the caller makes that red (an empty set would turn every feature cfg into a gate, fail open).
+pub fn default_features(manifest: &str) -> Result<Vec<String>, String> {
+    let doc = manifest
+        .parse::<toml::Table>()
+        .map_err(|e| format!("Cargo.toml does not parse: {e}"))?;
     let Some(features) = doc.get("features").and_then(toml::Value::as_table) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
     let list = |name: &str| -> Vec<String> {
         features
@@ -246,5 +248,5 @@ pub fn default_features(manifest: &str) -> Vec<String> {
         todo.extend(list(&f));
         seen.push(f);
     }
-    seen
+    Ok(seen)
 }

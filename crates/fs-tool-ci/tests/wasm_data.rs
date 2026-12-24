@@ -2,7 +2,7 @@
 
 use fs_tool_ci::wasm_check::Data;
 
-const GOOD: &str = "exception_ceiling = 1\ntokens = [\"libc::\", \"std::process::\", \"/proc\", \"std::fs::\"]\n[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n[[crate]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"x\"\n[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n";
+const GOOD: &str = "exception_ceiling = 1\npending_ceiling = 1\ntokens = [\"libc::\", \"std::process::\", \"/proc\", \"std::fs::\"]\n[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n[[crate]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"x\"\n[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n";
 
 #[test]
 fn w1_good_data_parses_and_knows_its_exception() {
@@ -72,4 +72,29 @@ fn w22_the_ratchet_refuses_a_dropped_or_moved_listed_package() {
         .ratchet_against(&base)
         .expect_err("moved")
         .contains("dropped or moved"));
+}
+
+#[test]
+fn w26_pending_needs_an_owner_and_stays_under_its_ceiling_that_only_shrinks() {
+    let pending = GOOD.replacen(
+        "package = \"a\"\nreason = \"x\"",
+        "package = \"a\"\nreason = \"x\"\npending = \"index\"\npending_owner = \"C7\"",
+        1,
+    );
+    assert!(Data::parse(&pending).is_ok());
+    let no_owner = pending.replace("pending_owner = \"C7\"\n", "");
+    assert!(Data::parse(&no_owner)
+        .expect_err("owner")
+        .contains("pending_owner"));
+    let over = pending.replace("pending_ceiling = 1", "pending_ceiling = 0");
+    assert!(Data::parse(&over)
+        .expect_err("ceiling")
+        .contains("pending ceiling"));
+    let base = Data::parse(&pending).expect("base");
+    let raised = Data::parse(&pending.replace("pending_ceiling = 1", "pending_ceiling = 3"))
+        .expect("raised");
+    assert!(raised
+        .ratchet_against(&base)
+        .expect_err("raise")
+        .contains("pending ceiling"));
 }
