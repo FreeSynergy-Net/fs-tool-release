@@ -70,6 +70,7 @@ reason = "package description data"
 repo = "fs-lib-formats"
 package = "fs-lib-formats"
 reason = "format library, no OS"
+pending = "depends on fs-kernel-formats ^0.9 and the registry `freesynergy`, which a plain --locked clone does not resolve; green with the wave patch table (wasm-measure.log)"
 
 [[crate]]
 repo = "fs-format-deb"
@@ -90,6 +91,7 @@ reason = "tar.gz format reader and writer"
 repo = "fs-format-appstream"
 package = "fs-format-appstream"
 reason = "appstream format reader and writer"
+pending = "depends on fs-kernel-formats ^0.9 from the registry `freesynergy`, which a plain --locked clone does not resolve; green with the wave patch table (wasm-measure.log)"
 
 [[crate]]
 repo = "fs-kernel-rpc"

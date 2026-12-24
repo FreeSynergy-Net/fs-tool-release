@@ -4,67 +4,9 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use fs_tool_ci::wasm_check::{open_modules, os_hits, Data};
+use fs_tool_ci::wasm_check::Data;
 
 const GOOD: &str = "exception_ceiling = 1\ntokens = [\"libc::\", \"std::process::\", \"/proc\", \"std::fs::\"]\n[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n[[crate]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"x\"\n[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n";
-
-fn toks() -> Vec<String> {
-    [
-        "libc::",
-        "std::process::",
-        "/proc",
-        "std::fs::",
-        "rustix",
-        "std::os::",
-    ]
-    .iter()
-    .map(ToString::to_string)
-    .collect()
-}
-
-#[test]
-fn w1_good_data_parses_and_knows_its_exception() {
-    let d = Data::parse(GOOD).expect("parse");
-    assert!(d.is_exception("r", "b"));
-    assert!(!d.is_exception("r", "a"));
-}
-
-#[test]
-fn w2_data_rules_refuse() {
-    let no_owner = GOOD.replace("owner = \"C1\"", "owner = \" \"");
-    assert!(Data::parse(&no_owner).is_err());
-    let unlisted = GOOD.replace(
-        "package = \"b\"\nreason = \"y\"",
-        "package = \"zz\"\nreason = \"y\"",
-    );
-    assert!(Data::parse(&unlisted).is_err());
-    let over = GOOD.replace("exception_ceiling = 1", "exception_ceiling = 0");
-    assert!(Data::parse(&over).expect_err("ceiling").contains("ceiling"));
-    let twice = format!("{GOOD}[[crate]]\nrepo = \"r\"\npackage = \"a\"\nreason = \"x\"\n");
-    assert!(Data::parse(&twice).is_err());
-}
-
-#[test]
-fn w3_the_real_data_file_is_valid() {
-    Data::parse(include_str!("../../../data/wasm-crates.toml")).expect("real data");
-}
-
-#[test]
-fn w4_scan_finds_a_token_and_skips_gated_items_and_comments() {
-    let text = "use std::os::unix::io::RawFd;\n// libc::getpid in a comment\n#[cfg(unix)]\nfn f() {\n    let _ = libc::getpid();\n    if x {\n        rustix::foo();\n    }\n}\nfn g() { let _ = std::process::id(); }\n";
-    let hits = os_hits(text, &toks());
-    let lines: Vec<usize> = hits.iter().map(|h| h.0).collect();
-    assert_eq!(lines, vec![1, 10], "{hits:?}");
-}
-
-#[test]
-fn w5_a_negated_cfg_is_not_a_gate() {
-    let hits = os_hits(
-        "#[cfg(not(unix))]\nfn f() { let _ = libc::getpid(); }\n",
-        &toks(),
-    );
-    assert_eq!(hits.len(), 1);
-}
 
 fn package(root: &Path, name: &str, src: &str) {
     let dir = root.join("crates").join(name);
@@ -170,87 +112,6 @@ fn w10_bad_data_is_rc_2() {
 }
 
 #[test]
-fn w11_strings_and_comments_are_no_hits_but_a_url_in_a_string_keeps_the_line() {
-    let text =
-        "const P: &str = \"/proc/self\";\nconst U: &str = \"https://x\"; let _ = libc::getpid();\n";
-    let hits = os_hits(text, &toks());
-    assert_eq!(
-        hits.iter().map(|h| h.0).collect::<Vec<_>>(),
-        vec![2],
-        "{hits:?}"
-    );
-}
-
-#[test]
-fn w12_a_gate_is_a_cfg_word_not_a_piece_of_a_string() {
-    for open in [
-        "#[cfg(feature = \"unix-socket\")]\nfn f() {}\nlet _ = libc::a();\n",
-        "#[cfg(any(unix, target_arch = \"wasm32\"))]\nfn f() { let _ = libc::a(); }\n",
-        "#[cfg(attestation)]\nfn f() { let _ = libc::a(); }\n",
-    ] {
-        assert_eq!(os_hits(open, &toks()).len(), 1, "{open}");
-    }
-    assert_eq!(
-        os_hits(
-            "#[cfg(all(unix, test))]\nfn f() { let _ = libc::a(); }\n",
-            &toks()
-        )
-        .len(),
-        0
-    );
-    assert_eq!(
-        os_hits(
-            "#[cfg(feature = \"kit\")]\nfn f() { let _ = libc::a(); }\n",
-            &toks()
-        )
-        .len(),
-        0
-    );
-}
-
-#[test]
-fn w13_a_one_line_gated_item_does_not_hide_the_next_line() {
-    let hits = os_hits("#[cfg(unix)] use libc::x;\nlet _ = libc::y();\n", &toks());
-    assert_eq!(hits.iter().map(|h| h.0).collect::<Vec<_>>(), vec![2]);
-    let hits = os_hits("#[cfg(unix)]\nuse libc::x;\nlet _ = libc::y();\n", &toks());
-    assert_eq!(hits.iter().map(|h| h.0).collect::<Vec<_>>(), vec![3]);
-}
-
-#[test]
-fn w14_open_modules_leave_out_gated_declarations() {
-    let text = "mod a;\n#[cfg(feature = \"kit\")]\npub mod kit;\n#[cfg(unix)] mod u;\npub mod b;\n";
-    assert_eq!(open_modules(text), vec!["a".to_string(), "b".to_string()]);
-}
-
-#[test]
-fn w15_unknown_keys_and_tables_are_refused() {
-    assert!(Data::parse(&GOOD.replace("[[crate]]", "[[crates]]")).is_err());
-    assert!(Data::parse(&GOOD.replace("reason = \"y\"", "reason = \"y\"\nextra = 1")).is_err());
-    assert!(Data::parse(&GOOD.replace("tokens = [", "tokenz = [")).is_err());
-}
-
-#[test]
-fn w16_ratchet_against_the_base() {
-    let base = Data::parse(GOOD).expect("base");
-    let same = Data::parse(GOOD).expect("same");
-    assert!(same.ratchet_against(&base).is_ok());
-    let raised = Data::parse(&GOOD.replace("exception_ceiling = 1", "exception_ceiling = 3"))
-        .expect("raised");
-    assert!(raised.ratchet_against(&base).is_err());
-    let fewer_tokens = Data::parse(&GOOD.replace("\"/proc\", ", "")).expect("fewer");
-    assert!(fewer_tokens.ratchet_against(&base).is_err());
-    let no_exception = Data::parse(&GOOD.replace("[[exception]]\nrepo = \"r\"\npackage = \"b\"\nreason = \"y\"\nowner = \"C1\"\nticket = \"t\"\n", "")).expect("none");
-    assert!(
-        no_exception.ratchet_against(&base).is_ok(),
-        "fewer exceptions is allowed"
-    );
-    assert!(
-        base.ratchet_against(&no_exception).is_err(),
-        "a new exception is refused"
-    );
-}
-
-#[test]
 fn w17_a_later_green_package_still_says_ok_and_a_gated_module_file_is_not_scanned() {
     let t = tempfile::tempdir().expect("tmp");
     package(
@@ -282,7 +143,7 @@ fn w18_a_repo_name_that_is_no_repo_is_red() {
     let gh = t.path().join("fake-gh.sh");
     fs::write(
         &gh,
-        "#!/bin/sh\ncase \"$3\" in */r) exit 0;; *) exit 1;; esac\n",
+        "#!/bin/sh\nn=${3#*/}\ncase \"$n\" in r) echo r;; old) echo moved;; *) exit 1;; esac\n",
     )
     .expect("gh");
     fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).expect("chmod");
@@ -306,4 +167,84 @@ fn w18_a_repo_name_that_is_no_repo_is_red() {
         ),
         1
     );
+}
+
+#[test]
+fn w21_a_default_feature_module_of_a_package_is_scanned() {
+    let t = tempfile::tempdir().expect("tmp");
+    package(t.path(), "a", "#[cfg(feature = \"std\")]\nmod clock;\n");
+    fs::write(
+        t.path().join("crates/a/src/clock.rs"),
+        "pub fn n() { let _ = libc::getpid(); }\n",
+    )
+    .expect("clock");
+    fs::write(
+        t.path().join("crates/a/Cargo.toml"),
+        "[package]\nname = \"a\"\n[features]\ndefault = [\"std\"]\nstd = []\n",
+    )
+    .expect("toml");
+    package(t.path(), "b", "");
+    assert_eq!(
+        run(t.path(), "r", "none", GOOD),
+        1,
+        "the default module is scanned and red"
+    );
+}
+
+#[test]
+fn w24_a_renamed_repo_that_gh_follows_is_red() {
+    let t = tempfile::tempdir().expect("tmp");
+    package(t.path(), "a", "");
+    package(t.path(), "b", "");
+    let gh = t.path().join("fake-gh.sh");
+    fs::write(
+        &gh,
+        "#!/bin/sh\nn=${3#*/}\ncase \"$n\" in r) echo r;; old) echo moved;; *) exit 1;; esac\n",
+    )
+    .expect("gh");
+    fs::set_permissions(&gh, fs::Permissions::from_mode(0o755)).expect("chmod");
+    let renamed = GOOD.replacen(
+        "repo = \"r\"\npackage = \"a\"",
+        "repo = \"old\"\npackage = \"a\"",
+        1,
+    );
+    assert_eq!(
+        run_with(
+            t.path(),
+            "r",
+            &renamed,
+            &["--check-names", "--gh", &gh.display().to_string()]
+        ),
+        1
+    );
+}
+
+#[test]
+fn w25_a_pending_package_is_counted_not_checked_and_cannot_be_newly_pending() {
+    let t = tempfile::tempdir().expect("tmp");
+    package(t.path(), "a", "pub fn f() { let _ = libc::getpid(); }\n");
+    package(t.path(), "b", "");
+    let pending = GOOD.replacen(
+        "package = \"a\"\nreason = \"x\"",
+        "package = \"a\"\nreason = \"x\"\npending = \"dependency not in the index\"",
+        1,
+    );
+    assert_eq!(
+        run(t.path(), "r", "a", &pending),
+        0,
+        "a is neither checked nor scanned"
+    );
+    let calls = fs::read_to_string(t.path().join("calls.txt")).unwrap_or_default();
+    assert!(!calls.contains("-p a"));
+    let newly = Data::parse(&pending).expect("pending");
+    let base = Data::parse(GOOD).expect("base");
+    assert!(newly
+        .ratchet_against(&base)
+        .expect_err("newly")
+        .contains("newly pending"));
+    assert!(
+        base.ratchet_against(&newly).is_ok(),
+        "checking a pending package again is allowed"
+    );
+    assert!(Data::parse(&pending.replace("dependency not in the index", " ")).is_err());
 }

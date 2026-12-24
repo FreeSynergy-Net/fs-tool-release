@@ -7,7 +7,7 @@ use std::process::Command;
 use clap::Args;
 
 use super::data::Data;
-use super::scan::{open_modules, os_hits};
+use super::scan::{default_features, open_modules, os_hits};
 
 const DATA: &str = include_str!("../../../../data/wasm-crates.toml");
 const ORG: &str = "FreeSynergy-Net";
@@ -75,7 +75,7 @@ fn packages(root: &Path) -> Vec<(String, PathBuf)> {
 }
 
 /// The source files of the default build of a package: from `src/lib.rs` (or `main.rs`) along the `mod name;` declarations that no cfg gates.
-fn reachable(package_dir: &Path) -> Vec<PathBuf> {
+fn reachable(package_dir: &Path, defaults: &[String]) -> Vec<PathBuf> {
     let src = package_dir.join("src");
     let mut todo: Vec<(PathBuf, PathBuf)> = ["lib.rs", "main.rs"]
         .iter()
@@ -88,7 +88,7 @@ fn reachable(package_dir: &Path) -> Vec<PathBuf> {
         let Ok(text) = fs::read_to_string(&file) else {
             continue;
         };
-        for name in open_modules(&text) {
+        for name in open_modules(&text, defaults) {
             let flat = child_dir.join(format!("{name}.rs"));
             let nested = child_dir.join(&name).join("mod.rs");
             if flat.is_file() {
@@ -103,10 +103,19 @@ fn reachable(package_dir: &Path) -> Vec<PathBuf> {
 }
 
 fn repo_exists(gh: &Path, repo: &str) -> bool {
+    // gh follows a rename: the answer must carry the asked name, not only an rc 0.
     Command::new(gh)
-        .args(["repo", "view", &format!("{ORG}/{repo}")])
+        .args([
+            "repo",
+            "view",
+            &format!("{ORG}/{repo}"),
+            "--json",
+            "name",
+            "-q",
+            ".name",
+        ])
         .output()
-        .is_ok_and(|o| o.status.success())
+        .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == repo)
 }
 
 fn cargo_check(cargo: &Path, root: &Path, package: &str) -> bool {
@@ -154,9 +163,10 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
     }
     let mine: Vec<_> = data.listed.iter().filter(|l| l.repo == args.repo).collect();
     println!(
-        "wasm: {} listed, {} exceptions",
+        "wasm: {} listed, {} exceptions, {} pending",
         data.listed.len(),
-        data.exception.len()
+        data.exception.len(),
+        data.pending()
     );
     if mine.is_empty() {
         println!("wasm: no listed package in {}, skipped", args.repo);
@@ -171,6 +181,10 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
             red = true;
             continue;
         };
+        if let Some(why) = &l.pending {
+            println!("wasm: pending {} ({why}; counted, not checked)", l.package);
+            continue;
+        }
         if data.is_exception(&l.repo, &l.package) {
             println!("wasm: exception {} (counted, not checked)", l.package);
             continue;
@@ -179,8 +193,14 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
             println!("wasm: RED {} does not compile for {TARGET}", l.package);
             bad = true;
         }
-        for f in reachable(folder) {
-            for (n, tok) in os_hits(&fs::read_to_string(&f).unwrap_or_default(), &data.tokens) {
+        let manifest = fs::read_to_string(folder.join("Cargo.toml")).unwrap_or_default();
+        let defaults = default_features(&manifest);
+        for f in reachable(folder, &defaults) {
+            for (n, tok) in os_hits(
+                &fs::read_to_string(&f).unwrap_or_default(),
+                &data.tokens,
+                &defaults,
+            ) {
                 println!(
                     "wasm: RED {} line {n}: OS token `{tok}` outside a cfg item",
                     f.display()
