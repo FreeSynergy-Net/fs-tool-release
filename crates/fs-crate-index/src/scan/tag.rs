@@ -105,6 +105,8 @@ pub(super) fn build(
     rep: &mut ScanReport,
 ) -> Result<()> {
     let name = u.dir.file_name().context("checkout without a name")?;
+    let what = format!("{} {}", u.repo, u.tag.name);
+    let began = std::time::Instant::now();
     let files = package(
         &u.dir,
         &u.wanted,
@@ -114,6 +116,7 @@ pub(super) fn build(
             None => format!("target-{}", name.to_string_lossy()),
         }),
     )?;
+    super::timing::timing_note(rep, "package", &what, began);
     for p in &u.pending {
         let (_, f) = u
             .wanted
@@ -121,7 +124,9 @@ pub(super) fn build(
             .zip(&files)
             .find(|(w, _)| *w == p)
             .with_context(|| format!("{p} was not packaged"))?;
+        let began = std::time::Instant::now();
         let o = semver_outcome(a, u, allow, p)?;
+        super::timing::timing_note(rep, "semver", &format!("{what} {p}"), began);
         if let Some(note) = deferred_note(&o, plan, p, &u.tag.version) {
             rep.notes.push(note);
             continue;

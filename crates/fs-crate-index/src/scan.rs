@@ -7,6 +7,7 @@ mod defer;
 mod order;
 mod staging;
 mod tag;
+mod timing;
 mod unit;
 
 use std::path::PathBuf;
@@ -18,6 +19,7 @@ use crate::plan::fold;
 use defer::{age_hours, summary_warning};
 use staging::Staging;
 use tag::{build, prepare};
+use timing::timing_note;
 use unit::{order_units, Unit};
 
 /// The arguments of `scan`.
@@ -134,7 +136,10 @@ fn collect(
             .iter()
             .filter(|t| first.is_some_and(|f| &t.version >= f))
         {
-            match prepare(a, s, t, report) {
+            let began = std::time::Instant::now();
+            let prepared = prepare(a, s, t, report);
+            timing_note(report, "prepare", &format!("{} {}", s.repo, t.name), began);
+            match prepared {
                 Ok(u) => units.extend(u),
                 Err(e) => return (units, Some(format!("{} {}: {e:#}", s.repo, t.name))),
             }
