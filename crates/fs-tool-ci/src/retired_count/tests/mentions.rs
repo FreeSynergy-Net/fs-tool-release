@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Mutex;
 
 use super::support::{git, scratch};
 
@@ -55,8 +56,13 @@ fn rc_only(name: &str, files: &[(&str, &[u8])], only: &[&str]) -> i32 {
     rc_full(name, files, only, None)
 }
 
+/// One command run at a time: the fake `gh` is written and then executed, and a process forked by another test thread while the write
+/// handle is open would make the exec fail with ETXTBSY (card K1 of Advisor4).
+static ONE_RUN: Mutex<()> = Mutex::new(());
+
 /// The same, writing the doc list to `doc_list` when given.
 fn rc_full(name: &str, files: &[(&str, &[u8])], only: &[&str], doc_list: Option<PathBuf>) -> i32 {
+    let _one = ONE_RUN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let base = scratch(name);
     let origin = base.join("origins/FreeSynergy-Net/fs-a");
     std::fs::create_dir_all(&origin).expect("mkdir");
