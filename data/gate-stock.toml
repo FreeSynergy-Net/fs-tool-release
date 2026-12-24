@@ -10,10 +10,9 @@
 # Decisions of the owners for the places of this check (a stock is a ratchet, not a ruling; each goes when its head is on the owner's main, then the stock is shrunk in a tool head):
 #  fs-kernel-starter: `impl Verifier` for SystemPackaged and Unbound in fs-starter-host/src/registry/verify.rs is a FALSE MATCH (the starter has its own bool trait `Verifier`, no proof is made); C10 renames the trait to
 #    `PackageSourceCheck` and removes `Unbound` in his starter head (card VERIFIER STOCK); SystemPackaged stays (the starter's own check of a module folder). Not an `outside_allow` entry.
-#  fs-kernel-rpc: the 5 `Caller::new` of fs-kernel-way (peer_unix.rs, peer_windows.rs) go with the crate in the gate wave; the 27 `Caller::made_up` of fs-rpc are test doubles (`*_tests.rs`, guarded/ai_seat_support.rs under
-#    cfg(test)) and stay named as allowed (made_up exists only behind the `fake` feature of fs-kernel-os, which the release tree must not switch on); the 3 `rename Caller` go with C1's 0.18 head.
-#  fs-module-setting: `SettingsService::new` (crates/fs-settings-rpc/src/service/config.rs) uses the service's own OS-user identity to name the owner person, never a sender or proof, grants no right: ALLOWED
-#    (C5); it goes only if kernel rpc offers a sealed own-caller constructor.
+#  fs-kernel-rpc: the 5 `Caller::new` of fs-kernel-way (peer_unix.rs, peer_windows.rs) go with the crate in the gate wave; the 3 `rename Caller` of fs-rpc go with C1's 0.18 head. The 27 `Caller::made_up` of fs-rpc (test doubles)
+#    and the `Caller::new` of fs-module-setting (SettingsService::new, the service's own identity, C5) are now ALLOWED PLACES in data/sealed-constructors.toml (`outside_allow` of the entry `Caller`, bound to their crate, with a
+#    reason), no longer stock places: a lasting allowance does not belong in a ratchet.
 #  fs-module-packages: the test mints in fs-package-service (tests/door/check.rs, tests/catalog_link/fake.rs) and the two `Caller::made_up` in src/*_tests.rs go when C3 moves them; fs-package/src/check.rs is NOT in the stock (scope in_cfg_test of the entry).
 
 [[entry]]
@@ -9799,119 +9798,7 @@ item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_windows.rs in fn
 
 [[entry.places]]
 crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/ai_seat_support.rs in fn caller #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/initiator_tests.rs in fn grandchild #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/initiator_tests.rs in fn refused_as #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn a_run_seat_is_no_neighbour #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn no_run_starts_under_the_reserved_profile #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn the_mark_is_on_a_neighbour_seat_and_on_no_other #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/proofs/kit_tests.rs in fn seat #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/proofs/kit_tests.rs in fn the_redeemer_of_another_module_sits_as_a_bot #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/read_link_seat_tests.rs in fn caller #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/seat_only_tests.rs in fn caller #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/seat_vault_tests.rs in fn caller #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/socket/tests.rs in fn in_process #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn a_contract_door_serves_no_command_that_must_see #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn a_contract_door_takes_the_module_declaration_or_serves_nothing #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn one_command_makes_one_stamp_and_the_module_gets_it #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn run_seat #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn the_wrappers_own_words_are_stamped_from_its_declaration #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/owner_tests.rs in fn client #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/owner_tests.rs in fn o6_the_window_of_a_module_that_was_not_made_is_refused_too #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn router_of #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn the_door_gives_a_listed_holder_a_reader_and_an_unlisted_one_nothing #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn the_door_with_no_list_gives_nobody_a_reader #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/tests.rs in fn a_module_that_needs_or_reads_nothing_gets_no_neighbour #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/window_tests.rs in fn w6_a_door_that_forgets_to_override_gives_the_window_nothing #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/transport/peer_tests.rs in fn another #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/transport/peer_tests.rs in fn me_as #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (call Caller::made_up) crates/fs-rpc/src/way/door_tests.rs in impl Told::fn caller #1"
-
-[[entry.places]]
-crate = "fs-rpc"
 item = "Caller (rename Caller) crates/fs-rpc/src/guarded/attested.rs in - #1"
-
-[[entry.places]]
-crate = "fs-rpc"
-item = "Caller (rename Caller) crates/fs-rpc/src/guarded/read_link_seat_tests.rs in - #1"
 
 [[entry.places]]
 crate = "fs-rpc"
@@ -10022,10 +9909,7 @@ item = "Caller (call Caller::made_up) crates/fs-person-service/src/proofs_tests.
 repo = "FreeSynergy-Net/fs-module-setting"
 repository_id = 1486974443
 check = "sealed-constructor"
-
-[[entry.places]]
-crate = "fs-settings-rpc"
-item = "Caller (call Caller::new) crates/fs-settings-rpc/src/service/config.rs in impl SettingsService::fn new #1"
+places = []
 [[entry]]
 repo = "FreeSynergy-Net/fs-module-workflow"
 repository_id = 1496604261

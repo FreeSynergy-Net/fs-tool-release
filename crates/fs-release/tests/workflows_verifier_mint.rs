@@ -1,35 +1,53 @@
-//! The job `verifier-mint` of `check.yml`: its own job like `program-code`, no input of the caller to loosen it, no code of the caller before it, and the gate runs with the profile `signing` only in a repo whose lock reaches fs-kernel-signing.
+//! The job `verifier-mint` of `check.yml`: its own job like `program-code`, no input of the caller to loosen it; the order is checkout, `detect` (only reads), and the toolchain, the install and the gate only on a match; a skipped gate never looks like a pass.
 
 use std::fs;
 use std::path::Path;
 
 use serde_norway::Value;
 
+const MATCH: &str = "steps.detect.outputs.signing == 'true'";
+
 fn workflow() -> Value {
     let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/check.yml");
     serde_norway::from_str(&fs::read_to_string(p).unwrap()).unwrap()
 }
 
+fn steps(w: &Value) -> &Vec<Value> {
+    w["jobs"]["verifier-mint"]["steps"].as_sequence().unwrap()
+}
+
 #[test]
-fn the_job_installs_before_the_checkout_and_the_call_uses_the_installed_binary_and_the_signing_profile(
+fn the_order_is_checkout_detect_then_toolchain_install_and_gate_only_on_a_match_then_the_refusal_of_a_skip(
 ) {
     let w = workflow();
     let job = &w["jobs"]["verifier-mint"];
     assert!(job.is_mapping(), "job verifier-mint");
-    let steps = job["steps"].as_sequence().unwrap();
+    let steps = steps(&w);
     assert_eq!(
         steps.len(),
-        4,
-        "toolchain, install, checkout, call; nothing else"
+        6,
+        "checkout, detect, toolchain, install, gate, refusal of a skip; nothing else"
     );
-    let tc = &steps[0];
+    // 1 checkout without credentials, 2 detect (reads only)
+    assert!(steps[0]["uses"]
+        .as_str()
+        .unwrap()
+        .starts_with("actions/checkout@"));
+    assert_eq!(
+        steps[0]["with"]["persist-credentials"].as_bool(),
+        Some(false)
+    );
+    assert_eq!(steps[1]["id"].as_str(), Some("detect"));
+    // 3 the pinned toolchain, fixed by setup-rust through the environment (no toolchain file of the caller is read), only on a match
+    let tc = &steps[2];
     assert!(tc["uses"]
         .as_str()
         .unwrap()
         .starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"));
     assert_eq!(tc["with"]["toolchain"].as_str(), Some("pinned"));
     assert_eq!(tc["with"]["cache"].as_str(), Some("false"));
-    let install = &steps[1];
+    // 4 the install: in the runner temp folder OUTSIDE the workspace, from job.workflow_sha, --locked, only on a match
+    let install = &steps[3];
     let run = install["run"].as_str().unwrap();
     assert!(run.contains("cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev \"$REV\" --locked"));
     assert_eq!(
@@ -38,39 +56,63 @@ fn the_job_installs_before_the_checkout_and_the_call_uses_the_installed_binary_a
     );
     assert_eq!(install["env"]["JOB"].as_str(), Some("${{ toJSON(job) }}"));
     assert!(job["env"].get("JOB").is_none());
-    assert!(steps[2]["uses"]
-        .as_str()
-        .unwrap()
-        .starts_with("actions/checkout@"));
-    // the call: the installed binary, the profile fixed in the workflow file, the repo from the context
-    let call = steps[3]["run"].as_str().unwrap();
+    // 5 the gate: the installed binary, the profile fixed in the workflow file, the repo from the context
+    let call = steps[4]["run"].as_str().unwrap();
     assert!(call.contains("\"$RUNNER_TEMP/fspc/bin/fs-ci\" gate . --repo-id \"$REPO_ID\" --repo \"$REPO\" --profile signing"));
-    // the decision "is this a signing repo" is made in the shell, never by an `if` that could skip the job
-    assert!(call.contains(
-        "grep -rq --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' . || rc=$?"
-    ));
-    assert!(call.contains("not a signing repo"));
-    // a grep that fails (exit 2) is an ERROR, never "not a signing repo", and `-s` does not hide it
-    assert!(!call.contains("grep -rqs"));
-    assert!(call.contains("*) echo \"::error::") && call.contains("exit 2"));
-    assert!(
-        call.contains("0) \"$RUNNER_TEMP/fspc/bin/fs-ci\" gate")
-            && call.contains("1) echo \"not a signing repo")
-    );
-    assert!(!call.contains("inputs.") && !run.contains("inputs."));
+    // exactly the three steps after `detect` carry an `if`, and it is the one on the output of `detect`; no other step has one
+    for (i, s) in steps.iter().enumerate() {
+        match i {
+            2..=4 => assert_eq!(s["if"].as_str(), Some(MATCH), "step {i}"),
+            _ => assert!(s.get("if").is_none(), "step {i} has an if"),
+        }
+        assert!(s.get("continue-on-error").is_none(), "step {i}");
+    }
     assert!(
         job.get("needs").is_none()
             && job.get("if").is_none()
             && job.get("continue-on-error").is_none()
     );
-    for s in steps {
-        assert!(s.get("continue-on-error").is_none() && s.get("if").is_none());
-    }
-    let all = serde_norway::to_string(job).unwrap();
+    // 6 a job in which `detect` gave no answer is red: a skipped gate must never look like a pass
+    let last = steps[5]["run"].as_str().unwrap();
+    assert!(last.contains("true|false") && last.contains("exit 2"));
+    assert_eq!(
+        steps[5]["env"]["SIGNING"].as_str(),
+        Some("${{ steps.detect.outputs.signing }}")
+    );
+}
+
+#[test]
+fn detect_reads_only_and_the_exit_code_of_grep_decides_and_nothing_writes_the_environment() {
+    let w = workflow();
+    let steps = steps(&w);
+    let detect = steps[1]["run"].as_str().unwrap();
+    assert!(detect.contains(
+        "grep -rq --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' . || rc=$?"
+    ));
+    // `-s` would hide an unreadable file; an exit other than 0 and 1 is an error, never "not a signing repo"
+    assert!(!detect.contains("grep -rqs"));
+    assert!(detect.contains("0) echo \"signing=true\" >> \"$GITHUB_OUTPUT\""));
+    assert!(detect.contains("1) echo \"signing=false\" >> \"$GITHUB_OUTPUT\""));
+    assert!(detect.contains("*) echo \"::error::") && detect.contains("exit 2"));
+    // no step runs a script or an action of the caller, and nothing writes GITHUB_ENV or GITHUB_PATH
+    let all = serde_norway::to_string(&w["jobs"]["verifier-mint"]).unwrap();
+    assert!(
+        !all.contains("GITHUB_ENV") && !all.contains("GITHUB_PATH"),
+        "{all}"
+    );
     assert!(
         !all.contains("RUSTUP_TOOLCHAIN") && !all.contains("stable"),
         "{all}"
     );
+    for s in steps {
+        if let Some(u) = s.get("uses").and_then(Value::as_str) {
+            assert!(
+                u.starts_with("actions/checkout@")
+                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"),
+                "{u}"
+            );
+        }
+    }
 }
 
 #[test]
