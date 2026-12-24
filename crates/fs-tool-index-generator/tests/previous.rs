@@ -83,7 +83,7 @@ fn p_a_site_tree_with_crate_files_reads_back_as_exactly_the_index_files() {
         [0x1f, 0x8b, 0xff, 0xfe],
     )
     .expect("crate");
-    let read = fs_tool_index_generator::read_index_dir(&dir).expect("a site tree reads");
+    let read = read_index_dir(&dir).expect("a site tree reads");
     let names: Vec<&str> = read.keys().map(String::as_str).collect();
     assert_eq!(names, ["config.json", "fs/-l/fs-lib-a"]);
 }
