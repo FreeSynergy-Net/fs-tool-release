@@ -26,7 +26,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # full history AND tags: released_changelog_sections_equal_their_tags (scripts/test_changelog_released.sh) reads every tag
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f7ca5f423335f174aa8d8f0908edf69c8066bbcc
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@636a898cc9cb965a872134851abae633f8e3b292
         with:
           toolchain: pinned
           components: rustfmt,clippy
