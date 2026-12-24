@@ -429,8 +429,10 @@ jobs:
       # so a new binary crate that is neither in `binaries` nor in `ignore-binaries` (fs-forms v0.0.3: fs-forms-run) is red on the branch, not first at the tag. The tag the plan needs is
       # taken from the Cargo version of the package that owns the binaries. Self test: scripts/test_plan_probe_step.sh (also keeps the defaults below equal to those of release.yml).
       # module data mode: the plan probe of a sheet module asks the tool (ONE answer), built from the commit of THIS workflow file
+      # a pure sheet module has the root commands.toml; a HYBRID module (natives as Cargo crates at the root, the sheet in sheet/) has sheet/commands.toml; a root commands.toml BESIDE a root Cargo.toml is neither: the probe is installed
+      # for it too and the tool refuses it by name, so it is red with a reason and not a silent skip
       - name: fs-blueprint (sheet module probe)
-        if: hashFiles('.github/workflows/release.yml') != '' && hashFiles('commands.toml') != '' && hashFiles('Cargo.toml') == ''
+        if: hashFiles('.github/workflows/release.yml') != '' && (hashFiles('commands.toml') != '' || hashFiles('sheet/commands.toml') != '')
         env:
           JOB: ${{ toJSON(job) }}
         run: |
@@ -488,14 +490,27 @@ jobs:
               put("tag", tag)
           elif vals["kind"] == "module" and not vals["binaries"]:
               # module data mode (a sheet module): no cargo; ONE answer, the tool's (`fs-blueprint commands --sheet`): its version is the <release> of metainfo.xml, a made-up version never passes
-              r = subprocess.run(["fs-blueprint", "commands", "--sheet", workdir], capture_output=True, text=True, check=False)
-              if r.returncode != 0:
-                  print(f"::error::kind module without binaries is not a usable sheet module: {(r.stdout + r.stderr).strip()}")
+              # the same ONE answer in two shapes: `--sheet` (a pure sheet module) and, when that says no (rc 1), `--hybrid` (natives crates at the root, the sheet in sheet/)
+              answer, hybrid = None, False
+              for flag, is_hybrid in (("--sheet", False), ("--hybrid", True)):
+                  r = subprocess.run(["fs-blueprint", "commands", flag, workdir], capture_output=True, text=True, check=False)
+                  if r.returncode == 1:
+                      continue
+                  if r.returncode != 0:
+                      print(f"::error::kind module without binaries is not a usable sheet module: {(r.stdout + r.stderr).strip()}")
+                      sys.exit(1)
+                  answer, hybrid = json.loads(r.stdout), is_hybrid
+                  break
+              if answer is None:
+                  print("::error::kind module without binaries is neither a sheet module (root commands.toml, no Cargo.toml) nor a hybrid module (root Cargo.toml, the sheet in sheet/): a root commands.toml beside a root Cargo.toml is not accepted")
                   sys.exit(1)
-              tag = "v" + json.loads(r.stdout)["version"]
-              print(f"::notice::sheet mode: cargo gates and metadata skipped (kind module without binaries, tag {tag} from metainfo.xml)")
+              tag = "v" + answer["version"]
+              if hybrid:
+                  print(f"::notice::hybrid mode: the sheet in sheet/ is the module, the natives are checked by the cargo gates, no service binary (kind module without binaries, tag {tag} from sheet/metainfo.xml)")
+              else:
+                  print(f"::notice::sheet mode: cargo gates and metadata skipped (kind module without binaries, tag {tag} from metainfo.xml)")
               with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as f:
-                  f.write(f"sheet mode: cargo gates and metadata skipped (commands.toml, no Cargo.toml); tag {tag} from metainfo.xml\n")
+                  f.write((f"hybrid mode: sheet in sheet/, natives checked by the cargo gates; tag {tag} from sheet/metainfo.xml\n" if hybrid else f"sheet mode: cargo gates and metadata skipped (commands.toml, no Cargo.toml); tag {tag} from metainfo.xml\n"))
               put("tag", tag)
           else:
               pkgs = json.loads(subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=workdir, check=True, capture_output=True, text=True).stdout)["packages"]

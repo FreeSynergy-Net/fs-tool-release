@@ -36,4 +36,19 @@ mk "$tmp/nometa" 0.0.4; printf '<component/>' >"$tmp/nometa/metainfo.xml"
 plan "$tmp/nometa" v0.0.4 demo; [ $? -ne 0 ] && ok "no <release>: refused" || bad "no <release>: accepted"
 mkdir -p "$tmp/code"; printf 'module = "demo"\n' >"$tmp/code/commands.toml"; printf '[package]\nname="x"\n' >"$tmp/code/Cargo.toml"
 plan "$tmp/code" v0.0.4 demo; [ $? -ne 0 ] && ok "with a Cargo.toml and no binaries: still refused (not a sheet)" || bad "with a Cargo.toml and no binaries: accepted"
+# HYBRID repo (natives library, no service binary): root Cargo.toml + the sheet in sheet/ = a sheet plan marked hybrid, tag = <release> of sheet/metainfo.xml
+mkh() { mkdir -p "$1/sheet" "$1/crates/x/src"; printf '[workspace]\nmembers = ["crates/x"]\n' >"$1/Cargo.toml"; printf '[package]\nname = "x"\n' >"$1/crates/x/Cargo.toml"; : >"$1/crates/x/src/lib.rs"; mk "$1/sheet" "$2"; }
+mkh "$tmp/hyb" 0.0.4
+plan "$tmp/hyb" v0.0.4 demo; rc=$?
+[ "$rc" -eq 0 ] && ok "hybrid plan: rc 0" || bad "hybrid plan: rc $rc: $(tail -3 "$tmp/log")"
+p="$(sed -n 's/^plan=//p' "$tmp/out")"
+for q in '.sheet == true' '.hybrid == true' '.blueprint == "sheet/commands.toml"' '.binaries == []' '.has_linux == true' '.has_macos == false' '.windows_formats == "msi"'; do
+  jq -e "$q" <<<"$p" >/dev/null 2>&1 && ok "hybrid plan: $q" || bad "hybrid plan: $q in $p"
+done
+plan "$tmp/hyb" v0.0.5 demo; [ $? -ne 0 ] && grep -q "one version" "$tmp/log" && ok "hybrid: tag differs from sheet/metainfo: refused" || bad "hybrid: tag differs: not refused"
+mkh "$tmp/hybcode" 0.0.4; : >"$tmp/hybcode/sheet/lib.rs"
+plan "$tmp/hybcode" v0.0.4 demo; [ $? -ne 0 ] && grep -q "lib.rs" "$tmp/log" && ok "hybrid: a .rs file inside sheet/: refused by the tool" || bad "hybrid: a .rs inside sheet/: accepted"
+mkh "$tmp/hybroot" 0.0.4; printf 'module = "demo"\n' >"$tmp/hybroot/commands.toml"
+plan "$tmp/hybroot" v0.0.4 demo; [ $? -ne 0 ] && ok "a root commands.toml beside the root Cargo.toml: still refused (use sheet/)" || bad "root commands.toml + Cargo.toml: accepted"
+plan "$tmp/ok" v0.0.4 demo; p="$(sed -n 's/^plan=//p' "$tmp/out")"; jq -e '.hybrid == false' <<<"$p" >/dev/null 2>&1 && ok "a pure sheet plan says hybrid false" || bad "pure sheet plan hybrid flag: $p"
 [ "$fails" -eq 0 ] && echo "test_plan_sheet: all ok" || { echo "test_plan_sheet: $fails failed"; exit 1; }

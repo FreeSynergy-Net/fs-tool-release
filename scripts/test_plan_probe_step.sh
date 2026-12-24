@@ -122,6 +122,24 @@ all_cases() { # <script>: every case against it
   rm "$tmp/data/scaffold.toml"
   release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without scaffold.toml: the reader is red (never a made-up tag)" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-"
+  # module data mode, both shapes: the reader and the plan ask the tool (`commands --sheet`, then `--hybrid`); needs a built fs-blueprint (else said and skipped)
+  local bp="${FS_BLUEPRINT:-$(ls "${CARGO_TARGET_DIR:-$repo/target}/debug/fs-blueprint" 2>/dev/null)}"
+  if [ -x "$bp" ]; then
+    local P m
+    P="$(dirname "$bp"):$PATH"; m="$tmp/mod"
+    rm -rf "$m"; mkdir -p "$m/.github/workflows" "$m/sheet" "$m/crates/x/src"
+    printf '[workspace]\nmembers = ["crates/x"]\n' >"$m/Cargo.toml"; printf '[package]\nname = "x"\n' >"$m/crates/x/Cargo.toml"; : >"$m/crates/x/src/lib.rs"
+    printf 'module = "demo"\n' >"$m/sheet/commands.toml"; printf '<component><releases><release version="0.0.4"/></releases></component>' >"$m/sheet/metainfo.xml"
+    release_yml "$m" "$RELNEW" "kind: module" "name: demo"
+    CASE_PATH="$P" expect "hybrid module (root Cargo.toml, sheet in sheet/, no binary): tag v0.0.4 from sheet/metainfo.xml, plan green" "$s" "$m" "probe=true plan_rc=0" "tag=v0.0.4"
+    CASE_PATH="$P" expect "hybrid module says out loud that it is hybrid" "$s" "$m" "probe=true plan_rc=0" "hybrid mode"
+    printf 'module = "demo"\n' >"$m/commands.toml"
+    CASE_PATH="$P" expect "a root commands.toml beside a root Cargo.toml is red with a reason" "$s" "$m" "probe=reader-rc1 plan_rc=-" "neither a sheet module"
+    rm "$m/commands.toml"; rm -rf "$m/sheet" "$m/Cargo.toml" "$m/crates"; mkdir -p "$m/sheet"; printf 'module = "demo"\n' >"$m/commands.toml"; printf '<component><releases><release version="0.0.4"/></releases></component>' >"$m/metainfo.xml"
+    CASE_PATH="$P" expect "a pure sheet module (root commands.toml, no Cargo.toml) stays green: sheet mode" "$s" "$m" "probe=true plan_rc=0" "sheet mode"
+  else
+    echo "skipped: the hybrid and sheet module cases (no built fs-blueprint: cargo build -p fs-blueprint, or FS_BLUEPRINT=path)"
+  fi
 }
 cases_fail=0
 all_cases "$tmp/reader.sh"

@@ -67,16 +67,20 @@ def msi_matrix():
 
 
 def sheet_module(workdir):
-    """Module data mode: ONE answer, the tool's (`fs-blueprint commands --sheet`): None = not a sheet module, else its version. A refused folder (no <release>, a carrier crate) fails here."""
-    try:
-        r = subprocess.run(["fs-blueprint", "commands", "--sheet", workdir], capture_output=True, text=True, check=False)
-    except FileNotFoundError:
-        fail("kind 'module' without binaries needs fs-blueprint on PATH to tell whether this is a sheet module (the plan action builds it)")
-    if r.returncode == 1:
-        return None
-    if r.returncode != 0:
-        fail(f"sheet module refused: {(r.stdout + r.stderr).strip()}")
-    return json.loads(r.stdout)["version"]
+    """Module data mode: ONE answer, the tool's: `fs-blueprint commands --sheet` (a pure sheet module: root commands.toml, no Cargo.toml) and, when that says no, `fs-blueprint commands --hybrid`
+    (a HYBRID repo: root Cargo.toml for the natives, the sheet in `sheet/`). Returns `(version, hybrid)`: `(None, False)` = not a sheet module, else the <release> of metainfo.xml.
+    A refused folder (no <release>, a carrier crate inside the sheet) fails here."""
+    for flag, hybrid in (("--sheet", False), ("--hybrid", True)):
+        try:
+            r = subprocess.run(["fs-blueprint", "commands", flag, workdir], capture_output=True, text=True, check=False)
+        except FileNotFoundError:
+            fail("kind 'module' without binaries needs fs-blueprint on PATH to tell whether this is a sheet module (the plan action builds it)")
+        if r.returncode == 1:
+            continue
+        if r.returncode != 0:
+            fail(f"sheet module refused: {(r.stdout + r.stderr).strip()}")
+        return json.loads(r.stdout)["version"], hybrid
+    return None, False
 
 
 def cargo_packages(workdir):
@@ -129,7 +133,7 @@ def main():
             out.write(f"plan={json.dumps(plan, separators=(',', ':'))}\nversion={version}\n")
         print(json.dumps(plan, indent=2))
         return
-    sheet_version = sheet_module(env("WORKDIR", ".")) if kind == "module" and not binaries else None
+    sheet_version, hybrid = sheet_module(env("WORKDIR", ".")) if kind == "module" and not binaries else (None, False)
     if sheet_version:
         # Module data mode (a SHEET module: root commands.toml, no Cargo.toml): no binary, no cargo build; noarch RPM and one Windows MSI of `fs-blueprint package module`,
         # commands.json generated there; the tag must equal the <release> of metainfo.xml (one version source).
@@ -142,12 +146,15 @@ def main():
         wmatrix = msi_matrix()
         plan = {
             "tag": tag, "version": version, "version_core": core, "prerelease": "-" in version, "kind": "module", "sheet": True,
-            "name": name, "binaries": [], "workdir": workdir, "blueprint": "commands.toml",
+            "name": name, "binaries": [], "workdir": workdir, "blueprint": "sheet/commands.toml" if hybrid else "commands.toml", "hybrid": hybrid,
             "linux_formats": "rpm", "windows_formats": DEFAULT_FORMATS["windows"]["module"], "macos_formats": "",
             "linux_matrix": [{"arch": "x86_64", "runner": LINUX["x86_64"][0], "triple": LINUX["x86_64"][1]}], "windows_matrix": wmatrix,
             "has_linux": True, "has_windows": bool(wmatrix), "has_macos": False, "has_arch": False,
         }
-        print("::notice::kind module (sheet): no SBOM (a sheet module has no Rust code), noarch RPM and one Windows MSI. The release notes say so.")
+        if hybrid:
+            print("::notice::kind module (hybrid, sheet + natives library, no service binary): no SBOM (the natives are checked by the CI, not shipped), noarch RPM and one Windows MSI of the sheet. The release notes say so.")
+        else:
+            print("::notice::kind module (sheet): no SBOM (a sheet module has no Rust code), noarch RPM and one Windows MSI. The release notes say so.")
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"plan={json.dumps(plan, separators=(',', ':'))}\nversion={version}\n")
         print(json.dumps(plan, indent=2))
