@@ -6,16 +6,18 @@
 # the crate, a moved GitHub main, a local origin that is ahead of GitHub, a differing carrier diff, a line that is added in the middle).
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-check="$here/fs-crates-carry-check.sh"
 tmp="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/carry-test.XXXXXX")" || exit 1
 trap 'rm -rf "$tmp"' EXIT
-url="$(sed -n 1p "$here/../data/fs-crates-carry-remote.txt")"
 fails=0
 pass() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails+1)); }
 export GIT_AUTHOR_NAME=FreeSynergy GIT_AUTHOR_EMAIL=support@freesynergy.net GIT_COMMITTER_NAME=FreeSynergy GIT_COMMITTER_EMAIL=support@freesynergy.net
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$tmp/github.git.insteadOf" GIT_CONFIG_VALUE_0="$url"
+# a COPY of the script beside a fixture data folder: the remote data file names the fixture "GitHub" by a file:// URL (no insteadOf anywhere)
+mkdir -p "$tmp/tool/scripts" "$tmp/tool/data"
+cp "$here/fs-crates-carry-check.sh" "$tmp/tool/scripts/"; cp "$here/../data/fs-crates-entry-paths.regex" "$tmp/tool/data/"
+check="$tmp/tool/scripts/fs-crates-carry-check.sh"
 git init -q --bare "$tmp/github.git"; git init -q --bare "$tmp/origin.git"
+echo "file://$tmp/github.git" >"$tmp/tool/data/fs-crates-carry-remote.txt"
 git init -q -b main "$tmp/w"; cd "$tmp/w" || exit 1
 git remote add origin "$tmp/origin.git"
 mkdir -p .github/workflows
@@ -64,6 +66,19 @@ start; idx crate-aa; carry; git push -q -f "$tmp/github.git" "$base:refs/heads/m
 expect red 'J1 the new base is not GitHub main' "red: the local origin is ahead of GitHub (GitHub main is the base)"
 start; idx crate-aa; carry; start; idx crate-bb; git push -q -f "$tmp/github.git" HEAD:refs/heads/main; git checkout -q "$newhead"
 expect red 'J1 the new base is not GitHub main' "red: GitHub main moved on after the carrier was built"
+# the clone is not trustworthy: insteadOf, refs/replace, grafts, shallow
+start; idx crate-aa; carry; git push -q -f "$tmp/github.git" "$base:refs/heads/main"; git config url."$tmp/origin.git".insteadOf "file://$tmp/github.git"
+expect red 'M3' "red: an insteadOf in the clone config redirects the GitHub URL to a local ahead repo"
+git config --unset-all url."$tmp/origin.git".insteadOf
+start; idx crate-aa; echo evil >config.json; git add -A; git commit -q --amend --no-edit; carry; hidden=$(git rev-parse "$newbase"); git replace "$hidden" "$(git rev-parse "$hidden"~1)"
+expect red 'M4 the clone has refs/replace' "red: a refs/replace entry hides a non-index commit"
+git replace -d "$hidden"
+start; idx crate-aa; carry; echo "$base" >"$(git rev-parse --git-path shallow)"
+expect red 'M4 the clone is shallow' "red: a shallow clone"
+rm -f "$(git rev-parse --git-path shallow)"
+start; idx crate-aa; carry; printf '%s %s\n' "$newbase" "$base" >"$(git rev-parse --git-path info/grafts)" 2>/dev/null || { mkdir -p "$(git rev-parse --git-path info)"; printf '%s %s\n' "$newbase" "$base" >"$(git rev-parse --git-path info/grafts)"; }
+expect red 'M4 the clone has info/grafts' "red: info/grafts"
+rm -f "$(git rev-parse --git-path info/grafts)"
 start; idx crate-aa; carry; echo "FreeSynergy-Net/x 0.3.0 x" >allowed-sources.txt; git commit -qam amend --amend --no-edit; newhead=$(git rev-parse HEAD)
 expect red '^FAIL 2' "red: the carrier diff differs"
 if [ "$fails" = 0 ]; then echo "test_fs_crates_carry_check: all passed"; else echo "test_fs_crates_carry_check: $fails FAILED"; exit 1; fi
