@@ -7,4 +7,3 @@ fs-kernel-interfaces
 fs-kernel-module
 fs-kernel-events
 fs-kernel-storage
-fs-kernel-components
