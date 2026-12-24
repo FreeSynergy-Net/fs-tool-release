@@ -165,6 +165,10 @@ jobs:
         id: topmost-changelog-section
         continue-on-error: true
         run: bash scripts/test_changelog_top.sh
+      - name: fs-crates standing carry check self test (fixture repo, one green case and the red cases)
+        id: fs-crates-carry-check
+        continue-on-error: true
+        run: bash scripts/test_fs_crates_carry_check.sh
       - name: signing setup script self test (mock gh, mutants)
         id: signing-setup-script
         continue-on-error: true
