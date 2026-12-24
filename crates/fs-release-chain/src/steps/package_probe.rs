@@ -7,6 +7,7 @@ use serde_norway::Value;
 
 use crate::git::{self, short};
 use crate::meta::{Meta, Reach, Risk};
+use crate::scratch::RemoveOnDrop;
 use crate::steps::{Frame, Step};
 use fs_tool_sys::outcome::{Note, StepResult, Stop};
 use fs_tool_sys::sys::Cmd;
@@ -180,6 +181,8 @@ pub(super) fn check(f: &Frame) -> StepResult {
     let tree = work.join("tree");
     let tree_text = tree.display().to_string();
     let _ = fs::remove_dir_all(&work);
+    // the folder goes away on every way out, also when a step below fails before the explicit cleanup (card N5)
+    let _cleanup = RemoveOnDrop(work.clone());
     fs::create_dir_all(&work).map_err(|e| Stop::red(format!("{}: {e}", work.display())))?;
     let bin = work.join("bin");
     fs::copy("/usr/bin/true", &bin).map_err(|e| Stop::red(format!("probe binary: {e}")))?;
@@ -232,7 +235,6 @@ pub(super) fn check(f: &Frame) -> StepResult {
         &t.repo_dir,
         &["worktree", "remove", "--force", &tree_text],
     )?;
-    let _ = fs::remove_dir_all(&work);
     let (failed_line, out) = packed?;
     if !out.ok() {
         return Err(Stop::red(format!(

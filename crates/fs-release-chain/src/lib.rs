@@ -40,6 +40,7 @@ pub mod reader;
 pub mod registry;
 pub mod runner;
 pub mod runs;
+pub mod scratch;
 pub mod security_list;
 pub mod status;
 pub mod steps;
