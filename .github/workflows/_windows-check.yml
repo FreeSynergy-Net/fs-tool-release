@@ -98,7 +98,17 @@ jobs:
         if: steps.datamode.outputs.data != 'true'
         id: fmt
         continue-on-error: true
-        run: cargo fmt --check
+        run: |
+          set -euo pipefail
+          # Windows hands every file of ONE cargo fmt call to ONE rustfmt command line (limit 32767 characters; a repo with 1400 files breaks it with os error 206):
+          # the check runs package by package and stays whole (a red package fails the job after all packages ran; an empty list fails too).
+          names="$(cargo metadata --no-deps --format-version 1 | grep -o '"name":"[^"]*","version":"' | sed 's/^"name":"//; s/","version":"$//' | sort -u)"
+          [ -n "$names" ] || { echo "::error::cargo metadata lists no package: nothing to check"; exit 1; }
+          red=0
+          while read -r p; do
+            cargo fmt -p "$p" --check || { echo "::error::cargo fmt --check is red for package $p"; red=1; }
+          done <<< "$names"
+          exit "$red"
       - name: clippy
         if: steps.datamode.outputs.data != 'true'
         id: clippy

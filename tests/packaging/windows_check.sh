@@ -14,7 +14,7 @@ rules_ok() { # <workflow> <example>: 0 when every rule holds
   grep -qF 'runs-on: ${{ inputs.runner }}' "$wf" || return 1
   if grep -qE '[-]latest' <<< "$cwf$cex"; then return 1; fi
   if grep -qE 'uses:[[:space:]]*(FreeSynergy-Net|FreeSynergy)/fs-(tool-)?release/[^ ]*@main' <<< "$cwf$cex"; then return 1; fi
-  grep -q 'cargo fmt --check' "$wf" || return 1
+  grep -qF 'cargo fmt -p "$p" --check' "$wf" || return 1 # fmt runs per package (one rustfmt command line holds at most 32767 characters on Windows)
   grep -qF -- '-D warnings -A deprecated $CLIPPY_EXTRA' "$wf" || return 1
   grep -q -- '--locked' "$wf" || return 1
   grep -qF "git -C \"\$root\" ls-files -- Cargo.lock" "$wf" || return 1 # library mode: only without a tracked lock
@@ -60,7 +60,8 @@ mutant no-timeout 's/^([[:space:]]+)timeout-minutes:/\1xtimeout:/' wf
 mutant inputs-in-run 's#^( +)set -euo pipefail#\1set -euo pipefail ${{ inputs.packages }}#' wf
 mutant cache-no-effect 's/cache: \$\{\{ inputs\.cache \}\}/cache: true/' wf
 mutant job-timeout-gone '/^    timeout-minutes:/d' wf
-mutant inputs-in-oneline-run 's#run: cargo fmt --check#run: cargo fmt --check ${{ inputs.packages }}#' wf
+mutant inputs-in-oneline-run 's#cargo fmt -p "\$p" --check \|\|#cargo fmt -p "$p" --check ${{ inputs.packages }} ||#' wf
+mutant fmt-whole-workspace 's#cargo fmt -p "\$p" --check#cargo fmt --check#' wf
 mutant setup-rust-if-gone "/^    - if: inputs.cache != 'false'/d" sa
 mutant caller-no-cache 's#^      cache: \$\{\{.*$#      x: 1#' ex
 mutant caller-no-dispatch-input '/^      cache: \{ type: boolean/d' ex
@@ -94,3 +95,27 @@ sm_ok() { grep -qF '[ -f packaging/sets.list ]' "$1" && grep -qF 'packaging/sets
 if sm_ok "$WF"; then pass "windows_check: set mode (packaging/sets.list) takes the data mode path"; else fail "windows_check: set mode missing"; fi
 sed -E 's#\|\| \[ -f packaging/sets.list \]##' "$WF" > "$TW/no-set-mode.yml"
 if sm_ok "$TW/no-set-mode.yml"; then fail "windows_check: mutant 'no-set-mode' stays green"; else pass "windows_check: mutant 'no-set-mode' is red"; fi
+
+# behaviour of the fmt step (os error 206 on a big repo): per package, every package runs, one red package fails the job, an empty list fails
+python3 -I -c "
+import yaml,sys
+d=yaml.safe_load(open(sys.argv[1]))
+print([s for s in d['jobs']['windows']['steps'] if s.get('id')=='fmt'][0]['run'])" "$WF" > "$TW/fmt-step.sh"
+FB="$TW/fakebin"; rm -rf "$FB"; mkdir -p "$FB"
+cat > "$FB/cargo" <<'FAKE'
+#!/usr/bin/env bash
+case "$1" in
+  metadata) printf '{"packages":[%s],"workspace_members":[]}\n' "$FAKE_PACKAGES" ;;
+  fmt) echo "fmt $3" >> "$FAKE_LOG"; [ "${FAKE_RED:-}" != "$3" ] ;;
+esac
+FAKE
+chmod +x "$FB/cargo"
+pk() { printf '{"name":"%s","version":"0.1.0","id":"x","targets":[{"kind":["lib"],"name":"%s"}]}' "$1" "$1"; }
+fmt_run() { # <packages json> <red package or empty>: the exit code of the step, log in $TW/fmt.log
+  : > "$TW/fmt.log"
+  PATH="$FB:$PATH" FAKE_LOG="$TW/fmt.log" FAKE_PACKAGES="$1" FAKE_RED="$2" bash "$TW/fmt-step.sh" >/dev/null 2>&1
+}
+if fmt_run "$(pk a),$(pk b)" "" && [ "$(wc -l < "$TW/fmt.log")" -eq 2 ]; then pass "windows_check: fmt checks every package one by one"; else fail "windows_check: fmt did not check every package"; fi
+if fmt_run "$(pk a),$(pk b),$(pk c)" "a"; then fail "windows_check: a red package does not fail the fmt step"; else
+  [ "$(wc -l < "$TW/fmt.log")" -eq 3 ] && pass "windows_check: a red package fails the fmt step after all packages ran" || fail "windows_check: a red package stopped the other packages"; fi
+if fmt_run "" ""; then fail "windows_check: an empty package list passes the fmt step"; else pass "windows_check: an empty package list fails the fmt step"; fi
