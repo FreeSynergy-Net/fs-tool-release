@@ -2,8 +2,9 @@
 //! switch (the Specification is `frozen_repos`; the list is data of this build). The changed files are read from git: the diff of the
 //! base against the head; where git or a file cannot be read, the answer is no.
 
-use crate::frozen_repos::{refusals, FileChange, FrozenRepos, Head};
+use crate::frozen_repos::{refusals_indexed, FileChange, FrozenRepos, Head};
 use crate::git::{self, short};
+use crate::index_repo::GhIndex;
 use crate::meta::{Meta, Reach, Risk};
 use crate::steps::{Frame, Step};
 use fs_tool_sys::outcome::{Note, StepResult, Stop};
@@ -128,7 +129,7 @@ pub fn require(f: &Frame) -> Result<(), Stop> {
         return Ok(());
     };
     let base = format!("origin/{}", f.ctx.target.base);
-    let why = refusals(entry, &changes(f, &base)?, head(f)?);
+    let why = refusals_indexed(entry, &changes(f, &base)?, head(f)?, Some(&GhIndex(f.ctx)));
     if why.is_empty() {
         return Ok(());
     }

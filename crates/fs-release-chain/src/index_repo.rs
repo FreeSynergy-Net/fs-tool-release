@@ -5,6 +5,7 @@ use serde::Deserialize;
 use fs_tool_allow_list::{parse_allow, version_of_ref};
 
 use crate::ctx::Ctx;
+use crate::frozen_conversion::RegistryIndex;
 use crate::gh::{self, Run};
 use crate::publishes;
 use fs_tool_sys::outcome::Stop;
@@ -213,4 +214,41 @@ pub fn state(ctx: &Ctx, id: u64) -> Result<State, Stop> {
         return Err(Stop::red(format!("index run {id}: {}", o.first_error())));
     }
     answer("gh api run", &o.stdout)
+}
+
+/// The checksum the registry index holds for a crate version, read through `gh` from `main` of the registry repo (the sparse layout of
+/// the index generator). Only a conversion head of a frozen repo asks.
+pub struct GhIndex<'a>(pub &'a Ctx<'a>);
+
+impl RegistryIndex for GhIndex<'_> {
+    fn checksum(&self, name: &str, version: &str) -> Result<Option<String>, String> {
+        if !fs_tool_index_generator::valid_name(name) {
+            return Err(format!("{name}: not a crate name"));
+        }
+        let path = format!(
+            "repos/{INDEX_REPO}/contents/{}?ref=main",
+            fs_tool_index_generator::path_of(name)
+        );
+        let raw = "Accept: application/vnd.github.raw+json";
+        let o = read(self.0, &["api", &path, "-H", raw])
+            .map_err(|e| format!("index of {name}: {e:?}"))?;
+        if !o.ok() {
+            return if o.stderr.contains("HTTP 404") {
+                Ok(None)
+            } else {
+                Err(format!("index of {name}: {}", o.first_error()))
+            };
+        }
+        for line in o.stdout.lines().filter(|l| !l.trim().is_empty()) {
+            let row: serde_json::Value =
+                serde_json::from_str(line).map_err(|e| format!("index of {name}: {e}"))?;
+            if row.get("vers").and_then(|v| v.as_str()) == Some(version) {
+                return Ok(row
+                    .get("cksum")
+                    .and_then(|c| c.as_str())
+                    .map(str::to_string));
+            }
+        }
+        Ok(None)
+    }
 }

@@ -1363,6 +1363,7 @@ dependencies = [
  "clap",
  "fs-kernel-registry 0.5.5",
  "fs-tool-allow-list",
+ "fs-tool-index-generator",
  "fs-tool-sys",
  "semver",
  "serde",

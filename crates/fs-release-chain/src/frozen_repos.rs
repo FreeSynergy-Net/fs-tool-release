@@ -10,6 +10,9 @@ use std::fmt;
 
 use serde::Deserialize;
 
+use crate::frozen_conversion::{is_registry_only, lock_only_shrinks, RegistryIndex};
+use crate::frozen_switch::{changed_lines, names_key};
+
 /// The list as shipped with this build.
 pub const SHIPPED: &str = include_str!("../data/frozen-repos.toml");
 
@@ -183,59 +186,38 @@ fn is_conversion(changes: &[FileChange], head: Head) -> bool {
             .any(|c| is_manifest(&c.path) && c.new.is_none())
 }
 
-/// The packages `(name, version, source)` of a `Cargo.lock` text; `None` when it does not parse.
-fn lock_packages(text: &str) -> Option<Vec<(String, String, String)>> {
-    let doc: toml::Table = text.parse().ok()?;
-    let Some(toml::Value::Array(pkgs)) = doc.get("package") else {
-        return Some(Vec::new());
-    };
-    let field = |p: &toml::Value, k: &str| {
-        p.get(k)
-            .and_then(toml::Value::as_str)
-            .unwrap_or("")
-            .to_string()
-    };
-    Some(
-        pkgs.iter()
-            .map(|p| (field(p, "name"), field(p, "version"), field(p, "source")))
-            .collect(),
-    )
-}
-
-/// A lock change is excused only when the lock shrinks: every package of the new lock is in the old one with the same version
-/// and source (nothing added, nothing bumped).
-fn lock_only_shrinks(old: &str, new: &str) -> Option<bool> {
-    let (old, new) = (lock_packages(old)?, lock_packages(new)?);
-    Some(new.iter().all(|p| old.contains(p)))
-}
-
-/// The lines present in one text and not in the other (a value switch is a changed line that names the key).
-fn changed_lines<'a>(a: &'a str, b: &'a str) -> Vec<&'a str> {
-    let in_b: Vec<&str> = b.lines().collect();
-    let in_a: Vec<&str> = a.lines().collect();
-    a.lines()
-        .filter(|l| !in_b.contains(l))
-        .chain(b.lines().filter(|l| !in_a.contains(l)))
-        .collect()
-}
-
-fn names_key(line: &str, key: &str) -> bool {
-    let t = line.trim_start();
-    t.strip_prefix(key)
-        .is_some_and(|r| r.trim_start().starts_with(['=', ':']))
-        || t.contains(&format!("\"{key}\""))
-}
-
 /// The reasons a frozen repo refuses this head (empty: it may land). A conversion head is judged by what it keeps: the deleted
 /// manifests and locks are the conversion; a pin or rename in a file that stays is still a no.
 #[must_use]
 pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<Reason> {
+    refusals_indexed(entry, changes, head, None)
+}
+
+/// Like [`refusals`], with the registry index at hand: a conversion head whose new manifests and lock stay inside the registry
+/// (`frozen_conversion`) is not a pin. Without an index (`None`) nothing of that is excused.
+#[must_use]
+pub fn refusals_indexed(
+    entry: &FrozenRepo,
+    changes: &[FileChange],
+    head: Head,
+    index: Option<&dyn RegistryIndex>,
+) -> Vec<Reason> {
     let conversion = is_conversion(changes, head);
     let mut out = Vec::new();
+    let inside = match (conversion, index) {
+        (true, Some(index)) => match is_registry_only(changes, index) {
+            Ok(inside) => inside,
+            Err(why) => {
+                out.push(Reason::Unreadable(why));
+                false
+            }
+        },
+        _ => false,
+    };
     for c in changes {
         let gone = c.new.is_none();
         if is_lock(&c.path) && conversion {
-            // gone: excused when no manifest is left to resolve against; changed: excused only when it shrinks.
+            // gone: excused when no manifest is left to resolve against; changed: excused when it shrinks or stays inside the registry.
             let excused = match (&c.old, &c.new) {
                 (_, None) => !head.manifest_left,
                 (Some(old), Some(new)) => {
@@ -243,9 +225,9 @@ pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<R
                         out.push(Reason::Unreadable(c.path.clone()));
                         continue;
                     };
-                    ok
+                    ok || inside
                 }
-                (None, Some(_)) => false,
+                (None, Some(_)) => inside,
             };
             if !excused {
                 out.push(Reason::Pin(c.path.clone()));
@@ -272,7 +254,7 @@ pub fn refusals(entry: &FrozenRepo, changes: &[FileChange], head: Head) -> Vec<R
                 out.push(Reason::Unreadable(c.path.clone()));
                 continue;
             };
-            if dep_rows(&old) != dep_rows(&new) {
+            if dep_rows(&old) != dep_rows(&new) && !inside {
                 out.push(Reason::Pin(c.path.clone()));
             }
             if c.old.is_some() && names(&old) != names(&new) {

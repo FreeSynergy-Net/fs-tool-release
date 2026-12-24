@@ -15,6 +15,8 @@ path = "src/main.rs"
 # The one reader of the registry allow list (and the version of a tag): no second parser in this tool.
 fs-tool-allow-list = { path = "../fs-tool-allow-list" }
 fs-tool-sys = { path = "../fs-tool-sys" }
+# The one place that knows the sparse layout of the registry index (path of a crate): no second copy in this tool.
+fs-tool-index-generator = { path = "../fs-tool-index-generator" }
 semver = "1"
 clap = { version = "4", features = ["derive", "env"] }
 # The one registry and its key trait (std only): no second one in this tool.
