@@ -71,12 +71,6 @@ since = "2026-12-23"
 value_switches = []
 
 [[repo]]
-name = "fs-module-planning"
-class = "sheet+natives"
-since = "2026-12-23"
-value_switches = []
-
-[[repo]]
 name = "fs-module-board"
 class = "sheet+natives"
 since = "2026-12-23"
