@@ -1,4 +1,5 @@
 //! Pattern: Arrange-Act-Assert (the wasm32 gate: data rules, the R7 scan, and the command over a scratch checkout with a fake cargo).
+#![cfg(unix)] // the test runs a fake cargo script and sets file modes of a Unix system
 
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
