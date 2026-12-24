@@ -30,3 +30,4 @@ pub mod sources;
 pub mod task;
 pub mod texts_fold;
 pub mod texts_pack;
+pub mod wasm_check;

@@ -1,0 +1,96 @@
+# The wasm32 gate (`fs-ci wasm-check`): packages that MUST compile for wasm32-unknown-unknown (order of the user via Strategy, 24.12.2026:
+# the code must be wasm compatible; OS-free code is checked with `cargo check --target wasm32-unknown-unknown`).
+# Rows of this file: [[crate]] = a listed package of the repo `repo`; [[exception]] = a listed package that is NOT OS-free yet (counted, reason, owner, ticket
+# are required). `exception_ceiling` only shrinks: more exception rows than the ceiling is red. A package that is neither listed nor an exception is not judged.
+# Rule R7 (source scan): a listed package that is no exception holds none of the OS tokens of the scan outside items under cfg(unix), cfg(windows), cfg(target_os)
+# or cfg(test). Measured green on 24.12.2026 (c7): the entries below the first exception block.
+exception_ceiling = 2
+
+[[crate]]
+repo = "fs-kernel-types"
+package = "fs-kernel-types"
+reason = "the typed objects: no OS, no network"
+
+[[crate]]
+repo = "fs-kernel-interfaces"
+package = "fs-kernel-registry"
+reason = "the registry types: pure data and logic"
+
+[[crate]]
+repo = "fs-kernel-interfaces"
+package = "fs-kernel-os"
+reason = "the OS leaf compiles for wasm32 without a family feature (root and link measured green)"
+
+[[crate]]
+repo = "fs-kernel-interfaces"
+package = "fs-kernel-formats"
+reason = "format data and codecs, no OS"
+
+[[crate]]
+repo = "fs-kernel-interfaces"
+package = "fs-kernel-signing"
+reason = "signing core: pure computation"
+
+[[crate]]
+repo = "fs-components-form"
+package = "fs-components-form"
+reason = "engine-free form description"
+
+[[crate]]
+repo = "fs-forms-layout"
+package = "fs-forms-layout"
+reason = "layout description, no engine"
+
+[[crate]]
+repo = "fs-lib-package-spec"
+package = "fs-lib-package-spec"
+reason = "package description data"
+
+[[crate]]
+repo = "fs-lib-formats"
+package = "fs-lib-formats"
+reason = "format library, no OS"
+
+[[crate]]
+repo = "fs-format-deb"
+package = "fs-format-deb"
+reason = "deb format reader and writer"
+
+[[crate]]
+repo = "fs-format-msi"
+package = "fs-format-msi"
+reason = "msi format reader and writer"
+
+[[crate]]
+repo = "fs-format-targz"
+package = "fs-format-targz"
+reason = "tar.gz format reader and writer"
+
+[[crate]]
+repo = "fs-format-appstream"
+package = "fs-format-appstream"
+reason = "appstream format reader and writer"
+
+[[crate]]
+repo = "fs-rpc"
+package = "fs-rpc"
+reason = "the door core with the Null way must run in a wasm module"
+
+[[crate]]
+repo = "fs-format-rpm"
+package = "fs-format-rpm"
+reason = "rpm format reader and writer"
+
+[[exception]]
+repo = "fs-rpc"
+package = "fs-rpc"
+reason = "tokio net is in the default build until the rpc 0.18.0 split"
+owner = "C1"
+ticket = "rpc 0.18.0 split"
+
+[[exception]]
+repo = "fs-format-rpm"
+package = "fs-format-rpm"
+reason = "the foreign rpm crate 0.30.2 does not compile for wasm32; upstream issue https://github.com/rpm-rs/rpm-rs/issues/394, we do not fork"
+owner = "C15"
+ticket = "https://github.com/rpm-rs/rpm-rs/issues/394"
