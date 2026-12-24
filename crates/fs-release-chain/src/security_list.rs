@@ -20,6 +20,25 @@ struct Security {
     changed_by: String,
     #[serde(default, rename = "org-rule")]
     org_rule: Option<OrgRule>,
+    /// The approval tables: every name listed here is also kept out of the org rule (ONE list, no copied names).
+    #[serde(default)]
+    approval: Approval,
+}
+
+/// The names of the `[approval]` tables (`prefix`, `crate`, `repo`); the reasons are read by the release workflow.
+#[derive(Debug, Default, Deserialize)]
+struct Approval {
+    #[serde(default)]
+    prefix: Vec<Named>,
+    #[serde(default, rename = "crate")]
+    krate: Vec<Named>,
+    #[serde(default)]
+    repo: Vec<Named>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Named {
+    name: String,
 }
 
 /// The org rule of `data/security-list.toml` on `origin/main`: `Ok(None)` (no org rule, fail closed) when the file is missing or says none; a RED stop when it is there but invalid.
@@ -47,6 +66,16 @@ pub fn parse(text: &str) -> Result<Option<OrgRule>, Stop> {
         if r.changed_by.is_empty() {
             r.changed_by.clone_from(&file.changed_by);
         }
+        // every [approval] name is excepted from the org rule: it always needs an explicit entry (rulings of Advisor3 + Advisor4, 24.12.2026)
+        r.except_prefixes
+            .extend(file.approval.prefix.iter().map(|n| n.name.clone()));
+        r.except_names.extend(
+            file.approval
+                .krate
+                .iter()
+                .chain(&file.approval.repo)
+                .map(|n| n.name.clone()),
+        );
     }
     if let Some(r) = &file.org_rule {
         r.validate()

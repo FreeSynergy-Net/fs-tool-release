@@ -9,7 +9,7 @@ fn the_shipped_list_gives_an_org_rule_that_admits_a_plain_repo_and_not_a_securit
     let rule = parse(REAL)
         .unwrap()
         .expect("the shipped list has an org rule");
-    assert!(rule.covers("FreeSynergy-Net/fs-lib-ballot"));
+    assert!(rule.covers("FreeSynergy-Net/fs-lib-rank"));
     assert!(
         !rule.covers("FreeSynergy-Net/fs-module-vault"),
         "a security name stays explicit"
@@ -19,7 +19,7 @@ fn the_shipped_list_gives_an_org_rule_that_admits_a_plain_repo_and_not_a_securit
         "a security prefix stays explicit"
     );
     assert!(
-        !rule.covers("SomeoneElse/fs-lib-ballot"),
+        !rule.covers("SomeoneElse/fs-lib-rank"),
         "only the current organisation"
     );
 }
@@ -51,4 +51,43 @@ fn the_changed_by_of_the_file_is_the_one_of_the_rule() {
     .unwrap();
     assert_eq!(rule.changed_by, "Advisor1+Advisor3 22.12.2026");
     assert!(!rule.covers("FreeSynergy-Net/fs-x"));
+}
+
+#[test]
+fn every_approval_name_is_kept_out_of_the_org_rule_from_the_one_list() {
+    // a repo, a crate and a prefix of the [approval] tables, none copied into [org-rule]
+    let text = "changed_by = \"Advisor1+Advisor3\"\n\
+        [[approval.repo]]\nname = \"fs-format-zip\"\nreason = \"x\"\n\
+        [[approval.crate]]\nname = \"fs-components-security\"\nreason = \"x\"\n\
+        [[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"x\"\n\
+        [org-rule]\nexcept_names = []\nexcept_prefixes = []\n";
+    let rule = parse(text).unwrap().expect("an org rule");
+    assert!(
+        !rule.covers("FreeSynergy-Net/fs-format-zip"),
+        "approval.repo"
+    );
+    assert!(
+        !rule.covers("FreeSynergy-Net/fs-components-security"),
+        "approval.crate"
+    );
+    assert!(
+        !rule.covers("FreeSynergy-Net/fs-signing-openpgp"),
+        "approval.prefix"
+    );
+    assert!(rule.covers("FreeSynergy-Net/fs-lib-ballot"), "a plain repo");
+}
+
+#[test]
+fn every_approval_repo_of_the_shipped_list_is_excepted() {
+    let rule = parse(REAL).unwrap().expect("an org rule");
+    let file: toml::Value = toml::from_str(REAL).unwrap();
+    let repos = file["approval"]["repo"].as_array().expect("approval.repo");
+    assert!(repos.len() > 40, "the shipped list has its repos");
+    for r in repos {
+        let name = r["name"].as_str().unwrap();
+        assert!(
+            !rule.covers(&format!("FreeSynergy-Net/{name}")),
+            "{name} is on [approval] but the org rule would admit it"
+        );
+    }
 }
