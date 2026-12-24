@@ -69,3 +69,20 @@ reason = "FakeCatalog and FakeSource of the service path; the shipped binary mus
 package = "fs-starter-host"
 feature = "test-support"
 reason = "flips unlisted modules to the old beat family in code (tests of the starter host); dev-dependencies only, never in a shipped build"
+
+# The starter lib and the trusted path (card of pair 2, Advisor3 24.12.): `test-support` of fs-trusted-path / fs-kernel-trusted-path enables SystemPlaces::for_test (an own circle of trust), the more dangerous of the two;
+# the starter lib forwards it (`test-support = ["fs-trusted-path/test-support"]`). The retired name is listed too: a consumer on an old pin still has the old package name in its graph.
+[[feature]]
+package = "fs-starter"
+feature = "test-support"
+reason = "forwards the test-support of the trusted path (an own circle of trust) into the starter lib; dev-dependencies only, never in a shipped build"
+
+[[feature]]
+package = "fs-kernel-trusted-path"
+feature = "test-support"
+reason = "SystemPlaces::for_test builds an own circle of trust: test equipment only, never in a shipped build"
+
+[[feature]]
+package = "fs-trusted-path"
+feature = "test-support"
+reason = "the retired name of fs-kernel-trusted-path: SystemPlaces::for_test (an own circle of trust); a consumer on an old pin still carries this package name"

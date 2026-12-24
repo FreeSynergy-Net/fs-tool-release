@@ -74,6 +74,9 @@ fn the_testing_feature_of_the_vault_packages_is_dev_only() {
         ("fs-vault-pinentry", "testing"),
         ("fs-vault-service", "testing"),
         ("fs-starter-host", "test-support"),
+        ("fs-starter", "test-support"),
+        ("fs-kernel-trusted-path", "test-support"),
+        ("fs-trusted-path", "test-support"),
     ] {
         let dir = tempfile::tempdir().expect("tempdir");
         let ws = dir.path().join("ws");
