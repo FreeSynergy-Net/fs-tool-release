@@ -178,6 +178,60 @@ jobs:
           SIGNING: ${{ steps.detect.outputs.signing }}
         run: |
           case "$SIGNING" in true|false) ;; *) echo "::error::verifier-mint: the detect step gave no answer"; exit 2 ;; esac
+  # Gate `wasm` (the wasm32 gate, security class: it turns a CI step red, it admits nothing): the packages that data/wasm-crates.toml lists for THIS repo must compile for wasm32-unknown-unknown and hold no OS token (`fs-ci wasm-check`).
+  # Its OWN job like `verifier-mint`, the same proven order: checkout, then `detect` (reads only: the data of THIS workflow file's revision, `job.workflow_sha`, fetched raw and grepped for this repo's name; a repo with no listed
+  # package says so and skips, so the build of fs-tool-ci is not paid), then the pinned toolchain WITH the wasm32 target, the install and the gate ONLY on a match, one `if` each on the output of `detect`. The command, the data and
+  # the cargo come from that revision: no `--data`, `--cargo`, `--base` or `--gh` and no input of the caller reaches the command (the caller can only pick the runner). The last step REFUSES a job in which `detect` did not say true or false.
+  # Self test: crates/fs-release/tests/workflows_wasm.rs.
+  wasm:
+    runs-on: ${{ inputs.runs-on }}
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the wasm list name this repo (reads only)
+        id: detect
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          NAME="${REPO##*/}"
+          [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::wasm: the repo name has an unexpected shape"; exit 2; }
+          curl -fsS "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/$REV/data/wasm-crates.toml" -o "$RUNNER_TEMP/wasm-crates.toml" || { echo "::error::wasm could not read data/wasm-crates.toml at $REV"; exit 2; }
+          # the exit code of grep decides, without -s: 0 = listed, 1 = not listed, anything else is an ERROR and never "not listed"
+          rc=0
+          grep -q "^repo = \"$NAME\"$" "$RUNNER_TEMP/wasm-crates.toml" || rc=$?
+          case "$rc" in
+            0) echo "wasm=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "wasm=false" >> "$GITHUB_OUTPUT"; echo "no package of $NAME is on the wasm list: skipped" ;;
+            *) echo "::error::wasm could not search the list (grep exit $rc)"; exit 2 ;;
+          esac
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@b9bbbf57d3d6c0cd80cc4fa92f2ea28433330e12
+        if: steps.detect.outputs.wasm == 'true'
+        with:
+          toolchain: pinned
+          targets: wasm32-unknown-unknown
+          cache: "false"
+      - name: Install fs-ci at the revision of this workflow file
+        if: steps.detect.outputs.wasm == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspw" fs-tool-ci
+      - name: The wasm32 gate (fs-ci wasm-check)
+        if: steps.detect.outputs.wasm == 'true'
+        run: '"$RUNNER_TEMP/fspw/bin/fs-ci" wasm-check --repo "${REPO##*/}" --dir .'
+      - name: The gate was decided (never skipped by accident)
+        env:
+          WASM: ${{ steps.detect.outputs.wasm }}
+        run: |
+          case "$WASM" in true|false) ;; *) echo "::error::wasm: the detect step gave no answer"; exit 2 ;; esac
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity

@@ -77,6 +77,12 @@ jobs:
         id: gate-ratchet
         continue-on-error: true
         run: cargo run --locked -q -p fs-tool-ci -- gate . --list-ratchet
+      - name: wasm list may only shrink (fs-ci wasm-check --base against the data of origin/main, ceilings exceptions tokens and listed packages lose nothing)
+        id: wasm-ratchet
+        continue-on-error: true
+        run: |
+          git show origin/main:data/wasm-crates.toml > "$RUNNER_TEMP/wasm-base.toml"
+          cargo run --locked -q -p fs-tool-ci -- wasm-check --repo fs-tool-release --base "$RUNNER_TEMP/wasm-base.toml"
       - name: Collect the results (every step above ran; the job is red when one was)
         if: always()
         env:
@@ -91,6 +97,7 @@ jobs:
             pointers ${{ steps.pointers.outcome }}
             ios-ratchet ${{ steps.ios-ratchet.outcome }}
             gate-ratchet ${{ steps.gate-ratchet.outcome }}
+            wasm-ratchet ${{ steps.wasm-ratchet.outcome }}
         run: |
           red=0
           list="$(mktemp)"
