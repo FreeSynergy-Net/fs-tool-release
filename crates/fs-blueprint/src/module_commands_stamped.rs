@@ -83,3 +83,27 @@ pub(crate) fn check(
     }
     Ok(())
 }
+
+/// A kind with `append_only = true` has no command that updates or deletes its objects: such a command would promise what the host refuses (the commands of the kind are those whose `object` is the kind's `kind` key).
+pub(crate) fn append_only_has_no_writer(
+    doc: &Table,
+    kind: &Table,
+    name: &str,
+    at: &str,
+) -> Result<(), String> {
+    if kind.get("append_only").and_then(Value::as_bool) != Some(true) {
+        return Ok(());
+    }
+    for c in crate::module_commands_fields::rows(doc, "commands") {
+        let on = c.get("object").and_then(Value::as_str) == Some(name);
+        let activity = c.get("activity").and_then(Value::as_str);
+        if on && matches!(activity, Some("Update" | "Delete")) {
+            let capability = c.get("capability").and_then(Value::as_str).unwrap_or("?");
+            return Err(format!(
+                "{at}: `append_only` but command `{capability}` has the activity {} on it",
+                activity.unwrap_or_default()
+            ));
+        }
+    }
+    Ok(())
+}
