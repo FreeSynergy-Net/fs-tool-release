@@ -3,7 +3,7 @@
 //! There is no resolver here (N1, one resolver): the order of parents, the conflict rules and the narrowing rules all live in fs-types. A problem of the rules (unknown parent, cycle, disagreeing parents, widening) is an error of the emit, so it is a build error and never a surprise at run time (D5). The JSON carries the RESOLVED fields next to `extends` (N2, D7): a reader that ignores `extends` still sees every field. A kind without `extends` and without `field` is written exactly as before.
 
 use crate::module_commands_fields::rows;
-use crate::module_kinds_fields::{field_json, field_of_row, flag};
+use crate::module_kinds_fields::{field_json, field_of_row, flag, put_max_parts};
 use fs_types::describe::{KindSheet, PublishedKinds, TypeRegistry};
 use fs_types::{CheckedName, KindName, TypeDescription};
 use serde_json::Value as Json;
@@ -159,10 +159,9 @@ pub(crate) fn resolve_into(
         entry.insert("label".into(), done.label.as_str().into());
         let parents: Vec<&str> = done.parents().iter().map(CheckedName::as_str).collect();
         entry.insert("extends".into(), parents.into());
-        entry.insert(
-            "fields".into(),
-            done.fields.iter().map(field_json).collect(),
-        );
+        let mut fields: Vec<Json> = done.fields.iter().map(field_json).collect();
+        put_max_parts(row, &mut fields)?;
+        entry.insert("fields".into(), fields.into());
     }
     Ok(())
 }

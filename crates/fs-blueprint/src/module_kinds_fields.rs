@@ -98,3 +98,32 @@ pub(crate) fn field_of_json(object: &Json) -> Result<FieldDescription, String> {
     let row: Table = serde_json::from_value(object.clone()).map_err(|e| e.to_string())?;
     field_of_row(&row)
 }
+
+/// The ceiling `max_parts` of the own fields of a kind row, written on the field object of `catalog/commands.json` (the host reads it there, `fs-object-host` Limits). It is no key
+/// of `FieldDescription` (fs-types), so it travels beside it, like `owned` and `stamped`; it belongs to an `owned` reference field only.
+///
+/// # Errors
+/// A text when `max_parts` stands on a field that is not an owned reference.
+pub(crate) fn put_max_parts(row: &Table, fields: &mut [Json]) -> Result<(), String> {
+    let own = row
+        .get("field")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_table);
+    for f in own {
+        let Some(max) = f.get("max_parts").and_then(Value::as_integer) else {
+            continue;
+        };
+        let name = text(f, "name").unwrap_or_default();
+        if !(flag(f, "owned") && text(f, "basic") == Some("reference")) {
+            return Err(format!(
+                "field `{name}`: `max_parts` belongs to an owned reference field (`owned = true`) only"
+            ));
+        }
+        if let Some(o) = fields.iter_mut().find(|o| o["name"] == name) {
+            o["max_parts"] = max.into();
+        }
+    }
+    Ok(())
+}

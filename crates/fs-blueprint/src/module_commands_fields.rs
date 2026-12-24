@@ -13,6 +13,10 @@ fn word(v: &Value) -> bool {
 fn text(v: &Value) -> bool {
     v.is_str()
 }
+/// A whole number of 1 or more (a count, never a float, never zero or negative).
+fn bound(v: &Value) -> bool {
+    v.as_integer().is_some_and(|n| n >= 1)
+}
 fn flag(v: &Value) -> bool {
     v.is_bool()
 }
@@ -172,6 +176,8 @@ pub(crate) const KIND_FIELD: &[Field] = &[
     Field("stamped", false, crate::module_commands_stamped::shape),
     // for a `measure`: the dimension its unit belongs to (a lower kebab name, checked by fs-types)
     Field("dimension", false, word),
+    // the ceiling the sheet sets for the owned parts held in this field (the host reads it, `fs-object-host` Limits; the host keeps a floor no sheet lifts): a whole number, 1 or more
+    Field("max_parts", false, bound),
 ];
 const SET: &[Field] = &[Field("set", true, word), Field("version", true, counted)];
 const ABSENT: &[Field] = &[Field("function", true, word), Field("reason", true, word)];

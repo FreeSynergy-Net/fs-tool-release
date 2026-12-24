@@ -223,3 +223,61 @@ fn sees_passes_as_written_one_source_or_a_list_and_a_bad_shape_is_refused() {
         assert!(emit(&kind(&format!("{bad}\n")), "0.0.1").is_err(), "{bad}");
     }
 }
+
+const PARTS: &str = r#"
+module = "drawing"
+contract = "drawing@1.0.0"
+contract_version = "1.0.0"
+
+[[commands]]
+capability = "drawing.add"
+object = "drawings"
+activity = "Update"
+
+[[kinds]]
+kind = "drawings"
+object = "Drawing"
+
+[[kinds.field]]
+name = "shapes"
+basic = "reference"
+target = "Shape"
+owned = true
+multiple = true
+max_parts = 200
+label = "drawing.shapes"
+
+[[kinds]]
+kind = "shapes"
+object = "Shape"
+
+[[kinds.field]]
+name = "label"
+basic = "text"
+label = "drawing.label"
+"#;
+
+#[test]
+fn the_ceiling_of_the_owned_parts_of_a_field_is_known_and_reaches_commands_json() {
+    let out = json(PARTS);
+    assert_eq!(out["kinds"][0]["fields"][0]["max_parts"], 200);
+    assert!(out["kinds"][1]["fields"][0].get("max_parts").is_none());
+}
+
+#[test]
+fn a_ceiling_on_a_field_that_is_not_an_owned_reference_is_refused() {
+    for broken in [
+        PARTS.replace("owned = true\n", ""),
+        PARTS.replace("basic = \"reference\"", "basic = \"text\""),
+    ] {
+        assert!(emit(&broken, "0.0.1").is_err());
+    }
+}
+
+#[test]
+fn a_ceiling_that_is_zero_negative_text_or_a_float_is_refused() {
+    for bad in ["0", "-3", "\"many\"", "2.5"] {
+        let broken = PARTS.replace("max_parts = 200", &format!("max_parts = {bad}"));
+        assert!(emit(&broken, "0.0.1").is_err(), "{bad}");
+    }
+}
