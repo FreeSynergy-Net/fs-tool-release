@@ -64,3 +64,30 @@ fn a_listed_feature_that_the_member_does_not_have_is_a_stale_name_and_red() {
     );
     assert_eq!(run(&ws, &conf).red, 0);
 }
+
+/// The vault line of the real list: `testing` of the three vault packages is red in `[dependencies]` and green in `[dev-dependencies]`.
+#[test]
+fn the_testing_feature_of_the_vault_packages_is_dev_only() {
+    let central = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../configs/doors");
+    for package in ["fs-vault", "fs-vault-pinentry", "fs-vault-service"] {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let ws = dir.path().join("ws");
+        write(
+            &ws.join("Cargo.toml"),
+            &format!("[workspace]\nresolver = \"2\"\nmembers = [\"{package}\", \"user\"]\n"),
+        );
+        write(
+            &ws.join(package).join("Cargo.toml"),
+            &format!("[package]\nname = \"{package}\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[features]\ntesting = []\n"),
+        );
+        write(&ws.join(package).join("src/lib.rs"), "");
+        let user = |table: &str| {
+            format!("[package]\nname = \"user\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[{table}]\n{package} = {{ path = \"../{package}\", features = [\"testing\"] }}\n")
+        };
+        write(&ws.join("user/src/lib.rs"), "");
+        write(&ws.join("user/Cargo.toml"), &user("dependencies"));
+        assert_eq!(run(&ws, &central).red, 1, "{package} in [dependencies]");
+        write(&ws.join("user/Cargo.toml"), &user("dev-dependencies"));
+        assert_eq!(run(&ws, &central).red, 0, "{package} in [dev-dependencies]");
+    }
+}
