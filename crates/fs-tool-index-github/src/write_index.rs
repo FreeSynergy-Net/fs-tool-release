@@ -10,6 +10,7 @@ use crate::config::config_json;
 use crate::gh::Gh;
 use crate::git::OriginReader;
 use crate::run::generate_index;
+use crate::site_manifest::{manifest_text, MANIFEST_NAME};
 
 /// Why a run did not finish: the three outcomes a caller (a workflow) must tell apart.
 #[derive(Debug, PartialEq, Eq)]
@@ -108,6 +109,8 @@ pub fn generate_to_folder(
         "config.json".to_string(),
         config_json(&run.registry_address)?,
     );
+    let manifest = manifest_text(&files);
+    files.insert(MANIFEST_NAME.to_string(), manifest);
     write_all_or_nothing(out, &files)?;
     Ok(Written {
         files: files.len(),

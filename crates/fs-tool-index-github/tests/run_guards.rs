@@ -48,7 +48,15 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
         &out,
     )
     .expect("a green run");
-    assert_eq!(written.files, 3, "two crate files and config.json");
+    assert_eq!(
+        written.files, 4,
+        "two crate files, config.json and MANIFEST.sha256"
+    );
+    assert_eq!(
+        fs_tool_index_github::verify_manifest(&out),
+        Ok(3),
+        "the list names the three other files"
+    );
     let config = std::fs::read_to_string(out.join("config.json")).expect("config.json");
     assert_eq!(
         config,

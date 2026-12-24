@@ -22,7 +22,8 @@ impl CrateFiles for CrateDir {
 }
 
 /// Files of the old index repo that are not index files.
-const NOT_INDEX: [&str; 6] = [
+const NOT_INDEX: [&str; 7] = [
+    "MANIFEST.sha256",
     "README.md",
     "CHECKLIST.md",
     "LICENSE",

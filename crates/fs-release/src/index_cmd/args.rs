@@ -16,6 +16,8 @@ pub(super) enum IndexSub {
     Generate(GenerateArgs),
     /// Compare two index folders row by row (rc 0 only when every row is equal and at least one row was compared).
     Compare(CompareArgs),
+    /// Check a generated site against its `MANIFEST.sha256` (rc 0 only when every listed file has its hash and no file is unlisted).
+    Verify(VerifyArgs),
 }
 
 #[derive(Args, Debug)]
@@ -40,4 +42,10 @@ pub struct CompareArgs {
     pub generated: PathBuf,
     /// The reference folder (a checkout of the old index).
     pub reference: PathBuf,
+}
+
+#[derive(Args, Debug)]
+pub struct VerifyArgs {
+    /// The folder of the site: it holds `MANIFEST.sha256` in its root.
+    pub site: PathBuf,
 }
