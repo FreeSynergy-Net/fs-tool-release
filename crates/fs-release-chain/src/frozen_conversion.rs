@@ -36,7 +36,7 @@ pub fn is_registry_only(changes: &[FileChange], index: &dyn RegistryIndex) -> Re
             c.path.as_str(),
             c.path.rsplit('/').next().unwrap_or(&c.path),
         );
-        if name == "build.rs" && c.old.is_none() {
+        if name == "build.rs" {
             return Ok(false);
         }
         if name == "Cargo.toml" {
@@ -98,7 +98,9 @@ fn manifest_inside(doc: &toml::Table, manifest_path: &str) -> bool {
 fn value_inside(v: &toml::Value, dir: &str) -> bool {
     match v {
         toml::Value::Table(t) => t.iter().all(|(k, v)| match (k.as_str(), v) {
-            ("git" | "registry" | "registry-index", _) => false,
+            ("git" | "registry-index", _) => false,
+            // our own registry is named `freesynergy` in every manifest of ours; any other registry is a pin
+            ("registry", v) => v.as_str() == Some("freesynergy"),
             ("path", toml::Value::String(p)) => stays_inside(dir, p),
             _ => value_inside(v, dir),
         }),

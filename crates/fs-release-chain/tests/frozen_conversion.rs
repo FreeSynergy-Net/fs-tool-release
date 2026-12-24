@@ -44,7 +44,7 @@ fn change(path: &str, old: Option<&str>, new: Option<&str>) -> FileChange {
 }
 
 fn manifest(extra: &str) -> String {
-    format!("[package]\nname = \"fs-demo-natives\"\nversion = \"0.1.0\"\n\n[dependencies]\nfs-kernel-types = \"0.1.12\"\n{extra}")
+    format!("[package]\nname = \"fs-demo-natives\"\nversion = \"0.1.0\"\n\n[dependencies]\nfs-kernel-types = {{ version = \"0.1.12\", registry = \"freesynergy\" }}\n{extra}")
 }
 
 fn lock(our_sum: &str, source_of_extra: &str) -> String {
@@ -231,4 +231,27 @@ fn a_lock_below_the_root_is_a_second_workspace_and_a_pin() {
     ));
     let r = ask(&c, false);
     assert!(r.contains(&Reason::Pin("Cargo.lock".into())), "{r:?}");
+}
+
+#[test]
+fn a_changed_build_script_is_a_pin_too() {
+    let mut c = conversion(&manifest(""), &lock("aa", CRATES_IO));
+    c.push(change(
+        "crates/fs-demo-natives/build.rs",
+        Some("fn main() {}\n"),
+        Some("fn main() { println!(\"x\"); }\n"),
+    ));
+    let r = ask(&c, false);
+    assert!(!r.is_empty(), "a changed build.rs must not pass");
+}
+
+#[test]
+fn only_the_registry_named_freesynergy_is_ours() {
+    for (value, lands) in [("freesynergy", true), ("other", false)] {
+        let m = manifest(&format!(
+            "x = {{ version = \"1\", registry = \"{value}\" }}\n"
+        ));
+        let r = ask(&conversion(&m, &lock("aa", CRATES_IO)), false);
+        assert_eq!(r.is_empty(), lands, "{value}: {r:?}");
+    }
 }
