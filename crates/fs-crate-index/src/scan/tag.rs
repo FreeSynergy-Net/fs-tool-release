@@ -107,7 +107,7 @@ pub(super) fn build(
     let name = u.dir.file_name().context("checkout without a name")?;
     let what = format!("{} {}", u.repo, u.tag.name);
     let began = std::time::Instant::now();
-    let files = package(
+    let packaged = package(
         &u.dir,
         &u.wanted,
         &u.tag.version.to_string(),
@@ -115,8 +115,9 @@ pub(super) fn build(
             Some(p) => format!("target-{}-{p}", name.to_string_lossy()),
             None => format!("target-{}", name.to_string_lossy()),
         }),
-    )?;
+    );
     super::timing::timing_note(rep, "package", &what, began);
+    let files = packaged?;
     for p in &u.pending {
         let (_, f) = u
             .wanted
@@ -125,8 +126,9 @@ pub(super) fn build(
             .find(|(w, _)| *w == p)
             .with_context(|| format!("{p} was not packaged"))?;
         let began = std::time::Instant::now();
-        let o = semver_outcome(a, u, allow, p)?;
+        let judged = semver_outcome(a, u, allow, p);
         super::timing::timing_note(rep, "semver", &format!("{what} {p}"), began);
+        let o = judged?;
         if let Some(note) = deferred_note(&o, plan, p, &u.tag.version) {
             rep.notes.push(note);
             continue;

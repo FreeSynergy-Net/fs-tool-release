@@ -128,7 +128,7 @@ fn collect(
             if !tags.iter().any(|t| &t.version >= from) {
                 report
                     .notes
-                    .push(format!("NOT CHECKED: {} {from}: kein Tag", s.repo));
+                    .push(format!("NOT CHECKED: {} {from}: no tag", s.repo));
             }
         }
         let first = s.first();

@@ -84,7 +84,7 @@ fn a_line_without_a_tag_is_reported_as_not_checked() {
     assert!(
         rep.notes
             .iter()
-            .any(|n| n == "NOT CHECKED: owner/demo 0.0.9: kein Tag"),
+            .any(|n| n == "NOT CHECKED: owner/demo 0.0.9: no tag"),
         "{:?}",
         rep.notes
     );
