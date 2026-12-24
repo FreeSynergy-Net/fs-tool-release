@@ -2,7 +2,7 @@
 
 use crate::cli::Options;
 use crate::cli_package_words::{split, Extra};
-use crate::package_module_sheet::{module_sheet_spec, SheetInput};
+use crate::package_module_sheet::{hybrid_module_spec, module_sheet_spec, SheetInput};
 use crate::package_msi::{self, Art};
 use crate::package_rpm::{
     filesystem_spec, module_spec_with, program_spec, release_spec, ModuleInput,
@@ -202,6 +202,10 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
         .version
         .as_deref()
         .ok_or("package module needs --pkg-version")?;
+    if let Some(sheet) = crate::module_hybrid::hybrid_folder(Path::new(folder)) {
+        let spec = hybrid_module_spec(&sheet, Path::new(folder), x, (name, version))?;
+        return finish(spec, x, o, out);
+    }
     if x.binary.is_none() && crate::module_sheet::is_sheet(Path::new(folder)) {
         // module data mode: no binary, noarch, commands.json generated here
         let published = x.parents.published(Path::new(folder))?;
@@ -209,6 +213,7 @@ fn module(x: &Extra, o: &Options, out: &mut dyn Write) -> Result<i32, String> {
             name,
             version,
             release: &x.release,
+            hybrid: None,
         };
         return finish(
             module_sheet_spec(Path::new(folder), &input, &published)?,
