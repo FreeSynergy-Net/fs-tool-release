@@ -64,15 +64,19 @@ fn first_heading(text: &str) -> Result<Option<String>, String> {
     Ok(None)
 }
 
-/// The version of `name` in a `Cargo.lock`.
+/// The version of `name` in a `Cargo.lock`. A workspace member has no `source` key; a registry copy of the same name (needed by a neighbour that asks an older
+/// version) has one and may sort first, so the entry WITHOUT `source` wins and the first entry is the fallback.
 fn lock_version(text: &str, name: &str) -> Option<String> {
     let doc: toml::Table = text.parse().ok()?;
     let pkgs = doc.get("package")?.as_array()?;
-    pkgs.iter().find_map(|p| {
-        (p.get("name")?.as_str()? == name)
-            .then(|| p.get("version")?.as_str().map(str::to_string))
-            .flatten()
-    })
+    let version_of = |own_only: bool| {
+        pkgs.iter().find_map(|p| {
+            (p.get("name")?.as_str()? == name && (!own_only || p.get("source").is_none()))
+                .then(|| p.get("version")?.as_str().map(str::to_string))
+                .flatten()
+        })
+    };
+    version_of(true).or_else(|| version_of(false))
 }
 
 impl Step for Version {
