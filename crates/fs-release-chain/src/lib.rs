@@ -17,6 +17,7 @@ pub mod evidence;
 pub mod family;
 pub mod frozen_repos;
 pub mod gh;
+pub mod gh_branch;
 pub mod gh_dispatch;
 pub mod git;
 pub mod green;

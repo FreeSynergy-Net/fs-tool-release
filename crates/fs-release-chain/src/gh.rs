@@ -81,7 +81,7 @@ struct RestRuns {
 ///
 /// # Errors
 /// [`Stop::Red`] when the answer is not the expected JSON; the gate's [`Stop::Halt`] (`github-budget`, with `retry-after`) passes through.
-fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Stop> {
+pub(crate) fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Stop> {
     let Some(setup) = &ctx.reader else {
         return Ok(None);
     };
@@ -89,7 +89,7 @@ fn rest_runs(ctx: &Ctx, slug: &str, query: &str) -> Result<Option<Vec<Run>>, Sto
     // The runs of an exact head CAN change after every look: a push of the same commit to another branch (the fast-forward to main) starts new
     // runs. A list that held only finished branch runs must never be served from the cache for a day (all-green-main halted `ci-missing` for
     // a head whose main runs existed): such a list is confirmed by GitHub each time (a 304 is cheap and not counted).
-    let request = if query.contains("head_sha=") {
+    let request = if query.contains("head_sha=") || query.contains("branch=") {
         crate::reader::Request::fresh(path)
     } else {
         crate::reader::Request::of(path)

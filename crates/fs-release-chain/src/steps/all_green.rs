@@ -142,6 +142,14 @@ pub(super) fn judge_head(
             }
         }
     }
+    if let Some(base) = only_branch {
+        // The per-commit list can miss the push runs of the base branch for a while after the fast-forward; the branch list is a second look.
+        for r in crate::gh_branch::list_push_runs_of_branch(f.ctx, slug, base)? {
+            if r.head_sha == f.head && !runs.iter().any(|o| o.id == r.id) {
+                runs.push(r);
+            }
+        }
+    }
     let equal = tree_equal(f, &runs);
     let tags = remote_tags(f);
     let none = Vec::new();
