@@ -36,6 +36,12 @@ package = "fs-mcp"
 feature = "conformance"
 reason = "test equipment: conformance kits and fakes of Grants, Calls and RiskSource (FakeGrants, FakeCalls, FakeRisk) plus the canary test; dev-dependencies only, never in a program or a release build"
 
+# The same conformance feature under the kernel names (fs-kernel-mcp, optional dependency with `fs-kernel-os/fake`): kits and fakes of Grants, Calls and RiskSource; same shape as the fs-mcp entry above (card of C6, interfaces bundle).
+[[feature]]
+package = "fs-kernel-mcp"
+feature = "conformance"
+reason = "test equipment: conformance kits and fakes of Grants, Calls and RiskSource (it switches on fs-kernel-os/fake for the made-up caller of the calls rows); dev-dependencies only, never in a program or a release build"
+
 # The OS leaf (fs-kernel-os 0.10.0, K1): `fake` gives `Caller::made_up` (a caller by hand) and the fakes, `kit` the conformance kit; both are test equipment and never ship (card: no fake feature in a release tree).
 [[feature]]
 package = "fs-kernel-os"

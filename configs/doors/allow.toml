@@ -72,12 +72,6 @@ package = "fs-kernel-service-kit"
 paths = ["fs_interfaces::module::Origin::new"]
 reason = "the ONE place of the change values of a service: person from the stamp"
 [[allow]]
-repo = "fs-kernel-interfaces"
-file = "crates/fs-kernel-module/src/fake_core_ids.rs"
-path = "fs_interfaces::module::Origin::new"
-count = 1
-reason = "the fake module of the kit: sample data, a fixed person"
-[[allow]]
 repo = "fs-kernel-forms"
 file = "crates/fs-forms-testdata/src/module/sample.rs"
 path = "fs_interfaces::module::Origin::new"

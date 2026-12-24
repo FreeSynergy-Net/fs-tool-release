@@ -86,7 +86,6 @@ reason = "test doubles of fs-rpc (C1, decision 24.12.): a test module file in sr
 crate = "fs-rpc"
 path = "crates/fs-rpc/src/way/door_tests.rs"
 reason = "test doubles of fs-rpc (C1, decision 24.12.): a test module file in src/; `made_up` exists only behind the `fake` feature of fs-kernel-os, which the release tree must not switch on (doors gate, row `fake is not in the release tree`)"
-
 # The proofs of the signing family (the Verifier minting gate; DECISION-interfaces-three-waves 2.6, PLAN-verifier-gate of C12): a `Verified` / `MessageVerified` is made only through a
 # verifier object, so only the crate that defines them and the signer crates `fs-signing-*` may call `by` or implement the verifier traits. MINTING only: receiving, holding and reading a
 # proof needs no entry. The `never` forms stand nowhere: a proof made from bytes, a default or a conversion is a mint too (`Clone` is fine). A line here is a security-class change (rows of
@@ -100,6 +99,11 @@ forbidden = ["call Verified::by", "impl Verifier"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
 
 # Test-only places outside the family (list of C6; each file holds a test verifier or a test proof; NOT production code):
+[[sealed.outside_allow]]
+crate = "fs-kernel-os"
+path = "crates/fs-kernel-os/tests/native_world/mod.rs"
+reason = "a test verifier (`impl Verifier for Signer`, `Verified::by`) of the pretended system of the package rows; a test file, not production code"
+
 [[sealed.outside_allow]]
 crate = "fs-package"
 path = "crates/fs-package/tests/common/mod.rs"
