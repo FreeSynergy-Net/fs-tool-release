@@ -1,6 +1,6 @@
 changed_by = "rows: Advisor2 + Advisor3, 23.12.2026 (user decision: the address of the generated index; changed to repository.freesynergy.net/crates by the user, 23.12.2026)."
 # The ONE place of the addresses of OUR crate indexes; nothing else holds one as a constant.
-# `[[registry]]`: the generated index = the crate repository folder `/crates/` of the site repo fs-repositories
+# `[[registry]]`: the generated index = the folder `/crates/` of the org repo `Repository`, which serves repository.freesynergy.net by GitHub Pages (no new repo, no new DNS; user answer Q85/Q86, 24.12.2026; the folder is `crates/`, decided by S1 on the user's word "you decide", Q87, 24.12.2026)
 # (sparse+https://repository.freesynergy.net/crates/); `config.json` (`dl`) is built from it.
 # `[[old-registry]]`: the old git index, still ours until R6 deletes it (then this entry goes too).
 [[registry]]
