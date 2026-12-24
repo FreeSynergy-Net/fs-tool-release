@@ -98,3 +98,9 @@ reason = "the retired name of fs-kernel-trusted-path: SystemPlaces::for_test (an
 package = "fs-rpc"
 feature = "fake"
 reason = "HangTimes::made_up and the with_* builders are unchecked test equipment; a normal dependency that enables it reopens a closed check, so dev-dependencies only, never in a release tree"
+
+# The shared checker cases of fs-kernel-types (C16's head b438f0ff, card of A1): the format children read them as a dev-dependency to run the same rows; test equipment, never in a release tree.
+[[feature]]
+package = "fs-kernel-types"
+feature = "check-cases"
+reason = "the shared checker cases are test equipment for the rows of the format crates; dev-dependencies only, never in a release tree"
