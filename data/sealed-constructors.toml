@@ -87,11 +87,6 @@ crate = "fs-rpc"
 path = "crates/fs-rpc/src/way/door_tests.rs"
 reason = "test doubles of fs-rpc (C1, decision 24.12.): a test module file in src/; `made_up` exists only behind the `fake` feature of fs-kernel-os, which the release tree must not switch on (doors gate, row `fake is not in the release tree`)"
 
-[[sealed.outside_allow]]
-crate = "fs-settings-rpc"
-path = "crates/fs-settings-rpc/src/service/config.rs"
-reason = "SettingsService::new makes `Caller::new(own_user_id, None)`: the service's OWN OS-user identity, used to name the owner person; never a sender, never a proof, grants no right (C5, decision 24.12.); goes away only if kernel rpc offers a sealed own-caller or own-person constructor. A production file: keep it to this one use"
-
 # The proofs of the signing family (the Verifier minting gate; DECISION-interfaces-three-waves 2.6, PLAN-verifier-gate of C12): a `Verified` / `MessageVerified` is made only through a
 # verifier object, so only the crate that defines them and the signer crates `fs-signing-*` may call `by` or implement the verifier traits. MINTING only: receiving, holding and reading a
 # proof needs no entry. The `never` forms stand nowhere: a proof made from bytes, a default or a conversion is a mint too (`Clone` is fine). A line here is a security-class change (rows of

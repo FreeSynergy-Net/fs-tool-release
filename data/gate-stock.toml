@@ -11,8 +11,9 @@
 #  fs-kernel-starter: `impl Verifier` for SystemPackaged and Unbound in fs-starter-host/src/registry/verify.rs is a FALSE MATCH (the starter has its own bool trait `Verifier`, no proof is made); C10 renames the trait to
 #    `PackageSourceCheck` and removes `Unbound` in his starter head (card VERIFIER STOCK); SystemPackaged stays (the starter's own check of a module folder). Not an `outside_allow` entry.
 #  fs-kernel-rpc: the 5 `Caller::new` of fs-kernel-way (peer_unix.rs, peer_windows.rs) go with the crate in the gate wave; the 3 `rename Caller` of fs-rpc go with C1's 0.18 head. The 27 `Caller::made_up` of fs-rpc (test doubles)
-#    and the `Caller::new` of fs-module-setting (SettingsService::new, the service's own identity, C5) are now ALLOWED PLACES in data/sealed-constructors.toml (`outside_allow` of the entry `Caller`, bound to their crate, with a
-#    reason), no longer stock places: a lasting allowance does not belong in a ratchet.
+#    are now ALLOWED PLACES in data/sealed-constructors.toml (`outside_allow` of the entry `Caller`, bound to their crate, with a reason), no longer stock places: a lasting allowance does not belong in a ratchet.
+#    The `Caller::new` of fs-module-setting (SettingsService::new in a PRODUCTION file, the service's own identity, C5: ALLOWED by the owner) stays ONE stock place, because an `outside_allow` allows a whole file and the
+#    stock allows exactly this one place (a second mint in that file stays red); an `item` scope for `outside_allow` would move it later.
 #  fs-module-packages: the test mints in fs-package-service (tests/door/check.rs, tests/catalog_link/fake.rs) and the two `Caller::made_up` in src/*_tests.rs go when C3 moves them; fs-package/src/check.rs is NOT in the stock (scope in_cfg_test of the entry).
 
 [[entry]]
@@ -9909,7 +9910,10 @@ item = "Caller (call Caller::made_up) crates/fs-person-service/src/proofs_tests.
 repo = "FreeSynergy-Net/fs-module-setting"
 repository_id = 1486974443
 check = "sealed-constructor"
-places = []
+
+[[entry.places]]
+crate = "fs-settings-rpc"
+item = "Caller (call Caller::new) crates/fs-settings-rpc/src/service/config.rs in impl SettingsService::fn new #1"
 [[entry]]
 repo = "FreeSynergy-Net/fs-module-workflow"
 repository_id = 1496604261

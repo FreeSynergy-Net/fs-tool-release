@@ -48,15 +48,9 @@ fn a_test_double_file_of_fs_rpc_is_allowed_in_its_crate_only() {
 }
 
 #[test]
-fn the_own_identity_of_the_settings_service_is_allowed_in_that_one_file() {
+fn the_own_identity_of_the_settings_service_is_not_allowed_by_file_only_its_one_stock_place_is_old()
+{
+    // a production file is never allowed as a whole: any Caller::new there is a finding of the check (the one old place is in the stock, which the Audit rows of sealed_audit.rs hold)
     let file = "crates/fs-settings-rpc/src/service/config.rs";
-    assert_eq!(found("fs-settings-rpc", file, NEW), 0);
-    assert_eq!(
-        found(
-            "fs-settings-rpc",
-            "crates/fs-settings-rpc/src/service/other.rs",
-            NEW
-        ),
-        1
-    );
+    assert_eq!(found("fs-settings-rpc", file, NEW), 1);
 }
