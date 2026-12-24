@@ -215,6 +215,10 @@ name = "fs-lib-archive-guard"
 reason = "Reads archives from strangers (becomes fs-format-zip), until its last release is gone."
 
 [[approval.repo]]
+name = "fs-lib-package-spec"
+reason = "Its floors (install roots allow-list, modes, links, word floor) decide what installs as root."
+
+[[approval.repo]]
 name = "fs-lib-identity"
 reason = "Who a person is: the identity facts access decisions rest on."
 
