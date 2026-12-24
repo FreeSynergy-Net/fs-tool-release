@@ -127,6 +127,39 @@ jobs:
           persist-credentials: false
       - name: Program code (fs-release check-program-code)
         run: '"$RUNNER_TEMP/fspc/bin/fs-ci" check-program-code . --repo-id "$REPO_ID" --repo "$REPO"'
+  # Gate `verifier-mint` (the Verifier minting gate, security class): in a repo whose Cargo.toml or Cargo.lock names fs-kernel-signing no code outside the signing family may make a `Verified`, a `MessageVerified` or a `Vouched`
+  # (crates/fs-gate check `sealed-constructor`, list data/sealed-constructors.toml, profile `signing` of data/gate-profiles.toml: a NEW finding is red). Its OWN job like `program-code`: no input of the caller can loosen it,
+  # the command, the list and the profile come from the revision of THIS workflow file (`job.workflow_sha`); the install runs before the checkout. A repo that does not reach fs-kernel-signing is green with the line `not a signing repo`
+  # (decided in the shell: a step with `if` would be a way to skip it). Self test: crates/fs-release/tests/workflows_verifier_mint.rs.
+  verifier-mint:
+    runs-on: ${{ inputs.runs-on }}
+    env:
+      REPO_ID: ${{ github.repository_id }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@628768cb282ad066e2206d4ba604674c35714d4b
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-ci at the revision of this workflow file
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::verifier-mint runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verifier minting (fs-ci gate, profile signing)
+        run: |
+          # any manifest or lock that names the crate (a library repo may commit no lock, so the lock alone would skip it: fail open)
+          if grep -rqs --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' .; then
+            "$RUNNER_TEMP/fspc/bin/fs-ci" gate . --repo-id "$REPO_ID" --repo "$REPO" --profile signing
+          else
+            echo "not a signing repo (no Cargo.toml or Cargo.lock names fs-kernel-signing)"
+          fi
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity

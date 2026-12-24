@@ -4,6 +4,9 @@
 #
 # First taking 08.12.2026, profile `report`, static (no cargo on the inspected repos), origin/main of: components 536dbe54, forms 009b8ec3,
 # interfaces 14ae29a3, objects 6e090d9b, rpc 458b70e9, starter 665967d9, types 4e5f2426 (all `fs-kernel-*`).
+# Taken 24.12.2026 for the check `sealed-constructor` (profile `signing`, the Verifier minting gate), by `fs-ci gate <checkout of origin/main> --repo-id N --repo FreeSynergy-Net/NAME --profile signing --stock-out FILE`
+# over EVERY non-archived, non-fork repo of the organisation (204) whose root Cargo.lock names fs-kernel-signing (read through the GitHub contents API, root Cargo.lock then Cargo.toml): 20 repos, among them the owner fs-kernel-interfaces
+# and the signer fs-signing-openpgp. Places of this check have NO line number: the key is the guarded name, the form, the file, the enclosing items and an ordinal (`... in impl Unit::fn start #1`).
 
 [[entry]]
 repo = "FreeSynergy-Net/fs-kernel-components"
@@ -9725,4 +9728,338 @@ item = "names::table.record.delete"
 repo = "FreeSynergy-Net/fs-module-workflow"
 repository_id = 1496604261
 check = "hand-record-handler"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-catalog-appstream"
+repository_id = 1486418579
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-catalog-appstream"
+item = "Vouched (call Vouched::by) crates/fs-catalog-appstream/tests/common/mod.rs in fn read #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-components"
+repository_id = 1448410428
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-forms"
+repository_id = 1448472198
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-interfaces"
+repository_id = 1448145083
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-kernel-interfaces"
+item = "Caller (call Caller::made_up) crates/fs-interfaces/src/vault/conformance/world.rs in fn starter_stamp #1"
+
+[[entry.places]]
+crate = "fs-kernel-mcp"
+item = "Caller (call Caller::made_up) crates/fs-mcp/src/conformance/calls/gate.rs in fn connection_of #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-object-host"
+repository_id = 1504933228
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-rpc"
+repository_id = 1460425160
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-kernel-way"
+item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_unix.rs in fn own_caller #1"
+
+[[entry.places]]
+crate = "fs-kernel-way"
+item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_unix.rs in impl UnixStream::fn caller #1"
+
+[[entry.places]]
+crate = "fs-kernel-way"
+item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_windows.rs in fn caller_of_client #1"
+
+[[entry.places]]
+crate = "fs-kernel-way"
+item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_windows.rs in fn caller_of_server #1"
+
+[[entry.places]]
+crate = "fs-kernel-way"
+item = "Caller (call Caller::new) crates/fs-kernel-way/src/peer_windows.rs in fn own_caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/ai_seat_support.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/initiator_tests.rs in fn grandchild #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/initiator_tests.rs in fn refused_as #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn a_run_seat_is_no_neighbour #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn no_run_starts_under_the_reserved_profile #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/neighbour_tests.rs in fn the_mark_is_on_a_neighbour_seat_and_on_no_other #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/proofs/kit_tests.rs in fn seat #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/proofs/kit_tests.rs in fn the_redeemer_of_another_module_sits_as_a_bot #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/read_link_seat_tests.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/seat_only_tests.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/seat_vault_tests.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/socket/tests.rs in fn in_process #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn a_contract_door_serves_no_command_that_must_see #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn a_contract_door_takes_the_module_declaration_or_serves_nothing #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn one_command_makes_one_stamp_and_the_module_gets_it #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn run_seat #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/guarded/stamp_tests.rs in fn the_wrappers_own_words_are_stamped_from_its_declaration #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/owner_tests.rs in fn client #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/owner_tests.rs in fn o6_the_window_of_a_module_that_was_not_made_is_refused_too #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn router_of #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn the_door_gives_a_listed_holder_a_reader_and_an_unlisted_one_nothing #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/reader_tests.rs in fn the_door_with_no_list_gives_nobody_a_reader #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/tests.rs in fn a_module_that_needs_or_reads_nothing_gets_no_neighbour #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/linked/hold/window_tests.rs in fn w6_a_door_that_forgets_to_override_gives_the_window_nothing #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/transport/peer_tests.rs in fn another #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/transport/peer_tests.rs in fn me_as #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (call Caller::made_up) crates/fs-rpc/src/way/door_tests.rs in impl Told::fn caller #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (rename Caller) crates/fs-rpc/src/guarded/attested.rs in - #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (rename Caller) crates/fs-rpc/src/guarded/read_link_seat_tests.rs in - #1"
+
+[[entry.places]]
+crate = "fs-rpc"
+item = "Caller (rename Caller) crates/fs-rpc/src/guarded/seat.rs in - #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-kernel-starter"
+repository_id = 1464401927
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-starter-host"
+item = "Caller (call Caller::new) crates/fs-starter-host/src/sources/sample/unit.rs in impl Unit::fn start #1"
+
+[[entry.places]]
+crate = "fs-starter-host"
+item = "Verified (impl Verifier) crates/fs-starter-host/src/registry/verify.rs in impl SystemPackaged #1"
+
+[[entry.places]]
+crate = "fs-starter-host"
+item = "Verified (impl Verifier) crates/fs-starter-host/src/registry/verify.rs in impl Unbound #1"
+
+[[entry.places]]
+crate = "fs-starter-host"
+item = "Verified (impl Verifier) crates/fs-starter-host/tests/registry.rs in impl Accepting #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-lib-package-command"
+repository_id = 1486900610
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-lib-package-command"
+item = "Caller (call Caller::made_up) src/fake/run.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-lib-package-command"
+item = "Verified (call Verified::by) src/fake/shelf.rs in impl Signer::fn verify #1"
+
+[[entry.places]]
+crate = "fs-lib-package-command"
+item = "Verified (impl Verifier) src/fake/shelf.rs in impl Signer #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-capture"
+repository_id = 1486426609
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-catalog"
+repository_id = 1486416473
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-catalog-service"
+item = "Vouched (call Vouched::by) crates/fs-catalog-service/src/reading.rs in mod pin_tests::fn accepted_by #1"
+
+[[entry.places]]
+crate = "fs-catalog-service"
+item = "Vouched (call Vouched::by) crates/fs-catalog-service/tests/offers/fixtures.rs in fn accepted #1"
+
+[[entry.places]]
+crate = "fs-module-catalog"
+item = "Vouched (call Vouched::by) crates/fs-module-catalog/tests/fakes/mod.rs in impl Trust::fn check #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-group"
+repository_id = 1479748935
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-packages"
+repository_id = 1486416534
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "Caller (call Caller::made_up) crates/fs-package-service/src/outside_tests.rs in fn who #1"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "Caller (call Caller::made_up) crates/fs-package-service/src/switch_tests.rs in fn caller #1"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "Verified (call Verified::by) crates/fs-package-service/tests/door/check.rs in impl Check::fn verify #1"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "Verified (impl Verifier) crates/fs-package-service/tests/door/check.rs in impl Check #1"
+
+[[entry.places]]
+crate = "fs-package-service"
+item = "Vouched (call Vouched::by) crates/fs-package-service/tests/catalog_link/fake.rs in fn offered #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-person"
+repository_id = 1470086638
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-person-service"
+item = "Caller (call Caller::made_up) crates/fs-person-service/src/neighbour_tests.rs in fn me #1"
+
+[[entry.places]]
+crate = "fs-person-service"
+item = "Caller (call Caller::made_up) crates/fs-person-service/src/people_search_tests.rs in fn the_persons_are_found_by_the_shown_name_and_no_contact_is #1"
+
+[[entry.places]]
+crate = "fs-person-service"
+item = "Caller (call Caller::made_up) crates/fs-person-service/src/proofs_tests.rs in fn me #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-setting"
+repository_id = 1486974443
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-settings-rpc"
+item = "Caller (call Caller::new) crates/fs-settings-rpc/src/service/config.rs in impl SettingsService::fn new #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-workflow"
+repository_id = 1496604261
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-os-deb"
+repository_id = 1486416705
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-os-root"
+repository_id = 1507510961
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-os-rpm"
+repository_id = 1486416654
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-os-rpm"
+item = "Caller (call Caller::made_up) src/test_kit.rs in fn stamped #1"
+
+[[entry.places]]
+crate = "fs-os-rpm"
+item = "Verified (call Verified::by) src/tests_requires.rs in fn bytes_that_are_not_the_verified_file_cannot_even_be_staged #1"
+
+[[entry.places]]
+crate = "fs-os-rpm"
+item = "Verified (call Verified::by) src/tests_requires.rs in impl Sure::fn verify #1"
+
+[[entry.places]]
+crate = "fs-os-rpm"
+item = "Verified (impl Verifier) src/tests_requires.rs in impl Sure #1"
+[[entry]]
+repo = "FreeSynergy-Net/fs-os-targz"
+repository_id = 1486416598
+check = "sealed-constructor"
+places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-signing-openpgp"
+repository_id = 1486454134
+check = "sealed-constructor"
 places = []

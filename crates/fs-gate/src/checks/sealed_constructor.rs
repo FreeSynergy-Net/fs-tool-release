@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::Deserialize;
 use syn::visit::Visit;
 
-use super::sealed_forms::Walk;
+use super::sealed_forms::{Counter, Scope, Walk};
 use super::sealed_never::NeverWalk;
 
 use crate::check::{Check, Inspection};
@@ -216,11 +216,13 @@ impl SealedConstructor {
                     name: &s.name,
                     never: &s.never,
                     hits: Vec::new(),
+                    scope: Scope::default(),
                 };
                 never.visit_file(file.tree());
-                for (form, line) in never.hits {
+                let mut count = Counter::default();
+                for (form, line, scope) in never.hits {
                     out.push(Finding {
-                        place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(format!("{} ({form}) {rel}:{line}", s.name)) },
+                        place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(count.key(&s.name, &form, &rel, &scope)) },
                         spot: Spot { file: file.path().clone(), line },
                         seen: Evidence(format!("`{form}` of the sealed {}: this form stands nowhere (not even in the owner crate or in tests)", s.name)),
                     });
@@ -230,6 +232,7 @@ impl SealedConstructor {
                 forbidden: &s.forbidden,
                 hits: Vec::new(),
                 depth: 0,
+                scope: Scope::default(),
             };
             walk.visit_file(file.tree());
             if walk.hits.is_empty() {
@@ -242,16 +245,18 @@ impl SealedConstructor {
                 .any(|p| krate.replace('-', "_").starts_with(&p.replace('-', "_")));
             let at_home = (owner || family) && under(&rel, crate_dir, &s.allowed);
             let by_tests = is_test && s.tests_ok;
-            for (form, line, in_cfg_test) in walk.hits {
-                let listed = s
-                    .outside_allow
-                    .iter()
-                    .any(|o| o.path == rel && o.owner == krate && (in_cfg_test || !o.in_cfg_test));
+            let mut count = Counter::default();
+            for (form, line, in_cfg_test, scope) in walk.hits {
+                let listed = s.outside_allow.iter().any(|o| {
+                    o.path == rel
+                        && o.owner.replace('-', "_") == krate.replace('-', "_")
+                        && (in_cfg_test || !o.in_cfg_test)
+                });
                 if at_home || by_tests || listed {
                     continue;
                 }
                 out.push(Finding {
-                    place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(format!("{} ({form}) {rel}:{line}", s.name)) },
+                    place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(count.key(&s.name, &form, &rel, &scope)) },
                     spot: Spot { file: file.path().clone(), line },
                     seen: Evidence(format!("`{form}` of the sealed {} outside its allowed places (owner crate {}, folders {:?})", s.name, s.owner, s.allowed)),
                 });

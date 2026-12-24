@@ -33,3 +33,11 @@ name = "object-host"
 builds = false
 block = ["kind-in-host"]
 warn = ["hand-record-handler", "pattern-line"]
+
+# The Verifier minting gate: a repo whose Cargo.lock reaches fs-kernel-signing runs this profile in the job `verifier-mint` of check.yml. Only the check `sealed-constructor` blocks (a NEW finding is red);
+# the list of what is guarded is data/sealed-constructors.toml. Precondition of the format directory reader (DECISION-interfaces-three-waves, rows of pair 2). No `[profile.allow]`: nothing is excused here. The profile blocks the WHOLE check `sealed-constructor`, so the old `Caller` entries of fs-kernel-os (C7's first use of the check) block as well, with their stock in data/gate-stock.toml (a ratchet, not a ruling).
+[[profile]]
+name = "signing"
+builds = false
+block = ["sealed-constructor"]
+warn = []

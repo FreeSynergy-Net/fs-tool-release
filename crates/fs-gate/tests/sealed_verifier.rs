@@ -144,7 +144,7 @@ fn the_shipped_list_guards_the_three_proofs() {
     let mint = "pub fn m(v: &dyn Verifier, w: &dyn MessageVerifier, t: &dyn SourceTrust) { let _ = Verified::by(v); let _ = MessageVerified::by(w); let _ = Vouched::by(t); }\nimpl MessageVerifier for X {}\n";
     let found = red_in(text, &[("src/m.rs", mint)], "fs-module-x");
     assert_eq!(found.len(), 4, "{found:?}");
-    // the owner of Vouched is the catalogs crate, not the signing family
+    // Vouched is made by the catalogs crate and by the trust objects of the signing family, nowhere else
     assert_eq!(
         red_in(
             text,
@@ -155,7 +155,7 @@ fn the_shipped_list_guards_the_three_proofs() {
             "fs-signing-openpgp"
         )
         .len(),
-        1
+        0
     );
     // an outside file always has a reason (the parser refuses an empty one), and the check.rs entry names its inline test module
     assert!(
@@ -219,6 +219,37 @@ fn a_derive_wrapped_in_cfg_attr_is_a_derive_and_the_family_name_ignores_dash_or_
     let mint = "pub fn m(v: &dyn Verifier) { let _ = Verified::by(v, 1, 2); }\n";
     assert_eq!(
         red(&[("src/d.rs", mint)], "fs_signing_openpgp"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_type_alias_of_a_sealed_name_is_red_like_a_rename_and_an_underscore_import_is_fine() {
+    let alias = "type V = Verified;\ntype W = Box<Verified>;\ntype Pair = (Verified, u8);\ntype Fine = Vec<u8>;\n";
+    assert_eq!(red(&[("src/a.rs", alias)], "fs-module-x").len(), 3);
+    // the owner crate may name its own type as it likes
+    assert_eq!(
+        red(&[("src/a.rs", alias)], "fs-kernel-signing"),
+        Vec::<String>::new()
+    );
+    // `as _` brings no name into scope (a trait import for its methods); a rename to a real name is still red
+    let ok = "use fs_kernel_signing::Verifier as _;\n";
+    let bad = "use fs_kernel_signing::Verifier as Ver;\n";
+    assert_eq!(
+        red(&[("src/u.rs", ok)], "fs-module-x"),
+        Vec::<String>::new()
+    );
+    assert_eq!(red(&[("src/u.rs", bad)], "fs-module-x").len(), 1);
+}
+
+#[test]
+fn tuple_and_array_self_types_are_the_same_mint_and_crate_names_compare_by_dash_or_underscore() {
+    let tuple = "impl Default for (Verified,) { fn default() -> Self { todo!() } }\nimpl From<u8> for [Verified; 1] { fn from(_: u8) -> Self { todo!() } }\n";
+    assert_eq!(red(&[("src/t.rs", tuple)], "fs-kernel-signing").len(), 2);
+    // an outside entry for the crate `fs-package` also holds when the crate name is written with underscores
+    let mint = "impl Verifier for Real {}\n";
+    assert_eq!(
+        red(&[("tests/common/mod.rs", mint)], "fs_package"),
         Vec::<String>::new()
     );
 }

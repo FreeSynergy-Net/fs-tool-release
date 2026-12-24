@@ -54,10 +54,12 @@ forbidden = ["call MessageVerified::by", "impl MessageVerifier"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
 
 # The twin of the source trust (fs-kernel-catalogs trust.rs): `Vouched::by` is for trust objects only; same class of mistake, same list. Trust objects outside the crate get an entry
-# when they exist (none today).
+# when they exist (the one that exists today is in `fs-signing-openpgp`, a member of the signing family).
 [[sealed]]
 name = "Vouched"
 crate = "fs-kernel-catalogs"
+# the trust objects of the signing family (fs-signing-openpgp: trust_openpgp.rs) are the ones that vouch
+owner_prefixes = ["fs-signing-"]
 allowed = ["src/", "tests/"]
 forbidden = ["call Vouched::by"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]

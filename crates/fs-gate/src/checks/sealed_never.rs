@@ -6,13 +6,14 @@
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
-use super::sealed_forms::last;
+use super::sealed_forms::{impl_name, last, names_in, Scope};
 
 /// What one walk for the `never` forms saw: (form text, line). Applies to every file of every crate.
 pub(super) struct NeverWalk<'a> {
     pub(super) name: &'a str,
     pub(super) never: &'a [String],
-    pub(super) hits: Vec<(String, usize)>,
+    pub(super) hits: Vec<(String, usize, String)>,
+    pub(super) scope: Scope,
 }
 
 /// Whether `path` ends with the segments of `want` (`Purpose::catalog`).
@@ -24,29 +25,6 @@ fn ends_with(path: &syn::Path, want: &str) -> bool {
             .iter()
             .map(String::as_str)
             .eq(wanted.iter().copied())
-}
-
-/// The type names a self type of an impl is made of: `Verified`, `Box<Verified>`, `&Verified`, `Arc<Mutex<Verified>>`.
-fn names_in(ty: &syn::Type) -> Vec<String> {
-    match ty {
-        syn::Type::Path(p) => {
-            let mut out: Vec<String> = last(&p.path).into_iter().collect();
-            for seg in &p.path.segments {
-                if let syn::PathArguments::AngleBracketed(a) = &seg.arguments {
-                    for arg in &a.args {
-                        if let syn::GenericArgument::Type(t) = arg {
-                            out.extend(names_in(t));
-                        }
-                    }
-                }
-            }
-            out
-        }
-        syn::Type::Reference(r) => names_in(&r.elem),
-        syn::Type::Paren(p) => names_in(&p.elem),
-        syn::Type::Group(g) => names_in(&g.elem),
-        _ => Vec::new(),
-    }
 }
 
 /// The traits named by `derive(..)` in an attribute, also when it is wrapped in `cfg_attr(cond, derive(..), ..)` (any depth): (trait, line).
@@ -89,7 +67,8 @@ impl NeverWalk<'_> {
                     .iter()
                     .any(|f| f.strip_prefix("derive ") == Some(t.as_str()))
                 {
-                    self.hits.push((format!("derive {t}"), line));
+                    self.hits
+                        .push((format!("derive {t}"), line, self.scope.path()));
                 }
             }
         }
@@ -109,7 +88,8 @@ impl NeverWalk<'_> {
                 matches!(a, syn::Expr::Call(c) if matches!(&*c.func, syn::Expr::Path(p) if ends_with(&p.path, want)))
             });
             if !passes {
-                self.hits.push((format!("arg {func}={want}"), line));
+                self.hits
+                    .push((format!("arg {func}={want}"), line, self.scope.path()));
             }
         }
     }
@@ -135,12 +115,35 @@ impl<'ast> Visit<'ast> for NeverWalk<'_> {
                         .iter()
                         .any(|f| f.strip_prefix("impl-for ") == Some(t.as_str()))
                 {
-                    self.hits
-                        .push((format!("impl-for {t}"), node.span().start().line));
+                    self.hits.push((
+                        format!("impl-for {t}"),
+                        node.span().start().line,
+                        self.scope.path(),
+                    ));
                 }
             }
         }
+        self.scope.enter(format!("impl {}", impl_name(node)));
         syn::visit::visit_item_impl(self, node);
+        self.scope.leave();
+    }
+
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        self.scope.enter(format!("fn {}", node.sig.ident));
+        syn::visit::visit_item_fn(self, node);
+        self.scope.leave();
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        self.scope.enter(format!("fn {}", node.sig.ident));
+        syn::visit::visit_impl_item_fn(self, node);
+        self.scope.leave();
+    }
+
+    fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
+        self.scope.enter(format!("mod {}", node.ident));
+        syn::visit::visit_item_mod(self, node);
+        self.scope.leave();
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
