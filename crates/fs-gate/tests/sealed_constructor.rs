@@ -13,6 +13,7 @@ allowed = ["src/link/"]
 forbidden = ["literal Caller", "call Caller::new"]
 tests_ok = true
 [[sealed.outside_allow]]
+crate = "fs-module-x"
 path = "src/fake_shelf.rs"
 reason = "a test fake of the shelf"
 
@@ -85,7 +86,7 @@ fn every_impl_of_the_trait_counts_blanket_and_generic_ones_too() {
 #[test]
 fn a_bad_list_is_refused_and_the_shipped_list_parses() {
     assert!(SealedConstructor::parse("[[sealed]]\nname = \"A\"\ncrate = \"c\"\nallowed = [\"src/\"]\nforbidden = [\"nonsense\"]\n").is_err());
-    let no_reason = "[[sealed]]\nname = \"A\"\ncrate = \"c\"\nallowed = [\"src/\"]\nforbidden = [\"literal A\"]\n[[sealed.outside_allow]]\npath = \"x.rs\"\nreason = \" \"\n";
+    let no_reason = "[[sealed]]\nname = \"A\"\ncrate = \"c\"\nallowed = [\"src/\"]\nforbidden = [\"literal A\"]\n[[sealed.outside_allow]]\ncrate = \"c\"\npath = \"x.rs\"\nreason = \" \"\n";
     assert!(SealedConstructor::parse(no_reason).is_err());
     let _ = SealedConstructor::embedded();
 }

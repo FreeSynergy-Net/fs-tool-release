@@ -25,8 +25,14 @@ const EMBEDDED: &str = include_str!("../../../../data/sealed-constructors.toml")
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutsideAllow {
+    /// The crate the file belongs to (an entry binds to ONE crate: the same path in another crate is not allowed).
+    #[serde(rename = "crate")]
+    pub owner: String,
     /// The file, relative to the repo root.
     pub path: String,
+    /// Only a hit inside an item marked `#[cfg(test)]` of that file is allowed; a hit elsewhere in the file stays a finding.
+    #[serde(default)]
+    pub in_cfg_test: bool,
     /// Why it may (never empty).
     pub reason: String,
 }
@@ -223,6 +229,7 @@ impl SealedConstructor {
             let mut walk = Walk {
                 forbidden: &s.forbidden,
                 hits: Vec::new(),
+                depth: 0,
             };
             walk.visit_file(file.tree());
             if walk.hits.is_empty() {
@@ -232,16 +239,19 @@ impl SealedConstructor {
             let family = s
                 .owner_prefixes
                 .iter()
-                .any(|p| krate.starts_with(p.as_str()));
-            let ok = ((owner || family) && under(&rel, crate_dir, &s.allowed))
-                || (is_test && s.tests_ok)
-                || s.outside_allow.iter().any(|o| o.path == rel);
-            if ok {
-                continue;
-            }
-            for (form, line) in walk.hits {
+                .any(|p| krate.replace('-', "_").starts_with(&p.replace('-', "_")));
+            let at_home = (owner || family) && under(&rel, crate_dir, &s.allowed);
+            let by_tests = is_test && s.tests_ok;
+            for (form, line, in_cfg_test) in walk.hits {
+                let listed = s
+                    .outside_allow
+                    .iter()
+                    .any(|o| o.path == rel && o.owner == krate && (in_cfg_test || !o.in_cfg_test));
+                if at_home || by_tests || listed {
+                    continue;
+                }
                 out.push(Finding {
-                    place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(format!("{} ({form}) {rel}", s.name)) },
+                    place: Place { krate: crate::names::CrateName(krate.into()), item: ItemPath(format!("{} ({form}) {rel}:{line}", s.name)) },
                     spot: Spot { file: file.path().clone(), line },
                     seen: Evidence(format!("`{form}` of the sealed {} outside its allowed places (owner crate {}, folders {:?})", s.name, s.owner, s.allowed)),
                 });

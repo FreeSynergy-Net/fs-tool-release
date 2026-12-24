@@ -25,20 +25,25 @@ never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-f
 
 # Test-only places outside the family (list of C6; each file holds a test verifier or a test proof; NOT production code):
 [[sealed.outside_allow]]
+crate = "fs-package"
 path = "crates/fs-package/tests/common/mod.rs"
 reason = "a test verifier (impl Verifier for Never) of the package flow tests"
 
 [[sealed.outside_allow]]
+crate = "fs-package"
 path = "crates/fs-package/tests/flow/fakes.rs"
 reason = "test verifiers and one test proof of the package flow tests"
 
 [[sealed.outside_allow]]
+crate = "fs-package-service"
 path = "crates/fs-package-service/tests/door/world.rs"
 reason = "a test verifier of the door tests of the package service"
 
 [[sealed.outside_allow]]
+crate = "fs-package"
 path = "crates/fs-package/src/check.rs"
-reason = "the file is production code, but the only impl of the trait in it (`impl Verifier for Nothing`, line 155) stands in its inline #[cfg(test)] module; the production part only chooses a registered verifier and holds it to the bytes (read by C12 before this entry, as the pair required; a non-test file outside fs-signing-*: rows of both pair-2 advisors)"
+in_cfg_test = true
+reason = "the file is production code, but the only impl of the trait in it (`impl Verifier for Nothing`, line 155) stands in its inline #[cfg(test)] module; ONLY a hit inside a #[cfg(test)] item of this file is allowed, a hit in its production part stays red (read by C12 before this entry; to go when C3 moves the test verifier into tests/; a non-test file outside fs-signing-*: rows of both pair-2 advisors)"
 
 [[sealed]]
 name = "MessageVerified"

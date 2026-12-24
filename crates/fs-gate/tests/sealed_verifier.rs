@@ -15,8 +15,14 @@ allowed = ["src/", "tests/"]
 forbidden = ["call Verified::by", "impl Verifier"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
 [[sealed.outside_allow]]
-path = "crates/fs-package/tests/common/mod.rs"
+crate = "fs-package"
+path = "tests/common/mod.rs"
 reason = "a test verifier"
+[[sealed.outside_allow]]
+crate = "fs-package"
+path = "src/check.rs"
+in_cfg_test = true
+reason = "inline test module"
 
 [[sealed]]
 name = "Directory"
@@ -72,11 +78,13 @@ fn the_defining_crate_and_the_signer_family_may_mint_others_in_src_may_not() {
     assert_eq!(red(&[("src/a.rs", mint)], "fs-module-signing-x").len(), 1);
     // tests of a consumer are NOT exempt for this entry; a listed test file is
     assert_eq!(red(&[("tests/t.rs", mint)], "fs-module-x").len(), 1);
-    let listed = red(
-        &[("crates/fs-package/tests/common/mod.rs", mint)],
-        "fs-module-x",
-    );
+    let listed = red(&[("tests/common/mod.rs", mint)], "fs-package");
     assert_eq!(listed, Vec::<String>::new());
+    // the entry is bound to its crate: the same path in another crate is red
+    assert_eq!(
+        red(&[("tests/common/mod.rs", mint)], "fs-module-x").len(),
+        1
+    );
 }
 
 #[test]
@@ -132,9 +140,7 @@ fn the_shipped_list_guards_the_three_proofs() {
             "{name} has no entry"
         );
     }
-    // the shipped entries mint nowhere in a fresh consumer crate, in any of the three ways
-    let embedded = SealedConstructor::embedded();
-    let _ = embedded;
+    // the shipped list (read as text) rejects minting in a fresh consumer crate in all three ways
     let mint = "pub fn m(v: &dyn Verifier, w: &dyn MessageVerifier, t: &dyn SourceTrust) { let _ = Verified::by(v); let _ = MessageVerified::by(w); let _ = Vouched::by(t); }\nimpl MessageVerifier for X {}\n";
     let found = red_in(text, &[("src/m.rs", mint)], "fs-module-x");
     assert_eq!(found.len(), 4, "{found:?}");
@@ -154,5 +160,65 @@ fn the_shipped_list_guards_the_three_proofs() {
     // an outside file always has a reason (the parser refuses an empty one), and the check.rs entry names its inline test module
     assert!(
         text.contains("crates/fs-package/src/check.rs") && text.contains("#[cfg(test)] module")
+    );
+}
+
+#[test]
+fn an_outside_entry_for_a_cfg_test_scope_allows_only_the_hits_inside_it() {
+    let inside = "#[cfg(test)]\nmod tests {\n    impl Verifier for Nothing {}\n}\n";
+    let outside = "impl Verifier for Real {}\n";
+    let file = "src/check.rs";
+    assert_eq!(red(&[(file, inside)], "fs-package"), Vec::<String>::new());
+    // a production impl in the same file stays red, with or without the test module next to it
+    assert_eq!(red(&[(file, outside)], "fs-package").len(), 1);
+    assert_eq!(
+        red(&[(file, &format!("{inside}{outside}"))], "fs-package").len(),
+        1
+    );
+    // `cfg(not(test))` and a feature are no test scope
+    let not_test = "#[cfg(not(test))]\nmod m { impl Verifier for Real {} }\n#[cfg(feature = \"x\")]\nmod n { impl Verifier for Real2 {} }\n";
+    assert_eq!(red(&[(file, not_test)], "fs-package").len(), 2);
+    // the same file in another crate: red even inside a cfg(test) module
+    assert_eq!(red(&[(file, inside)], "fs-module-x").len(), 1);
+}
+
+#[test]
+fn a_function_pointer_a_qualified_path_and_a_renamed_import_are_not_ways_around() {
+    let pointer = "pub fn a() { let f = Verified::by; let _ = f; }\n";
+    let qualified = "pub fn a(v: &dyn Verifier) { let _ = <Verified>::by(v);\n let _ = <Verified as X>::by(v);\n let _ = [1].map(Verified::by);\n }\n";
+    assert_eq!(red(&[("src/p.rs", pointer)], "fs-module-x").len(), 1);
+    assert_eq!(red(&[("src/q.rs", qualified)], "fs-module-x").len(), 3);
+    // a rename hides the name from every other form: refused, for the type and for the trait
+    let renamed = "use fs_kernel_signing::Verified as V;\nuse fs_kernel_signing::{Verifier as Ver, Other as O};\n";
+    assert_eq!(red(&[("src/r.rs", renamed)], "fs-module-x").len(), 2);
+    // a plain import and an unrelated rename are fine
+    let fine = "use fs_kernel_signing::Verified;\nuse std::fmt::Debug as D;\n";
+    assert_eq!(
+        red(&[("src/s.rs", fine)], "fs-module-x"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn an_impl_for_a_wrapper_of_the_proof_is_the_same_mint_as_one_for_the_proof() {
+    let wrapped = "impl From<u8> for Box<Verified> { fn from(_: u8) -> Self { todo!() } }\nimpl Default for &Verified { fn default() -> Self { todo!() } }\nimpl Default for std::sync::Arc<std::sync::Mutex<Verified>> { fn default() -> Self { todo!() } }\n";
+    assert_eq!(red(&[("src/w.rs", wrapped)], "fs-kernel-signing").len(), 3);
+}
+
+#[test]
+fn a_derive_wrapped_in_cfg_attr_is_a_derive_and_the_family_name_ignores_dash_or_underscore() {
+    let plain = "#[cfg_attr(feature = \"serde\", derive(Debug, serde::Deserialize))]\npub struct Verified { d: u8 }\n";
+    let nested = "#[cfg_attr(feature = \"a\", cfg_attr(feature = \"b\", derive(Default)))]\npub struct Verified { d: u8 }\n";
+    let other = "#[cfg_attr(feature = \"serde\", derive(serde::Deserialize))]\npub struct Other;\n#[cfg_attr(feature = \"x\", doc = \"Default\")]\npub struct Verified { d: u8 }\n";
+    assert_eq!(red(&[("src/v.rs", plain)], "fs-kernel-signing").len(), 1);
+    assert_eq!(red(&[("src/v.rs", nested)], "fs-kernel-signing").len(), 1);
+    assert_eq!(
+        red(&[("src/v.rs", other)], "fs-kernel-signing"),
+        Vec::<String>::new()
+    );
+    let mint = "pub fn m(v: &dyn Verifier) { let _ = Verified::by(v, 1, 2); }\n";
+    assert_eq!(
+        red(&[("src/d.rs", mint)], "fs_signing_openpgp"),
+        Vec::<String>::new()
     );
 }

@@ -26,27 +26,70 @@ fn ends_with(path: &syn::Path, want: &str) -> bool {
             .eq(wanted.iter().copied())
 }
 
+/// The type names a self type of an impl is made of: `Verified`, `Box<Verified>`, `&Verified`, `Arc<Mutex<Verified>>`.
+fn names_in(ty: &syn::Type) -> Vec<String> {
+    match ty {
+        syn::Type::Path(p) => {
+            let mut out: Vec<String> = last(&p.path).into_iter().collect();
+            for seg in &p.path.segments {
+                if let syn::PathArguments::AngleBracketed(a) = &seg.arguments {
+                    for arg in &a.args {
+                        if let syn::GenericArgument::Type(t) = arg {
+                            out.extend(names_in(t));
+                        }
+                    }
+                }
+            }
+            out
+        }
+        syn::Type::Reference(r) => names_in(&r.elem),
+        syn::Type::Paren(p) => names_in(&p.elem),
+        syn::Type::Group(g) => names_in(&g.elem),
+        _ => Vec::new(),
+    }
+}
+
+/// The traits named by `derive(..)` in an attribute, also when it is wrapped in `cfg_attr(cond, derive(..), ..)` (any depth): (trait, line).
+fn derived_in(meta: &syn::Meta) -> Vec<(String, usize)> {
+    let syn::Meta::List(list) = meta else {
+        return Vec::new();
+    };
+    let line = list.span().start().line;
+    if list.path.is_ident("derive") {
+        let parsed = list.parse_args_with(
+            syn::punctuated::Punctuated::<syn::Path, syn::Token![,]>::parse_terminated,
+        );
+        return parsed.map_or_else(
+            |_| Vec::new(),
+            |paths| paths.iter().filter_map(last).map(|t| (t, line)).collect(),
+        );
+    }
+    if list.path.is_ident("cfg_attr") {
+        let parsed = list.parse_args_with(
+            syn::punctuated::Punctuated::<syn::Meta, syn::Token![,]>::parse_terminated,
+        );
+        // the first meta is the condition, the others are the attributes applied when it holds
+        return parsed.map_or_else(
+            |_| Vec::new(),
+            |metas| metas.iter().skip(1).flat_map(derived_in).collect(),
+        );
+    }
+    Vec::new()
+}
+
 impl NeverWalk<'_> {
     fn derives(&mut self, ident: &syn::Ident, attrs: &[syn::Attribute]) {
         if ident != self.name {
             return;
         }
-        for attr in attrs.iter().filter(|a| a.path().is_ident("derive")) {
-            let mut seen = Vec::new();
-            let _ = attr.parse_nested_meta(|meta| {
-                if let Some(t) = last(&meta.path) {
-                    seen.push(t);
-                }
-                Ok(())
-            });
-            for t in seen {
+        for attr in attrs {
+            for (t, line) in derived_in(&attr.meta) {
                 if self
                     .never
                     .iter()
                     .any(|f| f.strip_prefix("derive ") == Some(t.as_str()))
                 {
-                    self.hits
-                        .push((format!("derive {t}"), attr.span().start().line));
+                    self.hits.push((format!("derive {t}"), line));
                 }
             }
         }
@@ -84,9 +127,9 @@ impl<'ast> Visit<'ast> for NeverWalk<'_> {
     }
 
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
-        if let (Some((path, _)), syn::Type::Path(me)) = (&node.trait_, &*node.self_ty) {
-            if let (Some(t), Some(who)) = (last(path), last(&me.path)) {
-                if who == self.name
+        if let Some((path, _)) = &node.trait_ {
+            if let Some(t) = last(path) {
+                if names_in(&node.self_ty).iter().any(|n| n == self.name)
                     && self
                         .never
                         .iter()
