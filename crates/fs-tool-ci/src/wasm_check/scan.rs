@@ -229,12 +229,11 @@ pub fn default_features(manifest: &str) -> Result<Vec<String>, String> {
         features
             .get(name)
             .and_then(toml::Value::as_array)
-            .map(|a| {
+            .map_or_else(Vec::new, |a| {
                 a.iter()
                     .filter_map(|v| v.as_str().map(str::to_string))
                     .collect()
             })
-            .unwrap_or_default()
     };
     let mut seen: Vec<String> = Vec::new();
     let mut todo = list("default");
