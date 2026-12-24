@@ -11,4 +11,4 @@ mod scan;
 
 pub use data::{Data, Exception, Listed};
 pub use run::{run, WasmCheckArgs};
-pub use scan::os_hits;
+pub use scan::{open_modules, os_hits};

@@ -4,6 +4,7 @@ use serde::Deserialize;
 
 /// A package that must compile for wasm32.
 #[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct Listed {
     pub repo: String,
     pub package: String,
@@ -12,6 +13,7 @@ pub struct Listed {
 
 /// A listed package that is not OS-free yet: counted, with an owner.
 #[derive(Deserialize, Debug, Clone)]
+#[serde(deny_unknown_fields)]
 pub struct Exception {
     pub repo: String,
     pub package: String,
@@ -22,8 +24,11 @@ pub struct Exception {
 
 /// The whole file.
 #[derive(Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
 pub struct Data {
     pub exception_ceiling: usize,
+    /// The tokens of rule R7 (data, not code).
+    pub tokens: Vec<String>,
     #[serde(default, rename = "crate")]
     pub listed: Vec<Listed>,
     #[serde(default)]
@@ -38,6 +43,11 @@ impl Data {
     /// The text of the first thing that is wrong.
     pub fn parse(text: &str) -> Result<Self, String> {
         let data: Data = toml::from_str(text).map_err(|e| format!("wasm-crates.toml: {e}"))?;
+        if data.tokens.is_empty() || data.tokens.iter().any(|t| t.trim().is_empty()) {
+            return Err(
+                "tokens: the R7 token list must not be empty or hold an empty token".into(),
+            );
+        }
         for (i, l) in data.listed.iter().enumerate() {
             if l.reason.trim().is_empty() {
                 return Err(format!(
@@ -89,5 +99,45 @@ impl Data {
         self.exception
             .iter()
             .any(|e| e.repo == repo && e.package == package)
+    }
+
+    /// The ratchet against the base file (the data at `origin/main`): the ceiling does not rise, an exception stands in the base too, no token of the base is
+    /// dropped. Raising any of these needs a new base, i.e. two advisor rows.
+    ///
+    /// # Errors
+    /// The text of the first widening.
+    pub fn ratchet_against(&self, base: &Data) -> Result<(), String> {
+        if self.exception_ceiling > base.exception_ceiling {
+            return Err(format!(
+                "ceiling {} is above the base ceiling {}",
+                self.exception_ceiling, base.exception_ceiling
+            ));
+        }
+        for e in &self.exception {
+            if !base.is_exception(&e.repo, &e.package) {
+                return Err(format!(
+                    "{}/{}: a new exception (the base has none for it)",
+                    e.repo, e.package
+                ));
+            }
+        }
+        for t in &base.tokens {
+            if !self.tokens.contains(t) {
+                return Err(format!("token `{t}` of the base is dropped"));
+            }
+        }
+        Ok(())
+    }
+
+    /// The distinct repo names of the listed packages.
+    #[must_use]
+    pub fn repos(&self) -> Vec<&str> {
+        let mut out: Vec<&str> = Vec::new();
+        for l in &self.listed {
+            if !out.contains(&l.repo.as_str()) {
+                out.push(&l.repo);
+            }
+        }
+        out
     }
 }

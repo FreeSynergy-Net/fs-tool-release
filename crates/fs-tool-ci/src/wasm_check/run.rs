@@ -7,9 +7,10 @@ use std::process::Command;
 use clap::Args;
 
 use super::data::Data;
-use super::scan::os_hits;
+use super::scan::{open_modules, os_hits};
 
 const DATA: &str = include_str!("../../../../data/wasm-crates.toml");
+const ORG: &str = "FreeSynergy-Net";
 const TARGET: &str = "wasm32-unknown-unknown";
 
 /// Arguments of `fs-ci wasm-check`.
@@ -27,6 +28,15 @@ pub struct WasmCheckArgs {
     /// Another data file (tests; default: the data of the tool).
     #[arg(long)]
     data: Option<PathBuf>,
+    /// The data file of the base (`origin/main`): the ceiling, the exceptions and the tokens may not widen against it (rc 1 = widened).
+    #[arg(long)]
+    base: Option<PathBuf>,
+    /// Ask GitHub whether every repo of the data exists (`gh repo view`); a name that is no repo is red (rc 1).
+    #[arg(long)]
+    check_names: bool,
+    /// The `gh` for `--check-names`.
+    #[arg(long, default_value = "gh")]
+    gh: PathBuf,
 }
 
 /// The package directories of a checkout: `(package name, folder)` for every `Cargo.toml` with a `[package]` name.
@@ -41,7 +51,9 @@ fn packages(root: &Path) -> Vec<(String, PathBuf)> {
             let p = e.path();
             let name = e.file_name().to_string_lossy().into_owned();
             if p.is_dir() {
-                if name != "target" && name != ".git" {
+                if !["target", ".git", "tests", "fixtures", "examples", "benches"]
+                    .contains(&name.as_str())
+                {
                     todo.push(p);
                 }
             } else if name == "Cargo.toml" {
@@ -62,18 +74,39 @@ fn packages(root: &Path) -> Vec<(String, PathBuf)> {
     out
 }
 
-fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            rust_files(&p, out);
-        } else if p.extension().is_some_and(|x| x == "rs") {
-            out.push(p);
+/// The source files of the default build of a package: from `src/lib.rs` (or `main.rs`) along the `mod name;` declarations that no cfg gates.
+fn reachable(package_dir: &Path) -> Vec<PathBuf> {
+    let src = package_dir.join("src");
+    let mut todo: Vec<(PathBuf, PathBuf)> = ["lib.rs", "main.rs"]
+        .iter()
+        .map(|n| src.join(n))
+        .filter(|p| p.is_file())
+        .map(|p| (p, src.clone()))
+        .collect();
+    let mut out = Vec::new();
+    while let Some((file, child_dir)) = todo.pop() {
+        let Ok(text) = fs::read_to_string(&file) else {
+            continue;
+        };
+        for name in open_modules(&text) {
+            let flat = child_dir.join(format!("{name}.rs"));
+            let nested = child_dir.join(&name).join("mod.rs");
+            if flat.is_file() {
+                todo.push((flat, child_dir.join(&name)));
+            } else if nested.is_file() {
+                todo.push((nested, child_dir.join(&name)));
+            }
         }
+        out.push(file);
     }
+    out
+}
+
+fn repo_exists(gh: &Path, repo: &str) -> bool {
+    Command::new(gh)
+        .args(["repo", "view", &format!("{ORG}/{repo}")])
+        .output()
+        .is_ok_and(|o| o.status.success())
 }
 
 fn cargo_check(cargo: &Path, root: &Path, package: &str) -> bool {
@@ -98,6 +131,27 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
             return 2;
         }
     };
+    if let Some(base) = &args.base {
+        let base_text = fs::read_to_string(base).unwrap_or_default();
+        let ratchet = Data::parse(&base_text).and_then(|b| data.ratchet_against(&b));
+        if let Err(e) = ratchet {
+            println!("wasm: RED ratchet: {e}");
+            return 1;
+        }
+    }
+    if args.check_names {
+        let missing: Vec<&str> = data
+            .repos()
+            .into_iter()
+            .filter(|r| !repo_exists(&args.gh, r))
+            .collect();
+        for r in &missing {
+            println!("wasm: RED {r} is no repo of {ORG}");
+        }
+        if !missing.is_empty() {
+            return 1;
+        }
+    }
     let mine: Vec<_> = data.listed.iter().filter(|l| l.repo == args.repo).collect();
     println!(
         "wasm: {} listed, {} exceptions",
@@ -111,6 +165,7 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
     let known = packages(&args.dir);
     let mut red = false;
     for l in mine {
+        let mut bad = false;
         let Some((_, folder)) = known.iter().find(|(n, _)| *n == l.package) else {
             println!("wasm: RED {} is listed for {} but is no package of the checkout (renamed or gone?)", l.package, l.repo);
             red = true;
@@ -122,20 +177,20 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
         }
         if !cargo_check(&args.cargo, &args.dir, &l.package) {
             println!("wasm: RED {} does not compile for {TARGET}", l.package);
-            red = true;
+            bad = true;
         }
-        let mut files = Vec::new();
-        rust_files(&folder.join("src"), &mut files);
-        for f in files {
-            for (n, tok) in os_hits(&fs::read_to_string(&f).unwrap_or_default()) {
+        for f in reachable(folder) {
+            for (n, tok) in os_hits(&fs::read_to_string(&f).unwrap_or_default(), &data.tokens) {
                 println!(
                     "wasm: RED {} line {n}: OS token `{tok}` outside a cfg item",
                     f.display()
                 );
-                red = true;
+                bad = true;
             }
         }
-        if !red {
+        if bad {
+            red = true;
+        } else {
             println!("wasm: ok {}", l.package);
         }
     }
