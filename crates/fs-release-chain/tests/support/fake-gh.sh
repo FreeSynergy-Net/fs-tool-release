@@ -35,6 +35,10 @@ case "$1 $2" in
   "api repos/FreeSynergy-Net/fs-crates/contents/crates/"*)
     c="${2##*/}"; c="${c%%\?*}"
     if [ -f "$d/served-$c" ]; then cat "$d/served-$c"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
+  "api repos/FreeSynergy-Net/fs-crates/contents/"[0-9a-z]*"/"*)
+    # the sparse index file of a crate: `<a>/<b>/<name>?ref=main` (or 1/x, 2/xx, 3/a/xxx), answered from $d/index-<name> (404 when absent)
+    n="${2##*/}"; n="${n%%\?*}"
+    if [ -f "$d/index-$n" ]; then cat "$d/index-$n"; else echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi ;;
   "api repos/FreeSynergy-Net/fs-crates/actions/runs/500")
     if [ -f "$d/run-500.first" ]; then cat "$d/run-500.first"; rm "$d/run-500.first"; exit 0; fi
     cat "$d/run-500.json" 2>/dev/null || echo '{"status":"completed","conclusion":"success"}' ;;

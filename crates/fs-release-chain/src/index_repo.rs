@@ -218,28 +218,50 @@ pub fn state(ctx: &Ctx, id: u64) -> Result<State, Stop> {
 
 /// The checksum the registry index holds for a crate version, read through `gh` from `main` of the registry repo (the sparse layout of
 /// the index generator). Only a conversion head of a frozen repo asks.
-pub struct GhIndex<'a>(pub &'a Ctx<'a>);
+pub struct GhIndex<'a>(
+    pub &'a Ctx<'a>,
+    pub std::cell::RefCell<std::collections::HashMap<String, Option<String>>>,
+);
+
+impl<'a> GhIndex<'a> {
+    /// The reader of the registry index of this run.
+    #[must_use]
+    pub fn new(ctx: &'a Ctx<'a>) -> Self {
+        Self(ctx, std::cell::RefCell::default())
+    }
+}
 
 impl RegistryIndex for GhIndex<'_> {
     fn checksum(&self, name: &str, version: &str) -> Result<Option<String>, String> {
         if !fs_tool_index_generator::valid_name(name) {
             return Err(format!("{name}: not a crate name"));
         }
-        let path = format!(
-            "repos/{INDEX_REPO}/contents/{}?ref=main",
-            fs_tool_index_generator::path_of(name)
-        );
-        let raw = "Accept: application/vnd.github.raw+json";
-        let o = read(self.0, &["api", &path, "-H", raw])
-            .map_err(|e| format!("index of {name}: {e:?}"))?;
-        if !o.ok() {
-            return if o.stderr.contains("HTTP 404") {
-                Ok(None)
-            } else {
-                Err(format!("index of {name}: {}", o.first_error()))
-            };
-        }
-        for line in o.stdout.lines().filter(|l| !l.trim().is_empty()) {
+        // One read per crate name (the lock of a conversion names one version of a crate, often several of one name), and NO run-poll
+        // throttle: that sleeps the poll time between queries and is meant for run lists, not for files (it made a conversion head
+        // of 40 packages wait for minutes without a word).
+        let rows = {
+            let mut cache = self.1.borrow_mut();
+            if !cache.contains_key(name) {
+                let path = format!(
+                    "repos/{INDEX_REPO}/contents/{}?ref=main",
+                    fs_tool_index_generator::path_of(name)
+                );
+                let raw = "Accept: application/vnd.github.raw+json";
+                let o = gh::gh(self.0, &["api", &path, "-H", raw])
+                    .map_err(|e| format!("index of {name}: {e:?}"))?;
+                let text = if o.ok() {
+                    Some(o.stdout)
+                } else if o.stderr.contains("HTTP 404") {
+                    None
+                } else {
+                    return Err(format!("index of {name}: {}", o.first_error()));
+                };
+                cache.insert(name.to_string(), text);
+            }
+            cache[name].clone()
+        };
+        let Some(rows) = rows else { return Ok(None) };
+        for line in rows.lines().filter(|l| !l.trim().is_empty()) {
             let row: serde_json::Value =
                 serde_json::from_str(line).map_err(|e| format!("index of {name}: {e}"))?;
             if row.get("vers").and_then(|v| v.as_str()) == Some(version) {

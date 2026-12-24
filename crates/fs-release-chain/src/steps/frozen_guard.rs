@@ -129,7 +129,12 @@ pub fn require(f: &Frame) -> Result<(), Stop> {
         return Ok(());
     };
     let base = format!("origin/{}", f.ctx.target.base);
-    let why = refusals_indexed(entry, &changes(f, &base)?, head(f)?, Some(&GhIndex(f.ctx)));
+    let why = refusals_indexed(
+        entry,
+        &changes(f, &base)?,
+        head(f)?,
+        Some(&GhIndex::new(f.ctx)),
+    );
     if why.is_empty() {
         return Ok(());
     }
