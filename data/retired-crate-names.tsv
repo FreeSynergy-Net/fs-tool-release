@@ -49,7 +49,7 @@ fs-vault-keyring	fs-module-vault-keyring	-
 fs-vault-service	fs-module-vault-service	-
 fs-capture-service	fs-module-capture-service	-
 fs-event	fs-module-event	0.4.1
-fs-event-service	fs-module-event-service	0.4.1
+fs-event-service	fs-module-event-natives	0.4.1
 fs-group	fs-module-group	0.3.5
 fs-group-service	fs-module-group-service	0.3.5
 fs-modules-planning	fs-module-planning	0.6.1
