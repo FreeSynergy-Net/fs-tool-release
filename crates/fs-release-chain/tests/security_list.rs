@@ -91,3 +91,45 @@ fn every_approval_repo_of_the_shipped_list_is_excepted() {
         );
     }
 }
+
+/// Approval names whose repo has no main yet: they may wait for their first landing (the line is added with it and the name leaves this list).
+const NO_MAIN_YET: [&str; 11] = [
+    "fs-module-git",
+    "fs-format-zip",
+    "fs-format-serverless-workflow",
+    "fs-format-workflow-short",
+    "fs-format-mime",
+    "fs-format-icalendar",
+    "fs-format-jscalendar",
+    "fs-format-svg",
+    "fs-os-linux",
+    "fs-components-security",
+    "fs-display-action",
+];
+
+#[test]
+fn every_approval_name_with_a_main_has_an_explicit_preapproved_line() {
+    let list: toml::Value = toml::from_str(REAL).unwrap();
+    let pre: toml::Value = toml::from_str(include_str!("../../../.fs/preapproved.toml")).unwrap();
+    let lines: Vec<&str> = pre["repos"]
+        .as_array()
+        .expect("repos")
+        .iter()
+        .filter_map(|r| r.as_str())
+        .collect();
+    for table in ["repo", "crate"] {
+        for entry in list["approval"][table].as_array().expect("table") {
+            let name = entry["name"].as_str().unwrap();
+            let has = lines.contains(&format!("FreeSynergy-Net/{name}").as_str());
+            let waits = NO_MAIN_YET.contains(&name);
+            assert!(
+                has || waits,
+                "{name} is on [approval] and has neither a preapproved line nor a place in NO_MAIN_YET: its next landing would halt"
+            );
+            assert!(
+                !(has && waits),
+                "{name} has a line now: remove it from NO_MAIN_YET"
+            );
+        }
+    }
+}
