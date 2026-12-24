@@ -255,3 +255,44 @@ fn only_the_registry_named_freesynergy_is_ours() {
         assert_eq!(r.is_empty(), lands, "{value}: {r:?}");
     }
 }
+
+#[test]
+fn a_foreign_crate_copied_in_with_its_own_manifest_is_a_pin_and_a_new_fs_crate_is_excused() {
+    let serde_manifest = "[package]\nname = \"serde\"\nversion = \"1.0.0\"\n";
+    let l = format!(
+        "{}\n[[package]]\nname = \"fs-demo-more\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n",
+        lock("aa", CRATES_IO)
+    );
+    let mut c = conversion(&manifest(""), &l);
+    c.push(change(
+        "crates/fs-demo-more/Cargo.toml",
+        None,
+        Some("[package]\nname = \"fs-demo-more\"\nversion = \"0.1.0\"\n"),
+    ));
+    let r = ask(&c, false);
+    assert!(
+        r.contains(&Reason::Pin("Cargo.lock".into())),
+        "copied serde: {r:?}"
+    );
+    c.push(change(
+        "crates/serde/Cargo.toml",
+        None,
+        Some(serde_manifest),
+    ));
+    let r = ask(&c, false);
+    assert!(
+        r.contains(&Reason::Pin("Cargo.lock".into())),
+        "copied serde with its manifest: {r:?}"
+    );
+    let ours = format!(
+        "{}\n[[package]]\nname = \"fs-demo-more\"\nversion = \"0.1.0\"\n",
+        lock("aa", CRATES_IO)
+    );
+    let mut c = conversion(&manifest(""), &ours);
+    c.push(change(
+        "crates/fs-demo-more/Cargo.toml",
+        None,
+        Some("[package]\nname = \"fs-demo-more\"\nversion = \"0.1.0\"\n"),
+    ));
+    assert_eq!(ask(&c, false), []);
+}

@@ -57,8 +57,9 @@ pub fn is_registry_only(changes: &[FileChange], index: &dyn RegistryIndex) -> Re
     Ok(true)
 }
 
-/// The names of the repo's own packages: the manifests the head adds or changes, and the source-less packages the old lock already
-/// had (a package of the lock without a source must be one of these, never a crate that only a path or a config brings in).
+/// The names a source-less lock package may have: the source-less packages the old lock already had, and the packages of the
+/// manifests the head adds or changes whose name is ours (`fs-` prefix). A foreign crate copied in with its own manifest (`serde`)
+/// is therefore a pin. Limit: a foreign crate renamed `fs-...` is not seen here; that stays a matter of review.
 fn member_names(changes: &[FileChange]) -> Vec<String> {
     let mut names = Vec::new();
     for c in changes {
@@ -69,6 +70,7 @@ fn member_names(changes: &[FileChange]) -> Vec<String> {
                     doc.get("package")
                         .and_then(|p| p.get("name"))
                         .and_then(toml::Value::as_str)
+                        .filter(|n| n.starts_with("fs-"))
                         .map(str::to_string),
                 );
             }
