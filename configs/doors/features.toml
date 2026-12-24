@@ -104,3 +104,9 @@ reason = "HangTimes::made_up and the with_* builders are unchecked test equipmen
 package = "fs-kernel-types"
 feature = "check-cases"
 reason = "the shared checker cases are test equipment for the rows of the format crates; dev-dependencies only, never in a release tree"
+
+# The pointer crate `fs-types` forwards the test-only feature of fs-kernel-types; the door check goes by CRATE NAME, so the forwarding crate is listed too (card of A1): otherwise a normal dependency on fs-types could switch the cases on unseen.
+[[feature]]
+package = "fs-types"
+feature = "check-cases"
+reason = "forwards the shared checker cases of fs-kernel-types (test equipment); dev-dependencies only, never in a release tree"
