@@ -69,15 +69,13 @@ pub fn apply(a: &ApplyArgs) -> Result<Vec<String>> {
         ensure!(f.len() == 7, "bad plan line `{line}`");
         let (repo, tag, tag_obj, commit, pkg, version, file) =
             (f[0], f[1], f[2], f[3], f[4], f[5], f[6]);
-        let s = sources
+        let at = Version::parse(version)?;
+        sources
             .iter()
-            .find(|s| {
-                s.repo == repo
-                    && s.packages.iter().any(|p| p == pkg)
-                    && Version::parse(version)
-                        .is_ok_and(|v| s.until.as_ref().is_none_or(|u| v <= *u))
-            })
-            .with_context(|| format!("`{repo}` / `{pkg}` is not on the allow list"))?;
+            .find(|s| s.repo == repo && s.packages.iter().any(|p| p == pkg) && s.covers(&at))
+            .with_context(|| {
+                format!("`{repo}` / `{pkg}` is not on the allow list for version {version}")
+            })?;
         let form = form_of_ref(&format!("refs/tags/{tag}"))?;
         ensure!(
             form.version == version,
@@ -87,10 +85,6 @@ pub fn apply(a: &ApplyArgs) -> Result<Vec<String>> {
             form.krate.as_deref().is_none_or(|k| k == pkg),
             "tag {tag} releases the crate `{}`, not `{pkg}`",
             form.krate.as_deref().unwrap_or_default()
-        );
-        ensure!(
-            Version::parse(version)? >= s.from,
-            "{tag} is older than the first version of the allow list"
         );
         ensure!(
             file == format!("{pkg}-{version}.crate"),

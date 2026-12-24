@@ -20,6 +20,14 @@ pub struct Source {
     pub packages: Vec<String>,
 }
 
+impl Source {
+    /// Whether a tag of this version is inside the range of the line: not below the first version, not above `until`.
+    #[must_use]
+    pub fn covers(&self, version: &Version) -> bool {
+        self.from <= *version && self.until.as_ref().is_none_or(|u| version <= u)
+    }
+}
+
 /// One tag of a source repo as `git ls-remote --tags` shows it.
 #[derive(Debug, Clone)]
 pub struct TagInfo {

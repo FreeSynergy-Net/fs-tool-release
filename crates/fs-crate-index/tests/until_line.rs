@@ -39,3 +39,18 @@ fn a_bad_until_refuses_the_whole_file() {
     assert!(parse_allow("o/r 0.2.0 until=x a\n").is_err());
     assert!(parse_allow("o/r 0.2.0 until=0.3.0\n").is_err());
 }
+
+#[test]
+fn covers_judges_both_bounds_whatever_the_order_of_the_lines() {
+    for text in [
+        LINES,
+        "o/r 0.18.0 new other\no/r 0.8.1 until=0.16.1 old new\n",
+    ] {
+        let lines = parse_allow(text).unwrap();
+        let hit = |v: Version| lines.iter().filter(|l| l.covers(&v)).count();
+        assert_eq!(hit(Version::new(0, 8, 0)), 0);
+        assert_eq!(hit(Version::new(0, 16, 1)), 1);
+        assert_eq!(hit(Version::new(0, 17, 0)), 0);
+        assert_eq!(hit(Version::new(0, 18, 0)), 1);
+    }
+}
