@@ -2981,10 +2981,6 @@ crate = "fs-forms-bind"
 item = "crate"
 
 [[entry.places]]
-crate = "fs-forms-client"
-item = "crate"
-
-[[entry.places]]
 crate = "fs-forms-core"
 item = "crate"
 
@@ -2994,10 +2990,6 @@ item = "crate"
 
 [[entry.places]]
 crate = "fs-forms-layout"
-item = "crate"
-
-[[entry.places]]
-crate = "fs-forms-simple"
 item = "crate"
 
 [[entry.places]]
@@ -3020,10 +3012,6 @@ item = "HostWords: Words"
 [[entry.places]]
 crate = "fs-forms-run"
 item = "JoinedIn: Words"
-
-[[entry.places]]
-crate = "fs-forms-server"
-item = "Root: Server"
 
 [[entry.places]]
 crate = "fs-forms-testdata"
@@ -3476,14 +3464,6 @@ item = "write_gate::fire::Way@write_gate::fire::Way::allowed"
 [[entry.places]]
 crate = "fs-forms-run"
 item = "write_gate::fire::Way@write_gate::fire::WriteGate::carry_out"
-
-[[entry.places]]
-crate = "fs-forms-simple"
-item = "link::Link@content::start"
-
-[[entry.places]]
-crate = "fs-forms-simple"
-item = "link::Link@run::check"
 
 [[entry.places]]
 crate = "fs-forms-testdata"

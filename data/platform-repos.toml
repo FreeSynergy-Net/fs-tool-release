@@ -359,25 +359,7 @@ reason = "sockets: tokio net / mio does not exist on wasm"
 
 [[not-for]]
 repo = "FreeSynergy-Net/fs-kernel-forms"
-crate = "fs-forms-client"
-target = "wasm32-unknown-unknown"
-reason = "sockets: tokio net / mio does not exist on wasm"
-
-[[not-for]]
-repo = "FreeSynergy-Net/fs-kernel-forms"
 crate = "fs-forms-run"
-target = "wasm32-unknown-unknown"
-reason = "sockets: tokio net / mio does not exist on wasm"
-
-[[not-for]]
-repo = "FreeSynergy-Net/fs-kernel-forms"
-crate = "fs-forms-server"
-target = "wasm32-unknown-unknown"
-reason = "sockets: tokio net / mio does not exist on wasm"
-
-[[not-for]]
-repo = "FreeSynergy-Net/fs-kernel-forms"
-crate = "fs-forms-simple"
 target = "wasm32-unknown-unknown"
 reason = "sockets: tokio net / mio does not exist on wasm"
 

@@ -162,11 +162,6 @@ old-use	fs-kernel-components	crates/fs-notification/Cargo.toml fs-types
 old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-conformance
 old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-interfaces
 old-use	fs-kernel-components	crates/fs-settings/Cargo.toml fs-types
-old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-interfaces
-old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-rpc
-old-use	fs-kernel-forms	crates/fs-forms-bin/Cargo.toml fs-types
-old-use	fs-kernel-forms	crates/fs-forms-client/Cargo.toml fs-interfaces
-old-use	fs-kernel-forms	crates/fs-forms-client/Cargo.toml fs-rpc
 old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-ballot
 old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-interfaces
 old-use	fs-kernel-forms	crates/fs-forms-core/Cargo.toml fs-objects
@@ -179,8 +174,6 @@ old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-objects
 old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-rpc
 old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-settings
 old-use	fs-kernel-forms	crates/fs-forms-run/Cargo.toml fs-types
-old-use	fs-kernel-forms	crates/fs-forms-server/Cargo.toml fs-interfaces
-old-use	fs-kernel-forms	crates/fs-forms-server/Cargo.toml fs-rpc
 old-use	fs-kernel-forms	crates/fs-forms-store/Cargo.toml fs-objects
 old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-events
 old-use	fs-kernel-forms	crates/fs-forms-testdata/Cargo.toml fs-interfaces

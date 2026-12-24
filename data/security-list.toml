@@ -219,6 +219,18 @@ name = "fs-lib-package-spec"
 reason = "Its floors (install roots allow-list, modes, links, word floor) decide what installs as root."
 
 [[approval.repo]]
+name = "fs-tool-ci"
+reason = "fs-tool-ci holds the release/sign actions, build_pins and the attested release workflow of every tool-made release (signing-critical, the CI half of the split fs-tool-release); until review depth's tool_repo is a list it is covered by this line."
+
+[[approval.repo]]
+name = "fs-tool-capture"
+reason = "Reads screens (captures what a person sees)."
+
+[[approval.repo]]
+name = "fs-tool-tuf-publish"
+reason = "Signs TUF metadata (renamed to fs-signing-tuf later)."
+
+[[approval.repo]]
 name = "fs-lib-identity"
 reason = "Who a person is: the identity facts access decisions rest on."
 
