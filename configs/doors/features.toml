@@ -63,3 +63,9 @@ reason = "the fake pinentry and its test seams; never in a shipped build"
 package = "fs-vault-service"
 feature = "testing"
 reason = "FakeCatalog and FakeSource of the service path; the shipped binary must not carry them (cargo tree of the service has no `testing`)"
+
+# The starter host (fs-starter 0.15.x, C10; condition of pair 2 for the tag of the beat patch): `test-support` flips unlisted modules to the old beat family in code, so it is test equipment only.
+[[feature]]
+package = "fs-starter-host"
+feature = "test-support"
+reason = "flips unlisted modules to the old beat family in code (tests of the starter host); dev-dependencies only, never in a shipped build"
