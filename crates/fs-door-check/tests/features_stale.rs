@@ -1,0 +1,63 @@
+//! Pattern: none (test). A listed test-only feature that its workspace member does not have is a stale name and red; a package outside the workspace is not judged.
+
+use std::path::Path;
+
+use fs_door_check::{features, Options};
+
+fn write(path: &Path, text: &str) {
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("dir");
+    std::fs::write(path, text).expect("write");
+}
+
+fn run(root: &Path, conf: &Path) -> fs_door_check::Report {
+    features(&Options {
+        root: root.to_owned(),
+        conf: conf.to_owned(),
+        repo: "fixture".into(),
+        packages: Vec::new(),
+        locked: false,
+    })
+    .expect("runs")
+}
+
+fn list(entries: &[(&str, &str)]) -> String {
+    entries
+        .iter()
+        .map(|(p, f)| {
+            format!("[[feature]]\npackage = \"{p}\"\nfeature = \"{f}\"\nreason = \"x\"\n")
+        })
+        .collect()
+}
+
+#[test]
+fn a_listed_feature_that_the_member_does_not_have_is_a_stale_name_and_red() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let ws = dir.path().join("ws");
+    write(
+        &ws.join("Cargo.toml"),
+        "[workspace]\nresolver = \"2\"\nmembers = [\"fs-module\"]\n",
+    );
+    write(
+        &ws.join("fs-module/Cargo.toml"),
+        "[package]\nname = \"fs-module\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[features]\nfake = []\n",
+    );
+    write(&ws.join("fs-module/src/lib.rs"), "");
+    let conf = dir.path().join("conf");
+    write(
+        &conf.join("features.toml"),
+        &list(&[("fs-module", "renamed-away"), ("fs-module", "fake")]),
+    );
+    let report = run(&ws, &conf);
+    let stale = report
+        .lines
+        .iter()
+        .filter(|l| l.starts_with("doors RED: ") && l.contains("fs-module/renamed-away"))
+        .count();
+    assert_eq!((stale, report.red), (1, 1), "{:#?}", report.lines);
+    // a package that is not in this workspace is another repo's package: not judged here
+    write(
+        &conf.join("features.toml"),
+        &list(&[("fs-kernel-os", "fake")]),
+    );
+    assert_eq!(run(&ws, &conf).red, 0);
+}
