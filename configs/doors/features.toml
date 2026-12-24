@@ -92,3 +92,9 @@ reason = "SystemPlaces::for_test builds an own circle of trust: test equipment o
 package = "fs-trusted-path"
 feature = "test-support"
 reason = "the retired name of fs-kernel-trusted-path: SystemPlaces::for_test (an own circle of trust); a consumer on an old pin still carries this package name"
+
+# The rate-guard crate (fs-rpc, split P4 head of C1; the crate becomes fs-kernel-guards at the end of the split and this entry moves with the rename, card in CHECKLIST.md): `fake` gives the unchecked `HangTimes::made_up` and the `with_*` builders, which reopen a check that must not be open in a release. The crate's own dev-dependency `fs-rpc = { path = ".", features = ["fake"] }` is allowed (dev-dependencies only).
+[[feature]]
+package = "fs-rpc"
+feature = "fake"
+reason = "HangTimes::made_up and the with_* builders are unchecked test equipment; a normal dependency that enables it reopens a closed check, so dev-dependencies only, never in a release tree"
