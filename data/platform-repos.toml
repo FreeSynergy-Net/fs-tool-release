@@ -163,7 +163,7 @@ name = "FreeSynergy-Net/fs-module-files"
 name = "FreeSynergy-Net/fs-module-group"
 
 [[repo]]
-name = "FreeSynergy-Net/fs-module-ai-release"
+name = "FreeSynergy-Net/fs-operators-human-guard"
 
 [[repo]]
 name = "FreeSynergy-Net/fs-module-guard"
