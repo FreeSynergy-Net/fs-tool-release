@@ -128,3 +128,19 @@ fn a_link_anywhere_in_the_site_is_refused_before_a_listed_file_is_read() {
     assert!(verify_manifest(&dir).unwrap_err().contains("link"));
     assert!(write_manifest(&dir).unwrap_err().contains("link"));
 }
+
+#[cfg(unix)]
+#[test]
+fn a_pipe_in_the_site_is_refused_and_never_read() {
+    let dir = site("pipe");
+    let fifo = dir.join("fs/ab/fs-pipe");
+    let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+    if made.is_ok_and(|s| s.success()) {
+        assert!(verify_manifest(&dir)
+            .unwrap_err()
+            .contains("not a regular file"));
+        assert!(write_manifest(&dir)
+            .unwrap_err()
+            .contains("not a regular file"));
+    }
+}

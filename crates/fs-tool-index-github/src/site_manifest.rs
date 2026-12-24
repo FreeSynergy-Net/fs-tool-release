@@ -47,6 +47,20 @@ fn parse_line(line: &str) -> Result<(&str, &str), String> {
     Ok((hash, path))
 }
 
+/// Reads one file of the site after a fresh check that it is a regular file and no link (a link swapped in after the walk is refused).
+fn read_regular(path: &Path) -> Result<Vec<u8>, String> {
+    let kind = std::fs::symlink_metadata(path)
+        .map_err(|e| format!("{}: {e}", path.display()))?
+        .file_type();
+    if !kind.is_file() {
+        return Err(format!(
+            "not a regular file (or a link): {}",
+            path.display()
+        ));
+    }
+    std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
 fn files_below(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), String> {
     for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
         let path = entry.map_err(|e| e.to_string())?.path();
@@ -58,6 +72,12 @@ fn files_below(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Str
         }
         if kind.is_dir() {
             files_below(base, &path, out)?;
+        } else if !kind.is_file() {
+            // a pipe or a socket would make the read block the deploy
+            return Err(format!(
+                "not a regular file in the site: {}",
+                path.display()
+            ));
         } else {
             let rel = path.strip_prefix(base).map_err(|e| e.to_string())?;
             // the list always uses `/`, on every system
@@ -87,7 +107,7 @@ pub fn verify_manifest(dir: &Path) -> Result<usize, String> {
         if listed.last().is_some_and(|last| *last >= path) {
             return Err(format!("`{path}` is listed twice or out of order"));
         }
-        let bytes = std::fs::read(dir.join(path)).map_err(|e| format!("{path}: {e}"))?;
+        let bytes = read_regular(&dir.join(path))?;
         if sha256_hex(&bytes) != hash {
             return Err(format!("`{path}` differs from the listed hash"));
         }
@@ -124,7 +144,7 @@ pub fn write_manifest(dir: &Path) -> Result<usize, String> {
         if !path_ok(path) {
             return Err(format!("`{path}` cannot be listed"));
         }
-        let bytes = std::fs::read(dir.join(path)).map_err(|e| format!("{path}: {e}"))?;
+        let bytes = read_regular(&dir.join(path))?;
         let _ = writeln!(list, "{}  {path}", sha256_hex(&bytes));
     }
     std::fs::write(dir.join(MANIFEST_NAME), list).map_err(|e| format!("{MANIFEST_NAME}: {e}"))?;
