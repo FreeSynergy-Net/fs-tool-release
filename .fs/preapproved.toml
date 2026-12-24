@@ -88,6 +88,8 @@ repos = [
   "FreeSynergy-Net/fs-format-targz",
   "FreeSynergy-Net/fs-format-appstream",
   "FreeSynergy-Net/fs-lib-formats",
+  "FreeSynergy-Net/fs-module-workflow",
+  "FreeSynergy-Net/fs-tool-ci",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
