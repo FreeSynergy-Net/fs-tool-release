@@ -93,6 +93,7 @@ repos = [
   "FreeSynergy-Net/fs-tool-ci",
   "FreeSynergy-Net/fs-kernel-object-host",
   "FreeSynergy-Net/fs-module-guard",
+  "FreeSynergy-Net/fs-module-ai-release",
   "FreeSynergy-Net/fs-lib-git",
   "FreeSynergy-Net/fs-format-jscontact",
   "FreeSynergy-Net/fs-os-windows",

@@ -39,7 +39,7 @@ repo = "FreeSynergy-Net/fs-messages"
 repository_id = 1448467076
 max_files = 446
 max_lines = 51909
-replaced_by = ["fs-module-message", "fs-module-guard", "fs-connection-mail", "fs-connection-matrix"]
+replaced_by = ["fs-module-message", "fs-module-ai-release", "fs-connection-mail", "fs-connection-matrix"]
 card = ""
 
 # fs-texts: measured on origin main 87ee9a0 (2026-12-08, source only)
