@@ -62,7 +62,9 @@ static ONE_RUN: Mutex<()> = Mutex::new(());
 
 /// The same, writing the doc list to `doc_list` when given.
 fn rc_full(name: &str, files: &[(&str, &[u8])], only: &[&str], doc_list: Option<PathBuf>) -> i32 {
-    let _one = ONE_RUN.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _one = ONE_RUN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let base = scratch(name);
     let origin = base.join("origins/FreeSynergy-Net/fs-a");
     std::fs::create_dir_all(&origin).expect("mkdir");
