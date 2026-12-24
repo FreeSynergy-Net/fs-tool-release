@@ -81,6 +81,13 @@ repos = [
   "FreeSynergy-Net/fs-donations",
   "FreeSynergy-Net/fs-module-message",
   "FreeSynergy-Net/fs-capture",
+  "FreeSynergy-Net/fs-lib-package-spec",
+  "FreeSynergy-Net/fs-format-rpm",
+  "FreeSynergy-Net/fs-format-deb",
+  "FreeSynergy-Net/fs-format-msi",
+  "FreeSynergy-Net/fs-format-targz",
+  "FreeSynergy-Net/fs-format-appstream",
+  "FreeSynergy-Net/fs-lib-formats",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
