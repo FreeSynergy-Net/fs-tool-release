@@ -11,8 +11,8 @@ use crate::allow::Source;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RepoPlan {
     pub repo: String,
-    /// Package and its lower bound (by lower bound, then the order inside the line).
-    pub packages: Vec<(String, Version)>,
+    /// Package, its lower bound and its optional last version (by lower bound, then the order inside the line). One name may stand twice with ranges that do not overlap.
+    pub packages: Vec<(String, Version, Option<Version>)>,
     /// The `from` of every line (to report a line without a tag).
     pub froms: Vec<Version>,
 }
@@ -23,8 +23,8 @@ impl RepoPlan {
     pub fn packages_at(&self, tag: &Version) -> Vec<String> {
         self.packages
             .iter()
-            .filter(|(_, from)| from <= tag)
-            .map(|(p, _)| p.clone())
+            .filter(|(_, from, until)| from <= tag && until.as_ref().is_none_or(|u| tag <= u))
+            .map(|(p, _, _)| p.clone())
             .collect()
     }
 
@@ -49,11 +49,17 @@ pub fn fold(sources: &[Source]) -> Vec<RepoPlan> {
         .map(|repo| {
             let mut lines: Vec<&Source> = sources.iter().filter(|s| s.repo == repo).collect();
             lines.sort_by(|a, b| (&a.from, &a.packages).cmp(&(&b.from, &b.packages)));
-            let mut packages: Vec<(String, Version)> = Vec::new();
+            let mut packages: Vec<(String, Version, Option<Version>)> = Vec::new();
             for l in &lines {
                 for p in &l.packages {
-                    if !packages.iter().any(|(n, _)| n == p) {
-                        packages.push((p.clone(), l.from.clone()));
+                    // the same name again only counts when its range does not overlap an earlier one (no `until` = no end: the old rule, the first line wins)
+                    let overlaps = |(n, from, until): &(String, Version, Option<Version>)| {
+                        n == p
+                            && until.as_ref().is_none_or(|u| l.from <= *u)
+                            && l.until.as_ref().is_none_or(|u| from <= u)
+                    };
+                    if !packages.iter().any(overlaps) {
+                        packages.push((p.clone(), l.from.clone(), l.until.clone()));
                     }
                 }
             }

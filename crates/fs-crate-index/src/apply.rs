@@ -71,7 +71,12 @@ pub fn apply(a: &ApplyArgs) -> Result<Vec<String>> {
             (f[0], f[1], f[2], f[3], f[4], f[5], f[6]);
         let s = sources
             .iter()
-            .find(|s| s.repo == repo && s.packages.iter().any(|p| p == pkg))
+            .find(|s| {
+                s.repo == repo
+                    && s.packages.iter().any(|p| p == pkg)
+                    && Version::parse(version)
+                        .is_ok_and(|v| s.until.as_ref().is_none_or(|u| v <= *u))
+            })
             .with_context(|| format!("`{repo}` / `{pkg}` is not on the allow list"))?;
         let form = form_of_ref(&format!("refs/tags/{tag}"))?;
         ensure!(

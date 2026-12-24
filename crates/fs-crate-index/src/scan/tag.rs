@@ -117,7 +117,14 @@ pub(super) fn build(
         }),
     );
     super::timing::timing_note(rep, "package", &what, began);
-    let files = packaged?;
+    let files = packaged.with_context(|| {
+        format!(
+            "packaging {} at {} stopped; the allow list names these packages for the tag: {}; a package a tag does not have needs its line ended with `until=` (allowed-sources.txt of fs-crates)",
+            u.repo,
+            u.tag.name,
+            u.wanted.join(", ")
+        )
+    })?;
     for p in &u.pending {
         let (_, f) = u
             .wanted

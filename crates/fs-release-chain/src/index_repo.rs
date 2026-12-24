@@ -87,7 +87,9 @@ pub fn is_registry_crate(ctx: &Ctx, head: &str) -> Result<bool, Stop> {
             )));
         }
     }
-    Ok(ours.iter().any(|s| s.from <= version))
+    Ok(ours
+        .iter()
+        .any(|s| s.from <= version && s.until.as_ref().is_none_or(|u| version <= *u)))
 }
 
 /// The note of a repo the index does not take.

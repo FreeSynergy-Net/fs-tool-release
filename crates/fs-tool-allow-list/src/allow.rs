@@ -14,6 +14,9 @@ use crate::tag::form_of_ref;
 pub struct Source {
     pub repo: String,
     pub from: Version,
+    /// The last version the line covers (`until=X.Y.Z` after the first version); `None` = no end. A package that leaves a repo ends its line here and
+    /// a later line names the packages of the later tags (the scan of an old tag must not look for a package that tag never had).
+    pub until: Option<Version>,
     pub packages: Vec<String>,
 }
 
@@ -97,7 +100,17 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
         let from = it
             .next()
             .with_context(|| format!("line {}: first version missing", n + 1))?;
-        let packages: Vec<String> = it.map(str::to_string).collect();
+        let mut rest: Vec<&str> = it.collect();
+        let until = match rest.first().and_then(|w| w.strip_prefix("until=")) {
+            Some(v) => {
+                let v =
+                    Version::parse(v).with_context(|| format!("line {}: until `{v}`", n + 1))?;
+                rest.remove(0);
+                Some(v)
+            }
+            None => None,
+        };
+        let packages: Vec<String> = rest.into_iter().map(str::to_string).collect();
         let repo_ok = repo
             .split_once('/')
             .is_some_and(|(o, r)| name_ok(o) && name_ok(r) && !r.contains('/'));
@@ -108,9 +121,16 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
             "line {}: bad package name",
             n + 1
         );
+        let from = Version::parse(from).with_context(|| format!("line {}: `{from}`", n + 1))?;
+        ensure!(
+            until.as_ref().is_none_or(|u| *u >= from),
+            "line {}: until is below the first version",
+            n + 1
+        );
         out.push(Source {
             repo: repo.to_string(),
-            from: Version::parse(from).with_context(|| format!("line {}: `{from}`", n + 1))?,
+            from,
+            until,
             packages,
         });
     }
