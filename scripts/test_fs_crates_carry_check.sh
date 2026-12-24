@@ -1,70 +1,69 @@
 #!/usr/bin/env bash
-# Self test of scripts/fs-crates-carry-check.sh over a small fixture repo with a bare "origin": one green case and the red cases (non-entry path, two entries in one commit, a
-# changed line that is more than a yanked flip, a wrong title, a moved main, a differing carrier diff, a merge).
+# shellcheck disable=SC2016 # the backticks of the index commit titles are literal text
+# Self test of scripts/fs-crates-carry-check.sh over a small fixture repo. The fixed GitHub URL of data/fs-crates-carry-remote.txt is mapped to a fixture "GitHub" (a bare repo) with
+# a test-only url.<fixture>.insteadOf (GIT_CONFIG_COUNT env); the clone's own `origin` is a SECOND bare repo, so a local-path origin cannot pass J1 by itself.
+# Cases: green (two index commits, a yanked flip) and red (non-entry path, two entry files, wrong title, a changed line that is more than a yanked flip, an entry name that does not fit
+# the crate, a moved GitHub main, a local origin that is ahead of GitHub, a differing carrier diff, a line that is added in the middle).
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 check="$here/fs-crates-carry-check.sh"
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/carry-test.XXXXXX")" || exit 1
+tmp="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/carry-test.XXXXXX")" || exit 1
 trap 'rm -rf "$tmp"' EXIT
+url="$(sed -n 1p "$here/../data/fs-crates-carry-remote.txt")"
 fails=0
 pass() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails+1)); }
 export GIT_AUTHOR_NAME=FreeSynergy GIT_AUTHOR_EMAIL=support@freesynergy.net GIT_COMMITTER_NAME=FreeSynergy GIT_COMMITTER_EMAIL=support@freesynergy.net
-git init -q --bare "$tmp/origin.git"
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$tmp/github.git.insteadOf" GIT_CONFIG_VALUE_0="$url"
+git init -q --bare "$tmp/github.git"; git init -q --bare "$tmp/origin.git"
 git init -q -b main "$tmp/w"; cd "$tmp/w" || exit 1
 git remote add origin "$tmp/origin.git"
-mkdir -p .github/workflows fs/-k crates/x
+mkdir -p .github/workflows
 printf 'jobs:\n  a:\n    steps:\n      - run: |\n          git config user.name FreeSynergy\n          git config user.email support@freesynergy.net\n' >.github/workflows/index.yml
 echo "FreeSynergy-Net/x 0.1.0 x" >allowed-sources.txt
 git add -A && git commit -qm "base"
 base=$(git rev-parse HEAD)
 echo "FreeSynergy-Net/x 0.2.0 x" >allowed-sources.txt && git commit -qam "carrier: allow line"
 rowed=$(git rev-parse HEAD)
-idx() { # <crate> <title>: an index commit (one .crate added, one entry line appended)
-  mkdir -p crates/x fs/-k
-  echo "$1" >"crates/x/$1-0.1.0.crate"; echo "{\"name\":\"$1\",\"yanked\":false}" >>"fs/-k/$1"; git add -A; git commit -qm "${2:-Updating crate \`$1#0.1.0\`}"
+sparse() { local n=$1; echo "${n:0:2}/${n:2:2}/$n"; }
+idx() { # <crate> [title]: an index commit (one .crate added, one entry line appended)
+  local n=$1 p; p="$(sparse "$n")"
+  mkdir -p "crates/$n" "$(dirname "$p")"
+  echo "$n" >"crates/$n/$n-0.1.0.crate"; echo "{\"name\":\"$n\",\"vers\":\"0.1.0\",\"yanked\":false}" >>"$p"
+  git add -A; git commit -qm "${2:-Updating crate \`$n#0.1.0\`}"
 }
-mk() { # rebuild the carrier on a new main: main = base + $1 index commits, carrier = the rowed patch on top
-  git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; for c in $1; do idx "$c"; done
+start() { git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; }
+carry() { # put the carrier on the current HEAD, publish the base to the fixture GitHub and to the local origin
   newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null || echo "MK: cherry-pick failed"; newhead=$(git rev-parse HEAD)
-  git push -q -f origin "$newbase:refs/heads/main"
-}
-# expect <green|red> <grep pattern or -> <label>: runs the check on $base $rowed $newbase $newhead and judges rc and output
-expect() {
-  local want=$1 pat=$2 label=$3 rc
-  rc="$(run)"
-  if [ "$want" = green ]; then
-    if [ "$rc" = 0 ] && grep -q '^RESULT=GREEN' "$tmp/out.txt"; then pass "$label"; else bad "$label"; grep -E "^(FAIL|RESULT)|MK" "$tmp/out.txt" | sed "s/^/    | /"; fi
-  elif [ "$rc" != 0 ] && grep -q -e "$pat" "$tmp/out.txt"; then pass "$label"; else bad "$label"; grep -E "^(FAIL|RESULT)|MK" "$tmp/out.txt" | sed "s/^/    | /"; fi
+  git push -q -f "$tmp/github.git" "$newbase:refs/heads/main"; git push -q -f origin "$newbase:refs/heads/main"
 }
 run() { CARRY_OUT_DIR="$tmp" bash "$check" "$tmp/w" "$base" "$rowed" "$newbase" "$newhead" >"$tmp/out.txt" 2>&1; echo $?; }
-mk "aa bb"
+expect() { # <green|red> <grep pattern> <label>
+  local want=$1 pat=$2 label=$3 rc; rc="$(run)"
+  if [ "$want" = green ]; then
+    if [ "$rc" = 0 ] && grep -q '^RESULT=GREEN' "$tmp/out.txt"; then pass "$label"; else bad "$label"; grep -E '^(FAIL|RESULT)' "$tmp/out.txt" | sed 's/^/    | /'; fi
+  elif [ "$rc" != 0 ] && grep -q -e "$pat" "$tmp/out.txt"; then pass "$label"; else bad "$label"; grep -E '^(FAIL|RESULT)' "$tmp/out.txt" | sed 's/^/    | /'; fi
+}
+start; idx crate-aa; idx crate-bb; carry
 expect green - "green: two index commits, same patch"
-# red: a non-entry path in an index commit
-git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; idx aa; echo evil >config.json; git add -A; git commit -q --amend --no-edit
-newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null; newhead=$(git rev-parse HEAD); git push -q -f origin "$newbase:refs/heads/main"
-expect red 'outside the entry regex' "red: config.json in an index commit"
-# red: two entry files in one commit
-git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; idx aa; echo '{"name":"zz"}' >fs/-k/zz; git add -A; git commit -q --amend --no-edit
-newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null; newhead=$(git rev-parse HEAD); git push -q -f origin "$newbase:refs/heads/main"
-expect red 'exactly one is allowed' "red: two entry files in one commit"
-# red: a wrong title
-git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; idx aa "something else"
-newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null; newhead=$(git rev-parse HEAD); git push -q -f origin "$newbase:refs/heads/main"
-expect red 'title is not' "red: title is not Updating crate"
-# red: a changed line that is more than a yanked flip
-git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; idx aa
-sed -i 's/"name":"aa"/"name":"EVIL"/' fs/-k/aa; git add -A; git commit -q -m "Updating crate \`aa#0.1.1\`"
-newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null; newhead=$(git rev-parse HEAD); git push -q -f origin "$newbase:refs/heads/main"
-expect red 'P1b' "red: an entry line changed by more than yanked"
-# green: a yanked flip only
-git cherry-pick --quit 2>/dev/null; git checkout -q -B main "$base"; idx aa; sed -i 's/"yanked":false/"yanked":true/' fs/-k/aa; git add -A; git commit -q -m "Updating crate \`aa#0.1.0\`"
-newbase=$(git rev-parse HEAD); git cherry-pick "$rowed" >/dev/null; newhead=$(git rev-parse HEAD); git push -q -f origin "$newbase:refs/heads/main"
+start; idx crate-aa; sed -i 's/"yanked":false/"yanked":true/' "$(sparse crate-aa)"; git add -A; git commit -q -m 'Updating crate `crate-aa#0.1.0`'; carry
 expect green - "green: a yanked flip only"
-# red: main moved on after the carrier was built
-mk "aa"; echo x >fs/-k/late; echo '{"name":"late"}' >fs/-k/late; git add -A; git commit -qm "Updating crate \`late#0.1.0\`"; git push -q -f origin HEAD:refs/heads/main; git checkout -q "$newhead"
-expect red 'J1 the new base is not GitHub main' "red: the new base is not GitHub main any more"
-# red: the carrier diff differs
-mk "aa"; echo "FreeSynergy-Net/x 0.3.0 x" >allowed-sources.txt; git commit -qam amend --amend --no-edit; newhead=$(git rev-parse HEAD)
+start; idx crate-aa; echo evil >config.json; git add -A; git commit -q --amend --no-edit; carry
+expect red 'outside the entry regex' "red: config.json in an index commit"
+start; idx crate-aa; echo '{"name":"zz"}' >fs/-k/zz 2>/dev/null || { mkdir -p fs/-k; echo '{"name":"zz"}' >fs/-k/zz; }; git add -A; git commit -q --amend --no-edit; carry
+expect red 'exactly one is allowed' "red: two entry files in one commit"
+start; idx crate-aa "something else"; carry
+expect red 'title is not' "red: title is not Updating crate"
+start; idx crate-aa; sed -i 's/"name":"crate-aa"/"name":"EVIL"/' "$(sparse crate-aa)"; git add -A; git commit -q -m 'Updating crate `crate-aa#0.1.1`'; carry
+expect red 'P1b' "red: an entry line changed by more than yanked"
+start; idx crate-aa; git mv "$(sparse crate-aa)" "cr/at/crate-zz"; git commit -q --amend --no-edit; carry
+expect red 'K1' "red: the entry file does not fit the crate named by its line"
+start; idx crate-aa; printf '{"name":"crate-aa","vers":"0.1.1","yanked":false}\n' >>"$(sparse crate-aa)"; sed -i '1{h;d};${G}' "$(sparse crate-aa)"; git add -A; git commit -q -m 'Updating crate `crate-aa#0.1.1`'; carry
+expect red 'not its last line' "red: a line that is not appended at the end"
+start; idx crate-aa; carry; git push -q -f "$tmp/github.git" "$base:refs/heads/main"
+expect red 'J1 the new base is not GitHub main' "red: the local origin is ahead of GitHub (GitHub main is the base)"
+start; idx crate-aa; carry; start; idx crate-bb; git push -q -f "$tmp/github.git" HEAD:refs/heads/main; git checkout -q "$newhead"
+expect red 'J1 the new base is not GitHub main' "red: GitHub main moved on after the carrier was built"
+start; idx crate-aa; carry; echo "FreeSynergy-Net/x 0.3.0 x" >allowed-sources.txt; git commit -qam amend --amend --no-edit; newhead=$(git rev-parse HEAD)
 expect red '^FAIL 2' "red: the carrier diff differs"
 if [ "$fails" = 0 ]; then echo "test_fs_crates_carry_check: all passed"; else echo "test_fs_crates_carry_check: $fails FAILED"; exit 1; fi

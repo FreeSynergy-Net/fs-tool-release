@@ -272,6 +272,7 @@ jobs:
             semver-light ${{ steps.semver-light.outcome }}
             gates-library-mode ${{ steps.gates-library-mode.outcome }}
             topmost-changelog-section ${{ steps.topmost-changelog-section.outcome }}
+            fs-crates-carry-check ${{ steps.fs-crates-carry-check.outcome }}
             signing-setup-script ${{ steps.signing-setup-script.outcome }}
             lock-check-self ${{ steps.lock-check-self.outcome }}
             set-components-tag ${{ steps.set-components-tag.outcome }}
