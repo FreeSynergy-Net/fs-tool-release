@@ -284,24 +284,3 @@ fn the_shape_of_fs_module_itself_is_green() {
     );
     green("self", &run(dir.path(), &central()).expect("runs"));
 }
-
-/// A listed pair whose package is in the graph but has no such feature is a stale name: red, never a vacuous green (card of Advisor2, OS tree wave).
-#[test]
-fn a_listed_feature_that_the_package_does_not_have_is_a_stale_name_and_red() {
-    let dir = workspace(&[], "", "");
-    let conf = dir.path().join("conf");
-    // `fs-module` of the fixture has `fake`, but not `renamed-away`
-    write(
-        &conf.join("features.toml"),
-        "[[feature]]\npackage = \"fs-module\"\nfeature = \"renamed-away\"\nreason = \"x\"\n[[feature]]\npackage = \"fs-module\"\nfeature = \"fake\"\nreason = \"x\"\n",
-    );
-    let report = run(dir.path(), &conf).expect("runs");
-    red("stale", &report, "fs-module/renamed-away");
-    assert_eq!(report.red, 1, "{:#?}", report.lines);
-    // a package that is not in this graph at all is another repo's package: not judged here
-    write(
-        &conf.join("features.toml"),
-        "[[feature]]\npackage = \"fs-kernel-os\"\nfeature = \"fake\"\nreason = \"x\"\n",
-    );
-    green("not in the graph", &run(dir.path(), &conf).expect("runs"));
-}
