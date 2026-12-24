@@ -3,7 +3,9 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use fs_tool_index_github::{manifest_text, verify_manifest, write_files, MANIFEST_NAME};
+use fs_tool_index_github::{
+    manifest_text, verify_manifest, write_files, write_manifest, MANIFEST_NAME,
+};
 
 fn site(name: &str) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("site-{name}"));
@@ -94,4 +96,35 @@ fn the_comparison_of_two_index_folders_does_not_read_the_list_as_an_index_file()
     let index = fs_tool_index_generator::read_index_dir(&dir).unwrap();
     assert!(!index.contains_key(MANIFEST_NAME));
     assert!(index.contains_key("fs/ab/fs-a"));
+}
+
+#[test]
+fn an_empty_list_over_an_empty_site_never_verifies() {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("site-empty");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(MANIFEST_NAME), "").unwrap();
+    assert!(verify_manifest(&dir).unwrap_err().contains("empty"));
+    std::fs::remove_file(dir.join(MANIFEST_NAME)).unwrap();
+    assert!(write_manifest(&dir).unwrap_err().contains("empty"));
+}
+
+#[test]
+fn the_one_writer_lists_binary_files_and_its_list_verifies() {
+    let dir = site("writer");
+    std::fs::create_dir_all(dir.join("crates/fs-a")).unwrap();
+    std::fs::write(dir.join("crates/fs-a/fs-a-0.1.0.crate"), [0u8, 159, 255, 1]).unwrap();
+    assert_eq!(write_manifest(&dir), Ok(4));
+    assert_eq!(verify_manifest(&dir), Ok(4));
+    std::fs::write(dir.join("crates/fs-a/fs-a-0.1.0.crate"), [0u8]).unwrap();
+    assert!(verify_manifest(&dir).unwrap_err().contains("differs"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_anywhere_in_the_site_is_refused_before_a_listed_file_is_read() {
+    let dir = site("link");
+    std::os::unix::fs::symlink("/etc/passwd", dir.join("fs/ab/fs-link")).unwrap();
+    assert!(verify_manifest(&dir).unwrap_err().contains("link"));
+    assert!(write_manifest(&dir).unwrap_err().contains("link"));
 }

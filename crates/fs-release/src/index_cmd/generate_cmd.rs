@@ -1,6 +1,8 @@
 //! Pattern: Facade (the command dispatch and `generate`: refuse early, run once, write all or nothing).
 
-use fs_tool_index_github::{generate_to_folder, verify_manifest, Gh, OriginReader, RunError};
+use fs_tool_index_github::{
+    generate_to_folder, verify_manifest, write_manifest, Gh, OriginReader, RunError,
+};
 
 use std::path::Path;
 
@@ -60,6 +62,18 @@ pub fn run(args: &IndexArgs) -> i32 {
             }
         },
         IndexSub::Generate(g) => generate(g),
+        IndexSub::Manifest(v) => match write_manifest(&v.site) {
+            Ok(files) => {
+                println!("MANIFEST.sha256 written over {files} files");
+                println!("result=manifest-written files={files}");
+                0
+            }
+            Err(why) => {
+                eprintln!("{why}");
+                println!("result=red reason=manifest");
+                1
+            }
+        },
         IndexSub::Verify(v) => match verify_manifest(&v.site) {
             Ok(files) => {
                 println!("the site matches its MANIFEST.sha256: {files} files");

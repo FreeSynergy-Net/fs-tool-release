@@ -74,6 +74,11 @@ fn files_below(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Str
 /// # Errors
 /// The first difference, as text.
 pub fn verify_manifest(dir: &Path) -> Result<usize, String> {
+    // the walk comes FIRST: a link anywhere in the site is refused before any listed file is read
+    let mut found = Vec::new();
+    files_below(dir, dir, &mut found)?;
+    found.retain(|f| f != MANIFEST_NAME);
+    found.sort();
     let list = std::fs::read_to_string(dir.join(MANIFEST_NAME))
         .map_err(|e| format!("{MANIFEST_NAME}: {e}"))?;
     let mut listed: Vec<&str> = Vec::new();
@@ -88,12 +93,40 @@ pub fn verify_manifest(dir: &Path) -> Result<usize, String> {
         }
         listed.push(path);
     }
-    let mut found = Vec::new();
-    files_below(dir, dir, &mut found)?;
-    found.retain(|f| f != MANIFEST_NAME);
-    found.sort();
+    if listed.is_empty() {
+        return Err(
+            "the site is empty: an empty list never verifies (it would wipe the published index)"
+                .to_string(),
+        );
+    }
     if let Some(extra) = found.iter().find(|f| !listed.contains(&f.as_str())) {
         return Err(format!("`{extra}` is in the site but not in the list"));
     }
     Ok(listed.len())
+}
+
+/// Writes `MANIFEST.sha256` over EVERY file below `dir` (binary files such as the `.crate` files included), the one writer of the list for a whole
+/// site root. Returns the number of files listed.
+///
+/// # Errors
+/// A link below `dir`, a file that cannot be read, an empty site (nothing to list), or the list cannot be written.
+pub fn write_manifest(dir: &Path) -> Result<usize, String> {
+    use std::fmt::Write as _;
+    let mut found = Vec::new();
+    files_below(dir, dir, &mut found)?;
+    found.retain(|f| f != MANIFEST_NAME);
+    found.sort();
+    if found.is_empty() {
+        return Err("the site is empty: there is nothing to list".to_string());
+    }
+    let mut list = String::new();
+    for path in &found {
+        if !path_ok(path) {
+            return Err(format!("`{path}` cannot be listed"));
+        }
+        let bytes = std::fs::read(dir.join(path)).map_err(|e| format!("{path}: {e}"))?;
+        let _ = writeln!(list, "{}  {path}", sha256_hex(&bytes));
+    }
+    std::fs::write(dir.join(MANIFEST_NAME), list).map_err(|e| format!("{MANIFEST_NAME}: {e}"))?;
+    Ok(found.len())
 }

@@ -33,6 +33,6 @@ pub use gh_attestations::GhAttestations;
 pub use git::{Fresh, OriginReader};
 pub use releases::{Collected, GhReleases, Refusal, ORG};
 pub use run::{generate_index, IndexRun};
-pub use site_manifest::{manifest_text, verify_manifest, MANIFEST_NAME};
+pub use site_manifest::{manifest_text, verify_manifest, write_manifest, MANIFEST_NAME};
 pub use tool_data::{load_tool_data, SecurityList, ToolData};
 pub use write_index::{generate_to_folder, write_files, RunError, Written, SHOWN_REFUSALS};

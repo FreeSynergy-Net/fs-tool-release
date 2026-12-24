@@ -16,6 +16,8 @@ pub(super) enum IndexSub {
     Generate(GenerateArgs),
     /// Compare two index folders row by row (rc 0 only when every row is equal and at least one row was compared).
     Compare(CompareArgs),
+    /// Write `MANIFEST.sha256` over every file of a site root (the `.crate` files included): the one writer of the list for a whole site.
+    Manifest(VerifyArgs),
     /// Check a generated site against its `MANIFEST.sha256` (rc 0 only when every listed file has its hash and no file is unlisted).
     Verify(VerifyArgs),
 }
