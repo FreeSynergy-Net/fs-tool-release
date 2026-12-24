@@ -91,9 +91,9 @@ if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt"
 git -C "$TB/bl" -c user.name=t -c user.email=t@example.org tag -a -m annotated fs-blinc-9.1
 A() { FS_BLINC_URL="$TB/bl" bash "$TB/s/approve-blinc.sh" "$@"; }
 SHA9=$(git -C "$TB/bl" rev-parse HEAD); printf '# header\nfs-blinc-3 %s\n' "$S3" > "$TB/s/blinc-approved.txt"
-A add fs-blinc-9.1 --expires 2026-12-24 >/dev/null; F=$(cat "$TB/s/blinc-approved.txt")
+A add fs-blinc-9.1 --expires 2099-12-31 >/dev/null; F=$(cat "$TB/s/blinc-approved.txt")
 check_has "approve-blinc.sh add keeps the old entry" "$F" "fs-blinc-3 $S3"
-check_has "approve-blinc.sh add writes the commit an annotated tag peels to, with expiry" "$F" "fs-blinc-9.1 $SHA9  # expires 2026-12-24"
+check_has "approve-blinc.sh add writes the commit an annotated tag peels to, with expiry" "$F" "fs-blinc-9.1 $SHA9  # expires 2099-12-31"
 check_has "approve-blinc.sh add keeps the comment line" "$F" "# header"
 check_in "approve-blinc.sh list shows both" "$(A list)" "fs-blinc-9.1 $SHA9"
 A add fs-blinc-9.1 >/dev/null; check_lacks "approve-blinc.sh add again replaces the entry (no expiry now)" "$(cat "$TB/s/blinc-approved.txt")" "expires"
@@ -194,9 +194,9 @@ cp "$ROOT/scripts/check_blinc_lock.py" "$TB/s/"
 AX() { FS_BLINC_EXTRA_URL="$XB" bash "$TB/s/approve-blinc.sh" "$@"; }
 printf '# header\nfs-blinc-3.2 %s\n' "$S3" > "$TB/s/blinc-approved.txt"
 AX add-extra blinc_noise fs-blinc_noise-0.1.0-1 "$UP" "$UP" >/dev/null && pass "approve-blinc.sh add-extra: tag on the base sha itself" || fail "approve-blinc.sh add-extra: tag on base must work"
-AX add-extra blinc_noise fs-blinc_noise-0.1.0-2 "$FORK" "$UP" --expires 2026-12-24 >/dev/null && pass "approve-blinc.sh add-extra: annotated tag on a child of base, with expiry" || fail "approve-blinc.sh add-extra: child of base must work"
+AX add-extra blinc_noise fs-blinc_noise-0.1.0-2 "$FORK" "$UP" --expires 2099-12-31 >/dev/null && pass "approve-blinc.sh add-extra: annotated tag on a child of base, with expiry" || fail "approve-blinc.sh add-extra: child of base must work"
 F=$(cat "$TB/s/blinc-approved.txt")
-check_has "approve-blinc.sh add-extra writes name, tag, full sha and base" "$F" "extra blinc_noise fs-blinc_noise-0.1.0-2 $FORK  # base $UP expires 2026-12-24"
+check_has "approve-blinc.sh add-extra writes name, tag, full sha and base" "$F" "extra blinc_noise fs-blinc_noise-0.1.0-2 $FORK  # base $UP expires 2099-12-31"
 check_has "approve-blinc.sh add-extra keeps the CORE entry and the comment" "$F" "fs-blinc-3.2 $S3"
 python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/s/blinc-approved.txt" - </dev/null >/dev/null && pass "approve-blinc.sh add-extra output is read by the loader" || fail "approve-blinc.sh add-extra output must load"
 AX add-extra blinc_noise fs-blinc_noise-0.1.0-1 "$UP" "$UP" >/dev/null; [ "$(grep -c "fs-blinc_noise-0.1.0-1" "$TB/s/blinc-approved.txt")" = 1 ] && pass "approve-blinc.sh add-extra again replaces (one line per tag)" || fail "approve-blinc.sh add-extra again must replace, not duplicate"
