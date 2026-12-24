@@ -3,6 +3,7 @@
 # that checkout's origin is the release repo (`RELEASE_REPO`) of the new or the old owner (crates/fs-release-chain/src/owner.rs). Anything else halts with `not-preapproved`.
 # `[verdict-reach]` (below) stands here and not in the settings profile store, a named deviation from "stages are profiles in the ONE store": the release tool must read it from origin/main of its own repo before anything of ours runs.
 # Approved by the user on 24.12.2026 (his word to Strategy): the 18 names added in phase-0 head (b3)/(b4): fs-lib-package-spec, fs-format-rpm, -deb, -msi, -targz, fs-format-appstream, fs-lib-formats, fs-module-workflow, fs-tool-ci, fs-kernel-object-host, fs-module-guard, fs-lib-git, fs-format-jscontact, fs-os-windows, fs-os-unix, fs-lib-archive-guard, fs-tool-capture, fs-connection-mcp.
+# Approved by the user on 24.12.2026 ("yes", relayed by Strategy): the new repo fs-format-svg (empty public repo, first landing follows).
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -95,6 +96,7 @@ repos = [
   "FreeSynergy-Net/fs-module-guard",
   "FreeSynergy-Net/fs-lib-git",
   "FreeSynergy-Net/fs-format-jscontact",
+  "FreeSynergy-Net/fs-format-svg",
   "FreeSynergy-Net/fs-os-windows",
   "FreeSynergy-Net/fs-os-unix",
   "FreeSynergy-Net/fs-lib-archive-guard",
