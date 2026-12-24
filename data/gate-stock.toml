@@ -7,6 +7,14 @@
 # Taken 24.12.2026 for the check `sealed-constructor` (profile `signing`, the Verifier minting gate), by `fs-ci gate <checkout of origin/main> --repo-id N --repo FreeSynergy-Net/NAME --profile signing --stock-out FILE`
 # over EVERY non-archived, non-fork repo of the organisation (204) whose root Cargo.lock names fs-kernel-signing (read through the GitHub contents API, root Cargo.lock then Cargo.toml): 20 repos, among them the owner fs-kernel-interfaces
 # and the signer fs-signing-openpgp. Places of this check have NO line number: the key is the guarded name, the form, the file, the enclosing items and an ordinal (`... in impl Unit::fn start #1`).
+# Decisions of the owners for the places of this check (a stock is a ratchet, not a ruling; each goes when its head is on the owner's main, then the stock is shrunk in a tool head):
+#  fs-kernel-starter: `impl Verifier` for SystemPackaged and Unbound in fs-starter-host/src/registry/verify.rs is a FALSE MATCH (the starter has its own bool trait `Verifier`, no proof is made); C10 renames the trait to
+#    `PackageSourceCheck` and removes `Unbound` in his starter head (card VERIFIER STOCK); SystemPackaged stays (the starter's own check of a module folder). Not an `outside_allow` entry.
+#  fs-kernel-rpc: the 5 `Caller::new` of fs-kernel-way (peer_unix.rs, peer_windows.rs) go with the crate in the gate wave; the 27 `Caller::made_up` of fs-rpc are test doubles (`*_tests.rs`, guarded/ai_seat_support.rs under
+#    cfg(test)) and stay named as allowed (made_up exists only behind the `fake` feature of fs-kernel-os, which the release tree must not switch on); the 3 `rename Caller` go with C1's 0.18 head.
+#  fs-module-setting: `SettingsService::new` (crates/fs-settings-rpc/src/service/config.rs) uses the service's own OS-user identity to name the owner person, never a sender or proof, grants no right: ALLOWED
+#    (C5); it goes only if kernel rpc offers a sealed own-caller constructor.
+#  fs-module-packages: the test mints in fs-package-service (tests/door/check.rs, tests/catalog_link/fake.rs) and the two `Caller::made_up` in src/*_tests.rs go when C3 moves them; fs-package/src/check.rs is NOT in the stock (scope in_cfg_test of the entry).
 
 [[entry]]
 repo = "FreeSynergy-Net/fs-kernel-components"

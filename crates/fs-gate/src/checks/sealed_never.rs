@@ -140,6 +140,12 @@ impl<'ast> Visit<'ast> for NeverWalk<'_> {
         self.scope.leave();
     }
 
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        self.scope.enter(format!("fn {}", node.sig.ident));
+        syn::visit::visit_trait_item_fn(self, node);
+        self.scope.leave();
+    }
+
     fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
         self.scope.enter(format!("mod {}", node.ident));
         syn::visit::visit_item_mod(self, node);

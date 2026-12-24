@@ -46,10 +46,17 @@ fn the_job_installs_before_the_checkout_and_the_call_uses_the_installed_binary_a
     let call = steps[3]["run"].as_str().unwrap();
     assert!(call.contains("\"$RUNNER_TEMP/fspc/bin/fs-ci\" gate . --repo-id \"$REPO_ID\" --repo \"$REPO\" --profile signing"));
     // the decision "is this a signing repo" is made in the shell, never by an `if` that could skip the job
-    assert!(
-        call.contains("grep -rqs --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' .")
-    );
+    assert!(call.contains(
+        "grep -rq --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' . || rc=$?"
+    ));
     assert!(call.contains("not a signing repo"));
+    // a grep that fails (exit 2) is an ERROR, never "not a signing repo", and `-s` does not hide it
+    assert!(!call.contains("grep -rqs"));
+    assert!(call.contains("*) echo \"::error::") && call.contains("exit 2"));
+    assert!(
+        call.contains("0) \"$RUNNER_TEMP/fspc/bin/fs-ci\" gate")
+            && call.contains("1) echo \"not a signing repo")
+    );
     assert!(!call.contains("inputs.") && !run.contains("inputs."));
     assert!(
         job.get("needs").is_none()

@@ -154,12 +154,16 @@ jobs:
           persist-credentials: false
       - name: Verifier minting (fs-ci gate, profile signing)
         run: |
-          # any manifest or lock that names the crate (a library repo may commit no lock, so the lock alone would skip it: fail open)
-          if grep -rqs --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' .; then
-            "$RUNNER_TEMP/fspc/bin/fs-ci" gate . --repo-id "$REPO_ID" --repo "$REPO" --profile signing
-          else
-            echo "not a signing repo (no Cargo.toml or Cargo.lock names fs-kernel-signing)"
-          fi
+          # any manifest or lock that names the crate (a library repo may commit no lock, so the lock alone would skip it: fail open). Known gap: a repo whose manifests name only a crate that itself
+          # depends on fs-kernel-signing is not seen (reaching the constructors normally needs the direct dependency).
+          # The exit code of grep decides, without -s: 0 = a match (run the gate), 1 = no match, anything else (2: an error, an unreadable file) is an ERROR and never "not a signing repo".
+          rc=0
+          grep -rq --include=Cargo.toml --include=Cargo.lock 'fs-kernel-signing' . || rc=$?
+          case "$rc" in
+            0) "$RUNNER_TEMP/fspc/bin/fs-ci" gate . --repo-id "$REPO_ID" --repo "$REPO" --profile signing ;;
+            1) echo "not a signing repo (no Cargo.toml or Cargo.lock names fs-kernel-signing)" ;;
+            *) echo "::error::verifier-mint could not search the checkout (grep exit $rc)"; exit 2 ;;
+          esac
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity

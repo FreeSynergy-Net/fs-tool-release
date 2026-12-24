@@ -161,7 +161,7 @@ impl Check for SealedConstructor {
     }
 
     fn rule(&self) -> RuleText {
-        RuleText("A sealed value is made only where its owner says: a struct literal, a call or an impl listed in `data/sealed-constructors.toml` stands only in the allowed folders of the owner crate, in tests when the entry says so, and in the listed outside files. Honest limit: it reads syntax, not types (a renamed `use` is not followed).")
+        RuleText("A sealed value is made only where its owner says: a struct literal, a call or an impl listed in `data/sealed-constructors.toml` stands only in the allowed folders of the owner crate, in tests when the entry says so, and in the listed outside files. Honest limits: it reads syntax, not types (a `use .. as` rename of a guarded name is refused, not followed); a stocked place is keyed by file, enclosing items and an ordinal, so a swap of one mint for another of the same form inside the same function keeps its key and passes.")
     }
 
     fn fix(&self) -> Fix {
