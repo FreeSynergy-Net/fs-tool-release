@@ -143,13 +143,31 @@ fn blueprint(f: &Frame, pin: Option<&str>) -> Result<(String, String), Stop> {
 /// The guard itself; `Tag` calls it too, so `step tag` alone does not go around it.
 pub(super) fn check(f: &Frame) -> StepResult {
     let t = &f.ctx.target;
+    // ask the tree whether the file exists: only "not there" means "no release caller"; a git failure is red, never a pass
+    let unreadable = |what: String| {
+        Stop::red(format!(
+            "{CALLER} at {}: {what} (fail closed)",
+            short(f.head)
+        ))
+    };
+    let listed = git::raw(
+        f.ctx,
+        &t.repo_dir,
+        &["ls-tree", "--name-only", f.head, "--", CALLER],
+    )?;
+    if !listed.ok() {
+        return Err(unreadable(listed.first_error()));
+    }
+    if listed.stdout.trim().is_empty() {
+        return Ok(Note::text("no release caller, nothing to pack".to_string()));
+    }
     let shown = git::raw(
         f.ctx,
         &t.repo_dir,
         &["show", &format!("{}:{CALLER}", f.head)],
     )?;
     if !shown.ok() {
-        return Ok(Note::text("no release caller, nothing to pack".to_string()));
+        return Err(unreadable(shown.first_error()));
     }
     let Some(caller) = module_caller(&shown.stdout).map_err(Stop::red)? else {
         return Ok(Note::text(

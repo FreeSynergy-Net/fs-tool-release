@@ -55,6 +55,29 @@ fn a_repo_without_a_release_caller_is_not_packed() {
     assert!(matches!(o, Outcome::Done { .. }), "{}", o.line());
 }
 
+/// A release caller that exists at the head but cannot be shown (a gitlink in its place) is red, not "no release caller":
+/// a failing `git show` used to pass.
+#[test]
+fn a_release_caller_git_cannot_show_is_red_not_a_pass() {
+    let (w, _) = ready();
+    let work = w.work();
+    let link = "0123456789abcdef0123456789abcdef01234567,.github/workflows/release.yml";
+    git(
+        &work,
+        &[
+            "update-index",
+            "--add",
+            "--cacheinfo",
+            &format!("160000,{link}"),
+        ],
+    );
+    git(&work, &["commit", "--quiet", "-m", "caller is a gitlink"]);
+    let sha = git(&work, &["rev-parse", "HEAD"]);
+    let o = probe(&w, &sha);
+    assert!(!matches!(o, Outcome::Done { .. }), "{}", o.line());
+    assert!(o.line().contains("fail closed"), "{}", o.line());
+}
+
 #[test]
 fn a_module_that_packs_passes() {
     let (w, sha) = module(0);
