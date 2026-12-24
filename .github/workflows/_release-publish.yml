@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/publish-release@8dc5f659cb58e48aa4130bb355b915fb51f795f5
+      - uses: FreeSynergy-Net/fs-tool-release/actions/publish-release@f7ca5f423335f174aa8d8f0908edf69c8066bbcc
         with:
           tag: ${{ inputs.tag }}
           repo: ${{ github.repository }}
