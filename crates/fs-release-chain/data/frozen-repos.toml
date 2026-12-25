@@ -147,3 +147,68 @@ name = "fs-module-message"
 class = "sheet+natives"
 since = "2026-12-23"
 value_switches = []
+
+# The old kernel (decision of the user, 26.12.2026: the new `fs-core-*` repos replace it, the old kernel is FROZEN AS IS, no end date).
+# Class `kernel`: no pin, no rename, no value switch lands, except the named shape `registry-switch` (only the address of our crate repository in the cargo
+# config and the lock source lines, the tool compares both texts). Features and fixes are decided by the user's order, not by this guard: a head that is
+# not a pin is stopped by its controller and the rows.
+
+[[repo]]
+name = "fs-kernel-components"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-forms"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-interfaces"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-object-host"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-objects"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-rpc"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-settings"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-starter"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-types"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
+
+[[repo]]
+name = "fs-kernel-words"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []

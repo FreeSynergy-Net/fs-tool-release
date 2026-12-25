@@ -7,5 +7,6 @@
 pub mod advisors;
 pub mod outcome;
 pub mod owner;
+pub mod registry_switch;
 pub mod slug;
 pub mod sys;

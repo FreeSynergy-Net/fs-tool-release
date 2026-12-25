@@ -11,6 +11,7 @@ use std::fmt;
 use serde::Deserialize;
 
 use crate::frozen_conversion::{is_registry_only, lock_only_shrinks, RegistryIndex};
+use crate::frozen_registry_switch::{is_registry_switch, shipped as shipped_switch};
 use crate::frozen_switch::{changed_lines, names_key};
 
 /// The list as shipped with this build.
@@ -214,6 +215,8 @@ pub fn refusals_indexed(
         },
         _ => false,
     };
+    // the named shape `registry-switch`: exactly the address change of our crate repository (None: the data cannot be read, nothing is excused)
+    let switch = shipped_switch().ok();
     for c in changes {
         let gone = c.new.is_none();
         if is_lock(&c.path) && conversion {
@@ -240,6 +243,9 @@ pub fn refusals_indexed(
             continue;
         }
         if is_lock(&c.path) || is_build_pin(&c.path) {
+            if switch.as_ref().is_some_and(|s| is_registry_switch(c, s)) {
+                continue;
+            }
             if !(conversion && gone) {
                 out.push(Reason::Pin(c.path.clone()));
             }
