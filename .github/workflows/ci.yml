@@ -39,7 +39,7 @@ jobs:
           sudo apt-get update
           # shellcheck disable=SC2086
           sudo apt-get install -y --no-install-recommends $PACKAGES
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f92c2daa88260211a32e3259d7ed1726751c9772
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ac93c2914ce734c7d5fcd5e9d7afe8422f7d4bec
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -53,7 +53,7 @@ jobs:
           cargo clippy --all-targets $FEATURE_FLAGS -- -D warnings -A deprecated
       # tests through the nextest profiles like check.yml (tag -> release, else quick; a repo without that profile runs the default profile = everything, said in the log); doc tests as their own step
       - name: cargo test (nextest profile)
-        uses: FreeSynergy-Net/fs-tool-release/actions/test-profile@f92c2daa88260211a32e3259d7ed1726751c9772
+        uses: FreeSynergy-Net/fs-tool-release/actions/test-profile@ac93c2914ce734c7d5fcd5e9d7afe8422f7d4bec
         with:
           working-directory: ${{ inputs.working-directory }}
           args: ${{ env.FEATURE_FLAGS }}
@@ -66,7 +66,7 @@ jobs:
           python3 -I "$RUNNER_TEMP/check_rust_rules.py" "$PWD"
       - name: Licences (cargo-deny)
         if: inputs.licences
-        uses: FreeSynergy-Net/fs-tool-release/actions/licence-check@f92c2daa88260211a32e3259d7ed1726751c9772
+        uses: FreeSynergy-Net/fs-tool-release/actions/licence-check@ac93c2914ce734c7d5fcd5e9d7afe8422f7d4bec
         with:
           working-directory: ${{ inputs.working-directory }}
 
@@ -80,7 +80,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f92c2daa88260211a32e3259d7ed1726751c9772
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ac93c2914ce734c7d5fcd5e9d7afe8422f7d4bec
         with:
           toolchain: ${{ inputs.msrv }}
           working-directory: ${{ inputs.working-directory }}
