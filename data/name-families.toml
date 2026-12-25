@@ -27,3 +27,8 @@ row = "Advisor1+Advisor3 23.12.2026: family word `repository-` (a data source is
 word = "git-host-"
 cut = "CUT-git D2/N1, CONTRACT-connection"
 row = "Advisor3+Advisor4 25.12.2026: rows of the landing head in VERDICTS (family word `git-host-`, decision A of the strategy: the name stays fs-git-host-local; A2 read CUT-git D2/N1 that way)"
+
+[[family]]
+word = "object-"
+cut = "PAPER-object-contract-2026-12-25 (user decision 25.12.2026: value kinds are objects, every kind = crate fs-object-<kind>, one repo per kind)"
+row = "Advisor4+Advisor2 25.12.2026: object contract paper (sections 1-8 and 9); the rows of the landing head in VERDICTS (family word `object-`: the repos fs-object-<kind> are Rust libraries, no program)"
