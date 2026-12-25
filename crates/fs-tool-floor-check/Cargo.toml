@@ -1,0 +1,17 @@
+[package]
+name = "fs-tool-floor-check"
+version = "0.0.1"
+description = "fs-floor-check: no repo depends on a version of a crate of ours below its security floor (data/security-floor.toml); lock and manifests are read, nothing is changed"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "fs-floor-check"
+path = "src/main.rs"
+
+# Existing first (CLAUDE.md section 8): semver and toml are already used by sibling crates and are in the lock.
+[dependencies]
+semver = "1"
+toml = "0.9"
