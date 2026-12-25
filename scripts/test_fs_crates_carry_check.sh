@@ -6,7 +6,9 @@
 # the crate, a moved GitHub main, a local origin that is ahead of GitHub, a differing carrier diff, a line that is added in the middle).
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-tmp="$(mktemp -d "${TMPDIR:?TMPDIR must be set}/carry-test.XXXXXX")" || exit 1
+tmp_base="${TMPDIR:-${RUNNER_TEMP:-}}"
+[ -n "$tmp_base" ] || { echo "test_fs_crates_carry_check: TMPDIR (or RUNNER_TEMP in Actions) must be set" >&2; exit 2; }
+tmp="$(mktemp -d "$tmp_base/carry-test.XXXXXX")" || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fails=0
 pass() { echo "ok   $1"; }
