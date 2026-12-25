@@ -40,6 +40,8 @@ fn source_gate(a: &ScanArgs, dir: &Path) -> Result<()> {
     let out = std::process::Command::new(bin)
         .args(["check-sources"])
         .arg(dir)
+        // the gate needs no GitHub access, and its stderr is shown in the error: it never gets the token of the scan step
+        .env_remove("GH_TOKEN")
         .args(["--kind", "library", "--mode", "block", "--allow"])
         .arg(&a.allow)
         .output()

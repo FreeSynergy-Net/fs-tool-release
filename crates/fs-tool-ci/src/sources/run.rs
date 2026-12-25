@@ -1,4 +1,4 @@
-//! Pattern: Facade (`fs-release check-sources [dir] [--kind library|program] [--mode off|warn|block]`: the four source gates over a checkout, one output line per finding; rc 0 clean or `warn`/`off`, rc 1 a finding with `block`, rc 2 bad input).
+//! Pattern: Facade (`fs-ci check-sources [dir] [--kind library|program] [--mode off|warn|block]`: the four source gates over a checkout, one output line per finding; rc 0 clean or `warn`/`off`, rc 1 a finding with `block`, rc 2 bad input).
 //!
 //! Default mode is `warn`: the gates are not sharp yet (only a repo that took its own crates from the registry can pass), so no program turns red because of them. `scripts/check_lock_sources.py` stays as it is.
 
@@ -80,12 +80,12 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
 #[must_use]
 pub fn run(a: &SourcesArgs) -> i32 {
     let (Some(kind), Some(mode)) = (Kind::parse(&a.kind), Mode::parse(&a.mode)) else {
-        eprintln!("fs-release check-sources: --kind library|program, --mode off|warn|block");
+        eprintln!("fs-ci check-sources: --kind library|program, --mode off|warn|block");
         return 2;
     };
     if !a.dir.is_dir() {
         eprintln!(
-            "fs-release check-sources: {} is not a directory",
+            "fs-ci check-sources: {} is not a directory",
             a.dir.display()
         );
         return 2;
@@ -96,7 +96,7 @@ pub fn run(a: &SourcesArgs) -> i32 {
     let own = match own_of(a.allow.as_deref()) {
         Ok(o) => o,
         Err(e) => {
-            eprintln!("fs-release check-sources: {e}");
+            eprintln!("fs-ci check-sources: {e}");
             return 2;
         }
     };
