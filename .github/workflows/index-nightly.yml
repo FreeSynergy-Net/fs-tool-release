@@ -1,0 +1,47 @@
+# The nightly proof of the generated crate repository (R4) and the site the deploy takes (R3). READ ONLY: it asks GitHub with the run's own read token,
+# clones the old index (public) and writes nothing to any repo. The crates site (index files, config.json, MANIFEST.sha256 and the .crate files) is
+# kept as the artifact `crates-site` ONLY when the generated index equals the old one row by row; the Repository publish workflow (job assemble) takes
+# it by the run id. Rules of the review: schedule and workflow_dispatch only, main only, contents: read,
+# no persisted credentials, every `uses:` pinned by full sha, concurrency + timeout, a night that could not ask does not count (exit 3, no artifact),
+# no skip rule (every night runs), the summary names the tool sha and the old index commit. Only the `.crate` files that the generated index rows name are copied, each checked against its row checksum. The artifact is the decision of the deploy design:
+# it holds the generated site, never a cache of downloads.
+name: index-nightly
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index-nightly
+  cancel-in-progress: false
+
+jobs:
+  nightly:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@199744f3279a86a786cba6ab8120370ba028e121
+        with:
+          toolchain: pinned
+          cache-key: index-nightly
+      - name: build the tool once from this checkout
+        run: cargo build --locked -q -p fs-release
+      - name: generate, compare, assemble the site (rc 3 means could not ask, the night does not count)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/index-nightly.sh target/debug/fs-release "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nightly" "$RUNNER_TEMP/crates-site"
+      - name: keep the site (only reached when the compare was equal)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates-site
+          path: ${{ runner.temp }}/crates-site
+          retention-days: 14
+          if-no-files-found: error

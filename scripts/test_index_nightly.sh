@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Self test of scripts/index-nightly.sh with a fake fs-release and a file:// old index: equal (site holds the .crate files after the list), different,
+# red, could-not-ask (rc 3, no site). The work folder is under TEST_TMPDIR/TMPDIR, never a bare /tmp outside CI.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+base=${TEST_TMPDIR:-${TMPDIR:-}}
+[ -n "$base" ] || { [ -n "${CI:-}" ] && base=/tmp; } || { echo "set TEST_TMPDIR (not /tmp)"; exit 1; }
+w=$(mktemp -d "$base/index-nightly-test.XXXXXX"); trap 'rm -rf "$w"' EXIT
+git init -q "$w/tool"; git -C "$w/tool" -c user.name=t -c user.email=t@t commit -q --allow-empty -m t
+git init -q "$w/old"; mkdir -p "$w/old/crates/fs-a"; echo old >"$w/old/crates/fs-a/fs-a-0.1.0.crate"
+git -C "$w/old" add -A; git -C "$w/old" -c user.name=t -c user.email=t@t commit -q -m old
+cat >"$w/fake" <<'FAKE'
+#!/usr/bin/env bash
+# fake fs-release: MODE picks the outcome
+case "$2" in
+  generate) [ "$MODE" = ask ] && { echo "result=could-not-ask"; exit 3; }
+            [ "$MODE" = red ] && { echo "result=red"; exit 1; }
+            while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; [ "$1" = --scratch ] && s=$2; shift; done
+            mkdir -p "$out"; echo '{}' >"$out/config.json"; echo "x  config.json" >"$out/MANIFEST.sha256"; echo new >"$s/fs-b-0.2.0-beta.crate"
+            a=$(sha256sum "$OLDDIR/crates/fs-a/fs-a-0.1.0.crate" | cut -d' ' -f1)
+            b=$(sha256sum "$s/fs-b-0.2.0-beta.crate" | cut -d' ' -f1)
+            mkdir -p "$out/fs"; printf '{"name":"fs-a","vers":"0.1.0","cksum":"%s"}\n' "$a" >"$out/fs/a_"; printf '{"name":"fs-b","vers":"0.2.0-beta","cksum":"%s"}' "$b" >"$out/fs/b_"
+            [ "$MODE" = leftover ] && echo refused >"$s/fs-c-9.9.9.crate"
+            [ "$MODE" = dup ] && echo other >"$s/fs-a-0.1.0.crate"
+            echo "result=written files=2" ;;
+  compare)  [ "$MODE" = diff ] && { echo "result=different rows=1"; exit 1; }; echo "result=equal rows=1"; if [ "$MODE" = eqbadrc ]; then exit 1; fi ;;
+esac
+FAKE
+chmod +x "$w/fake"
+run() { MODE=$1 OLDDIR="$w/old" OLD_INDEX_URL="file://$w/old" GITHUB_STEP_SUMMARY="$w/sum" bash "$here/index-nightly.sh" "$w/fake" "$w/tool" "$w/work-$1" "$w/site-$1" | tail -1; }
+declare -A RC OUT
+for m in equal diff red ask leftover dup eqbadrc; do set +e; out=$(run $m); rc=$?; set -e; echo "$m rc=$rc $out"; RC[$m]=$rc; OUT[$m]=$out; done
+[ "${RC[leftover]}" = 0 ] && [ ! -e "$w/site-leftover/crates/fs-c" ] || { echo "FAIL: a refused download left in scratch was published"; exit 1; }
+grep -q 'left_out=1' <<<"${OUT[leftover]}" || { echo "FAIL: the left-out file is not counted in the summary"; exit 1; }
+[ "${RC[eqbadrc]}" = 1 ] || { echo "FAIL: result=equal with a failing compare exit code must be red"; exit 1; }
+[ "${RC[dup]}" = 1 ] || { echo "FAIL: a same-name file with other bytes must be red"; exit 1; }
+[ "${RC[equal]}" = 0 ] && [ "${RC[diff]}" = 1 ] && [ "${RC[red]}" = 1 ] && [ "${RC[ask]}" = 3 ] || { echo "FAIL: exit codes"; exit 1; }
+[ -f "$w/site-equal/crates/fs-a/fs-a-0.1.0.crate" ] && [ -f "$w/site-equal/crates/fs-b/fs-b-0.2.0-beta.crate" ] || { echo "FAIL: crate files not in the site"; exit 1; }
+! grep -q '\.crate' "$w/site-equal/MANIFEST.sha256" || { echo "FAIL: list names a .crate"; exit 1; }
+[ ! -e "$w/site-ask" ] && [ ! -e "$w/site-red" ] || { echo "FAIL: a site exists after a failed night"; exit 1; }
+echo "index-nightly selftest OK"

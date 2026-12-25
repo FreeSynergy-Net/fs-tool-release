@@ -173,6 +173,10 @@ jobs:
         id: fs-crates-carry-check
         continue-on-error: true
         run: bash scripts/test_fs_crates_carry_check.sh
+      - name: index-nightly script self test (fake fs-release, equal different red could-not-ask)
+        id: index-nightly-script
+        continue-on-error: true
+        run: CI=true bash scripts/test_index_nightly.sh
       - name: signing setup script self test (mock gh, mutants)
         id: signing-setup-script
         continue-on-error: true
@@ -278,6 +282,7 @@ jobs:
             gates-library-mode ${{ steps.gates-library-mode.outcome }}
             topmost-changelog-section ${{ steps.topmost-changelog-section.outcome }}
             fs-crates-carry-check ${{ steps.fs-crates-carry-check.outcome }}
+            index-nightly-script ${{ steps.index-nightly-script.outcome }}
             signing-setup-script ${{ steps.signing-setup-script.outcome }}
             lock-check-self ${{ steps.lock-check-self.outcome }}
             set-components-tag ${{ steps.set-components-tag.outcome }}
