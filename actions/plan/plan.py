@@ -10,6 +10,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tomllib
 
 SEMVER = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
@@ -91,6 +92,43 @@ def cargo_packages(workdir):
     return json.loads(raw)["packages"]
 
 
+EXTRA_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+EXTRA_MAX_COUNT, EXTRA_MAX_LENGTH = 4, 48
+
+
+def extra_binaries(workdir, name, service):
+    """The `extra_binaries` of module.toml (a top-level list of names; no workflow input, so a caller cannot pass it): [] when the file or the key is missing.
+
+    Red: the key under `[module]` (one place only), not a list of strings, a name outside `a-z 0-9 -` or longer than 48 characters, more than 4, a duplicate,
+    the service itself, or a name that does not start with `<stem>-` (stem = `fs-<module name>`: `fs-capture-take` belongs to the module `capture`).
+    """
+    path = pathlib.Path(workdir) / "module.toml"
+    if not path.is_file():
+        return []
+    try:
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError) as e:
+        fail(f"module.toml is not readable TOML: {e}")
+    if "extra_binaries" in (data.get("module") or {}):
+        fail("module.toml: `extra_binaries` stands at the top of the file (before the first table), not under [module]")
+    names = data.get("extra_binaries", [])
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        fail("module.toml: `extra_binaries` must be a list of names (strings)")
+    if len(names) > EXTRA_MAX_COUNT:
+        fail(f"module.toml: `extra_binaries` lists {len(names)} names, at most {EXTRA_MAX_COUNT} are allowed")
+    if len(set(names)) != len(names):
+        fail("module.toml: `extra_binaries` names one binary twice")
+    stem = f"fs-{name}-"
+    for n in names:
+        if not EXTRA_NAME.match(n) or len(n) > EXTRA_MAX_LENGTH:
+            fail(f"module.toml: extra binary '{n}': only a-z 0-9 and '-', at most {EXTRA_MAX_LENGTH} characters")
+        if n in service:
+            fail(f"module.toml: extra binary '{n}' is the service binary itself")
+        if not n.startswith(stem):
+            fail(f"module.toml: extra binary '{n}' must start with '{stem}' (the stem of the module '{name}')")
+    return names
+
+
 def main():
     tag = env("TAG") or env("GITHUB_REF_NAME")
     # kind library: the tag may be per-crate, `<crate>-vX.Y.Z` (ONE crate, its own version; library-plan checks the crate by exact name); a binary release stays `vX.Y.Z`
@@ -108,6 +146,14 @@ def main():
     core = ".".join(version.split("-")[0].split("+")[0].split(".")[:3])
 
     kind = env("KIND", "cli")
+    extras = []
+    if kind != "module" and (pathlib.Path(env("WORKDIR", ".")) / "module.toml").is_file():
+        try:
+            listed = "extra_binaries" in tomllib.loads((pathlib.Path(env("WORKDIR", ".")) / "module.toml").read_text(encoding="utf-8"))
+        except (OSError, tomllib.TOMLDecodeError):
+            listed = False
+        if listed:
+            fail(f"module.toml lists `extra_binaries`, but kind '{kind}' has no extra binaries (only kind 'module' does)")
     if kind != "library" and kind not in DEFAULT_FORMATS["linux"]:
         fail("kind must be cli, daemon, app, module, data or library")
     binaries = csv(env("BINARIES"))
@@ -165,6 +211,7 @@ def main():
             fail("kind 'module' needs exactly one binary (the service) in 'binaries'")
         if not MODULE_NAME.match(env("NAME")) or env("NAME").startswith("fs-"):
             fail("kind 'module' needs 'name' = the host module name (lowercase, e.g. planning, no 'fs-' prefix)")
+        extras = extra_binaries(env("WORKDIR", "."), env("NAME"), binaries)
     if kind == "library" and binaries:
         fail("kind 'library' with a non-empty 'binaries': a library has no binaries to package (remove one of the two)")
     if kind != "library" and not binaries:
@@ -203,6 +250,15 @@ def main():
             fail(f"no cargo package provides the binary '{b}'")
         owners += [p for p in extra[:1] if p not in owners]
         have.add(b)
+    # Extra binaries (module.toml): each is a bin target of ANOTHER package than the service (its own cargo call: features of one must never reach the other).
+    extra_packages = {}
+    for b in extras:
+        found = [p for p in pkgs if any(t["name"] == b and "bin" in t["kind"] for t in p["targets"])]
+        if not found:
+            fail(f"module.toml lists the extra binary '{b}', but no cargo package builds it")
+        if any(p["name"] == o["name"] for o in owners for p in found):
+            fail(f"extra binary '{b}' is built by the same cargo package as the service: it needs its own package (a separate cargo call, never together)")
+        extra_packages[b] = found[0]["name"]
     # A binary under crates/ that is not in `binaries` would silently never be packaged: fail unless explicitly ignored.
     ignore = set(csv(env("IGNORE_BINARIES")))
     if "*" not in ignore:
@@ -211,7 +267,7 @@ def main():
             cwd=workdir, check=True, capture_output=True, text=True).stdout)["workspace_root"])
         loose = sorted(
             f"{t['name']} ({p['name']})" for p in pkgs for t in p["targets"]
-            if "bin" in t["kind"] and t["name"] not in binaries and t["name"] not in ignore
+            if "bin" in t["kind"] and t["name"] not in binaries and t["name"] not in extras and t["name"] not in ignore
             and "crates" in pathlib.Path(p["manifest_path"]).relative_to(root).parts[:-1]
         )
         if loose:
@@ -250,6 +306,8 @@ def main():
         "has_macos": env("MACOS") == "true" and kind not in PACKAGE_KINDS,
         "has_arch": bool(linux) and "arch" in formats["linux"] and any(m["arch"] == "x86_64" for m in linux),
     }
+    if extras:  # the key exists only for a module that lists extra binaries (the plan JSON of every other release stays as it was)
+        plan["extra_binaries"] = [{"name": b, "package": extra_packages[b]} for b in extras]
     if plan["has_arch"] and "tar.gz" not in formats["linux"]:
         fail("the 'arch' format is built from the linux tar.gz; add tar.gz to linux-formats")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
