@@ -1,31 +1,31 @@
-# source: fs-crates commit eab685cd24414fc1c390af941019cb4df5279b08
+# source: fs-crates commit 247e9faca167d775a5b89721ee59d65df30e61aa
 
 [[yank]]
 name = "fs-components-mf2"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
 
 [[yank]]
 name = "fs-components-words"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
 
 [[yank]]
 name = "fs-rpc"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
 
 [[yank]]
 name = "fs-settings"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
 
 [[yank]]
 name = "fs-settings-rpc"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
 
 [[yank]]
 name = "fs-trusted-path"
-reason = "yanked in fs-crates at eab685cd24414fc1c390af941019cb4df5279b08"
+reason = "yanked in fs-crates at 247e9faca167d775a5b89721ee59d65df30e61aa"
 version = "0.2.0"
