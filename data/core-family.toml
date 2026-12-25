@@ -3,3 +3,8 @@
 # name starts with one of `deny_crate_prefixes`. Read by `fs-ci check-core-family`; the job `core-family` of check.yml runs it for every repo this list names.
 repo_prefixes = ["fs-core-", "fs-engine-"]
 deny_crate_prefixes = ["fs-kernel-", "fs-lib-"]
+
+# Repos whose first heads may have NO Cargo.lock while a dependency names a registry (the neighbours are unreleased and a lock cannot be made honestly, decided
+# 26.12.2026). A repo off this list without a root lock is rc 2 at once. The list only SHRINKS: an entry goes with the lock-only head after the release of
+# the neighbours, and a new entry is a reviewed data head with two rows.
+lock_pending = ["fs-core-blocks", "fs-core-clock", "fs-core-command", "fs-core-component", "fs-core-compositor", "fs-core-connector", "fs-core-contract", "fs-core-door", "fs-core-engine", "fs-core-format", "fs-core-host", "fs-core-index", "fs-core-module", "fs-core-modules", "fs-core-object", "fs-core-objects", "fs-core-os", "fs-core-registry", "fs-core-session", "fs-core-settings", "fs-core-starter", "fs-core-texts", "fs-core-types", "fs-core-value", "fs-engine-bevy", "fs-engine-blinc"]

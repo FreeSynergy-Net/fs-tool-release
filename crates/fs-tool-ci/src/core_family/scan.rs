@@ -71,11 +71,14 @@ fn manifest_names(doc: &toml::Table) -> Vec<String> {
 ///
 /// # Errors
 /// The path of a file that cannot be read or parsed (no answer is no pass).
-pub fn findings(data: &Data, dir: &Path) -> Result<Vec<String>, String> {
+pub fn findings(data: &Data, dir: &Path, repo: &str) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
     files(dir, &mut paths)?;
     if !dir.join("Cargo.lock").is_file() {
-        return Err(format!("{}: no Cargo.lock at the root (commit the lock: the check reads the whole tree through it)", dir.display()));
+        let pending = data.lock_may_be_pending(repo) && lock_pending(&paths)?;
+        if !pending {
+            return Err(format!("{}: no Cargo.lock at the root (commit the lock: the check reads the whole tree through it)", dir.display()));
+        }
     }
     paths.sort();
     let mut out = Vec::new();
@@ -129,4 +132,46 @@ fn own_twice(lock: &toml::Table) -> Vec<String> {
         }
     }
     local.intersection(&remote).cloned().collect()
+}
+
+/// Whether a missing lock is excused: some manifest has a dependency from a named registry (`registry = "..."`, our own index), and a lock cannot be made honestly
+/// while those neighbours are not released. Without such a dependency the lock can always be made, so its absence is an error.
+fn lock_pending(paths: &[PathBuf]) -> Result<bool, String> {
+    for path in paths.iter().filter(|p| p.ends_with("Cargo.toml")) {
+        let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let doc: toml::Table = text
+            .parse()
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        if has_registry_dependency(&doc) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn has_registry_dependency(doc: &toml::Table) -> bool {
+    let kinds = ["dependencies", "dev-dependencies", "build-dependencies"];
+    let mut holders: Vec<&toml::Table> = vec![doc];
+    if let Some(toml::Value::Table(targets)) = doc.get("target") {
+        holders.extend(targets.values().filter_map(toml::Value::as_table));
+    }
+    let mut tables: Vec<&toml::Table> = holders
+        .iter()
+        .flat_map(|h| kinds.iter().filter_map(|k| h.get(*k)?.as_table()))
+        .collect();
+    tables.extend(
+        doc.get("workspace")
+            .and_then(|w| w.get("dependencies"))
+            .and_then(toml::Value::as_table),
+    );
+    tables
+        .iter()
+        .flat_map(|t| t.values())
+        .any(|v| v.get("registry").is_some())
+}
+
+/// Whether the checkout has no root lock (so `run` can say "lock pending").
+#[must_use]
+pub fn lock_missing(dir: &Path) -> bool {
+    !dir.join("Cargo.lock").is_file()
 }

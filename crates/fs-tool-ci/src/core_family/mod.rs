@@ -10,4 +10,4 @@ mod scan;
 
 pub use data::Data;
 pub use run::{run, CoreFamilyArgs};
-pub use scan::findings;
+pub use scan::{findings, lock_missing};

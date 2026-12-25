@@ -13,6 +13,8 @@ pub struct Data {
     pub repo_prefixes: Vec<String>,
     /// Crate name prefixes that may not appear.
     pub deny_crate_prefixes: Vec<String>,
+    /// Repos that may lack a root lock while a dependency names a registry (the list only shrinks).
+    pub lock_pending: Vec<String>,
 }
 
 impl Data {
@@ -34,6 +36,12 @@ impl Data {
         self.repo_prefixes
             .iter()
             .any(|p| repo.starts_with(p.as_str()))
+    }
+
+    /// Whether this repo is on the list of those whose lock may be pending.
+    #[must_use]
+    pub fn lock_may_be_pending(&self, repo: &str) -> bool {
+        self.lock_pending.iter().any(|r| r == repo)
     }
 
     pub(super) fn denied(&self, name: &str) -> bool {

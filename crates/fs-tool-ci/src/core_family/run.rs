@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use clap::Args;
 
 use super::data::Data;
-use super::scan::findings;
+use super::scan::{findings, lock_missing};
 
 /// Arguments of `check-core-family`.
 #[derive(Args, Debug, Clone)]
@@ -35,12 +35,15 @@ pub fn run(a: &CoreFamilyArgs) -> i32 {
         );
         return 0;
     }
-    match findings(&data, &a.dir) {
+    match findings(&data, &a.dir, &a.repo) {
         Err(e) => {
             eprintln!("check-core-family: cannot read {e}");
             2
         }
         Ok(f) if f.is_empty() => {
+            if lock_missing(&a.dir) && data.lock_may_be_pending(&a.repo) {
+                println!("core-family: note: lock pending: neighbours unreleased (a dependency names a registry and there is no Cargo.lock yet); a lock-only head follows the release");
+            }
             println!(
                 "core-family: {}: no crate of the old families in the crate tree",
                 a.repo

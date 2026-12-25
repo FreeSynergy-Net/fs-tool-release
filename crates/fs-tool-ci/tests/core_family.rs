@@ -70,7 +70,7 @@ fn a_denied_package_name_and_a_locked_transitive_one_are_red() {
     );
     assert_eq!(run(&args("fs-core-host", &named)), 1);
     let locked = repo(CLEAN, Some("[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"fs-kernel-rpc\"\nversion = \"0.9.0\"\n"));
-    let found = findings(&Data::shipped().unwrap(), locked.path()).unwrap();
+    let found = findings(&Data::shipped().unwrap(), locked.path(), "fs-core-types").unwrap();
     assert_eq!(found, vec!["Cargo.lock: fs-kernel-rpc".to_string()]);
 }
 
@@ -109,6 +109,24 @@ fn a_listed_repo_without_a_root_lock_and_a_link_are_no_pass() {
         2,
         "the lock cannot be left out"
     );
+    let pending = repo(
+        &format!("{CLEAN}fs-core-contract = {{ version = \"0.1\", registry = \"freesynergy\" }}\n"),
+        None,
+    );
+    assert_eq!(
+        run(&args("fs-core-types", &pending)),
+        0,
+        "lock pending: the neighbour is not released"
+    );
+    let denied = repo(
+        &format!("{CLEAN}fs-kernel-types = {{ version = \"0.2\", registry = \"freesynergy\" }}\n"),
+        None,
+    );
+    assert_eq!(
+        run(&args("fs-core-types", &denied)),
+        1,
+        "a pending lock never excuses a denied name"
+    );
     let linked = repo(CLEAN, Some(LOCK));
     std::fs::create_dir(linked.path().join("real")).unwrap();
     #[cfg(unix)]
@@ -127,7 +145,7 @@ fn a_listed_repo_without_a_root_lock_and_a_link_are_no_pass() {
 fn an_own_crate_locked_a_second_time_through_a_registry_is_red() {
     let lock = "[[package]]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\nsource = \"sparse+https://repository.freesynergy.net/crates/\"\n";
     let d = repo(CLEAN, Some(lock));
-    let found = findings(&Data::shipped().unwrap(), d.path()).unwrap();
+    let found = findings(&Data::shipped().unwrap(), d.path(), "fs-core-types").unwrap();
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(found[0].starts_with("Cargo.lock: fs-core-types"));
     assert_eq!(run(&args("fs-core-types", &d)), 1);
