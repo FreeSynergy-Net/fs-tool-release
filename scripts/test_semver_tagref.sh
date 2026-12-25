@@ -14,4 +14,16 @@ chk false refs/heads/unreviewed/x-v1.2.3
 chk false refs/pull/12/merge
 chk false refs/tags/release
 chk false ""
+# the version a tag ref releases (tag-version.sh): empty for anything that is no release tag or no semver
+ver="$here/../actions/semver-baseline/tag-version.sh"
+chkv() { local got; got="$(bash "$ver" "$2")"; if [ "$got" = "$1" ]; then echo "ok   version of $2 = '$1'"; else echo "FAIL version of $2 (want '$1', got '$got')"; fails=$((fails + 1)); fi; }
+chkv 0.8.6 refs/tags/v0.8.6
+chkv 0.8.6 refs/tags/fs-kernel-interfaces-v0.8.6
+chkv 1.2.3 refs/tags/vfoo-v1.2.3
+chkv 0.1.0-rc1 refs/tags/v0.1.0-rc1
+chkv "" refs/tags/v1.2
+chkv "" refs/tags/v0.8.6.1
+chkv "" refs/heads/main
+chkv "" refs/heads/unreviewed/x-v1.2.3
+chkv "" ""
 if [ "$fails" -eq 0 ]; then echo "test_semver_tagref: all ok"; else echo "test_semver_tagref: $fails FAILED"; exit 1; fi

@@ -55,6 +55,8 @@ runs:
         REQUIRE_BASELINE: ${{ inputs.require-baseline }}
       run: |
         set -euo pipefail
+        # a TAG run names the version it releases: the caller passes `version:` or, when it passes none, the version is read from the tag ref itself (`tag-version.sh`), so no caller needs a copy of it
+        if [ -z "$VERSION" ] && [ "$(bash "$GITHUB_ACTION_PATH/tag-run.sh" "${GITHUB_REF:-}")" = true ]; then VERSION="$(bash "$GITHUB_ACTION_PATH/tag-version.sh" "${GITHUB_REF:-}")"; fi
         v=(); [ -z "$VERSION" ] || v=(--version "$VERSION")
         [ "$REQUIRE_BASELINE" != true ] || v+=(--require-baseline)
         # a run of the TAG of the new version compares with the PREVIOUS release, never with the release itself (it would always pass)
