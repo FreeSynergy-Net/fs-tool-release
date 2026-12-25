@@ -169,13 +169,16 @@ check_in "blinc-extra: the expired error names name, tag and date" "$(cat "$TB/o
 if lockx "blinc_noise 0.1.0 $XO/blinc_noise?tag=fs-blinc_noise-0.1.0-2#$SC" | LK; then fail "blinc-extra: any expired entry makes the gate red"; else pass "blinc-extra: any expired entry makes the gate red, also for the other tag"; fi
 if lockx | LK; then fail "blinc-extra: expiry is red also for a lock without Blinc"; else pass "blinc-extra: expiry is red for every repo"; fi
 unset BLINC_TODAY
-# the real file carries exactly the four fork approvals (tag, full sha, base) and loads
+# the real file carries exactly the seven fork approvals (the four -1 pins and the three unchanged upstream pins -2: tag, full sha, base) and loads
 RA="$ROOT/scripts/blinc-approved.txt"
-[ "$(grep -c '^extra ' "$RA")" = 4 ] && pass "blinc-extra: real blinc-approved.txt has exactly four extra lines" || fail "blinc-extra: real blinc-approved.txt must have exactly four extra lines"
+[ "$(grep -c '^extra ' "$RA")" = 7 ] && pass "blinc-extra: real blinc-approved.txt has exactly seven extra lines" || fail "blinc-extra: real blinc-approved.txt must have exactly seven extra lines"
 for l in "blinc_noise fs-blinc_noise-0.1.0-1 38e109ac11845699e6537b8ed0170f44fe451fad  # base 38e109ac11845699e6537b8ed0170f44fe451fad" \
-  "blinc_canvas_kit fs-blinc_canvas_kit-0.5.1-1 d45fec2cd1991e4ce1a956826006ed5feb82570d  # base 09031aa934328313ed4488060b56f58897ae73bb" \
-  "blinc_portal_ui fs-blinc_portal_ui-0.1.0-1 8f6808831f7fe49d18c997c6ffc37b6666d134f4  # base 41c40a9e3da33148eb789e096debbd8ac9eb56a8" \
-  "blinc_node_editor fs-blinc_node_editor-0.1.0-1 587f4e001926f29ed0278769a46afa2dac5329cc  # base 248be85d54d2c0b1b02e872a02a1e43a962373e0"; do
+  "blinc_canvas_kit fs-blinc_canvas_kit-0.5.1-1 d45fec2cd1991e4ce1a956826006ed5feb82570d  # base 09031aa934328313ed4488060b56f58897ae73bb expires 2026-12-31" \
+  "blinc_portal_ui fs-blinc_portal_ui-0.1.0-1 8f6808831f7fe49d18c997c6ffc37b6666d134f4  # base 41c40a9e3da33148eb789e096debbd8ac9eb56a8 expires 2026-12-31" \
+  "blinc_node_editor fs-blinc_node_editor-0.1.0-1 587f4e001926f29ed0278769a46afa2dac5329cc  # base 248be85d54d2c0b1b02e872a02a1e43a962373e0 expires 2026-12-31" \
+  "blinc_node_editor fs-blinc_node_editor-0.1.0-2 248be85d54d2c0b1b02e872a02a1e43a962373e0  # base 248be85d54d2c0b1b02e872a02a1e43a962373e0" \
+  "blinc_canvas_kit fs-blinc_canvas_kit-0.5.1-2 09031aa934328313ed4488060b56f58897ae73bb  # base 09031aa934328313ed4488060b56f58897ae73bb" \
+  "blinc_portal_ui fs-blinc_portal_ui-0.1.0-2 41c40a9e3da33148eb789e096debbd8ac9eb56a8  # base 41c40a9e3da33148eb789e096debbd8ac9eb56a8"; do
   grep -qxF "extra $l" "$RA" && pass "blinc-extra: real file has extra ${l%% *}" || fail "blinc-extra: real file lacks the line of extra ${l%% *}"
 done
 python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$RA" - </dev/null >/dev/null && pass "blinc-extra: real blinc-approved.txt loads" || fail "blinc-extra: real blinc-approved.txt must load"
