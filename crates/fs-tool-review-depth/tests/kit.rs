@@ -85,6 +85,8 @@ fn k6_the_classifier_its_data_and_the_steering_files_are_security() {
     for path in [
         "data/review-depth.toml",
         "data/security-list.toml",
+        "data/security-floor.toml",
+        "crates/fs-tool-floor-check/src/scan.rs",
         ".fs/release.toml",
         "CLAUDE.md",
         "AGENTS.md",

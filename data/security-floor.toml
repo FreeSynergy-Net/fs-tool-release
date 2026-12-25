@@ -1,0 +1,10 @@
+# data/security-floor.toml: the lowest good version of a crate of ours (the "floor"). A repo that depends on a lower version is refused by `fs-floor-check`.
+# Closed schema: one row per crate, crate starts with `fs-`, first_good is one full release version (no range, no pre-release); no exception list.
+# The data may only grow: a row may be added and a first_good raised; lowering or removing is a security change with rows of two advisors.
+changed_by = "rows asked: pair 1 and pair 2, 25.12.2026 (the in_person hole: first floor row)"
+
+[[floor]]
+crate = "fs-kernel-interfaces"
+first_good = "0.11.0"
+reason = "an AI seat on a person's connection (actor person, initiator AI) and a run-marked context were counted as in person, so every human_only command, the vault person()/leasing() paths and the profile write admitted them"
+advisory = "fs-kernel-interfaces 0.11.0: in_person counts only a human initiator on a non-run context"
