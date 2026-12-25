@@ -25,6 +25,8 @@ fn args(dir: &Path) -> PinDepsArgs {
     PinDepsArgs {
         dir: dir.to_path_buf(),
         set: vec![],
+        registry: None,
+        old_registry: None,
         check: false,
     }
 }

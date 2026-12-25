@@ -7,7 +7,9 @@
 
 mod edit;
 mod names;
+mod registry;
 mod run;
 
 pub use edit::{edit, Edited, Outcome};
+pub use registry::{switch_dir, Switch, Switched};
 pub use run::{run, PinDepsArgs};

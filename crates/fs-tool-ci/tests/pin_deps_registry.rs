@@ -1,0 +1,118 @@
+//! Pattern: Arrange-Act-Assert (the registry switch of `pin-deps --registry`: config and lock source lines change, versions and checksums never, a leftover old address is listed and red).
+
+use std::fs;
+
+use fs_tool_ci::pin_deps::{run, switch_dir, PinDepsArgs, Switch};
+
+const OLD: &str = "https://github.com/FreeSynergy-Net/fs-crates";
+const NEW: &str = "https://repository.freesynergy.net/crates";
+
+const LOCK: &str = "[[package]]\nname = \"fs-rpc\"\nversion = \"0.7.0\"\nsource = \"registry+https://github.com/FreeSynergy-Net/fs-crates\"\nchecksum = \"abc123\"\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"def456\"\n";
+const CONFIG: &str =
+    "[registries.freesynergy]\nindex = \"https://github.com/FreeSynergy-Net/fs-crates\"\n";
+
+fn repo(config: &str, lock: &str) -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    fs::create_dir_all(d.path().join(".cargo")).unwrap();
+    fs::write(d.path().join(".cargo/config.toml"), config).unwrap();
+    fs::write(d.path().join("Cargo.lock"), lock).unwrap();
+    d
+}
+
+fn args(dir: &std::path::Path, check: bool) -> PinDepsArgs {
+    PinDepsArgs {
+        dir: dir.into(),
+        set: vec![],
+        registry: Some(NEW.into()),
+        old_registry: Some(OLD.into()),
+        check,
+    }
+}
+
+#[test]
+fn config_and_lock_sources_switch_and_nothing_else_changes() {
+    let d = repo(CONFIG, LOCK);
+    assert_eq!(run(&args(d.path(), false)), 0);
+    let config = fs::read_to_string(d.path().join(".cargo/config.toml")).unwrap();
+    assert!(config.contains("index = \"sparse+https://repository.freesynergy.net/crates/\""));
+    let lock = fs::read_to_string(d.path().join("Cargo.lock")).unwrap();
+    assert!(lock.contains("source = \"sparse+https://repository.freesynergy.net/crates/\""));
+    assert!(
+        lock.contains("registry+https://github.com/rust-lang/crates.io-index"),
+        "other registries stay"
+    );
+    assert!(
+        lock.contains("version = \"0.7.0\"")
+            && lock.contains("checksum = \"abc123\"")
+            && lock.contains("checksum = \"def456\"")
+    );
+    assert_eq!(
+        lock.replace(
+            "sparse+https://repository.freesynergy.net/crates/",
+            "registry+https://github.com/FreeSynergy-Net/fs-crates"
+        ),
+        LOCK
+    );
+}
+
+#[test]
+fn check_writes_nothing_and_is_red_while_a_line_would_change() {
+    let d = repo(CONFIG, LOCK);
+    assert_eq!(run(&args(d.path(), true)), 1);
+    assert_eq!(
+        fs::read_to_string(d.path().join("Cargo.lock")).unwrap(),
+        LOCK
+    );
+    assert_eq!(run(&args(d.path(), false)), 0);
+    assert_eq!(run(&args(d.path(), true)), 0, "a switched repo is green");
+}
+
+#[test]
+fn a_patch_block_and_a_script_that_name_the_old_address_are_left_and_red() {
+    let d = repo(
+        &format!("{CONFIG}\n[patch.\"{OLD}\"]\nfs-x = {{ path = \"../fs-x\" }}\n"),
+        LOCK,
+    );
+    fs::create_dir_all(d.path().join("scripts")).unwrap();
+    fs::write(d.path().join("scripts/x.sh"), format!("git clone {OLD}\n")).unwrap();
+    let s = Switch::new(OLD, NEW).unwrap();
+    let done = switch_dir(d.path(), &s, false);
+    assert!(
+        done.left
+            .iter()
+            .any(|l| l.starts_with(".cargo/config.toml:") && l.ends_with("patch block")),
+        "{:?}",
+        done.left
+    );
+    assert!(
+        done.left
+            .iter()
+            .any(|l| l.starts_with("scripts/x.sh:1") && l.ends_with("old address")),
+        "{:?}",
+        done.left
+    );
+    assert_eq!(run(&args(d.path(), false)), 1);
+}
+
+#[test]
+fn bad_addresses_are_refused() {
+    assert!(Switch::new("registry+https://github.com/o/r", NEW).is_err());
+    assert!(Switch::new(OLD, "http://example.org/crates").is_err());
+    assert!(Switch::new(OLD, "https://user@example.org/crates").is_err());
+    assert!(Switch::new("", NEW).is_err());
+    let d = repo(CONFIG, LOCK);
+    let mut a = args(d.path(), false);
+    a.registry = Some("http://x".into());
+    assert_eq!(run(&a), 2);
+}
+
+#[test]
+fn the_trailing_slash_of_either_address_does_not_matter() {
+    let d = repo(&CONFIG.replace("fs-crates\"", "fs-crates/\""), LOCK);
+    let s = Switch::new(&format!("{OLD}/"), &format!("{NEW}/")).unwrap();
+    let done = switch_dir(d.path(), &s, false);
+    assert!(done.left.is_empty(), "{:?}", done.left);
+    assert!(fs::read_to_string(d.path().join(".cargo/config.toml"))
+        .unwrap()
+        .contains("sparse+https://repository.freesynergy.net/crates/\""));
+}

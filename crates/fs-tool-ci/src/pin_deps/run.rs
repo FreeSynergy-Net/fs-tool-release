@@ -15,8 +15,19 @@ pub struct PinDepsArgs {
     #[arg(default_value = ".")]
     pub dir: PathBuf,
     /// A crate and the minimum version it gets, `NAME=X.Y.Z` (repeatable).
-    #[arg(long = "set", value_name = "NAME=VERSION", required = true)]
+    #[arg(
+        long = "set",
+        value_name = "NAME=VERSION",
+        required_unless_present = "registry"
+    )]
     pub set: Vec<String>,
+    /// The registry switch (R5): the new repository URL; `--old-registry` names the old one. Rewrites `.cargo/config.toml` and the source lines of
+    /// `Cargo.lock`, lists every other place that names the old address (rc 1 while one is left); versions and checksums never change.
+    #[arg(long, value_name = "URL", requires = "old_registry")]
+    pub registry: Option<String>,
+    /// The old index URL of the switch, as written in `.cargo/config.toml`.
+    #[arg(long, value_name = "URL", requires = "registry")]
+    pub old_registry: Option<String>,
     /// Write nothing; rc 1 when a line would change.
     #[arg(long)]
     pub check: bool,
@@ -55,6 +66,29 @@ fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
 /// Runs the command; rc 0 = done (or nothing to do), 1 = `--check` found a line to change, 2 = bad input.
 #[must_use]
 pub fn run(a: &PinDepsArgs) -> i32 {
+    let switched = match (&a.registry, &a.old_registry) {
+        (Some(new), Some(old)) => match super::Switch::new(old, new) {
+            Ok(sw) => Some(super::switch_dir(&a.dir, &sw, a.check)),
+            Err(m) => {
+                eprintln!("pin-deps: {m}");
+                return 2;
+            }
+        },
+        _ => None,
+    };
+    let mut registry_rc = 0;
+    if let Some(sw) = &switched {
+        for f in &sw.changed {
+            println!("{}: registry address switched", f.display());
+        }
+        for l in &sw.left {
+            println!("pin-deps: still names the old address: {l}");
+        }
+        registry_rc = i32::from(!sw.left.is_empty() || (a.check && !sw.changed.is_empty()));
+        if a.set.is_empty() {
+            return registry_rc;
+        }
+    }
     let set = match pairs(&a.set) {
         Ok(s) => s,
         Err(m) => {
@@ -122,5 +156,7 @@ pub fn run(a: &PinDepsArgs) -> i32 {
     for name in &missing {
         println!("pin-deps: no dependency line names {name} (key or package) in any Cargo.toml: nothing was pinned for it");
     }
-    i32::from(conflicts > 0 || (a.check && (changed > 0 || !missing.is_empty())))
+    registry_rc.max(i32::from(
+        conflicts > 0 || (a.check && (changed > 0 || !missing.is_empty())),
+    ))
 }

@@ -126,6 +126,8 @@ fn args(dir: &std::path::Path, check: bool) -> PinDepsArgs {
     PinDepsArgs {
         dir: dir.to_path_buf(),
         set: vec!["fs-rpc=0.14.4".into(), "fs-kernel-types=0.2.5".into()],
+        registry: None,
+        old_registry: None,
         check,
     }
 }
