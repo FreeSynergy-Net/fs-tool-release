@@ -160,7 +160,27 @@ fn provider(units: &[Unit], at: usize, d: &Dep) -> Option<usize> {
         .min_by(|a, b| version(a).cmp(version(b)))
 }
 
-/// Puts the units (given in allow-list order, tags oldest first) into dependency order; the tags of one repo stay in their order.
+/// The units of the nearest strictly OLDER version of the repo of `units[at]` (the oldest-first rule; the given order does not matter, only the versions). Tags of the SAME version (the per-crate
+/// tags `fs-kernel-os-v0.11.0`, `fs-kernel-events-v0.11.0`, ... of one repo) have no order among themselves: their given order is arbitrary, and only their real
+/// dependencies decide (the fixed chain "each after the one before" made a false cycle with them: index run 51814544403, nine groups held back).
+fn older_of_same_repo(units: &[Unit], at: usize) -> Vec<usize> {
+    let older = |i: &usize| {
+        units[*i].repo == units[at].repo && units[*i].tag.version < units[at].tag.version
+    };
+    let Some(nearest) = (0..units.len())
+        .filter(older)
+        .map(|i| &units[i].tag.version)
+        .max()
+    else {
+        return Vec::new();
+    };
+    (0..units.len())
+        .filter(older)
+        .filter(|&i| &units[i].tag.version == nearest)
+        .collect()
+}
+
+/// Puts the units (given in allow-list order, tags oldest first) into dependency order; a tag of one repo comes after the tags of the nearest older version of that repo (the given order of tags of ONE version does not count: only their real dependencies decide).
 /// A really bad group (a cycle) and every unit that needs it is quarantined: it is returned in `held` with the reason, never fatal for the rest.
 ///
 /// # Errors
@@ -168,9 +188,7 @@ fn provider(units: &[Unit], at: usize, d: &Dep) -> Option<usize> {
 pub(super) fn order_units(mut units: Vec<Unit>) -> Result<Ordered> {
     let mut needs = Vec::with_capacity(units.len());
     for at in 0..units.len() {
-        let mut n: Vec<Need> = (0..at)
-            .rev()
-            .find(|&i| units[i].repo == units[at].repo)
+        let mut n: Vec<Need> = older_of_same_repo(&units, at)
             .into_iter()
             .map(|on| Need {
                 on,
@@ -228,71 +246,5 @@ pub(super) struct Ordered {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn tag(v: &str) -> TagInfo {
-        TagInfo {
-            krate: None,
-            name: format!("v{v}"),
-            version: Version::parse(v).unwrap(),
-            tag_object: String::new(),
-            commit: None,
-        }
-    }
-
-    fn unit(repo: &str, v: &str, pending: &[&str], deps: &[(&str, &str, &str)]) -> Unit {
-        Unit {
-            repo: repo.into(),
-            tag: tag(v),
-            commit: String::new(),
-            dir: PathBuf::new(),
-            wanted: pending.iter().map(ToString::to_string).collect(),
-            pending: pending.iter().map(ToString::to_string).collect(),
-            deps: deps
-                .iter()
-                .map(|(p, n, r)| Dep {
-                    package: (*p).into(),
-                    name: (*n).into(),
-                    req: VersionReq::parse(r).unwrap(),
-                    registry: "freesynergy".into(),
-                    dev: false,
-                })
-                .collect(),
-            from_run: Vec::new(),
-            part: None,
-        }
-    }
-
-    /// The case of fs-kernel-interfaces v0.8.1 + v0.8.2 (C6): the sibling `b` of v0.8.1 is already entered, so 0.8.1 has only `a` pending
-    /// and `a` requires `b ^0.8.1`; only the 0.8.2 unit offers a `b`. That is no cycle: a tag never needs a later tag of its own repo.
-    #[test]
-    fn two_unentered_tags_of_one_repo_are_no_false_cycle() {
-        let units = vec![
-            unit("r", "0.8.1", &["a"], &[("a", "b", "^0.8.1")]),
-            unit("r", "0.8.2", &["a", "b"], &[("a", "b", "^0.8.1")]),
-        ];
-        let o = order_units(units).unwrap();
-        assert!(o.held.is_empty(), "{:?}", o.held);
-        let tags: Vec<_> = o.units.iter().map(|u| u.tag.name.clone()).collect();
-        assert_eq!(tags, ["v0.8.1", "v0.8.2"]);
-    }
-
-    #[test]
-    fn a_really_bad_group_is_held_and_an_unrelated_repo_is_still_ordered() {
-        // x needs y and y needs x (two repos, a real cycle); z is unrelated
-        let units = vec![
-            unit("x", "1.0.0", &["xa"], &[("xa", "ya", "^1")]),
-            unit("y", "1.0.0", &["ya"], &[("ya", "xa", "^1")]),
-            unit("z", "1.0.0", &["za"], &[]),
-        ];
-        let o = order_units(units).unwrap();
-        assert_eq!(o.units.len(), 1);
-        assert_eq!(o.units[0].repo, "z");
-        assert!(
-            o.held.iter().any(|h| h.contains("dependency cycle")),
-            "{:?}",
-            o.held
-        );
-    }
-}
+#[path = "unit_tests.rs"]
+mod tests;
