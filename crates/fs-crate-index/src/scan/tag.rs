@@ -46,8 +46,12 @@ fn source_gate(a: &ScanArgs, dir: &Path) -> Result<()> {
         .context("cannot start the source gate")?;
     ensure!(
         out.status.success(),
-        "source gates red (no tracked Cargo.lock, so they carry the supply-chain rule):\n{}",
-        String::from_utf8_lossy(&out.stdout)
+        "source gates red (no tracked Cargo.lock, so they carry the supply-chain rule), exit {}:\nstdout:\n{}\nstderr:\n{}",
+        out.status
+            .code()
+            .map_or_else(|| "by signal".to_string(), |c| c.to_string()),
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
     );
     Ok(())
 }

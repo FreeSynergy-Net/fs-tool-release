@@ -86,6 +86,28 @@ fn a_lockless_library_with_a_red_source_gate_is_red() {
 }
 
 #[test]
+fn a_source_gate_that_rejects_the_subcommand_shows_its_stderr_and_exit_code() {
+    // the gate binary is the wrong program (it does not know `check-sources`): its message is on stderr, and the scan must show it with the exit code, never an empty list
+    let mut w = World::new();
+    let mut s = lockless(&mut w);
+    let bin = w.root.join("gate-wrong.sh");
+    fs::write(
+        &bin,
+        "#!/bin/sh\necho \"unrecognized subcommand check-sources\" >&2\nexit 2\n",
+    )
+    .unwrap();
+    ok(&run(&w.root, "chmod", &["+x", bin.to_str().unwrap()], &[]));
+    s.sources_gate = Some(bin);
+    let r = scan(&s).unwrap();
+    assert!(r.entries == 0, "{r:?}");
+    let e = r.error.as_deref().unwrap_or("");
+    assert!(
+        e.contains("exit 2") && e.contains("unrecognized subcommand check-sources"),
+        "{r:?}"
+    );
+}
+
+#[test]
 fn a_committed_lock_keeps_locked_and_needs_no_source_gate() {
     let mut w = World::new();
     w.release("0.0.7", 42);
