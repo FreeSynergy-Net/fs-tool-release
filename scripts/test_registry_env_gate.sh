@@ -6,7 +6,7 @@ fails=0; ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fails=$((fails + 1));
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 bash "$here/registry-env-gate.sh" "$root" && ok "this repo is green" || bad "this repo is red"
 mkdir -p "$tmp/.github/workflows"; cp "$root"/.github/workflows/*.yml "$tmp/.github/workflows/"
-sed -i '0,/CARGO_REGISTRIES_FREESYNERGY_INDEX=[^ ]* cargo install/s//cargo install/' "$tmp/.github/workflows/check.yml"
+sed -Ei '0,/CARGO_REGISTRIES_FREESYNERGY_INDEX=[^ ]* (\$\{FS_NET_RETRY[^}]*\} )?cargo install/s//\1cargo install/' "$tmp/.github/workflows/check.yml"
 if bash "$here/registry-env-gate.sh" "$tmp" 2>/dev/null; then bad "mutant (variable removed) stayed green"; else ok "mutant (variable removed) is red"; fi
 # an install of the package fs-ci without the variable is red as well (the CI half of the tool, M3 of the split)
 mkdir -p "$tmp/ci/.github/workflows"

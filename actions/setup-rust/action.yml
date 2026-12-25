@@ -18,6 +18,10 @@ runs:
       run: |
         if [ "$WANTED" = pinned ]; then WANTED=$(tr -d '[:space:]' < "$GITHUB_ACTION_PATH/../../RUST_VERSION"); fi
         echo "toolchain=$WANTED" >> "$GITHUB_OUTPUT"
+        # the registry host answers a burst of parallel downloads with 503 (a tag run is a cold run: no cache, every job downloads every crate at once): cargo retries 10 times (the default is 3);
+        # FS_NET_RETRY names scripts/net-retry.sh, which the steps of the reusable workflows put before their `cargo install` (a longer wait, only for a network error)
+        echo "CARGO_NET_RETRY=10" >> "$GITHUB_ENV"
+        echo "FS_NET_RETRY=$GITHUB_ACTION_PATH/../../scripts/net-retry.sh" >> "$GITHUB_ENV"
     - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
       with:
         toolchain: ${{ steps.tc.outputs.toolchain }}
@@ -39,6 +43,17 @@ runs:
     - name: Drop the cached registry index
       shell: bash
       run: rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
+    # Fetch every crate of the committed lock ONCE, with retries and waits for a 503 of the download host (scripts/net-retry.sh); the later cargo calls then find them in the cache. A repo without a tracked lock
+    # (a library) or without a Cargo.toml (a sheet module) fetches nothing here.
+    - name: Fetch the locked crates (retry on a network error)
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        if [ -f Cargo.toml ] && [ -f Cargo.lock ] && git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+          bash "$GITHUB_ACTION_PATH/../../scripts/net-retry.sh" -- cargo fetch --locked
+        else
+          echo "no Cargo.toml with a tracked Cargo.lock here: nothing to fetch ahead"
+        fi
     # A sheet module (no Cargo.toml in the workspace directory) must not keep a `target` folder the rust-cache restore brought along from another shape of the same cache key: the module `commands` gate refuses ANY file in a sheet module's folder (stop rule 3), fs-module-task run 51110785479.
     - name: Remove a restored target folder of a sheet module
       shell: bash
