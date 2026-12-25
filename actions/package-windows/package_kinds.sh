@@ -34,7 +34,7 @@ set_msis() {
 }
 
 msi_kind_package() {
-  local kind w out bin; kind=$(plan_get kind); w="$RUNNER_TEMP/wix-$kind"; rm -rf "$w"; mkdir -p "$w"
+  local kind w out bin e; kind=$(plan_get kind); w="$RUNNER_TEMP/wix-$kind"; rm -rf "$w"; mkdir -p "$w"
   command -v fs-blueprint >/dev/null || die "fs-blueprint is not installed (the workflow builds it from its own commit)"
   case "$kind" in
     module)
@@ -46,6 +46,10 @@ msi_kind_package() {
       fi
       group "build $TRIPLE"; cargo_build "$TRIPLE"; endgroup
       bin=$(bin_path "$TRIPLE" "${bins[0]}" .exe); pe_ok "$bin" || die "the built service $bin is not a Windows program (link, missing or no PE)"
+      for e in $(extra_binaries_csv | tr ',' ' '); do   # extra binaries of module.toml, each built in its OWN cargo call above
+        pe_ok "$(bin_path "$TRIPLE" "$e" .exe)" || die "the built extra binary $e is not a Windows program (link, missing or no PE)"
+        echo "extra binary $e sha256 $(sha256sum "$(bin_path "$TRIPLE" "$e" .exe)" | cut -d' ' -f1)"
+      done
       fs-blueprint package msi module . --name "$name" --pkg-version "$core" --binary "$bin" --arch "$ARCH" --out "$w" ;;
     data)
       if [[ -f packaging/sets.list ]]; then set_msis "$w" "$dist"; return 0; fi   # a set repository: one MSI per set, named by its package

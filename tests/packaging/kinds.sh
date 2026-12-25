@@ -54,6 +54,22 @@ out=$(STUB_ELF=b7 run_kind "$TK/mod" "$plan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 
 out=$(run_kind "$TK/mod" "$plan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && ! grep -q "^fs-blueprint" <<<"$out" && pass "kinds: a non-ELF service is refused" || fail "kinds: non-ELF must fail (rc=$KRC)"
 out=$(STUB_ELF=b7 run_kind "$TK/mod" "$(make_plan "$TK/mod" BINARIES=planning-service KIND=module NAME=planning)" aarch64 aarch64-unknown-linux-gnu); KRC=$(cat "$T/krc")
 [[ $KRC -eq 0 ]] && check_has "kinds: aarch64 module RPM" "$out" "fs-module-planning-0.1.1-1.aarch64.rpm" || fail "kinds: aarch64 module rc=$KRC"
+# --- extra binaries (module.toml `extra_binaries`): each is built in its OWN cargo call, behind the service, and checked like the service
+TX="$T/kindsx"; mkdir -p "$TX"
+printf '[workspace]\nmembers = ["svc", "take"]\nresolver = "2"\n' > "$TX/Cargo.toml"
+make_pkg "$TX/svc" fs-modules-planning 0.1.1 planning-service
+make_pkg "$TX/take" fs-planning-take 0.1.1 fs-planning-take
+printf 'extra_binaries = ["fs-planning-take"]\nschema = 2\n' > "$TX/module.toml"; : > "$TX/LICENSE-MIT"
+xplan=$(make_plan "$TX" GITHUB_REPOSITORY=O/fs-module-planning BINARIES=planning-service KIND=module NAME=planning)
+check_in "kinds: extra binary: the plan lists it with its package" "$(jq -c .extra_binaries <<<"$xplan")" '[{"name":"fs-planning-take","package":"fs-planning-take"}]'
+out=$(STUB_ELF=3e run_kind "$TX" "$xplan"); KRC=$(cat "$T/krc")
+[[ $KRC -eq 0 ]] && pass "kinds: extra binary: packaging succeeds" || fail "kinds: extra binary: packaging rc=$KRC"
+check_has "kinds: extra binary: the service has its own cargo call" "$out" "cargo build --release --locked --target $X -p fs-modules-planning --bin planning-service"
+check_has "kinds: extra binary: the extra binary has its own cargo call" "$out" "cargo build --release --locked --target $X -p fs-planning-take --bin fs-planning-take"
+check_lacks "kinds: extra binary: no cargo call builds both" "$(grep '^cargo build' <<<"$out")" "--bin planning-service --bin fs-planning-take"
+check_lacks "kinds: extra binary: no cargo call builds both (other order)" "$(grep '^cargo build' <<<"$out")" "--bin fs-planning-take --bin planning-service"
+[[ "$(grep -n '^cargo build' <<<"$out" | head -1)" == *planning-service* ]] && pass "kinds: extra binary: the service is built first" || fail "kinds: extra binary: build order"
+out=$(run_kind "$TX" "$xplan"); KRC=$(cat "$T/krc"); [[ $KRC -ne 0 ]] && pass "kinds: extra binary: a non-ELF build output is refused" || fail "kinds: extra binary: non-ELF accepted"
 # a link as service (K7): cargo stub leaves a link where the build output should be
 mkdir -p "$TK/link-bin"; { printf '\x7fELF'; head -c 14 /dev/zero; printf '\x3e\0'; } > "$TK/real-elf"  # a VALID ELF behind the link: only the link check can refuse it
 printf '#!/usr/bin/env bash\nif [[ "$1" == metadata ]]; then exec %s "$@"; fi\nif [[ "$1" == build ]]; then while [[ $# -gt 0 ]]; do case "$1" in --bin) b=$2 ;; esac; shift; done; mkdir -p "target/x86_64-unknown-linux-gnu/release"; ln -s %s "target/x86_64-unknown-linux-gnu/release/$b"; fi\n' "$REAL_CARGO" "$TK/real-elf" > "$TK/link-bin/cargo"

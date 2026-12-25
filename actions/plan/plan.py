@@ -212,6 +212,10 @@ def main():
         if not MODULE_NAME.match(env("NAME")) or env("NAME").startswith("fs-"):
             fail("kind 'module' needs 'name' = the host module name (lowercase, e.g. planning, no 'fs-' prefix)")
         extras = extra_binaries(env("WORKDIR", "."), env("NAME"), binaries)
+        repo = env("GITHUB_REPOSITORY").rsplit("/", 1)[-1]
+        if extras and repo != f"fs-module-{env('NAME')}":
+            fail(f"extra binaries need 'name' = the module of this repo: the repo is '{repo}', so the name must be '{repo.removeprefix('fs-module-')}' "
+                 "(a repo may only claim the stem `fs-<its own module>-`)")
     if kind == "library" and binaries:
         fail("kind 'library' with a non-empty 'binaries': a library has no binaries to package (remove one of the two)")
     if kind != "library" and not binaries:
@@ -256,6 +260,8 @@ def main():
         found = [p for p in pkgs if any(t["name"] == b and "bin" in t["kind"] for t in p["targets"])]
         if not found:
             fail(f"module.toml lists the extra binary '{b}', but no cargo package builds it")
+        if len(found) > 1:
+            fail(f"extra binary '{b}' is built by more than one cargo package ({', '.join(p['name'] for p in found)}): the name must be unique")
         if any(p["name"] == o["name"] for o in owners for p in found):
             fail(f"extra binary '{b}' is built by the same cargo package as the service: it needs its own package (a separate cargo call, never together)")
         extra_packages[b] = found[0]["name"]

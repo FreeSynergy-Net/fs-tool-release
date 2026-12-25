@@ -22,6 +22,10 @@ has_format() {
 # cargo_args -> the package / feature selection shared by build and packaging tools.
 cargo_pkg_args() { local p; p=$(plan_get cargo_package); [[ -n "$p" ]] && printf -- '-p\n%s\n' "$p"; return 0; }
 
+# extra_binaries_csv -> the names of the plan's `extra_binaries` (module.toml, checked by the plan: each has its OWN cargo package), comma joined, "" when none.
+# package_groups adds them behind the service, so each lands in its own group = its own cargo call (the features of one package never reach the other).
+extra_binaries_csv() { jq -r '[.extra_binaries[]?.name] | join(",")' <<<"$PLAN"; }
+
 # --- Package planning (pattern: Value object - a "group" is one cargo package plus the binaries it provides) ---
 # One group = one cargo package = one deb and one rpm. Contract:
 #   package_groups        stdout: one line per cargo package that provides requested binaries,
@@ -33,7 +37,7 @@ cargo_pkg_args() { local p; p=$(plan_get cargo_package); [[ -n "$p" ]] && printf
 #                         has more than one group); nothing for a single-package repo without cargo_package (as before).
 package_groups() {
   local out
-  out=$(cargo metadata --format-version 1 --no-deps | jq -r --arg bins "$(plan_get binaries)" --arg want "$(plan_get cargo_package)" '
+  out=$(cargo metadata --format-version 1 --no-deps | jq -r --arg bins "$(plan_get binaries)$(extra_binaries_csv | sed 's/^./,&/')" --arg want "$(plan_get cargo_package)" '
     .packages as $p
     | reduce ($bins | split(",") | map(select(length > 0)))[] as $b ([];
         ([$p[] | select(any(.targets[]; .name == $b and (.kind | index("bin"))))] | map(.name)) as $o

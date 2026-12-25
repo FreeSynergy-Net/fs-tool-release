@@ -56,6 +56,14 @@ blueprint_package() {
       bin=$(bin_path "$TRIPLE" "$b")
       plain_file "$bin" || die "the built service $bin is not a plain file (link or missing)"
       elf_machine_ok "$bin" "$ARCH" || die "the built service $bin is no ELF for $ARCH"
+      # extra binaries of module.toml (the plan checked names and packages): each was built in its OWN cargo call above; same checks as the service, and the name and sha256 are said in the log
+      local e
+      for e in $(extra_binaries_csv | tr ',' ' '); do
+        strip "$(bin_path "$TRIPLE" "$e")"
+        plain_file "$(bin_path "$TRIPLE" "$e")" || die "the built extra binary $e is not a plain file (link or missing)"
+        elf_machine_ok "$(bin_path "$TRIPLE" "$e")" "$ARCH" || die "the built extra binary $e is no ELF for $ARCH"
+        echo "extra binary $e sha256 $(sha256sum "$(bin_path "$TRIPLE" "$e")" | cut -d' ' -f1)"
+      done
       group "package module"
       fs-blueprint package module . --name "$name" --pkg-version "$v" --binary "$bin" --arch "$ARCH" --out "$dist"
       endgroup ;;

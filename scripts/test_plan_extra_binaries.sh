@@ -27,7 +27,7 @@ mk() {
 }
 plan() { # <dir> <kind> [name]
   : >"$tmp/out"
-  env -i PATH="$PATH" HOME="$HOME" GITHUB_OUTPUT="$tmp/out" GITHUB_REPOSITORY=O/fs-module-demo TAG=v0.0.4 KIND="$2" NAME="${3:-demo}" BINARIES=fs-demo-service \
+  env -i PATH="$PATH" HOME="$HOME" GITHUB_OUTPUT="$tmp/out" GITHUB_REPOSITORY="O/${REPO:-fs-module-demo}" TAG=v0.0.4 KIND="$2" NAME="${3:-demo}" BINARIES=fs-demo-service \
     CARGO_PACKAGE="" IGNORE_BINARIES="${IGNORE:-}" WORKDIR="$1" LINUX_TARGETS=x86_64 WINDOWS_TARGETS=x86_64 python3 -I "$here/../actions/plan/plan.py" >"$tmp/log" 2>&1
 }
 red() { # <name> <dir> <fragment of the message> [kind]
@@ -89,5 +89,10 @@ mk "$tmp/same" 'extra_binaries = ["fs-demo-service"]
 printf '[[bin]]\nname = "fs-demo-extra"\npath = "src/extra.rs"\n' >>"$tmp/same/crates/svc/Cargo.toml"; printf 'fn main() {}\n' >"$tmp/same/crates/svc/src/extra.rs"
 printf 'extra_binaries = ["fs-demo-extra"]\n' >"$tmp/same/module.toml"
 red "built by the service package" "$tmp/same" "same cargo package as the service"
+REPO=fs-module-other red "a repo that is not the module (stem claimed for another module)" "$tmp/ok" "the name must be 'other'"
+mk "$tmp/twice" 'extra_binaries = ["fs-demo-take"]
+'
+pkg "$tmp/twice/crates/other" fs-demo-other fs-demo-take
+red "the same binary name in two packages" "$tmp/twice" "more than one cargo package"
 red "a kind other than module" "$tmp/ok" "only kind 'module'" cli
 [ "$fails" -eq 0 ] && echo "test_plan_extra_binaries: all ok" || { echo "test_plan_extra_binaries: $fails failed"; exit 1; }
