@@ -1,17 +1,14 @@
-//! Pattern: Facade (the two commands of the R2 step 1 over the library: write the import data from the old index, and prove it equal).
+//! Pattern: Facade (the command of the R2 step 1 over the library: write the import data from the old index).
 //!
 //! `fs-tool-index-generator import-file <old-index-dir> <commit> <out-dir>`: writes `crate-import.toml` and `crate-yanks.toml` (the first line
 //! names the 40-hex commit the old index was read at; a second run on that commit gives byte-equal files).
-//! `fs-tool-index-generator verify <old-index-dir> <import-file> <yanks-file>`: rebuilds EVERY imported row from its `.crate` file in
-//! `<old-index-dir>/crates/<name>/`, recomputes the sha256 and compares with the old index; exit 0 only when all rows are equal.
+//! There is no `verify` command: the equality proof of the registry move is `fs-release index generate` followed by `index compare` (the whole path, with the address data), run every night by `index-nightly`.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 use std::process::ExitCode;
 
 use fs_tool_index_generator::{
-    compare, generate_imports, import_list_from_index, parse_import_file, parse_yanks_file,
-    read_index_dir, render_import_file, render_yanks_file, yanks_from_index, CrateDir, Lists,
+    import_list_from_index, read_index_dir, render_import_file, render_yanks_file, yanks_from_index,
 };
 
 /// The checkout must be the commit the data names, and clean: otherwise the proof would be about something else.
@@ -66,55 +63,16 @@ fn import_file(dir: &Path, commit: &str, out: &Path) -> Result<String, String> {
     ))
 }
 
-fn verify(dir: &Path, import: &Path, yanks: &Path) -> Result<String, String> {
-    let (commit, imports) =
-        parse_import_file(&std::fs::read_to_string(import).map_err(|e| e.to_string())?)?;
-    let (yanks_commit, yanked) =
-        parse_yanks_file(&std::fs::read_to_string(yanks).map_err(|e| e.to_string())?)?;
-    if yanks_commit != commit {
-        return Err(format!(
-            "the yank file names {yanks_commit}, the import file {commit}"
-        ));
-    }
-    tied_to(dir, &commit)?;
-    let index = read_index_dir(dir)?;
-    let lists = Lists {
-        yanks: yanked,
-        ..Lists::default()
-    };
-    let report = generate_imports(
-        &imports,
-        &CrateDir(dir.to_path_buf()),
-        &lists,
-        &BTreeMap::new(),
-    );
-    let result = compare(&report.files, &index);
-    let summary = format!(
-        "source {commit}: {} imports, {} refused, {} rows generated, {} in the old index, {} differing, config.json: {}",
-        imports.len(),
-        report.refused.len(),
-        result.rows,
-        result.reference_rows,
-        result.differing_rows.len(),
-        result.config_note.as_deref().unwrap_or("equal")
-    );
-    if report.refused.is_empty() && result.rows == imports.len() && result.rows_equal() {
-        Ok(format!("EQUAL: {summary}"))
-    } else {
-        Err(format!(
-            "NOT EQUAL: {summary}; first problems: {:?} {:?}",
-            report.refused.iter().take(3).collect::<Vec<_>>(),
-            result.differing_rows.iter().take(3).collect::<Vec<_>>()
-        ))
-    }
-}
-
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let result = match args.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+    let result = match args
+        .iter()
+        .map(String::as_str)
+        .collect::<Vec<_>>()
+        .as_slice()
+    {
         ["import-file", dir, commit, out] => import_file(Path::new(dir), commit, Path::new(out)),
-        ["verify", dir, import, yanks] => verify(Path::new(dir), Path::new(import), Path::new(yanks)),
-        _ => Err("usage: import-file <old-index-dir> <commit> <out-dir> | verify <old-index-dir> <import-file> <yanks-file>".into()),
+        _ => Err("usage: import-file <old-index-dir> <commit> <out-dir>".into()),
     };
     match result {
         Ok(text) => {

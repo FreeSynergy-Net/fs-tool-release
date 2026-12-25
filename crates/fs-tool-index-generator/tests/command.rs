@@ -1,4 +1,4 @@
-//! Pattern: Arrange-Act-Assert (the command: `import-file` writes the data, a second run is byte-equal, `verify` is the equality proof and fails
+//! Pattern: Arrange-Act-Assert (the command: `import-file` writes the data, a second run is byte-equal, `import-file` refuses a dirty checkout and one at another commit; and fails
 //! when one crate file changed). The old index is built in the target tmp dir of cargo (never `/tmp`).
 
 #![allow(dead_code)]
@@ -81,7 +81,7 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 #[test]
-fn x1_import_file_is_byte_equal_on_a_second_run_and_verify_proves_every_row() {
+fn x1_import_file_is_byte_equal_on_a_second_run() {
     let root = scratch("command-x1");
     let index = root.join("old");
     let commit = old_index(&index);
@@ -104,22 +104,10 @@ fn x1_import_file_is_byte_equal_on_a_second_run_and_verify_proves_every_row() {
     }
     let first = std::fs::read_to_string(out1.join("crate-import.toml")).expect("read");
     assert!(first.starts_with(&format!("# source: fs-crates commit {commit}\n")));
-    let verify = tool(&[
-        "verify",
-        i,
-        out1.join("crate-import.toml").to_str().expect("utf8"),
-        out1.join("crate-yanks.toml").to_str().expect("utf8"),
-    ]);
-    assert!(
-        verify.status.success(),
-        "{}",
-        String::from_utf8_lossy(&verify.stderr)
-    );
-    assert!(String::from_utf8_lossy(&verify.stdout).contains("2 rows generated"));
 }
 
 #[test]
-fn x2_verify_fails_when_one_crate_file_is_not_the_one_the_index_names() {
+fn x2_import_file_refuses_a_dirty_checkout_and_a_checkout_at_another_commit() {
     let root = scratch("command-x2");
     let index = root.join("old");
     let commit = old_index(&index);
@@ -127,21 +115,16 @@ fn x2_verify_fails_when_one_crate_file_is_not_the_one_the_index_names() {
     std::fs::create_dir_all(&out).expect("mkdir");
     let (i, o) = (index.to_str().expect("utf8"), out.to_str().expect("utf8"));
     assert!(tool(&["import-file", i, &commit, o]).status.success());
-    // another crate file under the same name: its checksum no longer matches the listed one (the change is committed: the tree stays clean)
+    // another crate file under the same name, not committed: the checkout is dirty
     std::fs::write(
         index.join("crates/fs-lib-a/fs-lib-a-0.1.0.crate"),
         crate_bytes("fs-lib-a", "0.1.0", "semver = \"1\""),
     )
     .expect("write");
-    let verify = tool(&[
-        "verify",
-        i,
-        out.join("crate-import.toml").to_str().expect("utf8"),
-        out.join("crate-yanks.toml").to_str().expect("utf8"),
-    ]);
-    assert!(!verify.status.success());
+    let dirty = tool(&["import-file", i, &commit, o]);
+    assert!(!dirty.status.success());
     assert!(
-        String::from_utf8_lossy(&verify.stderr).contains("uncommitted"),
+        String::from_utf8_lossy(&dirty.stderr).contains("uncommitted"),
         "the changed crate file is an uncommitted change"
     );
     git(&index, &["add", "-A"]);
@@ -158,12 +141,7 @@ fn x2_verify_fails_when_one_crate_file_is_not_the_one_the_index_names() {
             "other crate",
         ],
     );
-    let again = tool(&[
-        "verify",
-        i,
-        out.join("crate-import.toml").to_str().expect("utf8"),
-        out.join("crate-yanks.toml").to_str().expect("utf8"),
-    ]);
+    let again = tool(&["import-file", i, &commit, o]);
     assert!(!again.status.success());
     assert!(
         String::from_utf8_lossy(&again.stderr).contains("the checkout is at"),
