@@ -21,6 +21,7 @@ fn args(repo: &str, d: &tempfile::TempDir) -> CoreFamilyArgs {
 }
 
 const PKG: &str = "[package]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\n";
+const LOCK: &str = "[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n";
 const CLEAN: &str =
     "[package]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\n[dependencies]\nserde = \"1\"\n";
 
@@ -44,7 +45,7 @@ fn every_dependency_table_and_a_rename_are_judged() {
     ] {
         let d = repo(
             &format!("{PKG}[{table}]\nfs-kernel-types = \"0.2\"\n"),
-            None,
+            Some(LOCK),
         );
         assert_eq!(run(&args("fs-core-os", &d)), 1, "{table}");
     }
@@ -52,7 +53,7 @@ fn every_dependency_table_and_a_rename_are_judged() {
         &format!(
             "{PKG}[dependencies]\ntypes = {{ package = \"fs-lib-formats\", version = \"0.1\" }}\n"
         ),
-        None,
+        Some(LOCK),
     );
     assert_eq!(
         run(&args("fs-engine-blinc", &renamed)),
@@ -65,7 +66,7 @@ fn every_dependency_table_and_a_rename_are_judged() {
 fn a_denied_package_name_and_a_locked_transitive_one_are_red() {
     let named = repo(
         "[package]\nname = \"fs-lib-x\"\nversion = \"0.1.0\"\n",
-        None,
+        Some(LOCK),
     );
     assert_eq!(run(&args("fs-core-host", &named)), 1);
     let locked = repo(CLEAN, Some("[[package]]\nname = \"serde\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"fs-kernel-rpc\"\nversion = \"0.9.0\"\n"));
@@ -77,14 +78,14 @@ fn a_denied_package_name_and_a_locked_transitive_one_are_red() {
 fn other_repos_are_not_judged_and_a_broken_manifest_is_no_pass() {
     let d = repo(
         &format!("{PKG}[dependencies]\nfs-kernel-types = \"0.2\"\n"),
-        None,
+        Some(LOCK),
     );
     assert_eq!(
         run(&args("fs-module-task", &d)),
         0,
         "the old families may use their own"
     );
-    let broken = repo("not toml [", None);
+    let broken = repo("not toml [", Some(LOCK));
     assert_eq!(run(&args("fs-core-types", &broken)), 2);
 }
 
@@ -98,4 +99,36 @@ fn the_shipped_data_names_the_new_families_and_the_old_ones() {
         d.deny_crate_prefixes,
         vec!["fs-kernel-".to_string(), "fs-lib-".to_string()]
     );
+}
+
+#[test]
+fn a_listed_repo_without_a_root_lock_and_a_link_are_no_pass() {
+    let nolock = repo(CLEAN, None);
+    assert_eq!(
+        run(&args("fs-core-types", &nolock)),
+        2,
+        "the lock cannot be left out"
+    );
+    let linked = repo(CLEAN, Some(LOCK));
+    std::fs::create_dir(linked.path().join("real")).unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(linked.path().join("real"), linked.path().join("member"))
+            .unwrap();
+        assert_eq!(
+            run(&args("fs-core-types", &linked)),
+            2,
+            "a link may hide a member"
+        );
+    }
+}
+
+#[test]
+fn an_own_crate_locked_a_second_time_through_a_registry_is_red() {
+    let lock = "[[package]]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"fs-core-types\"\nversion = \"0.1.0\"\nsource = \"sparse+https://repository.freesynergy.net/crates/\"\n";
+    let d = repo(CLEAN, Some(lock));
+    let found = findings(&Data::shipped().unwrap(), d.path()).unwrap();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].starts_with("Cargo.lock: fs-core-types"));
+    assert_eq!(run(&args("fs-core-types", &d)), 1);
 }

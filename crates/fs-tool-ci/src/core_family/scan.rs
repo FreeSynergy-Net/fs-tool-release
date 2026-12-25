@@ -5,23 +5,31 @@ use std::path::{Path, PathBuf};
 
 use super::data::Data;
 
-fn files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = fs::read_dir(dir) else { return };
-    for e in rd.flatten() {
+/// Every `Cargo.toml` and `Cargo.lock` below `dir`. A folder that cannot be read, or a link (cargo follows links, so a member behind one would escape the
+/// scan) is an error, never a silent skip.
+fn files(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+    let rd = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for e in rd {
+        let e = e.map_err(|e| format!("{}: {e}", dir.display()))?;
         let p = e.path();
         let name = e.file_name().to_string_lossy().to_string();
-        let Ok(kind) = e.file_type() else { continue };
+        let kind = e.file_type().map_err(|e| format!("{}: {e}", p.display()))?;
         if kind.is_symlink() {
-            continue;
-        }
-        if kind.is_dir() {
             if name != "target" && name != ".git" {
-                files(&p, out);
+                return Err(format!(
+                    "{}: a link (cargo follows links; no link in a core repo)",
+                    p.display()
+                ));
+            }
+        } else if kind.is_dir() {
+            if name != "target" && name != ".git" {
+                files(&p, out)?;
             }
         } else if name == "Cargo.toml" || name == "Cargo.lock" {
             out.push(p);
         }
     }
+    Ok(())
 }
 
 /// Every crate name a manifest mentions: its package, the keys and `package` renames of all dependency tables (also under `[target.*]` and `[workspace]`).
@@ -65,7 +73,10 @@ fn manifest_names(doc: &toml::Table) -> Vec<String> {
 /// The path of a file that cannot be read or parsed (no answer is no pass).
 pub fn findings(data: &Data, dir: &Path) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
-    files(dir, &mut paths);
+    files(dir, &mut paths)?;
+    if !dir.join("Cargo.lock").is_file() {
+        return Err(format!("{}: no Cargo.lock at the root (commit the lock: the check reads the whole tree through it)", dir.display()));
+    }
     paths.sort();
     let mut out = Vec::new();
     for path in paths {
@@ -88,10 +99,34 @@ pub fn findings(data: &Data, dir: &Path) -> Result<Vec<String>, String> {
         } else {
             manifest_names(&doc)
         };
+        if rel.ends_with("Cargo.lock") {
+            out.extend(own_twice(&doc).into_iter().map(|n| format!("{rel}: {n} (a crate of this workspace is locked a second time through a registry)")));
+        }
         let mut hit: Vec<String> = names.into_iter().filter(|n| data.denied(n)).collect();
         hit.sort();
         hit.dedup();
         out.extend(hit.into_iter().map(|n| format!("{rel}: {n}")));
     }
     Ok(out)
+}
+
+/// Names that are locked twice, once without a source (a path crate, i.e. a member of the workspace) and once with a source (the registry copy of the same
+/// crate): the build would then see the own crate twice.
+fn own_twice(lock: &toml::Table) -> Vec<String> {
+    let Some(toml::Value::Array(pkgs)) = lock.get("package") else {
+        return Vec::new();
+    };
+    let mut local = std::collections::BTreeSet::new();
+    let mut remote = std::collections::BTreeSet::new();
+    for p in pkgs {
+        let Some(name) = p.get("name").and_then(toml::Value::as_str) else {
+            continue;
+        };
+        if p.get("source").is_some() {
+            remote.insert(name.to_string());
+        } else {
+            local.insert(name.to_string());
+        }
+    }
+    local.intersection(&remote).cloned().collect()
 }
