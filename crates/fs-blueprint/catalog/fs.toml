@@ -356,3 +356,31 @@ name = "message"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-message"
 tags = []
+
+# Art 1 (standard): the build queue and its MCP server of the repo fs-module-build (the module is called `build`; main b557abdf, version 0.0.1, checked 25.12.2026). No tag yet and no service crate, so no version and no `crate` are listed. Added 25.12.2026 for the blueprint of the program fs-code.
+[[module]]
+name = "build"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-build"
+tags = []
+
+# Art 3 (components): blocks of the contract of fs-components (tag v0.18.0, checked 25.12.2026): `code-editor` (contract/blocks/widgets.toml), `tree` (general.toml), `tabs` and `split` (frames.toml). Added 25.12.2026 for the blueprint of the program fs-code.
+[[module]]
+name = "code-editor"
+kind = "component"
+tags = ["0.18.0"]
+
+[[module]]
+name = "tree"
+kind = "component"
+tags = ["0.18.0"]
+
+[[module]]
+name = "tabs"
+kind = "component"
+tags = ["0.18.0"]
+
+[[module]]
+name = "split"
+kind = "component"
+tags = ["0.18.0"]
