@@ -53,7 +53,7 @@ package = "fs-kernel-os"
 feature = "kit"
 reason = "the conformance kit (rows K1 to K10) and one fake per part; test equipment, dev-dependencies only"
 
-# The Linux implementation of the OS leaf (fs-os-linux 0.0.1): `fake` gives the made-up caller and the fakes of the Linux parts; test equipment, never in a release tree (A3 must: listed before the first consumer head).
+# The Linux implementation of the OS leaf (fs-os-linux 0.0.1): `fake` gives the made-up caller and the fakes of the Linux parts; test equipment, never in a release tree (listed before the first consumer head of fs-os-linux).
 [[feature]]
 package = "fs-os-linux"
 feature = "fake"
