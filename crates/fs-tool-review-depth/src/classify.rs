@@ -82,8 +82,9 @@ pub struct Verdict {
 }
 
 /// Files whose change steers the release itself or the agents that hold push rights: always security (the classifier and its data included).
-const SECURITY_FILES: [&str; 3] = [
+const SECURITY_FILES: [&str; 4] = [
     "data/security-list.toml",
+    "data/security-floor.toml",
     "data/review-depth.toml",
     ".fs/release.toml",
 ];
@@ -96,8 +97,9 @@ const SECURITY_PARTS: [&str; 3] = [".claude", ".github", ".cargo"];
 const SECURITY_NAMES: [&str; 4] = ["CLAUDE.md", "AGENTS.md", "build.rs", "deny.toml"];
 
 /// Prefixes of the tool repo itself (and of the classifier): gates, the classifier, actions.
-const SECURITY_PREFIXES: [&str; 3] = [
+const SECURITY_PREFIXES: [&str; 4] = [
     "crates/fs-tool-review-depth/",
+    "crates/fs-floor-check/",
     "crates/fs-gate/",
     "actions/",
 ];
