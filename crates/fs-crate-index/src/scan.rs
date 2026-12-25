@@ -4,6 +4,7 @@
 //! the order of lines and packages does not matter for dependencies (`scan` orders them). A change of that file needs a review (CODEOWNERS, docs/crate-index.md).
 
 mod defer;
+mod gate;
 mod order;
 mod staging;
 mod tag;
