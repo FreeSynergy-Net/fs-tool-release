@@ -12,10 +12,12 @@ The probe crate is generated into `<work>/.probes/<old>/` (never into a repo), d
 new crate through the registry patch, so both are one package) and is checked with `cargo check`. Red = it does not compile (a missing path, a different
 type) or the list is empty although semver-checks failed (nothing to prove). The list comes from an EMPTY stub crate of the old name (not from the pointer: a pointer with its own type of the same name would not be listed).
 """
+import json
 import os
 import re
 import shutil
 import subprocess
+import tomllib
 
 from .common import snake
 
@@ -87,6 +89,71 @@ def probe_source(items, old, new):
     return "\n".join(lines) + "\n", ids, named
 
 
+def version_of(folder):
+    """The version of the package in `folder` (`[package] version`, or `version.workspace = true` from the nearest `[workspace.package]` above); None when none is found."""
+    here = os.path.abspath(folder)
+    own = None
+    while True:
+        manifest = os.path.join(here, "Cargo.toml")
+        if os.path.isfile(manifest):
+            with open(manifest, "rb") as f:
+                doc = tomllib.load(f)
+            v = doc.get("package", {}).get("version")
+            if isinstance(v, str):
+                return v
+            if own is None and "package" in doc:
+                own = True  # `version.workspace = true`: the answer is in a manifest above
+            w = doc.get("workspace", {}).get("package", {}).get("version")
+            if isinstance(w, str):
+                return w
+        up = os.path.dirname(here)
+        if up == here:
+            return None
+        here = up
+
+
+def breaking_step(old, new):
+    """Whether going from version `old` to `new` is a breaking step by the cargo rule: a higher major, or (below 1.0) a higher minor, or (0.0.x) any change. False without both."""
+    try:
+        a = [int(x) for x in re.split(r"[.+-]", old)[:3]]
+        b = [int(x) for x in re.split(r"[.+-]", new)[:3]]
+    except (TypeError, ValueError):
+        return False
+    if b <= a:
+        return False
+    if a[0] != b[0]:
+        return True
+    if a[0] == 0:
+        return a[1] != b[1] or a[1] == 0 and b[1] == 0 and a[2] != b[2]
+    return False
+
+
+def failed_items(stdout, source):
+    """The item indexes of the probe lines that the compiler refused (`cargo check --message-format=json`, primary spans of errors in src/lib.rs)."""
+    lines = source.split("\n")
+    bad = set()
+    for raw in stdout.split("\n"):
+        try:
+            msg = json.loads(raw)
+        except ValueError:
+            continue
+        m = msg.get("message") if msg.get("reason") == "compiler-message" else None
+        if not m or m.get("level") != "error":
+            continue
+        for sp in m.get("spans", []):
+            n = sp.get("line_start", 0)
+            if sp.get("is_primary") and sp.get("file_name", "").endswith("lib.rs") and 1 <= n <= len(lines):
+                hit = re.search(r"\b_(?:p|id|t|u)(\d+)\b", lines[n - 1])
+                if hit:
+                    bad.add(int(hit.group(1)))
+    return bad
+
+
+def without_items(source, bad):
+    """The probe source without every line of the items in `bad`."""
+    return "\n".join(ln for ln in source.split("\n") if not any(re.search(rf"\b_(?:p|id|t|u){i}\b", ln) for i in bad))
+
+
 def run_probe(work, old, new, pointer, new_dir, baseline, features, env, slot=()):
     """(ok, [lines]). `pointer` = the generated pointer folder (its `.cargo/config.toml` carries the registry patch), `new_dir` = the sibling crate folder."""
     env = dict(env or os.environ)
@@ -119,12 +186,44 @@ def run_probe(work, old, new, pointer, new_dir, baseline, features, env, slot=()
     if os.path.isfile(cfg):
         os.makedirs(os.path.join(target, ".cargo"), exist_ok=True)
         shutil.copy(cfg, os.path.join(target, ".cargo", "config.toml"))
-    c = subprocess.run([*slot, "cargo", "check"], capture_output=True, text=True, check=False, cwd=target, env=env)
+    def check():
+        return subprocess.run([*slot, "cargo", "check", "--message-format=json", "--color", "never"], capture_output=True, text=True, check=False, cwd=target, env=env)
+
+    c = check()
+    # A BREAKING step of the new crate (cargo rule, from the versions of the old crate and the new one) removes public paths on purpose: the pointer cannot keep
+    # them (it is `pub use <new>::*`). The paths the compiler refuses are then listed as deliberate breaks, not red; every other path must still compile. A step that is
+    # not breaking keeps every removal red. Nothing is kept in a list: the same run derives them.
+    breaking = breaking_step(version_of(baseline), version_of(new_dir))
+    broken = []
+    for _ in range(4):
+        if c.returncode == 0 or not breaking:
+            break
+        bad = failed_items(c.stdout, src) - {i for i, _ in broken}
+        if not bad:
+            break
+        broken += [(i, items[i][1].split("::", 1)[1]) for i in sorted(bad)]
+        src = without_items(src, bad)
+        with open(os.path.join(target, "src", "lib.rs"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(src)
+        c = check()
     for junk in ("Cargo.lock",):
         if os.path.exists(os.path.join(target, junk)):
             os.remove(os.path.join(target, junk))
-    head = f"probe {old}: {len(items)} paths, {ids} identity lines, {len(named)} name only"
+    head = f"probe {old}: {len(items) - len(broken)} paths, {ids} identity lines, {len(named)} name only"
     if c.returncode == 0:
-        return True, [head + " - compiles"]
-    errs = [ln for ln in c.stderr.split("\n") if ln.startswith("error")]
+        note = ""
+        if broken:
+            names = ", ".join(r for _, r in broken[:8]) + (", ..." if len(broken) > 8 else "")
+            note = f"; {len(broken)} path(s) removed by the breaking step {version_of(baseline)} -> {version_of(new_dir)}: {names}"
+        return True, [head + " - compiles" + note]
+    errs = []
+    for raw in c.stdout.split("\n"):
+        try:
+            m = json.loads(raw).get("message", {})
+        except ValueError:
+            continue
+        if m.get("level") == "error" and m.get("rendered"):
+            errs.append(m["rendered"].strip().split("\n")[0])
+    if not errs:
+        errs = [ln for ln in c.stderr.split("\n") if ln.startswith("error")]
     return False, [f"red: {head} - does not compile: {errs[0][:200] if errs else c.stderr.strip()[-200:]}", *(f"  {e[:160]}" for e in errs[1:4])]

@@ -139,6 +139,10 @@ jobs:
         id: plan-probe-step
         continue-on-error: true
         run: bash scripts/test_plan_probe_step.sh
+      - name: pointer probe self test (a breaking step of the new crate lists the refused paths as deliberate breaks, a step that is not breaking keeps them red; fake cargo)
+        id: probe-breaking
+        continue-on-error: true
+        run: bash scripts/test_probe_breaking.sh
       - name: data mode of the gates self test (repo without Cargo.toml, Cargo gates omitted and said so, Cargo repo unchanged, mutants)
         id: gates-data-mode
         continue-on-error: true
@@ -266,6 +270,7 @@ jobs:
             readme-runner-self ${{ steps.readme-runner-self.outcome }}
             blueprint-check-step ${{ steps.blueprint-check-step.outcome }}
             plan-probe-step ${{ steps.plan-probe-step.outcome }}
+            probe-breaking ${{ steps.probe-breaking.outcome }}
             affected-crates ${{ steps.affected-crates.outcome }}
             gates-data-mode ${{ steps.gates-data-mode.outcome }}
             gates-docs-only ${{ steps.gates-docs-only.outcome }}
