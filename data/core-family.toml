@@ -1,0 +1,5 @@
+# The family rule of the new core (user order 26.12.2026): a repo whose name starts with one of `repo_prefixes` may hold
+# NO crate of the old families in its crate tree from its first head: no package, dependency (any table, any target, renamed or not) or locked package whose
+# name starts with one of `deny_crate_prefixes`. Read by `fs-ci check-core-family`; the job `core-family` of check.yml runs it for every repo this list names.
+repo_prefixes = ["fs-core-", "fs-engine-"]
+deny_crate_prefixes = ["fs-kernel-", "fs-lib-"]

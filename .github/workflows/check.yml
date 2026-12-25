@@ -232,6 +232,57 @@ jobs:
           WASM: ${{ steps.detect.outputs.wasm }}
         run: |
           case "$WASM" in true|false) ;; *) echo "::error::wasm: the detect step gave no answer"; exit 2 ;; esac
+  # Gate `core-family` (the family rule of the new core repos, security class: it turns a CI step red, it admits nothing): a repo whose name starts with a prefix of data/core-family.toml (`fs-core-`, `fs-engine-`)
+  # holds no crate `fs-kernel-*` and no `fs-lib-*` in its crate tree from its first head (`fs-ci check-core-family`). Same shape as the job `wasm`: checkout, `detect` (reads only: the data of THIS workflow file's revision,
+  # `job.workflow_sha`, fetched raw), then the toolchain and the install of fs-ci at that revision ONLY on a match, the gate, and a last step that REFUSES a job in which `detect` did not say true or false. No input of
+  # the caller reaches the command. Self test: crates/fs-release/tests/workflows_core_family.rs.
+  core-family:
+    runs-on: ${{ inputs.runs-on }}
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the family list name this repo (reads only)
+        id: detect
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          NAME="${REPO##*/}"
+          [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::core-family: the repo name has an unexpected shape"; exit 2; }
+          curl -fsS "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/$REV/data/core-family.toml" -o "$RUNNER_TEMP/core-family.toml" || { echo "::error::core-family could not read data/core-family.toml at $REV"; exit 2; }
+          LINE="$(grep '^repo_prefixes = ' "$RUNNER_TEMP/core-family.toml")" || { echo "::error::core-family: data/core-family.toml has no repo_prefixes line"; exit 2; }
+          hit=false
+          for P in $(printf '%s' "$LINE" | grep -o '"[^"]*"' | tr -d '"'); do
+            case "$NAME" in "$P"*) hit=true ;; esac
+          done
+          echo "core-family=$hit" >> "$GITHUB_OUTPUT"
+          [ "$hit" = true ] || echo "$NAME is not a repo of the new core: skipped"
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@199744f3279a86a786cba6ab8120370ba028e121
+        if: steps.detect.outputs.core-family == 'true'
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-ci at the revision of this workflow file
+        if: steps.detect.outputs.core-family == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fscf" fs-tool-ci
+      - name: The family gate (fs-ci check-core-family)
+        if: steps.detect.outputs.core-family == 'true'
+        run: '"$RUNNER_TEMP/fscf/bin/fs-ci" check-core-family --repo "${REPO##*/}" --dir .'
+      - name: The gate was decided (never skipped by accident)
+        env:
+          DECIDED: ${{ steps.detect.outputs.core-family }}
+        run: |
+          case "$DECIDED" in true|false) ;; *) echo "::error::core-family: the detect step gave no answer"; exit 2 ;; esac
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity

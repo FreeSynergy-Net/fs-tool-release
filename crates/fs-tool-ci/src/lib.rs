@@ -9,6 +9,7 @@ pub mod approval;
 pub mod ci_cancel;
 pub mod ci_tools;
 pub mod cli;
+pub mod core_family;
 pub mod crate_names;
 pub mod english_names;
 pub mod gate;
