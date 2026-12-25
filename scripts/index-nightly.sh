@@ -14,10 +14,16 @@ summary=${GITHUB_STEP_SUMMARY:-/dev/null}
 mkdir -p "$work"; chmod 700 "$work"
 scratch=$work/scratch; mkdir -p "$scratch"; chmod 700 "$scratch"
 old=$work/old-index
-git clone -q --no-tags "$old_url" "$old"
-old_sha=$(git -C "$old" rev-parse HEAD)
-tool_sha=$(git -C "$tool" rev-parse HEAD)
 finish() { echo "result=$1 tool_sha=$tool_sha old_index_commit=$old_sha ${2:-}"; { echo "### index-nightly: $1"; echo "tool $tool_sha, old index $old_sha ${2:-}"; } >>"$summary"; }
+tool_sha=$(git -C "$tool" rev-parse HEAD)
+old_sha=none
+git clone -q --no-tags "$old_url" "$old"
+# The comparison is made against EXACTLY the commit of the old index that the import list names (`# source: fs-crates commit <sha>` in data/crate-import.toml):
+# versions the old index took after that commit are not imported yet, and the import refresh is its own reviewed head.
+import_sha=$({ sed -n 's/^# source: fs-crates commit \([0-9a-f]\{40\}\)$/\1/p' "$tool/data/crate-import.toml" 2>/dev/null || true; } | head -1)
+[ -n "$import_sha" ] || { finish red "data/crate-import.toml names no source commit"; exit 1; }
+git -C "$old" checkout -q --detach "$import_sha" || { old_sha=$import_sha; finish red "the old index has no commit $import_sha"; exit 1; }
+old_sha=$(git -C "$old" rev-parse HEAD)
 rc=0
 "$bin" index generate --tool-checkout "$tool" --old-index "$old" --scratch "$scratch" --out "$site" | tee "$work/generate.out" || rc=$?
 if [ "$rc" -eq 3 ]; then finish could-not-ask; exit 3; fi
