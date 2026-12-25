@@ -93,15 +93,13 @@ fn every_approval_repo_of_the_shipped_list_is_excepted() {
 }
 
 /// Approval names whose repo has no main yet: they may wait for their first landing (the line is added with it and the name leaves this list).
-const NO_MAIN_YET: [&str; 10] = [
-    "fs-module-git",
+const NO_MAIN_YET: [&str; 8] = [
     "fs-format-zip",
     "fs-format-serverless-workflow",
     "fs-format-workflow-short",
     "fs-format-mime",
     "fs-format-icalendar",
     "fs-format-jscalendar",
-    "fs-os-linux",
     "fs-components-security",
     "fs-display-action",
 ];
