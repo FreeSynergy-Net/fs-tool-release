@@ -212,3 +212,11 @@ name = "fs-kernel-words"
 class = "kernel"
 since = "2026-12-26"
 value_switches = []
+
+# The parent of the formats is the new repo `fs-core-format` (order of the user, 26.12.2026): its trait, directory and shared limits MOVE there (one place, no adapter, no re-export),
+# the users switch once in one wave, then this repo is deleted. Frozen from the first `fs-core-format` head, same class as the old kernel.
+[[repo]]
+name = "fs-lib-formats"
+class = "kernel"
+since = "2026-12-26"
+value_switches = []
