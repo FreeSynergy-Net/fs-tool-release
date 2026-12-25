@@ -175,3 +175,21 @@ fn the_windows_package_job_runs_on_after_a_finding_and_fails_at_the_end() {
     // the Rust-code job is untouched: it is still the reusable workflow
     assert!(job(&text, "windows").contains("_windows-check.yml@"));
 }
+
+/// The Windows gate runs the whole workspace: the generated caller never narrows it to named crates (`packages:` input, bare `-p <name>`), so a crate added later is never left out.
+#[test]
+fn the_windows_caller_runs_the_whole_workspace_and_names_no_crate() {
+    let text = workflow(".github/workflows/windows.yml");
+    let code = job(&text, "windows");
+    assert!(code.contains("_windows-check.yml@"));
+    for line in code.lines().filter(|l| !l.trim_start().starts_with('#')) {
+        assert!(
+            !line.trim_start().starts_with("packages:"),
+            "the Windows caller narrows the workspace: {line}"
+        );
+        assert!(
+            !line.contains(" -p ") && !line.contains("--package"),
+            "the Windows caller names a crate: {line}"
+        );
+    }
+}
