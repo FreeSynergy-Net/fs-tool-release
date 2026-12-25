@@ -57,7 +57,7 @@ jobs:
           fi
           echo "data=$data" >> "$GITHUB_OUTPUT"
       - if: steps.datamode.outputs.data != 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@33e9d5ca04d26b61287c82a289731dc1ab141495
+        uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@139616ee3b6e538fb955386100ff35be9222127b
         with:
           toolchain: pinned
           components: rustfmt,clippy
