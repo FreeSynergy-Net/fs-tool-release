@@ -36,5 +36,7 @@ git checkout -q main; git checkout -q -b unreviewed/c; echo x >other.md; echo c5
 git clone -q --depth 1 --branch unreviewed/c "file://$origin" "$tmp/shallow3" 2>/dev/null
 chk false "checklist plus another file" "$tmp/shallow3"
 # 5. not a repository: false
-mkdir "$tmp/none"; chk false "not a git repo" "$tmp/none"
+# The scratch folder lives inside the checkout of this repository (`$here/../.test-tmp`): without a ceiling git would find THIS repository above
+# the folder, and the answer would depend on what the branch under test changed (a checklist-only branch answered `true`).
+mkdir "$tmp/none"; GIT_CEILING_DIRECTORIES="$tmp" chk false "not a git repo" "$tmp/none"
 if [ "$fails" -eq 0 ]; then echo "test_semver_light: all ok"; else echo "test_semver_light: $fails FAILED"; exit 1; fi
