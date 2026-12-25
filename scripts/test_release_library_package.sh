@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self test of the LIBRARY-MODE jobs of .github/workflows/release.yml (R1, CUT-release-lines 17; spec workflows/library-package.toml). No GitHub, no network: it reads the YAML (python3 -I, PyYAML)
+# Self test of the LIBRARY-MODE jobs of .github/workflows/release.yml (R1 of the release-lines cut; spec workflows/library-package.toml). No GitHub, no network: it reads the YAML (python3 -I, PyYAML)
 # and asserts: semver -> package -> library -> attest / attest-listed with their `needs`; permissions exactly (id-token and attestations only in the attest jobs, contents: write only there and in
 # `library`); no `secrets:` in semver/package; every `uses:` a 40-hex sha; no --no-verify, no --allow-dirty; `cargo package --workspace --locked` in package; the lock check is the first step of package;
 # attest jobs have no checkout and no cargo; the security list is read from the data file (not named in the YAML); every other job is byte-equal (canonical sha256, the pins of the tool masked) to its state before R1.
