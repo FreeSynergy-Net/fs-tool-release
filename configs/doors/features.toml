@@ -53,6 +53,12 @@ package = "fs-kernel-os"
 feature = "kit"
 reason = "the conformance kit (rows K1 to K10) and one fake per part; test equipment, dev-dependencies only"
 
+# The Linux implementation of the OS leaf (fs-os-linux 0.0.1): `fake` gives the made-up caller and the fakes of the Linux parts; test equipment, never in a release tree (A3 must: listed before the first consumer head).
+[[feature]]
+package = "fs-os-linux"
+feature = "fake"
+reason = "the fakes of the Linux OS parts (a made-up caller, a made-up system) allow what the system would refuse; for dev-dependencies only, never in a release tree"
+
 # The vault line (fs-module-vault, C4; card of Advisor3 K2 and Advisor2 K5): the fakes and test seams of the vault, the pinentry and the service sit behind `testing`
 # (`FakeCatalog`, `FakeSource`, `Spent::for_tests`, `Hardened::for_tests`, `LedgerFlaw`, `Opened::store`): off in every shipped build, switched on only by [dev-dependencies].
 [[feature]]

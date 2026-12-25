@@ -284,3 +284,28 @@ fn the_shape_of_fs_module_itself_is_green() {
     );
     green("self", &run(dir.path(), &central()).expect("runs"));
 }
+
+/// The Linux OS leaf: its `fake` feature is test equipment like the one of fs-kernel-os (listed before the first consumer head of fs-os-linux gets a row).
+#[test]
+fn the_fake_feature_of_fs_os_linux_is_for_dev_dependencies_only() {
+    let leaf = "[features]\nfake = []\n";
+    let on = "fs-os-linux = { path = \"../fs-os-linux\", features = [\"fake\"] }";
+    for table in ["dependencies", "build-dependencies"] {
+        let rest = format!("[{table}]\n{on}");
+        red(
+            table,
+            &judged(&[("fs-os-linux", leaf), ("a", &rest)], "", ""),
+            "fs-os-linux/fake",
+        );
+    }
+    let dev = format!("[dev-dependencies]\n{on}");
+    green(
+        "dev",
+        &judged(&[("fs-os-linux", leaf), ("a", &dev)], "", ""),
+    );
+    let plain = "[dependencies]\nfs-os-linux = { path = \"../fs-os-linux\" }";
+    green(
+        "reading half",
+        &judged(&[("fs-os-linux", leaf), ("a", plain)], "", ""),
+    );
+}
