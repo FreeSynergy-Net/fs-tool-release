@@ -110,7 +110,7 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       # M1 (review): the command is installed BEFORE the checkout, from the runner temp folder, with the pinned toolchain (RUST_VERSION of fs-release, fixed by the environment through setup-rust, which beats any toolchain file): no file of the caller can steer rustup or cargo.
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6f8e32185705570f14d4770510ec8bcb59ec6d63
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         with:
           toolchain: pinned
           cache: "false"
@@ -156,7 +156,7 @@ jobs:
             1) echo "signing=false" >> "$GITHUB_OUTPUT"; echo "not a signing repo (no Cargo.toml or Cargo.lock names fs-kernel-signing)" ;;
             *) echo "::error::verifier-mint could not search the checkout (grep exit $rc)"; exit 2 ;;
           esac
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6f8e32185705570f14d4770510ec8bcb59ec6d63
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         if: steps.detect.outputs.signing == 'true'
         with:
           toolchain: pinned
@@ -209,7 +209,7 @@ jobs:
             1) echo "wasm=false" >> "$GITHUB_OUTPUT"; echo "no package of $NAME is on the wasm list: skipped" ;;
             *) echo "::error::wasm could not search the list (grep exit $rc)"; exit 2 ;;
           esac
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6f8e32185705570f14d4770510ec8bcb59ec6d63
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         if: steps.detect.outputs.wasm == 'true'
         with:
           toolchain: pinned
@@ -303,7 +303,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends -o "Dir::Cache::archives=$ARCHIVES" $PACKAGES
           # the cache step (a post step as the runner user) must be able to read what apt wrote
           sudo chmod -R a+rX "$ARCHIVES"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6f8e32185705570f14d4770510ec8bcb59ec6d63
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -360,7 +360,7 @@ jobs:
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
         id: gates-fmt-clippy
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-tool-release/actions/gates@6f8e32185705570f14d4770510ec8bcb59ec6d63
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         with:
           working-directory: ${{ inputs.working-directory }}
           diff-base: ${{ (!inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/')) && 'origin/main' || '' }}
@@ -526,7 +526,7 @@ jobs:
         id: release-plan-probe
         continue-on-error: true
         if: steps.release-inputs.outputs.probe == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/plan@6f8e32185705570f14d4770510ec8bcb59ec6d63
+        uses: FreeSynergy-Net/fs-tool-release/actions/plan@272552a4c04d554c18ef919451bc7e5f50f7ffc5
         with:
           tag: ${{ steps.release-inputs.outputs.tag }}
           name: ${{ steps.release-inputs.outputs.name }}
