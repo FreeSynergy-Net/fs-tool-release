@@ -138,3 +138,40 @@ fn a_workspace_that_cargo_cannot_read_is_red() {
         "no manifest: not evaluable"
     );
 }
+
+#[test]
+fn a_sheet_module_without_cargo_toml_has_no_publish_field_to_check() {
+    let sheet = tree(&[("commands.toml", ""), ("metainfo.xml", "<component/>")]);
+    assert_eq!(
+        cmd(sheet.path(), &["--mode", "block"]),
+        0,
+        "sheet module: no package"
+    );
+    // a commands.toml alone (old kind, no metainfo) or any other folder without a manifest stays not evaluable
+    let old_kind = tree(&[("commands.toml", "")]);
+    assert_eq!(cmd(old_kind.path(), &["--mode", "block"]), 1);
+    // a root Cargo.toml next to the sheet files is a carrier crate: it is checked as always
+    let carrier = tree(&[
+        ("commands.toml", ""),
+        ("metainfo.xml", "<component/>"),
+        ("Cargo.toml", &manifest("c", "")),
+        ("src/lib.rs", ""),
+    ]);
+    assert_eq!(
+        cmd(carrier.path(), &["--mode", "block"]),
+        1,
+        "no publish field on the carrier"
+    );
+    // a crate BELOW the root keeps the folder under the gate: no `publish` there is red, as before the sheet shortcut
+    let nested = tree(&[
+        ("commands.toml", ""),
+        ("metainfo.xml", "<component/>"),
+        ("crates/x/Cargo.toml", &manifest("x", "")),
+        ("crates/x/src/lib.rs", ""),
+    ]);
+    assert_eq!(
+        cmd(nested.path(), &["--mode", "block"]),
+        1,
+        "a nested crate without publish"
+    );
+}

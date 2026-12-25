@@ -15,6 +15,9 @@ pub(crate) const REGISTRY_NAME: &str = "freesynergy";
 
 /// Findings of gate 4 for the workspace at `dir`. A `cargo metadata` that cannot be run or read is ONE finding (red), never "no packages".
 pub(crate) fn check_publish(dir: &Path) -> Vec<Finding> {
+    if is_sheet_module(dir) {
+        return Vec::new();
+    }
     let out = Command::new("cargo")
         .args(["metadata", "--no-deps", "--format-version", "1"])
         .current_dir(dir)
@@ -30,6 +33,31 @@ pub(crate) fn check_publish(dir: &Path) -> Vec<Finding> {
             "`cargo metadata` cannot be started: {e}"
         ))],
     }
+}
+
+/// A sheet module is a folder with a root `commands.toml`, a `metainfo.xml` and NO `Cargo.toml` anywhere in the tree (`target/` and `.git/` are not looked at): it has
+/// no package at all, so there is no `publish` field to ask for (`cargo metadata` has no manifest to read there: fs-module-movie v0.1.0 made the fs-crates index run red).
+/// A crate below the root keeps the folder under the gate (a nested crate with no or a foreign `publish` was red before and stays red).
+fn is_sheet_module(dir: &Path) -> bool {
+    dir.join("commands.toml").is_file()
+        && dir.join("metainfo.xml").is_file()
+        && !has_manifest_below(dir)
+}
+
+/// Whether a `Cargo.toml` is anywhere in `dir` (an unreadable folder counts as yes: the gate then keeps its old, stricter behaviour).
+fn has_manifest_below(dir: &Path) -> bool {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return true;
+    };
+    rd.flatten().any(|e| {
+        let p = e.path();
+        let name = e.file_name();
+        if p.is_dir() {
+            name != "target" && name != ".git" && has_manifest_below(&p)
+        } else {
+            name == "Cargo.toml"
+        }
+    })
 }
 
 fn unreadable(why: &str) -> Finding {
