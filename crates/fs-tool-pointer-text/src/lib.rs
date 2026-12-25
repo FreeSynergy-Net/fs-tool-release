@@ -3,10 +3,12 @@
 
 mod map;
 mod retired;
+mod retired_wave;
 mod rules;
 mod text;
 
 pub use map::{Map, Pair, PointerData};
 pub use retired::{RetiredNames, RETIRED_FILE};
+pub use retired_wave::{parse_wave, WaveRow, RETIRED_WAVE_FILE};
 pub use rules::{PointerRules, MAP_FILE};
 pub use text::{expected, HEADER};

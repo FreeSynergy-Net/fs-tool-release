@@ -212,3 +212,47 @@ fn fixtures_and_target_folders_are_not_scanned() {
     manifest(t.path(), "target/y", "[package]\nname = \"fs-bare\"\n");
     assert!(clean(check(t.path(), "fs-lib-z", &data(""))));
 }
+
+/// A data folder with the three files of the gate and a wave list of ONE row (`drop` = its drop release).
+fn data_dir_with_wave_row(drop: &str) -> tempfile::TempDir {
+    let d = tempfile::tempdir().unwrap();
+    let real = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    for f in [
+        "crate-names.toml",
+        "retired-crate-names.tsv",
+        "crate-names-baseline.tsv",
+    ] {
+        let from = real.join(f);
+        if from.exists() {
+            fs::copy(from, d.path().join(f)).unwrap();
+        }
+    }
+    let row = format!(
+        "[[retired]]\nold = \"fs-wave-old\"\nnew = [\"fs-lib-wave-new\"]\nrepo = \"fs-wave-old\"\npublished = true\ndrop_release = \"{drop}\"\n"
+    );
+    fs::write(d.path().join("retired-names-wave.toml"), row).unwrap();
+    d
+}
+
+#[test]
+fn a_repo_that_depends_on_an_open_wave_name_stays_green_and_turns_red_when_the_row_names_a_release()
+{
+    let t = tempfile::tempdir().unwrap();
+    manifest(
+        t.path(),
+        "a",
+        "[package]\nname = \"fs-lib-user\"\n[dependencies]\nfs-wave-old = \"1\"\n",
+    );
+    let open = Data::load(data_dir_with_wave_row("open").path()).unwrap();
+    assert!(
+        clean(check(t.path(), "fs-lib-user", &open)),
+        "an open row is not due"
+    );
+    let due = Data::load(data_dir_with_wave_row("fs-wave-old@1.0.0").path()).unwrap();
+    let r = check(t.path(), "fs-lib-user", &due).unwrap();
+    assert!(
+        r.findings.iter().any(|f| f.contains("fs-wave-old")),
+        "a row with a release is due: {:?}",
+        r.findings
+    );
+}

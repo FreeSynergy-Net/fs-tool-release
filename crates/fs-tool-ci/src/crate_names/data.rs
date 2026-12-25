@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use fs_tool_pointer_text::RetiredNames;
+use fs_tool_pointer_text::{RetiredNames, RETIRED_WAVE_FILE};
 
 pub const CONFIG_FILE: &str = "crate-names.toml";
 pub use fs_tool_pointer_text::RETIRED_FILE;
@@ -55,7 +55,9 @@ impl Data {
         if keywords.is_empty() {
             return Err(format!("{CONFIG_FILE}: `keywords` is empty"));
         }
-        let retired = RetiredNames::parse(&read(RETIRED_FILE)?)?.into_rows();
+        let retired =
+            RetiredNames::parse_with_wave(&read(RETIRED_FILE)?, &read(RETIRED_WAVE_FILE)?)?
+                .into_rows();
         Ok(Self {
             keywords,
             exempt: list("exempt").into_iter().collect(),

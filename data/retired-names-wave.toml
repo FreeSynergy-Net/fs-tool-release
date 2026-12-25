@@ -1,0 +1,90 @@
+# data/retired-names-wave.toml: the old crate names of the restructuring wave (kernel, formats, display, permissions, files), counted to ZERO
+# without a pointer crate (the wave forbids pointers; `scripts/rename` and data/rename-stage2-map.toml are not touched by this file).
+# Rule (25.12.2026): this list is separate from the generated one; ONE loader (`RetiredNames::parse_with_wave` in fs-tool-pointer-text) reads this file and the
+# generated retired-crate-names.tsv together; it is the input of `fs-ci check-crate-names` and `fs-ci retired-count`. An old name in both files, or a
+# new name that is some row's old name, is red (open rows included). There is NO pointer field. A row whose drop_release is `open` is listed (its old name may
+# not appear as a NEW name in either list) but is NOT yet due: no gate counts it and a repo that still uses the name stays green; the row turns due when it names `<repo>@<version>`.
+#   old          the old crate name
+#   new          one or more new crate names (a split is one old -> several new; a kind that moves into a module names the crate that holds it)
+#   repo         the owner repo of the old name
+#   published    is the old name in the registry index (read from the index on 25.12.2026; a published old name retires at count 0 by the registry rule)
+#   drop_release `<repo>@<version>` of the release that drops the old name, or `open` (listed: the old name may not appear as a new name in either list; not yet due)
+# A row is written only with every fact known. Not yet listed (one missing fact each): fs-kernel-way and fs-os-unix (repo of the crate),
+# fs-module-guard (repo), fs-lib-storage-blobs (repo), fs-lib-system-program (a card, not a pair), fs-forms-testdata and fs-display-kit (undecided).
+
+[[retired]]
+old = "fs-kernel-rights"
+new = ["fs-kernel-permissions"]
+repo = "fs-kernel-rpc"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-kernel-guard"
+new = ["fs-kernel-guard-contract"]
+repo = "fs-kernel-interfaces"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-os-rpm"
+new = ["fs-format-rpm", "fs-os-linux"]
+repo = "fs-os-rpm"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-os-deb"
+new = ["fs-format-deb", "fs-os-linux"]
+repo = "fs-os-deb"
+published = false
+drop_release = "open"
+
+[[retired]]
+old = "fs-os-targz"
+new = ["fs-format-targz", "fs-os-linux"]
+repo = "fs-os-targz"
+published = false
+drop_release = "open"
+
+[[retired]]
+old = "fs-os-unix-way"
+new = ["fs-os-linux"]
+repo = "fs-os-unix"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-lib-archive-guard"
+new = ["fs-format-zip"]
+repo = "fs-lib-archive-guard"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-lib-maker"
+new = ["fs-module-maker"]
+repo = "fs-lib-maker"
+published = false
+drop_release = "open"
+
+[[retired]]
+old = "fs-lib-maker-symbios"
+new = ["fs-module-maker"]
+repo = "fs-lib-maker-symbios"
+published = false
+drop_release = "open"
+
+[[retired]]
+old = "fs-lib-storage-local"
+new = ["fs-module-files-storage-local"]
+repo = "fs-lib-storage-local"
+published = true
+drop_release = "open"
+
+[[retired]]
+old = "fs-forms-run"
+new = ["fs-display-runner", "fs-display-action", "fs-display-places", "fs-display-shell"]
+repo = "fs-kernel-forms"
+published = false
+drop_release = "fs-kernel-forms@0.24.0"

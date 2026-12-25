@@ -12,6 +12,7 @@ use super::scan::{scan_repo, HitKind};
 use super::tally::{DocList, Tally};
 
 const RETIRED: &str = include_str!("../../../../data/retired-crate-names.tsv");
+const RETIRED_WAVE: &str = include_str!("../../../../data/retired-names-wave.toml");
 const ALLOWED: &str = include_str!("../../../../data/retired-mentions-allowed.tsv");
 
 struct Entry {
@@ -144,13 +145,14 @@ fn read_repo(
 
 /// The old names to count (all of the list, or those of `--name`; an unknown `--name` is an error, so a typo never gives a false green) and the allowed files.
 fn names_and_allowed(args: &RetiredCountArgs) -> Result<(BTreeSet<String>, Allowed), String> {
-    let mut old: BTreeSet<String> = fs_tool_pointer_text::RetiredNames::parse(RETIRED)?
-        .into_rows()
-        .into_keys()
-        .collect();
+    let mut old: BTreeSet<String> =
+        fs_tool_pointer_text::RetiredNames::parse_with_wave(RETIRED, RETIRED_WAVE)?
+            .into_rows()
+            .into_keys()
+            .collect();
     if let Some(unknown) = args.only.iter().find(|n| !old.contains(*n)) {
         return Err(format!(
-            "--name {unknown}: not an old name of data/retired-crate-names.tsv"
+            "--name {unknown}: not an old name of data/retired-crate-names.tsv or data/retired-names-wave.toml"
         ));
     }
     if !args.only.is_empty() {
