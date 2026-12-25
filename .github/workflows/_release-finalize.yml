@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0 # the next step needs origin/main
       - name: the commit of the tag is on main
-        uses: FreeSynergy-Net/fs-tool-release/actions/tag-on-main@18d756aa86185aaebfae2227340c0b6a3b78cf26
+        uses: FreeSynergy-Net/fs-tool-release/actions/tag-on-main@1db6c27f0bf96af620f13526e8439434f1534938
         env:
           TAG: ${{ fromJSON(inputs.plan).tag }}
       - name: the checkout is the commit of the tag
@@ -90,20 +90,20 @@ jobs:
         if: fromJSON(inputs.plan).kind == 'data' || fromJSON(inputs.plan).kind == 'module'
         run: echo "::notice::kind ${{ fromJSON(inputs.plan).kind }} - no SBOM for now, on purpose (no exact package-level SBOM yet)"
       - if: fromJSON(inputs.plan).kind != 'data' && fromJSON(inputs.plan).kind != 'module'
-        uses: FreeSynergy-Net/fs-tool-release/actions/sbom@18d756aa86185aaebfae2227340c0b6a3b78cf26
+        uses: FreeSynergy-Net/fs-tool-release/actions/sbom@1db6c27f0bf96af620f13526e8439434f1534938
         with:
           name: ${{ fromJSON(inputs.plan).name }}
           version: ${{ fromJSON(inputs.plan).version }}
           working-directory: ${{ fromJSON(inputs.plan).workdir }}
       # Order matters: package signatures change the files, so they come before the checksums.
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@18d756aa86185aaebfae2227340c0b6a3b78cf26
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@1db6c27f0bf96af620f13526e8439434f1534938
         with:
           mode: packages
           purpose: package
           private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
-      - uses: FreeSynergy-Net/fs-tool-release/actions/checksums@18d756aa86185aaebfae2227340c0b6a3b78cf26
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@18d756aa86185aaebfae2227340c0b6a3b78cf26
+      - uses: FreeSynergy-Net/fs-tool-release/actions/checksums@1db6c27f0bf96af620f13526e8439434f1534938
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@1db6c27f0bf96af620f13526e8439434f1534938
         with:
           mode: detached
           purpose: package # the artefacts and SHA256SUMS.txt of a release (data/signing-purposes.toml)
@@ -113,7 +113,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/*
-      - uses: FreeSynergy-Net/fs-tool-release/actions/draft-release@18d756aa86185aaebfae2227340c0b6a3b78cf26
+      - uses: FreeSynergy-Net/fs-tool-release/actions/draft-release@1db6c27f0bf96af620f13526e8439434f1534938
         with:
           tag: ${{ fromJSON(inputs.plan).tag }}
           name: ${{ fromJSON(inputs.plan).name }}
