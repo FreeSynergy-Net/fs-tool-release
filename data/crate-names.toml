@@ -4,7 +4,7 @@
 # `[program]`. data/program-code-data.toml `prefixes` is the same idea for REPO names and is a subset: merging the two lists into one is a card.
 keywords = ["fs-kernel-", "fs-lib-", "fs-module-", "fs-tool-", "fs-os-", "fs-connection-", "fs-service-", "fs-catalog-", "fs-signing-",
             "fs-scene-transport-", "fs-theme-", "fs-sounds-", "fs-icons-", "fs-weather-source-", "fs-frontend-",
-            "fs-components-", "fs-display-", "fs-format-", "fs-forms-"]
+            "fs-components-", "fs-display-", "fs-format-", "fs-forms-", "fs-git-host-"]
 # `fs-components-`, `fs-display-`, `fs-format-` and `fs-forms-` (phase 0 of the three waves, cut DECISION-interfaces-three-waves-2026-12-24 sections 4.4 and 4.7): the crates of the repos fs-kernel-components (0.18.0), fs-kernel-display (0.24.0; its description crates keep fs-forms-layout/-bind/-store)
 # and the fs-format-<x> repos carry the name of their family; the old stock lines of the baseline that these keywords now accept are removed in the same commit.
 # `fs-frontend-` is in by the package rule (no crate has it yet); `fs-fonts-` was dropped: no crate of the stock (73 org clones, the registry index) uses it,

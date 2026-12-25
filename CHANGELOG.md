@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Family word `git-host-` (`data/name-families.toml`) and keyword `fs-git-host-` (`data/crate-names.toml`): the git host adapters `fs-git-host-<kind>` (first one `fs-git-host-local`, one crate) are no programs and their crates carry the keyword; `fs-git-host-` was already in the approval prefixes and the org-rule exceptions of `data/security-list.toml` (decision A of the strategy, cut CUT-git D2/N1; AI-assisted by Claude Sonnet 5.5; Added, data only, security class).
 - `data/crate-names.toml`: the comment names the repos fs-kernel-components and fs-kernel-display, not fs-lib-*; comment only, the keywords are unchanged (AI-assisted by Claude Sonnet 5.5; Changed, comment only).
 - `configs/doors/features.toml`: `fs-os-linux` / `fake` is test equipment (dev-dependencies only, never in a release tree), with a test row; listed before the first consumer head of fs-os-linux (AI-assisted by Claude Sonnet 5.5; Added, data only, security class: a gate list).
 - `actions/semver-baseline`: a TAG run takes the version it releases from the tag ref (`tag-version.sh`: `refs/tags/vX.Y.Z` or `refs/tags/<crate>-vX.Y.Z`) when the caller passes no `version:`; before, the gate was red on every tag run of a caller without it (`--strictly-lower needs --version`). An explicit `version:` still wins; a tag whose version is no semver is refused (rc 1, never an empty version); no caller needs a copy of the version (AI-assisted by Claude Sonnet 5.5; Fixed; found at the first tag of fs-module-person on the new pin).
