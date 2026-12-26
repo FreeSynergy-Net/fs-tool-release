@@ -1,0 +1,26 @@
+# The workflows the interim MCP server (crates/fs-tool-mcp) may start. DATA: a new workflow is a new entry here, never code.
+# `run` is the command (program name without a path, then arguments); a placeholder is a WHOLE element `{name}` of a declared `param`.
+# `writes` = the workflow changes something outside the run folder. `require_dry_run` (default true) = a real run of a writing workflow needs the id of a finished
+# dry run with the same parameters (`after_dry_run`); set it to false here to switch the gate off for one workflow. `env` = the only environment variables the
+# command gets. The push rules stay in the chain; this server adds no right.
+
+# The auto-push of rowed heads: today only the dry run exists (it changes no ref and no tag; it fetches origin main in the head worktrees and writes its state
+# files; it calls gh per head that passed the early checks, so a full run takes many minutes: start it and poll the status).
+[[workflow]]
+name = "auto-push-dry-run"
+description = "Dry run of fs-release-chain auto-push over all rowed heads: one line per repo (READY or STOP with the step and the reason), a last summary line. Changes no ref and no tag."
+writes = false
+env = ["PATH", "HOME", "LANG", "SSH_AUTH_SOCK", "GH_TOKEN", "GITHUB_TOKEN"]
+run = ["fs-release-chain", "auto-push", "--dry-run", "--release-dir", "/srv/FreeSynergy/fs-tool-release"]
+
+[[workflow]]
+name = "auto-push-dry-run-repo"
+description = "Dry run of fs-release-chain auto-push for one repository (quick)."
+writes = false
+env = ["PATH", "HOME", "LANG", "SSH_AUTH_SOCK", "GH_TOKEN", "GITHUB_TOKEN"]
+run = ["fs-release-chain", "auto-push", "--dry-run", "--release-dir", "/srv/FreeSynergy/fs-tool-release", "--only", "{repo}"]
+
+[[workflow.param]]
+name = "repo"
+kind = "word"
+description = "The repository name, for example fs-module-event."
