@@ -97,3 +97,10 @@ pub fn missing_required<'a>(
         .filter(|f| f.required && !(f.read_only && f.name == MADE_BY_THE_STORE) && !has(&f.name))
         .collect()
 }
+
+/// A file name of `{ file = ".." }` that may point out of the `samples/` folder: empty, or with a `/`, a `\` or `..` anywhere. The make
+/// step never writes one and `samples.check` refuses one, so a file is always directly inside `samples/`.
+#[must_use]
+pub fn file_name_refused(name: &str) -> bool {
+    name.is_empty() || name.contains('/') || name.contains('\\') || name.contains("..")
+}

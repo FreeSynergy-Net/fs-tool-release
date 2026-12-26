@@ -1,9 +1,10 @@
-//! Pattern: Guard (a file a sample record names, `{ file = ".." }`, as the object host confines it: inside the `samples/` folder beside
+//! Pattern: Guard (a file a sample record names, `{ file = ".." }`, as the object host confines it, and stricter: directly inside the `samples/` folder beside
 //! the sample file, a plain file, at most [`SAMPLE_FILE_MAX`] bytes). Returns the problem and its fix, or nothing.
 
 use std::path::{Component, Path};
 
 use crate::limits::SAMPLE_FILE_MAX;
+use crate::rules::file_name_refused;
 
 /// The folder of the files a sample file names, beside it.
 pub const FILES_FOLDER: &str = "samples";
@@ -11,15 +12,14 @@ pub const FILES_FOLDER: &str = "samples";
 /// The problem of the file `name` in the folder `samples` and its fix; `None`: the host finds it.
 #[must_use]
 pub fn file_problem(samples: &Path, name: &str) -> Option<(String, String)> {
-    let plain = !name.is_empty()
-        && !name.contains('\\')
+    let plain = !file_name_refused(name)
         && Path::new(name)
             .components()
             .all(|part| matches!(part, Component::Normal(_)));
     let escapes = || {
         Some((
-            format!("the file name `{name}` leaves the folder `{FILES_FOLDER}/`"),
-            format!("name a file inside `{FILES_FOLDER}/` (no absolute path, no `..`, no `\\`)"),
+            format!("the file name `{name}` is no plain name directly inside `{FILES_FOLDER}/` and may leave it"),
+            format!("name a file directly inside `{FILES_FOLDER}/` (no `/`, no `\\`, no `..`)"),
         ))
     };
     if !plain {
