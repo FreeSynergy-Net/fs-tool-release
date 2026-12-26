@@ -45,6 +45,12 @@ fn start(
     let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
     let workflows = allow_list::parse(&text).map_err(|e| e.to_string())?;
     let store = Store::open(run_dir).map_err(|e| e.to_string())?;
+    if bin_dir.is_none() && workflows.iter().any(|w| w.writes) {
+        return Err(
+            "--bin-dir <folder> is required when a workflow writes (no search path for those)"
+                .to_owned(),
+        );
+    }
     let supervisor = std::env::current_exe().map_err(|e| e.to_string())?;
     Ok(Server {
         workflows,

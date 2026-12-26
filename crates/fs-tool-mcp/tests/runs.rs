@@ -138,6 +138,25 @@ fn parameters_are_checked_by_kind_and_cannot_add_arguments() {
     assert_eq!(code(json!({})), "param-missing");
     assert_eq!(code(json!({ "word": "a", "extra": "b" })), "param-unknown");
     assert_eq!(code(json!({ "word": "--flag" })), "param-bad");
+    for path in ["../../x", "/abs", "a/b", "..", ".", "a..b"] {
+        assert_eq!(code(json!({ "word": path })), "param-bad", "{path}");
+    }
+    assert!(
+        call(
+            &s,
+            "workflow-run",
+            &json!({ "name": "echo", "params": { "word": "fs-module-event" } })
+        )
+        .0 == false
+    );
+    assert!(
+        call(
+            &s,
+            "workflow-run",
+            &json!({ "name": "echo", "params": { "word": "v1.2_x" } })
+        )
+        .0 == false
+    );
     assert_eq!(code(json!({ "word": "a b" })), "param-bad");
     assert_eq!(code(json!({ "word": "a;rm" })), "param-bad");
     assert_eq!(code(json!({ "word": "$(x)" })), "param-bad");
@@ -287,5 +306,50 @@ fn the_command_gets_only_the_listed_environment() {
     assert_eq!(
         call(&s, "workflow-run-log", &json!({ "run_id": id })).1["text"],
         "secret=none\n"
+    );
+}
+
+#[test]
+fn a_grandchild_that_goes_on_writing_is_killed_with_the_command_at_the_cap() {
+    let (dir, s) = setup("runs-group");
+    // The command starts a writer in the background and waits; the writer must die with the group.
+    fake_script(&dir, "flood-script", "(while true; do echo xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx; done) &\nsleep 30");
+    let id = run_id(&call(&s, "workflow-run", &json!({ "name": "flood" })).1);
+    let done = wait_done(&s, &id);
+    assert_eq!(done["log_capped"], true);
+    let log = dir.join("runs").join(&id).join("log");
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    let size = std::fs::metadata(&log).unwrap().len();
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert_eq!(
+        std::fs::metadata(&log).unwrap().len(),
+        size,
+        "the grandchild must be dead: the log no longer grows"
+    );
+}
+
+#[test]
+fn a_writing_workflow_runs_only_a_program_from_the_bin_dir() {
+    let (dir, mut s) = setup("runs-bin");
+    s.bin_dir = Some(dir.join("empty"));
+    std::fs::create_dir_all(dir.join("empty")).unwrap();
+    assert_eq!(
+        call(
+            &s,
+            "workflow-run",
+            &json!({ "name": "slow-push", "dry_run": false })
+        )
+        .1["code"],
+        "program-missing"
+    );
+    // The refusal gave the lock back.
+    s.bin_dir = Some(dir.clone());
+    assert!(
+        !call(
+            &s,
+            "workflow-run",
+            &json!({ "name": "slow-push", "dry_run": false })
+        )
+        .0
     );
 }

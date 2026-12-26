@@ -1,6 +1,8 @@
 //! The supervisor: the server starts itself as `fs-tool-mcp --supervise <run folder>` for every run, so the run goes on and its end is written down even
 //! when the client (and the server it talked to) is gone. It runs the command with a cleared environment (only the names the workflow lists), the log
-//! as stdout and stderr, and stops a command whose log passes the cap.
+//! as stdout and stderr, and stops a command whose log passes the cap. The command runs in a process group of its own and the whole group is killed at the
+//! cap and when the command ends, so a grandchild (`git`, `gh`) cannot outlive the run or go on writing the log. The cap is read every 100 ms, so a log can
+//! pass it by what the command writes in that time.
 //!
 //! Pattern: Supervisor process.
 
@@ -66,16 +68,26 @@ fn run(run_dir: &Path, meta: &Meta) -> Status {
             command.env(name, value);
         }
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     let Ok(mut child) = command.spawn() else {
         return ended(None, false);
     };
+    let group = child.id();
     loop {
         match child.try_wait() {
-            Ok(Some(code)) => return ended(code.code(), false),
+            Ok(Some(code)) => {
+                kill_group(group);
+                return ended(code.code(), false);
+            }
             Ok(None) => {}
             Err(_) => return ended(None, false),
         }
         if fs::metadata(run_dir.join("log")).is_ok_and(|m| m.len() > LOG_CAP) {
+            kill_group(group);
             let _ = child.kill();
             let _ = child.wait();
             return ended(None, true);
@@ -83,3 +95,21 @@ fn run(run_dir: &Path, meta: &Meta) -> Status {
         std::thread::sleep(Duration::from_millis(100));
     }
 }
+
+/// Kills every process of the group of the command (the group id is the id of the command). Nothing to do when the group is already gone.
+#[cfg(unix)]
+fn kill_group(group: u32) {
+    let program = ["/usr/bin/kill", "/bin/kill"]
+        .into_iter()
+        .find(|p| Path::new(p).is_file())
+        .unwrap_or("kill");
+    let _ = Command::new(program)
+        .args(["-KILL", "--", &format!("-{group}")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+#[cfg(not(unix))]
+fn kill_group(_group: u32) {}

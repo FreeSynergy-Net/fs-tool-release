@@ -27,6 +27,22 @@ fn the_binary_refuses_to_start_without_its_files_or_with_a_run_folder_under_tmp(
 }
 
 #[test]
+fn a_writing_workflow_without_a_bin_dir_stops_the_start() {
+    let dir = support::work_dir("stdio-writes");
+    let allow = dir.join("allow.toml");
+    std::fs::write(&allow, "[[workflow]]\nname = \"w\"\ndescription = \"d\"\nrun = [\"x\"]\nwrites = true\nrequire_dry_run = false\n").unwrap();
+    let out = Command::new(BIN)
+        .args(["--allow-list"])
+        .arg(&allow)
+        .args(["--run-dir"])
+        .arg(dir.join("runs"))
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("--bin-dir"));
+}
+
+#[test]
 fn one_conversation_over_stdio_lists_the_workflows() {
     let dir = support::work_dir("stdio-talk");
     let allow = dir.join("allow.toml");

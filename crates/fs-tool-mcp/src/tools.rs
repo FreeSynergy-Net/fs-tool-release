@@ -88,10 +88,24 @@ impl Server {
             gate::take_lock(&self.store)?;
         }
         let mut argv = fill(template, &values);
-        if let (Some(dir), Some(program)) = (&self.bin_dir, argv.first_mut()) {
-            let candidate = dir.join(&*program);
-            if candidate.is_file() {
-                *program = candidate.to_string_lossy().into_owned();
+        if let Some(program) = argv.first_mut() {
+            let found = self
+                .bin_dir
+                .as_ref()
+                .map(|dir| dir.join(&*program))
+                .filter(|candidate| candidate.is_file());
+            match found {
+                Some(path) => *program = path.to_string_lossy().into_owned(),
+                None if w.writes => {
+                    if writing {
+                        gate::release(&self.store);
+                    }
+                    return Err(McpError::new(
+                        "program-missing",
+                        "a writing workflow runs only a program from --bin-dir (no search path)",
+                    ));
+                }
+                None => {}
             }
         }
         let caller = arguments.get("caller").and_then(Value::as_str).map(|c| {

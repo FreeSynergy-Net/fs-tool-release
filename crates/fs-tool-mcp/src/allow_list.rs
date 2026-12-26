@@ -11,7 +11,7 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Kind {
-    /// Letters, digits and `. _ / -`, at most 128 characters.
+    /// Letters, digits and `. _ -`, at most 128 characters; no `/`, no `..`, not `.` alone (a word is never a path).
     Word,
     /// Exactly 40 hex digits.
     Sha,

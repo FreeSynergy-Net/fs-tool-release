@@ -50,10 +50,16 @@ fn text_of(param: &Param, value: &Value) -> Result<String, McpError> {
         Value::Number(n) if param.kind == Kind::Number => n.to_string(),
         _ => return Err(bad()),
     };
-    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '/' | '-');
+    let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
     let fits = !text.starts_with('-')
         && match param.kind {
-            Kind::Word => !text.is_empty() && text.len() <= WORD_MAX && text.chars().all(word),
+            Kind::Word => {
+                !text.is_empty()
+                    && text.len() <= WORD_MAX
+                    && !text.contains("..")
+                    && text != "."
+                    && text.chars().all(word)
+            }
             Kind::Sha => {
                 text.len() == 40
                     && text
