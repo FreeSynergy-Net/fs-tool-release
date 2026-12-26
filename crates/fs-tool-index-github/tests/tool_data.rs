@@ -3,6 +3,8 @@
 
 mod support_origin;
 
+const FREEZE: &str = "4c7064c61111111111111111111111111111111c";
+
 use fs_tool_index_generator::SecurityNames;
 use fs_tool_index_github::{load_tool_data, OriginReader};
 use support_origin::*;
@@ -17,6 +19,7 @@ fn all_files() -> Vec<(&'static str, String)> {
         ("registry-address.toml", "changed_by = \"rows\"\n[[registry]]\nurl = \"https://repository.freesynergy.net/crates\"\n[[old-registry]]\nurl = \"https://github.com/FreeSynergy-Net/fs-crates\"\n".into()),
         ("crate-yanks.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[yank]]\nname = \"fs-lib-a\"\nreason = \"bad\"\nversion = \"0.1.0\"\n")),
         ("crate-import.toml", format!("# source: fs-crates commit {COMMIT}\n\n[[import]]\nname = \"fs-lib-a\"\nsha256 = \"aa\"\nversion = \"0.1.0\"\n")),
+        ("crate-import-extra.toml", format!("# source: fs-crates commit {COMMIT}\n# freeze: fs-crates commit {FREEZE}\n\n")),
         ("security-list.toml", "[[approval.prefix]]\nname = \"fs-signing-\"\nreason = \"signing\"\n[[approval.repo]]\nname = \"fs-lib-vault\"\nreason = \"vault\"\n".into()),
     ]
 }
@@ -139,4 +142,25 @@ fn n21_a_checkout_whose_origin_is_not_the_tool_repo_is_refused_before_the_fetch(
     assert!(err.contains("not the tool repo"), "{err}");
     // the same checkout is fine when the test names its origin
     assert!(load_tool_data(&reader(&origin, &clone)).is_ok());
+}
+
+#[test]
+fn t5_the_extra_list_must_extend_the_same_commit_as_the_import_list_and_must_exist() {
+    let mut files = all_files();
+    let extra = files
+        .iter()
+        .position(|(n, _)| *n == "crate-import-extra.toml")
+        .unwrap();
+    files[extra].1 =
+        format!("# source: fs-crates commit {FREEZE}\n# freeze: fs-crates commit {FREEZE}\n\n");
+    let (origin, clone) = origin_and_clone("tool-data-t5a", &refs(&files));
+    let err = load_tool_data(&reader(&origin, &clone)).expect_err("another source commit");
+    assert!(err.contains("same commit"), "{err}");
+    let mut missing = all_files();
+    missing.retain(|(n, _)| *n != "crate-import-extra.toml");
+    let (origin, clone) = origin_and_clone("tool-data-t5b", &refs(&missing));
+    assert!(
+        load_tool_data(&reader(&origin, &clone)).is_err(),
+        "no extra file is an error, not an empty list"
+    );
 }

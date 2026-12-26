@@ -45,6 +45,12 @@ impl OriginReader {
         self
     }
 
+    /// The `git` binary this reader runs (the same fixed path serves the history of the old index).
+    #[must_use]
+    pub fn git_path(&self) -> &Path {
+        &self.git
+    }
+
     /// The `origin` of the checkout must be the tool repo itself before anything read from `origin/main` is trusted.
     fn check_origin(&self) -> Result<(), String> {
         let url = self.run(&["remote", "get-url", "origin"])?;

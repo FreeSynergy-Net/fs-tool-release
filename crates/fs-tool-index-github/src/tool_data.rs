@@ -3,9 +3,9 @@
 
 use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
-    parse_accepted_workflows, parse_allowed_registries, parse_import_file, parse_pinned_owners,
-    parse_registry_address, parse_skips, parse_transfers, parse_yanks_file, AcceptedWorkflow,
-    Lists, SecurityNames,
+    parse_accepted_workflows, parse_allowed_registries, parse_extra_file, parse_import_file,
+    parse_pinned_owners, parse_registry_address, parse_skips, parse_transfers, parse_yanks_file,
+    AcceptedWorkflow, ExtraRow, Lists, SecurityNames,
 };
 
 use crate::git::OriginReader;
@@ -34,6 +34,10 @@ pub struct ToolData {
     pub tool_commit: String,
     /// The commit of the old index the import list names.
     pub import_commit: String,
+    /// The extra import rows (`data/crate-import-extra.toml`), not yet proven.
+    pub extra: Vec<ExtraRow>,
+    /// The freeze point of the old index: the upper bound of every extra row's index commit.
+    pub extra_freeze: String,
     /// The address the generated index is served at (`data/registry-address.toml`).
     pub registry_address: String,
 }
@@ -58,6 +62,13 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
             "crate-yanks.toml names {yanks_commit}, crate-import.toml {import_commit}"
         ));
     }
+    let (extra_source, extra_freeze, extra) =
+        parse_extra_file(&origin.read("data/crate-import-extra.toml")?)?;
+    if extra_source != import_commit {
+        return Err(format!(
+            "crate-import-extra.toml extends {extra_source}, crate-import.toml names {import_commit}: they must be the same commit"
+        ));
+    }
     let addresses = parse_registry_address(&origin.read("data/registry-address.toml")?)?;
     let security = match origin.read("data/security-list.toml") {
         Ok(text) => Listed::parse(&text, ""),
@@ -78,6 +89,8 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         security: SecurityList(security),
         tool_commit: origin.commit()?,
         import_commit,
+        extra,
+        extra_freeze,
         registry_address: addresses.address,
     })
 }

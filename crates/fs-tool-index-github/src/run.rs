@@ -53,7 +53,10 @@ pub fn generate_index(
     import_dir: &Path,
     previous: &BTreeMap<(String, String), Row>,
 ) -> Result<IndexRun, RunError> {
-    let data = load_tool_data(origin)?;
+    let mut data = load_tool_data(origin)?;
+    // The extra rows are proven against the old index, then they are plain imports (the `.crate` bytes are recomputed there, the combine rule covers them).
+    let extra = crate::extra::proven_extras(&data, origin.git_path(), import_dir)?;
+    data.lists.imports.extend(extra);
     let downloader = GhDownloader::new(gh.clone(), scratch);
     let collected = GhReleases::new(gh.clone(), data.workflows.clone())
         .collect(&downloader)
