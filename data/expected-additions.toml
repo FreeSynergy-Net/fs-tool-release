@@ -1,9 +1,10 @@
 # source: fs-crates commit 247e9faca167d775a5b89721ee59d65df30e61aa
 # freeze: fs-crates commit 4c7064c6619ec8ab0ed665ec77277f9ed8130dc9
 
-[[extra]]
+[[addition]]
+cksum = "d6eef3af0487f3fa4edebf248a85057aca9f4fb470cea9f6f1578b5ba92c9351"
+crate = "fs-kernel-scene-stage"
 index_commit = "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
-name = "fs-kernel-scene-stage"
+kind = "old-index"
 reason = "old kernel line, not attested: taken by the old index after the import source and before the freeze point"
-sha256 = "d6eef3af0487f3fa4edebf248a85057aca9f4fb470cea9f6f1578b5ba92c9351"
 version = "0.11.0"

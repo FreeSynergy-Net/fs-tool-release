@@ -74,16 +74,17 @@ fn r2_every_security_listed_name_of_the_import_data_is_pinned_and_every_pin_is_l
 
 #[test]
 fn r9_the_real_extra_list_extends_the_import_file_of_the_same_commit_and_round_trips_byte_equal() {
-    use fs_tool_index_generator::{parse_extra_file, render_extra_file};
-    let text = data("crate-import-extra.toml");
-    let (source, freeze, rows) = parse_extra_file(&text).expect("the extra list");
+    use fs_tool_index_generator::{parse_additions_file, render_additions_file};
+    let text = data("expected-additions.toml");
+    let additions = parse_additions_file(&text).expect("the additions list");
+    let (source, rows) = (additions.source.clone(), additions.old_index.clone());
     let (import_commit, imports) = parse_import_file(&data("crate-import.toml")).expect("imports");
     assert_eq!(
         source, import_commit,
         "the extra list extends THIS import file"
     );
     assert_eq!(
-        render_extra_file(&source, &freeze, &rows).expect("render"),
+        render_additions_file(&additions).expect("render"),
         text,
         "a second run gives the same bytes"
     );

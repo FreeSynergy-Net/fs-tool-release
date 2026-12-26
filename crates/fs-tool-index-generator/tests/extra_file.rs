@@ -1,10 +1,24 @@
 //! Pattern: Arrange-Act-Assert (the extra list file: byte-equal round trip, sorted entries, and the shape of every field when it is read).
 
-use fs_tool_index_generator::{parse_extra_file, render_extra_file};
+use fs_tool_index_generator::{parse_additions_file, render_additions_file, Additions, ExtraRow};
 
 mod support_extra;
 
 use support_extra::*;
+
+fn render_extra_file(source: &str, freeze: &str, rows: &[ExtraRow]) -> Result<String, String> {
+    render_additions_file(&Additions {
+        source: source.into(),
+        freeze: freeze.into(),
+        old_index: rows.to_vec(),
+        attested: Vec::new(),
+    })
+}
+
+fn parse_extra_file(text: &str) -> Result<(String, String, Vec<ExtraRow>), String> {
+    let a = parse_additions_file(text)?;
+    Ok((a.source, a.freeze, a.old_index))
+}
 
 #[test]
 fn e9_the_file_round_trips_byte_equal_and_is_sorted() {
@@ -32,9 +46,9 @@ fn e10_a_file_that_is_not_sorted_or_has_no_headers_or_misses_a_field_is_refused(
     second.name = "fs-aaa".into();
     let both = render_extra_file(SOURCE, FREEZE, &[row(), second]).unwrap();
     // swap the two entries by hand: the order is part of the file
-    let (head, rest) = both.split_once("[[extra]]").unwrap();
-    let parts: Vec<&str> = rest.split("[[extra]]").collect();
-    let swapped = format!("{head}[[extra]]{}[[extra]]{}", parts[1], parts[0]);
+    let (head, rest) = both.split_once("[[addition]]").unwrap();
+    let parts: Vec<&str> = rest.split("[[addition]]").collect();
+    let swapped = format!("{head}[[addition]]{}[[addition]]{}", parts[1], parts[0]);
     assert!(parse_extra_file(&swapped).is_err());
 }
 

@@ -11,7 +11,7 @@ use crate::download::MAX_CRATE_BYTES;
 use crate::old_index_history::GitOldIndex;
 use crate::tool_data::ToolData;
 
-/// The rows of `data/crate-import-extra.toml`, proven against the history of the old index in `import_dir`. They are meant to be appended to the
+/// The rows of `data/expected-additions.toml`, proven against the history of the old index in `import_dir`. They are meant to be appended to the
 /// import list; the combine rule (imported AND attested is red) then covers them like any import.
 ///
 /// # Errors

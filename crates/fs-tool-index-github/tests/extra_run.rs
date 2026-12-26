@@ -9,7 +9,7 @@ mod support_run;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use fs_tool_index_generator::{path_of, render_extra_file, sha256_hex, ExtraRow};
+use fs_tool_index_generator::{path_of, render_additions_file, sha256_hex, Additions, ExtraRow};
 use fs_tool_index_github::{generate_index, RunError};
 use support_crate::crate_bytes;
 use support_origin::*;
@@ -78,7 +78,15 @@ fn lists_for(
             "crate-import.toml" => {
                 *text = format!("# source: fs-crates commit {source}\n\n[[import]]\nname = \"fs-old\"\nsha256 = \"{old_sum}\"\nversion = \"0.3.0\"\n");
             }
-            "crate-import-extra.toml" => *text = render_extra_file(source, middle, extra).unwrap(),
+            "expected-additions.toml" => {
+                *text = render_additions_file(&Additions {
+                    source: source.into(),
+                    freeze: middle.into(),
+                    old_index: extra.to_vec(),
+                    attested: Vec::new(),
+                })
+                .unwrap();
+            }
             _ => {}
         }
     }

@@ -6,6 +6,7 @@
 //! STATE (R2 step 1, head (b)): the import path ([`generate_imports`]) and [`compare`] are real; the attested path ([`generate`]) builds rows
 //! from the asset facts only (its `.crate` bytes and the `gh` objects come in step 2); nothing is wired into a command and nothing deploys.
 
+mod additions_file;
 mod combine;
 mod compare;
 mod crate_dir;
@@ -18,6 +19,9 @@ mod manifest;
 mod release;
 mod row;
 
+pub use additions_file::{
+    check_attested, parse_additions_file, render_additions_file, Additions, AttestedRow,
+};
 pub use combine::combine;
 pub use compare::{compare, Comparison};
 pub use crate_dir::{read_index_dir, CrateDir};
@@ -26,7 +30,7 @@ pub use data_lists::{
     parse_registry_address, parse_skips, parse_transfers, AcceptedWorkflow, PinnedOwner,
     RegistryAddresses, SIGNER_ORG,
 };
-pub use extra_file::{check_extra, parse_extra_file, render_extra_file, ExtraRow, OldIndexHistory};
+pub use extra_file::{check_extra, ExtraRow, OldIndexHistory};
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
 pub use import_file::{
