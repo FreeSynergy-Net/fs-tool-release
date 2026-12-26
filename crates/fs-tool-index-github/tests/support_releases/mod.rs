@@ -142,7 +142,7 @@ impl Fake {
                 "runnerEnvironment": "github-hosted",
                 "buildTrigger": "push",
                 "buildConfigURI": format!("https://github.com/{slug}/.github/workflows/release.yml@refs/tags/{}", self.ref_tag.borrow().clone().unwrap_or_else(|| format!("v{}", crate_name.rsplit('-').next().unwrap_or("")))),
-                "runInvocationURI": RUN}},
+                "runInvocationURI": format!("https://github.com/{slug}/actions/runs/9/attempts/1")}},
             "verifiedTimestamps": [{"type": "Tlog", "timestamp": format!("2026-12-23T10:{minute:02}:12Z")}]}}]);
         std::fs::write(
             self.dir.join(format!("verify_{file}.json")),
