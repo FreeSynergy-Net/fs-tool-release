@@ -4,8 +4,9 @@
 use std::collections::BTreeMap;
 
 use crate::limits::{reason, OUTPUT_MAX, RECORDS_PER_KIND_MAX, WISHES_MAX};
+use crate::rules::{field_fault, missing_required, Fault};
 use crate::write::{write, Made};
-use crate::{ids, MakeError, RecordMaker, SampleRecord, Sheet, SheetKind, Value, Wish};
+use crate::{ids, MakeError, RecordMaker, SampleRecord, Sheet, SheetKind, Wish};
 
 /// Everything the make step reads: the sheet, the wishes for this module, the sample people and the maker of records.
 pub struct MakeInput<'a> {
@@ -19,43 +20,23 @@ pub struct MakeInput<'a> {
     pub maker: &'a dyn RecordMaker,
 }
 
-fn scalar(value: &Value) -> bool {
-    matches!(value, Value::Text(_) | Value::Integer(_) | Value::Flag(_))
-}
-
-/// A value the reader of the host takes: a list holds scalars only, a part holds scalars or lists of scalars.
-fn well_formed(value: &Value) -> bool {
-    match value {
-        Value::List(all) => all.iter().all(scalar),
-        Value::Parts(parts) => parts.iter().all(|part| {
-            part.values().all(|v| match v {
-                Value::List(all) => all.iter().all(scalar),
-                one => scalar(one),
-            })
-        }),
-        Value::Languages(map) => !map.is_empty(),
-        Value::Text(_) | Value::Integer(_) | Value::Flag(_) | Value::File(_) => true,
-    }
-}
-
 fn checked(kind: &SheetKind, record: &SampleRecord) -> Result<(), MakeError> {
     for (name, value) in &record.fields {
         let place = || format!("{}.{name}", kind.key);
-        let field = kind
-            .field(name)
-            .filter(|_| name != "id")
-            .ok_or_else(|| MakeError::new(reason::FIELD_UNKNOWN, place()))?;
-        if field.read_only {
+        if kind.field(name).is_some_and(|f| f.read_only) && name != "id" {
             return Err(MakeError::new(reason::FIELD_READ_ONLY, place()));
         }
-        let several = !field.multiple && value.is_several();
-        let no_choice = !field.choices.is_empty()
-            && value
-                .words()
-                .is_none_or(|words| words.iter().any(|w| !field.choices.contains(w)));
-        if several || no_choice || !well_formed(value) {
-            return Err(MakeError::new(reason::VALUE_SHAPE, place()));
+        match field_fault(kind, name, value) {
+            None => {}
+            Some(Fault::Unknown) => return Err(MakeError::new(reason::FIELD_UNKNOWN, place())),
+            Some(_) => return Err(MakeError::new(reason::VALUE_SHAPE, place())),
         }
+    }
+    if let Some(field) = missing_required(kind, &|name| record.fields.contains_key(name)).first() {
+        return Err(MakeError::new(
+            reason::REQUIRED_MISSING,
+            format!("{}.{}", kind.key, field.name),
+        ));
     }
     Ok(())
 }
@@ -64,7 +45,7 @@ fn checked(kind: &SheetKind, record: &SampleRecord) -> Result<(), MakeError> {
 ///
 /// # Errors
 /// `samples.too-many-wishes`, `samples.wish-kind` (a wish for a kind the sheet lacks), what the maker refuses, `samples.more-than-wished`,
-/// `samples.too-many-records`, `samples.field-unknown`, `samples.field-read-only`, `samples.value-shape`, `samples.id-twice`,
+/// `samples.too-many-records`, `samples.field-unknown`, `samples.field-read-only`, `samples.value-shape`, `samples.required-missing`, `samples.id-twice`,
 /// `samples.output-too-large`.
 pub fn make(input: &MakeInput<'_>) -> Result<String, MakeError> {
     if input.wishes.len() > WISHES_MAX {

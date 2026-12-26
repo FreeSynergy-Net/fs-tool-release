@@ -4,6 +4,7 @@
 use fs_kernel_module::{CatalogField, CatalogKind, ModuleCatalog};
 
 use crate::limits::{reason, SHEET_TEXT_MAX};
+use crate::rules::SECRET_WORD;
 use crate::MakeError;
 
 /// One field of a kind, as far as a sample value is checked against it.
@@ -19,6 +20,10 @@ pub struct SheetField {
     pub read_only: bool,
     /// The keys of a `choice`; empty for any other basic type.
     pub choices: Vec<String>,
+    /// It must be given (the host refuses a record without it, unless only the host writes it).
+    pub required: bool,
+    /// The object type a `reference` points at (`Person`).
+    pub target: Option<String>,
 }
 
 impl SheetField {
@@ -31,6 +36,8 @@ impl SheetField {
             multiple: false,
             read_only: false,
             choices: Vec::new(),
+            required: false,
+            target: None,
         }
     }
 }
@@ -44,6 +51,8 @@ pub struct SheetKind {
     pub object: Option<String>,
     /// Every field, in sheet order; the written file follows this order.
     pub fields: Vec<SheetField>,
+    /// The owned fields: their records go with their owner, so a sample gives them as parts (a list of tables).
+    pub owned: Vec<String>,
 }
 
 impl SheetKind {
@@ -106,15 +115,23 @@ fn kind_of(kind: &CatalogKind) -> SheetKind {
         key: kind.kind.to_string(),
         object: kind.object.as_ref().map(ToString::to_string),
         fields: kind.fields.iter().map(field_of).collect(),
+        owned: kind.owned.iter().map(ToString::to_string).collect(),
     }
 }
 
 fn field_of(field: &CatalogField) -> SheetField {
     SheetField {
         name: field.name.to_string(),
-        basic: field.basic.word().into(),
+        // a field with the secret mark reads as the word `secret`: the rules treat both the same (never in a sample)
+        basic: if field.secret.is_some() {
+            SECRET_WORD.into()
+        } else {
+            field.basic.word().into()
+        },
         multiple: field.multiple,
         read_only: field.read_only,
         choices: field.choices.iter().map(ToString::to_string).collect(),
+        required: field.required,
+        target: field.target.as_ref().map(ToString::to_string),
     }
 }

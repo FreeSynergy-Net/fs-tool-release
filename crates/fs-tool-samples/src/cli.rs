@@ -2,7 +2,8 @@
 //!
 //! `samples.make FOLDER [--description FILE]... [--check]` reads `FOLDER/catalog/commands.json` (the sheet, made by the blueprint tool
 //! from `commands.toml` before this step) and the `[sample]` wishes of each description, and writes `FOLDER/samples.toml`, or with
-//! `--check` only compares. Exit codes: 0 written or in order, 1 refused or drift, 2 wrong words.
+//! `--check` only compares. Exit codes: 0 written or in order, 1 refused or drift, 2 wrong words. The second word, `samples.check`, is in
+//! [`crate::cli_check`].
 
 use std::fs::File;
 use std::io::{Read, Write};
@@ -25,8 +26,18 @@ fn parse(words: &[String]) -> Result<Words, String> {
     let mut it = words.iter();
     match it.next() {
         Some(word) if word == WORD => {}
-        Some(other) => return Err(format!("unknown word {other}, the word is {WORD}")),
-        None => return Err(format!("no word, the word is {WORD}")),
+        Some(other) => {
+            return Err(format!(
+                "unknown word {other}, the words are {WORD} and {}",
+                crate::cli_check::CHECK_WORD
+            ))
+        }
+        None => {
+            return Err(format!(
+                "no word, the words are {WORD} and {}",
+                crate::cli_check::CHECK_WORD
+            ))
+        }
     }
     let (mut folder, mut descriptions, mut check) = (None, Vec::new(), false);
     while let Some(word) = it.next() {
@@ -49,7 +60,7 @@ fn parse(words: &[String]) -> Result<Words, String> {
 }
 
 /// The text of `path`, at most `limit` + 1 bytes (one byte more, so the size check of the reader refuses a bigger file); `None`: no file.
-fn bounded(path: &Path, limit: usize) -> Result<Option<String>, String> {
+pub(crate) fn bounded(path: &Path, limit: usize) -> Result<Option<String>, String> {
     let file = match File::open(path) {
         Ok(file) => file,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -73,6 +84,9 @@ fn refused(out: &mut dyn Write, e: &MakeError) -> i32 {
 /// # Errors
 /// A wrong word (exit code 2 for the caller), or a file that cannot be read or written.
 pub fn run(words: &[String], out: &mut dyn Write) -> Result<i32, String> {
+    if words.first().map(String::as_str) == Some(crate::cli_check::CHECK_WORD) {
+        return crate::cli_check::run(words.get(1..).unwrap_or_default(), out);
+    }
     let words = parse(words)?;
     let sheet_path = words.folder.join("catalog").join("commands.json");
     let sheet_text = bounded(&sheet_path, SHEET_TEXT_MAX)?.ok_or_else(|| {

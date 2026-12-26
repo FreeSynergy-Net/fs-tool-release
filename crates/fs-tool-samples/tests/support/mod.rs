@@ -29,49 +29,42 @@ pub fn sound_sheet() -> Sheet {
     Sheet::from_catalog(&text("sound/catalog/commands.json")).expect("the sound sheet reads")
 }
 
-fn languages(en: &str, de: &str) -> Value {
-    Value::Languages(BTreeMap::from([
-        ("de".to_owned(), de.to_owned()),
-        ("en".to_owned(), en.to_owned()),
-    ]))
-}
-
 fn labels(all: &[&str]) -> Value {
     Value::List(all.iter().map(|l| Value::text(l)).collect())
 }
 
 /// The four sample sounds of the sound module, as records.
 pub fn sounds() -> Vec<SampleRecord> {
-    let one = |name: &str, en: &str, de: &str, l: &[&str]| {
+    let one = |name: &str, en: &str, l: &[&str]| {
         SampleRecord::new(name)
             .with("name", Value::text(name))
-            .with("description", languages(en, de))
+            .with("description", Value::text(en))
             .with("labels", labels(l))
             .with("licence", Value::text("CC0-1.0"))
+            // the two required fields of a media object; `content` is a stand-in reference (samples.check does not judge the value of
+            // a reference: that is the typed check of the host)
+            .with("content", Value::text(&format!("{name} audio")))
+            .with("encodingFormat", Value::text("audio/ogg"))
     };
     vec![
         one(
             "Morning birds",
             "A short field recording: birdsong at dawn.",
-            "Eine kurze Feldaufnahme: Vogelgesang im Morgengrauen.",
             &["field recording", "nature"],
         ),
         one(
             "Rain on a tin roof",
             "Steady rain on a metal roof, a minute of loop.",
-            "Gleichmäßiger Regen auf einem Blechdach, eine Minute zum Wiederholen.",
             &["ambience", "weather"],
         ),
         one(
             "Door bell",
             "A two-tone door bell, one ring.",
-            "Eine zweitönige Türklingel, einmal geläutet.",
             &["effect", "household"],
         ),
         one(
             "Short melody",
             "Eight bars on a piano, written for the samples.",
-            "Acht Takte am Klavier, für die Beispiele geschrieben.",
             &["music", "piano"],
         ),
     ]
@@ -187,4 +180,11 @@ pub fn one(record: SampleRecord) -> Result<String, MakeError> {
 /// The reason code of a refusal.
 pub fn reason_of<T: std::fmt::Debug>(result: Result<T, MakeError>) -> &'static str {
     result.expect_err("refused").reason()
+}
+
+/// A sound record called `name` with only the required fields (a stand-in reference for `content`).
+pub fn complete(name: &str) -> SampleRecord {
+    SampleRecord::new(name)
+        .with("content", Value::text(&format!("{name} audio")))
+        .with("encodingFormat", Value::text("audio/ogg"))
 }

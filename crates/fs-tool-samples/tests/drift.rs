@@ -32,14 +32,14 @@ fn no_file_is_drift() {
 #[test]
 fn one_edited_value_is_drift_at_its_line() {
     let edited = text("sound/samples.toml").replace(
-        "licence = \"CC0-1.0\"\nlabels = [\"music\"",
-        "licence = \"CC-BY-4.0\"\nlabels = [\"music\"",
+        "licence = \"CC0-1.0\"\ncontent = \"Short melody",
+        "licence = \"CC-BY-4.0\"\ncontent = \"Short melody",
     );
     assert_ne!(edited, text("sound/samples.toml"), "the edit took place");
     assert_eq!(
         drift_of(Some(&edited)),
         Drift::Changed {
-            line: 29,
+            line: 35,
             wanted: "licence = \"CC0-1.0\"".to_owned(),
             found: "licence = \"CC-BY-4.0\"".to_owned(),
         }
