@@ -129,25 +129,23 @@ impl<'a> GhAttestations<'a> {
         if downloaded.sha256 != asset.sha256 {
             return Err("the downloaded digest is not the digest of the asset".into());
         }
-        let expect = Expect {
-            repo_slug: release.repo.slug.clone(),
-            repo_id: release.repo.id,
-            version: asset.version.clone(),
-            tag: release.tag.clone(),
-            tag_commit: release.tag_commit.clone(),
-            subject_name: format!("{}-{}.crate", asset.name, asset.version),
-            sha256: downloaded.sha256.clone(),
-            signers: self
-                .accepted
-                .iter()
-                .map(|a| Signer {
-                    workflow: a.workflow(),
-                    sha: a.sha.clone(),
-                })
-                .collect(),
-        };
         let mut last = String::from("no listed signer");
         for pair in &self.accepted {
+            let expect = Expect {
+                repo_slug: release.repo.slug.clone(),
+                repo_id: release.repo.id,
+                version: asset.version.clone(),
+                tag: release.tag.clone(),
+                tag_commit: release.tag_commit.clone(),
+                subject_name: format!("{}-{}.crate", asset.name, asset.version),
+                sha256: downloaded.sha256.clone(),
+                // ONLY the pair `gh` is asked about: a certificate of another listed signer does not pass this ask
+                signers: vec![Signer {
+                    workflow: pair.workflow(),
+                    tag: pair.tag.clone(),
+                    sha: pair.sha.clone(),
+                }],
+            };
             match self
                 .ask(&downloaded.path, release, pair)
                 .and_then(|json| {

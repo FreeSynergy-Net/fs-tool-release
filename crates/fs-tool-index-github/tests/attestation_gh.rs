@@ -1,89 +1,14 @@
 //! Pattern: Arrange-Act-Assert (head e3: the floors of the attestation check, one red row per floor, over JSON fixtures; and the whole object with a
 //! FAKE `gh` script that prints the fixture). Scratch folders are under cargo's target tmp dir, never `/tmp`.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-
-use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, Release, RepoFacts};
-use fs_tool_index_github::{check_result, Downloaded, Downloads, Gh, GhAttestations};
+use fs_tool_index_generator::Attestations;
+use fs_tool_index_github::{check_result, GhAttestations};
 
 mod support_attestation;
+mod support_gh;
 use serde_json::{json, Value};
 use support_attestation::*;
-
-fn serial() -> std::sync::MutexGuard<'static, ()> {
-    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    LOCK.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
-fn scratch(name: &str) -> PathBuf {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("mkdir");
-    dir
-}
-
-fn world(dir: &std::path::Path, gh_body: &str) -> (Gh, Downloads, Release, Asset) {
-    let path = dir.join("gh");
-    // `gh api ...` answers the list of attestations of the digest (as many as the file `listed` says, default 1); anything else runs `gh_body`
-    let listed = std::fs::read_to_string(dir.join("listed")).unwrap_or_else(|_| "1".into());
-    let list = format!(
-        "{{\"attestations\":[{}]}}",
-        vec!["{}"; listed.trim().parse().unwrap_or(1)].join(",")
-    );
-    let script =
-        format!("#!/bin/sh\nif [ \"$1\" = api ]; then echo '{list}'; exit 0; fi\n{gh_body}\n");
-    std::fs::write(&path, script).expect("script");
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
-    }
-    let file = dir.join("fs-lib-a-0.1.0.crate");
-    std::fs::write(&file, b"x").expect("file");
-    let asset = Asset {
-        name: "fs-lib-a".into(),
-        version: "0.1.0".into(),
-        sha256: DIGEST.into(),
-        attested_at: TIME,
-        run_uri: RUN.into(),
-    };
-    let downloads = Downloads(BTreeMap::from([(
-        ("fs-lib-a".to_string(), "0.1.0".to_string()),
-        Downloaded {
-            path: file,
-            sha256: DIGEST.into(),
-            size: 1,
-        },
-    )]));
-    let release = Release {
-        repo: RepoFacts {
-            slug: "FreeSynergy-Net/fs-lib-a".into(),
-            id: 77,
-            fork: false,
-            archived: false,
-        },
-        tag: "v0.1.0".into(),
-        tag_commit: TAG_COMMIT.into(),
-        attested_at: TIME,
-        assets: vec![asset.clone()],
-    };
-    (Gh::at(&path), downloads, release, asset)
-}
-
-fn accepted() -> Vec<AcceptedWorkflow> {
-    vec![AcceptedWorkflow {
-        repo: "FreeSynergy-Net/fs-tool-release".into(),
-        path: ".github/workflows/release.yml".into(),
-        tag: "v0.0.19".into(),
-        sha: SIGNER_SHA.into(),
-    }]
-}
-
-fn printing(json: &Value) -> String {
-    format!("cat <<'EOF'\n{json}\nEOF")
-}
+use support_gh::*;
 
 #[test]
 fn e3_06_the_object_accepts_a_good_run_and_passes_every_pinned_flag() {

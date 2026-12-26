@@ -125,7 +125,7 @@ fn e5_02_the_trigger_and_the_build_config_are_pinned() {
     assert!(run(&[cert("buildTrigger", json!("workflow_dispatch"))]).is_ok());
 }
 
-/// `e6_01`: the signer is ONE listed pair. The commit of a listed pair signing from another file or another repo is red; a second listed
+/// `e6_01`: the signer is ONE listed row (workflow, tag, commit). The commit of a listed pair signing from another file or another repo is red; a second listed
 /// signer (the tool split: the release workflow born in another repo) is accepted at its own pair and only there.
 #[test]
 fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
@@ -135,7 +135,7 @@ fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
         mutate(
             &[c[0], c[1], c[2], "buildSignerURI"],
             json!(format!(
-                "https://github.com/{repo}/.github/workflows/{file}@refs/tags/v0.0.20"
+                "https://github.com/{repo}/.github/workflows/{file}@refs/tags/v0.0.19"
             )),
         )
     };
@@ -146,6 +146,7 @@ fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
     };
     let tool = || Signer {
         workflow: "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml".into(),
+        tag: "v0.0.19".into(),
         sha: SIGNER_SHA.into(),
     };
     // The listed pair at a tag: accepted.
@@ -165,6 +166,7 @@ fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
     // The tool split: a second pair in another repo is accepted at its own URI, and the old pair no longer vouches for it.
     let ci = Signer {
         workflow: "FreeSynergy-Net/fs-tool-ci/.github/workflows/release.yml".into(),
+        tag: "v0.0.19".into(),
         sha: SIGNER_SHA.into(),
     };
     assert!(run_with(
@@ -178,6 +180,20 @@ fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
     );
     // No pair listed: nothing is accepted.
     assert!(run_with(vec![], entry()).is_err());
+    // The tag is the listed tag, exactly: a later or earlier tag of the same file at the same commit is red.
+    let other_tag = mutate(
+        &[c[0], c[1], c[2], "buildSignerURI"],
+        json!("https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v0.0.20"),
+    );
+    assert!(run_with(vec![tool()], other_tag).is_err());
+    let longer_tag = mutate(
+        &[c[0], c[1], c[2], "buildSignerURI"],
+        json!("https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@refs/tags/v0.0.19-evil"),
+    );
+    assert!(
+        run_with(vec![tool()], longer_tag).is_err(),
+        "a tag that only starts with the listed one"
+    );
     // A listed workflow must be followed by a tag ref: a branch ref is red.
     let branch = mutate(
         &[c[0], c[1], c[2], "buildSignerURI"],

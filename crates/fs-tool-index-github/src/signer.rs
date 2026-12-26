@@ -7,11 +7,13 @@ use crate::attestation::HOSTNAME;
 pub struct Signer {
     /// `<repo>/<path>` as `gh attestation verify --signer-workflow` and the signer URI name it.
     pub workflow: String,
+    /// The release tag of the signer ref: the URI must end in exactly `@refs/tags/<tag>`.
+    pub tag: String,
     /// The 40-hex commit the signer ref points to.
     pub sha: String,
 }
 
-/// The signer of a certificate is ONE listed pair: the workflow of the URI (at a tag) and the commit of the digest must belong to the SAME
+/// The signer of a certificate is ONE listed pair: the workflow and the tag of the URI and the commit of the digest must belong to the SAME
 /// entry; a listed commit signing from another file or another repo is no listed signer.
 ///
 /// # Errors
@@ -27,13 +29,13 @@ pub(crate) fn accept_signer(
             "the signer commit {signer_sha} is not a listed release workflow"
         ));
     }
-    if listed
-        .any(|s| signer_uri.starts_with(&format!("https://{HOSTNAME}/{}@refs/tags/", s.workflow)))
-    {
+    let at_listed_tag =
+        |s: &Signer| signer_uri == format!("https://{HOSTNAME}/{}@refs/tags/{}", s.workflow, s.tag);
+    if listed.any(at_listed_tag) {
         Ok(())
     } else {
         Err(format!(
-            "the signer {signer_uri:?} is not a listed release workflow at a tag"
+            "the signer {signer_uri:?} is not a listed release workflow at its listed tag"
         ))
     }
 }

@@ -19,6 +19,7 @@ pub fn expect() -> Expect {
         sha256: DIGEST.into(),
         signers: vec![Signer {
             workflow: "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml".into(),
+            tag: "v0.0.19".into(),
             sha: SIGNER_SHA.into(),
         }],
     }
