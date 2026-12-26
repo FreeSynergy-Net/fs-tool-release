@@ -1,0 +1,58 @@
+# The repo graph of the new core (ARCH-core-one-page 4.1, 4.2 and 4.2a): the twelve repos, their layers and what a repo may use. A repo may use a repo of a STRICTLY LOWER layer
+# and always the lowest repo; `only` narrows that to the listed repos plus the lowest (the engine items depend on the engine host and the components only; ruling of 26.12., page 9.6 h; the starter is the top layer 6, above the compositor). So no circle between repos can be written:
+# every allowed edge points to a lower layer. Read by `fs-ci check-repo-graph` (the rules: tests/repo_graph.rs). `crates` names the crates of a repo that do not carry the repo name
+# as a prefix; every other crate of a repo is named `<repo>` or `<repo>-<part>`. A crate with a `repo_prefixes` name that no repo owns is red (the list is the ONE place).
+lowest = "fs-core-registry"
+repo_prefixes = ["fs-core-", "fs-engine-"]
+
+[[repo]]
+name = "fs-core-registry"
+layer = 1
+crates = ["fs-core-code", "fs-core-time", "fs-core-value", "fs-core-command"]
+
+[[repo]]
+name = "fs-core-connector"
+layer = 2
+crates = ["fs-core-contract", "fs-core-os"]
+
+[[repo]]
+name = "fs-core-format"
+layer = 2
+
+[[repo]]
+name = "fs-core-door"
+layer = 3
+
+[[repo]]
+name = "fs-core-object"
+layer = 4
+
+[[repo]]
+name = "fs-core-module"
+layer = 4
+
+[[repo]]
+name = "fs-core-engine"
+layer = 4
+
+[[repo]]
+name = "fs-core-component"
+layer = 4
+
+[[repo]]
+name = "fs-core-compositor"
+layer = 5
+
+[[repo]]
+name = "fs-core-starter"
+layer = 6
+
+[[repo]]
+name = "fs-engine-blinc"
+layer = 5
+only = ["fs-core-engine", "fs-core-component"]
+
+[[repo]]
+name = "fs-engine-bevy"
+layer = 5
+only = ["fs-core-engine", "fs-core-component"]
