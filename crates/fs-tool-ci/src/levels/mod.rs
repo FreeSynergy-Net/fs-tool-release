@@ -5,9 +5,11 @@
 //! The rules live in `scan` (what a checkout says), `data` (what the list allows) and `run` (the report).
 
 mod data;
+mod reexport;
 mod run;
 mod scan;
 
 pub use data::{loosened, Data, Kind, Stock};
+pub use reexport::{local_aliases, reexported_crates, resolve_crate};
 pub use run::{judge, run, LevelsArgs};
 pub use scan::{findings, Finding};
