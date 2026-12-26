@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::data::{Data, Kind};
-use super::reexport::{local_aliases, reexported_crates, resolve_crate};
+use super::reexport::{read, resolve_crate};
 use crate::repo_graph::{Data as Graph, Repo};
 
 /// One crate breaking one rule against one target: where the first hit is.
@@ -211,10 +211,10 @@ pub fn findings(
             && is_source_of_a_crate(f.strip_prefix(root).unwrap_or(f))
         {
             let text = fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
-            let aliases = local_aliases(&text);
+            let source = read(&text).map_err(|e| format!("{}: {e}", rel(f)))?;
             let own_renames = crate_renames.get(&krate).cloned().unwrap_or_default();
-            for (n, written) in reexported_crates(&text) {
-                let target = resolve_crate(&written, &aliases, &own_renames);
+            for (n, written) in &source.exports {
+                let target = resolve_crate(written, &source.aliases, &own_renames);
                 if let Some(to) = other_layer(graph, me, &target) {
                     add(
                         &krate,

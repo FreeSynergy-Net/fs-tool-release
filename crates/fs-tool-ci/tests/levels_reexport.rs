@@ -3,7 +3,7 @@
 
 mod levels_support;
 
-use fs_tool_ci::levels::{local_aliases, reexported_crates, Kind};
+use fs_tool_ci::levels::{read, Kind};
 use levels_support::{found, manifest, word, Hit};
 
 const DOOR: &str = "fs-core-door";
@@ -43,7 +43,7 @@ fn a_group_over_several_lines_is_read_to_its_semicolon() {
         reexports(src, ""),
         [re("fs-core-connector"), re("fs-core-time")]
     );
-    let calls = reexported_crates(src);
+    let calls = read(src).unwrap().exports;
     assert_eq!(calls.len(), 2, "{calls:?}");
     assert!(calls.iter().all(|(line, _)| *line == 1), "{calls:?}");
 }
@@ -68,11 +68,13 @@ fn a_local_alias_is_followed() {
     assert_eq!(reexports(src, ""), [re("fs-core-connector")]);
     let src = "pub use fs_core_time as t;\npub use t::A;\n";
     assert_eq!(reexports(src, ""), [re("fs-core-time")]);
+    let aliases = read("use fs_core_time as t;\nuse x::{a as b};\nuse {fs_core_connector as c};\n")
+        .unwrap()
+        .aliases;
+    assert_eq!(aliases.get("t").map(String::as_str), Some("fs-core-time"));
     assert_eq!(
-        local_aliases("use fs_core_time as t;\nuse x::{a as b};\n")
-            .get("t")
-            .map(String::as_str),
-        Some("fs-core-time")
+        aliases.get("c").map(String::as_str),
+        Some("fs-core-connector")
     );
 }
 
@@ -116,4 +118,47 @@ fn what_is_no_re_export_stays_none() {
         reexports("pub use unknown_alias::A;\n", ""),
         Vec::<Hit>::new()
     );
+}
+
+#[test]
+fn a_pub_type_const_or_static_of_another_layer_hands_that_layer_out() {
+    let src = "pub type A = fs_core_time::Ticks;\npub type B = Vec<fs_core_connector::Link>;\npub const C: Option<fs_core_contract::Id> = None;\npub static D: fs_core_value::V = todo();\n";
+    assert_eq!(
+        reexports(src, ""),
+        [
+            re("fs-core-connector"),
+            re("fs-core-contract"),
+            re("fs-core-time"),
+            re("fs-core-value"),
+        ]
+    );
+    assert_eq!(
+        reexports("type A = fs_core_time::T;\npub(crate) type B = fs_core_time::T;\npub type C = Vec<String>;\n", ""),
+        Vec::<Hit>::new(),
+        "a private alias, a crate alias and a type of the standard library are not findings"
+    );
+}
+
+#[test]
+fn text_in_comments_and_strings_is_no_re_export() {
+    let src = "/* pub use fs_core_time::A; */\n// pub use fs_core_time::B;\n/// pub use fs_core_time::C;\nconst S: &str = \"pub use fs_core_time::D;\";\nfn f() { let _ = \"pub use fs_core_time::E;\"; }\n";
+    assert_eq!(reexports(src, ""), Vec::<Hit>::new());
+}
+
+#[test]
+fn a_re_export_inside_a_module_is_found_and_a_file_that_does_not_parse_is_no_pass() {
+    assert_eq!(
+        reexports("pub mod inner {\n    pub use fs_core_time::A;\n}\n", ""),
+        [re("fs-core-time")]
+    );
+    assert!(read("pub use {;\n").is_err());
+    let m = manifest(CLIENT, "");
+    let d = levels_support::checkout(&[("Cargo.toml", &m), ("src/lib.rs", "pub use {;\n")]);
+    let rc = fs_tool_ci::levels::run(&fs_tool_ci::levels::LevelsArgs {
+        repo: Some(DOOR.into()),
+        dir: d.path().into(),
+        print_stock: false,
+        list_ratchet: false,
+    });
+    assert_eq!(rc, 2);
 }
