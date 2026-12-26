@@ -3,7 +3,7 @@
 # steps `test-<profile>` on the whole workspace, ONE block `tuev-maengel:` names every defect (stage, place, rc, art), a profile that is not defined is `nicht-gelaufen` (never green), rc 1 on any entry.
 # Two mutants (stop at the first red, a missing profile counted as green) must each turn a case red.
 TU="$T/tuev"; mkdir -p "$TU/scripts" "$TU/root/.config" "$TU/bin" "$TU/sysroot/lib/rustlib/x86_64-pc-windows-msvc" "$TU/configs"
-cp "$ROOT/scripts/gates.sh" "$ROOT/scripts/lock-mode.sh" "$ROOT/scripts/lib_gates_guard.sh" "$ROOT/scripts/lib_gates_list.sh" "$ROOT/scripts/identity-check" "$ROOT/scripts/test-gate.sh" "$ROOT/scripts/nextest.pin" "$TU/scripts/"
+cp "$ROOT/scripts/gates.sh" "$ROOT/scripts/lock-mode.sh" "$ROOT/scripts/lib_gates_guard.sh" "$ROOT/scripts/lib_gates_list.sh" "$ROOT/scripts/lib_gates_fetch.sh" "$ROOT/scripts/identity-check" "$ROOT/scripts/test-gate.sh" "$ROOT/scripts/nextest.pin" "$TU/scripts/"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TU/scripts/gates-lock.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/gates-files.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/licence-gate.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/doors-gate.sh"; cp "$TU/scripts/gates-lock.sh" "$TU/scripts/bin-build-gate.sh"
 mkdir -p "$TU/root/src"; printf "#[cfg(windows)]\nfn w() {}\n" > "$TU/root/src/lib.rs"
 printf '[package]\nname = "demo"\nversion = "0.1.0"\nedition = "2021"\n' > "$TU/root/Cargo.toml"; printf 'version = 4\n\n[[package]]\nname = "demo"\nversion = "0.1.0"\n' > "$TU/root/Cargo.lock"  # a Rust repo has its manifest (docs-only mode refuses Rust files without one)

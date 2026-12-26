@@ -54,6 +54,8 @@ fi
 . "$here/lib_gates_guard.sh"
 # shellcheck source=scripts/lib_gates_list.sh
 . "$here/lib_gates_list.sh"
+# shellcheck source=scripts/lib_gates_fetch.sh
+. "$here/lib_gates_fetch.sh"
 caller_path="$PATH" # for the MSRV step only: it needs the rustup proxies of the caller, not the pinned folder
 gates_pin_toolchain "$RUSTUP_TOOLCHAIN" "$like_ci" || exit 1 # before the first cargo call (lock mode below)
 gates_guard_lock "$root" || exit 1
@@ -79,6 +81,7 @@ elif [ -n "$want_library" ]; then
   echo "gates FAILED: --library was asked for, but this repo is not a library without a lock ($lock_mode_out); a committed lock keeps --locked, a program must commit its lock" >&2; exit 1
 fi
 cargo() { if [ "$FS_GATES_LOCK_MODE" = library ]; then local a=(); mapfile -t a < <(gates_unlock_args "$@"); command cargo "${a[@]}"; else command cargo "$@"; fi; } # the one place that drops --locked (library mode only)
+gates_fetch_once "$root" || exit 1 # [GATES-FETCH] the one cargo update of this run, under the lock of the machine; the steps clippy and clippy-windows then run offline (scripts/lib_gates_fetch.sh, `step`)
 
 # --- [GATES-SAMMELLISTE] ---------------------------------------------------------------------------------------------------------------------
 # step <name> <severity> <command...>: runs the command, passes its WHOLE output on (never cut), prints `gate <name>: rc=<rc>` and, when red, remembers the finding.
@@ -92,7 +95,11 @@ step() {
   local name="$1" severity="$2"
   shift 2
   local out="$finding_work/$name.out" rc=0 t0="${EPOCHREALTIME:-0}" t1 run=-
-  { rc=0; "$@" 2>&1 || rc=$?; echo "$rc" > "$out.rc"; } | tee "$out" || true
+  if [ -n "${GATES_FETCHED:-}" ] && { [ "$name" = clippy ] || [ "$name" = clippy-windows ]; }; then # [GATES-FETCH] read-only steps: no second update of the shared cargo home
+    { rc=0; CARGO_NET_OFFLINE=true "$@" 2>&1 || rc=$?; echo "$rc" > "$out.rc"; } | tee "$out" || true
+  else
+    { rc=0; "$@" 2>&1 || rc=$?; echo "$rc" > "$out.rc"; } | tee "$out" || true
+  fi
   rc="$(gates_read_rc "$out.rc")"
   t1="${EPOCHREALTIME:-0}"
   run="$(awk '/^ *Summary \[ *[0-9.]+s\]/ { s = $0; sub(/^ *Summary \[ */, "", s); sub(/s\].*/, "", s); t += s; n++ } END { if (n) printf "%.1f", t }' "$out" 2>/dev/null || true)"

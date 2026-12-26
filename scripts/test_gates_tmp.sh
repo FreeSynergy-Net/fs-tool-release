@@ -15,7 +15,7 @@ bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 
 mkscripts() { # <dir>
   mkdir -p "$1/s/scripts"
-  cp "$here/gates.sh" "$here/lib_gates_guard.sh" "$here/lib_gates_list.sh" "$here/lock-mode.sh" "$1/s/scripts/"
+  cp "$here/gates.sh" "$here/lib_gates_guard.sh" "$here/lib_gates_list.sh" "$here/lib_gates_fetch.sh" "$here/lock-mode.sh" "$1/s/scripts/"
   echo "1.0.0" > "$1/s/RUST_VERSION"
 }
 R="$tmp/repo"; mkdir -p "$R" && git -C "$R" init -q

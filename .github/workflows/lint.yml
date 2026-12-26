@@ -213,6 +213,10 @@ jobs:
         id: gates-tmp
         continue-on-error: true
         run: bash scripts/test_gates_tmp.sh
+      - name: gates cargo update self test (one update per run under the lock of the machine, offline afterwards; stub cargo; mutant)
+        id: gates-fetch
+        continue-on-error: true
+        run: bash scripts/test_gates_fetch.sh
       - name: draft-release footer file self test (removed on every exit; stub gh; mutant)
         id: draft-tmp
         continue-on-error: true
@@ -292,6 +296,7 @@ jobs:
             identity-job ${{ steps.identity-job.outcome }}
             gates-guard-self ${{ steps.gates-guard-self.outcome }}
             gates-tmp ${{ steps.gates-tmp.outcome }}
+            gates-fetch ${{ steps.gates-fetch.outcome }}
             draft-tmp ${{ steps.draft-tmp.outcome }}
             finalize-condition ${{ steps.finalize-condition.outcome }}
             gates-error-list ${{ steps.gates-error-list.outcome }}
