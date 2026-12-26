@@ -61,6 +61,7 @@ pub fn wait_done(server: &Server, id: &str) -> Value {
 }
 
 /// The workflows of the run tests and their fake programs.
+#[cfg(unix)]
 pub const RUN_ALLOW: &str = r#"
 [[workflow]]
 name = "echo"
@@ -101,6 +102,7 @@ require_dry_run = false
 run = ["slow-script"]
 "#;
 
+#[cfg(unix)]
 pub fn setup(name: &str) -> (std::path::PathBuf, fs_tool_mcp::tools::Server) {
     let dir = work_dir(name);
     fake_script(&dir, "echo-script", "echo \"got $1\"");
@@ -116,6 +118,7 @@ pub fn setup(name: &str) -> (std::path::PathBuf, fs_tool_mcp::tools::Server) {
     (dir, s)
 }
 
+#[cfg(unix)]
 pub fn run_id(v: &serde_json::Value) -> String {
     v["run_id"].as_str().unwrap().to_owned()
 }
