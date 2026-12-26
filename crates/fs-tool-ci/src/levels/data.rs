@@ -129,10 +129,12 @@ impl Data {
     }
 }
 
-/// The ratchet: the stock only shrinks. Every line says a stock entry that `new` has and `base` has not.
+/// The ratchet: the gate only gets stricter. Every line says a change of `new` against `base` that loosens it: a stock entry added, a crate added to the foundation,
+/// a composition root added, or the level lowered from `red` to `information`.
 #[must_use]
 pub fn loosened(base: &Data, new: &Data) -> Vec<String> {
-    new.stock
+    let mut rows: Vec<String> = new
+        .stock
         .iter()
         .filter(|s| base.stock_of(&s.repo, &s.name, s.kind, &s.target).is_none())
         .map(|s| {
@@ -144,5 +146,28 @@ pub fn loosened(base: &Data, new: &Data) -> Vec<String> {
                 s.target
             )
         })
-        .collect()
+        .collect();
+    rows.extend(
+        new.foundation
+            .iter()
+            .filter(|c| !base.is_foundation(c))
+            .map(|c| {
+                format!("{c}: a crate was added to the foundation (the foundation only shrinks)")
+            }),
+    );
+    rows.extend(
+        new.root
+            .iter()
+            .filter(|r| !base.is_root(&r.repo, &r.name))
+            .map(|r| {
+                format!(
+                    "{} {}: a composition root was added (roots are decided by the owner, not added by a head)",
+                    r.repo, r.name
+                )
+            }),
+    );
+    if base.level == "red" && new.level != "red" {
+        rows.push("level: lowered from red (the level only rises)".to_string());
+    }
+    rows
 }

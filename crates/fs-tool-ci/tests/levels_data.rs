@@ -110,3 +110,33 @@ fn the_run_answers_with_the_return_codes() {
         "a repo of the family that the list does not know is bad input"
     );
 }
+
+#[test]
+fn the_ratchet_refuses_every_widening_not_only_a_stock_line() {
+    let base = |level: &str, foundation: &str, root: &str| {
+        Data::parse(&format!(
+            "level = \"{level}\"\nfoundation = [{foundation}]\n{root}"
+        ))
+        .unwrap()
+    };
+    let root = "[[root]]\nrepo = \"r\"\ncrate = \"c\"\nowner = \"o\"\nreason = \"by design\"\n";
+    let strict = base("red", "\"a\"", "");
+    // a crate added to the foundation
+    assert_eq!(loosened(&strict, &base("red", "\"a\", \"b\"", "")).len(), 1);
+    // a root added
+    assert_eq!(loosened(&strict, &base("red", "\"a\"", root)).len(), 1);
+    // the level lowered from red to information
+    assert_eq!(
+        loosened(&strict, &base("information", "\"a\"", "")).len(),
+        1
+    );
+    // the other way round and the same list are fine: foundation or root removed, level raised
+    let lax = base("information", "\"a\", \"b\"", root);
+    assert_eq!(loosened(&lax, &strict), Vec::<String>::new());
+    assert_eq!(loosened(&lax, &lax), Vec::<String>::new());
+    // all three at once are three rows
+    assert_eq!(
+        loosened(&strict, &base("information", "\"a\", \"b\"", root)).len(),
+        3
+    );
+}
