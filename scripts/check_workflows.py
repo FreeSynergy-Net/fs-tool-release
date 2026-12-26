@@ -188,6 +188,19 @@ def check_events(doc, name, readme):
 
 
 
+def is_short_form(path):
+    """True for a module's shipped flow in the TOML short form (a top-level `[workflow]` table, no structural marker `form`): the short-form
+    reader and the tests of the module that ships it check that file, not this script (the structural form of the tool's own folder is checked here)."""
+    if not path.endswith(".toml"):
+        return False
+    try:
+        with open(path, "rb") as f:
+            doc = tomllib.load(f)
+    except (OSError, tomllib.TOMLDecodeError):
+        return False
+    return isinstance(doc.get("workflow"), dict) and "form" not in doc
+
+
 def load_flow(path):
     """A flow file as a dict: `.toml` is the structural form (marker `form = "structural"`, removed here), `.yaml` is read as before
     (module repos still ship YAML until their flows move; plan PLAN-toml-only-workflows)."""
@@ -242,6 +255,9 @@ def main(argv):
     readme = open(readme_path, encoding="utf-8").read() if os.path.exists(readme_path) else None
     for path in files:
         rel = os.path.basename(path)
+        if is_short_form(path):
+            print(f"{rel}: short form, checked by the short-form reader of the module")
+            continue
         try:
             doc = load_flow(path)
         except tomllib.TOMLDecodeError as e:
