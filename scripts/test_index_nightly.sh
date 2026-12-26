@@ -11,6 +11,7 @@ git init -q "$w/old"; mkdir -p "$w/old/crates/fs-a"; echo old >"$w/old/crates/fs
 git -C "$w/old" add -A; git -C "$w/old" -c user.name=t -c user.email=t@t commit -q -m old
 c1=$(git -C "$w/old" rev-parse HEAD)
 mkdir -p "$w/tool/data"; printf '# source: fs-crates commit %s\n' "$c1" >"$w/tool/data/crate-import.toml"
+printf '# source: fs-crates commit %s\n# freeze: fs-crates commit %s\n\n' "$c1" "$c1" >"$w/tool/data/expected-additions.toml"
 # the old index moves on after the commit the import list names: the night must compare against the named commit, not the newest
 mkdir -p "$w/old/crates/fs-z"; echo newer >"$w/old/crates/fs-z/fs-z-9.9.9.crate"
 git -C "$w/old" add -A; git -C "$w/old" -c user.name=t -c user.email=t@t commit -q -m newer
@@ -45,6 +46,8 @@ grep -q 'left_out=1' <<<"${OUT[leftover]}" || { echo "FAIL: the left-out file is
 [ ! -e "$w/site-ask" ] && [ ! -e "$w/site-red" ] || { echo "FAIL: a site exists after a failed night"; exit 1; }
 grep -q "old_index_commit=$c1" <<<"${OUT[equal]}" || { echo "FAIL: the night did not compare against the commit the import list names"; exit 1; }
 if [ -e "$w/site-equal/crates/fs-z" ] || ! grep -q 'left_out=0' <<<"${OUT[equal]}"; then echo "FAIL: a version newer than the import commit reached the site"; exit 1; fi
+mv "$w/tool/data/expected-additions.toml" "$w/additions.keep"; set +e; noadd=$(run noadditions); arc=$?; set -e; mv "$w/additions.keep" "$w/tool/data/expected-additions.toml"
+if [ "$arc" != 1 ] || ! grep -q "result=red" <<<"$noadd" || ! grep -q "expected-additions.toml is missing" <<<"$noadd"; then echo "FAIL: a missing additions list must be red with a plain message (rc=$arc out=$noadd)"; exit 1; fi
 rm "$w/tool/data/crate-import.toml"; set +e; none=$(run noimport); nrc=$?; set -e
 if [ "$nrc" != 1 ] || ! grep -q "result=red" <<<"$none"; then echo "FAIL: a missing import list must be red (rc=$nrc out=$none)"; exit 1; fi
 echo "index-nightly selftest OK"
