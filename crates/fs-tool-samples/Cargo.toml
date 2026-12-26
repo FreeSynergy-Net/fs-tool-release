@@ -1,0 +1,19 @@
+[package]
+name = "fs-tool-samples"
+version = "0.0.1"
+description = "The make step of sample data: writes a module's samples.toml from its sheet and the sample wishes of a program description, at build time, byte-stable, with a drift check"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "fs-tool-samples"
+path = "src/main.rs"
+
+[dependencies]
+# The ONE reader of a module sheet (`catalog/commands.json`): the typed catalog the object host reads too, strict at every level. Only this
+# crate of the workspace depends on it (and later on the generator of sample records); fs-gate, fs-release and fs-blueprint never do.
+fs-kernel-module = { version = "0.11.0", registry = "freesynergy", default-features = false }
+# The description (`[sample]`, `[[source]]`) is read as TOML; values of the written file are spelled by the same crate (escaping, inline tables).
+toml = "1"
