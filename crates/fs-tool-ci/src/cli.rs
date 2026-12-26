@@ -39,6 +39,8 @@ enum Sub {
     CheckSources(crate::sources::SourcesArgs),
     /// The gate `program-code`: a program repo holds no code (no Rust, no Cargo file); the old stock is held by a list that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckProgramCode(crate::program_code::ProgramCodeArgs),
+    /// The gate `repo-graph` of the new core repos: a repo uses repos of a strictly lower layer only (no circle between repos), and a workspace never holds one of its own crates a second time through the registry (rc 1 = a finding, 2 = bad input).
+    CheckRepoGraph(crate::repo_graph::RepoGraphArgs),
     /// The gate `english-names`: no German word in file names, step ids, call targets, input keys and Rust item names; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckEnglishNames(crate::english_names::EnglishNamesArgs),
     /// The gate `crate-names`: a crate name carries a keyword, a bare `fs-<name>` only in a program repo, an old crate name of the name wave is not used again; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
@@ -86,6 +88,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckApproval(a) => crate::approval::cmd::run(&a),
         Sub::CheckSources(a) => crate::sources::run(&a),
         Sub::CheckProgramCode(a) => crate::program_code::run(&a),
+        Sub::CheckRepoGraph(a) => crate::repo_graph::run(&a),
         Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
         Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
         Sub::PinDeps(a) => crate::pin_deps::run(&a),
