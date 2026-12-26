@@ -9,6 +9,8 @@ use fs_tool_index_generator::{
 const SOURCE: &str = "247e9fac1111111111111111111111111111111a";
 const MIDDLE: &str = "1336b9f51111111111111111111111111111111b";
 const FREEZE: &str = "4c7064c61111111111111111111111111111111c";
+const EARLIER: &str = "0a1b2c3d1111111111111111111111111111111d";
+const LATER: &str = "5e5e5e5e1111111111111111111111111111111e";
 const OUTSIDE: &str = "9999999911111111111111111111111111111111";
 const SUM: &str = "d6eef3af0487d6eef3af0487d6eef3af0487d6eef3af0487d6eef3af0487abcd";
 
@@ -32,7 +34,7 @@ impl History {
         );
         Self {
             lines,
-            order: vec![SOURCE, MIDDLE, FREEZE],
+            order: vec![EARLIER, SOURCE, MIDDLE, FREEZE, LATER],
             broken: false,
         }
     }
@@ -214,4 +216,22 @@ fn e10_a_file_that_is_not_sorted_or_has_no_headers_or_misses_a_field_is_refused(
     let parts: Vec<&str> = rest.split("[[extra]]").collect();
     let swapped = format!("{head}[[extra]]{}[[extra]]{}", parts[1], parts[0]);
     assert!(parse_extra_file(&swapped).is_err());
+}
+
+#[test]
+fn e11_a_commit_before_the_source_and_one_after_the_freeze_are_each_refused_on_their_own() {
+    for (commit, why) in [(EARLIER, "before the source"), (LATER, "after the freeze")] {
+        let mut at = row();
+        at.index_commit = commit.into();
+        let mut history = History::new();
+        history.lines.insert(
+            (commit.to_owned(), at.name.clone(), at.version.clone()),
+            SUM.into(),
+        );
+        let refused = check(&[at], &[], &history).unwrap_err();
+        assert!(
+            refused.values().next().unwrap().contains("between"),
+            "{why}: {refused:?}"
+        );
+    }
 }
