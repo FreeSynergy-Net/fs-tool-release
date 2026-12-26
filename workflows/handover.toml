@@ -2,6 +2,12 @@
 # Part of the handover: flow files over the command `read-context`; this file holds NO step code, only the order and the attributes. The takeover of the new session is restart-handoff (called by handover-restart).
 # Input: handoff (the file of the session), history (the file for replaced text), session (optional: the own name, checked against the first line of ListAgents), pid (optional), context_dir (the folder of the statusline script; it still carries a German name, one line when it is renamed), limit_clear (50), limit_info (25), stale_seconds (180), tick_seconds (65: the statusline tick).
 # The limit 50 is the rule of the user; limit_info only prints a line (below 25 %, no clear) and is information until it is adopted as a rule. The bands are data here and the rule texts point to them.
+# Actions of this flow that are only named so far (names and with-fields are fixed when they are built; this table is the work list, as in server-setup). `read-context` exists (fs-ci read-context), `check-handoff-size` exists (scripts/check-handoff-size).
+#   action             | purpose                                                              | with-fields
+#   write-state-line   | append 3 to 5 lines of state to the handoff; checked: file newer than the run | file
+#   write-handover     | write the handoff; the replaced text goes to the history file first | file, history
+#   send-handover-line | send the ONE fixed line to the strategy session; name from ListAgents, path must exist | session, percent, handoff, kind
+#   confirm-clear      | the person types /clear; no step may do it                            | session
 form = "structural"
 
 [document]
