@@ -41,6 +41,8 @@ enum Sub {
     CheckProgramCode(crate::program_code::ProgramCodeArgs),
     /// The own context fill of a session, read from the file the statusline script writes for its claude process (one JSON line; `unknown` when the file is missing, old or has no number; rc 2 = bad input).
     ReadContext(crate::read_context::ReadContextArgs),
+    /// The one line `<NAME> at NN %, handover written <path>, ready to clear`, printed only when the handoff exists, is within the size limit and was written after the last context reading (rc 1 = a check failed, 2 = bad input).
+    Announce(crate::announce::AnnounceArgs),
     /// The gate `english-names`: no German word in file names, step ids, call targets, input keys and Rust item names; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
     CheckEnglishNames(crate::english_names::EnglishNamesArgs),
     /// The gate `crate-names`: a crate name carries a keyword, a bare `fs-<name>` only in a program repo, an old crate name of the name wave is not used again; the old stock is a baseline that may only shrink (rc 1 = a finding, 2 = bad input).
@@ -91,6 +93,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckSources(a) => crate::sources::run(&a),
         Sub::CheckProgramCode(a) => crate::program_code::run(&a),
         Sub::ReadContext(a) => crate::read_context::run(&a),
+        Sub::Announce(a) => crate::announce::run(&a),
         Sub::CheckEnglishNames(a) => crate::english_names::run(&a),
         Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
         Sub::PinDeps(a) => crate::pin_deps::run(&a),

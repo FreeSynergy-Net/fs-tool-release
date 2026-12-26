@@ -5,6 +5,7 @@
 //! PAPER-tool-split). The release half (`fs-release`: lift, flow, index) depends on this crate, never the other way round.
 
 pub mod address;
+pub mod announce;
 pub mod approval;
 pub mod ci_cancel;
 pub mod ci_tools;
