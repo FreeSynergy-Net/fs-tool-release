@@ -1,7 +1,7 @@
 //! Pattern: Specification (is this index equal to that one: the WHOLE line of every row, canonical; `config.json` is its own line, never inside
 //! "equal"). Nothing is dropped silently: a line that is not a version line, a duplicate and an extra key each become a named differing row.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
@@ -19,28 +19,56 @@ pub struct Comparison {
     pub rows: usize,
     /// Number of rows in the reference folder.
     pub reference_rows: usize,
+    /// Number of generated-only rows that the expected-additions list accepted (they are in `rows`, never in the reference).
+    pub expected_rows: usize,
 }
 
 impl Comparison {
     /// All rows equal AND at least one row compared: an empty or misread folder is never an equality proof. `config.json` does not count.
     #[must_use]
     pub fn rows_equal(&self) -> bool {
-        self.rows > 0 && self.rows == self.reference_rows && self.differing_rows.is_empty()
+        self.rows > 0
+            && self.rows.checked_sub(self.expected_rows) == Some(self.reference_rows)
+            && self.differing_rows.is_empty()
     }
 }
 
-/// Compare two index folders (path -> content).
+/// One version that the generated index may hold and the reference does not: a line of the expected-additions list, by crate, version and checksum.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Expected {
+    /// Crate name.
+    pub name: String,
+    /// Version.
+    pub version: String,
+    /// The checksum the generated row must carry.
+    pub sha256: String,
+}
+
+/// Compare two index folders (path -> content); no row is expected to be extra.
 #[must_use]
 pub fn compare(
     generated: &BTreeMap<String, String>,
     reference: &BTreeMap<String, String>,
 ) -> Comparison {
+    compare_expecting(generated, reference, &[])
+}
+
+/// Compare two index folders; a generated-only row is accepted ONLY when `expected` names it with the same checksum. A name alone never accepts a row.
+/// Red (a differing row) are: a generated-only row that is not listed or has another checksum, a listed entry that was not generated, a listed entry
+/// that the reference already holds (a stale entry), and an entry listed twice.
+#[must_use]
+pub fn compare_expecting(
+    generated: &BTreeMap<String, String>,
+    reference: &BTreeMap<String, String>,
+    expected: &[Expected],
+) -> Comparison {
     let mut differing: Vec<(String, String)> = Vec::new();
     let a = rows_of("generated", generated, &mut differing);
     let b = rows_of("reference", reference, &mut differing);
+    let accepted = accept(&a, &b, expected, &mut differing);
     differing.extend(
         a.iter()
-            .filter(|(k, row)| b.get(*k) != Some(row))
+            .filter(|(k, row)| b.get(*k) != Some(row) && !accepted.contains(*k))
             .map(|(k, _)| k.clone()),
     );
     differing.extend(b.keys().filter(|k| !a.contains_key(*k)).cloned());
@@ -56,7 +84,43 @@ pub fn compare(
         config_note,
         rows: a.len(),
         reference_rows: b.len(),
+        expected_rows: accepted.len(),
     }
+}
+
+type Rows = BTreeMap<(String, String), Value>;
+
+/// The listed versions that are rightly extra: generated, not in the reference, same checksum. Every other listed entry is a problem.
+fn accept(
+    generated: &Rows,
+    reference: &Rows,
+    expected: &[Expected],
+    problems: &mut Vec<(String, String)>,
+) -> BTreeSet<(String, String)> {
+    let mut accepted = BTreeSet::new();
+    for e in expected {
+        let key = (e.name.clone(), e.version.clone());
+        let why = if accepted.contains(&key) {
+            Some("listed twice in the expected additions")
+        } else if reference.contains_key(&key) {
+            Some("listed as an addition, but the reference already holds it (stale entry)")
+        } else {
+            match generated.get(&key) {
+                None => Some("listed as an addition, but not generated"),
+                Some(row) if row.get("cksum").and_then(Value::as_str) != Some(&e.sha256) => {
+                    Some("generated with another checksum than the expected addition")
+                }
+                Some(_) => None,
+            }
+        };
+        match why {
+            Some(why) => problems.push((e.name.clone(), format!("{}: {why}", e.version))),
+            None => {
+                accepted.insert(key);
+            }
+        }
+    }
+    accepted
 }
 
 /// The rows of a folder by `(name, vers)` as canonical values; every problem is pushed to `problems`, never skipped.

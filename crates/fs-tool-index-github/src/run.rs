@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use fs_tool_index_generator::{
-    combine, generate, generate_imports, Release, Releases, Report, Row,
+    check_attested, check_attested_origin, combine, generate, generate_imports, Release, Releases,
+    Report, Row,
 };
 
 use crate::collect_error::CollectError;
@@ -13,8 +14,9 @@ use crate::download::GhDownloader;
 use crate::gh::Gh;
 use crate::gh_attestations::GhAttestations;
 use crate::git::OriginReader;
+use crate::old_index_history::GitOldIndex;
 use crate::releases::{GhReleases, Refusal};
-use crate::tool_data::load_tool_data;
+use crate::tool_data::{load_tool_data, ToolData};
 use crate::write_index::RunError;
 
 /// The releases of one run, as the generator reads them.
@@ -67,6 +69,7 @@ pub fn generate_index(
             CollectError::Red(w) => RunError::Red(w),
         })?;
     let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone());
+    let collected_releases = collected.releases.clone();
     let attested = generate(
         &Fixed(collected.releases),
         &attest,
@@ -75,6 +78,13 @@ pub fn generate_index(
         &data.lists,
         previous,
     );
+    // The attested additions are checked against what was produced: exactly their tag and commit, never a name alone.
+    refuse_attested(
+        &data,
+        &collected_releases,
+        &attested,
+        &GitOldIndex::new(origin.git_path(), import_dir),
+    )?;
     let imported = generate_imports(&data.lists.imports, &crate_files, &data.lists, previous);
     Ok(IndexRun {
         report: combine(attested, imported),
@@ -83,4 +93,39 @@ pub fn generate_index(
         import_commit: data.import_commit,
         registry_address: data.registry_address,
     })
+}
+
+/// The refusals of the attested entries of the expected-additions list: not produced from exactly their release, in the import list, or already in the
+/// old index at the freeze point. One red run names all of them.
+fn refuse_attested(
+    data: &ToolData,
+    releases: &[Release],
+    attested: &Report,
+    history: &GitOldIndex,
+) -> Result<(), RunError> {
+    let mut lines = Vec::new();
+    let mut take = |checked: Result<(), BTreeMap<(String, String), String>>| {
+        if let Err(refused) = checked {
+            lines.extend(
+                refused
+                    .iter()
+                    .map(|((name, version), why)| format!("{name} {version}: {why}")),
+            );
+        }
+    };
+    take(check_attested_origin(&data.attested, releases, attested));
+    take(check_attested(
+        &data.attested,
+        &data.extra_freeze,
+        &data.lists.imports,
+        history,
+    ));
+    if lines.is_empty() {
+        Ok(())
+    } else {
+        Err(RunError::Red(format!(
+            "the expected additions are refused: {}",
+            lines.join("; ")
+        )))
+    }
 }

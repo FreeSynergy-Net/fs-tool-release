@@ -82,7 +82,7 @@ fn i5_the_summary_line_is_one_key_value_line_that_starts_with_result() {
     let (a, b) = (folder("index-i5-a"), folder("index-i5-b"));
     put(&a, "fs/-l/fs-lib-a", ROW_A);
     put(&b, "fs/-l/fs-lib-a", ROW_A);
-    let same = fs_release::index_cmd::compare_dirs(&a, &b).unwrap();
+    let same = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
     let line = same.line("abc");
     assert!(
         line.starts_with("result=equal rows=1 reference_rows=1 different=0"),
@@ -90,7 +90,7 @@ fn i5_the_summary_line_is_one_key_value_line_that_starts_with_result() {
     );
     assert!(line.ends_with("reference_commit=abc") && !line.contains('\n'));
     put(&b, "fs/-l/fs-lib-a", ROW_B);
-    let other = fs_release::index_cmd::compare_dirs(&a, &b).unwrap();
+    let other = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
     assert!(other.line("abc").starts_with("result=different rows=1"));
 }
 
@@ -101,4 +101,45 @@ fn i6_could_not_ask_has_its_own_exit_code() {
     assert_eq!(COULD_NOT_ASK, 3);
     assert_eq!(exit_code(&RunError::CouldNotAsk("rate limit".into())), 3);
     assert_eq!(exit_code(&RunError::Red("a changed row".into())), 1);
+}
+
+const SUM_C: &str = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc";
+const COMMIT: &str = "247e9faca167d775a5b89721ee59d65df30e61aa";
+const FREEZE: &str = "4c7064c6619ec8ab0ed665ec77277f9ed8130dc9";
+const TAG_SHA: &str = "0123456789abcdef0123456789abcdef01234567";
+
+fn row_c(cksum: &str) -> String {
+    format!("{{\"name\":\"fs-lib-c\",\"vers\":\"0.3.0\",\"deps\":[],\"cksum\":\"{cksum}\",\"features\":{{}},\"yanked\":false}}\n")
+}
+
+fn additions_file(name: &str, cksum: &str) -> PathBuf {
+    let file = folder(name).join("expected-additions.toml");
+    let text = format!(
+        "# source: fs-crates commit {COMMIT}\n# freeze: fs-crates commit {FREEZE}\n\n[[addition]]\ncksum = \"{cksum}\"\ncrate = \"fs-lib-c\"\nkind = \"attested\"\nrepo = \"FreeSynergy-Net/fs-lib-c\"\nsha = \"{TAG_SHA}\"\ntag = \"v0.3.0\"\nversion = \"0.3.0\"\n"
+    );
+    std::fs::write(&file, text).expect("write");
+    file
+}
+
+/// I-8: `index compare --additions`: a generated-only row is equal only when the file lists it with the same checksum.
+#[test]
+fn i8_compare_with_additions_accepts_only_the_listed_extra_row() {
+    let (a, b) = (folder("index-i8-a"), folder("index-i8-b"));
+    put(&a, "fs/-l/fs-lib-a", ROW_A);
+    put(&a, "fs/-l/fs-lib-c", &row_c(SUM_C));
+    put(&b, "fs/-l/fs-lib-a", ROW_A);
+    let none = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
+    assert!(!none.equal, "no list: a generated-only row is a difference");
+    let listed =
+        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-ok", SUM_C))).unwrap();
+    assert!(listed.equal, "{}", listed.text);
+    assert_eq!(listed.expected, 1);
+    assert!(listed.line("abc").contains("expected=1"));
+    let other = "d".repeat(64);
+    let wrong =
+        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-bad", &other)))
+            .unwrap();
+    assert!(!wrong.equal, "another checksum is not accepted");
+    let missing = folder("i8-none").join("nope.toml");
+    assert!(fs_release::index_cmd::compare_dirs(&a, &b, Some(&missing)).is_err());
 }

@@ -2,7 +2,8 @@
 # index-nightly.sh <fs-release binary> <tool checkout> <work dir> <site out dir>: the nightly proof of the generated crate repository (R4) and the
 # site the deploy takes (R3). Reads only: GH_TOKEN (the run's own read token) asks GitHub, the old index is cloned read-only, nothing is pushed.
 #   1. `fs-release index generate`  -> index files + config.json + MANIFEST.sha256 (rc 3 = could not ask: the night does not count)
-#   2. `fs-release index compare`   -> rc 0 only when every row equals the old index (result=equal)
+#   2. `fs-release index compare`   -> rc 0 only when every row equals the old index (result=equal), except the generated-only rows that
+#      data/expected-additions.toml lists with the same checksum (a listed entry that was not generated, or that the old index already holds, is red)
 #   3. the `.crate` files (imported ones from the old index, attested ones from the downloads of step 1) are copied to crates/<name>/<name>-<vers>.crate
 #      INSIDE the site folder, after the list was written: MANIFEST.sha256 covers the index files and config.json, never the `.crate` files
 #      (the assembling job of the Repository publish workflow checks the `.crate` files by the index rows).
@@ -29,7 +30,7 @@ rc=0
 if [ "$rc" -eq 3 ]; then finish could-not-ask; exit 3; fi
 if [ "$rc" -ne 0 ]; then finish red; exit 1; fi
 rows=$(grep -E '^result=written' "$work/generate.out" | tail -1 | sed -n 's/.*files=\([0-9]*\).*/\1/p')
-crc=0; "$bin" index compare "$site" "$old" | tee "$work/compare.out" || crc=$?
+crc=0; "$bin" index compare "$site" "$old" --additions "$tool/data/expected-additions.toml" | tee "$work/compare.out" || crc=$?
 if [ "$crc" -ne 0 ] || ! grep -q '^result=equal' "$work/compare.out"; then finish different "$(tail -1 "$work/compare.out")"; exit 1; fi
 # Only the files the generated index rows name are copied, each checked against the row's cksum (sha256 of the .crate): a download that generate
 # refused but left in the scratch folder is never published; a missing file, a wrong checksum, or two files of one name with other bytes is red.

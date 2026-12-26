@@ -44,6 +44,10 @@ pub struct CompareArgs {
     pub generated: PathBuf,
     /// The reference folder (a checkout of the old index).
     pub reference: PathBuf,
+    /// The expected additions (`data/expected-additions.toml`): generated-only rows are accepted ONLY when listed there with the same checksum; a listed
+    /// entry that was not generated or that the reference already holds is red. Without it no generated-only row is accepted.
+    #[arg(long)]
+    pub additions: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]

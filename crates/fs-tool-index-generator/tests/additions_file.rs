@@ -112,7 +112,7 @@ fn a4_a_version_stands_once_across_the_kinds() {
     );
 }
 
-/// A-5: an attested entry is refused when the old index holds the version at the freeze point (check_attested), and when it is in the import list.
+/// A-5: an attested entry is refused when the old index holds the version at the freeze point (`check_attested`), and when it is in the import list.
 #[test]
 fn a5_an_attested_entry_is_never_a_version_of_the_old_index_or_of_the_import_list() {
     let rows = vec![attested("fs-core-object", "0.9.0")];
@@ -134,4 +134,86 @@ fn a5_an_attested_entry_is_never_a_version_of_the_old_index_or_of_the_import_lis
     let mut broken = History::new();
     broken.broken = true;
     assert!(check_attested(&rows, FREEZE, &[], &broken).is_err());
+}
+
+// ---- the attested entry must come from exactly its release ----
+
+use fs_tool_index_generator::{check_attested_origin, Asset, Release, RepoFacts, Report, Row};
+
+fn release_of(row: &AttestedRow) -> Release {
+    Release {
+        repo: RepoFacts {
+            slug: row.repo.clone(),
+            id: 1,
+            fork: false,
+            archived: false,
+        },
+        tag: row.tag.clone(),
+        tag_commit: row.sha.clone(),
+        attested_at: 1,
+        assets: vec![Asset {
+            name: row.name.clone(),
+            version: row.version.clone(),
+            sha256: row.sha256.clone(),
+            attested_at: 1,
+            run_uri: "run".into(),
+        }],
+    }
+}
+
+fn report_of(row: &AttestedRow) -> Report {
+    let mut report = Report::default();
+    report.rows.insert(
+        row.name.clone(),
+        vec![Row::new(&row.name, &row.version, &row.sha256)],
+    );
+    report
+}
+
+/// A-6: an entry is accepted only when a row was generated AND a release of exactly its repository, tag and commit holds the asset.
+#[test]
+fn a6_an_attested_entry_must_come_from_exactly_its_release() {
+    let entry = attested("fs-core-object", "0.9.0");
+    let ok = check_attested_origin(
+        std::slice::from_ref(&entry),
+        &[release_of(&entry)],
+        &report_of(&entry),
+    );
+    assert!(ok.is_ok());
+    let key = ("fs-core-object".to_owned(), "0.9.0".to_owned());
+    for (what, change) in [
+        ("another repo", 0),
+        ("another tag", 1),
+        ("another commit", 2),
+        ("another asset checksum", 3),
+    ] {
+        let mut release = release_of(&entry);
+        match change {
+            0 => release.repo.slug = "FreeSynergy-Net/other".into(),
+            1 => release.tag = "v0.9.1".into(),
+            2 => release.tag_commit = "f".repeat(40),
+            _ => release.assets[0].sha256 = "e".repeat(64),
+        }
+        let refused =
+            check_attested_origin(std::slice::from_ref(&entry), &[release], &report_of(&entry))
+                .unwrap_err();
+        assert!(refused[&key].contains("exactly"), "{what}");
+    }
+    let refused = check_attested_origin(
+        std::slice::from_ref(&entry),
+        &[release_of(&entry)],
+        &Report::default(),
+    )
+    .unwrap_err();
+    assert!(refused[&key].contains("no row was generated"));
+    let mut other_sum = report_of(&entry);
+    other_sum.rows.get_mut("fs-core-object").unwrap()[0].cksum = "e".repeat(64);
+    assert!(check_attested_origin(
+        std::slice::from_ref(&entry),
+        &[release_of(&entry)],
+        &other_sum
+    )
+    .is_err());
+    let none = check_attested_origin(&[entry], &[], &Report::default());
+    assert!(none.is_err(), "an entry nobody produced is refused");
 }

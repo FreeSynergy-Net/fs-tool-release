@@ -49,18 +49,20 @@ pub fn exit_code(why: &RunError) -> i32 {
 #[must_use]
 pub fn run(args: &IndexArgs) -> i32 {
     match &args.command {
-        IndexSub::Compare(c) => match compare_dirs(&c.generated, &c.reference) {
-            Ok(done) => {
-                println!("{}", done.text);
-                println!("{}", done.line(&commit_of(&c.reference)));
-                i32::from(!done.equal)
+        IndexSub::Compare(c) => {
+            match compare_dirs(&c.generated, &c.reference, c.additions.as_deref()) {
+                Ok(done) => {
+                    println!("{}", done.text);
+                    println!("{}", done.line(&commit_of(&c.reference)));
+                    i32::from(!done.equal)
+                }
+                Err(why) => {
+                    eprintln!("{why}");
+                    println!("result=red reason=unreadable-folder");
+                    1
+                }
             }
-            Err(why) => {
-                eprintln!("{why}");
-                println!("result=red reason=unreadable-folder");
-                1
-            }
-        },
+        }
         IndexSub::Generate(g) => generate(g),
         IndexSub::Manifest(v) => match write_manifest(&v.site) {
             Ok(files) => {

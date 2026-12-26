@@ -9,8 +9,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use toml::Value;
 
 use crate::extra_file::{header_commit, lower_hex, shape, ExtraRow, OldIndexHistory};
+use crate::generate::Report;
 use crate::import::ImportRow;
 use crate::import_file::{field, table};
+use crate::release::Release;
 
 /// One version that the generator makes from an attested release and that the old index does not hold: it is expected as a generated-only row of
 /// the nightly compare, and only with exactly this tag and this commit.
@@ -247,6 +249,47 @@ pub fn check_attested(
         if let Some(why) = why {
             refused.insert((row.name.clone(), row.version.clone()), why);
         }
+    }
+    if refused.is_empty() {
+        Ok(())
+    } else {
+        Err(refused)
+    }
+}
+
+/// Proves that every attested entry was PRODUCED by the generator from exactly the release it names: a row of the attested report with this checksum
+/// exists, and a collected release of exactly this repository, tag and tag commit holds an asset of this crate, version and checksum. A name alone never
+/// accepts a row; an entry that was not produced is refused (the list is not a wish list). All refusals are collected.
+///
+/// # Errors
+/// The refusals, by `(name, version)`.
+pub fn check_attested_origin(
+    rows: &[AttestedRow],
+    releases: &[Release],
+    attested: &Report,
+) -> Result<(), BTreeMap<(String, String), String>> {
+    let mut refused = BTreeMap::new();
+    for row in rows {
+        let produced = attested.rows.get(&row.name).is_some_and(|list| {
+            list.iter()
+                .any(|r| r.vers == row.version && r.cksum == row.sha256)
+        });
+        let from_there = releases.iter().any(|rel| {
+            rel.repo.slug == row.repo
+                && rel.tag == row.tag
+                && rel.tag_commit == row.sha
+                && rel.assets.iter().any(|a| {
+                    a.name == row.name && a.version == row.version && a.sha256 == row.sha256
+                })
+        });
+        let why = match (produced, from_there) {
+            (true, true) => continue,
+            (false, _) => "no row was generated for it with this checksum",
+            (true, false) => {
+                "the generated row did not come from exactly this repository, tag and commit"
+            }
+        };
+        refused.insert((row.name.clone(), row.version.clone()), why.to_owned());
     }
     if refused.is_empty() {
         Ok(())

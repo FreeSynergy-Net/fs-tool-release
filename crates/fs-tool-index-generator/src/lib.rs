@@ -20,10 +20,11 @@ mod release;
 mod row;
 
 pub use additions_file::{
-    check_attested, parse_additions_file, render_additions_file, Additions, AttestedRow,
+    check_attested, check_attested_origin, parse_additions_file, render_additions_file, Additions,
+    AttestedRow,
 };
 pub use combine::combine;
-pub use compare::{compare, Comparison};
+pub use compare::{compare, compare_expecting, Comparison, Expected};
 pub use crate_dir::{read_index_dir, CrateDir};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners,
