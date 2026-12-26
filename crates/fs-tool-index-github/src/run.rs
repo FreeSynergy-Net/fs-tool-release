@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use fs_tool_index_generator::{
-    combine, generate, generate_imports, CrateDir, Release, Releases, Report, Row,
+    combine, generate, generate_imports, Release, Releases, Report, Row,
 };
 
 use crate::collect_error::CollectError;
