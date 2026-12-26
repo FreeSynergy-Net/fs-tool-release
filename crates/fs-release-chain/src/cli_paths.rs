@@ -1,7 +1,19 @@
 //! Pattern: none (one helper of `cli`, split out to keep files under 300 lines).
 
 use crate::args::Common;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+/// The shared build slots (builds only run through this script).
+const BUILD_SLOT: &str = "/srv/FreeSynergy/.scratch/build-slot.sh";
+
+/// Production: the shared build-slot script in front of the gates, nothing else. Test mode: the given fake.
+pub(crate) fn wrapper(c: &Common) -> Vec<String> {
+    match &c.fake_wrap {
+        Some(w) => w.split_whitespace().map(str::to_string).collect(),
+        None if Path::new(BUILD_SLOT).is_file() => vec![BUILD_SLOT.to_string()],
+        None => vec![],
+    }
+}
 
 /// The paths the steps hand to scripts that run with ANOTHER working directory (the identity script runs with the repo as cwd) are made
 /// absolute here, once: a relative `--release-dir` or `--chain` used to fail late with "no such file" inside a step.

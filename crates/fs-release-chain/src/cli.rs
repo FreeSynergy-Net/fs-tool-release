@@ -16,9 +16,6 @@ use crate::runner::{self, Call};
 use fs_tool_sys::outcome::Outcome;
 use fs_tool_sys::sys::{Cmd, Runner, SystemClock, SystemRunner};
 
-/// The shared build slots (builds only run through this script).
-const BUILD_SLOT: &str = "/srv/FreeSynergy/.scratch/build-slot.sh";
-
 #[derive(Parser)]
 #[command(
     name = "fs-release-chain",
@@ -78,7 +75,6 @@ enum Sub {
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     LatestGreen(crate::cli_latest_green::LatestGreenArgs),
-    /// Land the newest rowed head of every repo (push + ff, never a tag): decide each head by the hard stops and print one line each. Only `--dry-run` exists today.
     AutoPush(crate::auto_push::AutoArgs),
     /// List the commands with risk and reach.
     List,
@@ -127,15 +123,6 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::Ff(c) => go_file(c, "chains/ff.chain.yaml"),
         Sub::FfAndTag(c) => go_file(c, "chains/ff-and-tag.chain.yaml"),
         Sub::Step { name, common } => go(&common, Some(name)),
-    }
-}
-
-/// Production: the shared build-slot script in front of the gates, nothing else. Test mode: the given fake.
-fn wrapper(c: &Common) -> Vec<String> {
-    match &c.fake_wrap {
-        Some(w) => w.split_whitespace().map(str::to_string).collect(),
-        None if Path::new(BUILD_SLOT).is_file() => vec![BUILD_SLOT.to_string()],
-        None => vec![],
     }
 }
 
@@ -195,7 +182,7 @@ pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, St
         fake: c.fake_wrap.is_some(),
         state_dir,
         prerelease: !c.full_release,
-        wrapper: wrapper(c),
+        wrapper: crate::cli_paths::wrapper(c),
         krate: c.krate.clone().filter(|k| !k.is_empty()),
     })
 }

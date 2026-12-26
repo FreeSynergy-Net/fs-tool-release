@@ -21,6 +21,7 @@ const VERDICTS: &str = "/srv/FreeSynergy/.scratch/fable/release/VERDICTS-2026-12
 const STATE: &str = "/srv/FreeSynergy/.scratch/auto-push/state";
 const UPDATE_LOG: &str = "/srv/FreeSynergy/.scratch/auto-push/updates.log";
 
+/// Land the newest rowed head of every repo (push + ff, never a tag): decide each head by the hard stops and print one line each. Only `--dry-run` exists today.
 #[derive(Args, Clone)]
 pub struct AutoArgs {
     /// Decide and print only; nothing is pushed. The live mode is not built yet, so this flag is required.

@@ -14,17 +14,10 @@ struct Entry {
     #[serde(default)]
     all: bool,
     /// The boxes of the go: the push of a branch and the fast-forward of `main` are on unless switched off, a tag is off unless switched on.
-    #[serde(default = "yes")]
-    push: bool,
-    #[serde(default = "yes")]
-    ff: bool,
-    #[serde(default)]
-    tag: bool,
+    push: Option<bool>,
+    ff: Option<bool>,
+    tag: Option<bool>,
     until: String,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// What an entry of the go file may allow.
@@ -74,31 +67,37 @@ impl Boxes {
 /// A text that is not exactly that shape.
 pub fn utc_secs(text: &str) -> Result<i64, String> {
     let bad = || format!("`{text}` is not a UTC time like 2026-12-27T20:00:00Z");
-    let b = text.as_bytes();
-    if b.len() != 20
-        || b[4] != b'-'
-        || b[7] != b'-'
-        || b[10] != b'T'
-        || b[13] != b':'
-        || b[16] != b':'
-        || b[19] != b'Z'
+    let bytes = text.as_bytes();
+    let shape = [
+        (4, b'-'),
+        (7, b'-'),
+        (10, b'T'),
+        (13, b':'),
+        (16, b':'),
+        (19, b'Z'),
+    ];
+    if bytes.len() != 20 || shape.iter().any(|(at, c)| bytes[*at] != *c) {
+        return Err(bad());
+    }
+    let number = |from: usize, to: usize| text[from..to].parse::<i64>().map_err(|_| bad());
+    let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
+    let (hour, minute, second) = (number(11, 13)?, number(14, 16)?, number(17, 19)?);
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 60
     {
         return Err(bad());
     }
-    let n = |from: usize, to: usize| text[from..to].parse::<i64>().map_err(|_| bad());
-    let (y, m, d) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
-    let (h, mi, s) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 60 {
-        return Err(bad());
-    }
     // days from civil (Howard Hinnant)
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    Ok(days * 86_400 + h * 3600 + mi * 60 + s)
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let year_of_era = year - era * 400;
+    let day_of_year = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146_097 + day_of_era - 719_468;
+    Ok(days * 86_400 + hour * 3600 + minute * 60 + second)
 }
 
 impl Go {
