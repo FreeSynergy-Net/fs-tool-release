@@ -10,6 +10,7 @@ mod combine;
 mod compare;
 mod crate_dir;
 mod data_lists;
+mod extra_file;
 mod generate;
 mod import;
 mod import_file;
@@ -25,6 +26,7 @@ pub use data_lists::{
     parse_registry_address, parse_skips, parse_transfers, AcceptedWorkflow, PinnedOwner,
     RegistryAddresses, SIGNER_ORG,
 };
+pub use extra_file::{check_extra, parse_extra_file, render_extra_file, ExtraRow, OldIndexHistory};
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
 pub use import_file::{

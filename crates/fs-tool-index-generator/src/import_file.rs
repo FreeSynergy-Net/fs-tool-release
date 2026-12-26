@@ -57,7 +57,7 @@ pub fn import_list_from_index(index: &BTreeMap<String, String>) -> Result<Vec<Im
 ///
 /// # Errors
 /// The first line does not name a commit of 40 hex digits.
-fn commit_of(text: &str) -> Result<String, String> {
+pub(crate) fn commit_of(text: &str) -> Result<String, String> {
     let commit = text
         .lines()
         .next()
@@ -72,7 +72,7 @@ fn commit_of(text: &str) -> Result<String, String> {
     Ok(commit)
 }
 
-fn table(pairs: &[(&str, &str)]) -> Value {
+pub(crate) fn table(pairs: &[(&str, &str)]) -> Value {
     Value::Table(
         pairs
             .iter()
@@ -109,7 +109,7 @@ pub fn render_import_file(source_commit: &str, rows: &[ImportRow]) -> Result<Str
     file_text(source_commit, "import", entries)
 }
 
-fn field(entry: &Value, k: &str) -> Result<String, String> {
+pub(crate) fn field(entry: &Value, k: &str) -> Result<String, String> {
     entry
         .get(k)
         .and_then(Value::as_str)
