@@ -1,0 +1,18 @@
+[package]
+name = "fs-tool-wire-regenerate"
+description = "Build-time tool: regenerates the committed Rust code of a wire/contract crate from its capnp schema folder with our own pure-Rust compiler, from one small config file (capnp-gen.toml); `--check` compares only (CI)"
+version = "0.1.0"
+edition = "2024"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "fs-wire-regenerate"
+path = "src/main.rs"
+
+[dependencies]
+# Our own pure-Rust schema compiler (ADR 0040).
+capnp-compiler = { version = "0.2.3", default-features = false }
+capnpc = "0.27"
+toml = "0.9"

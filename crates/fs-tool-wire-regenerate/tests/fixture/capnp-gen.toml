@@ -1,0 +1,4 @@
+# The config of the test fixture: one schema, no imports.
+schema_dir = "schema"
+output_dir = "src"
+schemas = ["demo"]

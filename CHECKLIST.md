@@ -1103,3 +1103,6 @@ These are the open items for this repo, moved here from the program checklist.
 - [ ] 25.12. Card (TOML move): in `crates/fs-release/tests/workflows_toml_equal.rs` `name_moved_files` rewrites every string on both sides; limit it to the summary and prose fields so a changed command can never pass as equal.
 - [ ] 25.12. Card (TOML move): the summaries in `workflows/release-flow.toml` still point at `crates/fs-release/src/pin_chain.rs` and `release_path.rs`; both files are in `crates/fs-tool-ci/src/` now.
 - [ ] 25.12. Decision and card (TOML move): the German state names in `workflows/run/rules.toml` are renamed to English in their OWN head, with every reader (STATES.md, `check_run_rules.py`, tests, flow texts) in the same go and no old name left.
+
+- [ ] `fs-tool-wire-regenerate` consumer wave: the connector repo (`crates/regenerate`, crate `fs-core-contract-regenerate`) and the components repo (`fs-core-components-wire-regenerate`) delete their copies and call this tool (`fs-wire-regenerate --check` as a CI step instead of the per-repo test `regenerates_committed`), in the same wave, no shim; every other repo that ships generated capnp code (the kernel interfaces owners) moves the same way when it is touched. The tool is not a library: no crate depends on it.
+
