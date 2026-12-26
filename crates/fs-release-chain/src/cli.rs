@@ -78,6 +78,8 @@ enum Sub {
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     LatestGreen(crate::cli_latest_green::LatestGreenArgs),
+    /// Land the newest rowed head of every repo (push + ff, never a tag): decide each head by the hard stops and print one line each. Only `--dry-run` exists today.
+    AutoPush(crate::auto_push::AutoArgs),
     /// List the commands with risk and reach.
     List,
     /// Check the chain file against the commands in the program.
@@ -116,6 +118,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
             format: crate::status::run::Format::of(markdown, json),
         }),
         Sub::LatestGreen(a) => crate::cli_latest_green::run(&a.common, a.limit),
+        Sub::AutoPush(args) => crate::auto_push::run(&args),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Runs(args) => crate::runs::run(&args),
         Sub::Observer(args) => crate::observer::run(&args),

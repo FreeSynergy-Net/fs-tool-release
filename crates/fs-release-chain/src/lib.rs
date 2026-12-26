@@ -6,6 +6,7 @@
 pub mod approval;
 pub mod args;
 pub mod audit;
+pub mod auto_push;
 pub mod budget;
 pub mod chain;
 pub mod cli;

@@ -9,6 +9,21 @@ use super::rows::{Row, Says};
 /// advisor cancels the YES; a row that names no advisor, or more than one, counts for nobody (an unreadable refusal of a head blocks it altogether).
 #[must_use]
 pub fn advisors(rows: &[Row], repo: &str, head: &str) -> BTreeSet<String> {
+    advisors_saying(rows, repo, head, &|r| {
+        r.verdict
+            .to_ascii_lowercase()
+            .starts_with("yes to create main")
+    })
+}
+
+/// The same count for any kind of YES: `says_yes` picks the verdict cells that count (the landing reads `YES to land ff`, the first `main` reads `YES to create main`).
+#[must_use]
+pub fn advisors_saying(
+    rows: &[Row],
+    repo: &str,
+    head: &str,
+    says_yes: &dyn Fn(&Row) -> bool,
+) -> BTreeSet<String> {
     let mut last: BTreeMap<String, bool> = BTreeMap::new();
     for r in rows.iter().filter(|r| r.about(repo)) {
         let on_head = r.head() == Some(head);
@@ -16,12 +31,7 @@ pub fn advisors(rows: &[Row], repo: &str, head: &str) -> BTreeSet<String> {
         if !on_head && !withdraws {
             continue;
         }
-        let yes = on_head
-            && !withdraws
-            && r.says(head) == Says::Yes
-            && r.verdict
-                .to_ascii_lowercase()
-                .starts_with("yes to create main");
+        let yes = on_head && !withdraws && r.says(head) == Says::Yes && says_yes(r);
         let refusal = withdraws || (on_head && r.says(head) == Says::No);
         if !yes && !refusal {
             continue;
