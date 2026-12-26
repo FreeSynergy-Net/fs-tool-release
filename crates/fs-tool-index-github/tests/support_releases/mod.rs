@@ -74,6 +74,8 @@ impl Fake {
 
     pub fn run(&self) -> Result<fs_tool_index_github::Collected, String> {
         let accepted = vec![AcceptedWorkflow {
+            repo: "FreeSynergy-Net/fs-tool-release".into(),
+            path: ".github/workflows/release.yml".into(),
             tag: "v0.0.19".into(),
             sha: SIGNER_SHA.into(),
         }];

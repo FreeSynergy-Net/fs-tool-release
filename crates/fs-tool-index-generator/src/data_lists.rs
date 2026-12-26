@@ -8,13 +8,59 @@ use toml::Value;
 
 use crate::release::{ListedVersion, Transfer};
 
-/// A tool release (tag and the sha it points to) whose `release.yml` may sign `.crate` attestations.
+/// The organization every signer repo must belong to (a floor in code: the data names the repo and the path, never another owner).
+pub const SIGNER_ORG: &str = "FreeSynergy-Net";
+
+/// A release workflow of one of our repos at one commit (tag and the sha it points to) that may sign `.crate` attestations.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AcceptedWorkflow {
-    /// The tool release tag.
+    /// The repo that holds the workflow (`FreeSynergy-Net/<name>`).
+    pub repo: String,
+    /// The path of the workflow file in that repo (`.github/workflows/<name>.yml`).
+    pub path: String,
+    /// The release tag.
     pub tag: String,
     /// The 40-hex sha of the commit it points to (the accepted signer ref).
     pub sha: String,
+}
+
+impl AcceptedWorkflow {
+    /// The workflow as `gh attestation verify --signer-workflow` and the signer URI name it: `<repo>/<path>`.
+    #[must_use]
+    pub fn workflow(&self) -> String {
+        format!("{}/{}", self.repo, self.path)
+    }
+}
+
+fn plain(part: &str) -> bool {
+    !part.is_empty()
+        && part
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+        && part != "."
+        && part != ".."
+}
+
+/// `FreeSynergy-Net/<name>`: our org and one plain repo name.
+fn signer_repo(repo: &str) -> bool {
+    repo.split_once('/')
+        .is_some_and(|(org, name)| org == SIGNER_ORG && plain(name))
+}
+
+/// `.github/workflows/<file>.yml` or `.yaml`: one plain file name directly in the workflows folder.
+fn workflow_path(path: &str) -> bool {
+    path.strip_prefix(".github/workflows/").is_some_and(|file| {
+        let name = std::path::Path::new(file);
+        let yaml = name
+            .extension()
+            .is_some_and(|ext| ext == "yml" || ext == "yaml");
+        // a file with a stem that is not hidden: `.yml` alone is no workflow
+        let stem = name
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .is_some_and(|stem| !stem.is_empty() && !stem.starts_with('.'));
+        plain(file) && yaml && stem
+    })
 }
 
 /// A name that only one repo may carry (security-listed names).
@@ -51,25 +97,42 @@ fn field(entry: &Value, k: &str) -> Result<String, String> {
         .ok_or(format!("an entry has no {k}"))
 }
 
-/// `data/accepted-release-workflows.toml`: `[[workflow]]` with `tag` and a 40-hex `sha`; a sha stands once.
+/// `data/accepted-release-workflows.toml`: `[[workflow]]` with `repo` (`FreeSynergy-Net/<name>`), `path` (`.github/workflows/<file>.yml`),
+/// `tag` and a 40-hex `sha`; a (repo, path, sha) triple stands once. The org, the folder and the shape of the names are floors in code.
 ///
 /// # Errors
-/// The file is not valid, has no `changed_by`, an entry lacks a field or has a sha that is not 40 hex digits, or a sha stands twice.
+/// The file is not valid, has no `changed_by`, an entry lacks a field, names a repo outside our org or a path outside the workflows folder, has a
+/// sha that is not 40 hex digits, or lists a triple twice.
 pub fn parse_accepted_workflows(text: &str) -> Result<Vec<AcceptedWorkflow>, String> {
-    let mut seen = BTreeSet::new();
+    let mut seen: BTreeSet<(String, String, String)> = BTreeSet::new();
     let mut out = Vec::new();
     for entry in load(text, "workflow")? {
-        let (tag, sha) = (
+        let (repo, path, tag, sha) = (
+            field(&entry, "repo")?,
+            field(&entry, "path")?,
             field(&entry, "tag")?,
             field(&entry, "sha")?.to_ascii_lowercase(),
         );
+        if !signer_repo(&repo) {
+            return Err(format!("{tag}: the repo must be {SIGNER_ORG}/<name>"));
+        }
+        if !workflow_path(&path) {
+            return Err(format!(
+                "{tag}: the path must be .github/workflows/<file>.yml or .yaml"
+            ));
+        }
         if sha.len() != 40 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
             return Err(format!("{tag}: the sha must be 40 hex digits"));
         }
-        if !seen.insert(sha.clone()) {
-            return Err(format!("{tag}: the sha is listed twice"));
+        if !seen.insert((repo.clone(), path.clone(), sha.clone())) {
+            return Err(format!("{tag}: the repo, path and sha are listed twice"));
         }
-        out.push(AcceptedWorkflow { tag, sha });
+        out.push(AcceptedWorkflow {
+            repo,
+            path,
+            tag,
+            sha,
+        });
     }
     Ok(out)
 }

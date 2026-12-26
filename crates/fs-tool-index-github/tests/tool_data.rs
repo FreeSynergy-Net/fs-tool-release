@@ -9,7 +9,7 @@ use support_origin::*;
 
 fn all_files() -> Vec<(&'static str, String)> {
     vec![
-        ("accepted-release-workflows.toml", format!("changed_by = \"rows\"\n[[workflow]]\ntag = \"v0.3.0\"\nsha = \"{SHA}\"\n")),
+        ("accepted-release-workflows.toml", format!("changed_by = \"rows\"\n[[workflow]]\nrepo = \"FreeSynergy-Net/fs-tool-release\"\npath = \".github/workflows/release.yml\"\ntag = \"v0.3.0\"\nsha = \"{SHA}\"\n")),
         ("crate-owners-pinned.toml", "changed_by = \"rows\"\n[[pin]]\nname = \"fs-signing-x\"\nrepo = \"FreeSynergy-Net/fs-signing\"\n".into()),
         ("crate-owner-transfers.toml", "changed_by = \"rows\"\n".into()),
         ("crate-skip.toml", "changed_by = \"rows\"\n".into()),

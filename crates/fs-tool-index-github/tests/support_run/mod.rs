@@ -12,7 +12,7 @@ pub const OLD_COMMIT: &str = "eab685cd24414fc1c390af941019cb4df5279b08";
 /// The lists: the fake `gh` signs with `SIGNER_SHA` (tag v0.0.19); `fs-old` 0.3.0 is the one import, with the digest of its crate file.
 pub fn lists(import_sha: &str) -> Vec<(&'static str, String)> {
     vec![
-        ("accepted-release-workflows.toml", format!("changed_by = \"rows\"\n[[workflow]]\ntag = \"v0.0.19\"\nsha = \"{SIGNER_SHA}\"\n")),
+        ("accepted-release-workflows.toml", format!("changed_by = \"rows\"\n[[workflow]]\nrepo = \"FreeSynergy-Net/fs-tool-release\"\npath = \".github/workflows/release.yml\"\ntag = \"v0.0.19\"\nsha = \"{SIGNER_SHA}\"\n")),
         ("crate-owners-pinned.toml", "changed_by = \"rows\"\n".into()),
         ("crate-owner-transfers.toml", "changed_by = \"rows\"\n".into()),
         ("crate-skip.toml", "changed_by = \"rows\"\n".into()),

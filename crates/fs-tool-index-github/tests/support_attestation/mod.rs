@@ -1,6 +1,6 @@
 //! Shared fixtures of the attestation tests: one good attestation entry, the expectations, and a way to mutate one value.
 
-use fs_tool_index_github::{check_result, Expect};
+use fs_tool_index_github::{check_result, Expect, Signer};
 use serde_json::{json, Value};
 
 pub const SIGNER_SHA: &str = "1111111111111111111111111111111111111111";
@@ -17,7 +17,10 @@ pub fn expect() -> Expect {
         tag_commit: TAG_COMMIT.into(),
         subject_name: "fs-lib-a-0.1.0.crate".into(),
         sha256: DIGEST.into(),
-        signer_shas: vec![SIGNER_SHA.into()],
+        signers: vec![Signer {
+            workflow: "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml".into(),
+            sha: SIGNER_SHA.into(),
+        }],
     }
 }
 

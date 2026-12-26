@@ -135,31 +135,97 @@ fn f7_the_assets_of_one_release_must_come_from_one_workflow_run() {
 
 const SHA: &str = "0123456789abcdef0123456789abcdef01234567";
 
+fn entry(repo: &str, path: &str, tag: &str, sha: &str) -> String {
+    format!(
+        "[[workflow]]\nrepo = \"{repo}\"\npath = \"{path}\"\ntag = \"{tag}\"\nsha = \"{sha}\"\n"
+    )
+}
+
+const TOOL: &str = "FreeSynergy-Net/fs-tool-release";
+const CI: &str = "FreeSynergy-Net/fs-tool-ci";
+const RELEASE: &str = ".github/workflows/release.yml";
+
+fn list(entries: &[String]) -> String {
+    format!(
+        "changed_by = \"rows of two advisors\"\n{}",
+        entries.concat()
+    )
+}
+
 #[test]
 fn l1_accepted_workflows_are_strict() {
-    let good = format!(
-        "changed_by = \"rows of two advisors\"\n[[workflow]]\ntag = \"v0.3.0\"\nsha = \"{SHA}\"\n"
-    );
-    assert_eq!(
-        parse_accepted_workflows(&good).expect("good")[0].tag,
-        "v0.3.0"
-    );
+    let good = list(&[entry(TOOL, RELEASE, "v0.3.0", SHA)]);
+    let accepted = parse_accepted_workflows(&good).expect("good");
+    assert_eq!(accepted[0].tag, "v0.3.0");
+    assert_eq!(accepted[0].workflow(), format!("{TOOL}/{RELEASE}"));
     assert!(
-        parse_accepted_workflows(&format!("[[workflow]]\ntag = \"v1\"\nsha = \"{SHA}\"\n"))
-            .is_err(),
+        parse_accepted_workflows(&entry(TOOL, RELEASE, "v1", SHA)).is_err(),
         "no changed_by"
     );
     assert!(
-        parse_accepted_workflows("changed_by = \"x\"\n[[workflow]]\ntag = \"v1\"\nsha = \"abc\"\n")
-            .is_err(),
+        parse_accepted_workflows(&list(&[entry(TOOL, RELEASE, "v1", "abc")])).is_err(),
         "short sha"
     );
-    let twice = format!("{good}[[workflow]]\ntag = \"v0.4.0\"\nsha = \"{SHA}\"\n");
-    assert!(
-        parse_accepted_workflows(&twice).is_err(),
-        "a sha listed twice"
-    );
     assert!(parse_accepted_workflows("not toml [").is_err());
+    // An entry without repo or without path is no entry (the signer is a named workflow, not a tag alone).
+    let no_repo = format!(
+        "changed_by = \"x\"\n[[workflow]]\npath = \"{RELEASE}\"\ntag = \"v1\"\nsha = \"{SHA}\"\n"
+    );
+    let no_path = format!(
+        "changed_by = \"x\"\n[[workflow]]\nrepo = \"{TOOL}\"\ntag = \"v1\"\nsha = \"{SHA}\"\n"
+    );
+    assert!(parse_accepted_workflows(&no_repo).is_err(), "no repo");
+    assert!(parse_accepted_workflows(&no_path).is_err(), "no path");
+}
+
+/// The floors in code: the org, the folder and the shape of the names. A row of the data cannot move a signer out of them.
+#[test]
+fn l1b_the_repo_and_the_path_have_floors_in_code() {
+    for (what, repo, path) in [
+        ("another org", "evil/fs-tool-ci", RELEASE),
+        ("no repo name", "FreeSynergy-Net/", RELEASE),
+        ("a nested repo", "FreeSynergy-Net/a/b", RELEASE),
+        ("dot dot repo", "FreeSynergy-Net/..", RELEASE),
+        ("outside the workflows folder", CI, "scripts/release.yml"),
+        ("a sub folder", CI, ".github/workflows/x/release.yml"),
+        ("dot dot", CI, ".github/workflows/../release.yml"),
+        ("not a workflow file", CI, ".github/workflows/release.sh"),
+        ("an empty name", CI, ".github/workflows/.yml"),
+    ] {
+        let text = list(&[entry(repo, path, "v1", SHA)]);
+        assert!(
+            parse_accepted_workflows(&text).is_err(),
+            "`{what}` was accepted"
+        );
+    }
+    let yaml = list(&[entry(CI, ".github/workflows/release.yaml", "v1", SHA)]);
+    assert!(parse_accepted_workflows(&yaml).is_ok(), "the .yaml form");
+}
+
+/// A listed signer is the triple (repo, path, sha): the same triple twice is an error; the same sha in another file or repo is another row.
+#[test]
+fn l1c_the_triple_stands_once() {
+    let twice = list(&[
+        entry(TOOL, RELEASE, "v0.3.0", SHA),
+        entry(TOOL, RELEASE, "v0.4.0", SHA),
+    ]);
+    assert!(parse_accepted_workflows(&twice).is_err(), "a triple twice");
+    let other_path = list(&[
+        entry(TOOL, RELEASE, "v0.3.0", SHA),
+        entry(TOOL, ".github/workflows/_other.yml", "v0.3.0", SHA),
+    ]);
+    assert_eq!(
+        parse_accepted_workflows(&other_path).expect("rows").len(),
+        2
+    );
+    let other_repo = list(&[
+        entry(TOOL, RELEASE, "v0.3.0", SHA),
+        entry(CI, RELEASE, "v0.3.0", SHA),
+    ]);
+    assert_eq!(
+        parse_accepted_workflows(&other_repo).expect("rows").len(),
+        2
+    );
 }
 
 #[test]

@@ -2,9 +2,8 @@
 //! pins every flag as a constant and then RE-CHECKS every value in the JSON it printed; the exit code alone is never trusted).
 
 use crate::build_pins::pinned_build;
+use crate::signer::{accept_signer, Signer};
 
-/// The ONE signer: the workflow file that holds the `attest` job of the tool (a floor in code, never data).
-pub const SIGNER_WORKFLOW: &str = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml";
 /// The only predicate type accepted.
 pub const PREDICATE_TYPE: &str = "https://slsa.dev/provenance/v1";
 /// The only OIDC issuer accepted.
@@ -32,8 +31,8 @@ pub struct Expect {
     pub subject_name: String,
     /// The streamed sha256 of the file.
     pub sha256: String,
-    /// The shas of the accepted tool releases (listed pairs).
-    pub signer_shas: Vec<String>,
+    /// The accepted signers: every listed (workflow, sha) pair of `data/accepted-release-workflows.toml`.
+    pub signers: Vec<Signer>,
 }
 
 pub(crate) fn text<'a>(v: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
@@ -241,19 +240,11 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
             .and_then(|s| s.get("certificate"))
             .ok_or("an attestation has no certificate")?;
         same("the OIDC issuer", text(cert, "issuer")?, OIDC_ISSUER)?;
-        let signer_uri = text(cert, "buildSignerURI")?;
-        let prefix = format!("https://{HOSTNAME}/{SIGNER_WORKFLOW}@refs/tags/");
-        if !signer_uri.starts_with(&prefix) {
-            return Err(format!(
-                "the signer {signer_uri:?} is not the release workflow of the tool at a tag"
-            ));
-        }
-        let signer_sha = text(cert, "buildSignerDigest")?;
-        if !expect.signer_shas.iter().any(|s| s == signer_sha) {
-            return Err(format!(
-                "the signer commit {signer_sha} is not a listed release workflow"
-            ));
-        }
+        accept_signer(
+            text(cert, "buildSignerURI")?,
+            text(cert, "buildSignerDigest")?,
+            &expect.signers,
+        )?;
         same(
             "the source ref",
             text(cert, "sourceRepositoryRef")?,

@@ -74,6 +74,8 @@ fn world(dir: &std::path::Path, gh_body: &str) -> (Gh, Downloads, Release, Asset
 
 fn accepted() -> Vec<AcceptedWorkflow> {
     vec![AcceptedWorkflow {
+        repo: "FreeSynergy-Net/fs-tool-release".into(),
+        path: ".github/workflows/release.yml".into(),
         tag: "v0.0.19".into(),
         sha: SIGNER_SHA.into(),
     }]

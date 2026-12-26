@@ -8,10 +8,11 @@ use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, Release};
 use crate::attestation::Checked;
 use crate::attestation::{
     check_result, entry_count, listed_count, Expect, HOSTNAME, LIST_PAGE, OIDC_ISSUER,
-    PREDICATE_TYPE, SIGNER_WORKFLOW,
+    PREDICATE_TYPE,
 };
 use crate::download::Downloads;
 use crate::gh::Gh;
+use crate::signer::Signer;
 
 /// The attestations of one run: the downloads of e1 (the file that was hashed), the accepted tool releases, and the `gh` to ask.
 #[derive(Debug)]
@@ -51,7 +52,12 @@ impl<'a> GhAttestations<'a> {
             .ok_or_else(|| "gh printed no version".into())
     }
 
-    fn ask(&self, file: &Path, release: &Release, signer_sha: &str) -> Result<String, String> {
+    fn ask(
+        &self,
+        file: &Path,
+        release: &Release,
+        signer: &AcceptedWorkflow,
+    ) -> Result<String, String> {
         let file_arg = file.to_str().ok_or("the file path is not UTF-8")?;
         let source_ref = format!("refs/tags/{}", release.tag);
         let command = self.gh.command(&[
@@ -61,9 +67,9 @@ impl<'a> GhAttestations<'a> {
             "--repo",
             &release.repo.slug,
             "--signer-workflow",
-            SIGNER_WORKFLOW,
+            &signer.workflow(),
             "--signer-digest",
-            signer_sha,
+            &signer.sha,
             "--source-ref",
             &source_ref,
             "--source-digest",
@@ -131,12 +137,19 @@ impl<'a> GhAttestations<'a> {
             tag_commit: release.tag_commit.clone(),
             subject_name: format!("{}-{}.crate", asset.name, asset.version),
             sha256: downloaded.sha256.clone(),
-            signer_shas: self.accepted.iter().map(|a| a.sha.clone()).collect(),
+            signers: self
+                .accepted
+                .iter()
+                .map(|a| Signer {
+                    workflow: a.workflow(),
+                    sha: a.sha.clone(),
+                })
+                .collect(),
         };
         let mut last = String::from("no listed signer");
         for pair in &self.accepted {
             match self
-                .ask(&downloaded.path, release, &pair.sha)
+                .ask(&downloaded.path, release, pair)
                 .and_then(|json| {
                     let checked = check_result(&json, &expect)?;
                     let listed = self.listed(release, &expect.sha256)?;

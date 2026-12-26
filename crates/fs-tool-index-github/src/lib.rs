@@ -14,6 +14,7 @@ mod gh_attestations;
 mod git;
 mod releases;
 mod run;
+mod signer;
 mod site_manifest;
 mod tag_facts;
 mod tag_words;
@@ -21,8 +22,7 @@ mod tool_data;
 mod write_index;
 
 pub use attestation::{
-    check_result, entry_count, listed_count, Checked, Expect, HOSTNAME, OIDC_ISSUER,
-    PREDICATE_TYPE, SIGNER_WORKFLOW,
+    check_result, entry_count, listed_count, Checked, Expect, HOSTNAME, OIDC_ISSUER, PREDICATE_TYPE,
 };
 pub use capped::{copy_capped, Capped};
 pub use collect_error::CollectError;
@@ -33,6 +33,7 @@ pub use gh_attestations::GhAttestations;
 pub use git::{Fresh, OriginReader};
 pub use releases::{Collected, GhReleases, Refusal, ORG};
 pub use run::{generate_index, IndexRun};
+pub use signer::Signer;
 pub use site_manifest::{manifest_text, verify_manifest, write_manifest, MANIFEST_NAME};
 pub use tool_data::{load_tool_data, SecurityList, ToolData};
 pub use write_index::{generate_to_folder, write_files, RunError, Written, SHOWN_REFUSALS};

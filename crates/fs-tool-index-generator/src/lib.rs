@@ -23,7 +23,7 @@ pub use crate_dir::{read_index_dir, CrateDir};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners,
     parse_registry_address, parse_skips, parse_transfers, AcceptedWorkflow, PinnedOwner,
-    RegistryAddresses,
+    RegistryAddresses, SIGNER_ORG,
 };
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
