@@ -9516,15 +9516,6 @@ crate = "fs-module-decision"
 item = "rules::decision.restore"
 
 [[entry]]
-repo = "FreeSynergy-Net/fs-module-document"
-repository_id = 1496661290
-check = "hand-record-handler"
-
-[[entry.places]]
-crate = "fs-document-service"
-item = "forms::document.create"
-
-[[entry]]
 repo = "FreeSynergy-Net/fs-module-drawing"
 repository_id = 1495682612
 check = "hand-record-handler"
@@ -9541,19 +9532,6 @@ check = "hand-record-handler"
 [[entry.places]]
 crate = "fs-package-service"
 item = "actions::package.update"
-
-[[entry]]
-repo = "FreeSynergy-Net/fs-module-picture"
-repository_id = 1488630556
-check = "hand-record-handler"
-
-[[entry.places]]
-crate = "fs-picture-service"
-item = "forms::picture.create"
-
-[[entry.places]]
-crate = "fs-picture-service"
-item = "forms::picture.update"
 
 [[entry]]
 repo = "FreeSynergy-Net/fs-module-planning"
