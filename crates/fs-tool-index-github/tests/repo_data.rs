@@ -71,3 +71,40 @@ fn r2_every_security_listed_name_of_the_import_data_is_pinned_and_every_pin_is_l
     }
     assert!(!owners.is_empty());
 }
+
+#[test]
+fn r9_the_real_extra_list_extends_the_import_file_of_the_same_commit_and_round_trips_byte_equal() {
+    use fs_tool_index_generator::{parse_extra_file, render_extra_file};
+    let text = data("crate-import-extra.toml");
+    let (source, freeze, rows) = parse_extra_file(&text).expect("the extra list");
+    let (import_commit, imports) = parse_import_file(&data("crate-import.toml")).expect("imports");
+    assert_eq!(
+        source, import_commit,
+        "the extra list extends THIS import file"
+    );
+    assert_eq!(
+        render_extra_file(&source, &freeze, &rows).expect("render"),
+        text,
+        "a second run gives the same bytes"
+    );
+    for row in &rows {
+        assert!(
+            !imports
+                .iter()
+                .any(|i| i.name == row.name && i.version == row.version),
+            "{} {} is also in the import list",
+            row.name,
+            row.version
+        );
+    }
+    assert_eq!(
+        rows.len(),
+        1,
+        "the one non-attested version of the window: fs-kernel-scene-stage 0.11.0"
+    );
+    assert_eq!(rows[0].name, "fs-kernel-scene-stage");
+    assert_eq!(
+        rows[0].index_commit,
+        "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
+    );
+}
