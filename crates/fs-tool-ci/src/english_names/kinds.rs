@@ -189,7 +189,8 @@ fn per_line(
     Ok(out)
 }
 
-/// All files under `root` (not `.git`, `target`, `__pycache__`: build products that git ignores) whose relative path passes `pick`, sorted.
+/// All files under `root` (not `.git`, `target`, `__pycache__`: build products that git ignores; not the `.test-tmp` of the ROOT: the scratch folder of the tests, which
+/// other tests of the same run fill and empty while this one walks, so a file read there can vanish under the walk) whose relative path passes `pick`, sorted.
 pub(super) fn files(
     root: &Path,
     pick: impl Fn(&str) -> bool,
@@ -213,7 +214,9 @@ fn walk(
         let name = e.file_name().to_string_lossy().into_owned();
         let ty = e.file_type().map_err(|e| e.to_string())?;
         if ty.is_dir() {
-            if !matches!(name.as_str(), ".git" | "target" | "__pycache__") {
+            // `.test-tmp` is skipped only at the ROOT: a folder of that name deeper in the tree is repo content like any other
+            let scratch = dir == root && name == ".test-tmp";
+            if !scratch && !matches!(name.as_str(), ".git" | "target" | "__pycache__") {
                 walk(root, &p, pick, out)?;
             }
         } else if ty.is_file() {
@@ -228,4 +231,36 @@ fn walk(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use super::files;
+
+    /// The scratch folder of the tests at the root is never read: a file there may be gone before it is opened, and it is no content of the repo.
+    #[test]
+    fn the_scratch_folder_of_the_tests_is_not_walked() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.test-tmp")
+            .join(format!("walk-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join(".test-tmp/inner")).expect("mkdir");
+        fs::create_dir_all(root.join("sub")).expect("mkdir");
+        fs::write(root.join(".test-tmp/inner/vanishing.sh"), "x").expect("write");
+        fs::write(root.join("seen.sh"), "x").expect("write");
+        fs::write(root.join("sub/also.sh"), "x").expect("write");
+        // the same name deeper in the tree is repo content: it is walked (a repo cannot hide names in such a folder)
+        fs::create_dir_all(root.join("sub/.test-tmp")).expect("mkdir");
+        fs::write(root.join("sub/.test-tmp/nested.sh"), "x").expect("write");
+        let found: Vec<String> = files(&root, |_| true)
+            .expect("walk")
+            .into_iter()
+            .map(|(rel, _)| rel)
+            .collect();
+        let _ = fs::remove_dir_all(&root);
+        assert_eq!(found, ["seen.sh", "sub/.test-tmp/nested.sh", "sub/also.sh"]);
+    }
 }
