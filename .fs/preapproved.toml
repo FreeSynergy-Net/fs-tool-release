@@ -5,6 +5,7 @@
 # Approved by the user on 24.12.2026 (his word to Strategy): the 18 names added in phase-0 head (b3)/(b4): fs-lib-package-spec, fs-format-rpm, -deb, -msi, -targz, fs-format-appstream, fs-lib-formats, fs-module-workflow, fs-tool-ci, fs-kernel-object-host, fs-module-guard, fs-lib-git, fs-format-jscontact, fs-os-windows, fs-os-unix, fs-lib-archive-guard, fs-tool-capture, fs-connection-mcp.
 # Approved by the user on 24.12.2026 ("yes", relayed by Strategy): the new repo fs-format-svg (empty public repo, first landing follows).
 # Approved by the user on 25.12.2026 (his word to Strategy): fs-os-linux, fs-module-git.
+# Approved by the owner on 26.12.2026 ("make it, until we have workflows"): FreeSynergy-Net/fs-core-object, FreeSynergy-Net/fs-core-connector, FreeSynergy-Net/fs-core-format, ONLY these three repos. Valid until the workflows replace the release tool; each repo still needs its own full tag rows and green CI before any tag; no other repo of the new core is added without his word.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -107,6 +108,9 @@ repos = [
   "FreeSynergy-Net/fs-vaults",
   "FreeSynergy-Net/fs-os-linux",
   "FreeSynergy-Net/fs-module-git",
+  "FreeSynergy-Net/fs-core-object",
+  "FreeSynergy-Net/fs-core-connector",
+  "FreeSynergy-Net/fs-core-format",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
