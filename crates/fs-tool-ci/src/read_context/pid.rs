@@ -34,30 +34,39 @@ impl Procs for SystemProcs {
 /// The most parents the walk follows (a loop in the table ends it).
 const HOPS: usize = 64;
 
-/// The pid of the session: the given one, else the one of `CLAUDE_PID`, else the first process named `name` at or above `start`.
-#[must_use]
+/// The pid of the session: the given one, else the one of `CLAUDE_PID`, else the first process named `name` at or above `start`. A given or environment pid must be a
+/// process named `name` itself (a recycled or wrong pid is no session).
+///
+/// # Errors
+/// The reason: the pid names no such process, or no such process is above `start`.
 pub fn find_pid(
     given: Option<u32>,
     env_pid: Option<&str>,
     start: u32,
     name: &str,
     procs: &dyn Procs,
-) -> Option<u32> {
-    if let Some(p) = given {
-        return Some(p);
-    }
-    if let Some(p) = env_pid.and_then(|v| v.trim().parse().ok()) {
-        return Some(p);
+) -> Result<u32, String> {
+    let named = given.map(|p| ("--pid", p)).or_else(|| {
+        env_pid
+            .and_then(|v| v.trim().parse().ok())
+            .map(|p| ("CLAUDE_PID", p))
+    });
+    if let Some((from, pid)) = named {
+        return if procs.comm(pid).as_deref() == Some(name) {
+            Ok(pid)
+        } else {
+            Err(format!("{from} {pid} names no process {name}"))
+        };
     }
     let mut at = start;
     for _ in 0..HOPS {
         if procs.comm(at).as_deref() == Some(name) {
-            return Some(at);
+            return Ok(at);
         }
-        at = procs.parent(at)?;
-        if at == 0 {
-            return None;
+        match procs.parent(at) {
+            Some(parent) if parent != 0 => at = parent,
+            _ => break,
         }
     }
-    None
+    Err(format!("no process named {name} above this one"))
 }

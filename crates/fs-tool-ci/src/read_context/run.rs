@@ -41,15 +41,13 @@ pub fn run(a: &ReadContextArgs) -> i32 {
         &SystemProcs,
     );
     let out = match found {
-        Some(pid) => answer(
+        Ok(pid) => answer(
             &a.dir,
             pid,
             Duration::from_secs(a.stale_seconds),
             SystemTime::now(),
         ),
-        None => Answer::Unknown {
-            reason: format!("no process named {} above this one", a.process_name),
-        },
+        Err(reason) => Answer::Unknown { reason },
     };
     println!("{}", out.json());
     0

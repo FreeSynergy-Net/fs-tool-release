@@ -30,7 +30,9 @@ fn wrapped() -> Table {
 }
 
 fn folder(files: &[(&str, &str)]) -> tempfile::TempDir {
-    let d = tempfile::tempdir().unwrap();
+    let d = tempfile::Builder::new()
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .unwrap();
     for (name, text) in files {
         fs::write(d.path().join(name), text).unwrap();
     }
@@ -104,18 +106,17 @@ fn a_missing_file_and_a_file_without_a_number_are_unknown() {
 // The wrapper shells between the tool call and claude do not hide the claude process.
 #[test]
 fn a_wrapper_shell_between_the_call_and_claude_still_finds_the_pid() {
-    assert_eq!(find_pid(None, None, 104, "claude", &wrapped()), Some(100));
+    assert_eq!(find_pid(None, None, 104, "claude", &wrapped()), Ok(100));
 }
 
 // Mutant: no claude above this process is unknown, not the parent shell.
 #[test]
 fn no_claude_ancestor_gives_no_pid() {
     let t = Table(BTreeMap::from([(10, (1, "bash")), (11, (10, "fs-ci"))]));
-    assert_eq!(find_pid(None, None, 11, "claude", &t), None);
+    assert!(find_pid(None, None, 11, "claude", &t).is_err());
     let looped = Table(BTreeMap::from([(10, (11, "bash")), (11, (10, "bash"))]));
-    assert_eq!(
-        find_pid(None, None, 10, "claude", &looped),
-        None,
+    assert!(
+        find_pid(None, None, 10, "claude", &looped).is_err(),
         "a loop of parents ends the walk"
     );
 }
@@ -123,12 +124,40 @@ fn no_claude_ancestor_gives_no_pid() {
 #[test]
 fn the_given_pid_comes_first_then_the_environment_then_the_walk() {
     let t = wrapped();
-    assert_eq!(find_pid(Some(5), Some("6"), 104, "claude", &t), Some(5));
-    assert_eq!(find_pid(None, Some("6"), 104, "claude", &t), Some(6));
+    assert_eq!(find_pid(Some(100), Some("101"), 104, "claude", &t), Ok(100));
+    assert_eq!(find_pid(None, Some("100"), 104, "claude", &t), Ok(100));
     assert_eq!(
         find_pid(None, Some("not a number"), 104, "claude", &t),
-        Some(100)
+        Ok(100)
     );
+}
+
+// Mutant: a pid from --pid or CLAUDE_PID that is no claude process is unknown, not trusted (a recycled or wrong pid).
+#[test]
+fn a_given_pid_that_names_no_claude_process_is_refused() {
+    let t = wrapped();
+    for (given, env) in [
+        (Some(101), None),
+        (Some(555), None),
+        (None, Some("102")),
+        (None, Some("999")),
+    ] {
+        let got = find_pid(given, env, 104, "claude", &t);
+        let Err(reason) = got else { panic!("{got:?}") };
+        assert!(reason.contains("names no process claude"), "{reason}");
+    }
+}
+
+// A file dated in the future is unknown, not age 0.
+#[test]
+fn a_file_from_the_future_is_unknown() {
+    let d = folder(&[("pid-100.txt", "34 % context  17:43  session s\n")]);
+    let earlier = SystemTime::now() - Duration::from_secs(3600);
+    let got = answer(d.path(), 100, LIMIT, earlier);
+    let Answer::Unknown { reason } = got else {
+        panic!("{got:?}")
+    };
+    assert!(reason.contains("future"), "{reason}");
 }
 
 // The 57 % / 34 % case: the file of another session sits next to the right one and is never read.

@@ -64,7 +64,9 @@ pub fn answer(dir: &Path, pid: u32, stale: Duration, now: SystemTime) -> Answer 
     let Ok(modified) = std::fs::metadata(&path).and_then(|m| m.modified()) else {
         return Answer::unknown("the age of the file cannot be read");
     };
-    let age = now.duration_since(modified).unwrap_or_default();
+    let Ok(age) = now.duration_since(modified) else {
+        return Answer::unknown("the file is dated in the future: the clock or the file is wrong");
+    };
     if age > stale {
         return Answer::unknown(format!(
             "the file is {} s old (limit {} s): it may belong to an earlier process with this pid",
