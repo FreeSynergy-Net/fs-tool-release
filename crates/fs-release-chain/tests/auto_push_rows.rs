@@ -76,7 +76,7 @@ fn a_condition_in_words_is_named_and_a_plain_green_ci_is_not_one() {
         "YES to land ff at exactly this head on green CI (security class)",
         "1",
     );
-    assert!(candidates(&text)[0].conditions.is_empty());
+    assert_eq!(candidates(&text)[0].conditions, Vec::<String>::new());
     for verdict in [
         "YES to land ff once the door release is in the index",
         "YES to land ff (held)",

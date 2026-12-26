@@ -112,9 +112,9 @@ impl Go {
         for e in file.go {
             let until = utc_secs(&e.until)?;
             let boxes = Boxes {
-                push: e.push,
-                ff: e.ff,
-                tag: e.tag,
+                push: e.push.unwrap_or(true),
+                ff: e.ff.unwrap_or(true),
+                tag: e.tag.unwrap_or(false),
             };
             match (e.repo, e.all) {
                 (Some(repo), false) if !repo.is_empty() => go.repos.push((repo, until, boxes)),
@@ -125,7 +125,7 @@ impl Go {
                         } else {
                             (until, boxes)
                         }
-                    }))
+                    }));
                 }
                 _ => {
                     return Err(
