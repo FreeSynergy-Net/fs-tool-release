@@ -59,3 +59,63 @@ pub fn wait_done(server: &Server, id: &str) -> Value {
     }
     panic!("the run did not end");
 }
+
+/// The workflows of the run tests and their fake programs.
+pub const RUN_ALLOW: &str = r#"
+[[workflow]]
+name = "echo"
+description = "prints"
+run = ["echo-script", "{word}"]
+[[workflow.param]]
+name = "word"
+kind = "word"
+
+[[workflow]]
+name = "fail"
+description = "exits 3"
+run = ["fail-script"]
+
+[[workflow]]
+name = "flood"
+description = "writes more than the cap"
+run = ["flood-script"]
+
+[[workflow]]
+name = "push"
+description = "writes"
+writes = true
+run = ["push-script", "{repo}", "{n}"]
+dry_run = ["push-script", "--dry-run", "{repo}", "{n}"]
+[[workflow.param]]
+name = "repo"
+kind = "word"
+[[workflow.param]]
+name = "n"
+kind = "number"
+
+[[workflow]]
+name = "slow-push"
+description = "writes slowly"
+writes = true
+require_dry_run = false
+run = ["slow-script"]
+"#;
+
+pub fn setup(name: &str) -> (std::path::PathBuf, fs_tool_mcp::tools::Server) {
+    let dir = work_dir(name);
+    fake_script(&dir, "echo-script", "echo \"got $1\"");
+    fake_script(&dir, "fail-script", "echo failing; exit 3");
+    fake_script(
+        &dir,
+        "flood-script",
+        "head -c 6000000 /dev/zero | tr '\\0' x; sleep 5",
+    );
+    fake_script(&dir, "push-script", "echo \"push $@\"");
+    fake_script(&dir, "slow-script", "sleep 2; echo done");
+    let s = server(&dir, RUN_ALLOW);
+    (dir, s)
+}
+
+pub fn run_id(v: &serde_json::Value) -> String {
+    v["run_id"].as_str().unwrap().to_owned()
+}
