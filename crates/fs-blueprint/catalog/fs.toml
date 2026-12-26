@@ -218,7 +218,6 @@ crate = "fs-workflow-service"
 name = "document"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-document"
-crate = "fs-document-service"
 tags = []
 
 # Art 1 (standard): the recipes (schema.org names, exact scaling of servings). Branch unreviewed/r1-recipe-kind-b; no tag yet. The module is called `recipe`, the RPM `fs-module-recipe`; service crate fs-recipe-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
