@@ -13,7 +13,7 @@ struct Entry {
     repo: Option<String>,
     #[serde(default)]
     all: bool,
-    /// The boxes of the go: the push of a branch and the fast-forward of `main` are on unless switched off, a tag is off unless switched on.
+    /// The boxes of the go: every box is OFF unless the entry ticks it.
     push: Option<bool>,
     ff: Option<bool>,
     tag: Option<bool>,
@@ -112,8 +112,8 @@ impl Go {
         for e in file.go {
             let until = utc_secs(&e.until)?;
             let boxes = Boxes {
-                push: e.push.unwrap_or(true),
-                ff: e.ff.unwrap_or(true),
+                push: e.push.unwrap_or(false),
+                ff: e.ff.unwrap_or(false),
                 tag: e.tag.unwrap_or(false),
             };
             match (e.repo, e.all) {

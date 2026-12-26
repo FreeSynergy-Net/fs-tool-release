@@ -60,6 +60,24 @@ pub fn pre(c: &Candidate, go: &Go, now: i64) -> Option<Decision> {
             ));
         }
     }
+    if !c.refused_by.is_empty() {
+        return Some(stop(
+            "rows-found",
+            format!(
+                "a standing NO or NOT YET on the exact sha from advisor(s) {:?}",
+                c.refused_by
+            ),
+        ));
+    }
+    if crate::frozen_repos::FrozenRepos::shipped().is_ok_and(|f| f.find(&c.repo).is_some()) {
+        return Some(stop(
+            "frozen",
+            format!(
+                "{} is a frozen repo: only a person lands a head there",
+                c.repo
+            ),
+        ));
+    }
     if !c.conditions.is_empty() {
         return Some(stop(
             "rows-found",

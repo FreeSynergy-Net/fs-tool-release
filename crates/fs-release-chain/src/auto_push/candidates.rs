@@ -4,20 +4,55 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use crate::approval::create_main::advisors_saying;
+use crate::approval::create_main::{advisor_of, advisors_saying};
 use crate::approval::rows::{Row, Says};
 
-/// Words in a landing row that put a condition on it or hold it back; a row with one of them is not landed by the machine.
-const CONDITION_WORDS: [&str; 8] = [
+/// Words that put a condition on a row or hold it back when they stand in its NOTES cell (the verdict cell is read by the whitelist `plain_landing`, never by a list of bad words).
+const NOTE_STOPS: [&str; 9] = [
+    "condition",
+    "not yet",
+    "follows",
+    "held",
     "once ",
+    "until ",
     "only after",
     "lands only",
-    "held",
-    "not for a push",
-    "unless",
-    "after the ",
-    "waits for",
+    "before a landing",
 ];
+
+/// The words a parenthesis of the plain form may hold: the class and the rows it asks for, nothing that can carry a condition.
+const CLASS_WORDS: [&str; 14] = [
+    "security", "normal", "machine", "design", "class", "a1", "a2", "a3", "a4", "row", "rows",
+    "too", "second", "pair",
+];
+
+/// True for the plain agreed verdict cell and nothing else: `YES to land ff at exactly this head` (also `... on green branch CI` or `... on green CI`), then optionally `, no tag`, then
+/// optionally ONE parenthesis that holds only class words. Any other phrasing ("after X", "same terms as my N", "in C7's lane", ...) is a condition a person decides.
+#[must_use]
+pub fn plain_landing(verdict: &str) -> bool {
+    let low = verdict.trim().to_ascii_lowercase();
+    let Some(rest) = low.strip_prefix("yes to land ff at exactly this head") else {
+        return false;
+    };
+    let rest = rest.trim_start();
+    let rest = rest
+        .strip_prefix("on green branch ci")
+        .or_else(|| rest.strip_prefix("on green ci"))
+        .unwrap_or(rest)
+        .trim_start();
+    let rest = rest.strip_prefix(", no tag").unwrap_or(rest).trim();
+    if rest.is_empty() {
+        return true;
+    }
+    let Some(inner) = rest.strip_prefix('(').and_then(|r| r.strip_suffix(')')) else {
+        return false;
+    };
+    !inner.contains(['(', ')'])
+        && inner
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .all(|w| CLASS_WORDS.contains(&w))
+}
 
 /// One head put up for landing.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,8 +68,10 @@ pub struct Candidate {
     pub dir: Option<PathBuf>,
     /// The advisors (numbers) whose last row on this head says `YES to land ff`.
     pub advisors: BTreeSet<String>,
-    /// The verdict texts that carry a condition word, for the stop line.
+    /// The verdict or note texts that are not the plain form, for the stop line.
     pub conditions: Vec<String>,
+    /// The advisors whose newest row on this exact head refuses it (NO, NOT YET, withdrawn): one of them stops the head whatever the class needs.
+    pub refused_by: BTreeSet<String>,
 }
 
 /// True for a verdict cell that grants the LANDING (never a collect, a tag or a content-only YES).
@@ -101,12 +138,18 @@ fn one(rows: &[Row], repo: &str) -> Option<Candidate> {
         })
     };
     let conditions = on_head()
-        .filter(|r| {
-            let low = r.verdict.to_ascii_lowercase();
-            CONDITION_WORDS.iter().any(|w| low.contains(w))
+        .filter_map(|r| {
+            if !plain_landing(&r.verdict) {
+                return Some(r.verdict.clone());
+            }
+            let note = r.notes().unwrap_or_default().to_ascii_lowercase();
+            NOTE_STOPS
+                .iter()
+                .any(|w| note.contains(w))
+                .then(|| format!("note: {}", r.notes().unwrap_or_default()))
         })
-        .map(|r| r.verdict.clone())
         .collect();
+    let refused_by = refusers(rows, repo, &head);
     let (branch, dir) = place(&rows[at].sha_cell);
     let base = rows[at].range().map(|(_, b)| b.to_string());
     Some(Candidate {
@@ -117,5 +160,28 @@ fn one(rows: &[Row], repo: &str) -> Option<Candidate> {
         dir,
         advisors,
         conditions,
+        refused_by,
     })
+}
+
+/// The advisors whose NEWEST row on `head` refuses it; a later YES of the same advisor replaces the refusal. A refusal whose author cannot be named is kept as `?`.
+fn refusers(rows: &[Row], repo: &str, head: &str) -> BTreeSet<String> {
+    let mut last: std::collections::BTreeMap<String, bool> = std::collections::BTreeMap::new();
+    for r in rows.iter().filter(|r| r.about(repo)) {
+        let on_head = r.head() == Some(head);
+        let refuses = r.withdraws(head) || (on_head && r.says(head) == Says::No);
+        if !on_head && !refuses {
+            continue;
+        }
+        let who = advisor_of(r).unwrap_or_else(|| "?".to_string());
+        if refuses {
+            last.insert(who, true);
+        } else if r.says(head) == Says::Yes {
+            last.insert(who, false);
+        }
+    }
+    last.into_iter()
+        .filter(|(_, refused)| *refused)
+        .map(|(who, _)| who)
+        .collect()
 }

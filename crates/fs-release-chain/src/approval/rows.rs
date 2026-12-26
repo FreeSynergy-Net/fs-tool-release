@@ -113,6 +113,12 @@ impl Row {
             .then(|| digits.to_string())
     }
 
+    /// The cell after the verdict (the notes: the author mark and what the advisor says), when the row has one.
+    #[must_use]
+    pub fn notes(&self) -> Option<&str> {
+        self.rest.get(2).map(String::as_str)
+    }
+
     /// `N commits on <base>` in the sha cell, when it is written so.
     #[must_use]
     pub fn range(&self) -> Option<(usize, &str)> {

@@ -8,7 +8,8 @@ const HEAD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const NOW: i64 = 1_798_372_800;
 
 fn go() -> Go {
-    Go::parse("[[go]]\nrepo = \"fs-x\"\nuntil = \"2026-12-28T00:00:00Z\"\n").unwrap()
+    Go::parse("[[go]]\nrepo = \"fs-x\"\npush = true\nff = true\nuntil = \"2026-12-28T00:00:00Z\"\n")
+        .unwrap()
 }
 
 fn candidate() -> Candidate {
@@ -20,6 +21,7 @@ fn candidate() -> Candidate {
         dir: Some("/srv/work/x".into()),
         advisors: BTreeSet::from(["1".to_string(), "2".to_string()]),
         conditions: Vec::new(),
+        refused_by: BTreeSet::new(),
     }
 }
 
@@ -152,4 +154,25 @@ fn the_checks_run_in_the_order_go_rows_head_ff_identity_limit_ci() {
     assert_eq!(stopped_at(&candidate(), &f, &go()), "push-day-limit");
     f.used_today = 0;
     assert_eq!(stopped_at(&candidate(), &f, &go()), "all-green");
+}
+
+#[test]
+fn a_standing_refusal_of_any_advisor_stops_even_when_one_row_would_do() {
+    let mut c = candidate();
+    c.refused_by = BTreeSet::from(["4".to_string()]);
+    let mut f = facts();
+    f.rows_needed = 1;
+    assert_eq!(stopped_at(&c, &f, &go()), "rows-found");
+    c.refused_by.clear();
+    assert_eq!(decide(&c, &f, &go()), Decision::Ready);
+}
+
+#[test]
+fn a_frozen_repo_is_never_landed_by_the_machine() {
+    let mut c = candidate();
+    c.repo = "fs-module-movie".into();
+    let go =
+        Go::parse("[[go]]\nall = true\npush = true\nff = true\nuntil = \"2026-12-28T00:00:00Z\"\n")
+            .unwrap();
+    assert_eq!(stopped_at(&c, &facts(), &go), "frozen");
 }

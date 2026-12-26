@@ -23,7 +23,8 @@ fn a_time_is_read_exactly_or_refused() {
 
 #[test]
 fn a_repo_entry_covers_only_its_repo_until_it_expires() {
-    let go = Go::parse("[[go]]\nrepo = \"fs-x\"\nuntil = \"2026-12-27T20:00:00Z\"\n").unwrap();
+    let go = Go::parse("[[go]]\nrepo = \"fs-x\"\nff = true\nuntil = \"2026-12-27T20:00:00Z\"\n")
+        .unwrap();
     let now = utc_secs(T).unwrap();
     assert!(go.permits("fs-x", Action::Ff, now));
     assert!(!go.permits("fs-y", Action::Ff, now));
@@ -39,7 +40,8 @@ fn a_repo_entry_covers_only_its_repo_until_it_expires() {
 
 #[test]
 fn all_is_only_in_force_while_its_time_lasts() {
-    let go = Go::parse("[[go]]\nall = true\nuntil = \"2026-12-27T20:00:00Z\"\n").unwrap();
+    let go =
+        Go::parse("[[go]]\nall = true\npush = true\nuntil = \"2026-12-27T20:00:00Z\"\n").unwrap();
     assert!(go.permits("fs-any", Action::Push, utc_secs(T).unwrap()));
     assert!(!go.permits(
         "fs-any",
@@ -136,13 +138,18 @@ fn a_landing_needs_two_updates_of_room() {
 fn the_boxes_of_an_entry_are_read_and_a_tag_is_off_unless_ticked() {
     let now = utc_secs(T).unwrap();
     let plain = Go::parse("[[go]]\nall = true\nuntil = \"2027-01-31T00:00:00Z\"\n").unwrap();
-    assert!(plain.permits("fs-x", Action::Push, now) && plain.permits("fs-x", Action::Ff, now));
-    assert!(!plain.permits("fs-x", Action::Tag, now));
+    for action in [Action::Push, Action::Ff, Action::Tag] {
+        assert!(
+            !plain.permits("fs-x", action, now),
+            "every box is off unless ticked"
+        );
+    }
     let all = Go::parse("[[go]]\nall = true\npush = true\nff = true\ntag = true\nuntil = \"2027-01-31T00:00:00Z\"\n").unwrap();
     assert!(all.permits("fs-x", Action::Tag, now));
-    let no_ff =
-        Go::parse("[[go]]\nrepo = \"fs-x\"\nff = false\nuntil = \"2027-01-31T00:00:00Z\"\n")
-            .unwrap();
+    let no_ff = Go::parse(
+        "[[go]]\nrepo = \"fs-x\"\npush = true\nff = false\nuntil = \"2027-01-31T00:00:00Z\"\n",
+    )
+    .unwrap();
     assert!(no_ff.permits("fs-x", Action::Push, now) && !no_ff.permits("fs-x", Action::Ff, now));
 }
 
