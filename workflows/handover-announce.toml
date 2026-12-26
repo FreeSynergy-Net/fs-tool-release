@@ -1,0 +1,28 @@
+# handover-announce: ONE message in a fixed form; the number comes from the step read-context, the name from the first line of ListAgents, never from an input or memory
+# Input: session (the own name, checked against ListAgents), percent, handoff (the path that exists), kind (ready or unknown).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "handover-announce"
+version = "0.0.18"
+title = "Handover: the one line to the strategy session"
+
+[[do]]
+[do.announce]
+call = "send-handover-line:0.0.18@fs"
+
+[do.announce.with]
+session = "${ .input.session }"
+percent = "${ .input.percent }"
+handoff = "${ .input.handoff }"
+kind = "${ .input.kind }"
+
+[do.announce.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover-announce.announce"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sends to the session S exactly one line: NAME at NN %, handover written PATH, ready to clear - or, for kind unknown, NAME context unknown. The name must equal the first line of ListAgents: a different input name is refused. The path is checked to exist."

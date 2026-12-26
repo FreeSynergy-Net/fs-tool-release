@@ -1,0 +1,40 @@
+# handover-write-handover: the session writes its handoff at the limit and starts nothing new afterwards
+# Input: handoff (the file), history (the file that takes the replaced text).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "handover-write-handover"
+version = "0.0.18"
+title = "Handover: write the handoff, replaced text to the history file, size checked"
+
+[[do]]
+[do.write]
+call = "write-handover:0.0.18@fs"
+
+[do.write.with]
+file = "${ .input.handoff }"
+history = "${ .input.history }"
+
+[do.write.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover-write-handover.write"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Writes the handoff: state, local heads with FULL shas, open rows with numbers, next steps. The replaced text goes to the history file FIRST (the history move comes before the size check). Nothing new is started afterwards; no secret and no row of another session is copied."
+
+[[do]]
+[do.size]
+call = "check-handoff-size:0.0.18@fs"
+
+[do.size.with]
+file = "${ .input.handoff }"
+
+[do.size.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The handoff holds the current state only, under 30 KB (script check-handoff-size); red means the session moves more to the history file and checks again."

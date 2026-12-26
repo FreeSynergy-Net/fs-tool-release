@@ -1,0 +1,209 @@
+# handover: the session handover as one flow; the clear by the user is the only human step
+# Part of the handover: flow files over the command `read-context`; this file holds NO step code, only the order and the attributes. The takeover of the new session is restart-handoff (called by handover-restart).
+# Input: handoff (the file of the session), history (the file for replaced text), session (optional: the own name, checked against the first line of ListAgents), pid (optional), context_dir (the folder of the statusline script; it still carries a German name, one line when it is renamed), limit_clear (50), limit_info (25), stale_seconds (180), tick_seconds (65: the statusline tick).
+# The limit 50 is the rule of the user; limit_info only prints a line (below 25 %, no clear) and is information until it is adopted as a rule. The bands are data here and the rule texts point to them.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "handover"
+version = "0.0.18"
+title = "The session handover: read the fill, write the state or the handoff, announce, clear by the user, restart"
+
+[[do]]
+[do.read-context]
+call = "workflow:0.0.18@fs"
+
+[do.read-context.with]
+name = "handover-read-context"
+context_dir = "${ .input.context_dir }"
+pid = "${ .input.pid // null }"
+stale_seconds = "${ .input.stale_seconds // 180 }"
+
+[do.read-context.export]
+as = "${ $context + { context: . } }"
+
+[do.read-context.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Reads the own context fill (see handover-read-context). Run after every finished step; it is cheap."
+
+[[do]]
+[do.at-limit]
+
+[[do.at-limit.switch]]
+[do.at-limit.switch.unknown]
+when = "${ $context.context.state == \"unknown\" }"
+then = "wait-tick"
+
+[[do.at-limit.switch]]
+[do.at-limit.switch.limit]
+when = "${ $context.context.percent >= (.input.limit_clear // 50) }"
+then = "write-handover"
+
+[[do.at-limit.switch]]
+[do.at-limit.switch.below]
+then = "state-line"
+
+[do.at-limit.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow: 50 % or more goes to write-handover (the rule of the user); unknown has its own branch (wait-tick); every other value goes to state-line and the work goes on. Below limit_info only the information line below 25 %, no clear is printed."
+
+[[do]]
+[do.wait-tick]
+
+[do.wait-tick.run.shell]
+command = "sleep ${ .input.tick_seconds // 65 }"
+
+[do.wait-tick.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Waits for the next statusline tick, so a file that was missing or old can be written once."
+
+[[do]]
+[do.read-again]
+call = "workflow:0.0.18@fs"
+
+[do.read-again.with]
+name = "handover-read-context"
+context_dir = "${ .input.context_dir }"
+pid = "${ .input.pid // null }"
+stale_seconds = "${ .input.stale_seconds // 180 }"
+
+[do.read-again.export]
+as = "${ $context + { context: . } }"
+
+[do.read-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Reads the context file once more after the tick."
+
+[[do]]
+[do.after-again]
+
+[[do.after-again.switch]]
+[do.after-again.switch.still-unknown]
+when = "${ $context.context.state == \"unknown\" }"
+then = "say-unknown"
+
+[[do.after-again.switch]]
+[do.after-again.switch.known]
+then = "at-limit"
+
+[do.after-again.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Control flow: a second unknown goes to say-unknown (never ends silently); a number goes back to at-limit."
+
+[[do]]
+[do.say-unknown]
+call = "workflow:0.0.18@fs"
+
+[do.say-unknown.with]
+name = "handover-announce"
+session = "${ .input.session // null }"
+kind = "unknown"
+percent = "null"
+handoff = "${ .input.handoff }"
+
+[do.say-unknown.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover.say-unknown"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sends the strategy session the one fixed line NAME context unknown; the session starts nothing big and ends this run."
+
+[[do]]
+[do.state-line]
+call = "workflow:0.0.18@fs"
+
+[do.state-line.with]
+name = "handover-state-line"
+handoff = "${ .input.handoff }"
+
+[do.state-line.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover.state-line"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Below the limit: appends 3 to 5 lines of state to the handoff (hook rule 3) and the work goes on."
+
+[[do]]
+[do.write-handover]
+call = "workflow:0.0.18@fs"
+
+[do.write-handover.with]
+name = "handover-write-handover"
+handoff = "${ .input.handoff }"
+history = "${ .input.history }"
+
+[do.write-handover.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover.write-handover"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "At the limit: writes the handoff and the history file; nothing new is started afterwards."
+
+[[do]]
+[do.announce]
+call = "workflow:0.0.18@fs"
+
+[do.announce.with]
+name = "handover-announce"
+session = "${ .input.session // null }"
+kind = "ready"
+percent = "${ $context.context.percent }"
+handoff = "${ .input.handoff }"
+
+[do.announce.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover.announce"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "Sends the strategy session exactly one line: NAME at NN %, handover written PATH, ready to clear."
+
+[[do]]
+[do.clear]
+call = "confirm-clear:0.0.18@fs"
+
+[do.clear.with]
+session = "${ .input.session // null }"
+
+[do.clear.metadata]
+"freesynergy.net:actor" = "human"
+"freesynergy.net:actor-type" = "Person"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The only human step: the user types /clear for this session. No step of any flow may clear a session."
+
+[[do]]
+[do.restart]
+call = "workflow:0.0.18@fs"
+
+[do.restart.with]
+name = "handover-restart"
+handoff = "${ .input.handoff }"
+
+[do.restart.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover.restart"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "After the clear the start hook runs this: takeover through restart-handoff, then the one line NAME cleared, ready."

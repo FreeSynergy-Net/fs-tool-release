@@ -22,6 +22,7 @@ pub mod platform_check;
 pub mod platforms;
 pub mod pointers;
 pub mod program_code;
+pub mod read_context;
 mod release_path;
 pub mod repo_init;
 mod repo_init_git;

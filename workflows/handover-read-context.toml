@@ -1,0 +1,29 @@
+# handover-read-context: the one place that finds the context file of the calling session
+# Part of the handover: flow files over the command `read-context`; this file holds NO step code. Input: context_dir (the folder the statusline script writes), pid (optional), stale_seconds.
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "handover-read-context"
+version = "0.0.18"
+title = "Handover: read the own context fill from the file of the own claude process"
+
+[[do]]
+[do.read-context]
+call = "read-context:0.0.18@fs"
+
+[do.read-context.with]
+dir = "${ .input.context_dir }"
+pid = "${ .input.pid // null }"
+stale_seconds = "${ .input.stale_seconds }"
+
+[do.read-context.export]
+as = "${ $context + { context: . } }"
+
+[do.read-context.metadata]
+"freesynergy.net:actor" = "machine"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "objective"
+"freesynergy.net:summary" = "The pid is the given pid, else CLAUDE_PID, else the first process named claude among the parents of the caller; never a session id taken from a path. Answers percent, pid, session and age; state is unknown when the file is missing, older than stale_seconds, or no claude ancestor exists (never a number from memory)."

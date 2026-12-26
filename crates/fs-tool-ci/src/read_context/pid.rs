@@ -1,0 +1,63 @@
+//! Pattern: Strategy (where the processes come from: `/proc` in a run, a table in a test).
+
+use std::fs;
+
+/// The question the walk asks of the machine.
+pub trait Procs {
+    /// The parent of a process.
+    fn parent(&self, pid: u32) -> Option<u32>;
+    /// The command name of a process.
+    fn comm(&self, pid: u32) -> Option<String>;
+}
+
+/// `/proc` of this machine.
+pub struct SystemProcs;
+
+impl Procs for SystemProcs {
+    fn parent(&self, pid: u32) -> Option<u32> {
+        let stat = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+        // `pid (comm) state ppid ...`: the comm may hold spaces and brackets, so the fields start after the LAST `)`
+        let after = stat.rsplit_once(')')?.1;
+        after.split_whitespace().nth(1)?.parse().ok()
+    }
+
+    fn comm(&self, pid: u32) -> Option<String> {
+        Some(
+            fs::read_to_string(format!("/proc/{pid}/comm"))
+                .ok()?
+                .trim()
+                .to_string(),
+        )
+    }
+}
+
+/// The most parents the walk follows (a loop in the table ends it).
+const HOPS: usize = 64;
+
+/// The pid of the session: the given one, else the one of `CLAUDE_PID`, else the first process named `name` at or above `start`.
+#[must_use]
+pub fn find_pid(
+    given: Option<u32>,
+    env_pid: Option<&str>,
+    start: u32,
+    name: &str,
+    procs: &dyn Procs,
+) -> Option<u32> {
+    if let Some(p) = given {
+        return Some(p);
+    }
+    if let Some(p) = env_pid.and_then(|v| v.trim().parse().ok()) {
+        return Some(p);
+    }
+    let mut at = start;
+    for _ in 0..HOPS {
+        if procs.comm(at).as_deref() == Some(name) {
+            return Some(at);
+        }
+        at = procs.parent(at)?;
+        if at == 0 {
+            return None;
+        }
+    }
+    None
+}

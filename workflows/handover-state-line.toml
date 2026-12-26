@@ -1,0 +1,25 @@
+# handover-state-line: about every ten finished steps the session appends 3 to 5 lines to its handoff, so nothing is lost if it breaks off
+# Input: handoff (the file of the session).
+form = "structural"
+
+[document]
+dsl = "1.0.3"
+namespace = "freesynergy.net"
+name = "handover-state-line"
+version = "0.0.18"
+title = "Handover: a few lines of state into the handoff while the context is below the limit"
+
+[[do]]
+[do.state-line]
+call = "write-state-line:0.0.18@fs"
+
+[do.state-line.with]
+file = "${ .input.handoff }"
+
+[do.state-line.metadata]
+"freesynergy.net:actor" = "ai"
+"freesynergy.net:actor-type" = "Service"
+"freesynergy.net:bot-seat" = "handover-state-line.state-line"
+"freesynergy.net:gate" = "none"
+"freesynergy.net:kind" = "subjective"
+"freesynergy.net:summary" = "Appends 3 to 5 lines to the handoff: local heads with FULL shas, open rows with their numbers, the next step. Check: the handoff file is newer than the start of this run."

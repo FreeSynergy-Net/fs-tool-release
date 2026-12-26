@@ -665,3 +665,8 @@ Locally: `fs-ci platform-check <checkout> --hold --repo FreeSynergy-Net/<name>` 
 Every listed crate must be green; a repo without entries is green and says so. The list is that of the pinned revision.
 A crate leaves the list only here, with a `[[left]]` line (`platform-check --list-ratchet`). Not proven by green: linking, Swift, running on iOS, C parts.
 
+
+## Session handover (`fs-ci read-context`, workflow `handover`)
+
+`fs-ci read-context --dir <context folder> [--pid N] [--stale-seconds 180]` prints ONE JSON line: `{"state":"ok","percent":34,"pid":..,"session":"..","age_seconds":..}` or `{"state":"unknown","reason":".."}`. The file is `pid-<pid>.txt` of the folder the statusline script writes; the pid is the given one, else `CLAUDE_PID`, else the first process named `claude` among the parents (a wrapper shell or a sandbox in between does not matter). A file that is missing, older than the stale limit (pids are reused), or without a number is `unknown` (rc 0, an answer); a folder that does not exist is rc 2. A session id taken from any path is never used.
+The workflow `handover` (wrapper over `handover-read-context`, `handover-state-line`, `handover-write-handover`, `handover-announce`, `handover-restart`): after every finished step read the context; at the limit (50 %, the rule of the user; data key `limit_clear`) write the handoff (replaced text to the history file first, then the size check) and send the one fixed line; below the limit append a few state lines; `unknown` is read once more after the next statusline tick, then the line `<NAME> context unknown` is sent. The clear by the user is the only human step. The takeover of the new session is `restart-handoff`.
