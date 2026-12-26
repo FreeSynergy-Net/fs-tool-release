@@ -140,3 +140,19 @@ fn the_ratchet_refuses_every_widening_not_only_a_stock_line() {
         3
     );
 }
+
+#[test]
+fn the_shipped_stock_is_the_measured_one_with_an_owner_and_a_card_each() {
+    let d = Data::shipped().unwrap();
+    let count = |repo: &str| d.stock.iter().filter(|s| s.repo == repo).count();
+    assert_eq!((count("fs-core-door"), count("fs-core-object")), (3, 5));
+    assert_eq!(
+        d.stock.len(),
+        8,
+        "the connector and the starter have no stock: the starter is a root"
+    );
+    assert!(d
+        .stock
+        .iter()
+        .all(|s| !s.owner.trim().is_empty() && !s.card.trim().is_empty()));
+}

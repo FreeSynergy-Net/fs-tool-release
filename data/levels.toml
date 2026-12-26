@@ -16,4 +16,69 @@ crate = "fs-core-starter"
 owner = "the starter owner"
 reason = "the starter builds the whole running thing from its parts: its direct edges to the connector, format and module crates are by design; the unused ones go after the OS-part wave"
 
-# The old stock, measured 27.12.2026 (report of the repo graph owner): filled by `--print-stock` on the local clones, with the owner and what moves where.
+# The old stock, measured 27.12.2026 with `fs-ci check-levels --print-stock` on the checkouts of the repos of the new core (door 915690a, object 01475ef, starter edc7859, connector 7835feb: none);
+# one line per crate, kind and target, with the owner and what moves where. The starter is a declared root (its six direct edges are accepted, not stock).
+
+[[stock]]
+repo = "fs-core-door"
+crate = "fs-core-door-client"
+kind = "re-export"
+target = "fs-core-connector"
+owner = "the door owner"
+card = "the client re-exports the connector types (Checker, ConnectionFacts, Signed): a user takes them from the connector crate directly (lib.rs:28)"
+
+[[stock]]
+repo = "fs-core-door"
+crate = "fs-core-door-client"
+kind = "re-export"
+target = "fs-core-time"
+owner = "the door owner"
+card = "the client re-exports TicksSource of the clock crate: a user takes it from the registry crate directly (lib.rs:29)"
+
+[[stock]]
+repo = "fs-core-door"
+crate = "fs-core-door-guard"
+kind = "re-export"
+target = "fs-core-contract"
+owner = "the door owner"
+card = "the guard re-exports ActorId of the contract crate: a user takes it from the contract crate directly (lib.rs:58)"
+
+[[stock]]
+repo = "fs-core-object"
+crate = "fs-core-object-host"
+kind = "skip-edge"
+target = "fs-core-contract"
+owner = "the object owner"
+card = "the host crate depends on the contract crate two layers below: the host takes the contract parts through the door or a layer that sits directly below"
+
+[[stock]]
+repo = "fs-core-object"
+crate = "fs-core-object-host"
+kind = "skip-edge"
+target = "fs-core-format-sheet"
+owner = "the object owner"
+card = "the host crate depends on the sheet format crate two layers below: the sheet is read through the layer directly below, or the edge is decided as an accepted root edge by the owner"
+
+[[stock]]
+repo = "fs-core-object"
+crate = "fs-core-object-serve"
+kind = "skip-edge"
+target = "fs-core-connector"
+owner = "the object owner"
+card = "the serve crate depends on the connector two layers below: it takes the link through the door"
+
+[[stock]]
+repo = "fs-core-object"
+crate = "fs-core-object-serve"
+kind = "skip-edge"
+target = "fs-core-contract"
+owner = "the object owner"
+card = "the serve crate depends on the contract crate two layers below: it takes the contract parts through the door or a layer directly below"
+
+[[stock]]
+repo = "fs-core-object"
+crate = "fs-object"
+kind = "re-export"
+target = "fs-core-value"
+owner = "the object owner"
+card = "the object crate re-exports ObjectId and Revision of the value crate: a user takes them from the registry crate directly (lib.rs:61); the registry edge itself is accepted"
