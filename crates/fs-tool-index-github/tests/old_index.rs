@@ -157,3 +157,36 @@ fn h6_a_version_that_stands_twice_in_the_file_of_a_commit_is_an_error_not_the_fi
         .cksum_at(&at, "fs-kernel-scene-stage", "0.11.0")
         .is_err());
 }
+
+#[test]
+fn h7_a_file_of_a_commit_comes_back_whole_a_missing_one_is_none_and_a_too_long_one_is_an_error() {
+    let (dir, [one, two, _]) = old_index("old-index-h7");
+    let h = history(&dir);
+    let path = path_of("fs-kernel-scene-stage");
+    let whole = h
+        .blob_at(&two, &path, 1_000_000)
+        .unwrap()
+        .expect("the file is in the second commit");
+    assert_eq!(
+        String::from_utf8(whole.clone()).unwrap(),
+        line("fs-kernel-scene-stage", "0.11.0", SUM)
+    );
+    assert_eq!(
+        h.blob_at(&one, &path, 1_000_000).unwrap(),
+        None,
+        "not in the first commit"
+    );
+    let cap = whole.len() as u64;
+    assert!(
+        h.blob_at(&two, &path, cap).unwrap().is_some(),
+        "exactly at the cap is fine"
+    );
+    assert!(
+        h.blob_at(&two, &path, cap - 1).is_err(),
+        "one byte over the cap is refused"
+    );
+    assert!(
+        h.blob_at("main", &path, 1_000_000).is_err(),
+        "only a plain commit"
+    );
+}
