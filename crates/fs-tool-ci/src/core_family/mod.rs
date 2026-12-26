@@ -5,9 +5,10 @@
 //! below the checkout is read; a name that starts with a denied prefix is a finding. rc 0 = green or not applicable, 1 = a finding, 2 = bad input or an unreadable file.
 
 mod data;
+mod kind;
 mod run;
 mod scan;
 
-pub use data::Data;
+pub use data::{Data, Kind};
 pub use run::{run, CoreFamilyArgs};
 pub use scan::{findings, lock_missing};

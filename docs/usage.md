@@ -413,6 +413,18 @@ Self test `scripts/test_licence_gate.sh` (lint job): stub cases for NOT RUN, the
 
 No German in names (file names, workflow step ids, `call:` targets, `.input.<key>` keys, Rust item names, workflow subfields, and the one-word quoted literals of scripts: keys of dict or JSON literals and enumerated values; a second `--flag` on a line is the hidden old alias of a renamed flag and is not counted). A name is German when a stem of `data/english-names-glossary.tsv` equals one of its tokens (split on `-`, `_`, `.`, `/` and camelCase). English look-alikes are listed in `data/english-names-allow.tsv` (token, one-line reason). The old German stock is `data/english-names-baseline.tsv` (`kind<TAB>name`, sorted) and may only shrink: a German name that is not listed is red, a listed name that is gone or no longer German is red until it is removed from the list, and `--list-ratchet` (branch CI) is red when the list grew against origin/main. Regenerate the list only after removing names: `fs-ci check-english-names . --write-baseline`. Not checked yet: comments, doc comments, commit messages, local variables (a later step).
 
+## Object kind repos (`fs-ci check-core-family`, repos `fs-object-<kind>`)
+
+A value kind is an object, and its repo is called `fs-object-<kind>` (`fs-object-clock`, `fs-object-text`, ...). The job `core-family` of `check.yml` judges every such repo with the rules of `data/core-family.toml` (table `[kind]`). A kind repo is green when:
+
+1. A root `Cargo.lock` is committed (the check reads the whole tree through it).
+2. No manifest (any dependency table, any `[target.*]`, `[workspace.dependencies]`, renamed or not) names `chrono` or `uuid`: time is `fs-core-time`, an id is the object id of the model.
+3. A requirement on `fs-object` has a lower bound of at least 0.9.0 (`"0.9"`, `"^0.10"`, `">=0.9, <0.11"`); a `path` or `workspace = true` entry is bound to the checkout and passes; `"0.8"`, `"*"`, a `git` source or an entry without a version is red.
+4. Of the crates of the new families (`fs-core-*`, `fs-engine-*`) only `fs-core-value` and `fs-core-time` are named; a kind sits on the model and the value crates, never on a host.
+5. No crate `fs-kernel-*` or `fs-lib-*` anywhere in the tree, the lock included (the rule of every repo of the new core).
+
+Run it before the push: `fs-ci check-core-family --repo fs-object-<kind> --dir .` (rc 0 = green, 1 = a finding, printed as `core-family: red: object kind: <file>: <crate> ...`, 2 = bad input such as a missing lock). The list lives in `data/core-family.toml`; a change of it is a reviewed data head.
+
 ## Architecture gate (`fs-ci gate`)
 
 `fs-ci gate <dir> --repo-id <n> --repo <OWNER/NAME>` reads a checkout (no cargo, no build) and reports with the checks of `crates/fs-gate`; the profile `report` is never red. The old breaks are in `data/gate-stock.toml`, one entry per (repository, check), written with `--stock-out`. branch-ci runs `fs-ci gate . --list-ratchet`: an entry may only lose places and never vanishes. That guards the list in this repo. The workflow `kernel-sweep` (daily and by hand, `scripts/kernel-sweep.sh`) runs the gate over the default branch of every repo of the stock and names each NEW place in the job summary; it is not red for a finding (only for a repo it could not look at), so somebody has to read it. No other repo calls the gate.

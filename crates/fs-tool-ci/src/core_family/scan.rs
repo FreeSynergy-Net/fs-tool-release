@@ -104,6 +104,9 @@ pub fn findings(data: &Data, dir: &Path, repo: &str) -> Result<Vec<String>, Stri
         if rel.ends_with("Cargo.lock") {
             out.extend(own_twice(&doc).into_iter().map(|n| format!("{rel}: {n} (a crate of this workspace is locked a second time through a registry)")));
         }
+        if !rel.ends_with("Cargo.lock") && data.is_kind(repo) {
+            out.extend(super::kind::findings(&data.kind, &rel, &doc));
+        }
         let mut hit: Vec<String> = names.into_iter().filter(|n| data.denied(n)).collect();
         hit.sort();
         hit.dedup();

@@ -52,7 +52,11 @@ pub fn run(a: &CoreFamilyArgs) -> i32 {
         }
         Ok(f) => {
             for line in &f {
-                println!("core-family: red: {line} (a repo of the new core holds no fs-kernel-* and no fs-lib-* crate)");
+                if line.starts_with(super::kind::MARK) {
+                    println!("core-family: red: {line}");
+                } else {
+                    println!("core-family: red: {line} (a repo of the new core holds no fs-kernel-* and no fs-lib-* crate)");
+                }
             }
             1
         }

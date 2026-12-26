@@ -15,6 +15,24 @@ pub struct Data {
     pub deny_crate_prefixes: Vec<String>,
     /// Repos that may lack a root lock while a dependency names a registry (the list only shrinks).
     pub lock_pending: Vec<String>,
+    /// The extra rule of the object kind repos (`fs-object-<kind>`); their prefix is also in `repo_prefixes`, so the job and the old-family deny judge them too.
+    pub kind: Kind,
+}
+
+/// The rule of the object kind repos (ARCH-core-one-page 3a: a kind sits on the model, not on a host, and not on the old time and id crates).
+#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct Kind {
+    /// Repo name prefixes of the kind repos (each one starts with a prefix of `repo_prefixes`).
+    pub prefixes: Vec<String>,
+    /// Crates a kind repo may not name as a direct dependency (any table, any target, renamed or not).
+    pub deny_crates: Vec<String>,
+    /// The object model crate and the lowest version a requirement on it may start at.
+    pub model_crate: String,
+    /// The lowest allowed lower bound of that requirement (`0.9.0`).
+    pub model_min: String,
+    /// The only crates of the new families (`fs-core-*`, `fs-engine-*`) a kind repo may depend on.
+    pub family_allow: Vec<String>,
 }
 
 impl Data {
@@ -23,9 +41,28 @@ impl Data {
     /// # Errors
     /// The text of the parse error, or an empty list (an empty list would deny nothing).
     pub fn shipped() -> Result<Self, String> {
-        let d: Self = toml::from_str(SHIPPED).map_err(|e| format!("core-family.toml: {e}"))?;
+        Self::parse(SHIPPED)
+    }
+
+    /// Parses and checks a list.
+    ///
+    /// # Errors
+    /// The text of the parse error, an empty list, a kind prefix that no repo prefix covers, or a minimum that is no version.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let d: Self = toml::from_str(text).map_err(|e| format!("core-family.toml: {e}"))?;
         if d.repo_prefixes.is_empty() || d.deny_crate_prefixes.is_empty() {
             return Err("core-family.toml: both lists need at least one prefix".into());
+        }
+        if d.kind.prefixes.is_empty()
+            || d.kind
+                .prefixes
+                .iter()
+                .any(|k| !d.repo_prefixes.iter().any(|p| k.starts_with(p.as_str())))
+        {
+            return Err("core-family.toml: every kind prefix needs a listed repo prefix (else the job never runs for it)".into());
+        }
+        if super::kind::version(&d.kind.model_min).is_none() {
+            return Err("core-family.toml: kind.model_min is no version".into());
         }
         Ok(d)
     }
@@ -34,6 +71,15 @@ impl Data {
     #[must_use]
     pub fn applies(&self, repo: &str) -> bool {
         self.repo_prefixes
+            .iter()
+            .any(|p| repo.starts_with(p.as_str()))
+    }
+
+    /// Whether the kind rule judges this repo.
+    #[must_use]
+    pub fn is_kind(&self, repo: &str) -> bool {
+        self.kind
+            .prefixes
             .iter()
             .any(|p| repo.starts_with(p.as_str()))
     }

@@ -1,10 +1,21 @@
 # The family rule of the new core (user order 26.12.2026): a repo whose name starts with one of `repo_prefixes` may hold
 # NO crate of the old families in its crate tree from its first head: no package, dependency (any table, any target, renamed or not) or locked package whose
 # name starts with one of `deny_crate_prefixes`. Read by `fs-ci check-core-family`; the job `core-family` of check.yml runs it for every repo this list names.
-repo_prefixes = ["fs-core-", "fs-engine-"]
+repo_prefixes = ["fs-core-", "fs-engine-", "fs-object-"]
 deny_crate_prefixes = ["fs-kernel-", "fs-lib-"]
 
 # Repos whose first heads may have NO Cargo.lock while a dependency names a registry (the neighbours are unreleased and a lock cannot be made honestly, decided
 # 26.12.2026). A repo off this list without a root lock is rc 2 at once. The list only SHRINKS: an entry goes with the lock-only head after the release of
 # the neighbours, and a new entry is a reviewed data head with two rows.
 lock_pending = ["fs-core-blocks", "fs-core-clock", "fs-core-command", "fs-core-component", "fs-core-compositor", "fs-core-connector", "fs-core-contract", "fs-core-door", "fs-core-engine", "fs-core-format", "fs-core-host", "fs-core-index", "fs-core-module", "fs-core-modules", "fs-core-object", "fs-core-objects", "fs-core-os", "fs-core-registry", "fs-core-session", "fs-core-settings", "fs-core-starter", "fs-core-texts", "fs-core-types", "fs-core-value", "fs-engine-bevy", "fs-engine-blinc"]
+
+# The kind repos (`fs-object-<kind>`: a value kind is an object, ARCH-core-one-page 3a). Besides the old-family deny above they hold: no direct dependency on a crate of
+# `deny_crates` (the old time and id crates; time is `fs-core-time`, an id is the object id of the model); a requirement on the model crate whose LOWER bound is at least
+# `model_min` (a path or a workspace entry is bound to the checkout; a bare, git or unbounded one is red); and no crate of the new families but `family_allow` (a kind sits
+# on the model and the value crates, never on a host).
+[kind]
+prefixes = ["fs-object-"]
+deny_crates = ["chrono", "uuid"]
+model_crate = "fs-object"
+model_min = "0.9.0"
+family_allow = ["fs-core-value", "fs-core-time"]
