@@ -142,6 +142,7 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
             packages,
         });
     }
+    refuse_one_package_of_two_repos(&out)?;
     for s in &skips {
         ensure!(
             out.iter().any(|l| l.packages.contains(&s.package)),
@@ -167,6 +168,33 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
         skips,
         package_skips,
     })
+}
+
+/// A package belongs to ONE repo at a time: two lines of different repos that name the same package and whose version ranges overlap (an open line has no
+/// `until=`) are refused, so a package that moves to another repo ends the old line with `until=` first.
+fn refuse_one_package_of_two_repos(lines: &[Source]) -> Result<()> {
+    for (i, a) in lines.iter().enumerate() {
+        for b in &lines[i + 1..] {
+            if a.repo == b.repo {
+                continue;
+            }
+            let overlap = b.until.as_ref().is_none_or(|u| a.from <= *u)
+                && a.until.as_ref().is_none_or(|u| b.from <= *u);
+            if !overlap {
+                continue;
+            }
+            if let Some(p) = a.packages.iter().find(|p| b.packages.contains(p)) {
+                anyhow::bail!(
+                    "package `{p}` is named by `{}` (from {}) and by `{}` (from {}) with overlapping versions: end the old line with `until=X.Y.Z`",
+                    a.repo,
+                    a.from,
+                    b.repo,
+                    b.from
+                );
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The git address of `repo` below `base`.
