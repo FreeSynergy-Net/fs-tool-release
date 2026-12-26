@@ -93,12 +93,11 @@ pub fn findings(data: &Data, dir: &Path, repo: &str) -> Result<Vec<String>, Stri
         let names: Vec<String> = if rel.ends_with("Cargo.lock") {
             doc.get("package")
                 .and_then(toml::Value::as_array)
-                .map(|a| {
+                .map_or_else(Vec::new, |a| {
                     a.iter()
                         .filter_map(|p| p.get("name")?.as_str().map(str::to_string))
                         .collect()
                 })
-                .unwrap_or_default()
         } else {
             manifest_names(&doc)
         };
