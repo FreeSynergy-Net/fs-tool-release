@@ -677,3 +677,10 @@ Locally: `fs-ci platform-check <checkout> --hold --repo FreeSynergy-Net/<name>` 
 Every listed crate must be green; a repo without entries is green and says so. The list is that of the pinned revision.
 A crate leaves the list only here, with a `[[left]]` line (`platform-check --list-ratchet`). Not proven by green: linking, Swift, running on iOS, C parts.
 
+
+## Levels gate (`fs-ci check-levels`)
+
+`fs-ci check-levels --repo <name> [--dir <checkout>]` judges a repo of the new core (the repos of `data/repo-graph.toml`; its layers are read from there): (1) a direct dependency (normal and build, not dev) never skips a layer, i.e. the layer of the target repo is at most one below the layer of the crate; (2) no crate re-exports (`pub use`) a crate of another layer.
+The foundation crates (`foundation` in `data/levels.toml`: code, time, value, command of the registry) are never a skip edge; a re-export of one is still a finding.
+A declared composition root (`[[root]]`) has its direct lower edges reported as `accepted root edge` (never a finding). Everything else is `information` (printed, rc 0) until `level = "red"`, then a finding outside the stock is rc 1.
+`--print-stock` prints the stock lines of today's findings (owner and card are written by hand); `--list-ratchet` compares `data/levels.toml` with `origin/main`: the stock only shrinks, a line goes when its edge or re-export is gone (the run prints `gone`). rc 2 = bad input.
