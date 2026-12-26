@@ -30,6 +30,7 @@ rc=0
 if [ "$rc" -eq 3 ]; then finish could-not-ask; exit 3; fi
 if [ "$rc" -ne 0 ]; then finish red; exit 1; fi
 rows=$(grep -E '^result=written' "$work/generate.out" | tail -1 | sed -n 's/.*files=\([0-9]*\).*/\1/p')
+[ -s "$tool/data/expected-additions.toml" ] || { finish red "data/expected-additions.toml is missing or empty"; exit 1; }
 crc=0; "$bin" index compare "$site" "$old" --additions "$tool/data/expected-additions.toml" | tee "$work/compare.out" || crc=$?
 if [ "$crc" -ne 0 ] || ! grep -q '^result=equal' "$work/compare.out"; then finish different "$(tail -1 "$work/compare.out")"; exit 1; fi
 # Only the files the generated index rows name are copied, each checked against the row's cksum (sha256 of the .crate): a download that generate
