@@ -57,6 +57,8 @@ pub fn generate_index(
     // The extra rows are proven against the old index, then they are plain imports (the `.crate` bytes are recomputed there, the combine rule covers them).
     let extra = crate::extra::proven_extras(&data, origin.git_path(), import_dir)?;
     data.lists.imports.extend(extra);
+    let crate_files =
+        crate::extra::ExtraCrateFiles::new(origin.git_path(), import_dir, data.extra.clone());
     let downloader = GhDownloader::new(gh.clone(), scratch);
     let collected = GhReleases::new(gh.clone(), data.workflows.clone())
         .collect(&downloader)
@@ -73,12 +75,7 @@ pub fn generate_index(
         &data.lists,
         previous,
     );
-    let imported = generate_imports(
-        &data.lists.imports,
-        &CrateDir(import_dir.to_path_buf()),
-        &data.lists,
-        previous,
-    );
+    let imported = generate_imports(&data.lists.imports, &crate_files, &data.lists, previous);
     Ok(IndexRun {
         report: combine(attested, imported),
         refusals: collected.refusals,

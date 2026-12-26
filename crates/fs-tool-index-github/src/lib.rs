@@ -30,7 +30,7 @@ pub use capped::{copy_capped, Capped};
 pub use collect_error::CollectError;
 pub use config::config_json;
 pub use download::{Downloaded, Downloads, GhDownloader, FETCH_TIME_LIMIT, MAX_CRATE_BYTES};
-pub use extra::proven_extras;
+pub use extra::{proven_extras, ExtraCrateFiles};
 pub use gh::{Gh, GhRefusal};
 pub use gh_attestations::GhAttestations;
 pub use git::{Fresh, OriginReader};

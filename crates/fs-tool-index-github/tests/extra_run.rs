@@ -30,7 +30,8 @@ fn head(dir: &Path) -> String {
     String::from_utf8(out.stdout).unwrap().trim().to_owned()
 }
 
-/// The old index as a git repo: commit `source` (nothing), commit `middle` (the crate files and their index lines of `crates`).
+/// The old index as a git repo: commit `source` holds the FIRST crate (the import list names it), commit `middle` the others (the extra rows). The folder is
+/// then checked out at `source`, like the nightly does: the files of the later commit are only in the history.
 fn old_world(
     name: &str,
     crates: &[(&str, &str)],
@@ -38,11 +39,9 @@ fn old_world(
     let dir = scratch(name);
     git(&dir, &["init", "-q"]);
     std::fs::write(dir.join("config.json"), "{}\n").unwrap();
-    git(&dir, &["add", "-A"]);
-    git(&dir, &["commit", "-q", "-m", "source"]);
-    let source = head(&dir);
     let mut sums = Vec::new();
-    for (crate_name, version) in crates {
+    let mut source = String::new();
+    for (n, (crate_name, version)) in crates.iter().enumerate() {
         let bytes = crate_bytes(crate_name, version);
         let sum = sha256_hex(&bytes);
         let folder = dir.join("crates").join(crate_name);
@@ -52,10 +51,16 @@ fn old_world(
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
         std::fs::write(&file, line(crate_name, version, &sum)).unwrap();
         sums.push(sum);
+        if n == 0 {
+            git(&dir, &["add", "-A"]);
+            git(&dir, &["commit", "-q", "-m", "source"]);
+            source = head(&dir);
+        }
     }
     git(&dir, &["add", "-A"]);
-    git(&dir, &["commit", "-q", "-m", "middle"]);
+    git(&dir, &["commit", "-q", "--allow-empty", "-m", "middle"]);
     let middle = head(&dir);
+    git(&dir, &["checkout", "-q", "--detach", &source]);
     (dir, source, middle, sums)
 }
 

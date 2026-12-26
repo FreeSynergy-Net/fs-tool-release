@@ -66,6 +66,39 @@ impl GitOldIndex {
     }
 }
 
+impl GitOldIndex {
+    /// The bytes of the file `path` (a repo path such as `crates/<name>/<name>-<version>.crate`) in the tree of `commit`, `None` when the commit has no such file;
+    /// more than `max` bytes is an error (the cap of a crate file).
+    ///
+    /// # Errors
+    /// The commit is not a plain commit of this checkout, git failed, or the file is longer than `max`.
+    pub fn blob_at(&self, commit: &str, path: &str, max: u64) -> Result<Option<Vec<u8>>, String> {
+        self.require_commit(commit)?;
+        let listed = self.run(&["ls-tree", "-z", "--name-only", commit, "--", path])?;
+        if !listed.status.success() {
+            return Err(format!(
+                "git ls-tree failed: {}",
+                String::from_utf8_lossy(&listed.stderr).trim()
+            ));
+        }
+        if listed.stdout.is_empty() {
+            return Ok(None);
+        }
+        let spec = format!("{commit}:{path}");
+        let shown = self.run(&["show", "--end-of-options", &spec])?;
+        if !shown.status.success() {
+            return Err(format!(
+                "git show failed: {}",
+                String::from_utf8_lossy(&shown.stderr).trim()
+            ));
+        }
+        if shown.stdout.len() as u64 > max {
+            return Err(format!("{path} at {commit} is longer than {max} bytes"));
+        }
+        Ok(Some(shown.stdout))
+    }
+}
+
 impl OldIndexHistory for GitOldIndex {
     fn cksum_at(&self, commit: &str, name: &str, version: &str) -> Result<Option<String>, String> {
         self.require_commit(commit)?;
