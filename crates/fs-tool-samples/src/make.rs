@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 
 use crate::limits::{reason, OUTPUT_MAX, RECORDS_PER_KIND_MAX, WISHES_MAX};
-use crate::rules::{field_fault, missing_required, Fault};
+use crate::rules::{field_fault, file_name_refused, missing_required, Fault};
 use crate::write::{write, Made};
-use crate::{ids, MakeError, RecordMaker, SampleRecord, Sheet, SheetKind, Wish};
+use crate::{ids, MakeError, RecordMaker, SampleRecord, Sheet, SheetKind, Value, Wish};
 
 /// Everything the make step reads: the sheet, the wishes for this module, the sample people and the maker of records.
 pub struct MakeInput<'a> {
@@ -23,6 +23,9 @@ pub struct MakeInput<'a> {
 fn checked(kind: &SheetKind, record: &SampleRecord) -> Result<(), MakeError> {
     for (name, value) in &record.fields {
         let place = || format!("{}.{name}", kind.key);
+        if matches!(value, Value::File(file) if file_name_refused(file)) {
+            return Err(MakeError::new(reason::FILE_NAME, place()));
+        }
         if kind.field(name).is_some_and(|f| f.read_only) && name != "id" {
             return Err(MakeError::new(reason::FIELD_READ_ONLY, place()));
         }
@@ -45,7 +48,7 @@ fn checked(kind: &SheetKind, record: &SampleRecord) -> Result<(), MakeError> {
 ///
 /// # Errors
 /// `samples.too-many-wishes`, `samples.wish-kind` (a wish for a kind the sheet lacks), what the maker refuses, `samples.more-than-wished`,
-/// `samples.too-many-records`, `samples.field-unknown`, `samples.field-read-only`, `samples.value-shape`, `samples.required-missing`, `samples.id-twice`,
+/// `samples.too-many-records`, `samples.field-unknown`, `samples.field-read-only`, `samples.value-shape`, `samples.required-missing`, `samples.file-name`, `samples.id-twice`,
 /// `samples.output-too-large`.
 pub fn make(input: &MakeInput<'_>) -> Result<String, MakeError> {
     if input.wishes.len() > WISHES_MAX {

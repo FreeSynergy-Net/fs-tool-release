@@ -50,6 +50,8 @@ pub mod reason {
     pub const FIELD_UNKNOWN: &str = "samples.field-unknown";
     /// A record sets a field only the host writes.
     pub const FIELD_READ_ONLY: &str = "samples.field-read-only";
+    /// A file name with a slash, a backslash or `..` (it could point out of `samples/`).
+    pub const FILE_NAME: &str = "samples.file-name";
     /// A record lacks a required field (the host refuses an incomplete record).
     pub const REQUIRED_MISSING: &str = "samples.required-missing";
     /// A value does not fit its field (several values in a single field, a word that is no choice of the field).

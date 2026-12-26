@@ -165,7 +165,13 @@ fn a_named_file_is_confined_bounded_and_refused_while_the_host_stores_no_bytes()
         .any(|l| l.contains("`samples/gone.opus` does not exist")));
     assert!(lines("../bell.opus")
         .iter()
-        .any(|l| l.contains("leaves the folder")));
+        .any(|l| l.contains("may leave it")));
+    for name in ["sub/bell.opus", "sub\\\\bell.opus"] {
+        assert!(
+            lines(name).iter().any(|l| l.contains("no plain name")),
+            "{name}"
+        );
+    }
     assert!(lines("big.opus")
         .iter()
         .any(|l| l.contains("more than 8388608")));

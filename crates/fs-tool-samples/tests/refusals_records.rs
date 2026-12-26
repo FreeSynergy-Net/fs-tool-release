@@ -120,3 +120,16 @@ fn a_record_without_its_required_fields_is_refused() {
         (reason::REQUIRED_MISSING, "sounds.content")
     );
 }
+
+#[test]
+fn a_file_name_that_could_leave_the_samples_folder_is_refused() {
+    for name in ["sub/bell.opus", "sub\\bell.opus", "..bell.opus"] {
+        let record = complete("Door bell").with("description", Value::File(name.to_owned()));
+        let refused = one(record).expect_err("refused");
+        assert_eq!(
+            (refused.reason(), refused.detail()),
+            (reason::FILE_NAME, "sounds.description"),
+            "{name}"
+        );
+    }
+}
