@@ -30,7 +30,7 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@199744f3279a86a786cba6ab8120370ba028e121
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ba1fdb2da6abceeceb0166c27c1781af34cb67cc
         with:
           toolchain: pinned
           cache: "false"
@@ -64,7 +64,7 @@ jobs:
       PACKAGES: ${{ inputs.packages }}
       TIME_LIMIT: ${{ inputs.time-limit-minutes }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@199744f3279a86a786cba6ab8120370ba028e121
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ba1fdb2da6abceeceb0166c27c1781af34cb67cc
         with:
           toolchain: pinned
           targets: ${{ matrix.target }}
@@ -100,7 +100,7 @@ jobs:
       REPO_ID: ${{ github.repository_id }}
       TIME_LIMIT: ${{ inputs.time-limit-minutes }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@199744f3279a86a786cba6ab8120370ba028e121
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ba1fdb2da6abceeceb0166c27c1781af34cb67cc
         with:
           toolchain: pinned
           targets: aarch64-apple-ios
