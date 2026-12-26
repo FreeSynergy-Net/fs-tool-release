@@ -18,6 +18,9 @@ pub const RECORDS_PER_KIND_MAX: usize = 200;
 /// The most bytes of the written `samples.toml`: 1 MiB, the sample file limit of the object host.
 pub const OUTPUT_MAX: usize = 1 << 20;
 
+/// The most bytes of one file a sample record names (`{ file = ".." }` in `samples/`): 8 MiB, the limit of the object host.
+pub const SAMPLE_FILE_MAX: u64 = 8 << 20;
+
 /// The number of records a wish without `count` asks for (the default of the generator of sample records).
 pub const DEFAULT_COUNT: u32 = 8;
 
@@ -47,6 +50,8 @@ pub mod reason {
     pub const FIELD_UNKNOWN: &str = "samples.field-unknown";
     /// A record sets a field only the host writes.
     pub const FIELD_READ_ONLY: &str = "samples.field-read-only";
+    /// A record lacks a required field (the host refuses an incomplete record).
+    pub const REQUIRED_MISSING: &str = "samples.required-missing";
     /// A value does not fit its field (several values in a single field, a word that is no choice of the field).
     pub const VALUE_SHAPE: &str = "samples.value-shape";
     /// Two records of one kind have the same id.

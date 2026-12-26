@@ -10,7 +10,7 @@ use fs_tool_samples::limits::{
 use fs_tool_samples::{
     read_wishes, MakeError, NoGenerator, RecordMaker, SampleRecord, Sheet, SheetKind, Value, Wish,
 };
-use support::{made_with, reason_of, sound_sheet, text, wish, FakeMaker};
+use support::{complete, made_with, reason_of, sound_sheet, text, wish, FakeMaker};
 
 #[test]
 fn a_sheet_above_its_limit_is_refused() {
@@ -87,7 +87,7 @@ impl RecordMaker for Following {
         let count = usize::try_from(wish.count).expect("count");
         self.next.set(start + count);
         Ok((start..start + count)
-            .map(|n| SampleRecord::new(&format!("sound {n}")))
+            .map(|n| complete(&format!("sound {n}")))
             .collect())
     }
 }
@@ -96,7 +96,7 @@ impl RecordMaker for Following {
 fn an_output_above_its_limit_is_refused() {
     let long = "x".repeat(OUTPUT_MAX / RECORDS_PER_KIND_MAX + 1);
     let records = (0..RECORDS_PER_KIND_MAX)
-        .map(|n| SampleRecord::new(&format!("sound {n}")).with("name", Value::text(&long)))
+        .map(|n| complete(&format!("sound {n}")).with("name", Value::text(&long)))
         .collect();
     let count = u32::try_from(RECORDS_PER_KIND_MAX).expect("fits");
     assert_eq!(

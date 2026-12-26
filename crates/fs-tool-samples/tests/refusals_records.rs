@@ -7,7 +7,7 @@ use fs_tool_samples::limits::reason;
 use fs_tool_samples::{
     read_wishes, MakeError, NoGenerator, RecordMaker, SampleRecord, SheetKind, Value, Wish,
 };
-use support::{made_with, one, reason_of, sound_sheet, sounds, text, wish, FakeMaker};
+use support::{complete, made_with, one, reason_of, sound_sheet, sounds, text, wish, FakeMaker};
 
 #[test]
 fn an_unknown_key_of_sample_is_refused() {
@@ -73,7 +73,7 @@ fn a_maker_that_gives_more_than_wished_is_refused() {
 
 #[test]
 fn fields_the_kind_lacks_or_the_host_writes_are_refused() {
-    let base = || SampleRecord::new("Door bell");
+    let base = || complete("Door bell");
     assert_eq!(
         reason_of(one(base().with("colour", Value::text("red")))),
         reason::FIELD_UNKNOWN
@@ -90,7 +90,7 @@ fn fields_the_kind_lacks_or_the_host_writes_are_refused() {
 
 #[test]
 fn values_that_do_not_fit_their_field_are_refused() {
-    let base = || SampleRecord::new("Door bell");
+    let base = || complete("Door bell");
     let two = Value::List(vec![Value::text("a"), Value::text("b")]);
     assert_eq!(
         reason_of(one(base().with("name", two))),
@@ -105,12 +105,18 @@ fn values_that_do_not_fit_their_field_are_refused() {
 
 #[test]
 fn two_records_with_one_id_are_refused() {
-    let records = vec![
-        SampleRecord::new("Door bell"),
-        SampleRecord::new("door  BELL"),
-    ];
+    let records = vec![complete("Door bell"), complete("door  BELL")];
     assert_eq!(
         reason_of(made_with(&FakeMaker { records }, &[wish("sounds", 2)])),
         reason::ID_TWICE
+    );
+}
+
+#[test]
+fn a_record_without_its_required_fields_is_refused() {
+    let refused = one(SampleRecord::new("Door bell")).expect_err("refused");
+    assert_eq!(
+        (refused.reason(), refused.detail()),
+        (reason::REQUIRED_MISSING, "sounds.content")
     );
 }
