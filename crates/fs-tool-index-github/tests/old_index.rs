@@ -133,3 +133,27 @@ fn h5_a_folder_that_is_no_repo_is_an_error() {
     let h = history(&dir);
     assert!(h.is_ancestor(&"a".repeat(40), &"b".repeat(40)).is_err());
 }
+
+#[test]
+fn h6_a_version_that_stands_twice_in_the_file_of_a_commit_is_an_error_not_the_first() {
+    let dir = scratch("old-index-h6");
+    git(&dir, &["init", "-q"]);
+    let file = dir.join(path_of("fs-kernel-scene-stage"));
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let other = "e".repeat(64);
+    std::fs::write(
+        &file,
+        format!(
+            "{}{}",
+            line("fs-kernel-scene-stage", "0.11.0", SUM),
+            line("fs-kernel-scene-stage", "0.11.0", &other)
+        ),
+    )
+    .unwrap();
+    git(&dir, &["add", "-A"]);
+    git(&dir, &["commit", "-q", "-m", "twice"]);
+    let at = head(&dir);
+    assert!(history(&dir)
+        .cksum_at(&at, "fs-kernel-scene-stage", "0.11.0")
+        .is_err());
+}
