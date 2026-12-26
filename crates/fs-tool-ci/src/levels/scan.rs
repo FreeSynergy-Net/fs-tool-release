@@ -1,9 +1,11 @@
 //! Pattern: Visitor (walks the crates of a checkout and reports, per crate, which direct edges skip a layer and which `pub use` reach into another layer).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::data::{Data, Kind};
+use super::reexport::{local_aliases, reexported_crates, resolve_crate};
 use crate::repo_graph::{Data as Graph, Repo};
 
 /// One crate breaking one rule against one target: where the first hit is.
@@ -43,8 +45,28 @@ fn read_manifest(manifest: &Path) -> Option<toml::Table> {
     fs::read_to_string(manifest).ok()?.parse().ok()
 }
 
-/// The crates a manifest depends on directly in the normal and build tables (also under `[target.*]`; dev dependencies do not count); a `package` rename names the crate.
-fn dependency_crates(doc: &toml::Table) -> Vec<String> {
+/// The renames of `[workspace.dependencies]` of a manifest: key to the `package` it names (a member says `x.workspace = true` and means that package).
+fn workspace_renames(doc: &toml::Table, out: &mut BTreeMap<String, String>) {
+    let Some(table) = doc
+        .get("workspace")
+        .and_then(|w| w.get("dependencies"))
+        .and_then(toml::Value::as_table)
+    else {
+        return;
+    };
+    for (key, v) in table {
+        if let Some(name) = v.get("package").and_then(toml::Value::as_str) {
+            out.insert(key.clone(), name.to_string());
+        }
+    }
+}
+
+/// The crates a manifest depends on directly in the normal and build tables (also under `[target.*]`; dev dependencies do not count); a `package` rename names the crate,
+/// also one that a member takes from the workspace table (`x.workspace = true`).
+fn dependency_crates(
+    doc: &toml::Table,
+    renames: &BTreeMap<String, String>,
+) -> Vec<(String, String)> {
     let mut holders: Vec<&toml::Table> = vec![doc];
     if let Some(toml::Value::Table(targets)) = doc.get("target") {
         holders.extend(targets.values().filter_map(toml::Value::as_table));
@@ -59,8 +81,15 @@ fn dependency_crates(doc: &toml::Table) -> Vec<String> {
                 let name = v
                     .get("package")
                     .and_then(toml::Value::as_str)
+                    .or_else(|| {
+                        let from_workspace =
+                            v.get("workspace").and_then(toml::Value::as_bool) == Some(true);
+                        from_workspace
+                            .then(|| renames.get(key).map(String::as_str))
+                            .flatten()
+                    })
                     .unwrap_or(key);
-                out.push(name.to_string());
+                out.push((key.clone(), name.to_string()));
             }
         }
     }
@@ -74,25 +103,6 @@ fn owner_of(file: &Path, crates: &[(PathBuf, String)]) -> Option<String> {
         .filter(|c| file.starts_with(&c.0))
         .max_by_key(|c| c.0.components().count())
         .map(|c| c.1.clone())
-}
-
-/// The first path segment of a `pub use` line as a crate name (`fs_core_time::X` gives `fs-core-time`), or `None` when the line is no re-export of another crate.
-#[must_use]
-pub fn reexported_crate(line: &str) -> Option<String> {
-    let code = line.trim_start();
-    if code.starts_with("//") {
-        return None;
-    }
-    let rest = code.strip_prefix("pub use ")?.trim_start();
-    let rest = rest.strip_prefix("::").unwrap_or(rest);
-    let first: String = rest
-        .chars()
-        .take_while(|c| c.is_alphanumeric() || *c == '_')
-        .collect();
-    if first.is_empty() || ["crate", "self", "super"].contains(&first.as_str()) {
-        return None;
-    }
-    Some(first.replace('_', "-"))
 }
 
 fn is_source_of_a_crate(rel: &Path) -> bool {
@@ -139,6 +149,28 @@ pub fn findings(
             Some((m.parent()?.to_path_buf(), name))
         })
         .collect();
+    let mut renames = BTreeMap::new();
+    let manifests: Vec<(&PathBuf, toml::Table)> = files
+        .iter()
+        .filter(|f| f.file_name().is_some_and(|n| n == "Cargo.toml"))
+        .filter_map(|f| Some((f, read_manifest(f)?)))
+        .collect();
+    for (_, doc) in &manifests {
+        workspace_renames(doc, &mut renames);
+    }
+    // per crate: the rename of every dependency key to the package it stands for (`r = { package = "fs-x" }`, `x.workspace = true` with a renamed workspace entry)
+    let mut crate_renames: BTreeMap<String, BTreeMap<String, String>> = BTreeMap::new();
+    for (path, doc) in &manifests {
+        let Some(name) = crates.iter().find(|c| c.0 == path.parent().unwrap_or(root)) else {
+            continue;
+        };
+        let map = crate_renames.entry(name.1.clone()).or_default();
+        for (key, package) in dependency_crates(doc, &renames) {
+            if key != package {
+                map.insert(key.replace('_', "-"), package.replace('_', "-"));
+            }
+        }
+    }
     let rel = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
     let mut out: Vec<Finding> = Vec::new();
     let mut add = |krate: &str, kind: Kind, target: &str, place: String, to: &Repo| {
@@ -164,7 +196,7 @@ pub fn findings(
             let Some(doc) = read_manifest(f) else {
                 return Err(rel(f));
             };
-            for dep in dependency_crates(&doc) {
+            for (_, dep) in dependency_crates(&doc, &renames) {
                 if data.is_foundation(&dep) {
                     continue;
                 }
@@ -179,17 +211,18 @@ pub fn findings(
             && is_source_of_a_crate(f.strip_prefix(root).unwrap_or(f))
         {
             let text = fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
-            for (n, line) in text.lines().enumerate() {
-                if let Some(target) = reexported_crate(line) {
-                    if let Some(to) = other_layer(graph, me, &target) {
-                        add(
-                            &krate,
-                            Kind::ReExport,
-                            &target,
-                            format!("{}:{}", rel(f), n + 1),
-                            to,
-                        );
-                    }
+            let aliases = local_aliases(&text);
+            let own_renames = crate_renames.get(&krate).cloned().unwrap_or_default();
+            for (n, written) in reexported_crates(&text) {
+                let target = resolve_crate(&written, &aliases, &own_renames);
+                if let Some(to) = other_layer(graph, me, &target) {
+                    add(
+                        &krate,
+                        Kind::ReExport,
+                        &target,
+                        format!("{}:{}", rel(f), n),
+                        to,
+                    );
                 }
             }
         }
