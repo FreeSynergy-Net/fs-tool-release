@@ -56,7 +56,7 @@ pub fn import_list_from_index(index: &BTreeMap<String, String>) -> Result<Vec<Im
 /// The first line of a data file: `# source: fs-crates commit <40 hex>`; returns the commit.
 ///
 /// # Errors
-/// The first line does not name a commit of 40 hex digits.
+/// The first line does not name a commit of 40 lowercase hex digits.
 pub(crate) fn commit_of(text: &str) -> Result<String, String> {
     let commit = text
         .lines()

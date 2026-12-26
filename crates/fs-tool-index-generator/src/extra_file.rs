@@ -129,7 +129,7 @@ pub fn render_extra_file(source: &str, freeze: &str, rows: &[ExtraRow]) -> Resul
 /// Reads the extra file: `(source commit, freeze commit, rows)`.
 ///
 /// # Errors
-/// A header line is missing or is not a 40-hex commit, an entry lacks a field, a `(name, version)` stands twice, or the entries are not in sorted order
+/// A header line is missing or is not a 40 lowercase hex commit, an entry lacks a field, a `(name, version)` stands twice, or the entries are not in sorted order
 /// (the order is part of the file, so a second run gives the same bytes).
 pub fn parse_extra_file(text: &str) -> Result<(String, String, Vec<ExtraRow>), String> {
     let source = header_commit(text, 0, "source")?;
