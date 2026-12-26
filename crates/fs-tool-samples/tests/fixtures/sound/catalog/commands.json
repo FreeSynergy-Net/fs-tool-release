@@ -1,0 +1,142 @@
+{
+  "catalog_version": "1.0.0",
+  "commands": [],
+  "contract": "sound",
+  "contract_version": "0.1.0",
+  "form_source_level": 2,
+  "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
+  "kinds": [
+    {
+      "ai_access": "no",
+      "extends": [
+        "AudioObject"
+      ],
+      "fields": [
+        {
+          "basic": "objectId",
+          "label": "object.id",
+          "name": "id",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.published",
+          "name": "published",
+          "read_only": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.updated",
+          "name": "updated",
+          "read_only": true
+        },
+        {
+          "basic": "text",
+          "label": "creative-work.name",
+          "name": "name"
+        },
+        {
+          "basic": "multilineText",
+          "label": "creative-work.description",
+          "name": "description"
+        },
+        {
+          "basic": "date",
+          "label": "creative-work.date-published",
+          "name": "datePublished"
+        },
+        {
+          "basic": "language",
+          "label": "creative-work.in-language",
+          "name": "inLanguage"
+        },
+        {
+          "basic": "text",
+          "label": "creative-work.licence",
+          "name": "licence"
+        },
+        {
+          "basic": "reference",
+          "label": "media-object.content",
+          "name": "content",
+          "required": true
+        },
+        {
+          "basic": "mediaType",
+          "label": "media-object.encoding-format",
+          "name": "encodingFormat",
+          "required": true
+        },
+        {
+          "basic": "measure",
+          "dimension": "amount-of-information",
+          "label": "media-object.content-size",
+          "name": "contentSize"
+        },
+        {
+          "basic": "date",
+          "label": "media-object.upload-date",
+          "name": "uploadDate"
+        },
+        {
+          "basic": "duration",
+          "label": "audio-object.duration",
+          "name": "duration"
+        },
+        {
+          "basic": "reference",
+          "label": "sound.creator",
+          "name": "creator",
+          "target": "Actor"
+        },
+        {
+          "basic": "text",
+          "label": "sound.labels",
+          "multiple": true,
+          "name": "labels"
+        }
+      ],
+      "kind": "sounds",
+      "label": "sound.sound",
+      "names": "name",
+      "object": "Sound",
+      "sets": [
+        {
+          "set": "records",
+          "version": 1
+        },
+        {
+          "set": "records.trash",
+          "version": 1
+        },
+        {
+          "set": "records.versions",
+          "version": 1
+        }
+      ],
+      "standard": "sound",
+      "words": [
+        {
+          "ask": "sound.ask.delete",
+          "expect": "required",
+          "human_only": true,
+          "word": "delete"
+        }
+      ]
+    }
+  ],
+  "module": "sound",
+  "provides": [
+    "sounds"
+  ],
+  "requires": [
+    {
+      "at_least": "0.6.3",
+      "module": "person",
+      "required": true
+    }
+  ],
+  "scope": "own-contract",
+  "version": "0.1.0"
+}

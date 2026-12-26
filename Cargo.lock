@@ -413,6 +413,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "caseless"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b6fd507454086c8edfd769ca6ada439193cdb209c7681712ef6275cccbfe5d8"
+dependencies = [
+ "unicode-normalization",
+]
+
+[[package]]
 name = "cast5"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1129,8 +1138,8 @@ version = "0.0.18"
 dependencies = [
  "ar",
  "flate2",
- "fs-kernel-interfaces",
- "fs-kernel-types",
+ "fs-kernel-interfaces 0.7.4",
+ "fs-kernel-types 0.1.19",
  "fs-module",
  "fs-program-rule",
  "fs-settings",
@@ -1229,6 +1238,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-decision"
+version = "0.8.9"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "ca37f0545210500cca4ec7ec40ead8708ea5231c1d29bd41d72d7b7195c65e9a"
+dependencies = [
+ "fs-kernel-registry 0.8.7",
+ "fs-kernel-types 0.2.6",
+]
+
+[[package]]
 name = "fs-kernel-formats"
 version = "0.6.7"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1248,6 +1267,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-formats"
+version = "0.9.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "92b5580d170d709a637a4da5cccb8b3909b985be118ec8a3ed531230c193b36c"
+dependencies = [
+ "fs-kernel-registry 0.8.7",
+ "fs-kernel-types 0.2.6",
+]
+
+[[package]]
 name = "fs-kernel-interfaces"
 version = "0.7.4"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1260,6 +1289,56 @@ dependencies = [
  "fs-kernel-registry 0.7.4",
  "fs-types",
  "semver",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "fs-kernel-interfaces"
+version = "0.10.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "2b9f755b4d134fedb681948da22243465516c90c421e39a8908c05b79d331055"
+dependencies = [
+ "async-trait",
+ "capnp",
+ "fs-kernel-decision 0.8.9",
+ "fs-kernel-formats 0.9.0",
+ "fs-kernel-os",
+ "fs-kernel-registry 0.8.7",
+ "fs-kernel-storage",
+ "fs-kernel-types 0.2.6",
+ "semver",
+ "serde_json",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "fs-kernel-module"
+version = "0.11.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "a45fdee405a11af8d8bff0eadd4f66477b9a345a122ebcc223e35817f27e371e"
+dependencies = [
+ "fs-kernel-interfaces 0.10.0",
+ "fs-kernel-os",
+ "fs-kernel-signing",
+ "fs-kernel-storage",
+ "fs-kernel-types 0.2.6",
+ "serde_json",
+ "toml 1.2.1+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-kernel-os"
+version = "0.10.0"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "088c92dd7de0788ce616e404472ef40570ede007ad45d5d07753194990876d80"
+dependencies = [
+ "fs-kernel-registry 0.8.7",
+ "fs-kernel-signing",
+ "fs-kernel-trusted-path",
+ "fs-kernel-types 0.2.6",
+ "futures",
+ "rustix",
+ "tokio",
  "toml 0.8.23",
 ]
 
@@ -1282,12 +1361,80 @@ source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "9a0bf68c50c9fbc1f511f4be58fea06c03688cd53ba07deb814bcc7268c1253c"
 
 [[package]]
+name = "fs-kernel-registry"
+version = "0.8.7"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "cda4081d4a2bd160777e76946a9ccf99a8cfc1d0a38fd0532ec87a322abac01f"
+
+[[package]]
+name = "fs-kernel-signing"
+version = "0.9.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "89c5c95e2158e8f7401918160853499d57de6384e50ff12d8bd6c979a6046589"
+dependencies = [
+ "fs-kernel-registry 0.8.7",
+ "fs-kernel-types 0.2.6",
+]
+
+[[package]]
+name = "fs-kernel-storage"
+version = "0.9.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "1c47138e0e54f87bea6cf6fed6989f30de4cf656c9dc3418474ee715e4ddf1a9"
+dependencies = [
+ "async-trait",
+ "fs-kernel-types 0.2.6",
+]
+
+[[package]]
+name = "fs-kernel-trusted-path"
+version = "0.14.7"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "5957eca4eb1739cd5efaa2ca55dc1da9772a7be1c817e0a9988bf61fa135d8cb"
+dependencies = [
+ "rustix",
+ "same-file",
+ "windows-sys",
+]
+
+[[package]]
 name = "fs-kernel-types"
 version = "0.1.19"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "471f4f86959bc4094e49199d0718db64d74ec8d23329e8e91ce6f7ee5f76a811"
 dependencies = [
  "capnp",
+ "chrono",
+ "geo-uri",
+ "gtin-validate",
+ "idna",
+ "iri-string",
+ "jiff-tzdb",
+ "mediatype",
+ "num-bigint",
+ "num-rational",
+ "num-traits",
+ "oxilangtag",
+ "percent-encoding",
+ "phonenumber",
+ "rust_decimal",
+ "semver",
+ "strsim",
+ "strum 0.28.0",
+ "toml 1.2.1+spec-1.1.0",
+ "unicode-normalization",
+ "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "fs-kernel-types"
+version = "0.2.6"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "364e639168c41b1c0a1e786f73869e813b1f1540d341a3416c458bcbac05d547"
+dependencies = [
+ "capnp",
+ "caseless",
  "chrono",
  "geo-uri",
  "gtin-validate",
@@ -1501,6 +1648,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-tool-samples"
+version = "0.0.1"
+dependencies = [
+ "fs-kernel-module",
+ "toml 1.2.1+spec-1.1.0",
+]
+
+[[package]]
 name = "fs-tool-sys"
 version = "0.0.1"
 
@@ -1510,7 +1665,7 @@ version = "0.1.17"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "5d266b023f266d766b9a9b98386b5fab40d718c809e80729743a7816ef794595"
 dependencies = [
- "fs-kernel-types",
+ "fs-kernel-types 0.1.19",
 ]
 
 [[package]]
@@ -1528,6 +1683,94 @@ name = "funty"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c"
+
+[[package]]
+name = "futures"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a31d2a3fbaaeb2af2368bbdd904aa8e812d3c04a1ee10d3171f52d556e5d0a3"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "futures-executor",
+ "futures-io",
+ "futures-sink",
+ "futures-task",
+ "futures-util",
+]
+
+[[package]]
+name = "futures-channel"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f9e3d69d39e4862ffed03ed071a76f9a13ba1d9109d355b0f0aa6b15e393c4"
+dependencies = [
+ "futures-core",
+ "futures-sink",
+]
+
+[[package]]
+name = "futures-core"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e"
+
+[[package]]
+name = "futures-executor"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "031b47cf1a3c6cc8bc2fc76cd437f521619387907d469316e7c0bc278f1f5432"
+dependencies = [
+ "futures-core",
+ "futures-task",
+ "futures-util",
+]
+
+[[package]]
+name = "futures-io"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "53c0fa8157de1303bfffdaa1cc2a673bfffb60102f76b0ef4441659124373fed"
+
+[[package]]
+name = "futures-macro"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9fb9654ba8355388abeb8dcb4fc62f511300867002afc858860463bdd9fe0c44"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "futures-sink"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1944426bf7d03f1d14f708785e4b33efd750b36d48a157b836b3efc15ede8e1d"
+
+[[package]]
+name = "futures-task"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd"
+
+[[package]]
+name = "futures-util"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "futures-io",
+ "futures-macro",
+ "futures-sink",
+ "futures-task",
+ "memchr",
+ "pin-project-lite",
+ "slab",
+]
 
 [[package]]
 name = "generic-array"
@@ -2198,7 +2441,7 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]
@@ -2551,6 +2794,17 @@ checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
  "simd-adler32",
+]
+
+[[package]]
+name = "mio"
+version = "1.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cdc282e00476816b4c0672d24e3cbf09caf9fef4916d8910fd9ffcefaebdc0b"
+dependencies = [
+ "libc",
+ "wasi",
+ "windows-sys",
 ]
 
 [[package]]
@@ -2920,6 +3174,12 @@ dependencies = [
  "strum 0.27.2",
  "thiserror 2.0.21",
 ]
+
+[[package]]
+name = "pin-project-lite"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkcs1"
@@ -3556,6 +3816,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
+name = "slab"
+version = "0.4.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
 name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3583,6 +3849,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "socket2"
+version = "0.6.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
+dependencies = [
+ "libc",
+ "windows-sys",
 ]
 
 [[package]]
@@ -3795,6 +4071,20 @@ name = "tinyvec"
 version = "1.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
+
+[[package]]
+name = "tokio"
+version = "1.55.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ecb21a858e7bdbe77dd1bc4a733743458aa1264d26f127ee7de297c57de2af1e"
+dependencies = [
+ "bytes",
+ "libc",
+ "mio",
+ "pin-project-lite",
+ "socket2",
+ "windows-link 0.101.0",
+]
 
 [[package]]
 name = "toml"
@@ -4153,12 +4443,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5"
 
 [[package]]
+name = "windows-link"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+
+[[package]]
 name = "windows-sys"
 version = "0.61.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc"
 dependencies = [
- "windows-link",
+ "windows-link 0.2.1",
 ]
 
 [[package]]

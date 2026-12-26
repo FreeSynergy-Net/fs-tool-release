@@ -1,0 +1,25 @@
+# A small program description for the tests: two sources, the sample wishes of the first (the sound module) and of the second (another module).
+[[source]]
+n = 1
+contract = "sound@>=0.1.0, <0.2.0"
+type = "Sound"
+scope = "all"
+
+[[source]]
+n = 2
+contract = "person@>=0.6.3, <0.7.0"
+type = "Person"
+scope = "all"
+
+[sample]
+seed = 1
+
+[[sample.set]]
+source = 1
+form = "rows@^1.0.0"
+count = 4
+
+[[sample.set]]
+source = 2
+form = "rows@^1.0.0"
+count = 2
