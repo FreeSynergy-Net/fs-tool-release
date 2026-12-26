@@ -239,14 +239,8 @@ reason = "Who a person is: the identity facts access decisions rest on."
 name = "fs-core-registry"
 reason = "The registry of the new core (fs-core-value, fs-core-command): PersonRef, ObjectId, Reference, the door's refusal codes and answer bytes: a wrong release changes what every identity, object and refusal looks like."
 [[approval.repo]]
-name = "fs-core-contract"
-reason = "The contract of the new core: the stamp bytes and the schemas every part signs and reads; a wrong release changes what a stamp means."
-[[approval.repo]]
-name = "fs-core-os"
-reason = "What layer 0 needs of the machine: the private folder, the trusted path, and the peer and process facts the door decides on."
-[[approval.repo]]
 name = "fs-core-connector"
-reason = "The frames of the connection and the accept that measures the peer and refuses another user: a weaker release lets a foreign user or process in."
+reason = "The connector repo with its crates fs-core-contract (the stamp bytes and the schemas every part signs and reads), fs-core-connector (the frames of the connection and the accept that measures the peer and refuses another user) and fs-core-os (the private folder, the trusted path, the peer and process facts the door decides on): a weaker release lets a foreign user or process in or changes what a stamp means."
 [[approval.repo]]
 name = "fs-core-door"
 reason = "The door: decide, mint stamps, keep grants and confirmations; caller identity and permission checks for every part."
@@ -264,7 +258,7 @@ name = "fs-core-starter"
 reason = "Takes the first input of a person (command line, link, program file), finds the installed program through a handle chain opened without following links, asks the module host to start what it needs, and serves the single-instance socket of its window; so it decides what is started for a person and which words reach a running window."
 [[approval.repo]]
 name = "fs-core-compositor"
-reason = "The one compositor of a person session: routes input and hands every action to the workflow host; a weaker release lets a window act as another."
+reason = "The one compositor of a person session: routes input, keeps the trusted layer apart from the windows and shows the mark of an AI actor, and hands every action to the workflow host; a weaker release lets a window act as another or hide who acted."
 [[approval.repo]]
 name = "fs-core-engine"
 reason = "The display engine contract of the new core: what a frontend may draw and read of the session."
