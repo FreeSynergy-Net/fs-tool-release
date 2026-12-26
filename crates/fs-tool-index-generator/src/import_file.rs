@@ -66,8 +66,12 @@ pub(crate) fn commit_of(text: &str) -> Result<String, String> {
         .filter(|c| !c.is_empty())
         .ok_or("the first line must be `# source: fs-crates commit <sha>`")?
         .to_string();
-    if commit.len() != 40 || !commit.chars().all(|c| c.is_ascii_hexdigit()) {
-        return Err("the commit on the first line must be 40 hex digits".into());
+    if commit.len() != 40
+        || !commit
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    {
+        return Err("the commit on the first line must be 40 lowercase hex digits".into());
     }
     Ok(commit)
 }

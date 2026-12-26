@@ -235,3 +235,109 @@ fn e11_a_commit_before_the_source_and_one_after_the_freeze_are_each_refused_on_t
         );
     }
 }
+
+fn rendered_with(change: impl Fn(&str) -> String) -> String {
+    change(&render_extra_file(SOURCE, FREEZE, &[row()]).unwrap())
+}
+
+#[test]
+fn e12_every_field_of_a_row_is_checked_in_its_shape_when_the_file_is_read() {
+    let upper = MIDDLE.to_uppercase();
+    for (what, bad) in [
+        (
+            "index_commit uppercase",
+            rendered_with(|t| t.replace(MIDDLE, &upper)),
+        ),
+        (
+            "index_commit short",
+            rendered_with(|t| t.replace(MIDDLE, "1336b9f5")),
+        ),
+        (
+            "index_commit an option",
+            rendered_with(|t| t.replace(MIDDLE, "--output=x")),
+        ),
+        (
+            "index_commit a ref name",
+            rendered_with(|t| t.replace(MIDDLE, "main")),
+        ),
+        ("sha256 short", rendered_with(|t| t.replace(SUM, "abcd"))),
+        (
+            "sha256 uppercase",
+            rendered_with(|t| t.replace(SUM, &SUM.to_uppercase())),
+        ),
+        (
+            "name a path",
+            rendered_with(|t| t.replace("\"fs-kernel-scene-stage\"", "\"../x\"")),
+        ),
+        (
+            "name with a slash",
+            rendered_with(|t| t.replace("\"fs-kernel-scene-stage\"", "\"a/b\"")),
+        ),
+        (
+            "name dot-leading",
+            rendered_with(|t| t.replace("\"fs-kernel-scene-stage\"", "\".x\"")),
+        ),
+        (
+            "name an option",
+            rendered_with(|t| t.replace("\"fs-kernel-scene-stage\"", "\"--x\"")),
+        ),
+        (
+            "name uppercase",
+            rendered_with(|t| t.replace("\"fs-kernel-scene-stage\"", "\"Fs-X\"")),
+        ),
+        (
+            "version a path",
+            rendered_with(|t| t.replace("\"0.11.0\"", "\"1.0.0/../x\"")),
+        ),
+        (
+            "version a word",
+            rendered_with(|t| t.replace("\"0.11.0\"", "\"main\"")),
+        ),
+        (
+            "reason empty",
+            rendered_with(|t| t.replace("\"old kernel line, not attested\"", "\"\"")),
+        ),
+        (
+            "source header uppercase",
+            rendered_with(|t| t.replacen(SOURCE, &SOURCE.to_uppercase(), 1)),
+        ),
+        (
+            "freeze header uppercase",
+            rendered_with(|t| t.replacen(FREEZE, &FREEZE.to_uppercase(), 1)),
+        ),
+    ] {
+        assert!(
+            parse_extra_file(&bad).is_err(),
+            "{what} must be refused when read"
+        );
+    }
+    assert!(parse_extra_file(&rendered_with(str::to_owned)).is_ok());
+}
+
+#[test]
+fn e13_a_row_built_by_hand_with_a_bad_shape_is_refused_by_the_check_too() {
+    // the check does not rely on the reader: the same commit in two spellings must not slip past the "strictly after the source" test
+    let mut shouting = row();
+    shouting.index_commit = SOURCE.to_uppercase();
+    let mut history = History::new();
+    history.lines.insert(
+        (
+            SOURCE.to_uppercase(),
+            shouting.name.clone(),
+            shouting.version.clone(),
+        ),
+        SUM.into(),
+    );
+    let refused = check(&[shouting], &[], &history).unwrap_err();
+    assert!(
+        refused.values().next().unwrap().contains("shape"),
+        "{refused:?}"
+    );
+    let mut path = row();
+    path.name = "../x".into();
+    let refused = check(&[path], &[], &History::new()).unwrap_err();
+    assert!(
+        refused.values().next().unwrap().contains("shape"),
+        "{refused:?}"
+    );
+}

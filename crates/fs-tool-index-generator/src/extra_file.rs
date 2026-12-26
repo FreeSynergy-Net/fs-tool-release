@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use toml::Value;
 
 use crate::import::ImportRow;
-use crate::import_file::{commit_of, field, table};
+use crate::import_file::{field, table};
 
 /// One extra version, named with everything the proof needs.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -42,6 +42,60 @@ pub trait OldIndexHistory {
     /// # Errors
     /// The index could not be read.
     fn is_ancestor(&self, ancestor: &str, descendant: &str) -> Result<bool, String>;
+}
+
+fn lower_hex(text: &str, length: usize) -> bool {
+    text.len() == length
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// The shape every field must have BEFORE it is used for anything (a git call builds `<commit>:<path>` from these): commits are 40 LOWERCASE hex (so a
+/// commit has ONE spelling and a string compare means the commit), the checksum is 64 lowercase hex, the name is a plain lowercase crate name that
+/// starts with a letter or digit, the version is a semver version, and the reason is not empty.
+fn shape(row: &ExtraRow) -> Result<(), String> {
+    let plain_name = row
+        .name
+        .chars()
+        .next()
+        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && row
+            .name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_');
+    let problem = if !plain_name {
+        "the name"
+    } else if semver::Version::parse(&row.version).is_err() {
+        "the version"
+    } else if !lower_hex(&row.sha256, 64) {
+        "the checksum (64 lowercase hex)"
+    } else if !lower_hex(&row.index_commit, 40) {
+        "the index commit (40 lowercase hex)"
+    } else if row.reason.trim().is_empty() {
+        "the reason (empty)"
+    } else {
+        return Ok(());
+    };
+    Err(format!("wrong shape: {problem}"))
+}
+
+fn header_commit(text: &str, line: usize, word: &str) -> Result<String, String> {
+    let wanted = format!("# {word}: fs-crates commit ");
+    let commit = text
+        .lines()
+        .nth(line)
+        .and_then(|l| l.strip_prefix(wanted.as_str()))
+        .map(str::trim)
+        .ok_or_else(|| format!("line {} must be `{wanted}<40 lowercase hex>`", line + 1))?;
+    if lower_hex(commit, 40) {
+        Ok(commit.to_owned())
+    } else {
+        Err(format!(
+            "line {}: the commit must be 40 lowercase hex digits",
+            line + 1
+        ))
+    }
 }
 
 /// The text of the extra file: both header lines, then one `[[extra]]` per row, sorted by name and version.
@@ -78,16 +132,8 @@ pub fn render_extra_file(source: &str, freeze: &str, rows: &[ExtraRow]) -> Resul
 /// A header line is missing or is not a 40-hex commit, an entry lacks a field, a `(name, version)` stands twice, or the entries are not in sorted order
 /// (the order is part of the file, so a second run gives the same bytes).
 pub fn parse_extra_file(text: &str) -> Result<(String, String, Vec<ExtraRow>), String> {
-    let source = commit_of(text)?;
-    let second = text
-        .lines()
-        .nth(1)
-        .ok_or("the second line must be `# freeze: fs-crates commit <sha>`")?;
-    let freeze = commit_of(&second.replacen("# freeze:", "# source:", 1))
-        .map_err(|_| "the second line must be `# freeze: fs-crates commit <40 hex>`".to_owned())?;
-    if !second.starts_with("# freeze: ") {
-        return Err("the second line must be `# freeze: fs-crates commit <40 hex>`".into());
-    }
+    let source = header_commit(text, 0, "source")?;
+    let freeze = header_commit(text, 1, "freeze")?;
     let value: Value = text.parse().map_err(|e| format!("not valid TOML: {e}"))?;
     let mut rows: Vec<ExtraRow> = Vec::new();
     let mut seen = BTreeSet::new();
@@ -103,6 +149,7 @@ pub fn parse_extra_file(text: &str) -> Result<(String, String, Vec<ExtraRow>), S
             index_commit: field(entry, "index_commit")?,
             reason: field(entry, "reason")?,
         };
+        shape(&row).map_err(|why| format!("{} {}: {why}", row.name, row.version))?;
         if !seen.insert((row.name.clone(), row.version.clone())) {
             return Err(format!("{} {} twice", row.name, row.version));
         }
@@ -164,6 +211,12 @@ fn prove(
     imports: &[ImportRow],
     history: &dyn OldIndexHistory,
 ) -> Result<(), String> {
+    shape(row)?;
+    if !lower_hex(source, 40) || !lower_hex(freeze, 40) {
+        return Err(
+            "wrong shape: the source and the freeze commit must be 40 lowercase hex".into(),
+        );
+    }
     if imports
         .iter()
         .any(|i| i.name == row.name && i.version == row.version)

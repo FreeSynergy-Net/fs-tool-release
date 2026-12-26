@@ -106,8 +106,14 @@ fn y1_the_yank_state_of_the_old_index_becomes_yank_lines() {
 }
 
 #[test]
-fn n8_the_commit_on_the_first_line_must_be_forty_hex_digits() {
-    for bad in ["eab685cd", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz", ""] {
+fn n8_the_commit_on_the_first_line_must_be_forty_lowercase_hex_digits() {
+    for bad in [
+        "eab685cd",
+        "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "",
+        // one spelling only: an upper case commit is the same commit and must not pass a string compare
+        "EAB685CD24414FC1C390AF941019CB4DF5279B08",
+    ] {
         let text = format!("# source: fs-crates commit {bad}\n");
         assert!(parse_import_file(&text).is_err(), "{bad}");
     }
