@@ -69,14 +69,23 @@ pub fn pre(c: &Candidate, go: &Go, now: i64) -> Option<Decision> {
             ),
         ));
     }
-    if crate::frozen_repos::FrozenRepos::shipped().is_ok_and(|f| f.find(&c.repo).is_some()) {
-        return Some(stop(
-            "frozen",
-            format!(
-                "{} is a frozen repo: only a person lands a head there",
-                c.repo
-            ),
-        ));
+    match crate::frozen_repos::FrozenRepos::shipped() {
+        Ok(list) if list.find(&c.repo).is_none() => {}
+        Ok(_) => {
+            return Some(stop(
+                "frozen",
+                format!(
+                    "{} is a frozen repo: only a person lands a head there",
+                    c.repo
+                ),
+            ))
+        }
+        Err(e) => {
+            return Some(stop(
+                "frozen",
+                format!("the frozen list cannot be read, so nothing lands: {e}"),
+            ))
+        }
     }
     if !c.conditions.is_empty() {
         return Some(stop(

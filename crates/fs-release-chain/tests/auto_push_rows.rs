@@ -172,3 +172,20 @@ fn every_repo_has_its_own_newest_head() {
         ["fs-x", "fs-y"]
     );
 }
+
+#[test]
+fn only_a_later_plain_landing_yes_of_the_same_advisor_takes_a_refusal_away() {
+    let yes = "YES to land ff at exactly this head";
+    let base = row("fs-x", A, yes, "3") + &row("fs-x", A, "NOT YET, one must", "4");
+    for later in [
+        "YES to collect (held)",
+        "CONTENT YES, NOT YET",
+        "YES to TAG v0.1.0",
+        "YES to land ff once the door is released",
+    ] {
+        let text = base.clone() + &row("fs-x", A, later, "4");
+        assert!(candidates(&text)[0].refused_by.contains("4"), "{later}");
+    }
+    let text = base + &row("fs-x", A, yes, "4");
+    assert!(candidates(&text)[0].refused_by.is_empty());
+}

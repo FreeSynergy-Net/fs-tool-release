@@ -7,18 +7,34 @@ use std::path::PathBuf;
 use crate::approval::create_main::{advisor_of, advisors_saying};
 use crate::approval::rows::{Row, Says};
 
-/// Words that put a condition on a row or hold it back when they stand in its NOTES cell (the verdict cell is read by the whitelist `plain_landing`, never by a list of bad words).
-const NOTE_STOPS: [&str; 9] = [
+/// Whole words in the NOTES cell that put a condition on a row or hold it back (the verdict cell is read by the whitelist `plain_landing`, never by a list of bad words).
+const NOTE_WORDS: [&str; 14] = [
     "condition",
-    "not yet",
+    "cond",
     "follows",
     "held",
-    "once ",
-    "until ",
-    "only after",
-    "lands only",
-    "before a landing",
+    "once",
+    "until",
+    "unless",
+    "waits",
+    "after",
+    "when",
+    "if",
+    "requires",
+    "needs",
+    "must",
 ];
+
+/// Phrases of the notes cell that stop a row.
+const NOTE_PHRASES: [&str; 4] = ["not yet", "only after", "lands only", "before a landing"];
+
+fn stops_in_notes(note: &str) -> bool {
+    let low = note.to_ascii_lowercase();
+    NOTE_PHRASES.iter().any(|p| low.contains(p))
+        || low
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|w| NOTE_WORDS.contains(&w))
+}
 
 /// The words a parenthesis of the plain form may hold: the class and the rows it asks for, nothing that can carry a condition.
 const CLASS_WORDS: [&str; 14] = [
@@ -142,11 +158,8 @@ fn one(rows: &[Row], repo: &str) -> Option<Candidate> {
             if !plain_landing(&r.verdict) {
                 return Some(r.verdict.clone());
             }
-            let note = r.notes().unwrap_or_default().to_ascii_lowercase();
-            NOTE_STOPS
-                .iter()
-                .any(|w| note.contains(w))
-                .then(|| format!("note: {}", r.notes().unwrap_or_default()))
+            let note = r.notes().unwrap_or_default();
+            stops_in_notes(note).then(|| format!("note: {note}"))
         })
         .collect();
     let refused_by = refusers(rows, repo, &head);
@@ -176,7 +189,8 @@ fn refusers(rows: &[Row], repo: &str, head: &str) -> BTreeSet<String> {
         let who = advisor_of(r).unwrap_or_else(|| "?".to_string());
         if refuses {
             last.insert(who, true);
-        } else if r.says(head) == Says::Yes {
+        } else if grants_landing(r) && plain_landing(&r.verdict) && r.says(head) == Says::Yes {
+            // only a later plain landing YES of the same advisor takes a refusal away (not a collect, a content YES or a tag row)
             last.insert(who, false);
         }
     }
