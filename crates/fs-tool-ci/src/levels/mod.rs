@@ -10,6 +10,6 @@ mod run;
 mod scan;
 
 pub use data::{loosened, Data, Kind, Stock};
-pub use reexport::{local_aliases, reexported_crates, resolve_crate};
+pub use reexport::{read, resolve_crate, Source};
 pub use run::{judge, run, LevelsArgs};
 pub use scan::{findings, Finding};
