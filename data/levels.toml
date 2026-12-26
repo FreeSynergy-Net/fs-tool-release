@@ -1,0 +1,19 @@
+# Gate `levels` (`fs-ci check-levels --repo <name>`): the direct dependencies of a crate of the new core never skip a layer of `data/repo-graph.toml`, and a crate never
+# re-exports (`pub use`) a crate of another layer. Layers are read from `data/repo-graph.toml` only; this file holds what the owners decided on top.
+# level: "information" (findings are printed, the run is green) until the owners have decided the exceptions; then "red" by the ratchet (a finding outside the stock fails).
+# The stock lists only what exists (measured with `fs-ci check-levels --repo <name> --print-stock`), with an owner and a card each; it only shrinks
+# (`fs-ci check-levels --list-ratchet` against origin/main: a new stock line is red; a line goes when the edge or re-export is gone: the run prints "gone").
+level = "information"
+
+# The named foundation (decided 27.12.2026): the crates of the registry. Every layer may use them directly: an edge to them is never a skip edge.
+# A re-export of one of them is still a finding.
+foundation = ["fs-core-code", "fs-core-time", "fs-core-value", "fs-core-command"]
+
+# Declared composition roots: they pick the parts and hand them on, so their direct edges to lower layers are by design (reported as "accepted root edge").
+[[root]]
+repo = "fs-core-starter"
+crate = "fs-core-starter"
+owner = "the starter owner"
+reason = "the starter builds the whole running thing from its parts: its direct edges to the connector, format and module crates are by design; the unused ones go after the OS-part wave"
+
+# The old stock, measured 27.12.2026 (report of the repo graph owner): filled by `--print-stock` on the local clones, with the owner and what moves where.
