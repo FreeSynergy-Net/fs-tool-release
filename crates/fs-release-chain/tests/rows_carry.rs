@@ -93,7 +93,9 @@ fn a_row_with_a_tag_grant_or_a_condition_does_not_carry() {
         "YES to land ff, no tag, one condition",
         "YES to land ff, no tag; NOT YET for the rest",
         "YES",
-        "YES to land ff, no tag (security class)",
+        "YES to land ff, no tag, on fully green CI at exactly this head (security class)",
+        "YES to land ff, no tag, on fully green CI at exactly this head; also fine",
+        "YES to land ff at exactly this head, once the host lands, no tag",
     ] {
         refused(
             &Plan {
@@ -157,4 +159,55 @@ fn an_old_head_without_a_row_cannot_be_carried() {
     std::fs::write(c.w.root().join("verdict.md"), cut).unwrap();
     let line = refusal(judge(&c.w, None, &[]));
     assert!(line.contains("has no standing YES row"), "{line}");
+}
+
+#[test]
+fn notes_with_a_word_of_doubt_do_not_carry() {
+    for notes in [
+        "read: the diff, lands after the host",
+        "read: once more",
+        "read: security reading",
+        "lands with the next head",
+        "one condition",
+    ] {
+        refused(
+            &Plan {
+                notes,
+                ..Plan::default()
+            },
+            "is not a plain",
+        );
+    }
+}
+
+#[test]
+fn a_plain_row_with_a_class_word_that_is_not_security_carries() {
+    let verdict = "YES to land ff at exactly this head on green branch CI, no tag (normal class)";
+    let c = build(&Plan {
+        verdict,
+        ..Plan::default()
+    });
+    assert!(judge(&c.w, None, &[]).is_ok());
+}
+
+#[test]
+fn a_merge_commit_in_the_new_range_is_refused() {
+    refused(
+        &Plan {
+            merge: true,
+            ..Plan::default()
+        },
+        "holds a merge commit",
+    );
+}
+
+#[test]
+fn a_binary_file_in_the_range_is_refused() {
+    refused(
+        &Plan {
+            file: "blob.bin",
+            ..Plan::default()
+        },
+        "changes a binary file",
+    );
 }

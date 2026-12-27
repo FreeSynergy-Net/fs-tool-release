@@ -64,16 +64,51 @@ fn refuse(why: impl std::fmt::Display) -> Stop {
     Stop::red(format!("carry-refused: {why}"))
 }
 
-/// The verdict of the old row may be inherited: "land ff, no tag", with no condition, no word about a tag but "no tag", and no word "security" (the advisors' reading of the class is not always in the data).
-fn inheritable(verdict: &str) -> bool {
-    let low = verdict.to_ascii_lowercase();
-    let rest = low.replace("no tag", "");
-    low.contains("to land ff")
-        && low.contains("no tag")
-        && !rest.contains("tag")
-        && !low.contains("condition")
-        && !low.contains("not yet")
-        && !low.contains("security")
+/// The plain verdicts that may carry, lower case (the advisors' two written forms of "land ff, no tag").
+const PLAIN: [&str; 2] = [
+    "yes to land ff at exactly this head on green branch ci, no tag",
+    "yes to land ff, no tag, on fully green ci at exactly this head",
+];
+
+/// Words that make a row conditional or name the security class; they stop a carry in the verdict and in the notes.
+const DOUBT: [&str; 9] = [
+    "security",
+    "after",
+    "once",
+    "condition",
+    "conditions",
+    "conditional",
+    "must",
+    "musts",
+    "tag",
+];
+
+fn words(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect()
+}
+
+/// A WHITELIST: the verdict is exactly one of the plain forms, with at most one class word in brackets that is not "security"; the notes hold no word of doubt
+/// (also not "lands with", "not yet").
+fn inheritable(row: &Row) -> bool {
+    let low = row.verdict.to_ascii_lowercase();
+    let plain = match low.split_once(" (") {
+        Some((head, class)) => {
+            let word = class.strip_suffix(" class)").unwrap_or("-");
+            (word.chars().all(|c| c.is_ascii_alphabetic()) && word != "security").then_some(head)
+        }
+        None => Some(low.as_str()),
+    };
+    if !plain.is_some_and(|p| PLAIN.contains(&p.trim())) {
+        return false;
+    }
+    let notes = row.notes().unwrap_or("").to_ascii_lowercase();
+    let seen = words(&notes);
+    !(DOUBT.iter().any(|d| seen.iter().any(|w| w == d))
+        || notes.contains("lands with")
+        || notes.contains("not yet"))
 }
 
 /// A row after `at` that takes the old head back or makes the repo conditional.
@@ -85,6 +120,15 @@ fn later_doubt(rows: &[Row], at: usize, repo: &str, old: &str) -> bool {
             || low.contains("not yet")
             || low.contains("condition")
     })
+}
+
+/// A commit of the range changes a file git sees as binary (`-<TAB>-<TAB>` in the numstat).
+fn has_binary(ctx: &Ctx, range: &str) -> Result<bool, Stop> {
+    let stat = git_out(
+        ctx,
+        &["log", "--numstat", "--format=", "--no-ext-diff", range],
+    )?;
+    Ok(stat.lines().any(|l| l.starts_with("-\t-\t")))
 }
 
 /// `git range-diff` of the two ranges: every line is a pair marked `=`, and there are `count` of them.
@@ -122,7 +166,7 @@ pub fn inherit(
     let old = line.old;
     let row = standing(rows, repo, &old)
         .map_err(|_| refuse(format!("{} has no standing YES row of {repo}", short(&old))))?;
-    if !inheritable(&row.verdict) {
+    if !inheritable(row) {
         return Err(refuse(format!("the row of {} is not a plain `YES to land ff, no tag` (a tag grant or a condition does not carry)", short(&old))));
     }
     let at = rows.iter().rposition(|r| std::ptr::eq(r, row)).unwrap_or(0);
@@ -150,6 +194,23 @@ pub fn inherit(
     }
     if !git::is_ancestor(ctx, dir, &main, head)? || main == head {
         return Err(refuse("the new head is not on top of the current main"));
+    }
+    for range in [format!("{old_base}..{old}"), format!("{main}..{head}")] {
+        if !git_out(ctx, &["rev-list", "--merges", &range])?.is_empty() {
+            return Err(refuse(format!(
+                "{range} holds a merge commit (range-diff leaves merges out)"
+            )));
+        }
+        if has_binary(ctx, &range)? {
+            return Err(refuse(format!(
+                "{range} changes a binary file (range-diff cannot compare its content)"
+            )));
+        }
+    }
+    if list(ctx, &format!("{main}..{head}"))?.len() != count {
+        return Err(refuse(
+            "the new range holds another number of commits than the old row says",
+        ));
     }
     if list(ctx, &format!("{old_base}..{old}"))?.len() != count {
         return Err(refuse("git does not count the commits the old row says"));
