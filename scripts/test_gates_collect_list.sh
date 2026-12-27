@@ -63,7 +63,7 @@ chk "two errors: the list is not in the repo tree" bash -c "[ -z \"\$(git -C '$a
 gates "$app/scripts/gates.sh" "$tmp/l1p" FS_GATES_PROFILE=quick; rc=$?
 chk "profile quick, not defined in the repo: green, visible line, no --profile flag" bash -c "[ $rc -eq 0 ] && grep -q 'profile quick not defined here' '$tmp/o.txt' && ! grep 'cargo nextest run' '$STUBLOG' | grep -q -- --profile"
 gates "$app/scripts/gates.sh" "$tmp/l1s" FS_GATES_PROFILE=quick FS_GATES_ALSO_PROFILE=security; rc=$?
-chk "second profile (security on main) not defined: green, but the Beleg says NICHT gelaufen" bash -c "[ $rc -eq 0 ] && grep -q 'gates-evidence: lokal NICHT gelaufen: test second run with profile security' '$tmp/o.txt'"
+chk "second profile (security on main) not defined: green, but the evidence says NOT run" bash -c "[ $rc -eq 0 ] && grep -q 'gates-evidence: locally NOT run: test second run with profile security' '$tmp/o.txt'"
 mkdir -p "$app/.config"; printf '[profile.quick]\nfail-fast = true\n' >"$app/.config/nextest.toml"
 gates "$app/scripts/gates.sh" "$tmp/l1q" FS_GATES_PROFILE=quick; rc=$?
 chk "profile quick, defined in the repo: nextest gets --profile quick, doc tests do not" bash -c "[ $rc -eq 0 ] && grep -q 'cargo nextest run --color never --profile quick ' '$STUBLOG' && ! grep 'cargo test --doc' '$STUBLOG' | grep -q -- --profile"

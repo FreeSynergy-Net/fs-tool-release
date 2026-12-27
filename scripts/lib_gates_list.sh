@@ -8,7 +8,7 @@ gates_read_rc() {
   if [[ "$v" =~ ^[0-9]+$ ]]; then echo "$v"; else echo 1; fi
 }
 
-# --- [GATE-BELEG]: the report block of every worker report; sourced by gates.sh. A local run is NEVER "CI-equal": it prints `CI-gleich: NEIN` plus what ran and what did NOT run; the proof is the branch CI at the exact head (incl. windows).
+# --- [GATE-EVIDENCE]: the report block of every worker report; sourced by gates.sh. A local run is NEVER "CI-equal": it prints `CI-equal: NO` plus what ran and what did NOT run; the proof is the branch CI at the exact head (incl. windows).
 ACTIONLINT_PIN=1.7.12 # the version lint.yml installs
 # gates_tool_version <tool>: first line of its version output, or "missing".
 gates_tool_version() { command -v "$1" >/dev/null 2>&1 && "$1" "${2:---version}" 2>&1 | sed -n 1,2p | tr '\n' ' ' || echo missing; }
@@ -21,7 +21,7 @@ gates_windows_target() {
 }
 # [PINNED-TOOLCHAIN] gates_pin_toolchain <version of RUST_VERSION> <required>: makes cargo/rustc/clippy/rustfmt of PATH the toolchain CI pins. Already so (CI, rustup): nothing to do. Else the folder
 # $RUSTUP_HOME/toolchains/<version>-*/bin goes in front of PATH (no rustup proxy needed; ALL tools of the gates must be in it, else a tool of the caller's toolchain would run unseen). Nothing is ever installed.
-# Not there: rc 1 with the install command when <required> (--like-ci/--tuev); standard mode goes on and the Beleg says "NICHT CI-gleich". CARGO/RUSTC/RUSTDOC of the caller would pick another toolchain (fs-door-check reads CARGO): unset.
+# Not there: rc 1 with the install command when <required> (--like-ci/--tuev); standard mode goes on and the evidence says "NOT CI-equal". CARGO/RUSTC/RUSTDOC of the caller would pick another toolchain (fs-door-check reads CARGO): unset.
 gates_pin_toolchain() {
   local pin="$1" required="$2" d t have
   unset CARGO RUSTC RUSTDOC
@@ -38,13 +38,13 @@ gates_pin_toolchain() {
 }
 # gates_ci_diff <want> <have> <root> <like>: one line per thing that did NOT run here / differs from CI (never empty: the Windows job never runs locally).
 gates_ci_diff() {
-  case "$2" in "rustc $1 "*) ;; *) echo "toolchain: Toolchain $1 nicht verfuegbar -> NICHT CI-gleich (local '$2'; $1 is not installed here); lints of the other toolchain are not CI lints (clippy ran with the local one PLUS the counter-probe)" ;; esac
+  case "$2" in "rustc $1 "*) ;; *) echo "toolchain: Toolchain $1 not available -> NOT CI-equal (local '$2'; $1 is not installed here); lints of the other toolchain are not CI lints (clippy ran with the local one PLUS the counter-probe)" ;; esac
   [ -n "$4" ] || echo "mode standard: the lint job (shellcheck, actionlint, self tests) and the MSRV check (use --like-ci)"
   [ -z "${FS_GATES_SKIP_TEST:-}" ] || echo "test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST)"
   [ -z "${FS_GATES_DIFF_BASE:-}" ] || [ -n "${no_test:-}" ] || echo "test scope narrowed (FS_GATES_DIFF_BASE=$FS_GATES_DIFF_BASE): not the whole workspace"
   git -C "$3" merge-base HEAD origin/main >/dev/null 2>&1 || echo "origin/main fehlt (NICHT GEPRUEFT: changed files unknown, clippy findings cannot be assigned to the branch)"
   if [ -n "$(gates_windows_target)" ]; then echo "Windows job (native fmt/clippy/TEST on Windows: locally at most clippy --target $(gates_windows_target); cargo test, cfg!(windows), unix-only cfg and target dependencies are not run)"
-  else echo "Windows job (native fmt/clippy/TEST on Windows; no windows target installed: cfg(windows) code, cfg!(windows), unix-only cfg, target dependencies unchecked): Zweig-CI Pflicht (windows)"; fi
+  else echo "Windows job (native fmt/clippy/TEST on Windows; no windows target installed: cfg(windows) code, cfg!(windows), unix-only cfg, target dependencies unchecked): branch CI required (windows)"; fi
   command -v shellcheck >/dev/null 2>&1 || echo "NICHT GEPRUEFT: shellcheck fehlt (CI job lint)"
   if [ -d "$3/.github/workflows" ]; then
     if ! command -v actionlint >/dev/null 2>&1; then echo "NICHT GEPRUEFT: actionlint fehlt (CI job lint)"
@@ -61,7 +61,7 @@ gates_lint_shell() {
 gates_lint_actions() { cd "$1" && actionlint; }
 # gates_lint_selftests <root>: every self test / compile command of lint.yml: single-line `run:` AND `run: |` blocks whose lines are all of the allowed forms (`bash scripts/test_*.sh`, `scripts/test-packaging.sh`,
 # `python3 -I scripts/...`, `python3 -I -m py_compile ...`), run one by one with their rc; any other block/line (curl, apt-get, grep, collecting step ...) is listed as `selftest-skipped: <step name> (mehrzeilig)` and
-# ends in the Beleg as "lokal NICHT gelaufen", never silently skipped. The step is red when one failed. A self test never inherits RUSTUP_TOOLCHAIN or CARGO_TARGET_DIR (the lint job of CI has neither; gates.sh exports the first for its own steps, a build wrapper sets the second). Byte code goes to the scratch folder, never into the tree.
+# ends in the evidence as "locally NOT run", never silently skipped. The step is red when one failed. A self test never inherits RUSTUP_TOOLCHAIN or CARGO_TARGET_DIR (the lint job of CI has neither; gates.sh exports the first for its own steps, a build wrapper sets the second). Byte code goes to the scratch folder, never into the tree.
 # shellcheck disable=SC2154 # finding_work is set by gates.sh (sourced)
 gates_lint_selftests() {
   local c kind bad=0 n=0 rc; cd "$1" || return 1
@@ -118,20 +118,20 @@ gates_clippy_probe() {
   done
   for l in "${!bad[@]}"; do echo "gates-evidence:   lint in a CHANGED file, not allowed: clippy::$l"; done
 }
-# gates_beleg <root> <want> <have> <like-ci> <step rcs...>: the Beleg block: head + time (a Beleg of an old head cannot pass), tool versions, flags, `CI-gleich: NEIN` ALWAYS (no "ja" exists), what ran with its rc, what did NOT run.
-gates_beleg() {
+# gates_evidence <root> <want> <have> <like-ci> <step rcs...>: the evidence block: head + time (a evidence of an old head cannot pass), tool versions, flags, `CI-equal: NO` ALWAYS (no "ja" exists), what ran with its rc, what did NOT run.
+gates_evidence() {
   local root="$1" want="$2" have="$3" like="$4" diff l
   shift 4
   diff="$(gates_ci_diff "$want" "$have" "$root" "$like")"
   echo "gates-evidence: head=$(git -C "$root" rev-parse HEAD 2>/dev/null || echo unknown); time=$(date -u +%Y-%m-%dT%H:%M:%SZ); mode=$([ -n "$like" ] && echo like-ci || echo standard)"
   echo "gates-evidence: rustc=${have}; ci-toolchain=${want}; shellcheck=$(gates_tool_version shellcheck); actionlint=$(gates_tool_version actionlint -version); clippy=--workspace --all-targets --all-features --locked --keep-going -- ${GATES_CLIPPY_TAIL[*]}"
-  echo "gates-evidence: CI-gleich: NEIN - Zweig-CI am genauen Kopf (inkl. windows) ist der Beleg"
-  echo "gates-evidence: lokal gelaufen: $*"
-  while read -r l; do [ -z "$l" ] || echo "gates-evidence: lokal NICHT gelaufen: $l"; done <<<"$diff"
-  # [NICHT-GELAUFEN-NIE-GRUEN] a run that was SKIPPED (profile not defined by the caller, nothing changed) says `gates-skipped: <what>` in its step output or in land.out: never "ran, rc=0" in the Beleg
-  while IFS= read -r l; do echo "gates-evidence: lokal NICHT gelaufen: ${l#gates-skipped: }"; done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
+  echo "gates-evidence: CI-equal: NO - the branch CI at the exact head (incl. windows) is the proof"
+  echo "gates-evidence: locally run: $*"
+  while read -r l; do [ -z "$l" ] || echo "gates-evidence: locally NOT run: $l"; done <<<"$diff"
+  # [NOT-RUN-NEVER-GREEN] a run that was SKIPPED (profile not defined by the caller, nothing changed) says `gates-skipped: <what>` in its step output or in land.out: never "ran, rc=0" in the evidence
+  while IFS= read -r l; do echo "gates-evidence: locally NOT run: ${l#gates-skipped: }"; done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
   if [ -r "${finding_work:-/nonexistent}/selftests.out" ]; then
-    while read -r l; do echo "gates-evidence: lokal NICHT gelaufen: ${l#selftest-skipped: }"; done < <(grep '^selftest-skipped: ' "$finding_work/selftests.out")
+    while read -r l; do echo "gates-evidence: locally NOT run: ${l#selftest-skipped: }"; done < <(grep '^selftest-skipped: ' "$finding_work/selftests.out")
   fi
   case "$diff" in *toolchain:*) gates_clippy_probe "$root" ;; esac
   echo "gates-evidence: green here is NOT proof of a green CI; the report names what did not run here and the CI run id of the branch CI at the head"
@@ -165,7 +165,7 @@ gates_land_steps() {
     echo "gates: landing-head test runs ($profiles) on the WHOLE workspace (no usable base commit: '${base:0:12}')"
   fi
   for p in $profiles; do
-    # a profile the caller does not define: NO step (a step would print `rc=0` and the Beleg would say "ran"); the gate stays green, the Beleg says `lokal NICHT gelaufen`
+    # a profile the caller does not define: NO step (a step would print `rc=0` and the evidence would say "ran"); the gate stays green, the evidence says `locally NOT run`
     if ! bash "$d/test-gate.sh" --defined "$p"; then
       echo "gate test-$p: SKIPPED (profile $p not defined in .config/nextest.toml)"
       echo "gates-skipped: test-$p (profile $p not defined in .config/nextest.toml)" | tee -a "$finding_work/land.out"
@@ -197,7 +197,7 @@ gates_rust_files() {
   return "$rc"
 }
 # gates_data_mode_check <root>: step `data-mode` of gates.sh, run when there is a scaffold.toml or a commands.toml (module data mode) but no Cargo.toml in the root. Green ONLY for a pure data repo (NO Cargo.toml/Cargo.lock/*.rs anywhere in the
-# file list): it then says out loud which gates do not run (`gates-skipped:` lines are copied into the Beleg as "lokal NICHT gelaufen"). A Rust repo that lost or hid its manifest is red.
+# file list): it then says out loud which gates do not run (`gates-skipped:` lines are copied into the evidence as "locally NOT run"). A Rust repo that lost or hid its manifest is red.
 gates_data_mode_check() {
   local root="$1" what found
   found="$(gates_rust_files "$root")" || { echo "gates FAILED: the file list of $root could not be read (git ls-files), so the repo kind is unknown" >&2; return 1; }
@@ -279,5 +279,5 @@ gates_tuev_block() {
     [ -z "$l" ] || { s="${l#gates-skipped: }"; body+="  - stufe=${s%% *} ort=- rc=- art=nicht-gelaufen reason=${s#* }"$'\n'; cnt=$((cnt + 1)); }
   done < <(grep -h '^gates-skipped: ' "${finding_work:-/nonexistent}"/*.out 2>/dev/null || true)
   if [ "$cnt" -eq 0 ]; then echo "tuev-maengel: keine"; else echo "tuev-maengel:"; printf '%s' "$body"; fi
-  echo "tuev-hinweis: CI-Job windows am genauen Kopf ist der Beleg fuer Windows (CI-Sache, lokal nicht pruefbar)"
+  echo "tuev-hinweis: CI-Job windows am genauen Kopf ist der evidence fuer Windows (CI-Sache, lokal nicht pruefbar)"
 }

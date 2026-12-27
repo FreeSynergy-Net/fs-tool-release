@@ -4,7 +4,7 @@
 # drift (tests/packaging/gates.sh enforces that). The toolchain is the one in RUST_VERSION (pinned; see DESIGN.md);
 # --like-ci and --tuev fail when it is not installed ([PINNED-TOOLCHAIN], scripts/lib_gates_list.sh).
 #   scripts/gates.sh <repo root> && git push ... && git tag ...
-# --no-test ([VOR-JEDEM-PUSH]): --like-ci without the test steps (test, doctest, landing runs, self tests); clippy stays on the WHOLE workspace. Listed in the Beleg as not run.
+# --no-test ([VOR-JEDEM-PUSH]): --like-ci without the test steps (test, doctest, landing runs, self tests); clippy stays on the WHOLE workspace. Listed in the evidence as not run.
 # Run it on a fresh clone. Do not rely on `set -e` in a tool call: the shell wrapper runs commands inside an
 # `&&` list, where bash ignores it. Inside this script it works.
 set -euo pipefail
@@ -12,7 +12,7 @@ set -euo pipefail
 # (a pipe into them hides the exit code of the gate): rule [GATE-PIPEFAIL], pinned by crates/fs-release/tests/workflows_pflege12.rs.
 trap 'echo "gates FAILED: line $LINENO: rc=$?" >&2' ERR
 like_ci=""; tuev=""; no_test=""; repo_arg=""; gates_run_tmp=""; want_library="${FS_GATES_LIBRARY:-}"
-for a in "$@"; do # [GATE-BELEG] --like-ci (anywhere) also runs the lint job of CI, its self tests and MSRV; the Beleg (a "ja" verdict does not exist) is printed in every mode
+for a in "$@"; do # [GATE-EVIDENCE] --like-ci (anywhere) also runs the lint job of CI, its self tests and MSRV; the evidence (a "ja" verdict does not exist) is printed in every mode
   case "$a" in --like-ci) like_ci=1 ;; --tuev) tuev=1; like_ci=1 ;; --no-test) no_test=1; like_ci=1 ;; --library) want_library=1 ;; -*) echo "gates FAILED: unknown option $a" >&2; exit 2 ;; *) [ -z "$repo_arg" ] || { echo "gates FAILED: second path $a" >&2; exit 2; }; repo_arg="$a" ;; esac
 done
 if [ -n "$no_test" ] && [ -n "$tuev" ]; then echo "gates FAILED: --no-test and --tuev exclude each other" >&2; exit 2; fi
@@ -214,8 +214,8 @@ else
     skip=(-E "not test(=$FS_GATES_SKIP_TEST)")
     echo "gates: test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST, named exception of gates-complete; not green for this test)"
   fi
-  # [DATA-MODE] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `data-mode`, its `gates-skipped:` lines end up in the Beleg as
-  # "lokal NICHT gelaufen"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
+  # [DATA-MODE] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `data-mode`, its `gates-skipped:` lines end up in the evidence as
+  # "locally NOT run"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
   data_mode=""
   # A MODULE repo of the data kind has `commands.toml` as its only source (no crate around data, no committed generated file): the same mode, plus the step `commands`.
   if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f commands.toml ]; }; then
@@ -279,11 +279,11 @@ else
   # bin-build: every binary crate builds with default features only (no dev or test feature), one row per platform in data/platforms.toml. Own file, tool crates/fs-tool-bin-build.
   step bin-build error bash "$here/bin-build-gate.sh" "$root"
   fi
-  # --like-ci: the lint job of CI (the tool missing = "NICHT GEPRUEFT" in the Beleg, never silently skipped) and, with rustup, the MSRV job
+  # --like-ci: the lint job of CI (the tool missing = "NICHT GEPRUEFT" in the evidence, never silently skipped) and, with rustup, the MSRV job
   if [ -n "$like_ci" ]; then
     if command -v shellcheck >/dev/null 2>&1; then step shellcheck lint gates_lint_shell "$root"; fi
     if [ -d .github/workflows ] && command -v actionlint >/dev/null 2>&1; then step actionlint lint gates_lint_actions "$root"; fi
-    # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NICHT GEPRUEFT" in the Beleg (gates_ci_diff), never silently skipped
+    # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NICHT GEPRUEFT" in the evidence (gates_ci_diff), never silently skipped
     wintarget="$(gates_windows_target)"
     if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- "${GATES_CLIPPY_TAIL[@]}"; fi
     if [ -z "$no_test" ] && [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
@@ -307,7 +307,7 @@ else
   step guard error gates_guard_compare "$guard_snap" "$guard_snap.end"
   gates_findings_write
   gates_timing_table
-  gates_beleg "$root" "$RUSTUP_TOOLCHAIN" "$(rustc --version)" "$like_ci" "${step_rcs[@]}" | tee -a "$findings_file"
+  gates_evidence "$root" "$RUSTUP_TOOLCHAIN" "$(rustc --version)" "$like_ci" "${step_rcs[@]}" | tee -a "$findings_file"
   tuev_bad=0
   if [ -n "$tuev" ]; then
     tuev_block="$(gates_tuev_block)"

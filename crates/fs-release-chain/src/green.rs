@@ -1,6 +1,6 @@
 //! Pattern: Specification – decides from the runs of one commit alone whether it is green (no I/O; the step feeds it).
 //!
-//! Rule [NICHT-GELAUFEN-NIE-GRUEN]: only `success` is green. `skipped`, `neutral`, `cancelled` are never green; the one
+//! Rule [NOT-RUN-NEVER-GREEN]: only `success` is green. `skipped`, `neutral`, `cancelled` are never green; the one
 //! exception is a workflow the repo profile lists by name as "not applicable", and that is printed in the evidence.
 
 use std::collections::{BTreeMap, BTreeSet};

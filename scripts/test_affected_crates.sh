@@ -120,9 +120,9 @@ land_run() { # <base> [profiles]: output in $GK/out, cargo words in $GK/cargo.lo
   : >"$GK/cargo.log"
   PATH="$GK/bin:$PATH" CI=true TMPDIR="$tmp" FS_GATES_FEHLERLISTE_DIR="$tmp" FS_GATES_LAND_BASE="$1" FS_GATES_LAND_PROFILES="${2-picture platform}" bash "$GK/scripts/gates.sh" "$W" >"$GK/out" 2>&1
 }
-undef_ok() { # the caller has no profile picture/platform: green, no `gate test-picture: rc=` line, the Beleg lists both as not run
+undef_ok() { # the caller has no profile picture/platform: green, no `gate test-picture: rc=` line, the evidence lists both as not run
   local rc=0; land_run "$head3" || rc=$?
-  [ "$rc" = 0 ] && ! grep -q '^gate test-picture: rc=' "$GK/out" && grep -q '^gate test-picture: SKIPPED' "$GK/out" && grep -q 'gates-evidence: lokal NICHT gelaufen: test-picture (profile picture not defined' "$GK/out" && grep -q 'gates-evidence: lokal NICHT gelaufen: test-platform' "$GK/out" && ! grep -q -- '--profile picture' "$GK/cargo.log"
+  [ "$rc" = 0 ] && ! grep -q '^gate test-picture: rc=' "$GK/out" && grep -q '^gate test-picture: SKIPPED' "$GK/out" && grep -q 'gates-evidence: locally NOT run: test-picture (profile picture not defined' "$GK/out" && grep -q 'gates-evidence: locally NOT run: test-platform' "$GK/out" && ! grep -q -- '--profile picture' "$GK/cargo.log"
 }
 land_cases() {
   local rc=0 why="" headnow
@@ -146,12 +146,12 @@ land_cases() {
   grep -q 'landing-head test runs (picture platform) on the WHOLE workspace' "$GK/out" || why="$why; unknown commit: fallback not said"
   land_run "$head3" "platform;id" || rc=$?
   [ "$rc" = 2 ] || why="$why; bad profile name not refused (rc $rc)"
-  # [NICHT-GELAUFEN-NIE-GRUEN] no change since the base: no rc line, the Beleg says NICHT gelaufen
+  # [NOT-RUN-NEVER-GREEN] no change since the base: no rc line, the evidence says NOT run
   land_run "$headnow" || true
-  { ! grep -q '^gate test-picture: rc=' "$GK/out" && grep -q 'gates-evidence: lokal NICHT gelaufen: test-picture (no changed crate' "$GK/out" && grep -q 'gates-evidence: lokal NICHT gelaufen: test-platform' "$GK/out"; } || why="$why; no change: shown as run (or not as not run)"
+  { ! grep -q '^gate test-picture: rc=' "$GK/out" && grep -q 'gates-evidence: locally NOT run: test-picture (no changed crate' "$GK/out" && grep -q 'gates-evidence: locally NOT run: test-platform' "$GK/out"; } || why="$why; no change: shown as run (or not as not run)"
   rm -f "$W/.config/nextest.toml"
   undef_ok "$GK/scripts" || why="$why; undefined profile shown as run, or not as not run"
-  # mutant: the check before `step` removed -> the profile is run as a step (rc=0 line, no NICHT gelaufen) -> undef_ok must turn red
+  # mutant: the check before `step` removed -> the profile is run as a step (rc=0 line, no NOT run) -> undef_ok must turn red
   cp "$GK/scripts/lib_gates_list.sh" "$tmp/lib.keep"
   python3 -I - "$GK/scripts/lib_gates_list.sh" <<'PY'
 import sys

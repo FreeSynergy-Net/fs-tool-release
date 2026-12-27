@@ -233,7 +233,7 @@ jobs:
         id: licence-gate-self
         continue-on-error: true
         run: bash scripts/test_licence_gate.sh
-      - name: gates --like-ci and Beleg self test (301-line test file, foreign toolchain, mutants)
+      - name: gates --like-ci and evidence self test (301-line test file, foreign toolchain, mutants)
         id: gates-like-ci
         continue-on-error: true
         run: bash scripts/test_gates_like_ci.sh
