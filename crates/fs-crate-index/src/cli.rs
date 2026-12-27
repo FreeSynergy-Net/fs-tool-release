@@ -4,6 +4,7 @@ use clap::{Parser, Subcommand};
 
 use crate::apply::{apply, not_entered, ApplyArgs};
 use crate::library_plan::{plan as library_plan, LibraryPlanArgs};
+use crate::lock::{lock, LockArgs};
 use crate::publish::{publish, PublishArgs};
 use crate::scan::{scan, ScanArgs};
 use crate::semver::{gate, SemverArgs};
@@ -33,6 +34,8 @@ enum Sub {
     Semver(SemverArgs),
     /// Library release: the publishable crates of the workspace and which are security-listed (JSON); refuses a repo without a tracked Cargo.lock.
     LibraryPlan(LibraryPlanArgs),
+    /// Make the `Cargo.lock` of a library repo from the registry (own commit with `--commit`), or with `--check` check the committed one against the index (complete, checksums, not yanked).
+    Lock(LockArgs),
     /// Wait for a version to show up in the index; after the time a clear blocker text.
     Wait(WaitArgs),
     /// Withdraw ONE version (`yanked: true` in its line; line and `.crate` stay; reason in the commit message; one commit, no push; already yanked = RED, nothing changed).
@@ -112,6 +115,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
                 1
             }
         },
+        Sub::Lock(a) => report("crate-index lock", lock(&a), |l| l),
         Sub::Yank(a) => report("crate-index yank", yank(&a), |l| l),
         Sub::CheckIndexLines(a) => report("crate-index check-index-lines", check_lines(&a), |l| l),
         Sub::Wait(a) => report("crate-index wait", wait(&a), |()| "in the index".into()),
