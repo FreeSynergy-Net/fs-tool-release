@@ -18,7 +18,7 @@ check() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got '$2', want '$3')";
 printf '#!/usr/bin/env bash\nshift 2\nexec "$@"\n' >"$tmp/limited.sh"; chmod +x "$tmp/limited.sh"
 export LIMITED_SH="$tmp/limited.sh" BUILD_NO_SHARED_TARGET=1 BUILD_NO_SCCACHE=1 BUILD_NO_LLD=1 BUILD_NO_AUTO_CLEANUP=1 BUILD_STALL_S=0
 export BUILD_SLOTS_WARN_FILE="$tmp/warn.txt"
-export BUILD_LOAD_MAX=0   # the load guard is tested on its own below; the real load of the machine must not decide the other tests
+export BUILD_LOAD_MAX=0 BUILD_START_GAP=0   # the load guard is tested on its own below; the real load of the machine must not decide the other tests
 unset BUILD_SLOTS BUILD_TEST BUILD_NOW_NS BUILD_START_NS BUILD_PRIORITY BUILD_AGING_S BUILD_SLOTS_MAX
 newdir() { rm -rf "$tmp/d"; mkdir -p "$tmp/d/build.wait"; export BUILD_DIR="$tmp/d"; }
 
@@ -113,5 +113,31 @@ out="$(BUILD_SLOTS=1 BUILD_LOAD_MAX=40 BUILD_SLOTS_LOADAVG="$tmp/load-low" bash 
 check "load guard: load 1 starts" "$out" "started"
 out="$(BUILD_SLOTS=1 BUILD_LOAD_MAX=0 BUILD_SLOTS_LOADAVG="$tmp/load-high" bash "$tool" echo started 2>/dev/null)"
 check "load guard: BUILD_LOAD_MAX=0 is off" "$out" "started"
+
+# start stagger: under pressure (load >= 20) a start only 60 s after the last one; below 20 or with 0 no stagger
+newdir
+printf '30.00 30.00 30.00 1/100 1\n' >"$tmp/load-mid"
+date +%s >"$BUILD_DIR/build.last-start"
+out="$(BUILD_SLOTS=1 BUILD_START_GAP=60 BUILD_SLOTS_LOADAVG="$tmp/load-mid" BUILD_TIMEOUT=3 bash "$tool" echo started 2>/dev/null)"; rc=$?
+check "stagger: a start right after the last one waits (load 30)" "$out" ""
+[ "$rc" -ne 0 ] && ok "stagger: the wait ends in the timeout" || bad "stagger: the wait ends in the timeout"
+echo 1 >"$BUILD_DIR/build.last-start"
+out="$(BUILD_SLOTS=1 BUILD_START_GAP=60 BUILD_SLOTS_LOADAVG="$tmp/load-mid" bash "$tool" echo started 2>/dev/null)"
+check "stagger: an old last start lets the build go" "$out" "started"
+now_stamp="$(cat "$BUILD_DIR/build.last-start")"; [ "$now_stamp" -gt 1000000 ] && ok "stagger: the start is stamped" || bad "stagger: the start is stamped"
+date +%s >"$BUILD_DIR/build.last-start"
+out="$(BUILD_SLOTS=1 BUILD_START_GAP=60 BUILD_SLOTS_LOADAVG="$tmp/load-low" bash "$tool" echo started 2>/dev/null)"
+check "stagger: below load 20 there is no stagger" "$out" "started"
+out="$(BUILD_SLOTS=1 BUILD_START_GAP=0 BUILD_SLOTS_LOADAVG="$tmp/load-mid" bash "$tool" echo started 2>/dev/null)"
+check "stagger: BUILD_START_GAP=0 is off" "$out" "started"
+if ( exec 7>>"$BUILD_DIR/build.start.lock"; flock -n 7 ); then ok "stagger: the start lock is free after the build"; else bad "stagger: the start lock is free after the build"; fi
+
+# the herd: three waiters wake together under load 30 with an old last start and three free slots: exactly ONE starts in the first minute
+newdir
+echo 1 >"$BUILD_DIR/build.last-start"
+for n in 1 2 3; do BUILD_SLOTS=3 BUILD_START_GAP=60 BUILD_SLOTS_LOADAVG="$tmp/load-mid" BUILD_TIMEOUT=5 bash "$tool" echo "started-$n" >"$tmp/herd-$n" 2>/dev/null & done
+wait
+started="$(cat "$tmp"/herd-* | grep -c '^started-')"
+check "stagger: of three waiters under load exactly one starts" "$started" "1"
 
 if [ "$fails" = 0 ]; then echo "test_build_slot: all ok"; else echo "test_build_slot: $fails failures"; exit 1; fi
