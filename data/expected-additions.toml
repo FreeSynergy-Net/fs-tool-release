@@ -2,9 +2,90 @@
 # freeze: fs-crates commit 4c7064c6619ec8ab0ed665ec77277f9ed8130dc9
 
 [[addition]]
+cksum = "60e915372767007507a4e1880a864ab3d7c5b739c723e7ae92ac9dcb9a7ac948"
+crate = "fs-core-code"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "edc37e207f784be15730e4f4228a4448ed04272d"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "d0fb575c235f346289d129177da01516d861424d47aca2054d13df7e4af50ca0"
+crate = "fs-core-command"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "edc37e207f784be15730e4f4228a4448ed04272d"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "271227831b876ad3109d28e97309516bbee4f2ecb313363deecc09f321ac163a"
+crate = "fs-core-object-text"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
+tag = "v0.9.0"
+version = "0.9.0"
+
+[[addition]]
+cksum = "8a089d19772e79c295206382927de41124e465ccabde3f310ee328cbbc662174"
+crate = "fs-core-object-text-icu"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
+tag = "v0.9.0"
+version = "0.9.0"
+
+[[addition]]
+cksum = "e3bbe6cce8eb5cb94dcbd897259f218bb745556a7076d479be081e9521839f97"
+crate = "fs-core-registry"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "edc37e207f784be15730e4f4228a4448ed04272d"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "953c8f70c92f0beb460ec8c030e9d9beeb283558e18cd5090404ac7659f3fac7"
+crate = "fs-core-time"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "edc37e207f784be15730e4f4228a4448ed04272d"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "e8c12df3b0be008937fd0c6848078eba27ebdbfcc09e53c9aa10ea6853054f80"
+crate = "fs-core-value"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "edc37e207f784be15730e4f4228a4448ed04272d"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
 cksum = "d6eef3af0487f3fa4edebf248a85057aca9f4fb470cea9f6f1578b5ba92c9351"
 crate = "fs-kernel-scene-stage"
 index_commit = "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
 kind = "old-index"
 reason = "old kernel line, not attested: taken by the old index after the import source and before the freeze point"
 version = "0.11.0"
+
+[[addition]]
+cksum = "a161c4e330ba3420979bfc466b4cd57e745df4736944f0d6fb526e22dd7b1a4c"
+crate = "fs-object"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
+tag = "v0.9.0"
+version = "0.9.0"
+
+[[addition]]
+cksum = "e9de4b247f495149b34622990ec03d0021eb7322660739b4a4e66d7b108e877c"
+crate = "fs-objects"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
+tag = "v0.9.0"
+version = "0.9.0"
