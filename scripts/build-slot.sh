@@ -27,6 +27,9 @@
 #                  Läuft llama-server (GTT > 50 GB): BUILD_SLOTS=2.
 #   BUILD_LOAD_MAX load guard: no command starts while the 1-minute load average is at or above this (default 40; 0 = off). The call waits (the
 #                  queue and BUILD_TIMEOUT still apply) and says so every minute; a running build is never touched. BUILD_SLOTS_LOADAVG = test file.
+#   BUILD_START_GAP  start stagger under pressure (default 60 s; 0 = off): while the 1-minute load is at or above BUILD_GAP_LOAD (default 20), a new build starts
+#                  only if the last start (file BUILD_DIR/build.last-start) is at least this many seconds ago; the check and the slot are taken under one
+#                  lock (BUILD_DIR/build.start.lock), so waiters that wake together cannot all start at once when the load dips under BUILD_LOAD_MAX.
 #   BUILD_JOBS     cargo jobs (default 8)
 #   BUILD_PRIORITY 0..9, 0 = highest (default 5). A waiting call only competes for a free slot if no
 #                  waiting call with a LOWER number exists; equal numbers: earlier waiter first (FIFO).
@@ -305,7 +308,22 @@ load_high() {
   awk -v l="${l:-0}" -v t="$max" 'BEGIN{exit !(l>=t)}' && { load_now="${l:-0}"; return 0; }
   return 1
 }
-load_now=0; load_said=-60
+load_now=0; load_said=-60; gap_held=0
+# Start stagger: rc 0 = this call may NOT start now. On rc 1 under pressure the start lock (fd 7) is held until the slot is taken or given up.
+gap_blocked() {
+  local gap="${BUILD_START_GAP:-60}" thr="${BUILD_GAP_LOAD:-20}" l now last
+  case "$gap" in ''|*[!0-9]*) gap=60 ;; esac
+  case "$thr" in ''|*[!0-9]*) thr=20 ;; esac
+  [ "$gap" -gt 0 ] || return 1
+  l="$(awk '{print $1}' "${BUILD_SLOTS_LOADAVG:-/proc/loadavg}" 2>/dev/null || true)"
+  awk -v l="${l:-0}" -v t="$thr" 'BEGIN{exit !(l>=t)}' || return 1
+  exec 7>>"$dir/build.start.lock"
+  if ! flock -n 7; then exec 7>&-; return 0; fi
+  now="$(date +%s)"; last="$(cat "$dir/build.last-start" 2>/dev/null || echo 0)"
+  case "$last" in ''|*[!0-9]*) last=0 ;; esac
+  if [ $((now - last)) -lt "$gap" ]; then exec 7>&-; return 0; fi
+  gap_held=1; return 1
+}
 
 deadline=$((SECONDS + timeout_s))
 while :; do
@@ -316,12 +334,14 @@ while :; do
     go=0; stalled=0
     if [ $((SECONDS - load_said)) -ge 60 ]; then echo "build-slot: load ${load_now} >= ${BUILD_LOAD_MAX:-40}: waiting (BUILD_LOAD_MAX=0 switches the guard off)" >&2; load_said=$SECONDS; fi
   fi
+  if [ "$go" -eq 1 ] && gap_blocked; then go=0; stalled=0; fi
   if [ "$go" -eq 1 ]; then
   for ((i = 1; i <= slots; i++)); do
     exec 9>>"$dir/build.lock.$i"
     if flock -n 9; then
       rm -f -- "$mywait"
       echo "build-slot: slot $i of $slots acquired (priority $prio)" >&2
+      if [ "$gap_held" -eq 1 ]; then date +%s > "$dir/build.last-start" 2>/dev/null || true; exec 7>&-; gap_held=0; fi
       if [ "$stalled" -eq 1 ]; then
         w=$(( ($(now_ns) - stall_since) / 1000000000 ))
         msg="$(date -u '+%Y-%m-%d %H:%M:%S') UTC build-slot: Stillstand aufgeloest: Slot frei seit ${w}s, aeltester Wartender PID $$ (Prio $prio) nimmt Slot $i"
@@ -357,6 +377,7 @@ while :; do
     fi
     exec 9>&-
   done
+  if [ "$gap_held" -eq 1 ]; then exec 7>&-; gap_held=0; fi
   fi
   if [ "$SECONDS" -ge "$deadline" ]; then
     echo "build-slot: timeout after ${timeout_s}s waiting for a slot" >&2
