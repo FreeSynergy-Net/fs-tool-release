@@ -12,6 +12,7 @@ mod compare;
 mod crate_dir;
 mod data_lists;
 mod extra_file;
+mod gaps;
 mod generate;
 mod import;
 mod import_file;
@@ -32,6 +33,7 @@ pub use data_lists::{
     RegistryAddresses, SIGNER_ORG,
 };
 pub use extra_file::{check_extra, ExtraRow, OldIndexHistory};
+pub use gaps::version_gaps;
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};
 pub use import_file::{
