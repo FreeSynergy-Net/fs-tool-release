@@ -37,3 +37,16 @@ fn the_same_repo_may_repeat_a_package_and_other_packages_do_not_clash() {
     assert!(parse_allow("o/r 0.1.0 a\no/r 0.2.0 a b\n").is_ok());
     assert!(parse_allow("o/x 0.1.0 a\no/y 0.1.0 b\n").is_ok());
 }
+
+#[test]
+fn another_spelling_of_the_same_index_name_is_the_same_package() {
+    let old = "o/fs-kernel-objects 0.7.0 fs-objects\n";
+    assert!(parse_allow(&format!("{old}o/fs-core-object 0.9.0 fs_objects\n")).is_err());
+    assert!(parse_allow(&format!("o/fs-core-object 0.9.0 fs_objects\n{old}")).is_err());
+}
+
+#[test]
+fn an_upper_case_package_name_is_refused_at_parse() {
+    assert!(parse_allow("o/r 0.1.0 FS-objects\n").is_err());
+    assert!(parse_allow("o/r 0.1.0 fs_objects\n").is_ok());
+}
