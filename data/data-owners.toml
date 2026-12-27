@@ -1,0 +1,224 @@
+# data/data-owners.toml: the ONE owner of every data file of this folder, written for the split of the tool into two repos (PAPER-tool-split R2, step 1).
+# Owner "fs-tool-ci" = what every repo's CI reads; owner "fs-tool-release" = what only the lander and the index generator read. A file the OTHER repo
+# also reads is `shared = true` (the owner is fs-tool-ci; fs-tool-release reads it at its pin of fs-tool-ci, never a copy). A test (tests/data_owners.rs)
+# fails on a file without an entry, an entry without a file, a file read by crates of both repos that is not shared, and a file of fs-tool-release read by a
+# crate of fs-tool-ci. A new data file needs its entry in the same head. Changed only with rows of two advisors (security class).
+
+# The side of every crate (a crate that is not listed fails the test: nothing is read by an unclassified crate). `lib` crates read no data file of this folder.
+[crates]
+fs-tool-ci = ["fs-gate", "fs-door-check", "fs-neutral-check", "fs-texts-pack", "fs-program-rule", "fs-blueprint", "fs-tool-bin-build", "fs-tool-pointer-text", "fs-tool-ci", "fs-tool-floor-check", "fs-tool-samples"]
+fs-tool-release = ["fs-release-chain", "fs-crate-index", "fs-tool-allow-list", "fs-tool-index-generator", "fs-tool-index-github", "fs-release", "fs-tool-review-depth"]
+lib = ["fs-tool-sys"]
+
+[[file]]
+name = "ci-cancel.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "core-family.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "crate-names-baseline.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "crate-names.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "english-names-allow.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "english-names-baseline.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "english-names-glossary.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "fs-crates-carry-remote.txt"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "fs-crates-entry-paths.regex"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "gate-contracts.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "gate-profiles.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "gate-stock.toml"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
+name = "identity.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "ios-green.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "msrv.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "name-families.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "pin-deps-new-names.txt"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "platform-repos.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "platform-targets.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "platforms.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "program-code-data.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "program-code-legacy.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "rename-stage2-map.toml"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
+name = "retired-crate-names.tsv"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
+name = "repo-graph.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "retired-mentions-allowed.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "retired-names-wave.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "sealed-constructors.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "security-floor.toml"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
+name = "security-list.toml"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
+name = "signing-purposes.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "wasm-crates.toml"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "workflow-aliases.tsv"
+owner = "fs-tool-ci"
+
+[[file]]
+name = "accepted-release-workflows.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "allowed-registries.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "build-status-steps.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "build-status-words.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "cleanup-targets.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-import.proof.txt"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-import.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-owner-transfers.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-owners-pinned.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-skip.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crate-yanks.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "crates-index-snapshot.tsv"
+owner = "fs-tool-release"
+
+[[file]]
+name = "observer-old-stock.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "publish-words.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "publish.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "registry-address.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "review-depth.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "run-targets.toml"
+owner = "fs-tool-release"
+
+[[file]]
+name = "runs.toml"
+owner = "fs-tool-release"
