@@ -93,6 +93,7 @@ fn a_row_with_a_tag_grant_or_a_condition_does_not_carry() {
         "YES to land ff, no tag, one condition",
         "YES to land ff, no tag; NOT YET for the rest",
         "YES",
+        "YES to land ff, no tag (security class)",
     ] {
         refused(
             &Plan {
