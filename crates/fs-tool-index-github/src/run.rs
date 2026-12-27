@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use fs_tool_index_generator::{
-    check_attested, check_attested_origin, combine, generate, generate_imports, Release, Releases,
-    Report, Row,
+    check_attested, check_attested_origin, combine, generate, generate_imports, version_gaps,
+    Release, Releases, Report, Row,
 };
 
 use crate::collect_error::CollectError;
@@ -86,8 +86,20 @@ pub fn generate_index(
         &GitOldIndex::new(origin.git_path(), import_dir),
     )?;
     let imported = generate_imports(&data.lists.imports, &crate_files, &data.lists, previous);
+    let report = combine(attested, imported);
+    // A version may not be missing BELOW one that is in the index (registry 0.2.0 before 0.3.0): one red run names all of them.
+    let gaps = version_gaps(&collected_releases, &data.lists, &report);
+    if !gaps.is_empty() {
+        return Err(RunError::Red(format!(
+            "version gaps: {}",
+            gaps.iter()
+                .map(|((name, version), why)| format!("{name} {version}: {why}"))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )));
+    }
     Ok(IndexRun {
-        report: combine(attested, imported),
+        report,
         refusals: collected.refusals,
         tool_commit: data.tool_commit,
         import_commit: data.import_commit,
