@@ -102,6 +102,10 @@ pub fn class_of(ctx: &Ctx, base: &str, head: &str) -> Result<Class, Stop> {
     )?;
     flag(&mut changes, &text);
     let owner = slug.split('/').next().unwrap_or_default();
-    let tool = format!("{owner}/{RELEASE_REPO}");
-    Ok(classify(&changes, &data, &listed, slug, &tool).class)
+    let tools = [
+        format!("{owner}/{RELEASE_REPO}"),
+        format!("{owner}/fs-tool-ci"),
+    ];
+    let tools: Vec<&str> = tools.iter().map(String::as_str).collect();
+    Ok(classify(&changes, &data, &listed, slug, &tools).class)
 }
