@@ -95,7 +95,15 @@ impl Runner for SystemRunner {
         for (k, v) in self.env.iter().chain(cmd.env.iter()) {
             c.env(k, v);
         }
-        let out = c.output()?;
+        // The error names the program and the folder: a bare "No such file or directory" cannot tell a missing program from a missing working folder
+        // (a rerun after the checkout was deleted stopped in `first-tag` with only `io: No such file or directory`).
+        let out = c.output().map_err(|e| {
+            let wd = cmd
+                .cwd
+                .as_ref()
+                .map_or_else(String::new, |d| format!(" in `{}`", d.display()));
+            io::Error::new(e.kind(), format!("cannot run `{}`{wd}: {e}", cmd.program))
+        })?;
         Ok(Out {
             code: out.status.code().unwrap_or(-1),
             stdout: String::from_utf8_lossy(&out.stdout).into_owned(),

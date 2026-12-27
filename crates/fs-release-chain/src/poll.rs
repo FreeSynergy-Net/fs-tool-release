@@ -109,10 +109,14 @@ pub fn wait(ctx: &Ctx, slug: &str, filter: &Filter) -> Result<Verdict, Stop> {
     let mut queued_since: Option<Duration> = None;
     let mut gap = ctx.timing.poll;
     loop {
-        let runs: Vec<Run> = gh::list_runs(ctx, slug)?
-            .into_iter()
-            .filter(|r| filter.matches(r))
-            .collect();
+        // A filter with a sha reads the runs of exactly that commit (fresh, high limit): the newest-50 list of a busy repo can lack a run that started
+        // minutes ago (a tag run: `release-read` halted `ci-missing` for a release run that existed and was green).
+        let listed = if filter.sha.is_empty() {
+            gh::list_runs(ctx, slug)?
+        } else {
+            gh::list_runs_of(ctx, slug, &filter.sha)?
+        };
+        let runs: Vec<Run> = listed.into_iter().filter(|r| filter.matches(r)).collect();
         let now = ctx.clock.now();
         match classify(&runs, &filter.required) {
             Seen::Green => return Ok(Verdict::Green(runs)),

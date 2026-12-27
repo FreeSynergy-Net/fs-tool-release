@@ -140,6 +140,12 @@ pub(crate) fn build_target(c: &Common, runner: &dyn Runner) -> Result<Target, St
     if let Some(s) = &c.slug {
         fs_tool_sys::slug::validate(s)?;
     }
+    if !c.repo_dir.is_dir() {
+        return Err(format!(
+            "--repo-dir {} is not a folder (a checkout that was deleted cannot be released from)",
+            c.repo_dir.display()
+        ));
+    }
     let git = |args: &[&str]| -> Result<String, String> {
         let cmd = Cmd {
             program: "git".into(),
