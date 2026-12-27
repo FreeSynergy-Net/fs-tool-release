@@ -24,6 +24,10 @@ pub struct Plan {
     pub later: Vec<&'static str>,
     /// The machine line: `{old}` `{new}` stand for the shas.
     pub line: &'static str,
+    /// The rebased head is a merge commit that adds a file.
+    pub merge: bool,
+    /// Words that replace `read: the diff on main` in the notes of the old row.
+    pub notes: &'static str,
     /// The class data of the release checkout is on its `origin/main`.
     pub seed: bool,
 }
@@ -37,6 +41,8 @@ impl Default for Plan {
             change: false,
             later: vec![],
             line: "rebase-carry: {old} -> {new}, range-diff =, CI 4711\n",
+            merge: false,
+            notes: "read: the diff on main",
             seed: true,
         }
     }
@@ -81,7 +87,15 @@ pub fn build(plan: &Plan) -> Carry {
     let dir = w.work();
     let base = git(&dir, &["rev-parse", "origin/main"]);
     git(&dir, &["checkout", "--quiet", "-b", "carry", &base]);
-    let old = commit_file(&dir, plan.file, "work\n");
+    let old = commit_file(
+        &dir,
+        plan.file,
+        if plan.file.ends_with(".bin") {
+            "a\0b\n"
+        } else {
+            "work\n"
+        },
+    );
     git(&dir, &["checkout", "--quiet", "-b", "side", &base]);
     let moved = commit_file(&dir, "other.txt", "other\n");
     git(&dir, &["push", "--quiet", "origin", "side:main"]);
@@ -92,8 +106,18 @@ pub fn build(plan: &Plan) -> Carry {
         fs::write(dir.join(plan.file), "other work\n").unwrap();
         git(&dir, &["commit", "--quiet", "--amend", "--no-edit", "-a"]);
     }
+    if plan.merge {
+        git(&dir, &["checkout", "--quiet", "-b", "extra"]);
+        commit_file(&dir, "extra.txt", "extra\n");
+        git(&dir, &["checkout", "--quiet", "carry"]);
+        git(
+            &dir,
+            &["merge", "--quiet", "--no-ff", "-m", "merge", "extra"],
+        );
+    }
     let new = w.head();
-    let mut table = vec![rows::row("fs-demo", &old, &base, 1, plan.verdict)];
+    let first = rows::row("fs-demo", &old, &base, 1, plan.verdict);
+    let mut table = vec![first.replace("read: the diff on main", plan.notes)];
     if !plan.skip_main_row {
         table.push(rows::row("fs-demo", &moved, &base, 1, YES));
     }

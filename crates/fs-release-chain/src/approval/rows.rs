@@ -113,6 +113,12 @@ impl Row {
             .then(|| digits.to_string())
     }
 
+    /// The cell after the verdict (the notes: who read, what was read), without markdown emphasis; empty when the row has none.
+    #[must_use]
+    pub fn notes(&self) -> &str {
+        self.rest.get(2).map_or("", String::as_str)
+    }
+
     /// `N commits on <base>` in the sha cell, when it is written so.
     #[must_use]
     pub fn range(&self) -> Option<(usize, &str)> {
