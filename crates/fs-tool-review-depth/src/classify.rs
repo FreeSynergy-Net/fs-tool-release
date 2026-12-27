@@ -116,19 +116,24 @@ fn same_repo(a: &str, b: &str) -> bool {
     a.eq_ignore_ascii_case(b)
 }
 
-/// The class of a head from its changes. `repo` is `Owner/name` of the head's repo, `tool_repo` the slug of the tool repo.
+/// True when `repo` is one of the tool repos.
+fn is_tool(repo: &str, tool_repos: &[&str]) -> bool {
+    tool_repos.iter().any(|t| same_repo(repo, t))
+}
+
+/// The class of a head from its changes. `repo` is `Owner/name` of the head's repo, `tool_repos` the slugs of the tool repos (the CI repo and the release repo after the split).
 #[must_use]
 pub fn classify(
     changes: &[Change],
     data: &Data,
     security: &Listed,
     repo: &str,
-    tool_repo: &str,
+    tool_repos: &[&str],
 ) -> Verdict {
     let mut class = Class::Machine;
     let mut reasons = Vec::new();
     for change in changes {
-        let (one, why) = classify_one(change, data, security, repo, tool_repo);
+        let (one, why) = classify_one(change, data, security, repo, tool_repos);
         if one > Class::Machine {
             reasons.push(format!("{}: {why}", change.path));
         }
@@ -151,13 +156,13 @@ fn classify_one(
     data: &Data,
     security: &Listed,
     repo: &str,
-    tool_repo: &str,
+    tool_repos: &[&str],
 ) -> (Class, &'static str) {
-    if let Some(why) = security_reason(c, security, repo, tool_repo) {
+    if let Some(why) = security_reason(c, security, repo, tool_repos) {
         return (Class::Security, why);
     }
     if c.status == Status::Renamed {
-        return if same_repo(repo, tool_repo) {
+        return if is_tool(repo, tool_repos) {
             (Class::Security, "a renamed file of the tool repo")
         } else {
             (Class::Normal, "a renamed file is a change of its kind")
@@ -165,7 +170,7 @@ fn classify_one(
     }
     if machine_kind(c, data) {
         (Class::Machine, "machine")
-    } else if same_repo(repo, tool_repo) {
+    } else if is_tool(repo, tool_repos) {
         // the land, tag and row-reader logic, the gates, the scripts, the data and the workflows all live in the tool repo: no path of it outside
         // a machine kind is only normal
         (
@@ -184,7 +189,7 @@ fn security_reason(
     c: &Change,
     security: &Listed,
     repo: &str,
-    tool_repo: &str,
+    tool_repos: &[&str],
 ) -> Option<&'static str> {
     if let Some(old) = &c.old_path {
         // a rename away from a security path is checked on the OLD path too
@@ -195,7 +200,7 @@ fn security_reason(
             proof: None,
             ..c.clone()
         };
-        if let Some(why) = security_reason(&before, security, repo, tool_repo) {
+        if let Some(why) = security_reason(&before, security, repo, tool_repos) {
             return Some(why);
         }
     }
@@ -207,7 +212,7 @@ fn security_reason(
         || SECURITY_NAMES.contains(&name)
         || name.starts_with("rust-toolchain")
         || (c.path.split('/').any(|part| SECURITY_PARTS.contains(&part)) && !pins_exempt(c))
-        || (same_repo(repo, tool_repo)
+        || (is_tool(repo, tool_repos)
             && (SECURITY_PREFIXES.iter().any(|p| c.path.starts_with(p))
                 || AGENT_INPUT.contains(&c.path.as_str())))
     {

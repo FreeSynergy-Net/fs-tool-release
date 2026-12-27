@@ -41,7 +41,18 @@ pub fn class_of(changes: &[Change], repo: &str) -> Class {
         &parse(DATA).expect("data"),
         &security(),
         repo,
-        TOOL,
+        &[TOOL],
+    )
+    .class
+}
+
+pub fn class_in(changes: &[Change], repo: &str, tools: &[&str]) -> Class {
+    classify(
+        changes,
+        &parse(DATA).expect("data"),
+        &security(),
+        repo,
+        tools,
     )
     .class
 }

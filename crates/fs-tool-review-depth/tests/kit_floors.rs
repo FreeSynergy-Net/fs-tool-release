@@ -251,3 +251,31 @@ fn k23_a_forged_pins_proof_does_not_free_a_cargo_or_claude_file() {
         );
     }
 }
+
+#[test]
+fn k23_every_repo_of_the_tool_list_is_a_tool_repo_and_no_other_is() {
+    let tools = ["FreeSynergy-Net/fs-tool-ci", TOOL];
+    let change = [modified("crates/fs-gate/src/lib.rs")];
+    for repo in [
+        "FreeSynergy-Net/fs-tool-ci",
+        "freesynergy-net/FS-TOOL-RELEASE",
+    ] {
+        assert_eq!(class_in(&change, repo, &tools), Class::Security, "{repo}");
+    }
+    assert_eq!(
+        class_in(
+            &[modified("src/lib.rs")],
+            "FreeSynergy-Net/fs-lib-a",
+            &tools
+        ),
+        Class::Normal
+    );
+    assert_eq!(
+        class_in(
+            &[modified("src/lib.rs")],
+            "FreeSynergy-Net/fs-tool-ci",
+            &[TOOL]
+        ),
+        Class::Normal
+    );
+}
