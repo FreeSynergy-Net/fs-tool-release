@@ -124,11 +124,7 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
             .is_some_and(|(o, r)| name_ok(o) && name_ok(r) && !r.contains('/'));
         ensure!(repo_ok, "line {}: `{repo}` is not owner/repo", n + 1);
         ensure!(!packages.is_empty(), "line {}: no package", n + 1);
-        ensure!(
-            packages.iter().all(|p| name_ok(p)),
-            "line {}: bad package name",
-            n + 1
-        );
+        check_package_names(&packages, n + 1)?;
         let from = Version::parse(from).with_context(|| format!("line {}: `{from}`", n + 1))?;
         ensure!(
             until.as_ref().is_none_or(|u| *u >= from),
@@ -170,6 +166,26 @@ pub fn parse_allow_file(text: &str) -> Result<Allow> {
     })
 }
 
+/// The package names of source line `line`: only name characters, and lower case (the index stores a crate under its lower-case name).
+fn check_package_names(packages: &[String], line: usize) -> Result<()> {
+    ensure!(
+        packages.iter().all(|p| name_ok(p)),
+        "line {line}: bad package name"
+    );
+    ensure!(
+        packages
+            .iter()
+            .all(|p| !p.bytes().any(|b| b.is_ascii_uppercase())),
+        "line {line}: a package name is lower case (the index stores a crate under its lower-case name)"
+    );
+    Ok(())
+}
+
+/// The name under which the index stores a crate: ASCII lower case, `_` read as `-` (so `fs-objects`, `fs_objects` and `FS-Objects` are one crate).
+fn index_name(package: &str) -> String {
+    package.to_ascii_lowercase().replace('_', "-")
+}
+
 /// A package belongs to ONE repo at a time: two lines of different repos that name the same package and whose version ranges overlap (an open line has no
 /// `until=`) are refused, so a package that moves to another repo ends the old line with `until=` first.
 fn refuse_one_package_of_two_repos(lines: &[Source]) -> Result<()> {
@@ -183,7 +199,11 @@ fn refuse_one_package_of_two_repos(lines: &[Source]) -> Result<()> {
             if !overlap {
                 continue;
             }
-            if let Some(p) = a.packages.iter().find(|p| b.packages.contains(p)) {
+            if let Some(p) = a
+                .packages
+                .iter()
+                .find(|p| b.packages.iter().any(|q| index_name(p) == index_name(q)))
+            {
                 anyhow::bail!(
                     "package `{p}` is named by `{}` (from {}) and by `{}` (from {}) with overlapping versions: end the old line with `until=X.Y.Z`",
                     a.repo,
