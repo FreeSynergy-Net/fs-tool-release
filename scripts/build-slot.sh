@@ -25,6 +25,8 @@
 #   BUILD_TIMEOUT  seconds to wait for a slot (default 7200)
 #   BUILD_MEM      memory limit for limited.sh (default 20G; 3 slots x 20G = 60G)
 #                  Läuft llama-server (GTT > 50 GB): BUILD_SLOTS=2.
+#   BUILD_LOAD_MAX load guard: no command starts while the 1-minute load average is at or above this (default 40; 0 = off). The call waits (the
+#                  queue and BUILD_TIMEOUT still apply) and says so every minute; a running build is never touched. BUILD_SLOTS_LOADAVG = test file.
 #   BUILD_JOBS     cargo jobs (default 8)
 #   BUILD_PRIORITY 0..9, 0 = highest (default 5). A waiting call only competes for a free slot if no
 #                  waiting call with a LOWER number exists; equal numbers: earlier waiter first (FIFO).
@@ -294,11 +296,26 @@ trap 'rm -f -- "$mywait"' EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 
+# Load guard (a load of 196 on 32 cores jammed the machine on 27.12.2026): the 1-minute load average must be below BUILD_LOAD_MAX before a slot is taken.
+load_high() {
+  local max="${BUILD_LOAD_MAX:-40}" l
+  case "$max" in ''|*[!0-9]*) max=40 ;; esac
+  [ "$max" -gt 0 ] || return 1
+  l="$(awk '{print $1}' "${BUILD_SLOTS_LOADAVG:-/proc/loadavg}" 2>/dev/null || true)"
+  awk -v l="${l:-0}" -v t="$max" 'BEGIN{exit !(l>=t)}' && { load_now="${l:-0}"; return 0; }
+  return 1
+}
+load_now=0; load_said=-60
+
 deadline=$((SECONDS + timeout_s))
 while :; do
   [ -n "$slots_fixed" ] || auto_slots
   go=0; stalled=0
   if ! blocked_by_other; then go=1; elif stall_due; then go=1; stalled=1; fi
+  if [ "$go" -eq 1 ] && load_high; then
+    go=0; stalled=0
+    if [ $((SECONDS - load_said)) -ge 60 ]; then echo "build-slot: load ${load_now} >= ${BUILD_LOAD_MAX:-40}: waiting (BUILD_LOAD_MAX=0 switches the guard off)" >&2; load_said=$SECONDS; fi
+  fi
   if [ "$go" -eq 1 ]; then
   for ((i = 1; i <= slots; i++)); do
     exec 9>>"$dir/build.lock.$i"
