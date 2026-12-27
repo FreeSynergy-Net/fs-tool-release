@@ -173,7 +173,7 @@ branch = "${ .input.branch }"
 "freesynergy.net:done-when" = "ci-green"
 "freesynergy.net:rounds" = 2
 "freesynergy.net:escalate-to" = "escalate-to-controller"
-"freesynergy.net:summary" = "Push by the controller's tool, GitHub CI at exactly the head (all required jobs incl. Windows). Red goes back to `code`. One push per repo per day (plan section 1 point 11): the batch decides when."
+"freesynergy.net:summary" = "Push by the controller's tool, GitHub CI at exactly the head (all required jobs incl. Windows). Red goes back to `code`. There is no push window and no day budget of its own: the batch decides when, and CI is checked between two pushes."
 
 [[do]]
 [do.review]
