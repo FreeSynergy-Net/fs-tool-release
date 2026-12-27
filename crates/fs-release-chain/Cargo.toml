@@ -15,6 +15,8 @@ path = "src/main.rs"
 # The one reader of the registry allow list (and the version of a tag): no second parser in this tool.
 fs-tool-allow-list = { path = "../fs-tool-allow-list" }
 fs-tool-sys = { path = "../fs-tool-sys" }
+# The classifier of the review depth (the class of a head from its diff): the rebase carry asks it, no second class logic in this tool.
+fs-tool-review-depth = { path = "../fs-tool-review-depth" }
 # The one place that knows the sparse layout of the registry index (path of a crate): no second copy in this tool.
 fs-tool-index-generator = { path = "../fs-tool-index-generator" }
 semver = "1"

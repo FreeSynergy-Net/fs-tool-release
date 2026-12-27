@@ -12,14 +12,14 @@ use fs_tool_sys::outcome::Stop;
 const MARKS: &[&str] = &["do not land", "not to land", "nicht landen", "not yet"];
 
 /// `git --no-replace-objects`: a replace ref cannot hide a commit.
-fn git_out(ctx: &Ctx, args: &[&str]) -> Result<String, Stop> {
+pub(crate) fn git_out(ctx: &Ctx, args: &[&str]) -> Result<String, Stop> {
     let all: Vec<&str> = std::iter::once("--no-replace-objects")
         .chain(args.iter().copied())
         .collect();
     git::out(ctx, &ctx.target.repo_dir, &all)
 }
 
-fn list(ctx: &Ctx, range: &str) -> Result<Vec<String>, Stop> {
+pub(crate) fn list(ctx: &Ctx, range: &str) -> Result<Vec<String>, Stop> {
     let text = git_out(ctx, &["rev-list", "--reverse", range])?;
     Ok(text.lines().map(str::to_string).collect())
 }
@@ -75,7 +75,13 @@ pub fn uncovered(
     head: &str,
     first_landing: bool,
 ) -> Result<Vec<String>, Stop> {
-    let mut open = to_land(ctx, head, first_landing)?;
+    let open = to_land(ctx, head, first_landing)?;
+    Ok(open_after_rows(ctx, rows, repo, open))
+}
+
+/// What of `open` no standing YES row of `repo` covers (the filter of [`uncovered`] for any list of commits).
+#[must_use]
+pub fn open_after_rows(ctx: &Ctx, rows: &[Row], repo: &str, mut open: Vec<String>) -> Vec<String> {
     let withdrawn = |from: usize, commit: &str| rows[from..].iter().any(|r| r.withdraws(commit));
     for (at, row) in rows.iter().enumerate() {
         if open.is_empty() {
@@ -90,7 +96,7 @@ pub fn uncovered(
         let covered = range_of(ctx, row, top);
         open.retain(|c| !covered.contains(c) || withdrawn(at + 1, c));
     }
-    Ok(open)
+    open
 }
 
 /// The message of a commit holds a mark that says it must not land.

@@ -5,6 +5,8 @@
 
 mod ack;
 mod advisor_rows;
+pub mod carry;
+mod carry_class;
 mod covered;
 pub mod create_main;
 mod proof;

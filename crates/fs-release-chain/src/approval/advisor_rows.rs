@@ -4,6 +4,7 @@
 
 use fs_kernel_registry::Keyed;
 
+use crate::approval::carry::{self, Carried};
 use crate::approval::covered::{marked, shorts, uncovered};
 use crate::approval::rows::{table, Row, Says};
 use crate::approval::session_verdict::content_addressed;
@@ -22,6 +23,14 @@ const LANDING: &[&str] = &["push", "merge-ff", FIRST_LANDING];
 
 /// The command that creates `main`: no `main` exists to measure the commits against.
 const FIRST_LANDING: &str = "first-landing";
+
+/// Two notes of one proof, joined.
+fn join(a: Option<String>, b: Option<String>) -> Option<String> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(format!("{a};{b}")),
+        (a, b) => a.or(b),
+    }
+}
 
 /// The rows of the reviewers.
 pub struct AdvisorRows;
@@ -87,6 +96,12 @@ impl AdvisorRows {
     /// The rows file, read once: its blob id and its rows. The content that is judged is the
     /// content that is recorded.
     pub(crate) fn read(ctx: &Ctx) -> Result<(String, Vec<Row>), Stop> {
+        let (blob, _, rows) = AdvisorRows::read_text(ctx)?;
+        Ok((blob, rows))
+    }
+
+    /// As [`Self::read`], with the text too (the machine lines of a rebase carry stand in it).
+    fn read_text(ctx: &Ctx) -> Result<(String, String, Vec<Row>), Stop> {
         let Some(file) = &ctx.target.verdict else {
             return Err(Stop::halt(
                 "review",
@@ -94,7 +109,32 @@ impl AdvisorRows {
             ));
         };
         let (blob, text) = content_addressed(ctx, file)?;
-        Ok((blob, table(&text)))
+        let rows = table(&text);
+        Ok((blob, text, rows))
+    }
+
+    /// What approves `head`: the verdict of its own standing row, or the carry of a rebased head (with a line that names it).
+    fn approval(
+        ctx: &Ctx,
+        rows: &[Row],
+        text: &str,
+        head: &str,
+    ) -> Result<(String, Option<Carried>), Stop> {
+        let repo = slug::name(&ctx.target.slug);
+        match standing(rows, repo, head) {
+            Ok(row) => Ok((row.verdict.clone(), None)),
+            Err(e) => match &e {
+                Stop::Halt { reason, .. } if reason == "review" => {
+                    match carry::inherit(ctx, rows, text, repo, head)? {
+                        Some(c) => {
+                            Ok(("YES to land ff, no tag (rebase carry)".to_string(), Some(c)))
+                        }
+                        None => Err(e),
+                    }
+                }
+                _ => Err(e),
+            },
+        }
     }
 
     /// `publishing` names the command that is about to publish.
@@ -109,11 +149,11 @@ impl AdvisorRows {
                 "--run-id belongs to the runner kind: `{ROWS_KIND}` has no run and records none"
             )));
         }
-        let (blob, rows) = AdvisorRows::read(ctx)?;
+        let (blob, text, rows) = AdvisorRows::read_text(ctx)?;
         let repo = slug::name(&t.slug);
-        let row = standing(&rows, repo, head)?;
+        let (verdict, carried) = AdvisorRows::approval(ctx, &rows, &text, head)?;
         if let Some(command) = publishing.filter(|c| !LANDING.contains(c)) {
-            if !tag_grant::grants(&row.verdict, &t.tag()) {
+            if !tag_grant::grants(&verdict, &t.tag()) {
                 return Err(Stop::red(format!(
                     "tag-not-granted: {command} needs a row for {} that says TAG {}",
                     short(head),
@@ -121,12 +161,22 @@ impl AdvisorRows {
                 )));
             }
         }
-        let open = uncovered(ctx, &rows, repo, head, publishing == Some(FIRST_LANDING))?;
+        let mut open = uncovered(ctx, &rows, repo, head, publishing == Some(FIRST_LANDING))?;
+        let mut said = None;
+        if let Some(c) = &carried {
+            open.retain(|commit| !c.commits.contains(commit));
+            said = Some(format!(
+                "rebase-carry {} -> {} CI {}",
+                short(&c.old),
+                short(head),
+                c.run
+            ));
+        }
         let proof = Proof {
             approved: head.to_string(),
             run_id: ROWS_KIND.to_string(),
             tree_equal: false,
-            acknowledged: acknowledged(ctx, &open)?,
+            acknowledged: join(said, acknowledged(ctx, &open)?),
         };
         Ok((proof, Some(blob)))
     }
@@ -148,8 +198,8 @@ impl VerdictKind for AdvisorRows {
 
     /// A standing YES row of this repo for exactly the head.
     fn reviewed(&self, ctx: &Ctx, head: &str) -> Result<(), Stop> {
-        let (_, rows) = AdvisorRows::read(ctx)?;
-        standing(&rows, slug::name(&ctx.target.slug), head).map(|_| ())
+        let (_, text, rows) = AdvisorRows::read_text(ctx)?;
+        AdvisorRows::approval(ctx, &rows, &text, head).map(|_| ())
     }
 
     fn shown(&self, ctx: &Ctx, head: &str) -> Result<(Proof, Option<String>), Stop> {
