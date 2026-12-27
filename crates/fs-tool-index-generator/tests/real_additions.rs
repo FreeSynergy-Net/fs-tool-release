@@ -1,0 +1,154 @@
+//! Pattern: Arrange-Act-Assert (the REAL `data/expected-additions.toml` of the repository: it parses, it is byte-stable, its attested entries have the
+//! shape the tool demands and name exactly the tags and commits that were rowed, and the origin check accepts them against releases that hold exactly
+//! these assets and refuses a changed checksum).
+
+use std::collections::BTreeMap;
+
+use fs_tool_index_generator::{
+    check_attested_origin, parse_additions_file, render_additions_file, Asset, Release, RepoFacts,
+    Report, Row,
+};
+
+const REAL: &str = include_str!("../../../data/expected-additions.toml");
+
+const REGISTRY: &str = "FreeSynergy-Net/fs-core-registry";
+const OBJECT: &str = "FreeSynergy-Net/fs-core-object";
+const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
+const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
+
+/// The attested entries that must be in the file: crate, version, repo, tag, commit.
+const WANTED: [(&str, &str, &str, &str, &str); 9] = [
+    ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-registry", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-time", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-value", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-object-text", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    ("fs-core-object-text-icu", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    ("fs-object", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    ("fs-objects", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+];
+
+fn hex(text: &str, len: usize) -> bool {
+    text.len() == len && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// R-1: the real file parses, and rendering what was parsed gives the same bytes (so a second run gives the same file).
+#[test]
+fn r1_the_real_file_parses_and_renders_byte_equal() {
+    let parsed = parse_additions_file(REAL).expect("the real file parses");
+    assert_eq!(render_additions_file(&parsed).unwrap(), REAL);
+}
+
+/// R-2: every attested entry has the shape the tool demands.
+#[test]
+fn r2_every_attested_entry_has_the_demanded_shape() {
+    let parsed = parse_additions_file(REAL).unwrap();
+    assert_eq!(parsed.attested.len(), WANTED.len());
+    for row in &parsed.attested {
+        assert_eq!(row.tag, format!("v{}", row.version), "{}", row.name);
+        assert!(hex(&row.sha, 40), "{} sha", row.name);
+        assert!(hex(&row.sha256, 64), "{} cksum", row.name);
+    }
+}
+
+/// R-3: the file names exactly the rowed tags and commits (a different commit is a different file).
+#[test]
+fn r3_the_file_names_exactly_the_rowed_tags_and_commits() {
+    let parsed = parse_additions_file(REAL).unwrap();
+    for (name, version, repo, tag, sha) in WANTED {
+        let row = parsed
+            .attested
+            .iter()
+            .find(|r| r.name == name && r.version == version)
+            .unwrap_or_else(|| panic!("{name} {version} is missing"));
+        assert_eq!((row.repo.as_str(), row.tag.as_str(), row.sha.as_str()), (repo, tag, sha), "{name}");
+    }
+    // the old-index entry of the freeze stays
+    assert_eq!(parsed.old_index.len(), 1);
+}
+
+fn row_of(name: &str, version: &str, cksum: &str) -> Row {
+    Row {
+        name: name.into(),
+        vers: version.into(),
+        cksum: cksum.into(),
+        yanked: false,
+        deps: Vec::new(),
+        features: BTreeMap::new(),
+        features2: BTreeMap::new(),
+        rust_version: None,
+        links: None,
+    }
+}
+
+/// The releases and the attested report the generator WOULD produce for exactly these entries.
+fn world() -> (Vec<Release>, Report) {
+    let parsed = parse_additions_file(REAL).unwrap();
+    let mut releases: Vec<Release> = Vec::new();
+    let mut report = Report::default();
+    for row in &parsed.attested {
+        let asset = Asset {
+            name: row.name.clone(),
+            version: row.version.clone(),
+            sha256: row.sha256.clone(),
+            attested_at: 1,
+            run_uri: "run".into(),
+        };
+        match releases
+            .iter_mut()
+            .find(|r| r.repo.slug == row.repo && r.tag == row.tag)
+        {
+            Some(release) => release.assets.push(asset),
+            None => releases.push(Release {
+                repo: RepoFacts {
+                    slug: row.repo.clone(),
+                    id: 1,
+                    fork: false,
+                    archived: false,
+                },
+                tag: row.tag.clone(),
+                tag_commit: row.sha.clone(),
+                attested_at: 1,
+                assets: vec![asset],
+            }),
+        }
+        report
+            .rows
+            .entry(row.name.clone())
+            .or_default()
+            .push(row_of(&row.name, &row.version, &row.sha256));
+    }
+    (releases, report)
+}
+
+/// R-4: against releases that hold exactly these assets and a report that produced them, the origin check accepts every entry; a changed checksum
+/// in the report, a missing release and a release at another commit are each refused by name.
+#[test]
+fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
+    let parsed = parse_additions_file(REAL).unwrap();
+    let (releases, report) = world();
+    assert_eq!(check_attested_origin(&parsed.attested, &releases, &report), Ok(()));
+
+    let (_, mut changed) = world();
+    changed.rows.get_mut("fs-object").unwrap()[0].cksum = "0".repeat(64);
+    let refused = check_attested_origin(&parsed.attested, &releases, &changed).unwrap_err();
+    assert_eq!(refused.keys().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["fs-object"]);
+
+    let without: Vec<Release> = releases
+        .iter()
+        .filter(|r| r.repo.slug != REGISTRY)
+        .cloned()
+        .collect();
+    let refused = check_attested_origin(&parsed.attested, &without, &report).unwrap_err();
+    assert_eq!(refused.len(), 5, "the five registry crates have no release");
+
+    let mut moved = releases;
+    moved
+        .iter_mut()
+        .find(|r| r.repo.slug == OBJECT)
+        .unwrap()
+        .tag_commit = "0".repeat(40);
+    let refused = check_attested_origin(&parsed.attested, &moved, &report).unwrap_err();
+    assert_eq!(refused.len(), 4, "the four object crates name another commit");
+}
