@@ -64,7 +64,7 @@ fn refuse(why: impl std::fmt::Display) -> Stop {
     Stop::red(format!("carry-refused: {why}"))
 }
 
-/// The verdict of the old row may be inherited: "land ff, no tag", with no condition and no word about a tag but "no tag".
+/// The verdict of the old row may be inherited: "land ff, no tag", with no condition, no word about a tag but "no tag", and no word "security" (the advisors' reading of the class is not always in the data).
 fn inheritable(verdict: &str) -> bool {
     let low = verdict.to_ascii_lowercase();
     let rest = low.replace("no tag", "");
@@ -73,6 +73,7 @@ fn inheritable(verdict: &str) -> bool {
         && !rest.contains("tag")
         && !low.contains("condition")
         && !low.contains("not yet")
+        && !low.contains("security")
 }
 
 /// A row after `at` that takes the old head back or makes the repo conditional.
