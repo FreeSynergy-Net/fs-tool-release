@@ -24,3 +24,14 @@ pub(crate) const NO_VERSION: [&str; 7] = [
     "full-run",
     "merge-ff",
 ];
+
+/// The checkout the run starts from must be a folder: a deleted one cannot be released from, and git would only say `No such file or directory`.
+pub(crate) fn ensure_repo_dir(dir: &std::path::Path) -> Result<(), String> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    Err(format!(
+        "--repo-dir {} is not a folder (a checkout that was deleted cannot be released from)",
+        dir.display()
+    ))
+}
