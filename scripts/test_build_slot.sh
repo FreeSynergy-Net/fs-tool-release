@@ -18,6 +18,7 @@ check() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got '$2', want '$3')";
 printf '#!/usr/bin/env bash\nshift 2\nexec "$@"\n' >"$tmp/limited.sh"; chmod +x "$tmp/limited.sh"
 export LIMITED_SH="$tmp/limited.sh" BUILD_NO_SHARED_TARGET=1 BUILD_NO_SCCACHE=1 BUILD_NO_LLD=1 BUILD_NO_AUTO_CLEANUP=1 BUILD_STALL_S=0
 export BUILD_SLOTS_WARN_FILE="$tmp/warn.txt"
+export BUILD_LOAD_MAX=0   # the load guard is tested on its own below; the real load of the machine must not decide the other tests
 unset BUILD_SLOTS BUILD_TEST BUILD_NOW_NS BUILD_START_NS BUILD_PRIORITY BUILD_AGING_S BUILD_SLOTS_MAX
 newdir() { rm -rf "$tmp/d"; mkdir -p "$tmp/d/build.wait"; export BUILD_DIR="$tmp/d"; }
 
@@ -100,5 +101,17 @@ grep -q "slot limit 5: BUILD_SLOTS=5 set explicitly" <<<"$o" && ok "explicit BUI
 newdir; echo v2 >"$BUILD_DIR/build.wait/5-1000000000000-$$"
 o="$(BUILD_TEST=1 BUILD_NOW_NS=1000000000000 bash "$tool" --status 2>&1)"
 grep -q " live" <<<"$o" && ok "--status lists a live waiter" || bad "--status lists a live waiter"
+
+# load guard: high load = no start (waits, then the timeout), low load = start, 0 = off
+newdir
+printf '99.00 80.00 50.00 1/100 1\n' >"$tmp/load-high"; printf '1.00 1.00 1.00 1/100 1\n' >"$tmp/load-low"
+out="$(BUILD_SLOTS=1 BUILD_LOAD_MAX=40 BUILD_SLOTS_LOADAVG="$tmp/load-high" BUILD_TIMEOUT=3 bash "$tool" echo started 2>"$tmp/err")"; rc=$?
+check "load guard: load 99 >= 40 does not start the command" "$out" ""
+[ "$rc" -ne 0 ] && ok "load guard: the wait ends in the timeout" || bad "load guard: the wait ends in the timeout"
+grep -q "load 99.00 >= 40: waiting" "$tmp/err" && ok "load guard: says why it waits" || bad "load guard: says why it waits"
+out="$(BUILD_SLOTS=1 BUILD_LOAD_MAX=40 BUILD_SLOTS_LOADAVG="$tmp/load-low" bash "$tool" echo started 2>/dev/null)"
+check "load guard: load 1 starts" "$out" "started"
+out="$(BUILD_SLOTS=1 BUILD_LOAD_MAX=0 BUILD_SLOTS_LOADAVG="$tmp/load-high" bash "$tool" echo started 2>/dev/null)"
+check "load guard: BUILD_LOAD_MAX=0 is off" "$out" "started"
 
 if [ "$fails" = 0 ]; then echo "test_build_slot: all ok"; else echo "test_build_slot: $fails failures"; exit 1; fi
