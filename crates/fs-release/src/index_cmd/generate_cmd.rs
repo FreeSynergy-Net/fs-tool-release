@@ -1,8 +1,9 @@
 //! Pattern: Facade (the command dispatch and `generate`: refuse early, run once, write all or nothing).
 
+use fs_tool_index_generator::{parse_dropped_file, read_index_dir, rows_of_index};
 use fs_tool_index_github::{
     fetch_locks, generate_to_folder, read_locks_dir, verify_manifest, write_locks, write_manifest,
-    Gh, OriginReader, RunError,
+    Gh, OriginReader, Pruning, RunError,
 };
 
 use std::path::Path;
@@ -134,8 +135,8 @@ fn fetch_locks_cmd(args: &FetchLocksArgs) -> i32 {
 
 fn generate(args: &GenerateArgs) -> i32 {
     let old_commit = commit_of(&args.old_index);
-    let locked = match args.locks.as_deref().map(read_locks_dir).transpose() {
-        Ok(locked) => locked,
+    let pruning = match pruning_of(args) {
+        Ok(pruning) => pruning,
         Err(why) => {
             eprintln!("{why}");
             println!("result=red reason=locks old_index_commit={old_commit}");
@@ -152,7 +153,7 @@ fn generate(args: &GenerateArgs) -> i32 {
                 &args.scratch,
                 &args.old_index,
                 &args.out,
-                locked.as_ref(),
+                pruning.as_ref(),
             )
         });
     match outcome {
@@ -212,4 +213,21 @@ fn write_new(path: &Path, text: &str) -> Result<(), String> {
         .open(path)
         .and_then(|mut f| f.write_all(text.as_bytes()))
         .map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// The pruning of a run: the locks folder, the last deployed index and the dropped file of the earlier runs (the last two only with the first).
+fn pruning_of(args: &GenerateArgs) -> Result<Option<Pruning>, String> {
+    let Some(locks) = &args.locks else {
+        return Ok(None);
+    };
+    let mut pruning = Pruning::new(read_locks_dir(locks)?);
+    if let Some(served) = &args.served {
+        pruning.served = rows_of_index(&read_index_dir(served)?)?;
+    }
+    if let Some(file) = &args.dropped_in {
+        let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+        pruning.remembered =
+            parse_dropped_file(&text).map_err(|why| format!("{}: {why}", file.display()))?;
+    }
+    Ok(Some(pruning))
 }

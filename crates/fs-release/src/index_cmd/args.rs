@@ -42,6 +42,13 @@ pub struct GenerateArgs {
     /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
     #[arg(long)]
     pub locks: Option<PathBuf>,
+    /// The index that was DEPLOYED last (a folder of index files: the pruned one the site serves): every row in it stays and may neither vanish nor change.
+    /// Needed from the second deploy on; only with `--locks`.
+    #[arg(long, requires = "locks")]
+    pub served: Option<PathBuf>,
+    /// The dropped file of the earlier runs (`--dropped-out`): a version it names may not come back with another checksum. Only with `--locks`.
+    #[arg(long, requires = "locks")]
+    pub dropped_in: Option<PathBuf>,
     /// A file to write the `[[crate]]` entries (name, version, sha256) of every imported version of the index to, for the import list of the publish
     /// repo. It must not exist yet.
     #[arg(long)]

@@ -10,9 +10,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::generate::Report;
 use crate::row::{file_text, path_of, Row};
 
-/// The `(name, version)` pairs that the locks of the live repos name.
+/// The `(name, version)` pairs that the locks of the live repos name, and the ones held besides them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Locked(BTreeSet<(String, String)>);
+pub struct Locked {
+    names: BTreeSet<(String, String)>,
+    held: BTreeSet<(String, String)>,
+}
 
 impl Locked {
     /// Adds every `[[package]]` of one `Cargo.lock` text.
@@ -30,7 +33,7 @@ impl Locked {
             let version = package.get("version").and_then(toml::Value::as_str);
             match (name, version) {
                 (Some(n), Some(v)) => {
-                    self.0.insert((n.to_string(), v.to_string()));
+                    self.names.insert((n.to_string(), v.to_string()));
                 }
                 _ => return Err("a package has no name or no version".into()),
             }
@@ -41,17 +44,24 @@ impl Locked {
     /// How many `(name, version)` pairs the locks name.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.0.len()
+        self.names.len()
     }
 
     /// No lock named anything (a run with no lock at all is refused by the caller, never read as "keep only the newest").
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.names.is_empty()
+    }
+
+    /// Keeps a version that a lock does not name (a row the last deployed index served). A held version does not count for [`Locked::is_empty`]: a run
+    /// with no lock at all stays refused.
+    pub fn hold(&mut self, name: &str, version: &str) {
+        self.held.insert((name.to_string(), version.to_string()));
     }
 
     fn names(&self, name: &str, version: &str) -> bool {
-        self.0.contains(&(name.to_string(), version.to_string()))
+        let key = (name.to_string(), version.to_string());
+        self.names.contains(&key) || self.held.contains(&key)
     }
 }
 

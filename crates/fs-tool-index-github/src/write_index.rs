@@ -5,13 +5,14 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use fs_tool_index_generator::{
-    class_file, import_triples, read_index_dir, render_dropped_file, rows_of_index, Locked,
+    class_file, import_triples, read_index_dir, render_dropped_file, rows_of_index,
 };
 
 use crate::config::config_json;
 use crate::gh::Gh;
 use crate::git::OriginReader;
 use crate::prune_step::prune_run;
+use crate::pruning::{dropped_list, guards, keep_set, Pruning};
 use crate::run::generate_index;
 use crate::site_manifest::{manifest_text, MANIFEST_NAME};
 
@@ -75,8 +76,9 @@ pub struct Written {
 pub const SHOWN_REFUSALS: usize = 12;
 
 /// Runs the generator with the rows of `old_index` as the deployed rows (a version that is there may not change its checksum: that is RED) and
-/// writes the files into `out` (empty or missing), plus the `config.json` of the registry at the address of the data file. With `locked` the files
-/// hold only the versions a live lock names and the newest of every compatible series; the deployed-row guard still looks at the FULL run first.
+/// writes the files into `out` (empty or missing), plus the `config.json` of the registry at the address of the data file. With `pruning` the files
+/// hold only the versions a live lock names, the versions the last deployed index served and the newest of every compatible series; the deployed-row
+/// guard still looks at the FULL run first.
 ///
 /// # Errors
 /// The output folder is not empty, the run fails, any repo or version is red (NOTHING is written), or a file cannot be written (the folder is not
@@ -87,11 +89,11 @@ pub fn generate_to_folder(
     scratch: &Path,
     old_index: &Path,
     out: &Path,
-    locked: Option<&Locked>,
+    pruning: Option<&Pruning>,
 ) -> Result<Written, RunError> {
     empty_or_missing(out)?;
-    let previous = rows_of_index(&read_index_dir(old_index)?)?;
-    let run = generate_index(origin, gh, scratch, old_index, &previous)?;
+    let guards = guards(rows_of_index(&read_index_dir(old_index)?)?, pruning)?;
+    let run = generate_index(origin, gh, scratch, old_index, &guards.previous)?;
     if !run.report.red.is_empty() {
         return Err(RunError::Red(format!(
             "RED, nothing written: {:?}",
@@ -99,8 +101,9 @@ pub fn generate_to_folder(
         )));
     }
     // a deployed row that this run does not produce would vanish from the index: that is RED too, never a silent drop
-    let missing: Vec<String> = previous
-        .keys()
+    let missing: Vec<String> = guards
+        .required
+        .iter()
         .filter(|(name, version)| {
             !run.report
                 .rows
@@ -116,7 +119,10 @@ pub fn generate_to_folder(
             missing.iter().take(5).collect::<Vec<_>>()
         )));
     }
-    let (report, dropped) = prune_run(run.report, locked)?;
+    let keep = pruning.map(keep_set);
+    let (report, dropped_now) = prune_run(run.report, keep.as_ref())?;
+    let newly = dropped_now.len();
+    let dropped = dropped_list(pruning, &report, dropped_now);
     let mut files = report.files.clone();
     // The class of every .crate is written by the producer and named in the manifest: the publish step never infers it.
     files.insert(
@@ -142,7 +148,7 @@ pub fn generate_to_folder(
             .collect(),
         tool_commit: run.tool_commit,
         import_commit: run.import_commit,
-        dropped: dropped.len(),
+        dropped: newly,
         dropped_list: render_dropped_file(&dropped),
         import_triples: triples,
     })
