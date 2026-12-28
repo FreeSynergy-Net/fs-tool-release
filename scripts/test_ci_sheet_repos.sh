@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Pattern: none (test). Self test of scripts/ci-sheet-repos.sh (the step `Sheet repos` of actions/setup-rust), run as the runner does in a made-up workspace against a local "GitHub"
+# (bare repos under FreeSynergy-Net/, file:// through FS_CI_SHEET_BASE).
+# Green: no input; two entries on an unreviewed branch (cloned next to the workspace at the exact commit, no remote left, shallow). Red (rc 1, nothing cloned): the input on main or a tag, a foreign org,
+# a repo name with a slash or dots, a short or upper-case sha, a sha that no branch of the org repo contains or that does not exist, a repo twice, more than 8 entries, a target that exists.
+#   bash scripts/test_ci_sheet_repos.sh
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo="$(cd "$here/.." && pwd)"
+base="${TEST_TMPDIR:-${TMPDIR:-$repo/tmp}}"; mkdir -p "$base"
+tmp="$(mktemp -d "$base/sheet-repos.XXXXXX")"
+trap 'rm -rf "${tmp:?}"' EXIT
+fails=0
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fails=$((fails + 1)); }
+script="$repo/scripts/ci-sheet-repos.sh"
+[ -s "$script" ] || { echo "FAIL no scripts/ci-sheet-repos.sh"; exit 1; }
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.org GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.org
+srv="$tmp/srv/FreeSynergy-Net"; mkdir -p "$srv"
+mk() { # <name>: a repo with main (commit A), a branch (commit B) and a commit no branch has (C); sets SHA SHB SHC
+  git init -q -b main "$tmp/src-$1"; echo a >"$tmp/src-$1/f"; git -C "$tmp/src-$1" add f; git -C "$tmp/src-$1" commit -qm a
+  SHA="$(git -C "$tmp/src-$1" rev-parse HEAD)"
+  git -C "$tmp/src-$1" checkout -qb topic; echo b >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam b; SHB="$(git -C "$tmp/src-$1" rev-parse HEAD)"
+  git clone -q --bare "$tmp/src-$1" "$srv/$1.git"; git -C "$srv/$1.git" config uploadpack.allowAnySHA1InWant true
+  git -C "$tmp/src-$1" checkout -qb lost; echo c >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam c; SHC="$(git -C "$tmp/src-$1" rev-parse HEAD)"
+}
+mk fs-module-weather; W_A="$SHA"; W_B="$SHB"; W_C="$SHC"
+mk fs-module-board; B_A="$SHA"
+ws() { rm -rf "${tmp:?}/area"; mkdir -p "$tmp/area/w" "$tmp/rt"; }
+go() { # <ref> <input>: rc in $rc
+  SHEET_REPOS="$2" REF="$1" WD="$tmp/area/w" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_BASE="file://$tmp/srv" bash "$script" >"$tmp/out" 2>&1; rc=$?; }
+red() { # <name> <ref> <input>
+  ws; go "$2" "$3"
+  if [ "$rc" = 1 ] && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: $1"; else bad "red: $1 (rc $rc, area: $(ls "$tmp/area" | tr '\n' ' '))"; fi
+}
+U=refs/heads/unreviewed/x
+ws; go "$U" ""
+if [ "$rc" = 0 ] && grep -q "nothing to check out" "$tmp/out"; then ok "no input: nothing to check out"; else bad "no input (rc $rc)"; fi
+ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_A
+FreeSynergy-Net/fs-module-board@$B_A"
+if [ "$rc" = 0 ] && [ "$(git -C "$tmp/area/fs-module-weather" rev-parse HEAD)" = "$W_A" ] && [ "$(git -C "$tmp/area/fs-module-board" rev-parse HEAD)" = "$B_A" ]; then ok "green: both repos stand next to the workspace at the exact commit"; else bad "green (rc $rc): $(head -c 200 "$tmp/out")"; fi
+if [ -z "$(git -C "$tmp/area/fs-module-weather" remote)" ] && [ "$(git -C "$tmp/area/fs-module-weather" rev-list --count HEAD)" = 1 ]; then ok "green: shallow, no remote left"; else bad "green: remote or history left"; fi
+ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_B, FreeSynergy-Net/fs-module-board@$B_A"
+if [ "$rc" = 0 ] && [ "$(git -C "$tmp/area/fs-module-weather" rev-parse HEAD)" = "$W_B" ]; then ok "green: a commit of a branch other than main, comma separated"; else bad "green: topic commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
+red "input on main" refs/heads/main "FreeSynergy-Net/fs-module-weather@$W_A"
+red "input on a tag" refs/tags/v1.0.0 "FreeSynergy-Net/fs-module-weather@$W_A"
+red "foreign org" "$U" "evil/fs-module-weather@$W_A"
+red "repo name with a slash" "$U" "FreeSynergy-Net/a/b@$W_A"
+red "repo name that is a dot folder" "$U" "FreeSynergy-Net/..@$W_A"
+red "short sha" "$U" "FreeSynergy-Net/fs-module-weather@${W_A:0:7}"
+red "upper-case sha" "$U" "FreeSynergy-Net/fs-module-weather@${W_A^^}"
+red "branch name instead of sha" "$U" "FreeSynergy-Net/fs-module-weather@main"
+red "sha that does not exist" "$U" "FreeSynergy-Net/fs-module-weather@0123456789abcdef0123456789abcdef01234567"
+red "commit that no branch of the org repo has" "$U" "FreeSynergy-Net/fs-module-weather@$W_C"
+red "repo that does not exist" "$U" "FreeSynergy-Net/fs-module-nothing@$W_A"
+red "repo twice" "$U" "FreeSynergy-Net/fs-module-weather@$W_A
+FreeSynergy-Net/fs-module-weather@$W_B"
+many=""; for n in $(seq 1 9); do many="$many FreeSynergy-Net/fs-module-r$n@$W_A"; done
+red "more than 8 entries" "$U" "$many"
+ws; mkdir -p "$tmp/area/fs-module-weather"; go "$U" "FreeSynergy-Net/fs-module-weather@$W_A"
+if [ "$rc" = 1 ] && grep -q "exists already" "$tmp/out"; then ok "red: a target that exists already"; else bad "existing target (rc $rc)"; fi
+# the input is data: a shell word in it is refused as a bad entry, never run
+ws; go "$U" 'FreeSynergy-Net/x@$(touch "$tmp/pwned")'
+if [ "$rc" = 1 ] && [ ! -e "$tmp/pwned" ]; then ok "red: a shell word in the input is refused, not run"; else bad "shell word (rc $rc)"; rm -f "$tmp/pwned"; fi
+echo "fails: $fails"; [ "$fails" = 0 ]

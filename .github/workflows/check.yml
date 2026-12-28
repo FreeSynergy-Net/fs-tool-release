@@ -18,6 +18,7 @@ on:
       full: { type: boolean, default: false, description: "On branches unreviewed/* the test gate runs only the crates changed against main and their dependants; true forces the whole workspace (main and tags always test everything)" }
       profile: { type: string, default: "", description: "nextest profile of the TEST gate, a name from .config/nextest.toml of the caller. Empty = by ref: tag -> release, every other ref (unreviewed/*, main, workflow_dispatch) -> quick. A profile the caller does not define is said in the log and the default profile (everything) runs, so repos without profiles stay green" }
       profile_extra: { type: string, default: "", description: "Extra nextest profile run after the first (also-profile). Empty = rotation: main = security; unreviewed/** = picture -> platform -> time by the number n of the commits origin/main..HEAD, profile = list[(n - 1) mod 3], n = 0 = picture (and `security` runs on EVERY unreviewed push, whatever this input says); tags nothing. A name forces that profile, off = none (both ONLY on unreviewed/**: main always runs security, tags none). A profile the caller does not define is skipped with a log line and counts as NOT run (the job summary says so)" }
+      sheet-repos: { type: string, default: "", description: "Sheet repos a test reads next to the workspace (../<repo>): entries FreeSynergy-Net/<repo>@<40 hex>, at most 8, separated by newlines, spaces or commas; read on unreviewed/* branches only (a tag or main run with it is red); the sha must be a commit of a branch of that org repo" }
       test-env: { type: string, default: "", description: "Environment for the test step, one KEY=VALUE per line (for tests that need a tool the runner lacks and say so)" }
 
 permissions:
@@ -360,6 +361,7 @@ jobs:
           components: rustfmt,clippy
           working-directory: ${{ inputs.working-directory }}
           cache-key: check
+          sheet-repos: ${{ inputs.sheet-repos }}
       # Patch by sha (.fs/ci-patch.toml, unreviewed branches only) is a step of the setup-rust action (scripts/ci-patch.sh): it runs before the first fetch of every job.
       - name: Test environment
         if: inputs.test-env != ''
