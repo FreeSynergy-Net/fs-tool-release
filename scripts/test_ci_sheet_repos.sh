@@ -10,6 +10,8 @@ repo="$(cd "$here/.." && pwd)"
 base="${TEST_TMPDIR:-${TMPDIR:-$repo/tmp}}"; mkdir -p "$base"
 tmp="$(mktemp -d "$base/sheet-repos.XXXXXX")"
 trap 'rm -rf "${tmp:?}"' EXIT
+# the work-tree walk of the script must not find the repo this test itself lies in (a TMPDIR under the checkout)
+export GIT_CEILING_DIRECTORIES="$tmp"
 fails=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -59,6 +61,15 @@ many=""; for n in $(seq 1 9); do many="$many FreeSynergy-Net/fs-module-r$n@$W_A"
 red "more than 8 entries" "$U" "$many"
 ws; mkdir -p "$tmp/area/fs-module-weather"; go "$U" "FreeSynergy-Net/fs-module-weather@$W_A"
 if [ "$rc" = 1 ] && grep -q "exists already" "$tmp/out"; then ok "red: a target that exists already"; else bad "existing target (rc $rc)"; fi
+# the host is fixed: another base is red, nothing is cloned
+ws; SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/w" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_BASE="https://evil.example" bash "$script" >"$tmp/out" 2>&1; rc=$?
+if [ "$rc" = 1 ] && grep -q "FS_CI_SHEET_BASE" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a foreign base host"; else bad "foreign base (rc $rc)"; fi
+ws; SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/w" FS_CI_SHEET_BASE="file://$tmp/srv" env -u RUNNER_TEMP bash "$script" >"$tmp/out" 2>&1; rc=$?
+if [ "$rc" = 1 ] && grep -q "RUNNER_TEMP" "$tmp/out"; then ok "red: no RUNNER_TEMP (never /tmp)"; else bad "no RUNNER_TEMP (rc $rc)"; fi
+# a working-directory subfolder of a git checkout: ../<repo> would lie inside the work tree
+ws; git init -q "$tmp/area/co"; mkdir -p "$tmp/area/co/sub"
+SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/co/sub" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_BASE="file://$tmp/srv" bash "$script" >"$tmp/out" 2>&1; rc=$?
+if [ "$rc" = 1 ] && grep -q "inside a git work tree" "$tmp/out" && [ ! -e "$tmp/area/co/fs-module-weather" ]; then ok "red: a target inside the git work tree of the run"; else bad "target in work tree (rc $rc)"; fi
 # the input is data: a shell word in it is refused as a bad entry, never run
 ws; go "$U" 'FreeSynergy-Net/x@$(touch "$tmp/pwned")'
 if [ "$rc" = 1 ] && [ ! -e "$tmp/pwned" ]; then ok "red: a shell word in the input is refused, not run"; else bad "shell word (rc $rc)"; rm -f "$tmp/pwned"; fi
