@@ -1,6 +1,10 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026."
-# The FIRST real row widens trust (a new signer of every attested release): it needs TWO security rows (class security, tool data), the API proof that the tag points to the sha, and the first attested tag of that workflow. The certificate must name exactly this workflow at exactly this tag and this commit.
-# No tool release tag carries the library attest job yet (no tag up to v0.0.18: they have only the binary finalize attest): the list is EMPTY, so no NEW attested row is accepted; the old versions enter by the import path. The first pair (tag, sha) comes with the first tool tag that contains the R1 library release workflow, with the API proof that the tag points to the sha. Each row names the repo, the workflow path, the tag and the sha: `[[workflow]]` `repo = "FreeSynergy-Net/<name>"`, `path = ".github/workflows/<file>.yml"`, `tag`, `sha`.
+changed_by = "rows: Advisor3 + Advisor4, 28.12.2026."
+# The signers of attested library releases: a release workflow of one of our repos at ONE commit. A row names `repo`, `path` and `sha` (the commit the
+# certificate names as its signer ref and signer digest) and may name a `tag`. The signer URI of a certificate must end in exactly `@<sha>` (callers pin
+# the reusable workflow by commit) or, when the row names a tag, in exactly `@refs/tags/<tag>`; a branch ref, another commit or another tag is refused.
+# Every new row widens trust (a new signer of every attested release): it needs TWO security rows (class security, tool data), the proof that the
+# commit is an ancestor of the tool's main, and the first attested tag that is signed by it. A new pin of the release workflow in the library callers
+# needs its own row BEFORE its first attested tag.
 
 # The signer of every attested library release so far (registry v0.2.0, v0.3.0, v0.4.0 and object v0.9.0, read from the certificates of their
 # .crate attestations on 28.12.2026): the release workflow of this repo, called by the library repos pinned by COMMIT (the certificate names
