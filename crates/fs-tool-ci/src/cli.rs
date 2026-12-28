@@ -49,6 +49,8 @@ enum Sub {
     PinDeps(crate::pin_deps::PinDepsArgs),
     /// The count of retired crate names over the live state (`origin/main`, after a fetch) of every repo of a list: consumers, pointer folders still there, unreadable repos (rc 1 = something remains).
     RetiredCount(crate::retired_count::RetiredCountArgs),
+    /// The R5/R6 count of the old crate index URL over the live state (`origin/main`, after a fetch) of every repo of a list: per `Cargo.lock` the lines naming the old index, the total, unreadable repos (rc 0 only at total 0 with every repo read and at least one lock seen; rc 1 = old lines left; rc 2 = bad input or a repo that could not be read).
+    OldUrlCount(crate::old_url_count::OldUrlCountArgs),
     /// The wasm32 gate: the listed packages of this repo compile for wasm32-unknown-unknown and hold no OS token outside cfg items; exceptions are counted (rc 1 = a finding, 2 = bad input).
     WasmCheck(crate::wasm_check::WasmCheckArgs),
     /// The family gate of the new core repos: no crate `fs-kernel-*` or `fs-lib-*` in the crate tree (rc 1 = a finding, 2 = bad input).
@@ -95,6 +97,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckCrateNames(a) => crate::crate_names::run(&a),
         Sub::PinDeps(a) => crate::pin_deps::run(&a),
         Sub::RetiredCount(a) => crate::retired_count::run(&a),
+        Sub::OldUrlCount(a) => crate::old_url_count::run(&a),
         Sub::WasmCheck(a) => crate::wasm_check::run(&a),
         Sub::CheckCoreFamily(a) => crate::core_family::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),

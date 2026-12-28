@@ -27,6 +27,7 @@ pub mod repo_graph;
 pub mod repo_init;
 mod repo_init_git;
 mod repo_init_module;
+pub mod old_url_count;
 pub mod retired_count;
 pub mod sources;
 pub mod task;
