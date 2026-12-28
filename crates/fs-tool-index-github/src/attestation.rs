@@ -221,14 +221,23 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
             .get("subject")
             .and_then(serde_json::Value::as_array)
             .ok_or("the statement has no subject")?;
-        let [subject] = subjects.as_slice() else {
-            return Err("the statement must name exactly one subject".into());
-        };
-        same(
-            "the subject name",
-            text(subject, "name")?,
-            &expect.subject_name,
-        )?;
+        // A library release attests every crate of the tag in ONE statement: the subject of THIS file is found by its exact name, once; the
+        // other subjects are the same release's other crates, each checked by its own entry. A name twice (even with the same digest) is red.
+        let mut names = std::collections::BTreeSet::new();
+        for other in subjects {
+            if !names.insert(text(other, "name")?) {
+                return Err("the statement names a subject twice".into());
+            }
+        }
+        let subject = subjects
+            .iter()
+            .find(|s| text(s, "name").is_ok_and(|n| n == expect.subject_name))
+            .ok_or_else(|| {
+                format!(
+                    "the statement does not name the subject {}",
+                    expect.subject_name
+                )
+            })?;
         let digest = subject
             .get("digest")
             .and_then(|d| d.get("sha256"))

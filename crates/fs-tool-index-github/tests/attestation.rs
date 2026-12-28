@@ -10,6 +10,21 @@ fn e3_01_the_good_attestation_gives_the_signed_log_time() {
 }
 
 #[test]
+fn e3_01b_a_statement_of_five_crates_gives_the_time_for_the_one_asset() {
+    let many = mutate(
+        &["verificationResult", "statement", "subject"],
+        json!([
+            {"name": "a-0.1.0.crate", "digest": {"sha256": "a1"}},
+            {"name": "b-0.1.0.crate", "digest": {"sha256": "b2"}},
+            {"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": DIGEST}},
+            {"name": "c-0.1.0.crate", "digest": {"sha256": "c3"}},
+            {"name": "d-0.1.0.crate", "digest": {"sha256": "d4"}}
+        ]),
+    );
+    assert_eq!(run(&[many]).map(|c| c.time), Ok(TIME));
+}
+
+#[test]
 fn e3_02_each_floor_is_red_on_its_own() {
     let c = ["verificationResult", "signature", "certificate"];
     let with = |k: &str, v: Value| mutate(&[c[0], c[1], c[2], k], v);
@@ -33,7 +48,10 @@ fn e3_02_each_floor_is_red_on_its_own() {
         ("predicate", mutate(&["verificationResult", "statement", "predicateType"], json!("https://example/other"))),
         ("subject name", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "x.crate", "digest": {"sha256": DIGEST}}]))),
         ("subject digest", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": "dead"}}]))),
-        ("two subjects", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": DIGEST}}, {"name": "b", "digest": {"sha256": "e"}}]))),
+        ("subject twice", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": DIGEST}}, {"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": DIGEST}}]))),
+        ("subject twice other digest", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": DIGEST}}, {"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": "e"}}]))),
+        ("subject missing among many", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "b-0.1.0.crate", "digest": {"sha256": "e"}}, {"name": "c-0.1.0.crate", "digest": {"sha256": DIGEST}}]))),
+        ("subject digest among many", mutate(&["verificationResult", "statement", "subject"], json!([{"name": "b-0.1.0.crate", "digest": {"sha256": "e"}}, {"name": "fs-lib-a-0.1.0.crate", "digest": {"sha256": "e"}}]))),
     ];
     for (what, bad) in cases {
         assert!(run(&[bad]).is_err(), "floor `{what}` did not refuse");
