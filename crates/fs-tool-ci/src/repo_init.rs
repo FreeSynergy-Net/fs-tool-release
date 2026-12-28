@@ -89,7 +89,7 @@ pub struct RepoInitArgs {
     /// The checkout of the new repo.
     #[arg(default_value = ".")]
     dir: PathBuf,
-    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
+    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `program` (a repo of descriptions without Rust: the check and Windows callers and `.fs/release.toml` only, NO release caller until the release reads `program.toml`; its check and Windows runs stay red until the hand-written description files exist) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
     #[arg(long, default_value = "library")]
     kind: String,
     /// `module`: the name of its crate (default: `fs-module-task` carries `fs-task`); `sheet`: the host name of the module (default: `fs-module-game` is `game`).
@@ -172,9 +172,14 @@ fn go(a: &RepoInitArgs) -> Result<usize, String> {
             }
             list.extend(crate::repo_init_module::sheet_files(&a.name, &host)?);
         }
+        "program" => {
+            // a program repo without Rust: the check, Windows and release-profile files only. NO release caller until the data mode of the release reads
+            // `program.toml` (today it packages `scaffold.toml` or `packaging/sets.list`, so a tag of a program repo would fail or pack the wrong thing).
+            list.retain(|item| item.0 != ".github/workflows/release.yml");
+        }
         other => {
             return Err(format!(
-                "kind {other:?} is not known (`library`, `module` or `sheet`)"
+                "kind {other:?} is not known (`library`, `module`, `sheet` or `program`)"
             ))
         }
     }

@@ -215,3 +215,32 @@ fn a_sheet_module_has_a_sheet_a_metainfo_and_no_cargo_anywhere() {
         "from the first commit of --git"
     );
 }
+
+#[test]
+fn a_program_repo_without_rust_gets_check_windows_and_the_profile_but_no_release_caller() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = RepoInitArgs::for_test(dir.path(), "fs-people", SHA);
+    a.set_kind("program");
+    assert_eq!(run(&a), 0);
+    let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+    assert!(read(".github/workflows/check.yml").contains(SHA));
+    assert!(read(".github/workflows/windows.yml").contains(SHA));
+    assert!(read(".fs/release.toml").contains("required"));
+    // a tag of a program repo would fail today (the data release reads scaffold.toml or sets.list): no release caller is written
+    assert!(
+        !dir.path().join(".github/workflows/release.yml").exists(),
+        "no release caller until the release reads program.toml"
+    );
+    // descriptions are written by hand: no program.toml, no manifest, no Cargo anywhere
+    for p in [
+        "program.toml",
+        "Cargo.toml",
+        "Cargo.lock",
+        "CHANGELOG.md",
+        "scaffold.toml",
+    ] {
+        assert!(!dir.path().join(p).exists(), "{p} must not be made");
+    }
+    // a second run overwrites nothing
+    assert_eq!(run(&a), 2);
+}
