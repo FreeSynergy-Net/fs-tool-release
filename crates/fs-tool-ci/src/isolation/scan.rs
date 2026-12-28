@@ -1,5 +1,6 @@
 //! Pattern: Specification (the dependencies of every crate below a checkout, and the ones that point at a frontend crate).
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -32,8 +33,21 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-/// The crate names a package depends on: the keys and `package` renames of the dependency tables, also under `[target.*]`.
-fn dependency_names(doc: &toml::Table) -> Vec<String> {
+/// The renames of the workspace roots (`alias = { package = "real-name" }` in `[workspace.dependencies]`): a member that says `alias.workspace = true` depends on the real name.
+fn workspace_renames(doc: &toml::Table, out: &mut BTreeMap<String, String>) {
+    let table = doc
+        .get("workspace")
+        .and_then(|w| w.get("dependencies"))
+        .and_then(toml::Value::as_table);
+    for (alias, v) in table.into_iter().flatten() {
+        if let Some(p) = v.get("package").and_then(toml::Value::as_str) {
+            out.insert(alias.clone(), p.to_owned());
+        }
+    }
+}
+
+/// The crate names a package depends on: the keys and `package` renames of the dependency tables, also under `[target.*]`, and the real name behind a workspace alias.
+fn dependency_names(doc: &toml::Table, renames: &BTreeMap<String, String>) -> Vec<String> {
     let mut holders: Vec<&toml::Table> = vec![doc];
     if let Some(toml::Value::Table(targets)) = doc.get("target") {
         holders.extend(targets.values().filter_map(toml::Value::as_table));
@@ -46,6 +60,11 @@ fn dependency_names(doc: &toml::Table) -> Vec<String> {
                     names.push(key.clone());
                     if let Some(p) = v.get("package").and_then(toml::Value::as_str) {
                         names.push(p.to_owned());
+                    }
+                    if v.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
+                        if let Some(real) = renames.get(key) {
+                            names.push(real.clone());
+                        }
                     }
                 }
             }
@@ -62,12 +81,18 @@ pub fn findings(data: &Data, dir: &Path) -> Result<Vec<String>, String> {
     let mut paths = Vec::new();
     manifests(dir, &mut paths)?;
     paths.sort();
-    let mut out = Vec::new();
+    let mut docs = Vec::new();
+    let mut renames = BTreeMap::new();
     for path in paths {
         let text = fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let doc: toml::Table = text
             .parse()
             .map_err(|e| format!("{}: {e}", path.display()))?;
+        workspace_renames(&doc, &mut renames);
+        docs.push((path, doc));
+    }
+    let mut out = Vec::new();
+    for (path, doc) in docs {
         // a manifest with no [package] (a workspace root) has no crate of its own: its members are judged in their own file
         let Some(own) = doc
             .get("package")
@@ -85,7 +110,7 @@ pub fn findings(data: &Data, dir: &Path) -> Result<Vec<String>, String> {
             .display()
             .to_string();
         let mut seen = Vec::new();
-        for name in dependency_names(&doc) {
+        for name in dependency_names(&doc, &renames) {
             if data.is_frontend(&name) && !seen.contains(&name) {
                 out.push(format!("{rel}: {own} depends on the frontend crate {name}"));
                 seen.push(name);

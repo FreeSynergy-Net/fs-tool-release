@@ -161,3 +161,31 @@ fn a_link_is_an_error_because_cargo_follows_it() {
     std::os::unix::fs::symlink(t.path().join("real"), t.path().join("link")).unwrap();
     assert!(findings(&data(), t.path()).is_err());
 }
+
+#[test]
+fn a_workspace_alias_is_resolved_to_the_package_the_root_renames_it_to() {
+    let t = tempfile::tempdir().unwrap();
+    put(
+        t.path(),
+        "Cargo.toml",
+        "[workspace]\nmembers = [\"crates/*\"]\n[workspace.dependencies]\nui = { package = \"fs-engine\", version = \"0.1\" }\nplain = \"1\"\n",
+    );
+    put(
+        t.path(),
+        "crates/a/Cargo.toml",
+        &manifest("fs-module-a", "[dependencies]\nui = { workspace = true }\n"),
+    );
+    put(
+        t.path(),
+        "crates/b/Cargo.toml",
+        &manifest(
+            "fs-module-b",
+            "[dependencies]\nplain = { workspace = true }\n",
+        ),
+    );
+    let f = findings(&data(), t.path()).unwrap();
+    assert_eq!(
+        f,
+        ["crates/a/Cargo.toml: fs-module-a depends on the frontend crate fs-engine"]
+    );
+}
