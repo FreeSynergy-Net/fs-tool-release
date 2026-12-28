@@ -126,6 +126,12 @@ pub fn prune(report: Report, locked: &Locked) -> (Report, Vec<(String, String)>)
             .cloned()
             .collect();
         out.files.insert(path_of(&name), file_text(&kept));
+        for row in &kept {
+            if let Some(class) = report.classes.get(&(name.clone(), row.vers.clone())) {
+                out.classes
+                    .insert((name.clone(), row.vers.clone()), class.clone());
+            }
+        }
         out.rows.insert(name, kept);
     }
     (out, dropped)

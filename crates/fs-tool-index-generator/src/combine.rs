@@ -1,5 +1,6 @@
 //! Pattern: Derived view (one index from two sources: the imported old versions and the attested new ones; one file per crate, rows in semver order).
 
+use crate::class::Class;
 use crate::generate::Report;
 use crate::import::{version_order, ImportReport};
 use crate::row::{file_text, path_of};
@@ -17,7 +18,13 @@ pub fn combine(attested: Report, imported: ImportReport) -> Report {
     for ((name, version), why) in imported.refused {
         red_reason(&mut out.red, format!("{name} {version}"), &why);
     }
+    let mut classes = attested.classes;
     let mut rows = imported.rows;
+    for list in rows.values() {
+        for row in list {
+            classes.insert((row.name.clone(), row.vers.clone()), Class::Imported);
+        }
+    }
     for (name, list) in attested.rows {
         let mine = rows.entry(name.clone()).or_default();
         for row in list {
@@ -37,6 +44,7 @@ pub fn combine(attested: Report, imported: ImportReport) -> Report {
         out.files.insert(path_of(&name), file_text(&list));
         out.rows.insert(name, list);
     }
+    out.classes = classes;
     out
 }
 

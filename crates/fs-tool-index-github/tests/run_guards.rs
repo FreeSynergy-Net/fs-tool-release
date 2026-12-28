@@ -51,13 +51,13 @@ fn r4_an_unchanged_checksum_passes_and_the_folder_appears_whole() {
     )
     .expect("a green run");
     assert_eq!(
-        written.files, 4,
-        "two crate files, config.json and MANIFEST.sha256"
+        written.files, 5,
+        "two crate files, config.json, crates-class.tsv and MANIFEST.sha256"
     );
     assert_eq!(
         fs_tool_index_github::verify_manifest(&out),
-        Ok(3),
-        "the list names the three other files"
+        Ok(4),
+        "the list names the four other files"
     );
     let config = std::fs::read_to_string(out.join("config.json")).expect("config.json");
     assert_eq!(
@@ -290,6 +290,30 @@ fn r12_a_run_with_locks_writes_the_folder_and_counts_what_it_left_out() {
         written.dropped, 0,
         "every crate has one version: the newest of its series stays"
     );
-    assert_eq!(written.files, 4);
+    assert_eq!(written.files, 5);
+    let class = std::fs::read_to_string(out.join("crates-class.tsv")).expect("the class file");
+    assert!(class.lines().all(|l| l.split('\t').count() == 5), "{class}");
+    assert!(
+        class.contains("#1111111111111111111111111111111111111111"),
+        "the signer commit of the fake gh: {class}"
+    );
+    assert!(
+        class
+            .lines()
+            .any(|l| l.starts_with("fs-lib-a\t0.1.0\tattested\t")),
+        "{class}"
+    );
+    assert!(
+        class
+            .lines()
+            .any(|l| l.starts_with("fs-old\t") && l.contains("\timported\t")),
+        "{class}"
+    );
+    assert!(
+        written.import_triples.contains("name = \"fs-old\""),
+        "{}",
+        written.import_triples
+    );
+    assert!(!written.import_triples.contains("fs-lib-a"));
     assert!(out.join(path_of("fs-lib-a")).is_file());
 }

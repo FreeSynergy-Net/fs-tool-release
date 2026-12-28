@@ -22,7 +22,10 @@ fn e3_06_the_object_accepts_a_good_run_and_passes_every_pinned_flag() {
     );
     let (gh, downloads, release, asset) = world(&dir, &body);
     let attest = GhAttestations::new(gh, &downloads, accepted());
-    assert_eq!(attest.verified(&release, &asset), Ok(()));
+    assert_eq!(
+        attest.verified(&release, &asset),
+        Ok(SIGNER_SHA.to_string())
+    );
     let args = std::fs::read_to_string(record).expect("args");
     for flag in [
         "--deny-self-hosted-runners",
@@ -145,7 +148,7 @@ fn e3_11_the_child_runs_in_utc_with_only_the_token_and_no_host_variables() {
     std::env::set_var("GH_HOST", "evil.example");
     let outcome = GhAttestations::new(gh, &downloads, accepted()).verified(&release, &asset);
     std::env::remove_var("GH_HOST");
-    assert_eq!(outcome, Ok(()));
+    assert_eq!(outcome, Ok(SIGNER_SHA.to_string()));
     let env = std::fs::read_to_string(record).expect("env");
     assert!(env.lines().any(|l| l == "TZ=UTC"), "{env}");
     assert!(
@@ -168,7 +171,7 @@ fn e3_12_a_second_attestation_that_gh_dropped_is_found_by_the_api_list() {
     let (gh, downloads, release, asset) = world(&dir, &printing(&json!([entry()])));
     assert_eq!(
         GhAttestations::new(gh, &downloads, accepted()).verified(&release, &asset),
-        Ok(()),
+        Ok(SIGNER_SHA.to_string()),
         "one listed, one verified"
     );
 }

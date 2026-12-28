@@ -170,7 +170,7 @@ impl<'a> GhAttestations<'a> {
 }
 
 impl Attestations for GhAttestations<'_> {
-    fn verified(&self, release: &Release, asset: &Asset) -> Result<(), String> {
+    fn verified(&self, release: &Release, asset: &Asset) -> Result<String, String> {
         let checked = self.attest(release, asset)?;
         if checked.time != asset.attested_at {
             return Err(format!(
@@ -184,6 +184,6 @@ impl Attestations for GhAttestations<'_> {
                 checked.run_uri, asset.run_uri
             ));
         }
-        Ok(())
+        Ok(checked.signer_commit)
     }
 }

@@ -116,6 +116,13 @@ fn generate(args: &GenerateArgs) -> i32 {
         });
     match outcome {
         Ok(written) => {
+            if let Some(path) = &args.import_triples {
+                if let Err(why) = write_new(path, &written.import_triples) {
+                    eprintln!("{why}");
+                    println!("result=red reason=import-triples old_index_commit={old_commit}");
+                    return 1;
+                }
+            }
             println!(
                 "{} index files written to {}, {} releases or assets refused",
                 written.files,
@@ -144,4 +151,15 @@ fn generate(args: &GenerateArgs) -> i32 {
             exit_code(&why)
         }
     }
+}
+
+/// Writes `text` to a file that must not exist yet (a file that is there is never overwritten).
+fn write_new(path: &Path, text: &str) -> Result<(), String> {
+    use std::io::Write as _;
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .and_then(|mut f| f.write_all(text.as_bytes()))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }

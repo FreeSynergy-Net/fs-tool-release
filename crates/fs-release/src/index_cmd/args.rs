@@ -40,6 +40,10 @@ pub struct GenerateArgs {
     /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
     #[arg(long)]
     pub locks: Option<PathBuf>,
+    /// A file to write the `[[crate]]` entries (name, version, sha256) of every imported version of the index to, for the import list of the publish
+    /// repo. It must not exist yet.
+    #[arg(long)]
+    pub import_triples: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]

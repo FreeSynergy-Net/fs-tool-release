@@ -7,6 +7,7 @@
 //! from the asset facts only (its `.crate` bytes and the `gh` objects come in step 2); nothing is wired into a command and nothing deploys.
 
 mod additions_file;
+mod class;
 mod combine;
 mod compare;
 mod crate_dir;
@@ -25,6 +26,7 @@ pub use additions_file::{
     check_attested, check_attested_origin, parse_additions_file, render_additions_file, Additions,
     AttestedRow,
 };
+pub use class::{class_file, import_triples, Class};
 pub use combine::combine;
 pub use compare::{compare, compare_expecting, Comparison, Expected};
 pub use crate_dir::{read_index_dir, CrateDir};

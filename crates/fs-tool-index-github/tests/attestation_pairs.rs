@@ -35,7 +35,10 @@ fn e6_02_each_ask_is_judged_against_its_own_pair() {
     let mut both = vec![other];
     both.extend(accepted());
     let attest = GhAttestations::new(gh, &downloads, both);
-    assert_eq!(attest.verified(&release, &asset), Ok(()));
+    assert_eq!(
+        attest.verified(&release, &asset),
+        Ok(SIGNER_SHA.to_string())
+    );
     let args = std::fs::read_to_string(record).expect("args");
     let asks: Vec<&str> = args
         .lines()

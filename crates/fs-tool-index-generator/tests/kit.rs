@@ -21,6 +21,7 @@ impl fs_tool_index_generator::SecurityNames for NoSecurity {
     }
 }
 
+const SIGNER_COMMIT: &str = "5555555555555555555555555555555555555555";
 struct World(Vec<Release>);
 impl Releases for World {
     fn all(&self) -> Vec<Release> {
@@ -29,8 +30,8 @@ impl Releases for World {
 }
 struct AllValid;
 impl Attestations for AllValid {
-    fn verified(&self, _: &Release, _: &Asset) -> Result<(), String> {
-        Ok(())
+    fn verified(&self, _: &Release, _: &Asset) -> Result<String, String> {
+        Ok(SIGNER_COMMIT.to_string())
     }
 }
 

@@ -188,6 +188,8 @@ pub struct Checked {
     pub time: u64,
     /// The workflow run (`runInvocationURI`, with its attempt) that attested the asset.
     pub run_uri: String,
+    /// The commit of the signer workflow (`buildSignerDigest`); every attestation of the asset names the same one.
+    pub signer_commit: String,
 }
 
 /// Checks the JSON that `gh attestation verify --format json` printed: EVERY attestation in it must pass every floor (a second valid one from a
@@ -205,6 +207,7 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
         .ok_or("the verify output holds no attestation")?;
     let mut time: Option<u64> = None;
     let mut run_uri: Option<String> = None;
+    let mut signer_commit: Option<String> = None;
     for entry in entries {
         let result = entry
             .get("verificationResult")
@@ -249,11 +252,12 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
             .and_then(|s| s.get("certificate"))
             .ok_or("an attestation has no certificate")?;
         same("the OIDC issuer", text(cert, "issuer")?, OIDC_ISSUER)?;
-        accept_signer(
-            text(cert, "buildSignerURI")?,
-            text(cert, "buildSignerDigest")?,
-            &expect.signers,
-        )?;
+        let signer = text(cert, "buildSignerDigest")?;
+        accept_signer(text(cert, "buildSignerURI")?, signer, &expect.signers)?;
+        if signer_commit.as_deref().is_some_and(|s| s != signer) {
+            return Err("the attestations of one asset name different signer commits".into());
+        }
+        signer_commit = Some(signer.to_string());
         same(
             "the source ref",
             text(cert, "sourceRepositoryRef")?,
@@ -285,8 +289,12 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
         let run = run_of(cert, &expect.repo_slug, run_uri.as_deref())?;
         run_uri = Some(run);
     }
-    match (time, run_uri) {
-        (Some(time), Some(run_uri)) => Ok(Checked { time, run_uri }),
+    match (time, run_uri, signer_commit) {
+        (Some(time), Some(run_uri), Some(signer_commit)) => Ok(Checked {
+            time,
+            run_uri,
+            signer_commit,
+        }),
         _ => Err("no attestation".into()),
     }
 }

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use fs_tool_index_generator::{read_index_dir, rows_of_index, Locked};
+use fs_tool_index_generator::{class_file, import_triples, read_index_dir, rows_of_index, Locked};
 
 use crate::config::config_json;
 use crate::gh::Gh;
@@ -62,6 +62,9 @@ pub struct Written {
     pub import_commit: String,
     /// Versions the locks rule left out of the files (0 without locks).
     pub dropped: usize,
+    /// The `[[crate]]` entries of every imported version of the files (name, version, sha256 of the old index row): the text for the import list of the
+    /// publish repo.
+    pub import_triples: String,
 }
 
 /// How many refusals the summary names.
@@ -111,6 +114,12 @@ pub fn generate_to_folder(
     }
     let (report, dropped) = prune_run(run.report, locked)?;
     let mut files = report.files.clone();
+    // The class of every .crate is written by the producer and named in the manifest: the publish step never infers it.
+    files.insert(
+        "crates-class.tsv".to_string(),
+        class_file(&report, &run.import_commit)?,
+    );
+    let triples = import_triples(&report)?;
     files.insert(
         "config.json".to_string(),
         config_json(&run.registry_address)?,
@@ -130,6 +139,7 @@ pub fn generate_to_folder(
         tool_commit: run.tool_commit,
         import_commit: run.import_commit,
         dropped,
+        import_triples: triples,
     })
 }
 

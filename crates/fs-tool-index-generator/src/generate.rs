@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::class::Class;
 use crate::import::{version_order, CrateFiles};
 use crate::manifest::{row_from_crate, same_registry, CRATES_IO};
 use crate::release::{Asset, Attestations, Lists, Release, Releases, SecurityNames, Transfer};
@@ -18,6 +19,8 @@ pub struct Report {
     pub first_seen: Vec<String>,
     /// The rows behind `files`, by crate name, in file order (so two sources can be joined into one file per crate: see `combine`).
     pub rows: BTreeMap<String, Vec<Row>>,
+    /// The class of every row by `(name, version)`: attested (with its provenance) or imported. Never inferred.
+    pub classes: BTreeMap<(String, String), Class>,
 }
 
 /// The index of `world` for `previous` (the rows of the last deployed index: nothing in it may change). A row exists only when the attestation
@@ -40,6 +43,7 @@ pub fn generate(
     let mut owner: BTreeMap<String, String> = BTreeMap::new();
     let mut rows: BTreeMap<String, Vec<Row>> = BTreeMap::new();
     let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut classes: BTreeMap<(String, String), Class> = BTreeMap::new();
     for rel in &releases {
         let slug = rel.repo.slug.clone();
         if rel.repo.fork || rel.repo.archived {
@@ -63,16 +67,17 @@ pub fn generate(
             continue;
         }
         for asset in &rel.assets {
-            let row = match one(rel, asset, attest, files, security, lists, previous) {
-                Ok(row) => row,
-                Err(why) => {
-                    report.red.insert(
-                        slug.clone(),
-                        format!("{} {}: {why}", asset.name, asset.version),
-                    );
-                    continue;
-                }
-            };
+            let (row, signer_commit) =
+                match one(rel, asset, attest, files, security, lists, previous) {
+                    Ok(done) => done,
+                    Err(why) => {
+                        report.red.insert(
+                            slug.clone(),
+                            format!("{} {}: {why}", asset.name, asset.version),
+                        );
+                        continue;
+                    }
+                };
             if !claim(&mut owner, lists, &slug, &asset.name, &asset.version) {
                 report.red.insert(
                     slug.clone(),
@@ -84,6 +89,14 @@ pub fn generate(
                 report.first_seen.push(asset.name.clone());
             }
             if !crate::release::Lists::has(&lists.skips, &asset.name, &asset.version) {
+                classes.insert(
+                    (asset.name.clone(), asset.version.clone()),
+                    Class::Attested {
+                        repository: slug.clone(),
+                        tag: rel.tag.clone(),
+                        signer_commit,
+                    },
+                );
                 rows.entry(asset.name.clone()).or_default().push(row);
             }
         }
@@ -93,6 +106,7 @@ pub fn generate(
         report.files.insert(path_of(&name), file_text(&list));
         report.rows.insert(name, list);
     }
+    report.classes = classes;
     report
 }
 
@@ -105,7 +119,7 @@ fn one(
     security: &dyn SecurityNames,
     lists: &Lists,
     previous: &BTreeMap<(String, String), Row>,
-) -> Result<Row, String> {
+) -> Result<(Row, String), String> {
     if !valid_name(&asset.name) {
         return Err("not a valid crate name".into());
     }
@@ -121,7 +135,7 @@ fn one(
             Some(_) => {}
         }
     }
-    attest.verified(rel, asset)?;
+    let signer_commit = attest.verified(rel, asset)?;
     let bytes = files
         .bytes(&asset.name, &asset.version)
         .ok_or("the .crate file is missing")?;
@@ -156,7 +170,7 @@ fn one(
         }
     }
     row.yanked = Lists::has(&lists.yanks, &asset.name, &asset.version);
-    Ok(row)
+    Ok((row, signer_commit))
 }
 
 /// First come, first owned; a transfer line moves the name from the listed version on.

@@ -53,11 +53,12 @@ pub trait Releases {
 
 /// Whether one asset has a valid attestation (signer, source ref, commit, digest: all floors of 17.2 behind this one question).
 pub trait Attestations {
-    /// `Ok` only when every floor holds; the `Err` names the floor that failed.
+    /// `Ok` only when every floor holds; it carries the 40-hex commit of the signer workflow that attested the asset (it goes into the provenance of
+    /// the class file). The `Err` names the floor that failed.
     ///
     /// # Errors
     /// The failed floor, in words, for the run report.
-    fn verified(&self, release: &Release, asset: &Asset) -> Result<(), String>;
+    fn verified(&self, release: &Release, asset: &Asset) -> Result<String, String>;
 }
 
 /// One version named in a data list (a yank or a skip) with the reason a human gave.
