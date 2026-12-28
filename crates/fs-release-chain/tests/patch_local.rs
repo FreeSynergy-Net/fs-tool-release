@@ -204,3 +204,16 @@ fn a_link_into_a_git_work_tree_is_seen_after_the_parent_is_resolved() {
         assert!(in_work_tree(&resolved));
     }
 }
+
+#[test]
+fn the_default_output_folder_is_data_and_absolute() {
+    let text = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/patch-local-roots.toml"),
+    )
+    .unwrap();
+    let table: toml::Table = text.parse().unwrap();
+    let folder = Path::new(table["out_folder"].as_str().unwrap());
+    assert!(folder.is_absolute());
+    assert!(!in_work_tree(&folder.join("patch-local-x.toml")));
+    assert!(table["roots"].as_array().is_some_and(|r| !r.is_empty()));
+}
