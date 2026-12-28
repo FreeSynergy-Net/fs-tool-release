@@ -112,6 +112,15 @@ pub fn generate_index(
     })
 }
 
+/// A text of a foreign name or message made safe for the log: no control character (a line break folds to a space) and no `::` (a workflow
+/// command of the runner starts with it).
+fn clean(text: &str) -> String {
+    text.chars()
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect::<String>()
+        .replace("::", ": ")
+}
+
 /// The refusals of the attested entries of the expected-additions list: not produced from exactly their release, in the import list, or already in the
 /// old index at the freeze point. One red run names all of them.
 fn refuse_attested(
@@ -145,7 +154,14 @@ fn refuse_attested(
         let why: Vec<String> = refusals
             .iter()
             .take(SHOWN_REFUSALS)
-            .map(|r| format!("refused: {} {}: {}", r.repo, r.tag, r.what))
+            .map(|r| clean(&format!("refused: {} {}: {}", r.repo, r.tag, r.what)))
+            .chain(
+                attested
+                    .red
+                    .iter()
+                    .take(SHOWN_REFUSALS)
+                    .map(|(repo, why)| clean(&format!("red: {repo}: {why}"))),
+            )
             .collect();
         Err(RunError::Red(format!(
             "the expected additions are refused: {}{}{}",
