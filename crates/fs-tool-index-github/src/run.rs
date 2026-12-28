@@ -19,6 +19,9 @@ use crate::releases::{GhReleases, Refusal};
 use crate::tool_data::{load_tool_data, ToolData};
 use crate::write_index::RunError;
 
+/// How many collected refusals the red line of the expected additions names.
+const SHOWN_REFUSALS: usize = 40;
+
 /// The releases of one run, as the generator reads them.
 struct Fixed(Vec<Release>);
 
@@ -85,6 +88,7 @@ pub fn generate_index(
         &collected_releases,
         &attested,
         &GitOldIndex::new(origin.git_path(), import_dir),
+        &collected.refusals,
     )?;
     let imported = generate_imports(&data.lists.imports, &crate_files, &data.lists, previous);
     let report = combine(attested, imported);
@@ -115,6 +119,7 @@ fn refuse_attested(
     releases: &[Release],
     attested: &Report,
     history: &GitOldIndex,
+    refusals: &[Refusal],
 ) -> Result<(), RunError> {
     let mut lines = Vec::new();
     let mut take = |checked: Result<(), BTreeMap<(String, String), String>>| {
@@ -136,9 +141,17 @@ fn refuse_attested(
     if lines.is_empty() {
         Ok(())
     } else {
+        // the floors that refused a release name their reason here: without it the red line says only that no row was generated
+        let why: Vec<String> = refusals
+            .iter()
+            .take(SHOWN_REFUSALS)
+            .map(|r| format!("refused: {} {}: {}", r.repo, r.tag, r.what))
+            .collect();
         Err(RunError::Red(format!(
-            "the expected additions are refused: {}",
-            lines.join("; ")
+            "the expected additions are refused: {}{}{}",
+            lines.join("; "),
+            if why.is_empty() { "" } else { " | " },
+            why.join(" | ")
         )))
     }
 }
