@@ -83,15 +83,19 @@ many="$head"; for n in $(seq 1 33); do many="$many
 $(entry "fs-crate-$n" "$SHA")"; done
 red "more than 32 crates" "$U" "$many"
 # Every internal setup-rust ref of the workflows names a commit whose action.yml HAS the step `Patch by sha` (else no job patches at all: a pin on an older sha silently drops the patch).
-# Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so; CI lint checks out the whole history.
+# Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so locally; with CI set it is red (the lint checkout takes the whole history).
 pin_has_step() { git -C "$repo" show "$1:actions/setup-rust/action.yml" 2>/dev/null | grep -q "Patch by sha"; }
 refs="$(grep -rhoE 'FreeSynergy-Net/fs-tool-release/actions/setup-rust@[0-9a-f]{40}' "$repo/.github/workflows" | sed 's/.*@//' | sort -u)"
 if [ -z "$refs" ]; then bad "no internal setup-rust ref found in the workflows"; fi
 for r in $refs; do
-  if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then echo "skip setup-rust pin $r: not in this clone (shallow)"; continue; fi
+  if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
+    if [ -n "${CI:-}" ]; then bad "setup-rust pin ${r:0:8} is not in this clone (CI checks out the whole history)"; else echo "skip setup-rust pin $r: not in this clone (shallow)"; fi
+    continue
+  fi
   if pin_has_step "$r"; then ok "setup-rust pin ${r:0:8} has the step Patch by sha"; else bad "setup-rust pin ${r:0:8} has NO step Patch by sha"; fi
 done
 # mutant: a commit from before the step must be seen as without the step
 old="$(git -C "$repo" log --format=%H -n 1 --diff-filter=A -- actions/setup-rust/action.yml 2>/dev/null)"
+if [ -z "$old" ] && [ -n "${CI:-}" ]; then bad "mutant: no first commit of actions/setup-rust in this clone (CI checks out the whole history)"; fi
 if [ -n "$old" ]; then if pin_has_step "$old"; then bad "mutant: the first commit of setup-rust has the step"; else ok "mutant: the first commit of setup-rust has no step (seen)"; fi; fi
 if [ "$fails" = 0 ]; then echo "test_check_ci_patch: all ok"; else echo "test_check_ci_patch: $fails failures"; exit 1; fi
