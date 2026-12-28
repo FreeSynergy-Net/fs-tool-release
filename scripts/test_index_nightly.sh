@@ -26,7 +26,7 @@ case "$2" in
   generate) [ "$MODE" = ask ] && { echo "result=could-not-ask"; exit 3; }
             [ "$MODE" = red ] && { echo "result=red"; exit 1; }
             while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; [ "$1" = --scratch ] && s=$2; shift; done
-            mkdir -p "$out"; echo '{}' >"$out/config.json"; echo "x  config.json" >"$out/MANIFEST.sha256"; echo new >"$s/fs-b-0.2.0-beta.crate"
+            mkdir -p "$out"; echo '{}' >"$out/config.json"; printf 'fs-a\t0.1.0\timported\t00\timport:00\n' >"$out/crates-class.tsv"; echo "x  config.json" >"$out/MANIFEST.sha256"; echo new >"$s/fs-b-0.2.0-beta.crate"
             a=$(sha256sum "$OLDDIR/crates/fs-a/fs-a-0.1.0.crate" | cut -d' ' -f1)
             b=$(sha256sum "$s/fs-b-0.2.0-beta.crate" | cut -d' ' -f1)
             mkdir -p "$out/fs"; printf '{"name":"fs-a","vers":"0.1.0","cksum":"%s"}\n' "$a" >"$out/fs/a_"; printf '{"name":"fs-b","vers":"0.2.0-beta","cksum":"%s"}' "$b" >"$out/fs/b_"

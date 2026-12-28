@@ -33,6 +33,7 @@ rows=$(grep -E '^result=written' "$work/generate.out" | tail -1 | sed -n 's/.*fi
 [ -s "$tool/data/expected-additions.toml" ] || { finish red "data/expected-additions.toml is missing or empty"; exit 1; }
 crc=0; "$bin" index compare "$site" "$old" --additions "$tool/data/expected-additions.toml" | tee "$work/compare.out" || crc=$?
 if [ "$crc" -ne 0 ] || ! grep -q '^result=equal' "$work/compare.out"; then finish different "$(tail -1 "$work/compare.out")"; exit 1; fi
+# The class file (crates-class.tsv) is no index file: it is skipped when the rows are read, or its TAB lines would stop the reader and no .crate file would be copied.
 # Only the files the generated index rows name are copied, each checked against the row's cksum (sha256 of the .crate): a download that generate
 # refused but left in the scratch folder is never published; a missing file, a wrong checksum, or two files of one name with other bytes is red.
 freeze=$({ sed -n 's/^# freeze: fs-crates commit \([0-9a-f]\{40\}\)$/\1/p' "$tool/data/expected-additions.toml" 2>/dev/null || true; } | head -1)
@@ -54,6 +55,6 @@ while IFS= read -r row; do
   done
   [ -n "$found" ] || { finish red "no crate file for the index row $file"; exit 1; }
   mkdir -p "$site/crates/$name"; cp -- "$found" "$site/crates/$name/$file"; n=$((n+1))
-done < <(find "$site" -type f ! -name config.json ! -name MANIFEST.sha256 ! -path "$site/crates/*" -print0 | xargs -0 -r awk 1 | jq -c 'select(.name != null)')
+done < <(find "$site" -type f ! -name config.json ! -name MANIFEST.sha256 ! -name crates-class.tsv ! -path "$site/crates/*" -print0 | xargs -0 -r awk 1 | jq -c 'select(.name != null)')
 left=$(find "$old/crates" "$scratch" -type f -name '*.crate' 2>/dev/null | sort -u | grep -c -v -x -F -f "$used" || true)
 finish equal "index_files=${rows:-0} crate_files=$n left_out=$left"
