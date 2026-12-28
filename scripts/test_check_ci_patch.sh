@@ -82,6 +82,17 @@ $(entry fs_core_value "$SHA")"
 many="$head"; for n in $(seq 1 33); do many="$many
 $(entry "fs-crate-$n" "$SHA")"; done
 red "more than 32 crates" "$U" "$many"
+# the patch must not reach a build of the tool itself (its lock is --locked): ci-patch.sh records the CARGO_HOME of before, scripts/tool-cargo.sh goes back to it
+ws "$good"; CARGO_HOME="$tmp/orig-home" go "$U"
+if grep -q "^FS_CI_ORIG_CARGO_HOME=$tmp/orig-home$" "$tmp/genv"; then ok "the CARGO_HOME of before the patch is recorded"; else bad "FS_CI_ORIG_CARGO_HOME missing or wrong: $(cat "$tmp/genv")"; fi
+mkdir -p "$tmp/fakebin"; printf '#!/usr/bin/env bash\necho "CARGO_HOME=${CARGO_HOME:-unset} ARGS=$*"\n' >"$tmp/fakebin/cargo"; chmod +x "$tmp/fakebin/cargo"
+o="$(PATH="$tmp/fakebin:$PATH" CARGO_HOME=/patched FS_CI_ORIG_CARGO_HOME=/orig bash "$repo/scripts/tool-cargo.sh" build --locked)"
+[ "$o" = "CARGO_HOME=/orig ARGS=build --locked" ] && ok "tool-cargo.sh builds with the CARGO_HOME of before" || bad "tool-cargo.sh: $o"
+o="$(PATH="$tmp/fakebin:$PATH" CARGO_HOME=/same bash "$repo/scripts/tool-cargo.sh" run -q)"
+[ "$o" = "CARGO_HOME=/same ARGS=run -q" ] && ok "tool-cargo.sh without the variable changes nothing" || bad "tool-cargo.sh (no variable): $o"
+for f in scripts/doors-gate.sh scripts/commands-gate.sh scripts/bin-build-gate.sh scripts/sources-gate.sh actions/pointer-probe/action.yml actions/library-plan/action.yml actions/semver-baseline/action.yml; do
+  if grep -qE '(^|[ (&;])cargo (build|run) ' "$repo/$f"; then bad "$f builds the tool with a plain cargo (it must use scripts/tool-cargo.sh)"; else ok "$f builds the tool through tool-cargo.sh"; fi
+done
 # Every internal setup-rust ref of the workflows names a commit whose action.yml HAS the step `Patch by sha` (else no job patches at all: a pin on an older sha silently drops the patch).
 # Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so locally; with CI set it is red (the lint checkout takes the whole history).
 pin_has_step() { git -C "$repo" show "$1:actions/setup-rust/action.yml" 2>/dev/null | grep -q "Patch by sha"; }

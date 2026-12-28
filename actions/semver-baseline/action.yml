@@ -38,7 +38,7 @@ runs:
         if [ -z "$TOOL" ]; then
           # Build INSIDE this repo (not `--manifest-path` from the caller's checkout): cargo reads `.cargo/config.toml` (the registry
           # `freesynergy` that fs-blueprint needs) from the working directory, never from the manifest's directory.
-          (cd "$GITHUB_ACTION_PATH/../.." && cargo build --locked --release -p fs-crate-index --target-dir "$RUNNER_TEMP/semver-ci-target")
+          (cd "$GITHUB_ACTION_PATH/../.." && bash "$GITHUB_ACTION_PATH/../../scripts/tool-cargo.sh" build --locked --release -p fs-crate-index --target-dir "$RUNNER_TEMP/semver-ci-target")
           TOOL="$RUNNER_TEMP/semver-ci-target/release/fs-crate-index"
         fi
         echo "tool=$TOOL" >> "$GITHUB_OUTPUT"

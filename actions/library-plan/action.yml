@@ -18,7 +18,7 @@ runs:
       run: |
         set -euo pipefail
         semver_bin="$("$GITHUB_ACTION_PATH/../semver-baseline/install-semver-checks.sh" "$RUNNER_TEMP/semver-bin")"
-        (cd "$GITHUB_ACTION_PATH/../.." && cargo build --locked --release -p fs-crate-index --target-dir "$RUNNER_TEMP/semver-ci-target")
+        (cd "$GITHUB_ACTION_PATH/../.." && bash "$GITHUB_ACTION_PATH/../../scripts/tool-cargo.sh" build --locked --release -p fs-crate-index --target-dir "$RUNNER_TEMP/semver-ci-target")
         {
           echo "tool=$RUNNER_TEMP/semver-ci-target/release/fs-crate-index"
           echo "semver-checks=$semver_bin"

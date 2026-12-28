@@ -50,7 +50,7 @@ while read -r url rev; do
   git -C "$clone" cat-file -e "$rev^{commit}" 2>/dev/null || { echo "::error::$rev is no commit of $url (a commit of a fork or a sha that is not pushed)"; exit 1; }
   [ -n "$(git -C "$clone" for-each-ref --contains "$rev" refs/heads/ | head -n 1)" ] || { echo "::error::$rev of $url is on no branch of that repo"; exit 1; }
 done < "$work/pairs.txt"
-{ echo "CARGO_HOME=$work/home"; echo "FS_CI_PATCH_MODE=1"; } >> "${GITHUB_ENV:-/dev/null}"
+{ echo "FS_CI_ORIG_CARGO_HOME=${CARGO_HOME:-${HOME:-${USERPROFILE:-}}/.cargo}"; echo "CARGO_HOME=$work/home"; echo "FS_CI_PATCH_MODE=1"; } >> "${GITHUB_ENV:-/dev/null}"
 { echo "# --- from .fs/ci-patch.toml (validated, job-own home) ---"; cat "$work/config.toml"; } > "$work/home/config.toml"
 # a tracked Cargo.lock cannot hold the patched sources: in this CI workspace only (nothing is committed) it is taken away, so the gates run in library mode and make the lock
 if git -C "$WD" ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then git -C "$WD" rm -q --cached Cargo.lock && rm -f "$WD/Cargo.lock"; echo "tracked Cargo.lock removed in this CI workspace (patch mode makes its own)"; fi

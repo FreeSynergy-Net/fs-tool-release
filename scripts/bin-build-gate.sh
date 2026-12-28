@@ -8,6 +8,6 @@ root="$(cd "${1:?usage: bin-build-gate.sh <repo root>}" && pwd)"
 lock=(--locked); [ "${FS_GATES_LOCK_MODE:-}" = library ] && lock=() # library mode (set by gates.sh only: no committed lock)
 made=""; [ -e "$root/Cargo.lock" ] || made=1
 trap 'if [ -n "$made" ]; then rm -f "$root/Cargo.lock"; fi' EXIT # a lock this run made is not left behind
-tool="$(cd "$here/.." && cargo build --locked --quiet -p fs-tool-bin-build --message-format=json | sed -n 's/.*"executable":"\([^"]*fs-tool-bin-build[^"]*\)".*/\1/p')"
+tool="$(cd "$here/.." && bash "$here/tool-cargo.sh" build --locked --quiet -p fs-tool-bin-build --message-format=json | sed -n 's/.*"executable":"\([^"]*fs-tool-bin-build[^"]*\)".*/\1/p')"
 [ -x "$tool" ] || { echo "bin-build gate NOT RUN: fs-tool-bin-build could not be built" >&2; exit 2; }
 "$tool" "$root" --conf "$here/../data/platforms.toml" ${lock[@]+"${lock[@]}"}

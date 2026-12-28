@@ -9,6 +9,6 @@ shift
 lock=(--locked); [ "${FS_GATES_LOCK_MODE:-}" = library ] && lock=() # library mode (set by gates.sh only: no committed lock)
 made=""; [ -e "$root/Cargo.lock" ] || made=1
 trap 'if [ -n "$made" ]; then rm -f "$root/Cargo.lock"; fi' EXIT # a lock this run made is not left behind
-tool="$(cd "$here/.." && cargo build --locked --quiet -p fs-door-check --message-format=json | sed -n 's/.*"executable":"\([^"]*fs-door-check[^"]*\)".*/\1/p')"
+tool="$(cd "$here/.." && bash "$here/tool-cargo.sh" build --locked --quiet -p fs-door-check --message-format=json | sed -n 's/.*"executable":"\([^"]*fs-door-check[^"]*\)".*/\1/p')"
 [ -x "$tool" ] || { echo "doors gate NOT RUN: fs-door-check could not be built" >&2; exit 2; }
 "$tool" "$root" --conf "$here/../configs/doors" ${lock[@]+"${lock[@]}"} "$@"
