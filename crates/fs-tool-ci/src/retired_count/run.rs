@@ -15,12 +15,12 @@ const RETIRED: &str = include_str!("../../../../data/retired-crate-names.tsv");
 const RETIRED_WAVE: &str = include_str!("../../../../data/retired-names-wave.toml");
 const ALLOWED: &str = include_str!("../../../../data/retired-mentions-allowed.tsv");
 
-struct Entry {
-    slug: String,
-    checkout: PathBuf,
+pub(crate) struct Entry {
+    pub(crate) slug: String,
+    pub(crate) checkout: PathBuf,
 }
 
-fn parse_list(text: &str) -> Result<Vec<Entry>, String> {
+pub(crate) fn parse_list(text: &str) -> Result<Vec<Entry>, String> {
     let mut out: Vec<Entry> = Vec::new();
     for (number, line) in text.lines().enumerate() {
         let line = line.split('#').next().unwrap_or_default().trim();
@@ -43,7 +43,7 @@ fn parse_list(text: &str) -> Result<Vec<Entry>, String> {
 }
 
 /// Is the origin URL of the checkout the repo of the line on GitHub (`https://github.com/Owner/name(.git)` or `git@github.com:Owner/name(.git)`)?
-fn origin_is(checkout: &Path, slug: &str, root: Option<&Path>) -> Result<(), String> {
+pub(crate) fn origin_is(checkout: &Path, slug: &str, root: Option<&Path>) -> Result<(), String> {
     let url = git(checkout, &["remote", "get-url", "origin"])?;
     let url = url.trim().trim_end_matches(".git");
     let allowed = match root {
@@ -63,7 +63,7 @@ fn origin_is(checkout: &Path, slug: &str, root: Option<&Path>) -> Result<(), Str
     }
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     // a listed checkout is somebody else's folder: its own hooks and file-system monitor never run during our fetch and reads
     let out = Command::new("git")
         .args([
