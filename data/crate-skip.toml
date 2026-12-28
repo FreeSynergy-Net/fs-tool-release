@@ -1,2 +1,27 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026."
-# No release is skipped today.
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. 28.12.2026: the five registry crates of the first release (v0.1.0), see the entries; rows of two advisors on the head of this change"
+# A skipped version gets no row from any source (import or attested): a decision, no gap.
+
+[[skip]]
+name = "fs-core-code"
+version = "0.1.0"
+reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-core-command"
+version = "0.1.0"
+reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-core-registry"
+version = "0.1.0"
+reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-core-time"
+version = "0.1.0"
+reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-core-value"
+version = "0.1.0"
+reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
