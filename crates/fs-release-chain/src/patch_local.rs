@@ -19,7 +19,7 @@ const ROOTS: &str = include_str!("../../../data/patch-local-roots.toml");
 pub struct PatchLocalArgs {
     /// A crate folder or a repo folder (with a workspace): its `fs-*` dependencies are looked up.
     pub folder: PathBuf,
-    /// The cargo config file to write (default `/srv/FreeSynergy/.scratch/patch-local-<folder name>.toml`); never inside a git work tree.
+    /// The cargo config file to write (default `<out_folder of the data file>/patch-local-<folder name>.toml`); never inside a git work tree.
     #[arg(long)]
     pub out: Option<PathBuf>,
     /// A root to look in instead of the data list (repeatable). Pass the folder of your own session: the default roots hold every session's clones (`.scratch` at depth 3), which makes most crates ambiguous.
@@ -31,6 +31,8 @@ pub struct PatchLocalArgs {
 struct RootsFile {
     roots: Vec<PathBuf>,
     depth: usize,
+    /// where the default output file goes (outside every git work tree)
+    out_folder: PathBuf,
 }
 
 /// What `find` knows about the wanted crates.
@@ -207,7 +209,7 @@ pub fn in_work_tree(path: &Path) -> bool {
     false
 }
 
-/// `patch-local`: writes the file and prints one line (DONE) plus what stays on the index; RED (exit 1) for a bad folder or output path.
+/// `patch-local`: writes the file and prints the crates it patched (crate and folder), what stays on the index and one line (DONE); RED (exit 1) for a bad folder or output path.
 pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
     let folder = match fs::canonicalize(&args.folder) {
         Ok(f) if f.join("Cargo.toml").is_file() => f,
@@ -225,9 +227,17 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
             .map_or_else(|| "x".to_owned(), |n| n.to_string_lossy().into_owned())
     };
     let name = format!("{}-{}", part(folder.parent()), part(Some(&folder)));
-    let out = args.out.clone().unwrap_or_else(|| {
-        PathBuf::from(format!("/srv/FreeSynergy/.scratch/patch-local-{name}.toml"))
-    });
+    let data = match toml::from_str::<RootsFile>(ROOTS) {
+        Ok(d) => d,
+        Err(e) => {
+            println!("RED patch-local the roots data does not parse: {e}");
+            return 1;
+        }
+    };
+    let out = args
+        .out
+        .clone()
+        .unwrap_or_else(|| data.out_folder.join(format!("patch-local-{name}.toml")));
     let out = if out.is_absolute() {
         out
     } else {
@@ -246,13 +256,7 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
         return 1;
     }
     let (roots, depth) = if args.roots.is_empty() {
-        match toml::from_str::<RootsFile>(ROOTS) {
-            Ok(r) => (r.roots, r.depth),
-            Err(e) => {
-                println!("RED patch-local the roots data does not parse: {e}");
-                return 1;
-            }
-        }
+        (data.roots, data.depth)
     } else {
         (args.roots.clone(), 3)
     };
@@ -260,6 +264,9 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
     if let Err(e) = fs::write(&out, render(&found)) {
         println!("RED patch-local cannot write {}: {e}", out.display());
         return 1;
+    }
+    for (name, dir) in &found.patched {
+        println!("patched {name}: {}", dir.display());
     }
     for (name, dirs) in &found.ambiguous {
         let list: Vec<String> = dirs.iter().map(|d| d.display().to_string()).collect();

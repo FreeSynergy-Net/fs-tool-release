@@ -2,3 +2,5 @@
 # Never a search over the whole disk: only these roots, only down to `depth` folder levels (a checkout is a folder with a Cargo.toml).
 roots = ["/srv/FreeSynergy", "/srv/FreeSynergy/.scratch"]
 depth = 3
+# The default output file of `patch-local` goes here (never inside a git work tree).
+out_folder = "/srv/FreeSynergy/.scratch"

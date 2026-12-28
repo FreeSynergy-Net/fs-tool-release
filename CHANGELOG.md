@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+- `fs-release-chain patch-local`: the default output folder is the data key `out_folder` of `data/patch-local-roots.toml` (no longer in the code), and the output lists every patched crate with its folder before the DONE line (workflow tool-maintenance; AI-assisted by Claude Sonnet 5.5; Changed (behaviour), no breaking change).
 - data, SECURITY (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Added): the repo `fs-module-groups` (the rename of `fs-module-group`; its crates `fs-groups-directory` and `fs-groups-natives`; old tags stay in the old repo) is pinned (`data/crate-owners-pinned.toml`: both crates to `fs-module-groups`, else the index gives them no row) and is a security-listed approval repo like its old name: `data/security-list.toml` gets `[[approval.repo]] fs-module-groups` beside the old name and the name in `except_names` of the org rule; the old name stays in both until the GitHub rename is done. Test `security_list`: `RENAMED` names the pair (new, old).
 
 - tests: `security_list` has the list `RENAMED` (new name, old name) for approval repos that were renamed and have a main (`fs-operator-guard` from `fs-module-guard`): the old name must keep its preapproved line until the new name has its own, and a second row says so; `fs-operator-guard` leaves `NO_MAIN_YET`. The CHANGELOG line of the v0.1.0 additions stood twice: the shorter one is gone. Prepared with the help of an AI assistant (Claude).
