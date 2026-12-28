@@ -148,8 +148,11 @@ fn u5_every_live_org_repo_is_counted_or_skipped_with_a_reason_never_by_a_name_pr
     let skip = format!("{}\tforeign mirror, no code of ours\n", slug("Catalog"));
     assert_eq!(count_skip(&base, &[line("fs-own", &own)], &skip, &org), 0);
     // a skip line without a reason, in both files, or of a repo that is not in the org: red
-    let bare = format!("{}\t\n", slug("Catalog"));
-    assert_eq!(count_skip(&base, &[line("fs-own", &own)], &bare, &org), 2);
+    let no_reason = format!("{}\t\n", slug("Catalog"));
+    assert_eq!(
+        count_skip(&base, &[line("fs-own", &own)], &no_reason, &org),
+        2
+    );
     let both = format!("{}\twhy\n", slug("fs-own"));
     assert_eq!(
         count_skip(&base, &[line("fs-own", &own)], &both, &[("fs-own", false)]),

@@ -100,14 +100,17 @@ fn walk_counting(dir: &Path, root: &Path, old: &str, out: &mut Counted) {
         let e = match entry {
             Ok(e) => e,
             Err(err) => {
-                out.unreadable
-                    .push(format!("{}: an entry could not be read: {err}", dir.display()));
+                out.unreadable.push(format!(
+                    "{}: an entry could not be read: {err}",
+                    dir.display()
+                ));
                 continue;
             }
         };
         let p = e.path();
         let Ok(kind) = e.file_type() else {
-            out.unreadable.push(format!("{}: file type unreadable", p.display()));
+            out.unreadable
+                .push(format!("{}: file type unreadable", p.display()));
             continue;
         };
         let name = e.file_name().to_string_lossy().to_string();
@@ -125,9 +128,10 @@ fn walk_counting(dir: &Path, root: &Path, old: &str, out: &mut Counted) {
         } else if name == "Cargo.lock" {
             let rel = p.strip_prefix(root).unwrap_or(&p).to_path_buf();
             match fs::read_to_string(&p) {
-                Ok(text) => out
-                    .locks
-                    .push((rel, fs_tool_sys::registry_switch::count_old_lines(old, &text))),
+                Ok(text) => out.locks.push((
+                    rel,
+                    fs_tool_sys::registry_switch::count_old_lines(old, &text),
+                )),
                 Err(e) => out.unreadable.push(format!("{}: {e}", p.display())),
             }
         }
