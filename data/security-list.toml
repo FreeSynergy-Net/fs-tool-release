@@ -84,9 +84,6 @@ reason = "Groups and rights: who may do what (the repo fs-module-group was renam
 name = "fs-module-people"
 reason = "Who a person is (one person = one account): identity and consent data (the repo fs-module-person was renamed to fs-module-people; the old tags up to v0.9.1 stay there)."
 [[approval.repo]]
-name = "fs-module-group"
-reason = "Groups and rights: who may do what."
-[[approval.repo]]
 name = "fs-module-access"
 reason = "Access decisions of the modules."
 [[approval.repo]]
@@ -283,6 +280,7 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 # fs-tool-release goes into [approval] in the same commit in which any of its crates (for example fs-index-gen) enters the registry; while it is pinned by SHA only it stays out.
 
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
+# The retired security name `fs-module-group` (renamed to `fs-module-groups` on GitHub) STAYS in except_names: a new repo that takes the freed name must not be covered by the org rule on its first landing.
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-donation",
