@@ -173,6 +173,16 @@ impl GhReleases {
             out.refuse(slug, &tag, "a SemVer pre-release version gets no row");
             return Ok(());
         }
+        // what the tag shipped is known before anything can refuse it (an unreadable tag, a tag that is not on main, a failed download or
+        // attestation): a higher version with a row then shows the missing one as a gap
+        for asset in &crates {
+            let file = text(asset, "name")?;
+            if let Some(name) =
+                crate_name(file, version).filter(|n| tag_crate.is_none_or(|c| c == n))
+            {
+                out.shipped.push((name, version.to_string()));
+            }
+        }
         let commit = match self.tag_commit(slug, &tag)? {
             Ok(commit) => commit,
             Err(why) => {
@@ -228,7 +238,6 @@ impl GhReleases {
                 );
                 continue;
             };
-            out.shipped.push((name.clone(), version.to_string()));
             if asset
                 .get("size")
                 .and_then(Value::as_u64)
