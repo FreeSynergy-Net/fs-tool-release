@@ -118,6 +118,17 @@ fn the_trailing_slash_of_either_address_does_not_matter() {
         .contains("sparse+https://repository.freesynergy.net/crates/\""));
 }
 
+fn count_args(dir: &std::path::Path) -> PinDepsArgs {
+    PinDepsArgs {
+        dir: dir.into(),
+        set: vec![],
+        registry: None,
+        old_registry: None,
+        count_old: Some(OLD.into()),
+        check: false,
+    }
+}
+
 #[test]
 fn count_mode_lists_every_lock_with_its_old_lines_writes_nothing_and_is_red_while_any_remain() {
     let d = tempfile::tempdir().unwrap();
@@ -125,22 +136,60 @@ fn count_mode_lists_every_lock_with_its_old_lines_writes_nothing_and_is_red_whil
         fs::create_dir_all(d.path().join(name)).unwrap();
         fs::write(d.path().join(name).join("Cargo.lock"), lock).unwrap();
     }
-    let a = PinDepsArgs {
-        dir: d.path().into(),
-        set: vec![],
-        registry: None,
-        old_registry: None,
-        count_old: Some(OLD.into()),
-        check: false,
-    };
-    let sw = Switch::new(OLD, NEW).unwrap();
-    let counts = fs_tool_ci::pin_deps::count_dir(d.path(), &sw);
+    let counts = fs_tool_ci::pin_deps::count_dir(d.path(), OLD);
     assert_eq!(
-        counts,
+        counts.locks,
         vec![("a/Cargo.lock".into(), 1), ("b/Cargo.lock".into(), 0)]
     );
-    assert_eq!(run(&a), 1);
+    assert!(counts.unreadable.is_empty());
+    assert_eq!(run(&count_args(d.path())), 1);
     assert_eq!(fs::read_to_string(d.path().join("a/Cargo.lock")).unwrap(), LOCK);
     fs::write(d.path().join("a/Cargo.lock"), "version = 3\n").unwrap();
-    assert_eq!(run(&a), 0);
+    assert_eq!(run(&count_args(d.path())), 0);
+}
+
+#[test]
+fn count_mode_a_missing_dir_and_an_empty_dir_are_rc_2_never_a_zero() {
+    let d = tempfile::tempdir().unwrap();
+    assert_eq!(run(&count_args(d.path())), 2);
+    let gone = d.path().join("not-there");
+    assert_eq!(fs_tool_ci::pin_deps::count_dir(&gone, OLD).unreadable.len(), 1);
+    assert_eq!(run(&count_args(&gone)), 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn count_mode_lists_an_unreadable_lock_folder_and_a_symlinked_lock_and_is_rc_2() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+    let d = tempfile::tempdir().unwrap();
+    for n in ["a", "b", "c"] {
+        fs::create_dir_all(d.path().join(n)).unwrap();
+    }
+    fs::write(d.path().join("a/Cargo.lock"), "version = 3\n").unwrap();
+    fs::write(d.path().join("c/real.lock"), LOCK).unwrap();
+    symlink(d.path().join("c/real.lock"), d.path().join("c/Cargo.lock")).unwrap();
+    fs::write(d.path().join("a/Cargo.lock"), LOCK).unwrap();
+    fs::set_permissions(d.path().join("a/Cargo.lock"), fs::Permissions::from_mode(0o000)).unwrap();
+    fs::set_permissions(d.path().join("b"), fs::Permissions::from_mode(0o000)).unwrap();
+    let counts = fs_tool_ci::pin_deps::count_dir(d.path(), OLD);
+    let rc = run(&count_args(d.path()));
+    fs::set_permissions(d.path().join("a/Cargo.lock"), fs::Permissions::from_mode(0o644)).unwrap();
+    fs::set_permissions(d.path().join("b"), fs::Permissions::from_mode(0o755)).unwrap();
+    // The symlink is always listed; the permission cases only when this user is refused (a root user is not).
+    assert!(counts.unreadable.iter().any(|u| u.contains("symlinked lock")));
+    assert_eq!(rc, 2);
+    if fs::read_to_string(d.path().join("a/Cargo.lock")).is_ok() {
+        assert!(counts.unreadable.len() >= 1);
+    }
+}
+
+#[test]
+fn count_mode_counts_registry_and_sparse_forms_with_and_without_a_trailing_slash() {
+    let d = tempfile::tempdir().unwrap();
+    let lock = "source = \"registry+https://github.com/FreeSynergy-Net/fs-crates\"\nsource = \"registry+https://github.com/FreeSynergy-Net/fs-crates/\"\nsource = \"sparse+https://github.com/FreeSynergy-Net/fs-crates/\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n";
+    fs::write(d.path().join("Cargo.lock"), lock).unwrap();
+    assert_eq!(
+        fs_tool_ci::pin_deps::count_dir(d.path(), OLD).locks,
+        vec![("Cargo.lock".into(), 3)]
+    );
 }

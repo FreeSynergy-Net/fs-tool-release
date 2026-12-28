@@ -11,5 +11,5 @@ mod registry;
 mod run;
 
 pub use edit::{edit, Edited, Outcome};
-pub use registry::{count_dir, switch_dir, Switch, Switched};
+pub use registry::{count_dir, switch_dir, Counted, Switch, Switched};
 pub use run::{run, PinDepsArgs};
