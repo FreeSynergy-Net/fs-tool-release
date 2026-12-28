@@ -35,11 +35,18 @@ crc=0; "$bin" index compare "$site" "$old" --additions "$tool/data/expected-addi
 if [ "$crc" -ne 0 ] || ! grep -q '^result=equal' "$work/compare.out"; then finish different "$(tail -1 "$work/compare.out")"; exit 1; fi
 # Only the files the generated index rows name are copied, each checked against the row's cksum (sha256 of the .crate): a download that generate
 # refused but left in the scratch folder is never published; a missing file, a wrong checksum, or two files of one name with other bytes is red.
+freeze=$({ sed -n 's/^# freeze: fs-crates commit \([0-9a-f]\{40\}\)$/\1/p' "$tool/data/expected-additions.toml" 2>/dev/null || true; } | head -1)
 n=0; used=$work/used.txt; : >"$used"
 while IFS= read -r row; do
   name=$(jq -r '.name' <<<"$row"); vers=$(jq -r '.vers' <<<"$row"); want=$(jq -r '.cksum' <<<"$row")
   file=$name-$vers.crate; found=""
-  for cand in "$old/crates/$name/$file" "$scratch/$file"; do
+  # an `old-index` addition of the list was taken by the old index AFTER the commit the import list names and before the freeze point: its file is
+  # read from the freeze commit (and checked against the row below like every other file)
+  extra="$work/extra/$file"
+  if [ ! -f "$old/crates/$name/$file" ] && [ -n "$freeze" ]; then
+    mkdir -p "$work/extra"; git -C "$old" show "$freeze:crates/$name/$file" >"$extra" 2>/dev/null || rm -f "$extra"
+  fi
+  for cand in "$old/crates/$name/$file" "$scratch/$file" "$extra"; do
     [ -f "$cand" ] || continue
     [ "$(sha256sum -- "$cand" | cut -d' ' -f1)" = "$want" ] || { finish red "checksum differs from the index row: $cand"; exit 1; }
     [ -z "$found" ] || cmp -s -- "$found" "$cand" || { finish red "two files of one name with other bytes: $file"; exit 1; }
