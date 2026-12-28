@@ -29,7 +29,7 @@ pub struct PinDepsArgs {
     #[arg(long, value_name = "URL", requires = "registry")]
     pub old_registry: Option<String>,
     /// The old-address count (R5, read only): the old index URL; prints the count of old source lines per `Cargo.lock` below `dir` and the total,
-    /// rc 1 while the total is above 0. `dir` may be a folder of repos; a repo is the first path part. Nothing is written.
+    /// rc 1 while the total is above 0, rc 2 when `dir` is missing, a folder, lock or symlinked lock could not be read, or no `Cargo.lock` was seen at all (the total is then no proof). Counted: `registry+URL` and `sparse+URL` source lines, with or without a trailing slash. `dir` may be a folder of repos; a repo is the first path part. Nothing is written.
     #[arg(long, value_name = "URL", conflicts_with_all = ["registry", "old_registry", "set"])]
     pub count_old: Option<String>,
     /// Write nothing; rc 1 when a line would change.
@@ -71,20 +71,20 @@ fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
 #[must_use]
 pub fn run(a: &PinDepsArgs) -> i32 {
     if let Some(old) = &a.count_old {
-        // The new address is not read by a count; any https URL makes the pair valid.
-        let sw = match super::Switch::new(old, "https://count.invalid") {
-            Ok(sw) => sw,
-            Err(m) => {
-                eprintln!("pin-deps: {m}");
-                return 2;
-            }
-        };
+        let counted = super::count_dir(&a.dir, old);
         let mut total = 0;
-        for (path, n) in super::count_dir(&a.dir, &sw) {
+        for (path, n) in &counted.locks {
             println!("{}\t{n}", path.display());
             total += n;
         }
+        for u in &counted.unreadable {
+            println!("unreadable\t{u}");
+        }
         println!("total\t{total}");
+        // A count that could not look everywhere, or saw no lock at all, is no proof of 0.
+        if !counted.unreadable.is_empty() || counted.locks.is_empty() {
+            return 2;
+        }
         return i32::from(total > 0);
     }
     let switched = match (&a.registry, &a.old_registry) {

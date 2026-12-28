@@ -79,13 +79,6 @@ impl Switch {
         text.replace(&from, &format!("source = \"{}\"", self.sparse()))
     }
 
-    /// How many source lines of a `Cargo.lock` still name the old index (the lines `lock_text` would rewrite).
-    #[must_use]
-    pub fn lock_count(&self, text: &str) -> usize {
-        let from = format!("source = \"registry+{}\"", self.old);
-        text.matches(&from).count()
-    }
-
     /// Whether `new` is exactly the switch of `old` for a `Cargo.lock`: only the source lines changed, nothing else (names, versions, checksums equal).
     #[must_use]
     pub fn lock_is_switch(&self, old: &str, new: &str) -> bool {
@@ -97,4 +90,22 @@ impl Switch {
     pub fn config_is_switch(&self, old: &str, new: &str) -> bool {
         new != old && new == self.config_text(old)
     }
+}
+
+/// How many `source = "..."` lines of a `Cargo.lock` name the old index `old` (R5 count; needs no new address). Counted forms, each with and without
+/// a trailing slash: `registry+<old>` (what cargo writes for the old git index) and `sparse+<old>` (a lock that was already switched to the old address
+/// by mistake); a count is red rather than falsely 0, so the doubtful spellings are counted too. Any other spelling is not a source line of that address.
+#[must_use]
+pub fn count_old_lines(old: &str, text: &str) -> usize {
+    let old = old.trim_end_matches('/');
+    text.lines()
+        .filter(|l| {
+            let l = l.trim();
+            ["registry+", "sparse+"].iter().any(|p| {
+                let a = format!("source = \"{p}{old}\"");
+                let b = format!("source = \"{p}{old}/\"");
+                l == a || l == b
+            })
+        })
+        .count()
 }
