@@ -26,10 +26,13 @@ mk() { # <name>: a repo with main (commit A), a branch (commit B) and a commit n
   git clone -q --bare "$tmp/src-$1" "$srv/$1.git"; git -C "$srv/$1.git" config uploadpack.allowAnySHA1InWant true
   git -C "$tmp/src-$1" checkout -qb lost; echo c >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam c; SHC="$(git -C "$tmp/src-$1" rev-parse HEAD)"
   # a commit the server HAS, but only under a tag (what a fork commit fetched lazily looks like): no branch contains it
-  git -C "$tmp/src-$1" checkout -qb tagonly; echo d >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam d; SHD="$(git -C "$tmp/src-$1" rev-parse HEAD)"
+  git -C "$tmp/src-$1" checkout -q main; git -C "$tmp/src-$1" checkout -qb tagonly; echo d >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam d; SHD="$(git -C "$tmp/src-$1" rev-parse HEAD)"
   git -C "$tmp/src-$1" tag only-a-tag; git -C "$tmp/src-$1" push -q "$srv/$1.git" only-a-tag
+  # a commit the server has only under a pull-like ref: the proof clone does not mirror it, so cat-file reaches it by the lazy fetch of the partial clone
+  echo e >>"$tmp/src-$1/f"; git -C "$tmp/src-$1" commit -qam e; SHE="$(git -C "$tmp/src-$1" rev-parse HEAD)"
+  git -C "$tmp/src-$1" push -q "$srv/$1.git" HEAD:refs/pull/1/head
 }
-mk fs-module-weather; W_A="$SHA"; W_B="$SHB"; W_C="$SHC"; W_D="$SHD"
+mk fs-module-weather; W_A="$SHA"; W_B="$SHB"; W_C="$SHC"; W_D="$SHD"; W_E="$SHE"
 mk fs-module-board; B_A="$SHA"
 ws() { rm -rf "${tmp:?}/area"; mkdir -p "$tmp/area/w" "$tmp/rt"; }
 go() { # <ref> <input>: rc in $rc
@@ -60,6 +63,9 @@ red "commit the server does not have at all" "$U" "FreeSynergy-Net/fs-module-wea
 # the real defense: the server has the commit (under a tag) but no branch contains it: red at the for-each-ref line, not at cat-file
 ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_D"
 if [ "$rc" = 1 ] && grep -q "is on no branch of that repo" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a commit that only a tag holds (no branch contains it)"; else bad "tag-only commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
+# a commit only under refs/pull/1/head (a fork or pull commit the server serves by sha): red at the branch proof, whether or not the lazy fetch brought it in
+ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_E"
+if [ "$rc" = 1 ] && grep -qE "is on no branch of that repo|is no commit of" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a commit that only a pull-like ref holds"; else bad "pull-ref commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
 red "repo that does not exist" "$U" "FreeSynergy-Net/fs-module-nothing@$W_A"
 red "repo twice" "$U" "FreeSynergy-Net/fs-module-weather@$W_A
 FreeSynergy-Net/fs-module-weather@$W_B"
