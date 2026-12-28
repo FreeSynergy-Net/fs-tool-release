@@ -234,3 +234,7 @@ owner = "fs-tool-release"
 [[file]]
 name = "runs.toml"
 owner = "fs-tool-release"
+
+[[file]]
+name = "patch-local-roots.toml"
+owner = "fs-tool-release"
