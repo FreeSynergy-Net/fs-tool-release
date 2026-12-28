@@ -14,6 +14,8 @@ pub struct IndexArgs {
 pub(super) enum IndexSub {
     /// Generate the index from the releases of the org and the import list into an empty folder (nothing is written when a repo is red).
     Generate(GenerateArgs),
+    /// Fetch the root `Cargo.lock` of the default branch of every non-archived org repo into an empty folder as `<repo>.lock` (the folder `generate --locks` reads). A failed call writes nothing.
+    FetchLocks(FetchLocksArgs),
     /// Compare two index folders row by row (rc 0 only when every row is equal and at least one row was compared).
     Compare(CompareArgs),
     /// Write `MANIFEST.sha256` over every file of a site root (the `.crate` files included): the one writer of the list for a whole site.
@@ -40,6 +42,13 @@ pub struct GenerateArgs {
     /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
     #[arg(long)]
     pub locks: Option<PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct FetchLocksArgs {
+    /// The folder the `<repo>.lock` files are written to: it must be empty or missing.
+    #[arg(long)]
+    pub out: PathBuf,
 }
 
 #[derive(Args, Debug)]
