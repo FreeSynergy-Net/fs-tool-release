@@ -24,7 +24,9 @@ fn r11_locks_that_name_no_version_are_red_and_nothing_is_written() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        Some(&fs_tool_index_generator::Locked::default()),
+        Some(&fs_tool_index_github::Pruning::new(
+            fs_tool_index_generator::Locked::default(),
+        )),
     )
     .expect_err("no lock was read");
     assert!(err.to_string().contains("no lock was read"), "{err}");
@@ -47,7 +49,7 @@ fn r12_a_run_with_locks_writes_the_folder_and_counts_what_it_left_out() {
         &fake.dir.join("scratch"),
         &old,
         &out,
-        Some(&locked),
+        Some(&fs_tool_index_github::Pruning::new(locked)),
     )
     .expect("a green run");
     assert_eq!(
