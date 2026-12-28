@@ -152,11 +152,20 @@ fn generate(args: &GenerateArgs) -> i32 {
         });
     match outcome {
         Ok(written) => {
-            if let Some(path) = &args.import_triples {
-                if let Err(why) = write_new(path, &written.import_triples) {
-                    eprintln!("{why}");
-                    println!("result=red reason=import-triples old_index_commit={old_commit}");
-                    return 1;
+            for (path, text, reason) in [
+                (
+                    &args.import_triples,
+                    &written.import_triples,
+                    "import-triples",
+                ),
+                (&args.dropped_out, &written.dropped_list, "dropped-out"),
+            ] {
+                if let Some(path) = path {
+                    if let Err(why) = write_new(path, text) {
+                        eprintln!("{why}");
+                        println!("result=red reason={reason} old_index_commit={old_commit}");
+                        return 1;
+                    }
                 }
             }
             println!(
