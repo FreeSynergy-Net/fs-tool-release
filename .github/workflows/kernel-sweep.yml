@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f3a050fdaa5540f0619706bc9685d732dd20a3bf
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@5846f207f69d4007ac450116d885c26bf093f9a9
         with:
           toolchain: pinned
           cache-key: kernel-sweep
