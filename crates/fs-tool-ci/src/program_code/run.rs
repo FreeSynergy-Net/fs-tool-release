@@ -147,7 +147,9 @@ fn signals_of(dir: &Path, repo_id: u64, repo: &str, list: &List) -> Vec<Signal> 
     }
     let mut prefixes = list.prefixes.clone();
     prefixes.extend(Families::embedded().words());
-    if is_bare_program_name(repo, &prefixes, &list.names) && !list.is_library(repo_id, repo) {
+    let mut names = list.names.clone();
+    names.extend(Families::embedded().bare_names());
+    if is_bare_program_name(repo, &prefixes, &names) && !list.is_library(repo_id, repo) {
         s.push(Signal::BareName);
     }
     s

@@ -8,7 +8,9 @@ mod model;
 mod run;
 mod scan;
 
-pub use families::{names_two_advisors, ratchet as families_ratchet, Families, Family};
+pub use families::{
+    bare_floors, names_two_advisors, ratchet as families_ratchet, Bare, Families, Family,
+};
 pub use kinds::Kinds;
 pub use legacy::{ratchet, Legacy, Library, List};
 pub use model::{Counts, Finding, Level, Signal};
