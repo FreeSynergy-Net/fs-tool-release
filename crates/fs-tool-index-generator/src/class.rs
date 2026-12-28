@@ -30,7 +30,7 @@ fn hex(text: &str, len: usize) -> bool {
 ///
 /// # Errors
 /// A row without a class, a class without a row, a signer commit or an import commit that is not 40 lower-case hex digits, or text with a TAB or a
-/// line break in it (the class is never inferred and the line is never ambiguous).
+/// line break in it, a repository or tag with a `#` (the separator of the provenance) (the class is never inferred and the line is never ambiguous).
 pub fn class_file(report: &Report, import_commit: &str) -> Result<String, String> {
     let mut rows: BTreeMap<(&str, &str), &str> = BTreeMap::new();
     for list in report.rows.values() {
@@ -57,6 +57,11 @@ pub fn class_file(report: &Report, import_commit: &str) -> Result<String, String
                 tag,
                 signer_commit,
             } => {
+                if repository.contains('#') || tag.contains('#') {
+                    return Err(format!(
+                        "{name} {vers}: the repository or the tag holds a `#`, the separator of the provenance"
+                    ));
+                }
                 if !hex(signer_commit, 40) {
                     return Err(format!("{name} {vers}: the signer commit is no 40-hex sha"));
                 }

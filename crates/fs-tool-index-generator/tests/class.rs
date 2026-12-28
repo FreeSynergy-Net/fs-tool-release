@@ -157,3 +157,25 @@ fn c8_prune_keeps_the_class_of_every_kept_row_and_of_no_dropped_row() {
             == 1
     );
 }
+
+#[test]
+fn c9_a_hash_sign_in_the_repository_or_the_tag_is_an_error() {
+    for (repository, tag) in [
+        ("FreeSynergy-Net/a#b", "v0.2.0"),
+        ("FreeSynergy-Net/a", "v0.2.0#x"),
+    ] {
+        let mut r = attested("fs-lib-a", "0.2.0", "aa");
+        r.classes.insert(
+            ("fs-lib-a".into(), "0.2.0".into()),
+            Class::Attested {
+                repository: repository.into(),
+                tag: tag.into(),
+                signer_commit: SIGNER.into(),
+            },
+        );
+        assert!(
+            class_file(&r, IMPORT).unwrap_err().contains('#'),
+            "{repository} {tag}"
+        );
+    }
+}
