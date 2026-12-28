@@ -81,6 +81,9 @@ reason = "Who a person is (one person = one account): identity and consent data.
 name = "fs-module-groups"
 reason = "Groups and rights: who may do what (the repo fs-module-group was renamed to fs-module-groups; the old tags stay there)."
 [[approval.repo]]
+name = "fs-module-people"
+reason = "Who a person is (one person = one account): identity and consent data (the repo fs-module-person was renamed to fs-module-people; the old tags up to v0.9.1 stay there)."
+[[approval.repo]]
 name = "fs-module-group"
 reason = "Groups and rights: who may do what."
 [[approval.repo]]
@@ -283,4 +286,4 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-donation",
-  "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
+  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
