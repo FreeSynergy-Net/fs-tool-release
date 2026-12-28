@@ -82,7 +82,7 @@ fn i5_the_summary_line_is_one_key_value_line_that_starts_with_result() {
     let (a, b) = (folder("index-i5-a"), folder("index-i5-b"));
     put(&a, "fs/-l/fs-lib-a", ROW_A);
     put(&b, "fs/-l/fs-lib-a", ROW_A);
-    let same = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
+    let same = fs_release::index_cmd::compare_dirs(&a, &b, None, None).unwrap();
     let line = same.line("abc");
     assert!(
         line.starts_with("result=equal rows=1 reference_rows=1 different=0"),
@@ -90,7 +90,7 @@ fn i5_the_summary_line_is_one_key_value_line_that_starts_with_result() {
     );
     assert!(line.ends_with("reference_commit=abc") && !line.contains('\n'));
     put(&b, "fs/-l/fs-lib-a", ROW_B);
-    let other = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
+    let other = fs_release::index_cmd::compare_dirs(&a, &b, None, None).unwrap();
     assert!(other.line("abc").starts_with("result=different rows=1"));
 }
 
@@ -128,18 +128,19 @@ fn i8_compare_with_additions_accepts_only_the_listed_extra_row() {
     put(&a, "fs/-l/fs-lib-a", ROW_A);
     put(&a, "fs/-l/fs-lib-c", &row_c(SUM_C));
     put(&b, "fs/-l/fs-lib-a", ROW_A);
-    let none = fs_release::index_cmd::compare_dirs(&a, &b, None).unwrap();
+    let none = fs_release::index_cmd::compare_dirs(&a, &b, None, None).unwrap();
     assert!(!none.equal, "no list: a generated-only row is a difference");
     let listed =
-        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-ok", SUM_C))).unwrap();
+        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-ok", SUM_C)), None)
+            .unwrap();
     assert!(listed.equal, "{}", listed.text);
     assert_eq!(listed.expected, 1);
     assert!(listed.line("abc").contains("expected=1"));
     let other = "d".repeat(64);
     let wrong =
-        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-bad", &other)))
+        fs_release::index_cmd::compare_dirs(&a, &b, Some(&additions_file("i8-bad", &other)), None)
             .unwrap();
     assert!(!wrong.equal, "another checksum is not accepted");
     let missing = folder("i8-none").join("nope.toml");
-    assert!(fs_release::index_cmd::compare_dirs(&a, &b, Some(&missing)).is_err());
+    assert!(fs_release::index_cmd::compare_dirs(&a, &b, Some(&missing), None).is_err());
 }

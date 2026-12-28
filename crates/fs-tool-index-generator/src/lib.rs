@@ -29,7 +29,7 @@ pub use additions_file::{
 };
 pub use class::{class_file, import_triples, Class};
 pub use combine::combine;
-pub use compare::{compare, compare_expecting, Comparison, Expected};
+pub use compare::{compare, compare_expecting, compare_pruned, Comparison, Expected};
 pub use crate_dir::{read_index_dir, CrateDir};
 pub use data_lists::{
     parse_accepted_workflows, parse_allowed_registries, parse_pinned_owners,

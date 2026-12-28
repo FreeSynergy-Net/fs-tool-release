@@ -2,7 +2,9 @@
 
 use std::path::Path;
 
-use fs_tool_index_generator::{compare_expecting, parse_additions_file, read_index_dir, Expected};
+use fs_tool_index_generator::{
+    compare_pruned, parse_additions_file, parse_dropped_file, read_index_dir, Expected,
+};
 
 /// The result of a comparison, for the text and for the one machine-readable line.
 #[derive(Debug)]
@@ -15,6 +17,8 @@ pub struct Compared {
     pub different: usize,
     /// Generated-only rows that the expected-additions list accepted.
     pub expected: usize,
+    /// Reference-only rows that the dropped list accepted.
+    pub dropped: usize,
     /// The words for people.
     pub text: String,
 }
@@ -24,14 +28,32 @@ impl Compared {
     #[must_use]
     pub fn line(&self, reference_commit: &str) -> String {
         format!(
-            "result={} rows={} reference_rows={} different={} expected={} reference_commit={reference_commit}",
+            "result={} rows={} reference_rows={} different={} expected={} dropped={} reference_commit={reference_commit}",
             if self.equal { "equal" } else { "different" },
             self.rows,
             self.reference_rows,
             self.different,
-            self.expected
+            self.expected,
+            self.dropped
         )
     }
+}
+
+fn dropped_of(file: Option<&Path>) -> Result<Vec<Expected>, String> {
+    let Some(file) = file else {
+        return Ok(Vec::new());
+    };
+    let text = std::fs::read_to_string(file)
+        .map_err(|e| format!("the dropped list {} cannot be read: {e}", file.display()))?;
+    Ok(parse_dropped_file(&text)
+        .map_err(|why| format!("the dropped list {}: {why}", file.display()))?
+        .into_iter()
+        .map(|r| Expected {
+            name: r.name,
+            version: r.version,
+            sha256: r.sha256,
+        })
+        .collect())
 }
 
 fn expected_of(file: Option<&Path>) -> Result<Vec<Expected>, String> {
@@ -71,17 +93,20 @@ pub fn compare_dirs(
     generated: &Path,
     reference: &Path,
     additions: Option<&Path>,
+    dropped: Option<&Path>,
 ) -> Result<Compared, String> {
-    let result = compare_expecting(
+    let result = compare_pruned(
         &read_index_dir(generated)?,
         &read_index_dir(reference)?,
         &expected_of(additions)?,
+        &dropped_of(dropped)?,
     );
     let summary = format!(
-        "{} rows compared, {} in the reference, {} expected additions, {} differing, config.json: {}",
+        "{} rows compared, {} in the reference, {} expected additions, {} dropped, {} differing, config.json: {}",
         result.rows,
         result.reference_rows,
         result.expected_rows,
+        result.dropped_rows,
         result.differing_rows.len(),
         result.config_note.as_deref().unwrap_or("equal")
     );
@@ -100,6 +125,7 @@ pub fn compare_dirs(
         reference_rows: result.reference_rows,
         different: result.differing_rows.len(),
         expected: result.expected_rows,
+        dropped: result.dropped_rows,
         text,
     })
 }
