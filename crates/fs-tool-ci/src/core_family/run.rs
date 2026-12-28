@@ -18,17 +18,29 @@ pub struct CoreFamilyArgs {
     pub dir: PathBuf,
 }
 
-/// Runs the gate; patch mode is read from `FS_CI_PATCH_MODE` (set by the step `Patch by sha` on `unreviewed/*` branches only).
+/// The ref a patch-mode run must be on: the step `Patch by sha` sets the mode on `unreviewed/*` branches only.
+const PATCH_REF: &str = "refs/heads/unreviewed/";
+
+/// Runs the gate; patch mode is read from `FS_CI_PATCH_MODE` (set by the step `Patch by sha` on `unreviewed/*` branches only) and the ref from `GITHUB_REF`.
 #[must_use]
 pub fn run(a: &CoreFamilyArgs) -> i32 {
-    run_with(a, std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1"))
+    let patch = std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1");
+    let git_ref = std::env::var("GITHUB_REF").unwrap_or_default();
+    run_with(a, patch, &git_ref)
 }
 
 /// Runs the gate. In patch mode (`patch_mode`) a checkout WITHOUT `Cargo.lock` is not judged: the step `Patch by sha` took the tracked lock away
 /// (it cannot hold the patched sources), and the gate reads the whole tree through the lock. The landing head carries no `.fs/ci-patch.toml`, keeps its
-/// lock and runs the gate in full; a patch-mode checkout WITH a lock is judged as always.
+/// lock and runs the gate in full; a patch-mode checkout WITH a lock is judged as always. Patch mode on any ref but `refs/heads/unreviewed/*` (main,
+/// a tag, no ref at all) is refused with exit 2: the skip never rests on the variable alone.
 #[must_use]
-pub fn run_with(a: &CoreFamilyArgs, patch_mode: bool) -> i32 {
+pub fn run_with(a: &CoreFamilyArgs, patch_mode: bool, git_ref: &str) -> i32 {
+    if patch_mode && !git_ref.starts_with(PATCH_REF) {
+        eprintln!(
+            "check-core-family: FS_CI_PATCH_MODE=1 outside an unreviewed/* branch (GITHUB_REF='{git_ref}'): the gate is not skipped, it is refused"
+        );
+        return 2;
+    }
     let data = match Data::shipped() {
         Ok(d) => d,
         Err(e) => {
