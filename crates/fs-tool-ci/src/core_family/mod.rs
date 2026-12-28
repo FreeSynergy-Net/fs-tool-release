@@ -10,5 +10,5 @@ mod run;
 mod scan;
 
 pub use data::{Data, Kind};
-pub use run::{run, CoreFamilyArgs};
+pub use run::{run, run_with, CoreFamilyArgs};
 pub use scan::{findings, lock_missing};
