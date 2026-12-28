@@ -106,8 +106,17 @@ for f in scripts/doors-gate.sh scripts/commands-gate.sh scripts/bin-build-gate.s
   if grep -qE '(^|[ (&;])cargo (build|run) ' "$repo/$f"; then bad "$f builds the tool with a plain cargo (it must use scripts/tool-cargo.sh)"; else ok "$f builds the tool through tool-cargo.sh"; fi
 done
 # every `cargo install` of the tool in the workflows goes through the CARGO_HOME of before the patch (the caller's patched home must not shape the build of the tool)
-miss="$(grep -rnE 'cargo install .*FreeSynergy-Net/fs-(tool-)?release' "$repo/.github/workflows" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v 'CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-' || true)"
+miss="$(grep -rnE 'cargo install .*FreeSynergy-Net/fs-(tool-)?release' "$repo/.github/workflows" "$repo/actions" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v 'CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-' || true)"
 if [ -z "$miss" ]; then ok "every cargo install of the tool in the workflows uses the CARGO_HOME of before the patch"; else bad "cargo install of the tool without the original CARGO_HOME: $(echo "$miss" | head -3 | cut -c1-120)"; fi
+# every internal action or workflow ref names a commit whose actions/ and scripts/ equal this head's (a fix in them must be pinned, else no job runs it)
+pinned="$(grep -rhoE 'FreeSynergy-Net/fs-tool-release/[^ @]*@[0-9a-f]{40}' "$repo/.github/workflows" "$repo/actions" | sed 's/.*@//' | sort -u)"
+for r in $pinned; do
+  if ! git -C "$repo" cat-file -e "$r^{commit}" 2>/dev/null; then
+    if [ -n "${CI:-}" ]; then bad "internal pin ${r:0:8} is not in this clone (CI checks out the whole history)"; else echo "skip internal pin $r: not in this clone (shallow)"; fi
+    continue
+  fi
+  if git -C "$repo" diff --quiet "$r" HEAD -- actions scripts; then ok "internal pin ${r:0:8}: actions/ and scripts/ equal this head's"; else bad "internal pin ${r:0:8}: actions/ or scripts/ differ from this head's (pin the commit that holds them)"; fi
+done
 # Every internal setup-rust ref of the workflows names a commit whose action.yml HAS the step `Patch by sha` (else no job patches at all: a pin on an older sha silently drops the patch).
 # Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so locally; with CI set it is red (the lint checkout takes the whole history).
 pin_has_step() { git -C "$repo" show "$1:actions/setup-rust/action.yml" 2>/dev/null | grep -q "Patch by sha"; }
