@@ -67,25 +67,30 @@ fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
         .collect()
 }
 
+/// The old-address count (`--count-old`): one line per lock below `dir`, the unreadable places and the total.
+fn count(dir: &Path, old: &str) -> i32 {
+    let counted = super::count_dir(dir, old);
+    let mut total = 0;
+    for (path, n) in &counted.locks {
+        println!("{}\t{n}", path.display());
+        total += n;
+    }
+    for u in &counted.unreadable {
+        println!("unreadable\t{u}");
+    }
+    println!("total\t{total}");
+    // A count that could not look everywhere, or saw no lock at all, is no proof of 0.
+    if !counted.unreadable.is_empty() || counted.locks.is_empty() {
+        return 2;
+    }
+    i32::from(total > 0)
+}
+
 /// Runs the command; rc 0 = done (or nothing to do), 1 = `--check` found a line to change, 2 = bad input.
 #[must_use]
 pub fn run(a: &PinDepsArgs) -> i32 {
     if let Some(old) = &a.count_old {
-        let counted = super::count_dir(&a.dir, old);
-        let mut total = 0;
-        for (path, n) in &counted.locks {
-            println!("{}\t{n}", path.display());
-            total += n;
-        }
-        for u in &counted.unreadable {
-            println!("unreadable\t{u}");
-        }
-        println!("total\t{total}");
-        // A count that could not look everywhere, or saw no lock at all, is no proof of 0.
-        if !counted.unreadable.is_empty() || counted.locks.is_empty() {
-            return 2;
-        }
-        return i32::from(total > 0);
+        return count(&a.dir, old);
     }
     let switched = match (&a.registry, &a.old_registry) {
         (Some(new), Some(old)) => match super::Switch::new(old, new) {
