@@ -1,6 +1,6 @@
 //! Pattern: Specification (the dependencies of every crate below a checkout, and the ones that point at a frontend crate).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -34,20 +34,23 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
 }
 
 /// The renames of the workspace roots (`alias = { package = "real-name" }` in `[workspace.dependencies]`): a member that says `alias.workspace = true` depends on the real name.
-fn workspace_renames(doc: &toml::Table, out: &mut BTreeMap<String, String>) {
+fn workspace_renames(doc: &toml::Table, out: &mut BTreeMap<String, BTreeSet<String>>) {
     let table = doc
         .get("workspace")
         .and_then(|w| w.get("dependencies"))
         .and_then(toml::Value::as_table);
     for (alias, v) in table.into_iter().flatten() {
         if let Some(p) = v.get("package").and_then(toml::Value::as_str) {
-            out.insert(alias.clone(), p.to_owned());
+            out.entry(alias.clone()).or_default().insert(p.to_owned());
         }
     }
 }
 
 /// The crate names a package depends on: the keys and `package` renames of the dependency tables, also under `[target.*]`, and the real name behind a workspace alias.
-fn dependency_names(doc: &toml::Table, renames: &BTreeMap<String, String>) -> Vec<String> {
+fn dependency_names(
+    doc: &toml::Table,
+    renames: &BTreeMap<String, BTreeSet<String>>,
+) -> Vec<String> {
     let mut holders: Vec<&toml::Table> = vec![doc];
     if let Some(toml::Value::Table(targets)) = doc.get("target") {
         holders.extend(targets.values().filter_map(toml::Value::as_table));
@@ -62,8 +65,9 @@ fn dependency_names(doc: &toml::Table, renames: &BTreeMap<String, String>) -> Ve
                         names.push(p.to_owned());
                     }
                     if v.get("workspace").and_then(toml::Value::as_bool) == Some(true) {
+                        // one alias may mean different packages in different roots of the checkout: every one of them counts
                         if let Some(real) = renames.get(key) {
-                            names.push(real.clone());
+                            names.extend(real.iter().cloned());
                         }
                     }
                 }

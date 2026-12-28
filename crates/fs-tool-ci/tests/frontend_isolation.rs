@@ -189,3 +189,20 @@ fn a_workspace_alias_is_resolved_to_the_package_the_root_renames_it_to() {
         ["crates/a/Cargo.toml: fs-module-a depends on the frontend crate fs-engine"]
     );
 }
+
+#[test]
+fn one_alias_in_two_workspace_roots_counts_every_package_it_is_renamed_to() {
+    let t = tempfile::tempdir().unwrap();
+    put(t.path(), "one/Cargo.toml", "[workspace]\nmembers = [\"m\"]\n[workspace.dependencies]\nui = { package = \"serde\", version = \"1\" }\n");
+    put(t.path(), "two/Cargo.toml", "[workspace]\nmembers = [\"m\"]\n[workspace.dependencies]\nui = { package = \"fs-engine-bevy\", version = \"0.1\" }\n");
+    put(
+        t.path(),
+        "one/m/Cargo.toml",
+        &manifest("fs-module-a", "[dependencies]\nui = { workspace = true }\n"),
+    );
+    let f = findings(&data(), t.path()).unwrap();
+    assert_eq!(
+        f,
+        ["one/m/Cargo.toml: fs-module-a depends on the frontend crate fs-engine-bevy"]
+    );
+}
