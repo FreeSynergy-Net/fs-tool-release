@@ -11,7 +11,7 @@
 # (inserted before a literal `--`, so test-binary arguments stay untouched).
 #
 # Environment:
-#   BUILD_SLOTS    number of slots. UNSET (default "auto"): 2..BUILD_SLOTS_MAX (4) slots with a guard.
+#   BUILD_SLOTS    number of slots. UNSET: 1 slot, no guard; BUILD_SLOTS_AUTO=1 = the old guarded mode 2..BUILD_SLOTS_MAX (4).
 #                  Explicitly set: fixed number, no guard.
 #   BUILD_SLOTS_MAX      auto mode: upper limit (default 4)
 #   BUILD_SLOTS_DISK4_GB / _DISK3_GB  /srv free > 300 GB: up to 4 slots; 150..300 GB: 3; < 150 GB: 2 (+ warning line
@@ -25,9 +25,9 @@
 #   BUILD_TIMEOUT  seconds to wait for a slot (default 7200)
 #   BUILD_MEM      memory limit for limited.sh (default 20G; 3 slots x 20G = 60G)
 #                  Läuft llama-server (GTT > 50 GB): BUILD_SLOTS=2.
-#   BUILD_LOAD_MAX load guard: no command starts while the 1-minute load average is at or above this (default 40; 0 = off). The call waits (the
+#   BUILD_LOAD_MAX load guard: no command starts while the 1-minute load average is at or above this (default 0 = off; set a number to turn it on). The call waits (the
 #                  queue and BUILD_TIMEOUT still apply) and says so every minute; a running build is never touched. BUILD_SLOTS_LOADAVG = test file.
-#   BUILD_START_GAP  start stagger under pressure (default 60 s; 0 = off): while the 1-minute load is at or above BUILD_GAP_LOAD (default 20), a new build starts
+#   BUILD_START_GAP  start stagger under pressure (default 0 = off; set seconds to turn it on): while the 1-minute load is at or above BUILD_GAP_LOAD (default 20), a new build starts
 #                  only if the last start (file BUILD_DIR/build.last-start) is at least this many seconds ago; the check and the slot are taken under one
 #                  lock (BUILD_DIR/build.start.lock), so waiters that wake together cannot all start at once when the load dips under BUILD_LOAD_MAX.
 #   BUILD_JOBS     cargo jobs (default 8)
@@ -97,6 +97,27 @@ blocked_by_other() {
 # END-AGING
 
 [ "$#" -ge 1 ] || { echo "usage: $0 <command> [args...]" >&2; exit 2; }
+# Pause (user, 28.12.2026): while the file BUILD_DIR/build.pause exists a NEW call is refused (exit 3) with the text of that file; running builds are not touched.
+# BUILD_PAUSE_OVERRIDE=1 is for the user only. Lift the pause: delete the file.
+_pausefile="${BUILD_DIR:-/srv/FreeSynergy/.scratch}/build.pause"
+if [ -e "$_pausefile" ] && [ "${BUILD_PAUSE_OVERRIDE:-0}" != 1 ]; then
+  echo "build-slot: local builds are paused by the user, use CI (push the head as unreviewed/<name> and read the result with gh). $(head -c 300 "$_pausefile" 2>/dev/null)" >&2
+  exit 3
+fi
+# Check only (user rule 28.12.2026, build pause lifted): a local call is `cargo check -p <one crate>` and nothing else (no test, clippy, doc, build, workspace run, no script that starts cargo); CI is the gate.
+# BUILD_ANY_OVERRIDE=1 is for the user only (and for the self test of this script).
+if [ "${BUILD_ANY_OVERRIDE:-0}" != 1 ] && [ "${1:-}" != --status ]; then
+  _a=("$@"); _sub="${_a[1]:-}"; case "$_sub" in +*) _sub="${_a[2]:-}" ;; esac
+  _npkg=0; _wide=0
+  for _x in "${_a[@]}"; do
+    [ "$_x" = "--" ] && break
+    case "$_x" in -p|--package|-p=*|--package=*) _npkg=$((_npkg + 1)) ;; --workspace|--all|--exclude|--exclude=*) _wide=1 ;; esac
+  done
+  if [ "${_a[0]:-}" != cargo ] || { [ "$_sub" != check ] && [ "$_sub" != c ]; } || [ "$_npkg" -ne 1 ] || [ "$_wide" -ne 0 ]; then
+    echo "build-slot: refused: locally only \`cargo check -p <one crate>\` runs (no test, clippy, doc, build, workspace run or script); push the head as unreviewed/<name> and read the CI result with gh. Got: $*" >&2
+    exit 3
+  fi
+fi
 
 slots_fixed="${BUILD_SLOTS:-}"
 slots_max="${BUILD_SLOTS_MAX:-4}"
@@ -130,7 +151,12 @@ auto_slots() {
   if [ "$slots" -gt "$slots_max" ]; then slots="$slots_max"; slots_reason="BUILD_SLOTS_MAX=$slots_max (disk ${free} GB, RAM ${gb} GB, load-15 ${ld}, no llama)"; return 0; fi
   slots_reason="guard satisfied: no llama, RAM ${gb} GB, load-15 ${ld}, /srv free ${free} GB"
 }
-if [ -n "$slots_fixed" ]; then slots="$slots_fixed"; slots_reason="BUILD_SLOTS=$slots_fixed set explicitly (no guard)"; else auto_slots; fi
+# Default (28.12.2026, user): ONE fixed slot, no load, disk or llama guard (the memory cap per build, BUILD_MEM, stays).
+# BUILD_SLOTS=<n> sets the number explicitly; BUILD_SLOTS_AUTO=1 brings back the old guarded 2..BUILD_SLOTS_MAX (default 4) mode.
+if [ -z "$slots_fixed" ] && [ "${BUILD_SLOTS_AUTO:-0}" != 1 ]; then
+  slots_fixed="${BUILD_SLOTS_DEFAULT:-1}"
+fi
+if [ -n "$slots_fixed" ]; then slots="$slots_fixed"; slots_reason="BUILD_SLOTS=$slots_fixed set explicitly (no guard; the default is 1)"; else auto_slots; fi
 # BEGIN-STALL (liveness rule; also extracted by the tests)
 # A free slot never stays unused while someone waits: if a waiter is blocked by the priority calculation, sees a FREE slot
 # for longer than BUILD_STALL_S (default 120 s; 0 = rule off) without anyone taking it, the OLDEST waiter that runs this
@@ -301,8 +327,8 @@ trap 'exit 130' INT
 
 # Load guard (a load of 196 on 32 cores jammed the machine on 27.12.2026): the 1-minute load average must be below BUILD_LOAD_MAX before a slot is taken.
 load_high() {
-  local max="${BUILD_LOAD_MAX:-40}" l
-  case "$max" in ''|*[!0-9]*) max=40 ;; esac
+  local max="${BUILD_LOAD_MAX:-0}" l
+  case "$max" in ''|*[!0-9]*) max=0 ;; esac
   [ "$max" -gt 0 ] || return 1
   l="$(awk '{print $1}' "${BUILD_SLOTS_LOADAVG:-/proc/loadavg}" 2>/dev/null || true)"
   awk -v l="${l:-0}" -v t="$max" 'BEGIN{exit !(l>=t)}' && { load_now="${l:-0}"; return 0; }
@@ -311,8 +337,8 @@ load_high() {
 load_now=0; load_said=-60; gap_held=0
 # Start stagger: rc 0 = this call may NOT start now. On rc 1 under pressure the start lock (fd 7) is held until the slot is taken or given up.
 gap_blocked() {
-  local gap="${BUILD_START_GAP:-60}" thr="${BUILD_GAP_LOAD:-20}" l now last
-  case "$gap" in ''|*[!0-9]*) gap=60 ;; esac
+  local gap="${BUILD_START_GAP:-0}" thr="${BUILD_GAP_LOAD:-20}" l now last
+  case "$gap" in ''|*[!0-9]*) gap=0 ;; esac
   case "$thr" in ''|*[!0-9]*) thr=20 ;; esac
   [ "$gap" -gt 0 ] || return 1
   l="$(awk '{print $1}' "${BUILD_SLOTS_LOADAVG:-/proc/loadavg}" 2>/dev/null || true)"
@@ -332,7 +358,7 @@ while :; do
   if ! blocked_by_other; then go=1; elif stall_due; then go=1; stalled=1; fi
   if [ "$go" -eq 1 ] && load_high; then
     go=0; stalled=0
-    if [ $((SECONDS - load_said)) -ge 60 ]; then echo "build-slot: load ${load_now} >= ${BUILD_LOAD_MAX:-40}: waiting (BUILD_LOAD_MAX=0 switches the guard off)" >&2; load_said=$SECONDS; fi
+    if [ $((SECONDS - load_said)) -ge 60 ]; then echo "build-slot: load ${load_now} >= ${BUILD_LOAD_MAX:-0}: waiting (BUILD_LOAD_MAX=0 switches the guard off)" >&2; load_said=$SECONDS; fi
   fi
   if [ "$go" -eq 1 ] && gap_blocked; then go=0; stalled=0; fi
   if [ "$go" -eq 1 ]; then

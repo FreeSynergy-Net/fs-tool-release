@@ -18,7 +18,8 @@ check() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1 (got '$2', want '$3')";
 printf '#!/usr/bin/env bash\nshift 2\nexec "$@"\n' >"$tmp/limited.sh"; chmod +x "$tmp/limited.sh"
 export LIMITED_SH="$tmp/limited.sh" BUILD_NO_SHARED_TARGET=1 BUILD_NO_SCCACHE=1 BUILD_NO_LLD=1 BUILD_NO_AUTO_CLEANUP=1 BUILD_STALL_S=0
 export BUILD_SLOTS_WARN_FILE="$tmp/warn.txt"
-export BUILD_LOAD_MAX=0 BUILD_START_GAP=0   # the load guard is tested on its own below; the real load of the machine must not decide the other tests
+export BUILD_ANY_OVERRIDE=1   # the older rows run arbitrary commands; the check-only rule is tested on its own at the end
+export BUILD_SLOTS_AUTO=1 BUILD_LOAD_MAX=0 BUILD_START_GAP=0   # the load guard is tested on its own below; the real load of the machine must not decide the other tests
 unset BUILD_SLOTS BUILD_TEST BUILD_NOW_NS BUILD_START_NS BUILD_PRIORITY BUILD_AGING_S BUILD_SLOTS_MAX
 newdir() { rm -rf "$tmp/d"; mkdir -p "$tmp/d/build.wait"; export BUILD_DIR="$tmp/d"; }
 
@@ -139,5 +140,39 @@ for n in 1 2 3; do BUILD_SLOTS=3 BUILD_START_GAP=60 BUILD_SLOTS_LOADAVG="$tmp/lo
 wait
 started="$(cat "$tmp"/herd-* | grep -c '^started-')"
 check "stagger: of three waiters under load exactly one starts" "$started" "1"
+
+# default slots: one; the pause file refuses a new call; BUILD_SLOTS wins; the memory cap is unchanged
+newdir
+out="$(env -u BUILD_SLOTS_AUTO BUILD_SLOTS_LLAMA_CMD=false bash "$tool" echo x 2>&1 >/dev/null | grep -o 'slot 1 of [0-9]*')"
+check "default: one slot" "$out" "slot 1 of 1"
+out="$(env -u BUILD_SLOTS_AUTO BUILD_SLOTS=3 BUILD_SLOTS_LLAMA_CMD=false bash "$tool" echo x 2>&1 >/dev/null | grep -o 'slot 1 of [0-9]*')"
+check "BUILD_SLOTS=3 wins" "$out" "slot 1 of 3"
+
+# pause: with build.pause a new call is refused (rc 3, message), the override and --status still work, no file = normal
+newdir
+echo "reason test" >"$BUILD_DIR/build.pause"
+out="$(BUILD_SLOTS=1 bash "$tool" echo started 2>"$tmp/err")"; rc=$?
+check "pause: the command does not run" "$out" ""
+check "pause: exit code 3" "$rc" "3"
+grep -q "local builds are paused by the user, use CI" "$tmp/err" && ok "pause: says why" || bad "pause: says why"
+out="$(BUILD_PAUSE_OVERRIDE=1 BUILD_SLOTS=1 bash "$tool" echo started 2>/dev/null)"
+check "pause: BUILD_PAUSE_OVERRIDE=1 runs it" "$out" "started"
+rm -f "$BUILD_DIR/build.pause"
+out="$(BUILD_SLOTS=1 bash "$tool" echo started 2>/dev/null)"
+check "pause: no file, no pause" "$out" "started"
+
+# check only: locally `cargo check -p <one crate>` runs, nothing else (rc 3 with the reason), the override runs anything
+newdir
+printf '#!/usr/bin/env bash\necho "ran: $*"\n' >"$tmp/bin/cargo"; chmod +x "$tmp/bin/cargo"
+run_co() { env -u BUILD_ANY_OVERRIDE PATH="$tmp/bin:$PATH" BUILD_SLOTS=1 BUILD_JOBS=3 bash "$tool" "$@" 2>"$tmp/err"; }
+out="$(run_co cargo check -p x)"; rc=$?; check "check only: cargo check -p x runs" "$out" "ran: check -p x -j3"; check "check only: rc 0" "$rc" "0"
+out="$(run_co cargo +stable check -p x)"; check "check only: a +toolchain is allowed" "$out" "ran: +stable check -p x -j3"
+for bad_call in "cargo test -p x" "cargo clippy -p x" "cargo build -p x" "cargo check" "cargo check --workspace" "cargo check -p a -p b" "cargo check -p x --workspace" "cargo doc -p x" "bash scripts/gates.sh ." "true"; do
+  # shellcheck disable=SC2086
+  out="$(run_co $bad_call)"; rc=$?
+  if [ "$rc" = 3 ] && [ -z "$out" ] && grep -q "refused: locally only" "$tmp/err"; then ok "check only: refused: $bad_call"; else bad "check only: '$bad_call' (rc $rc, out '$out')"; fi
+done
+out="$(BUILD_ANY_OVERRIDE=1 PATH="$tmp/bin:$PATH" BUILD_SLOTS=1 bash "$tool" cargo test -p x 2>/dev/null)"; check "check only: the override runs cargo test" "$out" "ran: test -p x -j8"
+out="$(env -u BUILD_ANY_OVERRIDE BUILD_SLOTS=1 bash "$tool" --status 2>/dev/null | head -1)"; [ -n "$out" ] && ok "check only: --status is not refused" || bad "check only: --status refused"
 
 if [ "$fails" = 0 ]; then echo "test_build_slot: all ok"; else echo "test_build_slot: $fails failures"; exit 1; fi
