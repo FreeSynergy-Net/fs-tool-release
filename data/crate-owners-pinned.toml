@@ -50,7 +50,7 @@ repo = "FreeSynergy-Net/fs-kernel-interfaces"
 
 [[pin]]
 name = "fs-group"
-repo = "FreeSynergy-Net/fs-module-group"
+repo = "FreeSynergy-Net/fs-module-groups"
 
 [[pin]]
 name = "fs-group-directory"
@@ -58,7 +58,7 @@ repo = "FreeSynergy-Net/fs-kernel-interfaces"
 
 [[pin]]
 name = "fs-group-service"
-repo = "FreeSynergy-Net/fs-module-group"
+repo = "FreeSynergy-Net/fs-module-groups"
 
 [[pin]]
 name = "fs-groups-directory"
