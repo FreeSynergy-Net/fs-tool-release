@@ -141,7 +141,7 @@ fn count_mode_lists_every_lock_with_its_old_lines_writes_nothing_and_is_red_whil
         counts.locks,
         vec![("a/Cargo.lock".into(), 1), ("b/Cargo.lock".into(), 0)]
     );
-    assert!(counts.unreadable.is_empty());
+    assert_eq!(counts.unreadable, Vec::<String>::new());
     assert_eq!(run(&count_args(d.path())), 1);
     assert_eq!(
         fs::read_to_string(d.path().join("a/Cargo.lock")).unwrap(),
@@ -196,7 +196,7 @@ fn count_mode_lists_an_unreadable_lock_folder_and_a_symlinked_lock_and_is_rc_2()
         .any(|u| u.contains("symlinked lock")));
     assert_eq!(rc, 2);
     if fs::read_to_string(d.path().join("a/Cargo.lock")).is_ok() {
-        assert!(counts.unreadable.len() >= 1);
+        assert!(!counts.unreadable.is_empty());
     }
 }
 
