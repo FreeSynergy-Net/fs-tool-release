@@ -7,7 +7,8 @@ use crate::attestation::HOSTNAME;
 pub struct Signer {
     /// `<repo>/<path>` as `gh attestation verify --signer-workflow` and the signer URI name it.
     pub workflow: String,
-    /// The release tag of the signer ref: the URI must end in exactly `@refs/tags/<tag>`.
+    /// The release tag of the signer ref, or empty: with a tag the URI may end in exactly `@refs/tags/<tag>`; with or without one it may end in
+    /// exactly `@<sha>` (a caller that pins the reusable workflow by commit, as every library release of ours does).
     pub tag: String,
     /// The 40-hex commit the signer ref points to.
     pub sha: String,
@@ -29,13 +30,17 @@ pub(crate) fn accept_signer(
             "the signer commit {signer_sha} is not a listed release workflow"
         ));
     }
-    let at_listed_tag =
-        |s: &Signer| signer_uri == format!("https://{HOSTNAME}/{}@refs/tags/{}", s.workflow, s.tag);
-    if listed.any(at_listed_tag) {
+    // the ref of the URI is the listed commit itself (a 40-hex ref can only be that commit) or the listed tag; never a branch
+    let at_listed_ref = |s: &Signer| {
+        let base = format!("https://{HOSTNAME}/{}", s.workflow);
+        signer_uri == format!("{base}@{}", s.sha)
+            || (!s.tag.is_empty() && signer_uri == format!("{base}@refs/tags/{}", s.tag))
+    };
+    if listed.any(at_listed_ref) {
         Ok(())
     } else {
         Err(format!(
-            "the signer {signer_uri:?} is not a listed release workflow at its listed tag"
+            "the signer {signer_uri:?} is not a listed release workflow at its listed commit or tag"
         ))
     }
 }

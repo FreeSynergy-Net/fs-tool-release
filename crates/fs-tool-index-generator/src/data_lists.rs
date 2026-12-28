@@ -18,7 +18,7 @@ pub struct AcceptedWorkflow {
     pub repo: String,
     /// The path of the workflow file in that repo (`.github/workflows/<name>.yml`).
     pub path: String,
-    /// The release tag.
+    /// The release tag, or empty when the callers pin the workflow by its commit only.
     pub tag: String,
     /// The 40-hex sha of the commit it points to (the accepted signer ref).
     pub sha: String,
@@ -107,25 +107,35 @@ pub fn parse_accepted_workflows(text: &str) -> Result<Vec<AcceptedWorkflow>, Str
     let mut seen: BTreeSet<(String, String, String)> = BTreeSet::new();
     let mut out = Vec::new();
     for entry in load(text, "workflow")? {
-        let (repo, path, tag, sha) = (
+        let (repo, path, sha) = (
             field(&entry, "repo")?,
             field(&entry, "path")?,
-            field(&entry, "tag")?,
             field(&entry, "sha")?.to_ascii_lowercase(),
         );
+        // `tag` is optional: a workflow that every caller pins by its commit has no release tag
+        let tag = entry
+            .get("tag")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned();
+        let label = if tag.is_empty() {
+            sha.clone()
+        } else {
+            tag.clone()
+        };
         if !signer_repo(&repo) {
-            return Err(format!("{tag}: the repo must be {SIGNER_ORG}/<name>"));
+            return Err(format!("{label}: the repo must be {SIGNER_ORG}/<name>"));
         }
         if !workflow_path(&path) {
             return Err(format!(
-                "{tag}: the path must be .github/workflows/<file>.yml or .yaml"
+                "{label}: the path must be .github/workflows/<file>.yml or .yaml"
             ));
         }
         if sha.len() != 40 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Err(format!("{tag}: the sha must be 40 hex digits"));
+            return Err(format!("{label}: the sha must be 40 hex digits"));
         }
         if !seen.insert((repo.clone(), path.clone(), sha.clone())) {
-            return Err(format!("{tag}: the repo, path and sha are listed twice"));
+            return Err(format!("{label}: the repo, path and sha are listed twice"));
         }
         out.push(AcceptedWorkflow {
             repo,

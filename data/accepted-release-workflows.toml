@@ -1,3 +1,11 @@
 changed_by = "rows: Advisor3 + Advisor1, 23.12.2026."
 # The FIRST real row widens trust (a new signer of every attested release): it needs TWO security rows (class security, tool data), the API proof that the tag points to the sha, and the first attested tag of that workflow. The certificate must name exactly this workflow at exactly this tag and this commit.
 # No tool release tag carries the library attest job yet (no tag up to v0.0.18: they have only the binary finalize attest): the list is EMPTY, so no NEW attested row is accepted; the old versions enter by the import path. The first pair (tag, sha) comes with the first tool tag that contains the R1 library release workflow, with the API proof that the tag points to the sha. Each row names the repo, the workflow path, the tag and the sha: `[[workflow]]` `repo = "FreeSynergy-Net/<name>"`, `path = ".github/workflows/<file>.yml"`, `tag`, `sha`.
+
+# The signer of every attested library release so far (registry v0.2.0, v0.3.0, v0.4.0 and object v0.9.0, read from the certificates of their
+# .crate attestations on 28.12.2026): the release workflow of this repo, called by the library repos pinned by COMMIT (the certificate names
+# `.github/workflows/release.yml@d31aa75d...`, not a tag; there is no tag at this commit). d31aa75d is "pin round 29b", an ancestor of main.
+[[workflow]]
+repo = "FreeSynergy-Net/fs-tool-release"
+path = ".github/workflows/release.yml"
+sha = "d31aa75d8cef5cf8a90b232835ea85e70825ac09"
