@@ -90,9 +90,10 @@ fn read_repo(entry: &Entry, old: &str, root: Option<&std::path::Path>) -> Result
         .trim()
         .to_string();
     // `<mode> <type> <object>\t<path>` per tracked file
-    let listing = git(&entry.checkout, &["ls-tree", "-r", &sha])?;
+    // `-z`: NUL-separated, so a path with unusual bytes is not quoted by git and still matches `Cargo.lock`
+    let listing = git(&entry.checkout, &["ls-tree", "-r", "-z", &sha])?;
     let mut files = Vec::new();
-    for row in listing.lines() {
+    for row in listing.split('\0').filter(|r| !r.is_empty()) {
         let Some((meta, path)) = row.split_once('\t') else {
             continue;
         };
