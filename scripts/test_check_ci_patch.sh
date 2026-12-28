@@ -94,8 +94,12 @@ sixty="$head"; for n in $(seq 1 64); do sixty="$sixty
 $(entry "fs-crate-$n" "$SHA")"; done
 ws "$sixty"; go "$U"; if [ "$rc" = 0 ]; then ok "green: 64 patched crates"; else bad "64 patched crates (rc $rc): $(head -c 160 "$tmp/out")"; fi
 # package-line in patch mode says NOT RUN in words (rc 0, no cargo); without patch mode the same call goes on to the metadata (it does not print the NOT RUN line)
-mkdir -p "$tmp/pl"; o="$(FS_CI_PATCH_MODE=1 bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
+mkdir -p "$tmp/pl"; o="$(FS_CI_PATCH_MODE=1 GITHUB_REF=refs/heads/unreviewed/x bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
 if [ "$r" = 0 ] && grep -q "^gates-skipped: package-line (NOT RUN in patch mode" <<<"$o"; then ok "package-line: NOT RUN in patch mode, said in words"; else bad "package-line in patch mode (rc $r): $o"; fi
+for ref in refs/heads/main refs/tags/v1.0.0 ""; do
+  o="$(FS_CI_PATCH_MODE=1 GITHUB_REF=$ref bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
+  if [ "$r" = 1 ] && ! grep -q "gates-skipped" <<<"$o"; then ok "package-line: patch mode word outside unreviewed/* is red (ref '$ref')"; else bad "package-line with the word on ref '$ref' (rc $r): $o"; fi
+done
 o="$(env -u FS_CI_PATCH_MODE bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
 if ! grep -q "NOT RUN in patch mode" <<<"$o"; then ok "package-line: without patch mode it does not say NOT RUN"; else bad "package-line without patch mode (rc $r): $o"; fi
 # a file with CRLF line ends (a Windows checkout) is read the same way and no CR reaches a sha

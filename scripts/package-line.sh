@@ -10,7 +10,13 @@
 set -uo pipefail
 root="$(cd "${1:?usage: package-line.sh <repo root>}" && pwd)"
 # patch mode (FS_CI_PATCH_MODE=1, scripts/ci-patch.sh, unreviewed branches only): the siblings of a workspace that was never published are not in the index, so `cargo package` cannot judge it; the gate says so in words and counts as neither green nor red. main and tags run it in full.
-if [ "${FS_CI_PATCH_MODE:-}" = 1 ]; then echo "gates-skipped: package-line (NOT RUN in patch mode: the workspace siblings are not in the index; the tag and release legs run it)"; exit 0; fi
+if [ "${FS_CI_PATCH_MODE:-}" = 1 ]; then
+  # the word alone is not trusted: the skip holds only on an unreviewed branch (GITHUB_REF), anywhere else the variable is red
+  case "${GITHUB_REF:-}" in
+    refs/heads/unreviewed/*) echo "gates-skipped: package-line (NOT RUN in patch mode: the workspace siblings are not in the index; the tag and release legs run it)"; exit 0 ;;
+    *) echo "package-line FAILED: FS_CI_PATCH_MODE=1 outside an unreviewed/* branch (GITHUB_REF='${GITHUB_REF:-}'): the gate is not skipped there" >&2; exit 1 ;;
+  esac
+fi
 command -v jq >/dev/null 2>&1 || { echo "package-line FAILED: jq is missing, the packages cannot be listed" >&2; exit 1; }
 meta="$(cd "$root" && cargo metadata --no-deps --format-version 1)" || { echo "package-line FAILED: cargo metadata failed" >&2; exit 1; }
 names="$(printf '%s' "$meta" | jq -r '.packages | map(select(.publish == null or (.publish | index("freesynergy"))) | .name) | .[]')" || { echo "package-line FAILED: the metadata could not be read (jq failed)" >&2; exit 1; }
