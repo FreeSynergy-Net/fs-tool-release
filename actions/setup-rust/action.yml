@@ -7,6 +7,7 @@ inputs:
   working-directory: { description: "Cargo workspace directory", default: "." }
   cache-key: { description: "Extra rust-cache key", default: "" }
   cache: { description: "Use the Rust cache (true) or not (false: a cold run, the evidence for a tag)", default: "true" }
+  sheet-repos: { description: "Sheet repos to check out next to the workspace, entries FreeSynergy-Net/<repo>@<40 hex> (unreviewed branches only, scripts/ci-sheet-repos.sh); empty = none", default: "" }
 runs:
   using: composite
   steps:
@@ -50,6 +51,14 @@ runs:
         REF: ${{ github.ref }}
         WD: ${{ inputs.working-directory }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/ci-patch.sh"
+    # Sheet repos (input `sheet-repos`, unreviewed branches only; scripts/ci-sheet-repos.sh): shallow checkouts at exact commits NEXT TO the workspace (../<repo>) BEFORE the tests run. The input is read as data (env), never spliced into the script.
+    - name: Sheet repos (input sheet-repos, unreviewed branches only)
+      shell: bash
+      env:
+        SHEET_REPOS: ${{ inputs.sheet-repos }}
+        REF: ${{ github.ref }}
+        WD: ${{ inputs.working-directory }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/ci-sheet-repos.sh"
     # Fetch every crate of the committed lock ONCE, with retries and waits for a 503 of the download host (scripts/net-retry.sh); the later cargo calls then find them in the cache. A repo without a tracked lock
     # (a library) or without a Cargo.toml (a sheet module) fetches nothing here.
     - name: Fetch the locked crates (retry on a network error)
