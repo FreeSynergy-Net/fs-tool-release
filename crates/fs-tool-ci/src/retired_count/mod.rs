@@ -7,9 +7,9 @@
 //! (`data/retired-mentions-allowed.tsv` lists the history files that may keep them); rc 0 needs it to be 0 too. Archived repos are listed and left out.
 
 mod args;
-mod listing;
+pub(crate) mod listing;
 mod mentions;
-mod run;
+pub(crate) mod run;
 mod scan;
 mod tally;
 
@@ -19,9 +19,9 @@ pub use run::run;
 pub use scan::{scan_repo, Hit, HitKind};
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     mod mentions;
     mod part1;
     mod part2;
-    mod support;
+    pub(crate) mod support;
 }

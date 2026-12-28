@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// The org listing: `(slug, archived)` of every repo (`gh api --paginate --slurp`; a failed call is an error, never an empty list).
-pub(super) fn org_listing(gh: &Path) -> Result<Vec<(String, bool)>, String> {
+pub(crate) fn org_listing(gh: &Path) -> Result<Vec<(String, bool)>, String> {
     let out = Command::new(gh)
         .args([
             "api",
