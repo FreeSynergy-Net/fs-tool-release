@@ -201,6 +201,10 @@ jobs:
         id: test-env-step
         continue-on-error: true
         run: bash scripts/test_check_test_env.sh
+      - name: patch-by-sha step of check.yml self test (.fs/ci-patch.toml with org repos and full shas only, unreviewed branches only, tracked lock taken away)
+        id: ci-patch-step
+        continue-on-error: true
+        run: bash scripts/test_check_ci_patch.sh
       - name: apt-packages step of check.yml self test (allowlist of package names; options, paths, = and / red; block = script; mutants)
         id: apt-packages-step
         continue-on-error: true
@@ -293,6 +297,7 @@ jobs:
             set-components-tag ${{ steps.set-components-tag.outcome }}
             identity-gate-self ${{ steps.identity-gate-self.outcome }}
             test-env-step ${{ steps.test-env-step.outcome }}
+            ci-patch-step ${{ steps.ci-patch-step.outcome }}
             apt-packages-step ${{ steps.apt-packages-step.outcome }}
             identity-job ${{ steps.identity-job.outcome }}
             gates-guard-self ${{ steps.gates-guard-self.outcome }}

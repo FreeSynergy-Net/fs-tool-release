@@ -360,6 +360,42 @@ jobs:
           components: rustfmt,clippy
           working-directory: ${{ inputs.working-directory }}
           cache-key: check
+      # Patch by sha (card of S, user Q34): a branch whose neighbours are not in the index yet carries `.fs/ci-patch.toml` (a cargo config fragment). It is read ONLY on `unreviewed/*` branches (a tag or
+      # main run with the file is red), validated (tables `registries.freesynergy.index` = the org index and `patch.freesynergy.<crate> = { git = https://github.com/FreeSynergy-Net/<repo>, rev = <40 hex> }`,
+      # nothing else) and written to the CARGO_HOME config of the runner, so cargo resolves those crates from the pushed shas; the lock is made in CI and never committed (library mode runs without --locked).
+      # Self test: scripts/test_check_ci_patch.sh (it runs this block).
+      - name: Patch by sha (.fs/ci-patch.toml, unreviewed branches only)
+        env:
+          REF: ${{ github.ref }}
+          WD: ${{ inputs.working-directory }}
+        run: |
+          file="$WD/.fs/ci-patch.toml"
+          [ -f "$file" ] || { echo "no .fs/ci-patch.toml: nothing to patch"; exit 0; }
+          case "$REF" in refs/heads/unreviewed/*) ;; *) echo "::error::.fs/ci-patch.toml is read only on unreviewed/* branches (ref $REF)"; exit 1 ;; esac
+          home="${CARGO_HOME:-$HOME/.cargo}"; mkdir -p "$home"
+          FILE="$file" python3 -I - <<'PY' >> "$home/config.toml"
+          import os, re, sys, tomllib
+          d = tomllib.load(open(os.environ["FILE"], "rb"))
+          bad = lambda m: (print("::error::.fs/ci-patch.toml refused: " + m, file=sys.stderr), sys.exit(1))
+          if set(d) - {"registries", "patch"}: bad("only the tables registries and patch are allowed")
+          r = d.get("registries", {})
+          if set(r) - {"freesynergy"} or set(r.get("freesynergy", {})) - {"index"}: bad("registries: only freesynergy.index")
+          if r.get("freesynergy", {}).get("index", "https://github.com/FreeSynergy-Net/fs-crates") != "https://github.com/FreeSynergy-Net/fs-crates": bad("registries.freesynergy.index must be the org index")
+          p = d.get("patch", {})
+          if set(p) - {"freesynergy"}: bad("patch: only the table freesynergy")
+          out = ['[registries.freesynergy]', 'index = "https://github.com/FreeSynergy-Net/fs-crates"', '', '[patch.freesynergy]']
+          for name, v in p.get("freesynergy", {}).items():
+              if not re.fullmatch(r"[a-z0-9_-]+", name): bad("crate name " + repr(name))
+              if not isinstance(v, dict) or set(v) != {"git", "rev"}: bad(name + ": exactly git and rev")
+              if not re.fullmatch(r"https://github\.com/FreeSynergy-Net/[A-Za-z0-9._-]+", v["git"]): bad(name + ": git must be a repo of FreeSynergy-Net on github.com")
+              if not re.fullmatch(r"[0-9a-f]{40}", v["rev"]): bad(name + ": rev must be a full 40-hex commit sha")
+              out.append(f'{name} = {{ git = "{v["git"]}", rev = "{v["rev"]}" }}')
+          print("\n# --- from .fs/ci-patch.toml (validated) ---")
+          print("\n".join(out))
+          PY
+          # a tracked Cargo.lock cannot hold the patched sources: in this CI workspace only (nothing is committed) it is taken away, so the gates run in library mode and make the lock
+          if git -C "$WD" ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then git -C "$WD" rm -q --cached Cargo.lock && rm -f "$WD/Cargo.lock"; echo "tracked Cargo.lock removed in this CI workspace (patch mode makes its own)"; fi
+          echo "patch by sha: $(grep -c '^fs-' "$home/config.toml" || true) crate(s) patched from pushed shas" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
       - name: Test environment
         if: inputs.test-env != ''
         env:
