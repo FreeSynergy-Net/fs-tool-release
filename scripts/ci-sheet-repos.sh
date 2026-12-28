@@ -23,13 +23,14 @@ while IFS= read -r e; do
 done <<<"$list"
 # the host: github.com, or a file:// base only for the self test; any other value is red (a step that wrote GITHUB_ENV earlier in the job must not redirect the org proof to another host)
 base="${FS_CI_SHEET_BASE:-https://github.com}"
-case "$base" in https://github.com|file://*) ;; *) fail "FS_CI_SHEET_BASE '$base' is neither https://github.com nor a file:// base of the self test" ;; esac
+case "$base" in https://github.com) ;; file://*) [ "${FS_CI_SHEET_SELFTEST:-}" = 1 ] || fail "a file:// FS_CI_SHEET_BASE is for the self test only (FS_CI_SHEET_SELFTEST=1)" ;; *) fail "FS_CI_SHEET_BASE is neither https://github.com nor a file:// base of the self test" ;; esac
 [ -n "${RUNNER_TEMP:-}" ] || fail "RUNNER_TEMP is not set (the proof clones never go to /tmp)"
 wd="$(cd "${WD:-.}" && pwd)"
 target="$(dirname "$wd")"
 # ../<repo> must lie OUTSIDE the git work tree of the run (a working-directory subfolder would put it inside the checkout)
 if git -C "$target" rev-parse --show-toplevel >/dev/null 2>&1; then fail "the target folder $target lies inside a git work tree (a working-directory subfolder?)"; fi
 work="$RUNNER_TEMP/ci-sheet-repos.$$"; mkdir -p "$work"
+trap 'rm -rf "$work"' EXIT # the proof clones are gone on every exit, red included
 while IFS= read -r e; do
   repo="${e#FreeSynergy-Net/}"; repo="${repo%@*}"; sha="${e##*@}"
   [ ! -e "$target/$repo" ] || fail "$target/$repo exists already"
