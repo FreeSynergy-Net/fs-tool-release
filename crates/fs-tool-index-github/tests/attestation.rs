@@ -201,3 +201,38 @@ fn e6_01_the_signer_is_one_listed_workflow_at_one_commit() {
     );
     assert!(run_with(vec![tool()], branch).is_err());
 }
+
+/// A caller that pins the reusable release workflow by COMMIT gets a certificate whose signer URI ends in `@<sha>`: that is the listed commit
+/// itself and is accepted for a row without a tag; a branch ref, another commit and a tag the row does not list are red.
+#[test]
+fn a_signer_pinned_by_commit_is_accepted_at_exactly_its_listed_commit() {
+    use fs_tool_index_github::Signer;
+    let c = ["verificationResult", "signature", "certificate"];
+    let by_ref = |reference: &str| {
+        mutate(
+            &[c[0], c[1], c[2], "buildSignerURI"],
+            json!(format!(
+                "https://github.com/FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@{reference}"
+            )),
+        )
+    };
+    let run_with = |entry: Value| {
+        let mut expect = expect();
+        expect.signers = vec![Signer {
+            workflow: "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml".into(),
+            tag: String::new(),
+            sha: SIGNER_SHA.into(),
+        }];
+        check_result(&Value::Array(vec![entry]).to_string(), &expect)
+    };
+    assert!(run_with(by_ref(SIGNER_SHA)).is_ok());
+    assert!(run_with(by_ref("refs/heads/main")).is_err());
+    assert!(
+        run_with(by_ref("refs/tags/v0.0.19")).is_err(),
+        "the row lists no tag"
+    );
+    assert!(
+        run_with(by_ref(&"9".repeat(40))).is_err(),
+        "another commit in the ref"
+    );
+}
