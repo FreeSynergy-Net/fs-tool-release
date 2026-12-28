@@ -96,7 +96,15 @@ fn walk_counting(dir: &Path, root: &Path, old: &str, out: &mut Counted) {
             return;
         }
     };
-    for e in rd.flatten() {
+    for entry in rd {
+        let e = match entry {
+            Ok(e) => e,
+            Err(err) => {
+                out.unreadable
+                    .push(format!("{}: an entry could not be read: {err}", dir.display()));
+                continue;
+            }
+        };
         let p = e.path();
         let Ok(kind) = e.file_type() else {
             out.unreadable.push(format!("{}: file type unreadable", p.display()));
