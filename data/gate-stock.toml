@@ -9920,6 +9920,14 @@ repository_id = 1496604261
 check = "sealed-constructor"
 places = []
 [[entry]]
+repo = "FreeSynergy-Net/fs-operator-signature"
+repository_id = 1515099034
+check = "sealed-constructor"
+
+[[entry.places]]
+crate = "fs-operator-signature-tuf"
+item = "Vouched (call Vouched::by) crates/fs-operator-signature-tuf/src/tuf.rs in impl Tuf::fn check #1"
+[[entry]]
 repo = "FreeSynergy-Net/fs-os-deb"
 repository_id = 1486416705
 check = "sealed-constructor"
