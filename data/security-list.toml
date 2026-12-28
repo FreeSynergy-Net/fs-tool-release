@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
+changed_by = "Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026; 28.12.2026: Advisor4 (12555, 12362, 12339) + Advisor1 (12556), the renames of the guard, the signature operator and the door"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -245,8 +245,11 @@ reason = "The registry of the new core (fs-core-value, fs-core-command): PersonR
 name = "fs-core-connector"
 reason = "The connector repo with its crates fs-core-contract (the stamp bytes and the schemas every part signs and reads), fs-core-connector (the frames of the connection and the accept that measures the peer and refuses another user) and fs-core-os (the private folder, the trusted path, the peer and process facts the door decides on): a weaker release lets a foreign user or process in or changes what a stamp means."
 [[approval.repo]]
+name = "fs-module-door"
+reason = "The door (renamed from fs-core-door): decide, mint stamps, keep grants and confirmations; caller identity and permission checks for every part."
+[[approval.repo]]
 name = "fs-core-door"
-reason = "The door: decide, mint stamps, keep grants and confirmations; caller identity and permission checks for every part."
+reason = "Old name of fs-module-door, kept until that old repo is deleted (it still has its main and branches: a push or tag there must not run below the security floor)."
 [[approval.repo]]
 name = "fs-core-object"
 reason = "The object contract of the new core: what an object, a field and an owner are; every store and the door read it."
@@ -279,5 +282,5 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-donation",
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-door", "fs-module-group", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
