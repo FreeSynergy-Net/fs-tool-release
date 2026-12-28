@@ -102,13 +102,13 @@ fn k6_the_dropped_list_is_the_old_and_the_new_ones_without_what_this_run_keeps()
         .entry("a".to_string())
         .or_default()
         .push(row("a", "0.9.0", "bb"));
-    let list = dropped_list(Some(&p), &kept, vec![dropped("b", "1.0.0", "cc")]);
+    let list = dropped_list(Some(&p), &kept, vec![dropped("b", "1.0.0", "cc")]).expect("ok");
     assert_eq!(
         list,
         [dropped("a", "0.8.0", "aa"), dropped("b", "1.0.0", "cc")]
     );
     assert_eq!(
-        dropped_list(None, &kept, Vec::new()),
+        dropped_list(None, &kept, Vec::new()).expect("ok"),
         Vec::<DroppedRow>::new()
     );
 }
@@ -118,4 +118,26 @@ fn k7_held_versions_do_not_make_an_empty_lock_set_look_read() {
     let mut p = Pruning::new(Locked::default());
     p.served = map(&[row("a", "1.0.0", "aa")]);
     assert!(keep_set(&p).is_empty());
+}
+
+#[test]
+fn k8_the_same_version_remembered_and_dropped_now_with_two_checksums_is_red() {
+    let mut p = Pruning::new(lock_of("other", "1.0.0"));
+    p.remembered = vec![dropped("a", "0.9.0", "aa")];
+    let err = dropped_list(
+        Some(&p),
+        &Report::default(),
+        vec![dropped("a", "0.9.0", "bb")],
+    )
+    .expect_err("red");
+    assert!(err.to_string().contains("two checksums"), "{err}");
+    let same = dropped_list(
+        Some(&p),
+        &Report::default(),
+        vec![dropped("a", "0.9.0", "aa")],
+    );
+    assert_eq!(
+        same.expect("the same checksum twice is one row"),
+        [dropped("a", "0.9.0", "aa")]
+    );
 }
