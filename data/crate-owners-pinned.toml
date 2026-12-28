@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd). 28.12.2026: the nine crates of the first attested releases of fs-core-registry (v0.2.0-v0.4.0) and fs-core-object (v0.9.0) are pinned to their own repos (fs-objects moves from fs-kernel-objects to fs-core-object: the new core replaces the old kernel); rows of two advisors on the head of this change"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd). 28.12.2026: the nine crates of the first attested releases of fs-core-registry (v0.2.0-v0.4.0) and fs-core-object (v0.9.0) are pinned to their own repos (fs-objects moves from fs-kernel-objects to fs-core-object: the new core replaces the old kernel); rows of two advisors on the head of this change. 28.12.2026 (second change): the crate fs-core-format stays a core name (RULING-core-scope section 3: the core of the format kind), so it is pinned to its repo before its first tag; the other fs-core-format-* crates, the door, connector, engine, module and starter crates are renamed before any tag (section 4), their pins follow under the new names when their owners tag"
 
 [[pin]]
 name = "fs-actor-kinds"
@@ -23,6 +23,10 @@ repo = "FreeSynergy-Net/fs-core-registry"
 [[pin]]
 name = "fs-core-command"
 repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-core-format"
+repo = "FreeSynergy-Net/fs-core-format"
 
 [[pin]]
 name = "fs-core-object-text"
