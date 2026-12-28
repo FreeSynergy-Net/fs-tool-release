@@ -70,6 +70,7 @@ pub fn generate_index(
         })?;
     let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone());
     let collected_releases = collected.releases.clone();
+    let shipped = collected.shipped.clone();
     let attested = generate(
         &Fixed(collected.releases),
         &attest,
@@ -88,7 +89,7 @@ pub fn generate_index(
     let imported = generate_imports(&data.lists.imports, &crate_files, &data.lists, previous);
     let report = combine(attested, imported);
     // A version may not be missing BELOW one that is in the index (registry 0.2.0 before 0.3.0): one red run names all of them.
-    let gaps = version_gaps(&collected_releases, &data.lists, &report);
+    let gaps = version_gaps(&shipped, &data.lists, &report);
     if !gaps.is_empty() {
         return Err(RunError::Red(format!(
             "version gaps: {}",
