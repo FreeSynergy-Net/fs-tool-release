@@ -142,7 +142,7 @@ fn reason(
     let (has_cargo, archived) = facts;
     match (state, reason) {
         (State::Switch, Some(_)) => {
-            out.push(format!("repo {who}: a repo that is switched has no reason"))
+            out.push(format!("repo {who}: a repo that is switched has no reason"));
         }
         (State::Switch, None) if !has_cargo => out.push(format!(
             "repo {who}: switched but no manifest or lock on main"
@@ -151,10 +151,10 @@ fn reason(
             "repo {who}: an archived repo is not switched (legacy-archived)"
         )),
         (State::NotSwitched, None) => {
-            out.push(format!("repo {who}: not switched without a reason"))
+            out.push(format!("repo {who}: not switched without a reason"));
         }
         (State::NotSwitched, Some(r)) if !REASONS.contains(&r) => {
-            out.push(format!("repo {who}: reason {r} is not in the closed list"))
+            out.push(format!("repo {who}: reason {r} is not in the closed list"));
         }
         (State::NotSwitched, Some("no-manifest")) if has_cargo => out.push(format!(
             "repo {who}: no-manifest but a manifest or lock stands on main"
