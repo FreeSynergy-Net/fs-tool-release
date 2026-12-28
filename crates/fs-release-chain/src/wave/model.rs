@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
-/// The kinds of a counted string (A3-5: every string of the wave, not only `uses:`).
+/// The kinds of a counted string (every string of the wave, not only `uses:`).
 pub const KINDS: [&str; 8] = [
     "uses-pin",
     "cargo-install-git",
