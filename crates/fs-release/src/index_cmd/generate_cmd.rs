@@ -1,12 +1,13 @@
 //! Pattern: Facade (the command dispatch and `generate`: refuse early, run once, write all or nothing).
 
 use fs_tool_index_github::{
-    generate_to_folder, read_locks_dir, verify_manifest, write_manifest, Gh, OriginReader, RunError,
+    fetch_locks, generate_to_folder, read_locks_dir, verify_manifest, write_locks, write_manifest,
+    Gh, OriginReader, RunError,
 };
 
 use std::path::Path;
 
-use super::args::{GenerateArgs, IndexArgs, IndexSub};
+use super::args::{FetchLocksArgs, GenerateArgs, IndexArgs, IndexSub};
 use super::compare_cmd::compare_dirs;
 
 const GH_PATHS: [&str; 2] = ["/usr/bin/gh", "/usr/local/bin/gh"];
@@ -64,6 +65,7 @@ pub fn run(args: &IndexArgs) -> i32 {
             }
         }
         IndexSub::Generate(g) => generate(g),
+        IndexSub::FetchLocks(f) => fetch_locks_cmd(f),
         IndexSub::Manifest(v) => match write_manifest(&v.site) {
             Ok(files) => {
                 println!("MANIFEST.sha256 written over {files} files");
@@ -89,6 +91,40 @@ pub fn run(args: &IndexArgs) -> i32 {
             }
         },
     }
+}
+
+/// `fetch-locks`: the root `Cargo.lock` of every live repo into an empty folder. rc 0 written, 3 GitHub could not be asked, 1 red; the LAST line is `result=...`.
+fn fetch_locks_cmd(args: &FetchLocksArgs) -> i32 {
+    let fetched = Gh::production(&GH_PATHS)
+        .map_err(|_| RunError::Red("no gh at a listed path".to_string()))
+        .and_then(|gh| {
+            fetch_locks(&gh).map_err(|why| match why {
+                fs_tool_index_github::CollectError::CouldNotAsk(m) => RunError::CouldNotAsk(m),
+                fs_tool_index_github::CollectError::Red(m) => RunError::Red(m),
+            })
+        });
+    let fetched = match fetched {
+        Ok(fetched) => fetched,
+        Err(why) => {
+            eprintln!("{why}");
+            println!("result={}", why.word());
+            return exit_code(&why);
+        }
+    };
+    if let Err(why) = write_locks(&args.out, &fetched) {
+        eprintln!("{why}");
+        println!("result=red reason=write");
+        return 1;
+    }
+    for name in &fetched.no_lock {
+        println!("no lock: {name}");
+    }
+    println!(
+        "result=fetched fetched={} no_lock={}",
+        fetched.files.len(),
+        fetched.no_lock.len()
+    );
+    0
 }
 
 fn generate(args: &GenerateArgs) -> i32 {

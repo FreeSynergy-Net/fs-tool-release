@@ -46,7 +46,7 @@ impl Fake {
             std::fs::set_permissions(dir.join("scratch"), std::fs::Permissions::from_mode(0o700))
                 .expect("chmod");
         }
-        let script = "#!/bin/sh\nD=\"$(dirname \"$0\")\"\nif [ \"$1\" = attestation ]; then f=\"$D/verify_$(basename \"$3\").json\"; [ -f \"$f\" ] && cat \"$f\" && exit 0; echo 'no attestation' >&2; exit 1; fi\nfor a; do p=\"$a\"; done\nf=\"$D/api/$(printf %s \"$p\" | tr -c 'A-Za-z0-9' '_')\"\nif [ -f \"$f\" ]; then cat \"$f\"; else echo \"no fixture $p\" >&2; exit 1; fi\n";
+        let script = "#!/bin/sh\nD=\"$(dirname \"$0\")\"\nif [ \"$1\" = attestation ]; then f=\"$D/verify_$(basename \"$3\").json\"; [ -f \"$f\" ] && cat \"$f\" && exit 0; echo 'no attestation' >&2; exit 1; fi\nfor a; do p=\"$a\"; done\nf=\"$D/api/$(printf %s \"$p\" | tr -c 'A-Za-z0-9' '_')\"\nif [ -f \"$f.404\" ]; then echo 'gh: Not Found (HTTP 404)' >&2; exit 1; fi\nif [ -f \"$f\" ]; then cat \"$f\"; else echo \"no fixture $p\" >&2; exit 1; fi\n";
         let gh = dir.join("gh");
         std::fs::write(&gh, script).expect("script");
         #[cfg(unix)]
@@ -62,6 +62,12 @@ impl Fake {
 
     pub fn put(&self, path: &str, content: &str) {
         std::fs::write(self.dir.join("api").join(key(path)), content).expect("fixture");
+    }
+
+    /// The path answers HTTP 404 (the fake `gh` exits 1 with `HTTP 404` on stderr).
+    pub fn put_404(&self, path: &str) {
+        std::fs::write(self.dir.join("api").join(format!("{}.404", key(path))), "")
+            .expect("fixture");
     }
 
     pub fn put_json(&self, path: &str, value: &Value) {
