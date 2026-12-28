@@ -28,8 +28,10 @@ pub struct PinDepsArgs {
     /// The old index URL of the switch, as written in `.cargo/config.toml`.
     #[arg(long, value_name = "URL", requires = "registry")]
     pub old_registry: Option<String>,
-    /// The old-address count (R5, read only): the old index URL; prints the count of old source lines per `Cargo.lock` below `dir` and the total,
-    /// rc 1 while the total is above 0, rc 2 when `dir` is missing, a folder, lock or symlinked lock could not be read, or no `Cargo.lock` was seen at all (the total is then no proof). Counted: `registry+URL` and `sparse+URL` source lines, with or without a trailing slash. `dir` may be a folder of repos; a repo is the first path part. Nothing is written.
+    /// The old-address count (R5, read only): the old index URL (https, with owner and repository in its path; anything else is rc 2); prints the count of lines that
+    /// name the old index per `Cargo.lock` below `dir` and the total. rc 1 while the total is above 0, rc 2 when the URL is refused, `dir` is missing, a folder, lock or
+    /// symlinked lock could not be read, or no `Cargo.lock` was seen at all (the total is then no proof). Counted: every line that holds the path of the old index in any
+    /// spelling (`registry+`, `sparse+`, `git+`, `ssh://`, `git@host:`, with or without a trailing slash or `.git`, any case); the new address never matches. Nothing is written.
     #[arg(long, value_name = "URL", conflicts_with_all = ["registry", "old_registry", "set"])]
     pub count_old: Option<String>,
     /// Write nothing; rc 1 when a line would change.
@@ -69,7 +71,15 @@ fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
 
 /// The old-address count (`--count-old`): one line per lock below `dir`, the unreadable places and the total.
 fn count(dir: &Path, old: &str) -> i32 {
-    let counted = super::count_dir(dir, old);
+    // the same check the org count makes: an address without owner and repository would match nothing and prove a false 0
+    let old = match fs_tool_sys::registry_switch::check_old(old) {
+        Ok(old) => old,
+        Err(m) => {
+            eprintln!("pin-deps: --count-old: {m}");
+            return 2;
+        }
+    };
+    let counted = super::count_dir(dir, &old);
     let mut total = 0;
     for (path, n) in &counted.locks {
         println!("{}\t{n}", path.display());

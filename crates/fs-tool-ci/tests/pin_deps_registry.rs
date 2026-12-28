@@ -246,3 +246,24 @@ fn count_mode_refuses_an_old_address_without_owner_and_repository() {
     assert!(fs_tool_sys::registry_switch::check_old("https://github.com/FreeSynergy-Net").is_err());
     assert!(fs_tool_sys::registry_switch::check_old(OLD).is_ok());
 }
+
+#[test]
+fn count_old_with_a_bare_host_or_owner_is_rc_2_never_a_false_zero() {
+    let d = tempfile::tempdir().unwrap();
+    fs::write(d.path().join("Cargo.lock"), LOCK).unwrap();
+    for bad in [
+        "https://github.com",
+        "https://github.com/FreeSynergy-Net",
+        "http://x/y/z",
+        "",
+    ] {
+        let mut a = count_args(d.path());
+        a.count_old = Some(bad.into());
+        assert_eq!(run(&a), 2, "{bad:?}");
+    }
+    assert_eq!(
+        run(&count_args(d.path())),
+        1,
+        "the real address still counts the old lines"
+    );
+}
