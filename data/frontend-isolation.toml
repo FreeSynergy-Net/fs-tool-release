@@ -1,0 +1,5 @@
+# data/frontend-isolation.toml: the frontend crates (CLAUDE-2-design section 7: frontend -> backend, never back).
+# `fs-ci check-frontend-isolation` fails when a crate that is NOT a frontend crate names one of these as a dependency (any table, any target, renamed or not).
+# A crate is a frontend crate when its name is in `crates` or starts with one of `prefixes`. Backend = every other crate.
+crates = ["fs-compositor", "fs-engine"]
+prefixes = ["fs-compositor-", "fs-engine-", "fs-components-"]

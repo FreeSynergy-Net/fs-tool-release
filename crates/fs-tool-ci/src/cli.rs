@@ -53,6 +53,8 @@ enum Sub {
     WasmCheck(crate::wasm_check::WasmCheckArgs),
     /// The family gate of the new core repos: no crate `fs-kernel-*` or `fs-lib-*` in the crate tree (rc 1 = a finding, 2 = bad input).
     CheckCoreFamily(crate::core_family::CoreFamilyArgs),
+    /// A crate that is no frontend crate may not depend on one (CLAUDE-2-design section 7): data/frontend-isolation.toml lists the frontend crates.
+    CheckFrontendIsolation(crate::isolation::IsolationArgs),
     /// The gate `pointers`: every published row of the rename map for this repo has its generated pointer member, equal to the tool output (`--write` produces it; rc 1 = a finding, 2 = bad input).
     CheckPointers(crate::pointers::PointersArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
@@ -97,6 +99,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::RetiredCount(a) => crate::retired_count::run(&a),
         Sub::WasmCheck(a) => crate::wasm_check::run(&a),
         Sub::CheckCoreFamily(a) => crate::core_family::run(&a),
+        Sub::CheckFrontendIsolation(a) => crate::isolation::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
     }

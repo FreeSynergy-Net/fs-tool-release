@@ -238,3 +238,7 @@ owner = "fs-tool-release"
 [[file]]
 name = "patch-local-roots.toml"
 owner = "fs-tool-release"
+
+[[file]]
+name = "frontend-isolation.toml"
+owner = "fs-tool-ci"
