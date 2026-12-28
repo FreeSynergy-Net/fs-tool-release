@@ -117,6 +117,11 @@ for r in $pinned; do
   fi
   if git -C "$repo" diff --quiet "$r" HEAD -- actions scripts; then ok "internal pin ${r:0:8}: actions/ and scripts/ equal this head's"; else bad "internal pin ${r:0:8}: actions/ or scripts/ differ from this head's (pin the commit that holds them)"; fi
 done
+# patch mode: a program without a committed lock runs as a library (lock made in CI, no --locked); without patch mode the same repo stays locked
+mkdir -p "$tmp/prog/src"; printf '[package]\nname = "x"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n' >"$tmp/prog/Cargo.toml"; echo 'fn main() {}' >"$tmp/prog/src/main.rs"
+git -C "$tmp/prog" init -q; git -C "$tmp/prog" add -A; git -C "$tmp/prog" commit -qm p
+o="$(FS_CI_PATCH_MODE=1 bash "$repo/scripts/lock-mode.sh" "$tmp/prog" 2>/dev/null)"; [ "$o" = library ] && ok "patch mode: a program without a lock is a library (no --locked)" || bad "lock rule in patch mode: $o"
+o="$(env -u FS_CI_PATCH_MODE bash "$repo/scripts/lock-mode.sh" "$tmp/prog" 2>/dev/null)"; [ "$o" = "locked program-without-lock" ] && ok "no patch mode: the program stays locked" || bad "lock rule without patch mode: $o"
 # Every internal setup-rust ref of the workflows names a commit whose action.yml HAS the step `Patch by sha` (else no job patches at all: a pin on an older sha silently drops the patch).
 # Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so locally; with CI set it is red (the lint checkout takes the whole history).
 pin_has_step() { git -C "$repo" show "$1:actions/setup-rust/action.yml" 2>/dev/null | grep -q "Patch by sha"; }

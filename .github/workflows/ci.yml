@@ -94,6 +94,8 @@ jobs:
           fs_lock_mode() {
             local root="${1:-.}" tracked meta
             [ -f "$root/Cargo.toml" ] || { echo "locked no-manifest"; return 0; }
+            # patch mode (scripts/ci-patch.sh, unreviewed branches only): the lock is made in this CI run, also for a program (the committed lock cannot match the patched graph)
+            [ "${FS_CI_PATCH_MODE:-}" = 1 ] && { echo library; return 0; }
             tracked="$(git -C "$root" ls-files -- Cargo.lock)" || return 2
             [ -z "$tracked" ] || { echo "locked committed-lock"; return 0; }
             meta="$(cd "$root" && command cargo metadata --no-deps --format-version 1 2>/dev/null)" || { echo "locked metadata-failed"; return 0; }
