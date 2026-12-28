@@ -59,7 +59,8 @@ pub fn emit_with(
     published: &dyn PublishedKinds,
 ) -> Result<String, String> {
     let at = |m: String| format!("{SOURCE}: {m}");
-    let doc: Table = toml::from_str(toml_text).map_err(|e| at(e.to_string()))?;
+    let mut doc: Table = toml::from_str(toml_text).map_err(|e| at(e.to_string()))?;
+    crate::module_commands_header::take(&mut doc).map_err(at)?;
     known(&doc, TOP, "top level").map_err(at)?;
     let mut keys = BTreeSet::new();
     for c in rows(&doc, "commands") {
@@ -84,6 +85,9 @@ pub fn emit_with(
     let mut json = serde_json::to_value(&doc).map_err(|e| at(e.to_string()))?;
     // the pins are build-time data: the published catalog never carries them
     json.as_object_mut().map(|o| o.remove("parents"));
+    // the sheet header is for the readers of the sheet: the published catalog does not carry it
+    json.as_object_mut()
+        .map(|o| (o.remove("format"), o.remove("role")));
     crate::module_kinds::resolve_into(&mut json, &doc, published).map_err(at)?;
     crate::module_history_base::check(&doc, &json).map_err(at)?;
     crate::module_projections::against_kinds(&json).map_err(at)?;
