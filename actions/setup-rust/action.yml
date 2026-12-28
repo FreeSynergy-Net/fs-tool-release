@@ -43,13 +43,22 @@ runs:
     - name: Drop the cached registry index
       shell: bash
       run: rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
+    # Patch by sha (.fs/ci-patch.toml, unreviewed branches only; scripts/ci-patch.sh): BEFORE the first fetch or resolve, so a crate that is not in the index yet is found. No file: nothing happens.
+    - name: Patch by sha (.fs/ci-patch.toml, unreviewed branches only)
+      shell: bash
+      env:
+        REF: ${{ github.ref }}
+        WD: ${{ inputs.working-directory }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/ci-patch.sh"
     # Fetch every crate of the committed lock ONCE, with retries and waits for a 503 of the download host (scripts/net-retry.sh); the later cargo calls then find them in the cache. A repo without a tracked lock
     # (a library) or without a Cargo.toml (a sheet module) fetches nothing here.
     - name: Fetch the locked crates (retry on a network error)
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
-        if [ -f Cargo.toml ] && [ -f Cargo.lock ] && git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
+        if [ "${FS_CI_PATCH_MODE:-}" = 1 ]; then
+          echo "patch mode: the lock is made in this CI run, nothing to fetch ahead"
+        elif [ -f Cargo.toml ] && [ -f Cargo.lock ] && git ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then
           bash "$GITHUB_ACTION_PATH/../../scripts/net-retry.sh" -- cargo fetch --locked
         else
           echo "no Cargo.toml with a tracked Cargo.lock here: nothing to fetch ahead"

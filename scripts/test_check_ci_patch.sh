@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pattern: none (test). Self test of the step `Patch by sha` of .github/workflows/check.yml: the run block is cut out of the workflow (awk) and run as the runner does (bash -eo pipefail)
+# Pattern: none (test). Self test of scripts/ci-patch.sh (the step `Patch by sha` of actions/setup-rust), run as the runner does
 # in a made-up workspace, RUNNER_TEMP and GITHUB_ENV, against a local "GitHub" (bare repos under FreeSynergy-Net/, file:// through FS_CI_PATCH_BASE).
 # Green: no file; a valid file on an unreviewed branch (job-own CARGO_HOME written, FS_CI_PATCH_MODE set, a tracked Cargo.lock taken away).
 # Red (rc 1, GITHUB_ENV empty): the file on main or a tag, a foreign index, a git url outside FreeSynergy-Net, a branch name or short sha as rev, a sha that no branch of the org repo contains,
@@ -14,13 +14,8 @@ trap 'rm -rf "${tmp:?}"' EXIT
 fails=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
-wf="$repo/.github/workflows/check.yml"
-awk '
-  /^      - name: Patch by sha / { s = 1; next }
-  s && /^        run: \|$/ { r = 1; next }
-  s && r { if ($0 ~ /^          /) { print substr($0, 11); next } else exit }
-' "$wf" >"$tmp/block.sh"
-[ -s "$tmp/block.sh" ] || { echo "FAIL no run block for the step Patch by sha"; exit 1; }
+script="$repo/scripts/ci-patch.sh"
+[ -s "$script" ] || { echo "FAIL no scripts/ci-patch.sh"; exit 1; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.org GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.org
 # the local "GitHub": one org repo with main (commit A) and a branch (commit B on top)
 srv="$tmp/srv/FreeSynergy-Net"; mkdir -p "$srv"
@@ -38,7 +33,7 @@ ws() {
   [ "$1" = - ] || printf '%s\n' "$1" >"$tmp/w/.fs/ci-patch.toml"
 }
 # go <ref>: rc in $rc
-go() { REF="$1" WD="$tmp/w" RUNNER_TEMP="$tmp/rt" GITHUB_ENV="$tmp/genv" FS_CI_PATCH_BASE="file://$tmp/srv" bash -eo pipefail "$tmp/block.sh" >"$tmp/out" 2>&1; rc=$?; }
+go() { REF="$1" WD="$tmp/w" RUNNER_TEMP="$tmp/rt" GITHUB_ENV="$tmp/genv" FS_CI_PATCH_BASE="file://$tmp/srv" bash "$script" >"$tmp/out" 2>&1; rc=$?; }
 red() { # <name> <ref> <file text>
   ws "$3"; go "$2"
   if [ "$rc" = 1 ] && [ ! -s "$tmp/genv" ]; then ok "red: $1"; else bad "red: $1 (rc $rc, env: $(head -c 80 "$tmp/genv"))"; fi
