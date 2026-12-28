@@ -13,6 +13,7 @@ pub mod core_family;
 pub mod crate_names;
 pub mod english_names;
 pub mod gate;
+pub mod isolation;
 pub mod neutral;
 pub mod pin_chain;
 mod pin_chain_text;
