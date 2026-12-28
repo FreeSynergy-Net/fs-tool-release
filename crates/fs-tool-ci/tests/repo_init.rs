@@ -215,3 +215,43 @@ fn a_sheet_module_has_a_sheet_a_metainfo_and_no_cargo_anywhere() {
         "from the first commit of --git"
     );
 }
+
+#[test]
+fn a_program_repo_without_rust_gets_the_three_callers_with_a_data_release_and_nothing_else() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = RepoInitArgs::for_test(dir.path(), "fs-people", SHA);
+    a.set_kind("program");
+    assert_eq!(run(&a), 0);
+    let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+    let release = read(".github/workflows/release.yml");
+    assert!(release.contains("kind: data"), "{release}");
+    assert!(release.contains("name: fs-people"), "{release}");
+    assert!(!release.contains("kind: library") && !release.contains("kind: module"));
+    for need in [
+        "actions: read",
+        "contents: write",
+        "id-token: write",
+        "attestations: write",
+        "packages: write",
+        "GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}",
+        "macos: false",
+        &format!("release.yml@{SHA}"),
+    ] {
+        assert!(release.contains(need), "{need}: {release}");
+    }
+    assert!(read(".github/workflows/check.yml").contains(SHA));
+    assert!(read(".github/workflows/windows.yml").contains(SHA));
+    assert!(read(".fs/release.toml").contains("required"));
+    // descriptions are written by hand: no program.toml, no manifest, no Cargo anywhere
+    for p in [
+        "program.toml",
+        "Cargo.toml",
+        "Cargo.lock",
+        "CHANGELOG.md",
+        "scaffold.toml",
+    ] {
+        assert!(!dir.path().join(p).exists(), "{p} must not be made");
+    }
+    // a second run overwrites nothing
+    assert_eq!(run(&a), 2);
+}

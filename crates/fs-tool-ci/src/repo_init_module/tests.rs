@@ -66,3 +66,21 @@ fn an_example_with_a_trailing_job_key_or_its_own_secrets_is_refused() {
     );
     assert!(sheet_release(&none, "game", "fs-components").is_err());
 }
+
+#[test]
+fn a_program_release_caller_is_a_data_release_with_the_repo_name_and_the_same_rights() {
+    let text = super::program_release(EXAMPLE, "fs-people").expect("a program caller");
+    let doc: serde_norway::Value = serde_norway::from_str(&text).expect("valid YAML");
+    let job = &doc["jobs"]["release"];
+    assert_eq!(job["with"]["kind"], "data");
+    assert_eq!(job["with"]["name"], "fs-people");
+    assert_eq!(job["with"]["macos"], false);
+    assert_eq!(job["with"]["windows-targets"], "x86_64");
+    assert_eq!(job["permissions"]["id-token"], "write");
+    assert_eq!(doc["permissions"]["contents"], "read");
+    assert!(text.starts_with("# Release of the program `fs-people`"));
+    assert!(!text.contains("sheet") && !text.contains("kind: module"));
+    // an example that cannot be edited safely is refused, as for the sheet caller
+    let none = EXAMPLE.replace("name: fs-components", "name: other");
+    assert!(super::program_release(&none, "fs-people").is_err());
+}

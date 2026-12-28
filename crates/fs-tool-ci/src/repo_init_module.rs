@@ -106,6 +106,32 @@ pub fn sheet_release(library_release: &str, host: &str, repo: &str) -> Result<St
     Ok(caller)
 }
 
+/// The release caller of a program repo WITHOUT Rust (`fs-<name>`: description files only, `program.toml`, no Cargo.toml): the library caller turned to `kind: data`
+/// with the repository name as title, the same rights and the signing secrets by name (a signed noarch RPM and one Windows MSI of the program package).
+///
+/// # Errors
+/// A text when the library caller of the examples no longer has the lines this turns (the same refusals as [`sheet_release`]).
+pub fn program_release(library_release: &str, repo: &str) -> Result<String, String> {
+    let sheet = sheet_release(library_release, repo, repo)?;
+    let body = sheet
+        .split_once("\nname: release")
+        .map(|(_, rest)| rest)
+        .ok_or("the turned release caller has no `name: release` line")?;
+    let body = body
+        .replace("kind: module", "kind: data")
+        .replace(
+            "# module data mode: a sheet module has no binary (commands.toml + metainfo.xml, no Cargo.toml)",
+            "# data mode: a program without Rust has no binary (program.toml, forms, texts; no Cargo.toml)",
+        )
+        .replace(
+            "# a sheet module has no macOS build",
+            "# a program package has no macOS build",
+        );
+    Ok(format!(
+        "# Release of the program `{repo}` (a repo of descriptions, no Rust) on a version tag: a signed noarch RPM and one Windows MSI of the program package.\n# Every tag vX.Y.Z creates the release; the tag and `[program] version` of `program.toml` say one version (checked before the tag).\n# The called workflow can only have the rights its caller grants and gets the signing secrets only when they are passed by name.\n# Pin to a full commit SHA of a reviewed state of fs-tool-release (NOT @main).\nname: release{body}\n"
+    ))
+}
+
 /// The files of a SHEET module repo (module data mode: no Cargo.toml, no Cargo.lock, no `.rs`): `(path, content)`.
 ///
 /// # Errors

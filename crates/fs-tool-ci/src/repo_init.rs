@@ -89,7 +89,7 @@ pub struct RepoInitArgs {
     /// The checkout of the new repo.
     #[arg(default_value = ".")]
     dir: PathBuf,
-    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
+    /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `program` (a repo of descriptions without Rust: the check, Windows and `kind: data` release callers only) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
     #[arg(long, default_value = "library")]
     kind: String,
     /// `module`: the name of its crate (default: `fs-module-task` carries `fs-task`); `sheet`: the host name of the module (default: `fs-module-game` is `game`).
@@ -172,9 +172,17 @@ fn go(a: &RepoInitArgs) -> Result<usize, String> {
             }
             list.extend(crate::repo_init_module::sheet_files(&a.name, &host)?);
         }
+        "program" => {
+            // a program repo without Rust: only the callers (the description files are written by hand); the release caller says `kind: data`
+            for item in &mut list {
+                if item.0 == ".github/workflows/release.yml" {
+                    item.1 = crate::repo_init_module::program_release(&item.1, &a.name)?;
+                }
+            }
+        }
         other => {
             return Err(format!(
-                "kind {other:?} is not known (`library`, `module` or `sheet`)"
+                "kind {other:?} is not known (`library`, `module`, `sheet` or `program`)"
             ))
         }
     }
