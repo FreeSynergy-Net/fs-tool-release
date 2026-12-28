@@ -210,3 +210,39 @@ fn count_mode_counts_registry_and_sparse_forms_with_and_without_a_trailing_slash
         vec![("Cargo.lock".into(), 3)]
     );
 }
+
+#[test]
+fn count_mode_counts_every_spelling_of_the_old_index_but_never_the_new_address() {
+    let d = tempfile::tempdir().unwrap();
+    let lock = concat!(
+        "source = \"registry+https://github.com/FreeSynergy-Net/fs-crates.git\"\n",
+        "source = \"registry+https://github.com/freesynergy-net/FS-CRATES\"\n",
+        "source = \"git+ssh://git@github.com/FreeSynergy-Net/fs-crates\"\n",
+        "source = \"registry+git@github.com:FreeSynergy-Net/fs-crates.git\"\n",
+        "source = \"sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/\"\n",
+        "source = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+    );
+    fs::write(d.path().join("Cargo.lock"), lock).unwrap();
+    assert_eq!(
+        fs_tool_ci::pin_deps::count_dir(d.path(), OLD).locks,
+        vec![("Cargo.lock".into(), 4)],
+        "four spellings of the old index count, the new address and crates.io do not"
+    );
+    // a config names it too, in a patch header and in a comment
+    fs::create_dir_all(d.path().join("a/.cargo")).unwrap();
+    fs::write(d.path().join("a/Cargo.lock"), "version = 3\n").unwrap();
+    assert_eq!(
+        fs_tool_sys::registry_switch::count_old_config_lines(
+            OLD,
+            "[patch.\"https://github.com/FreeSynergy-Net/fs-crates.git\"]\n# was ssh://git@github.com/FreeSynergy-Net/fs-crates\n"
+        ),
+        2
+    );
+}
+
+#[test]
+fn count_mode_refuses_an_old_address_without_owner_and_repository() {
+    assert!(fs_tool_sys::registry_switch::check_old("https://github.com").is_err());
+    assert!(fs_tool_sys::registry_switch::check_old("https://github.com/FreeSynergy-Net").is_err());
+    assert!(fs_tool_sys::registry_switch::check_old(OLD).is_ok());
+}
