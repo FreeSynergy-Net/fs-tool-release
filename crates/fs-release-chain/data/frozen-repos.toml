@@ -59,6 +59,13 @@ since = "2026-12-23"
 value_switches = []
 
 [[repo]]
+name = "fs-module-decision"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+# renamed on GitHub: the freeze is matched by NAME, so the new name is frozen too (the old entry stays)
+[[repo]]
 name = "fs-module-decisions"
 class = "sheet+natives"
 since = "2026-12-23"
@@ -144,6 +151,13 @@ value_switches = []
 
 [[repo]]
 name = "fs-module-message"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+# the rename wave (decided): the repo becomes fs-module-messages; both names are frozen until the old entry is removed after the GitHub rename
+[[repo]]
+name = "fs-module-messages"
 class = "sheet+natives"
 since = "2026-12-23"
 value_switches = []
