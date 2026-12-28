@@ -34,12 +34,13 @@ mk() { # <name>: a repo with main (commit A), a branch (commit B) and a commit n
 }
 mk fs-module-weather; W_A="$SHA"; W_B="$SHB"; W_C="$SHC"; W_D="$SHD"; W_E="$SHE"
 mk fs-module-board; B_A="$SHA"
+nothing_cloned() { [ -z "$(find "$tmp/area" -mindepth 1 -maxdepth 1 ! -name w)" ]; } # only the workspace folder stands in the area
 ws() { rm -rf "${tmp:?}/area"; mkdir -p "$tmp/area/w" "$tmp/rt"; }
 go() { # <ref> <input>: rc in $rc
   SHEET_REPOS="$2" REF="$1" WD="$tmp/area/w" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_SELFTEST=1 FS_CI_SHEET_BASE="file://$tmp/srv" bash "$script" >"$tmp/out" 2>&1; rc=$?; }
 red() { # <name> <ref> <input>
   ws; go "$2" "$3"
-  if [ "$rc" = 1 ] && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: $1"; else bad "red: $1 (rc $rc, area: $(ls "$tmp/area" | tr '\n' ' '))"; fi
+  if [ "$rc" = 1 ] && nothing_cloned; then ok "red: $1"; else bad "red: $1 (rc $rc, area: $(find "$tmp/area" -mindepth 1 -maxdepth 1 -printf '%f '))"; fi
 }
 U=refs/heads/unreviewed/x
 ws; go "$U" ""
@@ -62,10 +63,10 @@ red "sha that does not exist" "$U" "FreeSynergy-Net/fs-module-weather@0123456789
 red "commit the server does not have at all" "$U" "FreeSynergy-Net/fs-module-weather@$W_C"
 # the real defense: the server has the commit (under a tag) but no branch contains it: red at the for-each-ref line, not at cat-file
 ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_D"
-if [ "$rc" = 1 ] && grep -q "is on no branch of that repo" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a commit that only a tag holds (no branch contains it)"; else bad "tag-only commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
+if [ "$rc" = 1 ] && grep -q "is on no branch of that repo" "$tmp/out" && nothing_cloned; then ok "red: a commit that only a tag holds (no branch contains it)"; else bad "tag-only commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
 # a commit only under refs/pull/1/head (a fork or pull commit the server serves by sha): red at the branch proof, whether or not the lazy fetch brought it in
 ws; go "$U" "FreeSynergy-Net/fs-module-weather@$W_E"
-if [ "$rc" = 1 ] && grep -qE "is on no branch of that repo|is no commit of" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a commit that only a pull-like ref holds"; else bad "pull-ref commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
+if [ "$rc" = 1 ] && grep -qE "is on no branch of that repo|is no commit of" "$tmp/out" && nothing_cloned; then ok "red: a commit that only a pull-like ref holds"; else bad "pull-ref commit (rc $rc): $(head -c 200 "$tmp/out")"; fi
 red "repo that does not exist" "$U" "FreeSynergy-Net/fs-module-nothing@$W_A"
 red "repo twice" "$U" "FreeSynergy-Net/fs-module-weather@$W_A
 FreeSynergy-Net/fs-module-weather@$W_B"
@@ -75,12 +76,12 @@ ws; mkdir -p "$tmp/area/fs-module-weather"; go "$U" "FreeSynergy-Net/fs-module-w
 if [ "$rc" = 1 ] && grep -q "exists already" "$tmp/out"; then ok "red: a target that exists already"; else bad "existing target (rc $rc)"; fi
 # the host is fixed: another base is red, nothing is cloned
 ws; SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/w" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_BASE="https://evil.example" bash "$script" >"$tmp/out" 2>&1; rc=$?
-if [ "$rc" = 1 ] && grep -q "FS_CI_SHEET_BASE" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a foreign base host"; else bad "foreign base (rc $rc)"; fi
+if [ "$rc" = 1 ] && grep -q "FS_CI_SHEET_BASE" "$tmp/out" && nothing_cloned; then ok "red: a foreign base host"; else bad "foreign base (rc $rc)"; fi
 ws; SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/w" FS_CI_SHEET_SELFTEST=1 FS_CI_SHEET_BASE="file://$tmp/srv" env -u RUNNER_TEMP bash "$script" >"$tmp/out" 2>&1; rc=$?
 if [ "$rc" = 1 ] && grep -q "RUNNER_TEMP" "$tmp/out"; then ok "red: no RUNNER_TEMP (never /tmp)"; else bad "no RUNNER_TEMP (rc $rc)"; fi
 # a file:// base on a real run (no self test marker) is red, nothing cloned
 ws; SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/w" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_BASE="file://$tmp/srv" env -u FS_CI_SHEET_SELFTEST bash "$script" >"$tmp/out" 2>&1; rc=$?
-if [ "$rc" = 1 ] && grep -q "self test only" "$tmp/out" && [ -z "$(ls "$tmp/area" | grep -v '^w$')" ]; then ok "red: a file:// base without the self test marker"; else bad "file:// without marker (rc $rc)"; fi
+if [ "$rc" = 1 ] && grep -q "self test only" "$tmp/out" && nothing_cloned; then ok "red: a file:// base without the self test marker"; else bad "file:// without marker (rc $rc)"; fi
 # a working-directory subfolder of a git checkout: ../<repo> would lie inside the work tree
 ws; git init -q "$tmp/area/co"; mkdir -p "$tmp/area/co/sub"
 SHEET_REPOS="FreeSynergy-Net/fs-module-weather@$W_A" REF="$U" WD="$tmp/area/co/sub" RUNNER_TEMP="$tmp/rt" FS_CI_SHEET_SELFTEST=1 FS_CI_SHEET_BASE="file://$tmp/srv" bash "$script" >"$tmp/out" 2>&1; rc=$?
