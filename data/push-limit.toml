@@ -1,8 +1,8 @@
-# The day limit of ref updates per repo (the CI paper, card K4: "four pushes per repo per UTC day, upper bound"). DATA, never a number in code.
+# The day limit of ref updates per repo (user order 28.12.2026: 1000, a limit nobody reaches). DATA, never a number in code.
 # EVERY ref update counts: a branch push, the fast-forward of `main`, a delete and a tag. A landing by `fs-release-chain auto-push` is two updates (the branch, then `main`), so it
 # is refused when fewer than two are left. The count is the larger of the GitHub event list of the UTC day and the own update log of the tool (events lag a few minutes).
 # Changed only with rows of two advisors (it widens what an automatic push may do).
-per_repo_per_day = 4
+per_repo_per_day = 1000
 
 # A repo with its own limit: a line `fs-module-example = 2` under `[repo]` (empty today).
 [repo]
