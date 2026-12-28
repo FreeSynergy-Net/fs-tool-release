@@ -27,6 +27,7 @@ fn args(dir: &Path) -> PinDepsArgs {
         set: vec![],
         registry: None,
         old_registry: None,
+        count_old: None,
         check: false,
     }
 }

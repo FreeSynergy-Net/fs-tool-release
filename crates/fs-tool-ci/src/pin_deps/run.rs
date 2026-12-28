@@ -18,7 +18,7 @@ pub struct PinDepsArgs {
     #[arg(
         long = "set",
         value_name = "NAME=VERSION",
-        required_unless_present = "registry"
+        required_unless_present_any = ["registry", "count_old"]
     )]
     pub set: Vec<String>,
     /// The registry switch (R5): the new repository URL; `--old-registry` names the old one. Rewrites `.cargo/config.toml` and the source lines of
@@ -28,6 +28,10 @@ pub struct PinDepsArgs {
     /// The old index URL of the switch, as written in `.cargo/config.toml`.
     #[arg(long, value_name = "URL", requires = "registry")]
     pub old_registry: Option<String>,
+    /// The old-address count (R5, read only): the old index URL; prints the count of old source lines per `Cargo.lock` below `dir` and the total,
+    /// rc 1 while the total is above 0. `dir` may be a folder of repos; a repo is the first path part. Nothing is written.
+    #[arg(long, value_name = "URL", conflicts_with_all = ["registry", "old_registry", "set"])]
+    pub count_old: Option<String>,
     /// Write nothing; rc 1 when a line would change.
     #[arg(long)]
     pub check: bool,
@@ -66,6 +70,23 @@ fn pairs(set: &[String]) -> Result<Vec<(String, String)>, String> {
 /// Runs the command; rc 0 = done (or nothing to do), 1 = `--check` found a line to change, 2 = bad input.
 #[must_use]
 pub fn run(a: &PinDepsArgs) -> i32 {
+    if let Some(old) = &a.count_old {
+        // The new address is not read by a count; any https URL makes the pair valid.
+        let sw = match super::Switch::new(old, "https://count.invalid") {
+            Ok(sw) => sw,
+            Err(m) => {
+                eprintln!("pin-deps: {m}");
+                return 2;
+            }
+        };
+        let mut total = 0;
+        for (path, n) in super::count_dir(&a.dir, &sw) {
+            println!("{}\t{n}", path.display());
+            total += n;
+        }
+        println!("total\t{total}");
+        return i32::from(total > 0);
+    }
     let switched = match (&a.registry, &a.old_registry) {
         (Some(new), Some(old)) => match super::Switch::new(old, new) {
             Ok(sw) => Some(super::switch_dir(&a.dir, &sw, a.check)),

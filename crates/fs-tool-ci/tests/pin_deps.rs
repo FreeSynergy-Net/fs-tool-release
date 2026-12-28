@@ -128,6 +128,7 @@ fn args(dir: &std::path::Path, check: bool) -> PinDepsArgs {
         set: vec!["fs-rpc=0.14.4".into(), "fs-kernel-types=0.2.5".into()],
         registry: None,
         old_registry: None,
+        count_old: None,
         check,
     }
 }
@@ -206,6 +207,7 @@ fn a_set_name_that_matched_no_line_is_reported_and_red_under_check() {
     assert_eq!(run(&a), 1, "fs-rpc would change");
     assert_eq!(
         run(&PinDepsArgs {
+            count_old: None,
             check: false,
             ..a.clone()
         }),
