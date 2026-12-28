@@ -87,7 +87,7 @@ reason = "Access decisions of the modules."
 name = "fs-module-guard"
 reason = "The AI guard: what an AI seat may do; a weaker release lets an AI act without the person."
 [[approval.repo]]
-name = "fs-operators-guard-actors"
+name = "fs-operator-guard-actors"
 reason = "The actors filter of the guard (the new name of fs-module-guard, listed beside it until the repo is renamed): which actors pass, humans only or humans and released AIs; a weaker setting lets an AI act without the person."
 [[approval.repo]]
 name = "fs-module-message"
@@ -279,5 +279,5 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-operators-guard-actors", "fs-module-group", "fs-module-donation",
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-module-guard", "fs-operator-guard-actors", "fs-module-group", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
