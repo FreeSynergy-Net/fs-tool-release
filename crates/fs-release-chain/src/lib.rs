@@ -33,6 +33,7 @@ pub mod order;
 pub mod org_rule;
 pub mod origin;
 pub mod packages;
+pub mod patch_local;
 pub mod poll;
 pub mod preapproved;
 pub mod profile;

@@ -76,6 +76,8 @@ enum Sub {
     Budget,
     LatestGreen(crate::cli_latest_green::LatestGreenArgs),
     AutoPush(crate::auto_push::AutoArgs),
+    /// Write a cargo config that patches the `fs-*` dependencies of a crate or repo folder with the neighbour checkouts on this machine (local only, outside every git work tree); read only for the repo. Names what stays on the index.
+    PatchLocal(crate::patch_local::PatchLocalArgs),
     /// List the commands with risk and reach.
     List,
     /// Check the chain file against the commands in the program.
@@ -115,6 +117,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         }),
         Sub::LatestGreen(a) => crate::cli_latest_green::run(&a.common, a.limit),
         Sub::AutoPush(args) => crate::auto_push::run(&args),
+        Sub::PatchLocal(args) => crate::patch_local::run(&args),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Runs(args) => crate::runs::run(&args),
         Sub::Observer(args) => crate::observer::run(&args),

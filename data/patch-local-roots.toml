@@ -1,0 +1,4 @@
+# data/patch-local-roots.toml: where `fs-release-chain patch-local` looks for neighbour checkouts on this machine.
+# Never a search over the whole disk: only these roots, only down to `depth` folder levels (a checkout is a folder with a Cargo.toml).
+roots = ["/srv/FreeSynergy", "/srv/FreeSynergy/.scratch"]
+depth = 3
