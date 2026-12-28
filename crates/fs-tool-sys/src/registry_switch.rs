@@ -79,6 +79,13 @@ impl Switch {
         text.replace(&from, &format!("source = \"{}\"", self.sparse()))
     }
 
+    /// How many source lines of a `Cargo.lock` still name the old index (the lines `lock_text` would rewrite).
+    #[must_use]
+    pub fn lock_count(&self, text: &str) -> usize {
+        let from = format!("source = \"registry+{}\"", self.old);
+        text.matches(&from).count()
+    }
+
     /// Whether `new` is exactly the switch of `old` for a `Cargo.lock`: only the source lines changed, nothing else (names, versions, checksums equal).
     #[must_use]
     pub fn lock_is_switch(&self, old: &str, new: &str) -> bool {
