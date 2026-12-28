@@ -50,6 +50,19 @@ fn plain(text: &str) -> String {
     text.replace(['*', '`'], "").trim().to_string()
 }
 
+/// The sha a word is, when the WHOLE word is one: 7 to 40 hex digits and then only punctuation (`)`, `:`, `,`, `...`). A branch word that only
+/// looks like hex (`defaced`, `deadbeef-x`) is not a sha.
+fn sha_word(word: &str) -> Option<&str> {
+    let hex = hex_start(word);
+    let rest = &word[hex.len()..];
+    // At least one digit: an English word made of the letters a-f only (`defaced`) is not read as a sha. A real sha without a digit is refused
+    // (fail closed: the row then has no range and the land step says so).
+    ((7..=40).contains(&hex.len())
+        && hex.chars().any(|c| c.is_ascii_digit())
+        && !rest.chars().any(char::is_alphanumeric))
+    .then_some(hex)
+}
+
 fn hex_start(text: &str) -> &str {
     let end = text
         .find(|c: char| !c.is_ascii_hexdigit())
@@ -119,7 +132,7 @@ impl Row {
         self.rest.get(2).map(String::as_str)
     }
 
-    /// `N commits on <base>` in the sha cell, when it is written so.
+    /// `N commits on <base>` in the sha cell, when it is written so; words before the sha (`main`, `origin/main`, `tool main`) are skipped.
     #[must_use]
     pub fn range(&self) -> Option<(usize, &str)> {
         let words: Vec<&str> = self.sha_cell.split_whitespace().collect();
@@ -129,10 +142,10 @@ impl Row {
         if *after.next()? != "on" {
             return None;
         }
-        let base = after
-            .find(|w| !matches!(**w, "main" | "origin/main"))
-            .map(|w| hex_start(w))?;
-        (base.len() >= 7).then_some((count.parse().ok()?, base))
+        // The base is the first word that IS a sha (see `sha_word`): words before it (`main`, `origin/main`, `tool main`, a repo name or a
+        // branch) are skipped.
+        let base = after.find_map(|w| sha_word(w))?;
+        Some((count.parse().ok()?, base))
     }
 
     /// What the verdict cell says about `head`.
