@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd)"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd). 28.12.2026: the nine crates of the first attested releases of fs-core-registry (v0.2.0-v0.4.0) and fs-core-object (v0.9.0) are pinned to their own repos (fs-objects moves from fs-kernel-objects to fs-core-object: the new core replaces the old kernel); rows of two advisors on the head of this change"
 
 [[pin]]
 name = "fs-actor-kinds"
@@ -15,6 +15,34 @@ repo = "FreeSynergy-Net/fs-kernel-types"
 [[pin]]
 name = "fs-connection-mcp"
 repo = "FreeSynergy-Net/fs-connection-mcp"
+
+[[pin]]
+name = "fs-core-code"
+repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-core-command"
+repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-core-object-text"
+repo = "FreeSynergy-Net/fs-core-object"
+
+[[pin]]
+name = "fs-core-object-text-icu"
+repo = "FreeSynergy-Net/fs-core-object"
+
+[[pin]]
+name = "fs-core-registry"
+repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-core-time"
+repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-core-value"
+repo = "FreeSynergy-Net/fs-core-registry"
 
 [[pin]]
 name = "fs-events"
@@ -193,6 +221,10 @@ name = "fs-module-survey"
 repo = "FreeSynergy-Net/fs-module-survey"
 
 [[pin]]
+name = "fs-object"
+repo = "FreeSynergy-Net/fs-core-object"
+
+[[pin]]
 name = "fs-object-host"
 repo = "FreeSynergy-Net/fs-kernel-object-host"
 
@@ -202,7 +234,7 @@ repo = "FreeSynergy-Net/fs-kernel-objects"
 
 [[pin]]
 name = "fs-objects"
-repo = "FreeSynergy-Net/fs-kernel-objects"
+repo = "FreeSynergy-Net/fs-core-object"
 
 [[pin]]
 name = "fs-person"
