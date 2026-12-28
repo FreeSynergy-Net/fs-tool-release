@@ -93,9 +93,8 @@ fn every_approval_repo_of_the_shipped_list_is_excepted() {
 }
 
 /// Approval names whose repo has no main yet: they may wait for their first landing (the line is added with it and the name leaves this list).
-const NO_MAIN_YET: [&str; 10] = [
+const NO_MAIN_YET: [&str; 9] = [
     "fs-operator-signature",
-    "fs-operator-guard",
     "fs-format-zip",
     "fs-format-serverless-workflow",
     "fs-format-workflow-short",
@@ -105,6 +104,10 @@ const NO_MAIN_YET: [&str; 10] = [
     "fs-components-security",
     "fs-display-action",
 ];
+
+/// Approval repos that HAVE a main and were renamed: (new name, old name). The new name is not preapproved until the user's word is written into
+/// `.fs/preapproved.toml`; until then the OLD name must still have its line (the approval of the repo is the user's, the rename keeps its main).
+const RENAMED: [(&str, &str); 1] = [("fs-operator-guard", "fs-module-guard")];
 
 #[test]
 fn every_approval_name_with_a_main_has_an_explicit_preapproved_line() {
@@ -120,15 +123,39 @@ fn every_approval_name_with_a_main_has_an_explicit_preapproved_line() {
         for entry in list["approval"][table].as_array().expect("table") {
             let name = entry["name"].as_str().unwrap();
             let has = lines.contains(&format!("FreeSynergy-Net/{name}").as_str());
-            let waits = NO_MAIN_YET.contains(&name);
+            let renamed = RENAMED.iter().any(|(new, old)| {
+                *new == name && lines.contains(&format!("FreeSynergy-Net/{old}").as_str())
+            });
+            let waits = NO_MAIN_YET.contains(&name) || renamed;
             assert!(
                 has || waits,
                 "{name} is on [approval] and has neither a preapproved line nor a place in NO_MAIN_YET: its next landing would halt"
             );
             assert!(
                 !(has && waits),
-                "{name} has a line now: remove it from NO_MAIN_YET"
+                "{name} has a line now: remove it from NO_MAIN_YET or RENAMED"
             );
         }
+    }
+}
+
+#[test]
+fn a_renamed_approval_repo_keeps_the_line_of_its_old_name_until_its_own_line_exists() {
+    let pre: toml::Value = toml::from_str(include_str!("../../../.fs/preapproved.toml")).unwrap();
+    let lines: Vec<&str> = pre["repos"]
+        .as_array()
+        .expect("repos")
+        .iter()
+        .filter_map(|r| r.as_str())
+        .collect();
+    for (new, old) in RENAMED {
+        assert!(
+            lines.contains(&format!("FreeSynergy-Net/{old}").as_str()),
+            "{new} was renamed from {old}, which has no preapproved line any more"
+        );
+        assert!(
+            !lines.contains(&format!("FreeSynergy-Net/{new}").as_str()),
+            "{new} has its own line now: remove it from RENAMED"
+        );
     }
 }
