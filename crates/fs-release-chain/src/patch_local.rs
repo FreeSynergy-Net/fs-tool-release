@@ -7,6 +7,7 @@
 use clap::Args;
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -68,6 +69,7 @@ fn manifests_of(folder: &Path) -> Vec<PathBuf> {
 
 /// A crate name is `[a-z0-9_-]+`: nothing else is ever written as a key of the cargo config (a quoted key may hold a newline,
 /// and a newline writes a line of its own, such as `[build] rustc-wrapper`, which cargo runs).
+#[must_use]
 pub fn is_crate_name(name: &str) -> bool {
     !name.is_empty()
         && name
@@ -179,6 +181,7 @@ pub fn find(wanted: &BTreeSet<String>, roots: &[PathBuf], depth: usize) -> Found
 }
 
 /// The cargo config text: one `[patch.freesynergy]` line per patched crate (paths with `\` and `"` escaped).
+#[must_use]
 pub fn render(found: &Found) -> String {
     let mut s = String::from(
         "# Written by `fs-release-chain patch-local`; local only, never committed.\n[patch.freesynergy]\n",
@@ -186,12 +189,13 @@ pub fn render(found: &Found) -> String {
     for (name, dir) in &found.patched {
         // the path goes through the TOML writer (quote, backslash and every control character escaped); the name is a checked crate name
         let path = toml::Value::String(dir.to_string_lossy().into_owned()).to_string();
-        s.push_str(&format!("{name} = {{ path = {path} }}\n"));
+        let _ = writeln!(s, "{name} = {{ path = {path} }}");
     }
     s
 }
 
 /// True when `path` or a parent of it holds a `.git` (a git work tree).
+#[must_use]
 pub fn in_work_tree(path: &Path) -> bool {
     let mut dir = path.parent();
     while let Some(d) = dir {
