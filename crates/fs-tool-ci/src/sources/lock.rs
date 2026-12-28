@@ -90,5 +90,6 @@ fn is_registry(src: &str) -> bool {
 /// Patch mode (the check workflow step `Patch by sha` sets `FS_CI_PATCH_MODE=1` on `unreviewed/*` branches only): an own crate may come from a git source of the org
 /// (`git+https://github.com/FreeSynergy-Net/<repo>?rev=<sha>#<sha>`); the step already proved that the sha is on a branch of that repo. Main and tags never run in this mode.
 fn patch_mode_git(src: &str) -> bool {
-    std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1") && src.starts_with("git+https://github.com/FreeSynergy-Net/")
+    std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1")
+        && src.starts_with("git+https://github.com/FreeSynergy-Net/")
 }
