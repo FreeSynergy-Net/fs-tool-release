@@ -23,10 +23,8 @@ pub fn read_locks_dir(dir: &Path) -> Result<Locked, String> {
     for path in names {
         let shown = path.display().to_string();
         let meta = std::fs::symlink_metadata(&path).map_err(|e| format!("{shown}: {e}"))?;
-        let is_lock = path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .is_some_and(|n| n.len() > ".lock".len() && n.ends_with(".lock"));
+        // exactly the extension `lock` (a name that is only `.lock` has no extension, `X.LOCK` is another name)
+        let is_lock = path.extension().is_some_and(|e| e == "lock");
         if !meta.is_file() || !is_lock {
             return Err(format!("{shown}: not a plain <repo>.lock file"));
         }

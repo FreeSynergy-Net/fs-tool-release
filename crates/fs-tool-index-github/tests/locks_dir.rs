@@ -58,3 +58,12 @@ fn l4_a_symlink_named_like_a_lock_is_an_error() {
 fn l5_a_missing_folder_is_an_error() {
     assert!(read_locks_dir(&dir("l5").join("nothing")).is_err());
 }
+
+#[test]
+fn l6_a_file_that_is_only_dot_lock_or_ends_in_upper_case_lock_is_an_error() {
+    for name in [".lock", "fs-x.LOCK"] {
+        let d = dir("l6");
+        std::fs::write(d.join(name), LOCK).unwrap();
+        assert!(read_locks_dir(&d).is_err(), "{name}");
+    }
+}
