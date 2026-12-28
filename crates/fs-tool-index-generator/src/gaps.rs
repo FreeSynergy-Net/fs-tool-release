@@ -20,6 +20,15 @@ pub fn version_gaps(
 ) -> BTreeMap<(String, String), String> {
     let shipped: BTreeSet<&(String, String)> = shipped.iter().collect();
     let mut gaps = BTreeMap::new();
+    // a row whose version is no SemVer version cannot be ordered against the others: it is a gap of its own, never dropped from the search below
+    for (name, rows) in &report.rows {
+        for row in rows.iter().filter(|row| Version::parse(&row.vers).is_err()) {
+            gaps.insert(
+                (name.clone(), row.vers.clone()),
+                "a row whose version is not a semver version".to_owned(),
+            );
+        }
+    }
     for (name, version) in shipped.into_iter().cloned() {
         let rows = report.rows.get(&name).map_or(&[][..], Vec::as_slice);
         if rows.iter().any(|row| row.vers == version) || Lists::has(&lists.skips, &name, &version) {

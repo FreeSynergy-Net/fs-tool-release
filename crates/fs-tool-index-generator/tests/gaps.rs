@@ -100,3 +100,15 @@ fn v4_a_shipped_version_that_is_no_semver_version_and_has_no_row_is_a_gap() {
     };
     assert!(version_gaps(&releases, &lists, &report(&rows)).is_empty());
 }
+
+#[test]
+fn v5_a_row_whose_version_is_no_semver_version_is_a_gap_of_its_own() {
+    let rows = [
+        row("fs-core-registry", "0.1.0"),
+        row("fs-core-registry", "next"),
+    ];
+    let gaps = version_gaps(&shipped(&["0.1.0"]), &Lists::default(), &report(&rows));
+    let key = ("fs-core-registry".to_owned(), "next".to_owned());
+    assert!(gaps[&key].contains("not a semver"), "{gaps:?}");
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+}

@@ -97,3 +97,44 @@ fn s2_a_draft_release_is_no_shipment() {
         vec![("fs-lib-a".to_owned(), "0.1.0".to_owned())]
     );
 }
+
+#[test]
+fn s3_a_tag_that_is_not_on_main_still_counts_as_shipped_below_a_higher_row() {
+    let _serial = serial();
+    let fake = good("rel-s3");
+    // 0.1.0 is refused at "not on main"; it is still what the tag shipped
+    fake.tag(SLUG, "v0.1.0", "tag", "diverged");
+    let got = fake.run().expect("run");
+    assert!(got.releases.is_empty(), "{:?}", got.releases);
+    assert!(
+        got.shipped
+            .contains(&("fs-lib-a".to_owned(), "0.1.0".to_owned())),
+        "{:?}",
+        got.shipped
+    );
+    let mut report = Report::default();
+    report
+        .rows
+        .entry("fs-lib-a".into())
+        .or_default()
+        .push(row("fs-lib-a", "0.2.0"));
+    let gaps = version_gaps(&got.shipped, &Lists::default(), &report);
+    let key = ("fs-lib-a".to_owned(), "0.1.0".to_owned());
+    assert!(gaps[&key].contains("0.2.0"), "{gaps:?}");
+}
+
+#[test]
+fn s4_a_tag_refused_at_its_commit_still_counts_as_shipped() {
+    let _serial = serial();
+    let fake = good("rel-s4");
+    // a lightweight tag is refused before the commit is read; the crate it listed is still shipped
+    fake.tag(SLUG, "v0.1.0", "commit", "ahead");
+    let got = fake.run().expect("run");
+    assert!(got.releases.is_empty(), "{:?}", got.releases);
+    assert!(
+        got.shipped
+            .contains(&("fs-lib-a".to_owned(), "0.1.0".to_owned())),
+        "{:?}",
+        got.shipped
+    );
+}
