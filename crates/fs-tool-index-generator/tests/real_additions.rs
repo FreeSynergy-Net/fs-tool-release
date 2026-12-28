@@ -14,23 +14,74 @@ const REAL: &str = include_str!("../../../data/expected-additions.toml");
 const REGISTRY: &str = "FreeSynergy-Net/fs-core-registry";
 const OBJECT: &str = "FreeSynergy-Net/fs-core-object";
 const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
+const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
+const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
 const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 9] = [
+const WANTED: [(&str, &str, &str, &str, &str); 19] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
-    ("fs-core-registry", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    (
+        "fs-core-registry",
+        "0.2.0",
+        REGISTRY,
+        "v0.2.0",
+        REGISTRY_SHA,
+    ),
     ("fs-core-time", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-value", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-code", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    (
+        "fs-core-command",
+        "0.3.0",
+        REGISTRY,
+        "v0.3.0",
+        REGISTRY_SHA_3,
+    ),
+    (
+        "fs-core-registry",
+        "0.3.0",
+        REGISTRY,
+        "v0.3.0",
+        REGISTRY_SHA_3,
+    ),
+    ("fs-core-time", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    ("fs-core-value", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    ("fs-core-code", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
+    (
+        "fs-core-command",
+        "0.4.0",
+        REGISTRY,
+        "v0.4.0",
+        REGISTRY_SHA_4,
+    ),
+    (
+        "fs-core-registry",
+        "0.4.0",
+        REGISTRY,
+        "v0.4.0",
+        REGISTRY_SHA_4,
+    ),
+    ("fs-core-time", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
+    ("fs-core-value", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
     ("fs-core-object-text", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
-    ("fs-core-object-text-icu", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    (
+        "fs-core-object-text-icu",
+        "0.9.0",
+        OBJECT,
+        "v0.9.0",
+        OBJECT_SHA,
+    ),
     ("fs-object", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
     ("fs-objects", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
 ];
 
 fn hex(text: &str, len: usize) -> bool {
-    text.len() == len && text.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    text.len() == len
+        && text
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// R-1: the real file parses, and rendering what was parsed gives the same bytes (so a second run gives the same file).
@@ -62,7 +113,11 @@ fn r3_the_file_names_exactly_the_rowed_tags_and_commits() {
             .iter()
             .find(|r| r.name == name && r.version == version)
             .unwrap_or_else(|| panic!("{name} {version} is missing"));
-        assert_eq!((row.repo.as_str(), row.tag.as_str(), row.sha.as_str()), (repo, tag, sha), "{name}");
+        assert_eq!(
+            (row.repo.as_str(), row.tag.as_str(), row.sha.as_str()),
+            (repo, tag, sha),
+            "{name}"
+        );
     }
     // the old-index entry of the freeze stays
     assert_eq!(parsed.old_index.len(), 1);
@@ -128,12 +183,18 @@ fn world() -> (Vec<Release>, Report) {
 fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
     let parsed = parse_additions_file(REAL).unwrap();
     let (releases, report) = world();
-    assert_eq!(check_attested_origin(&parsed.attested, &releases, &report), Ok(()));
+    assert_eq!(
+        check_attested_origin(&parsed.attested, &releases, &report),
+        Ok(())
+    );
 
     let (_, mut changed) = world();
     changed.rows.get_mut("fs-object").unwrap()[0].cksum = "0".repeat(64);
     let refused = check_attested_origin(&parsed.attested, &releases, &changed).unwrap_err();
-    assert_eq!(refused.keys().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["fs-object"]);
+    assert_eq!(
+        refused.keys().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        ["fs-object"]
+    );
 
     let without: Vec<Release> = releases
         .iter()
@@ -141,7 +202,11 @@ fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
         .cloned()
         .collect();
     let refused = check_attested_origin(&parsed.attested, &without, &report).unwrap_err();
-    assert_eq!(refused.len(), 5, "the five registry crates have no release");
+    assert_eq!(
+        refused.len(),
+        15,
+        "the fifteen registry crates (three tags) have no release"
+    );
 
     let mut moved = releases;
     moved
@@ -150,5 +215,9 @@ fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
         .unwrap()
         .tag_commit = "0".repeat(40);
     let refused = check_attested_origin(&parsed.attested, &moved, &report).unwrap_err();
-    assert_eq!(refused.len(), 4, "the four object crates name another commit");
+    assert_eq!(
+        refused.len(),
+        4,
+        "the four object crates name another commit"
+    );
 }
