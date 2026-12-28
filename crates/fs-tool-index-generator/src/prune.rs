@@ -1,6 +1,6 @@
 //! Pattern: Specification (which versions of the generated index are worth keeping: the ones a live lock names and the newest of every compatible series).
 //!
-//! The rule (C7's cut 2, measured on run 52336067185): keep a version when a `Cargo.lock` of a live repo names it, or when it is the highest
+//! The rule (cut 2 of the size measurement, run 52336067185: 2024 files / 174 MB before, about 720 files / 68 MB after): keep a version when a `Cargo.lock` of a live repo names it, or when it is the highest
 //! version of its SEMVER-COMPATIBLE series; drop the rest. A yanked row is never the top while a live one exists, and a pre-release never takes the place of the newest release (it stays in addition when it is newer). A series is what Cargo calls compatible: `x.y.z` with `x >= 1` is series `x`, `0.y.z`
 //! with `y >= 1` is series `0.y`, `0.0.z` is series `0.0.z` (each its own: `^0.0.3` never matches `0.0.4`). A version that is no semver string
 //! is never dropped. Pure and deterministic: the same report and the same locks give the same files, byte for byte.
