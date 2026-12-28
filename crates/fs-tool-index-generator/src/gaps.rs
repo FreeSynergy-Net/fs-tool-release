@@ -25,13 +25,18 @@ pub fn version_gaps(
     }
     let mut gaps = BTreeMap::new();
     for (name, version) in shipped {
-        let Ok(parsed) = Version::parse(&version) else {
-            continue;
-        };
         let rows = report.rows.get(&name).map_or(&[][..], Vec::as_slice);
         if rows.iter().any(|row| row.vers == version) || Lists::has(&lists.skips, &name, &version) {
             continue;
         }
+        let Ok(parsed) = Version::parse(&version) else {
+            // a shipped version that is no semver version cannot be ordered: it is a gap of its own, never skipped silently
+            gaps.insert(
+                (name.clone(), version.clone()),
+                "shipped, no row, and the version is not a semver version".to_owned(),
+            );
+            continue;
+        };
         let above = rows
             .iter()
             .filter_map(|row| Version::parse(&row.vers).ok())

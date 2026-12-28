@@ -97,3 +97,22 @@ fn v3_a_version_in_the_skip_list_is_a_decision_and_not_a_gap() {
     };
     assert!(version_gaps(&releases, &lists, &report(&rows)).is_empty());
 }
+
+#[test]
+fn v4_a_shipped_version_that_is_no_semver_version_and_has_no_row_is_a_gap() {
+    let releases = [release("vnext", "next")];
+    let rows = [row("fs-core-registry", "0.1.0")];
+    let gaps = version_gaps(&releases, &Lists::default(), &report(&rows));
+    let key = ("fs-core-registry".to_owned(), "next".to_owned());
+    assert!(gaps[&key].contains("semver"), "{gaps:?}");
+    // a skip-list entry for it is still a decision
+    let lists = Lists {
+        skips: vec![ListedVersion {
+            name: "fs-core-registry".into(),
+            version: "next".into(),
+            reason: "not a release".into(),
+        }],
+        ..Lists::default()
+    };
+    assert!(version_gaps(&releases, &lists, &report(&rows)).is_empty());
+}
