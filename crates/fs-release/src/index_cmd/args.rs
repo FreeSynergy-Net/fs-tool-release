@@ -14,7 +14,7 @@ pub struct IndexArgs {
 pub(super) enum IndexSub {
     /// Generate the index from the releases of the org and the import list into an empty folder (nothing is written when a repo is red).
     Generate(GenerateArgs),
-    /// Fetch the root `Cargo.lock` of the default branch of every non-archived org repo into an empty folder as `<repo>.lock` (the folder `generate --locks` reads). A failed call writes nothing.
+    /// Fetch every tracked `Cargo.lock` (root and nested) of the default branch of every non-archived org repo into an empty folder as `<repo>.lock` and `<repo>@<folder>.lock` (the folder `generate --locks` reads). A failed call writes nothing.
     FetchLocks(FetchLocksArgs),
     /// Compare two index folders row by row (rc 0 only when every row is equal and at least one row was compared).
     Compare(CompareArgs),
@@ -38,7 +38,7 @@ pub struct GenerateArgs {
     /// The folder the index files are written to: it must be empty or missing.
     #[arg(long)]
     pub out: PathBuf,
-    /// A folder of `<repo>.lock` files (the root `Cargo.lock` of every live repo): with it the index keeps only the versions a lock names and the newest
+    /// A folder of `<repo>.lock` files (every tracked `Cargo.lock`, root and nested, of every live repo): with it the index keeps only the versions a lock names and the newest
     /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
     #[arg(long)]
     pub locks: Option<PathBuf>,
