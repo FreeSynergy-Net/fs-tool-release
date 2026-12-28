@@ -109,3 +109,25 @@ fn r9_the_real_extra_list_extends_the_import_file_of_the_same_commit_and_round_t
         "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
     );
 }
+
+#[test]
+fn r10_the_core_name_that_stays_is_pinned_and_a_crate_renamed_before_its_tag_is_not() {
+    let pins = parse_pinned_owners(&data("crate-owners-pinned.toml")).expect("pins");
+    let repo_of = |name: &str| {
+        pins.iter()
+            .find(|p| p.name == name)
+            .map(|p| p.repo.as_str())
+            .unwrap_or_default()
+    };
+    assert_eq!(repo_of("fs-core-format"), "FreeSynergy-Net/fs-core-format");
+    // renamed before any tag (the ruling of the core scope): no index entry under these names
+    for name in [
+        "fs-core-format-program-file",
+        "fs-core-format-target",
+        "fs-core-door-service",
+        "fs-core-contract",
+        "fs-core-engine-kit",
+    ] {
+        assert_eq!(repo_of(name), "", "{name}");
+    }
+}
