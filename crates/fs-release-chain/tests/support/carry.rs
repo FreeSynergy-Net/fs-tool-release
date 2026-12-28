@@ -10,6 +10,17 @@ use crate::support::{git, World};
 
 pub const YES: &str = "YES to land ff, no tag, on fully green CI at exactly this head";
 
+/// What the rebase makes of the head.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Rebase {
+    /// The same commits on the new main.
+    Plain,
+    /// An amended file: range-diff shows `!`.
+    Changed,
+    /// A merge commit that adds a file.
+    Merged,
+}
+
 /// What differs from the good case.
 pub struct Plan {
     /// The file the rowed commit adds.
@@ -18,14 +29,12 @@ pub struct Plan {
     pub verdict: &'static str,
     /// No row for the commit that landed on `main` in between.
     pub skip_main_row: bool,
-    /// The rebase changes the work (an amended file): range-diff shows `!`.
-    pub change: bool,
+    /// What the rebase makes of the head.
+    pub rebase: Rebase,
     /// Verdicts of extra rows after the old row: one that starts with `withdrawn` is about the old head, the others about another head of the repo.
     pub later: Vec<&'static str>,
     /// The machine line: `{old}` `{new}` stand for the shas.
     pub line: &'static str,
-    /// The rebased head is a merge commit that adds a file.
-    pub merge: bool,
     /// Words that replace `read: the diff on main` in the notes of the old row.
     pub notes: &'static str,
     /// The class data of the release checkout is on its `origin/main`.
@@ -38,10 +47,9 @@ impl Default for Plan {
             file: "work.txt",
             verdict: YES,
             skip_main_row: false,
-            change: false,
+            rebase: Rebase::Plain,
             later: vec![],
             line: "rebase-carry: {old} -> {new}, range-diff =, CI 4711\n",
-            merge: false,
             notes: "read: the diff on main",
             seed: true,
         }
@@ -90,7 +98,7 @@ pub fn build(plan: &Plan) -> Carry {
     let old = commit_file(
         &dir,
         plan.file,
-        if plan.file.ends_with(".bin") {
+        if Path::new(plan.file).extension().is_some_and(|e| e == "bin") {
             "a\0b\n"
         } else {
             "work\n"
@@ -102,11 +110,11 @@ pub fn build(plan: &Plan) -> Carry {
     git(&dir, &["fetch", "--quiet", "origin"]);
     git(&dir, &["checkout", "--quiet", "carry"]);
     git(&dir, &["rebase", "--quiet", "origin/main"]);
-    if plan.change {
+    if plan.rebase == Rebase::Changed {
         fs::write(dir.join(plan.file), "other work\n").unwrap();
         git(&dir, &["commit", "--quiet", "--amend", "--no-edit", "-a"]);
     }
-    if plan.merge {
+    if plan.rebase == Rebase::Merged {
         git(&dir, &["checkout", "--quiet", "-b", "extra"]);
         commit_file(&dir, "extra.txt", "extra\n");
         git(&dir, &["checkout", "--quiet", "carry"]);

@@ -7,7 +7,7 @@ mod carry;
 mod rows;
 mod support;
 
-use carry::{build, Plan};
+use carry::{build, Plan, Rebase};
 use rows::{judge, refusal};
 
 fn refused(plan: &Plan, word: &str) {
@@ -68,7 +68,7 @@ fn a_line_without_a_run_id_is_refused() {
 fn a_changed_commit_is_refused() {
     refused(
         &Plan {
-            change: true,
+            rebase: Rebase::Changed,
             ..Plan::default()
         },
         "range-diff",
@@ -194,7 +194,7 @@ fn a_plain_row_with_a_class_word_that_is_not_security_carries() {
 fn a_merge_commit_in_the_new_range_is_refused() {
     refused(
         &Plan {
-            merge: true,
+            rebase: Rebase::Merged,
             ..Plan::default()
         },
         "holds a merge commit",
