@@ -78,6 +78,9 @@ reason = "The vault: secrets, the presence proof, the lease (every crate of the 
 name = "fs-module-person"
 reason = "Who a person is (one person = one account): identity and consent data."
 [[approval.repo]]
+name = "fs-module-groups"
+reason = "Groups and rights: who may do what (the repo fs-module-group was renamed to fs-module-groups; the old tags stay there)."
+[[approval.repo]]
 name = "fs-module-group"
 reason = "Groups and rights: who may do what."
 [[approval.repo]]
@@ -279,5 +282,5 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 # 2. ORG RULE (moved here unchanged from .fs/preapproved.toml [org-rule]; the preapproval reader reads this table).
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
-except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-donation",
+except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]

@@ -61,6 +61,14 @@ name = "fs-group-service"
 repo = "FreeSynergy-Net/fs-module-group"
 
 [[pin]]
+name = "fs-groups-directory"
+repo = "FreeSynergy-Net/fs-module-groups"
+
+[[pin]]
+name = "fs-groups-natives"
+repo = "FreeSynergy-Net/fs-module-groups"
+
+[[pin]]
 name = "fs-interfaces"
 repo = "FreeSynergy-Net/fs-kernel-interfaces"
 
