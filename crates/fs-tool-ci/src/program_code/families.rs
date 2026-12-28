@@ -17,11 +17,23 @@ pub struct Family {
     pub row: String,
 }
 
+/// One bare code repo name, as the repo carries it after `fs-` (`compositor` for the repo `fs-compositor`): a repo that is no program although its name has no family word.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Bare {
+    pub name: String,
+    #[serde(default)]
+    pub cut: String,
+    #[serde(default)]
+    pub row: String,
+}
+
 /// The whole list file.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Families {
     #[serde(default)]
     pub family: Vec<Family>,
+    #[serde(default)]
+    pub bare: Vec<Bare>,
 }
 
 impl Families {
@@ -46,6 +58,12 @@ impl Families {
     #[must_use]
     pub fn words(&self) -> Vec<String> {
         self.family.iter().map(|f| f.word.clone()).collect()
+    }
+
+    /// The bare code repo names, as the `names` of the program-code list carry them.
+    #[must_use]
+    pub fn bare_names(&self) -> Vec<String> {
+        self.bare.iter().map(|b| b.name.clone()).collect()
     }
 
     /// The words as crate-name keywords (`fs-format-`).
@@ -88,6 +106,25 @@ pub fn floors(f: &Family, old_stock: &List) -> Vec<String> {
     out
 }
 
+/// The floors no bare name may weaken: not empty, written without `fs-`, lower case letters and digits only (one word), and no program repo of the old stock.
+#[must_use]
+pub fn bare_floors(b: &Bare, old_stock: &List) -> Vec<String> {
+    let mut out = Vec::new();
+    let n = b.name.as_str();
+    if n.is_empty()
+        || !n
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+    {
+        out.push(format!("{n:?}: a bare name is one word of lower case letters and digits, written without \"fs-\""));
+    }
+    let program = |r: &str| r.rsplit('/').next().unwrap_or(r) == format!("fs-{n}");
+    if !n.is_empty() && old_stock.legacy.iter().any(|l| program(&l.repo)) {
+        out.push(format!("{n}: it is a program repo of the old stock"));
+    }
+    out
+}
+
 /// The ratchet: every new word needs a cut, a row naming two advisors, and the floors. A word may disappear, never appear silently.
 #[must_use]
 pub fn ratchet(base: &Families, new: &Families, old_stock: &List) -> Vec<String> {
@@ -105,6 +142,21 @@ pub fn ratchet(base: &Families, new: &Families, old_stock: &List) -> Vec<String>
         }
         if !names_two_advisors(&f.row) {
             out.push(format!("{}: new or changed family word without `row` naming two advisors (Advisor<N>+Advisor<M> ...)", f.word));
+        }
+    }
+    for b in &new.bare {
+        out.extend(bare_floors(b, old_stock));
+        if base.bare.contains(b) {
+            continue;
+        }
+        if b.cut.trim().is_empty() {
+            out.push(format!(
+                "{}: new or changed bare name without `cut` (the deciding cut)",
+                b.name
+            ));
+        }
+        if !names_two_advisors(&b.row) {
+            out.push(format!("{}: new or changed bare name without `row` naming two advisors (Advisor<N>+Advisor<M> ...)", b.name));
         }
     }
     out

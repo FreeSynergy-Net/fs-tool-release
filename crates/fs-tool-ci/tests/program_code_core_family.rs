@@ -98,6 +98,12 @@ fn a_core_or_engine_repo_with_rust_code_is_no_program_and_not_red_for_its_code()
 
 #[test]
 fn a_bare_name_without_a_family_word_stays_a_program_and_its_rust_file_is_red() {
-    let (red, _) = run_repo("fs-compositor");
+    // `fs-compositor` is a listed bare code repo (data/name-families.toml `[[bare]]`, exactly that name); a name that only starts with it is a program again.
+    let (red, _) = run_repo("fs-compositorx");
     assert!(red.iter().any(|m| m.starts_with("src/lib.rs:")), "{red:?}");
+    let (listed, _) = run_repo("fs-compositor");
+    assert!(
+        !listed.iter().any(|m| m.starts_with("src/lib.rs:")),
+        "{listed:?}"
+    );
 }
