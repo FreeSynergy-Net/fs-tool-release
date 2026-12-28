@@ -143,7 +143,13 @@ def load_main_approved(repo: str | None = None, raw_base: str | None = None):
     print(f"blinc-approved: read from {repo or RAW_BASE} @ {head}", file=sys.stderr)
     return approved, head
 
+def own_git_crate(pkg: dict) -> bool:
+    """Our own crate taken by git from its own repository of the org (`git+https://github.com/FreeSynergy-Net/<name>?...`, the repo carries the name of the package, which does not start with `blinc`): `fs-engine-blinc` is such a crate and no Blinc package, only its name has the word in it."""
+    name, src = str(pkg.get("name", "")), str(pkg.get("source", ""))
+    return not name.lower().startswith("blinc") and re.match(re.escape(f"git+{EXTRA_URL}/{name}") + r"([?#].*)?\Z", src) is not None
+
 def is_blinc(pkg: dict) -> bool:
+    if own_git_crate(pkg): return False
     return pkg.get("name", "").lower().startswith("blinc") or "blinc" in str(pkg.get("source", "")).lower()
 
 def lock_has_blinc(text: str) -> bool:

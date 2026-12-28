@@ -19,6 +19,10 @@ lk_bad "two Blinc tags (fs-blinc-2 + fs-blinc-3) are red" "blinc_app=$B?tag=fs-b
 lk_bad "fs-blinc-3 at another sha (tag moved) is red" "blinc_app=$B?tag=fs-blinc-3#$SX"
 lk_bad "Blinc by branch is red" "blinc_app=$B?branch=main#$S3"
 lk_bad "a fork under a non-blinc name with a blinc source is red" "other=git+https://github.com/someone/blinc#$SX"
+lk_ok  "our own crate fs-engine-blinc by git rev from its own org repo is no Blinc package" "fs-engine-blinc=git+https://github.com/FreeSynergy-Net/fs-engine-blinc?rev=$SX#$SX"
+lk_bad "a package fs-engine-blinc from another org's repo is still red" "fs-engine-blinc=git+https://github.com/someone/fs-engine-blinc?rev=$SX#$SX"
+lk_bad "a blinc-named package from the org repo is still red" "blinc_app=git+https://github.com/FreeSynergy-Net/blinc_app?rev=$SX#$SX"
+lk_bad "the org repo name must be the package's own name (other crate from fs-engine-blinc repo is red)" "other=git+https://github.com/FreeSynergy-Net/fs-engine-blinc?rev=$SX#$SX"
 lk_ok  "a lock without Blinc is green"
 if printf '' | LK; then pass "blinc-lock: an empty lock is green"; else fail "blinc-lock: empty lock must pass"; fi
 mkdir -p "$TB/nolock"
