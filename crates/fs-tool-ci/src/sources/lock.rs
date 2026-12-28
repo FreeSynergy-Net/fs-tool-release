@@ -62,7 +62,7 @@ pub(crate) fn check_lock(lock: &Path, file: &str, own: &Own) -> Vec<Finding> {
             ));
         }
         for s in &sources {
-            if !is_registry(s) {
+            if !is_registry(s) && !patch_mode_git(s) {
                 out.push(Finding::new(
                     Gate::Lock,
                     file,
@@ -85,4 +85,10 @@ fn is_registry(src: &str) -> bool {
         .iter()
         .find_map(|p| src.strip_prefix(p))
         .is_some_and(|u| norm_registry(u) == REGISTRY)
+}
+
+/// Patch mode (the check workflow step `Patch by sha` sets `FS_CI_PATCH_MODE=1` on `unreviewed/*` branches only): an own crate may come from a git source of the org
+/// (`git+https://github.com/FreeSynergy-Net/<repo>?rev=<sha>#<sha>`); the step already proved that the sha is on a branch of that repo. Main and tags never run in this mode.
+fn patch_mode_git(src: &str) -> bool {
+    std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1") && src.starts_with("git+https://github.com/FreeSynergy-Net/")
 }

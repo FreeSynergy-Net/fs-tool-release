@@ -85,3 +85,23 @@ fn mutant_a_lock_that_cannot_be_read_is_red() {
     );
     assert_eq!(f.len(), 1, "{f:?}");
 }
+
+#[test]
+fn patch_mode_lets_an_org_git_source_pass_and_nothing_else() {
+    // the one process of this test (nextest): the variable is set before the first read
+    std::env::set_var("FS_CI_PATCH_MODE", "1");
+    let org = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
+    let g = red(&[("fs-core-value", "0.4.0", org)]);
+    assert!(g.is_empty(), "an org git source passes in patch mode: {g:?}");
+    let foreign = "git+https://github.com/evil/fs-core-registry?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
+    let g = red(&[("fs-core-value", "0.4.0", foreign)]);
+    assert!(g.iter().any(|m| m.contains("not from the registry")), "{g:?}");
+}
+
+#[test]
+fn without_patch_mode_an_org_git_source_is_red() {
+    std::env::remove_var("FS_CI_PATCH_MODE");
+    let org = "git+https://github.com/FreeSynergy-Net/fs-core-registry?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567";
+    let g = red(&[("fs-core-value", "0.4.0", org)]);
+    assert!(g.iter().any(|m| m.contains("not from the registry")), "{g:?}");
+}
