@@ -349,11 +349,11 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-donation"
 tags = []
 
-# Art 1 (standard): the messages (security family; the module trait, catalog and forms are open in its CHECKLIST) of the repo fs-module-message (the module is called `message`). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
+# Art 1 (standard): the messages (security family; the module trait, catalog and forms are open in its CHECKLIST) of the repo fs-module-messages (the module is called `messages`, renamed from fs-module-message on 28.12.2026). No version is listed: the tags are asked from the repo (git ls-remote). Added 22.12.2026 (promotion 51, order S2 of PLAN-programs-after-3d) so that the blueprint check of the programs that name it stops reporting `module-unknown`.
 [[module]]
-name = "message"
+name = "messages"
 kind = "standard"
-repo = "https://github.com/FreeSynergy-Net/fs-module-message"
+repo = "https://github.com/FreeSynergy-Net/fs-module-messages"
 tags = []
 
 # Art 1 (standard): the build queue and its MCP server of the repo fs-module-build (the module is called `build`; main b557abdf, version 0.0.1, checked 25.12.2026). No tag yet and no service crate, so no version and no `crate` are listed. Added 25.12.2026 for the blueprint of the program fs-code.
