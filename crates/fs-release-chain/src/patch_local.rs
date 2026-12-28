@@ -21,7 +21,7 @@ pub struct PatchLocalArgs {
     /// The cargo config file to write (default `/srv/FreeSynergy/.scratch/patch-local-<folder name>.toml`); never inside a git work tree.
     #[arg(long)]
     pub out: Option<PathBuf>,
-    /// A root to look in instead of the data list (repeatable).
+    /// A root to look in instead of the data list (repeatable). Pass the folder of your own session: the default roots hold every session's clones (`.scratch` at depth 3), which makes most crates ambiguous.
     #[arg(long = "root")]
     pub roots: Vec<PathBuf>,
 }
@@ -41,6 +41,8 @@ pub struct Found {
     pub missing: Vec<String>,
     /// crates more than one checkout holds (name, the folders): not patched, nothing is guessed
     pub ambiguous: Vec<(String, Vec<PathBuf>)>,
+    /// crates whose only checkout has a control character in its path: not patched (a path is never trusted to be plain text)
+    pub refused: Vec<String>,
 }
 
 fn package_name(manifest: &Path) -> Option<String> {
@@ -64,10 +66,23 @@ fn manifests_of(folder: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// A crate name is `[a-z0-9_-]+`: nothing else is ever written as a key of the cargo config (a quoted key may hold a newline,
+/// and a newline writes a line of its own, such as `[build] rustc-wrapper`, which cargo runs).
+pub fn is_crate_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-')
+}
+
 fn dependency_names(table: &toml::Table, out: &mut BTreeSet<String>) {
     for key in ["dependencies", "dev-dependencies", "build-dependencies"] {
         if let Some(t) = table.get(key).and_then(toml::Value::as_table) {
-            out.extend(t.keys().filter(|k| k.starts_with("fs-")).cloned());
+            out.extend(
+                t.keys()
+                    .filter(|k| k.starts_with("fs-") && is_crate_name(k))
+                    .cloned(),
+            );
         }
     }
 }
@@ -141,13 +156,18 @@ pub fn find(wanted: &BTreeSet<String>, roots: &[PathBuf], depth: usize) -> Found
         patched: BTreeMap::new(),
         missing: Vec::new(),
         ambiguous: Vec::new(),
+        refused: Vec::new(),
     };
     for name in wanted {
         match holders.get(name) {
             None => found.missing.push(name.clone()),
             Some(dirs) if dirs.len() == 1 => {
                 if let Some(d) = dirs.iter().next() {
-                    found.patched.insert(name.clone(), d.clone());
+                    if d.to_string_lossy().chars().any(char::is_control) {
+                        found.refused.push(name.clone());
+                    } else {
+                        found.patched.insert(name.clone(), d.clone());
+                    }
                 }
             }
             Some(dirs) => found
@@ -164,11 +184,9 @@ pub fn render(found: &Found) -> String {
         "# Written by `fs-release-chain patch-local`; local only, never committed.\n[patch.freesynergy]\n",
     );
     for (name, dir) in &found.patched {
-        let p = dir
-            .to_string_lossy()
-            .replace('\\', "\\\\")
-            .replace('"', "\\\"");
-        s.push_str(&format!("{name} = {{ path = \"{p}\" }}\n"));
+        // the path goes through the TOML writer (quote, backslash and every control character escaped); the name is a checked crate name
+        let path = toml::Value::String(dir.to_string_lossy().into_owned()).to_string();
+        s.push_str(&format!("{name} = {{ path = {path} }}\n"));
     }
     s
 }
@@ -197,9 +215,12 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
             return 1;
         }
     };
-    let name = folder
-        .file_name()
-        .map_or_else(|| "crate".to_owned(), |n| n.to_string_lossy().into_owned());
+    // the parent folder name too, so two checkouts of one name (two sessions) write two files
+    let part = |p: Option<&Path>| {
+        p.and_then(Path::file_name)
+            .map_or_else(|| "x".to_owned(), |n| n.to_string_lossy().into_owned())
+    };
+    let name = format!("{}-{}", part(folder.parent()), part(Some(&folder)));
     let out = args.out.clone().unwrap_or_else(|| {
         PathBuf::from(format!("/srv/FreeSynergy/.scratch/patch-local-{name}.toml"))
     });
@@ -207,6 +228,11 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
         out
     } else {
         std::env::current_dir().unwrap_or_default().join(out)
+    };
+    // the parent is resolved (symlinks) before the work-tree walk: a link into a repo does not hide it
+    let out = match (out.parent().map(fs::canonicalize), out.file_name()) {
+        (Some(Ok(parent)), Some(file)) => parent.join(file),
+        _ => out,
     };
     if in_work_tree(&out) {
         println!(
@@ -234,6 +260,11 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
     for (name, dirs) in &found.ambiguous {
         let list: Vec<String> = dirs.iter().map(|d| d.display().to_string()).collect();
         println!("ambiguous {name}: {} (stays on the index)", list.join(", "));
+    }
+    for name in &found.refused {
+        println!(
+            "refused {name}: its checkout path holds a control character (stays on the index)"
+        );
     }
     for name in &found.missing {
         println!("missing {name} (stays on the index)");
