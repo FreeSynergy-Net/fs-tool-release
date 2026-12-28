@@ -26,13 +26,13 @@ fn r1_every_data_file_parses_strictly_and_the_two_commit_headers_agree() {
     let addresses = parse_registry_address(&data("registry-address.toml")).expect("address");
     assert_eq!(
         addresses.address,
-        "https://repository.freesynergy.net/crates"
+        "https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates"
     );
     assert_eq!(
         addresses.own_registries(),
         [
             "https://github.com/FreeSynergy-Net/fs-crates",
-            "sparse+https://repository.freesynergy.net/crates/"
+            "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
         ]
     );
     let (import_commit, imports) = parse_import_file(&data("crate-import.toml")).expect("imports");

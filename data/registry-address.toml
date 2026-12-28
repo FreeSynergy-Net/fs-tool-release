@@ -1,10 +1,10 @@
-changed_by = "rows: Advisor2 + Advisor3, 23.12.2026 (user decision: the address of the generated index; changed to repository.freesynergy.net/crates by the user, 23.12.2026)."
+changed_by = "rows: Advisor2 + Advisor3, 23.12.2026 (user decision: the address of the generated index; changed to repository.freesynergy.net/crates by the user, 23.12.2026); 28.12.2026: changed to raw GitHub by the user (Q66 yes, via S): the new registry is served from the folder crates/ of the org repo Repository on main, sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/ (cargo resolve and download tested by C12); rows A3 + A4 on the head of this change."
 # The ONE place of the addresses of OUR crate indexes; nothing else holds one as a constant.
-# `[[registry]]`: the generated index = the folder `/crates/` of the org repo `Repository`, which serves repository.freesynergy.net by GitHub Pages (no new repo, no new DNS; user answer Q85/Q86, 24.12.2026; the folder is `crates/`, final (Q87, 24.12.2026))
-# (sparse+https://repository.freesynergy.net/crates/); `config.json` (`dl`) is built from it.
+# `[[registry]]`: the generated index = the folder `/crates/` of the org repo `Repository`, served by raw GitHub (user answer Q66, 28.12.2026; before: GitHub Pages at repository.freesynergy.net; the folder is `crates/`, final (Q87, 24.12.2026))
+# (sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/); `config.json` (`dl`) is built from it.
 # `[[old-registry]]`: the old git index, still ours until R6 deletes it (then this entry goes too).
 [[registry]]
-url = "https://repository.freesynergy.net/crates"
+url = "https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates"
 
 [[old-registry]]
 url = "https://github.com/FreeSynergy-Net/fs-crates"
