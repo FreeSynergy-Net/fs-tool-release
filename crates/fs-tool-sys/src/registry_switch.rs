@@ -92,21 +92,30 @@ impl Switch {
     }
 }
 
-/// How many `source = "..."` lines of a `Cargo.lock` name the old index `old` (R5 count; needs no new address). Counted forms, each with and without
-/// a trailing slash: `registry+<old>` (what cargo writes for the old git index) and `sparse+<old>` (a lock that was already switched to the old address
-/// by mistake); a count is red rather than falsely 0, so the doubtful spellings are counted too. Any other spelling is not a source line of that address.
+/// The identity of the old index inside any spelling of its address: the path of the address (`freesynergy-net/fs-crates`), lowercase, without a trailing
+/// slash or `.git`. A line that holds this text names the old index whatever the scheme (`https`, `ssh`, `git+https`, `registry+`, `sparse+`), the host
+/// separator (`/` or `:`), the case or a `.git` suffix; the new address (another repository) never holds it. A path with fewer than two parts is refused by
+/// [`check_old`], so a count never matches everything.
+fn old_key(old: &str) -> String {
+    let rest = old.split_once("://").map_or(old, |(_, r)| r);
+    let path = rest.split_once('/').map_or("", |(_, p)| p);
+    path.trim_end_matches('/')
+        .trim_end_matches(".git")
+        .trim_end_matches('/')
+        .to_ascii_lowercase()
+}
+
+/// How many lines of a `Cargo.lock` name the old index in ANY spelling (R5 count; needs no new address): `registry+<old>` and `sparse+<old>` (what cargo
+/// writes), with or without a trailing slash, a `.git` suffix, another case, an `ssh://` or `git@github.com:` form, a `git+` source: every line that holds
+/// the path of the old index counts, because a spelling that counts 0 would be the unsafe side (the old index is deleted on the strength of this count).
 #[must_use]
 pub fn count_old_lines(old: &str, text: &str) -> usize {
-    let old = old.trim_end_matches('/');
+    let key = old_key(old);
+    if key.is_empty() {
+        return 0;
+    }
     text.lines()
-        .filter(|l| {
-            let l = l.trim();
-            ["registry+", "sparse+"].iter().any(|p| {
-                let a = format!("source = \"{p}{old}\"");
-                let b = format!("source = \"{p}{old}/\"");
-                l == a || l == b
-            })
-        })
+        .filter(|l| l.to_ascii_lowercase().contains(&key))
         .count()
 }
 
@@ -126,16 +135,15 @@ pub fn check_old(old: &str) -> Result<String, String> {
     if !old.starts_with("https://") {
         return Err("the old address must start with https://".into());
     }
+    if old_key(old).split('/').filter(|p| !p.is_empty()).count() < 2 {
+        return Err("the old address needs an owner and a repository in its path".into());
+    }
     Ok(old.trim_end_matches('/').to_string())
 }
 
-/// How many lines of a `.cargo/config.toml` name the old index (the address in quotes, with or without a trailing slash; a `[patch."<old>"]` header counts
-/// too: it is a leftover that breaks after the old index is gone).
+/// How many lines of a `.cargo/config.toml` name the old index in any spelling (the same rule as [`count_old_lines`]; a `[patch."<old>"]` header and a
+/// comment count too: they are leftovers that break or mislead after the old index is gone).
 #[must_use]
 pub fn count_old_config_lines(old: &str, text: &str) -> usize {
-    let old = old.trim_end_matches('/');
-    let (a, b) = (format!("\"{old}\""), format!("\"{old}/\""));
-    text.lines()
-        .filter(|l| l.contains(&a) || l.contains(&b))
-        .count()
+    count_old_lines(old, text)
 }
