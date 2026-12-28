@@ -109,3 +109,33 @@ pub fn count_old_lines(old: &str, text: &str) -> usize {
         })
         .count()
 }
+
+/// The old address alone, checked (no new address needed for a count): plain https text, no space, quote, `@` or control character, no `registry+` or
+/// `sparse+` prefix; returned without a trailing slash.
+///
+/// # Errors
+/// The reason the address is refused.
+pub fn check_old(old: &str) -> Result<String, String> {
+    if old.is_empty()
+        || old
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control() || c == '"' || c == '@')
+    {
+        return Err("the address is empty or has a space, quote, `@` or control character".into());
+    }
+    if !old.starts_with("https://") {
+        return Err("the old address must start with https://".into());
+    }
+    Ok(old.trim_end_matches('/').to_string())
+}
+
+/// How many lines of a `.cargo/config.toml` name the old index (the address in quotes, with or without a trailing slash; a `[patch."<old>"]` header counts
+/// too: it is a leftover that breaks after the old index is gone).
+#[must_use]
+pub fn count_old_config_lines(old: &str, text: &str) -> usize {
+    let old = old.trim_end_matches('/');
+    let (a, b) = (format!("\"{old}\""), format!("\"{old}/\""));
+    text.lines()
+        .filter(|l| l.contains(&a) || l.contains(&b))
+        .count()
+}
