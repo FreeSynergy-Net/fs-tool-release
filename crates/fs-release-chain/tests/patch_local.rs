@@ -1,7 +1,7 @@
 //! Pattern: none (test). `patch-local`: which `fs-*` crates a folder wants, where the neighbour checkouts hold them, what the written
 //! cargo config says, and the refusals (output inside a git work tree, a crate in two checkouts, a missing neighbour).
 
-use fs_release_chain::patch_local::{find, in_work_tree, render, wanted};
+use fs_release_chain::patch_local::{find, in_work_tree, is_crate_name, render, wanted};
 use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -140,4 +140,67 @@ fn a_path_inside_a_git_work_tree_is_refused_and_one_outside_is_not() {
     assert!(!in_work_tree(
         &PathBuf::from(t.path()).join("elsewhere/out.toml")
     ));
+}
+
+#[test]
+fn only_plain_crate_names_are_wanted_and_written() {
+    assert!(is_crate_name("fs-core-time_x9"));
+    for bad in [
+        "",
+        "Fs-core",
+        "fs core",
+        "fs-core\n[build]",
+        "fs-core\"",
+        "fs.core",
+        "fs-\u{e9}",
+    ] {
+        assert!(!is_crate_name(bad), "{bad:?}");
+    }
+    // a quoted dependency key with a newline is no wanted crate (it would write a config line of its own)
+    let t = tempfile::tempdir().unwrap();
+    package(
+        t.path(),
+        "fs-thing",
+        "[dependencies]\n\"fs-evil\\n[build]\\nrustc-wrapper = 'x'\" = \"1\"\nfs-good = \"1\"\n",
+    );
+    assert_eq!(wanted(t.path()), names(&["fs-good"]));
+}
+
+#[test]
+fn a_path_with_a_control_character_is_refused_and_a_quote_or_backslash_stays_one_value() {
+    let t = tempfile::tempdir().unwrap();
+    package(&t.path().join("a\nb/fs-core-time"), "fs-core-time", "");
+    let found = find(&names(&["fs-core-time"]), &[t.path().to_path_buf()], 3);
+    assert!(found.patched.is_empty());
+    assert_eq!(found.refused, ["fs-core-time"]);
+    // quote and backslash are escaped by the writer: the text parses to the one expected table and nothing else
+    let mut found = find(&names(&[]), &[], 1);
+    found.patched.insert(
+        "fs-core-time".to_owned(),
+        PathBuf::from("/x/\"y\\z\" = 1\n[build]\nrustc-wrapper = \"w"),
+    );
+    let text = render(&found);
+    let parsed: toml::Table = text.parse().unwrap();
+    assert_eq!(parsed.len(), 1);
+    assert_eq!(parsed["patch"].as_table().unwrap().len(), 1);
+    assert_eq!(parsed["patch"]["freesynergy"].as_table().unwrap().len(), 1);
+    assert!(parsed["patch"]["freesynergy"]["fs-core-time"]["path"]
+        .as_str()
+        .unwrap()
+        .contains("rustc-wrapper"));
+}
+
+#[test]
+fn a_link_into_a_git_work_tree_is_seen_after_the_parent_is_resolved() {
+    let t = tempfile::tempdir().unwrap();
+    fs::create_dir_all(t.path().join("repo/.git")).unwrap();
+    fs::create_dir_all(t.path().join("outside")).unwrap();
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(t.path().join("repo"), t.path().join("outside/link")).unwrap();
+        let resolved = fs::canonicalize(t.path().join("outside/link"))
+            .unwrap()
+            .join("out.toml");
+        assert!(in_work_tree(&resolved));
+    }
 }
