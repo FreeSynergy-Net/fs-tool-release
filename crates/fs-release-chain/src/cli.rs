@@ -75,6 +75,8 @@ enum Sub {
     /// The GitHub budget left (free read) and what the sessions asked in the last two hours (hit / network / refused).
     Budget,
     LatestGreen(crate::cli_latest_green::LatestGreenArgs),
+    /// The jam of the CI runner pool per repo and branch (queued and running runs, the age of the oldest queued run, superseded runs to cancel); read only, red above the limit.
+    Queue(crate::queue::QueueArgs),
     AutoPush(crate::auto_push::AutoArgs),
     /// List the commands with risk and reach.
     List,
@@ -114,6 +116,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
             format: crate::status::run::Format::of(markdown, json),
         }),
         Sub::LatestGreen(a) => crate::cli_latest_green::run(&a.common, a.limit),
+        Sub::Queue(args) => crate::queue::run(&args),
         Sub::AutoPush(args) => crate::auto_push::run(&args),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Runs(args) => crate::runs::run(&args),

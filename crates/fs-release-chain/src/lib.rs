@@ -38,6 +38,7 @@ pub mod preapproved;
 pub mod profile;
 pub mod publish;
 pub mod publishes;
+pub mod queue;
 pub mod reader;
 pub mod registry;
 pub mod runner;
