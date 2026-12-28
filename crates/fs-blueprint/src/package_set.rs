@@ -83,7 +83,7 @@ impl SetKind for Flows {
     fn word(&self) -> &'static str {
         "workflows"
     }
-    // the folder fs-workflow-service reads by default (data/default-sources.txt of fs-module-workflow); the flow files lie directly in it
+    // the folder the service of the workflow module reads by default (data/default-sources.txt of fs-module-workflow); the flow files lie directly in it
     fn root(&self) -> &'static str {
         "/usr/share/freesynergy"
     }

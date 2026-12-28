@@ -589,12 +589,6 @@ target = "wasm32-unknown-unknown"
 reason = "sockets: tokio net / mio does not exist on wasm"
 
 [[not-for]]
-repo = "FreeSynergy-Net/fs-module-workflow"
-crate = "fs-workflow-service"
-target = "wasm32-unknown-unknown"
-reason = "sockets: tokio net / mio does not exist on wasm"
-
-[[not-for]]
 repo = "FreeSynergy-Net/fs-packages"
 crate = "fs-packages"
 target = "wasm32-unknown-unknown"

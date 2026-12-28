@@ -5,7 +5,7 @@ use crate::package_rpm::tree;
 use crate::rpm_spec::SpecFile;
 use std::path::Path;
 
-/// The folder `fs-workflow-service` reads by default (`data/default-sources.txt`; one place table: Unix `/usr/share/freesynergy`) and the direct subfolders of it.
+/// The folder the service of the workflow module reads by default (`data/default-sources.txt`; one place table: Unix `/usr/share/freesynergy`) and the direct subfolders of it.
 /// The shared folder `/usr/share/freesynergy` belongs to `freesynergy-filesystem`; every package that ships flows owns ONE subfolder named like its module, so two packages never ship the same path (no rpm file conflict).
 pub const WORKFLOWS_SHARE: &str = "/usr/share/freesynergy/workflows";
 

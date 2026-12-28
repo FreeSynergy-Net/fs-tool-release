@@ -206,13 +206,6 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-files"
 crate = "fs-files-service"
 tags = []
 
-# Art 1 (standard): the workflows of the repo fs-module-workflow (the module is called `workflow`, service crate fs-workflow-service; read only in its first version). No tag yet (14.12.2026: main 6a9a9861). The capability keys `workflow`, `workflow.list`, `workflow.get` are in fs-kernel-interfaces 0.6.19; the program fs-workflows names the module and the capability `workflow`.
-[[module]]
-name = "workflow"
-kind = "standard"
-repo = "https://github.com/FreeSynergy-Net/fs-module-workflow"
-crate = "fs-workflow-service"
-
 # Art 1 (standard): the documents (CommonMark, a kind of CreativeWork). Branch unreviewed/d1b2-service 756c220 (reviewed, landing); no tag yet. The module is called `document`, the RPM `fs-module-document`; service crate fs-document-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
 [[module]]
 name = "document"
