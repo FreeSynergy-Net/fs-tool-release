@@ -11,7 +11,7 @@
 # (inserted before a literal `--`, so test-binary arguments stay untouched).
 #
 # Environment:
-#   BUILD_SLOTS    number of slots. UNSET: 1 slot, no guard; BUILD_SLOTS_AUTO=1 = the old guarded mode 2..BUILD_SLOTS_MAX (4).
+#   BUILD_SLOTS    number of slots. UNSET: 4 slots (user order 28.12.2026: more makes the machine lose power), no guard; BUILD_SLOTS_AUTO=1 = the old guarded mode 2..BUILD_SLOTS_MAX (4).
 #                  Explicitly set: fixed number, no guard.
 #   BUILD_SLOTS_MAX      auto mode: upper limit (default 4)
 #   BUILD_SLOTS_DISK4_GB / _DISK3_GB  /srv free > 300 GB: up to 4 slots; 150..300 GB: 3; < 150 GB: 2 (+ warning line
@@ -151,12 +151,12 @@ auto_slots() {
   if [ "$slots" -gt "$slots_max" ]; then slots="$slots_max"; slots_reason="BUILD_SLOTS_MAX=$slots_max (disk ${free} GB, RAM ${gb} GB, load-15 ${ld}, no llama)"; return 0; fi
   slots_reason="guard satisfied: no llama, RAM ${gb} GB, load-15 ${ld}, /srv free ${free} GB"
 }
-# Default (28.12.2026, user): ONE fixed slot, no load, disk or llama guard (the memory cap per build, BUILD_MEM, stays).
+# Default (28.12.2026, user): FOUR fixed slots, no load, disk or llama guard (the memory cap per build, BUILD_MEM, stays).
 # BUILD_SLOTS=<n> sets the number explicitly; BUILD_SLOTS_AUTO=1 brings back the old guarded 2..BUILD_SLOTS_MAX (default 4) mode.
 if [ -z "$slots_fixed" ] && [ "${BUILD_SLOTS_AUTO:-0}" != 1 ]; then
-  slots_fixed="${BUILD_SLOTS_DEFAULT:-1}"
+  slots_fixed="${BUILD_SLOTS_DEFAULT:-4}"
 fi
-if [ -n "$slots_fixed" ]; then slots="$slots_fixed"; slots_reason="BUILD_SLOTS=$slots_fixed set explicitly (no guard; the default is 1)"; else auto_slots; fi
+if [ -n "$slots_fixed" ]; then slots="$slots_fixed"; slots_reason="BUILD_SLOTS=$slots_fixed set explicitly (no guard; the default is 4)"; else auto_slots; fi
 # BEGIN-STALL (liveness rule; also extracted by the tests)
 # A free slot never stays unused while someone waits: if a waiter is blocked by the priority calculation, sees a FREE slot
 # for longer than BUILD_STALL_S (default 120 s; 0 = rule off) without anyone taking it, the OLDEST waiter that runs this

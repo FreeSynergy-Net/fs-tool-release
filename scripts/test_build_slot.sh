@@ -141,10 +141,10 @@ wait
 started="$(cat "$tmp"/herd-* | grep -c '^started-')"
 check "stagger: of three waiters under load exactly one starts" "$started" "1"
 
-# default slots: one; the pause file refuses a new call; BUILD_SLOTS wins; the memory cap is unchanged
+# default slots: four; the pause file refuses a new call; BUILD_SLOTS wins; the memory cap is unchanged
 newdir
 out="$(env -u BUILD_SLOTS_AUTO BUILD_SLOTS_LLAMA_CMD=false bash "$tool" echo x 2>&1 >/dev/null | grep -o 'slot 1 of [0-9]*')"
-check "default: one slot" "$out" "slot 1 of 1"
+check "default: four slots" "$out" "slot 1 of 4"
 out="$(env -u BUILD_SLOTS_AUTO BUILD_SLOTS=3 BUILD_SLOTS_LLAMA_CMD=false bash "$tool" echo x 2>&1 >/dev/null | grep -o 'slot 1 of [0-9]*')"
 check "BUILD_SLOTS=3 wins" "$out" "slot 1 of 3"
 
