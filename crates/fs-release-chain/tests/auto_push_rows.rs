@@ -5,7 +5,7 @@ use fs_release_chain::auto_push::{newest_per_repo, plain_landing, Candidate};
 
 const A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const B: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-const BASE: &str = "cccccccccccccccccccccccccccccccccccccccc";
+const BASE: &str = "1ccccccccccccccccccccccccccccccccccccccc";
 
 fn row(repo: &str, head: &str, verdict: &str, by: &str) -> String {
     format!("| {repo} | {head} (c9/x in /srv/work/x, local; 2 commits on {BASE}) | {verdict} | [by Advisor{by}] text |\n")
