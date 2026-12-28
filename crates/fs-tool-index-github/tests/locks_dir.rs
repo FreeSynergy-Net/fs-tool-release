@@ -23,7 +23,10 @@ fn l1_every_lock_file_of_the_folder_is_read_and_the_names_are_a_union() {
 
 #[test]
 fn l2_an_empty_folder_reads_as_an_empty_set_for_the_caller_to_refuse() {
-    assert!(read_locks_dir(&dir("l2")).expect("read").is_empty());
+    assert_eq!(
+        read_locks_dir(&dir("l2")).expect("read"),
+        fs_tool_index_generator::Locked::default()
+    );
 }
 
 #[test]

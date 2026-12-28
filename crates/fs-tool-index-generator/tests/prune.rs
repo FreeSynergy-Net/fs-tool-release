@@ -69,7 +69,7 @@ fn p3_every_zero_zero_version_is_its_own_series() {
         &Locked::default(),
     );
     assert_eq!(kept(&out, "a"), ["0.0.1", "0.0.2", "0.0.3"]);
-    assert!(dropped.is_empty());
+    assert_eq!(dropped, Vec::<(String, String)>::new());
 }
 
 #[test]
@@ -156,9 +156,9 @@ fn p9_a_lock_that_cannot_be_read_is_an_error_never_an_empty_keep_set() {
     let mut l = Locked::default();
     assert!(l.add_lock("this is = not [ toml").is_err());
     assert!(l.add_lock("[[package]]\nname = \"a\"\n").is_err());
-    assert!(l.is_empty());
+    assert_eq!(l, Locked::default());
     assert!(l.add_lock("version = 3\n").is_ok());
-    assert!(l.is_empty());
+    assert_eq!(l, Locked::default());
 }
 
 #[test]

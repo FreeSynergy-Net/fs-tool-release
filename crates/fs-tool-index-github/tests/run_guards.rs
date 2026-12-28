@@ -249,11 +249,11 @@ fn r9_a_failing_gh_is_could_not_ask_and_a_red_run_is_red() {
 }
 
 #[test]
-fn r9_locks_that_name_no_version_are_red_and_nothing_is_written() {
+fn r11_locks_that_name_no_version_are_red_and_nothing_is_written() {
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
-    let (origin, clone, fake, out) = world("run-r9", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r4");
+    let (origin, clone, fake, out) = world("run-r11", &sha);
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r11");
     let err = fs_tool_index_github::generate_to_folder(
         &reader(&origin, &clone),
         &fake.gh(),
@@ -268,11 +268,11 @@ fn r9_locks_that_name_no_version_are_red_and_nothing_is_written() {
 }
 
 #[test]
-fn r10_a_run_with_locks_writes_the_folder_and_counts_what_it_left_out() {
+fn r12_a_run_with_locks_writes_the_folder_and_counts_what_it_left_out() {
     let _serial = serial();
     let sha = sha256_hex(&crate_bytes("fs-lib-a", "0.1.0"));
-    let (origin, clone, fake, out) = world("run-r10", &sha);
-    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r4");
+    let (origin, clone, fake, out) = world("run-r12", &sha);
+    let old = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("run-old-run-r12");
     let mut locked = fs_tool_index_generator::Locked::default();
     locked
         .add_lock("[[package]]\nname = \"fs-lib-a\"\nversion = \"0.1.0\"\n")
