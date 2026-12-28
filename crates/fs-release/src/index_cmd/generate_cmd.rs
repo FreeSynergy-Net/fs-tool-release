@@ -1,7 +1,7 @@
 //! Pattern: Facade (the command dispatch and `generate`: refuse early, run once, write all or nothing).
 
 use fs_tool_index_github::{
-    generate_to_folder, verify_manifest, write_manifest, Gh, OriginReader, RunError,
+    generate_to_folder, read_locks_dir, verify_manifest, write_manifest, Gh, OriginReader, RunError,
 };
 
 use std::path::Path;
@@ -93,11 +93,26 @@ pub fn run(args: &IndexArgs) -> i32 {
 
 fn generate(args: &GenerateArgs) -> i32 {
     let old_commit = commit_of(&args.old_index);
+    let locked = match args.locks.as_deref().map(read_locks_dir).transpose() {
+        Ok(locked) => locked,
+        Err(why) => {
+            eprintln!("{why}");
+            println!("result=red reason=locks old_index_commit={old_commit}");
+            return 1;
+        }
+    };
     let outcome = Gh::production(&GH_PATHS)
         .map_err(|_| RunError::Red("no gh at a listed path".to_string()))
         .and_then(|gh| {
             let origin = OriginReader::production(&GIT_PATHS, &args.tool_checkout)?;
-            generate_to_folder(&origin, &gh, &args.scratch, &args.old_index, &args.out)
+            generate_to_folder(
+                &origin,
+                &gh,
+                &args.scratch,
+                &args.old_index,
+                &args.out,
+                locked.as_ref(),
+            )
         });
     match outcome {
         Ok(written) => {
@@ -107,12 +122,19 @@ fn generate(args: &GenerateArgs) -> i32 {
                 args.out.display(),
                 written.refused
             );
+            if args.locks.is_some() {
+                println!("{} versions left out by the locks rule", written.dropped);
+            }
             for reason in &written.reasons {
                 println!("  refused: {reason}");
             }
             println!(
-                "result=written files={} refused={} tool_sha={} import_commit={} old_index_commit={old_commit}",
-                written.files, written.refused, written.tool_commit, written.import_commit
+                "result=written files={} refused={} dropped={} tool_sha={} import_commit={} old_index_commit={old_commit}",
+                written.files,
+                written.refused,
+                written.dropped,
+                written.tool_commit,
+                written.import_commit
             );
             0
         }

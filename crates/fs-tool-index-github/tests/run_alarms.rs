@@ -24,6 +24,7 @@ fn run_with(name: &str, set: impl FnOnce(&Fake)) -> fs_tool_index_github::RunErr
         &fake.dir.join("scratch"),
         &old,
         &out,
+        None,
     )
     .expect_err("an alarm");
     assert!(!out.exists(), "nothing is written");
