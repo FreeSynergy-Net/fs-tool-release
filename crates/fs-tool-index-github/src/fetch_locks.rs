@@ -65,13 +65,16 @@ fn raw_blob(gh: &Gh, slug: &str, sha: &str) -> Result<String, CollectError> {
     run_cleared(gh.command(&args), &format!("gh api {path}")).map_err(CollectError::CouldNotAsk)
 }
 
+/// A tracked lock of a tree: `(path, blob sha, git mode)`.
+type TreeLock = (String, String, String);
+
 /// The tree of the default branch, recursive. `None` for a repo that has no tree (HTTP 404, or the 409 of an empty repository): it has no lock.
 /// A truncated answer is red: a lock that is not listed would shrink the keep set.
 fn tree_of(
     releases: &GhReleases,
     slug: &str,
     branch: &str,
-) -> Result<Option<Vec<(String, String, String)>>, CollectError> {
+) -> Result<Option<Vec<TreeLock>>, CollectError> {
     let path = format!("repos/{slug}/git/trees/{branch}?recursive=1");
     let tree = match releases.api(&path, false) {
         Ok(tree) => tree,

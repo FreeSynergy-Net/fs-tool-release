@@ -66,7 +66,7 @@ fn f1_every_live_repo_with_a_lock_gets_its_files_a_repo_without_gets_none_archiv
     let got = fetch_locks(&fake.gh()).expect("fetch");
     assert_eq!(
         got.files.keys().collect::<Vec<_>>(),
-        ["fs-a@sub@dir.lock", "fs-a.lock"]
+        ["fs-a.lock", "fs-a@sub@dir.lock"]
     );
     assert_eq!(got.files["fs-a.lock"], LOCK, "byte for byte");
     assert_eq!(got.files["fs-a@sub@dir.lock"], LOCK2);
