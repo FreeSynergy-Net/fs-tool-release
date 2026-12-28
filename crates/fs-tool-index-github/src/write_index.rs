@@ -4,11 +4,12 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use fs_tool_index_generator::{read_index_dir, rows_of_index};
+use fs_tool_index_generator::{read_index_dir, rows_of_index, Locked};
 
 use crate::config::config_json;
 use crate::gh::Gh;
 use crate::git::OriginReader;
+use crate::prune_step::prune_run;
 use crate::run::generate_index;
 use crate::site_manifest::{manifest_text, MANIFEST_NAME};
 
@@ -59,13 +60,16 @@ pub struct Written {
     pub tool_commit: String,
     /// The commit of the old index the import list names.
     pub import_commit: String,
+    /// Versions the locks rule left out of the files (0 without locks).
+    pub dropped: usize,
 }
 
 /// How many refusals the summary names.
 pub const SHOWN_REFUSALS: usize = 12;
 
 /// Runs the generator with the rows of `old_index` as the deployed rows (a version that is there may not change its checksum: that is RED) and
-/// writes the files into `out` (empty or missing), plus the `config.json` of the registry at the address of the data file.
+/// writes the files into `out` (empty or missing), plus the `config.json` of the registry at the address of the data file. With `locked` the files
+/// hold only the versions a live lock names and the newest of every compatible series; the deployed-row guard still looks at the FULL run first.
 ///
 /// # Errors
 /// The output folder is not empty, the run fails, any repo or version is red (NOTHING is written), or a file cannot be written (the folder is not
@@ -76,6 +80,7 @@ pub fn generate_to_folder(
     scratch: &Path,
     old_index: &Path,
     out: &Path,
+    locked: Option<&Locked>,
 ) -> Result<Written, RunError> {
     empty_or_missing(out)?;
     let previous = rows_of_index(&read_index_dir(old_index)?)?;
@@ -104,7 +109,8 @@ pub fn generate_to_folder(
             missing.iter().take(5).collect::<Vec<_>>()
         )));
     }
-    let mut files = run.report.files.clone();
+    let (report, dropped) = prune_run(run.report, locked)?;
+    let mut files = report.files.clone();
     files.insert(
         "config.json".to_string(),
         config_json(&run.registry_address)?,
@@ -123,6 +129,7 @@ pub fn generate_to_folder(
             .collect(),
         tool_commit: run.tool_commit,
         import_commit: run.import_commit,
+        dropped,
     })
 }
 

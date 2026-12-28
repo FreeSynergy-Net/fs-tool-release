@@ -36,6 +36,10 @@ pub struct GenerateArgs {
     /// The folder the index files are written to: it must be empty or missing.
     #[arg(long)]
     pub out: PathBuf,
+    /// A folder of `<repo>.lock` files (the root `Cargo.lock` of every live repo): with it the index keeps only the versions a lock names and the newest
+    /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
+    #[arg(long)]
+    pub locks: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]
