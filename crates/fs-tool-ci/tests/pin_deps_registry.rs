@@ -25,6 +25,7 @@ fn args(dir: &std::path::Path, check: bool) -> PinDepsArgs {
         set: vec![],
         registry: Some(NEW.into()),
         old_registry: Some(OLD.into()),
+        count_old: None,
         check,
     }
 }
@@ -115,4 +116,31 @@ fn the_trailing_slash_of_either_address_does_not_matter() {
     assert!(fs::read_to_string(d.path().join(".cargo/config.toml"))
         .unwrap()
         .contains("sparse+https://repository.freesynergy.net/crates/\""));
+}
+
+#[test]
+fn count_mode_lists_every_lock_with_its_old_lines_writes_nothing_and_is_red_while_any_remain() {
+    let d = tempfile::tempdir().unwrap();
+    for (name, lock) in [("a", LOCK), ("b", "version = 3\n")] {
+        fs::create_dir_all(d.path().join(name)).unwrap();
+        fs::write(d.path().join(name).join("Cargo.lock"), lock).unwrap();
+    }
+    let a = PinDepsArgs {
+        dir: d.path().into(),
+        set: vec![],
+        registry: None,
+        old_registry: None,
+        count_old: Some(OLD.into()),
+        check: false,
+    };
+    let sw = Switch::new(OLD, NEW).unwrap();
+    let counts = fs_tool_ci::pin_deps::count_dir(d.path(), &sw);
+    assert_eq!(
+        counts,
+        vec![("a/Cargo.lock".into(), 1), ("b/Cargo.lock".into(), 0)]
+    );
+    assert_eq!(run(&a), 1);
+    assert_eq!(fs::read_to_string(d.path().join("a/Cargo.lock")).unwrap(), LOCK);
+    fs::write(d.path().join("a/Cargo.lock"), "version = 3\n").unwrap();
+    assert_eq!(run(&a), 0);
 }

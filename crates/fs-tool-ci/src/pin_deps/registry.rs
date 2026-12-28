@@ -77,3 +77,21 @@ pub fn switch_dir(dir: &Path, s: &Switch, check: bool) -> Switched {
     }
     done
 }
+
+/// The old-address count of every `Cargo.lock` below `dir` (R5 count mode, read only): `(path relative to dir, lines naming the old index)`,
+/// sorted by path; a lock with no old line is listed with 0, so the list is also the list of the locks seen.
+#[must_use]
+pub fn count_dir(dir: &Path, s: &Switch) -> Vec<(PathBuf, usize)> {
+    let mut files = Vec::new();
+    walk(dir, &mut files);
+    files.sort();
+    files
+        .into_iter()
+        .filter(|f| f.file_name().is_some_and(|n| n == "Cargo.lock"))
+        .filter_map(|f| {
+            let text = fs::read_to_string(&f).ok()?;
+            let rel = f.strip_prefix(dir).unwrap_or(&f).to_path_buf();
+            Some((rel, s.lock_count(&text)))
+        })
+        .collect()
+}
