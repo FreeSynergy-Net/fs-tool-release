@@ -69,6 +69,10 @@ pub struct CompareArgs {
     /// entry that was not generated or that the reference already holds is red. Without it no generated-only row is accepted.
     #[arg(long)]
     pub additions: Option<PathBuf>,
+    /// The dropped list written by `generate --dropped-out`: a reference-only row is accepted ONLY when it is listed there with the checksum the reference
+    /// holds; a listed row that the generated folder holds, or that the reference lacks, is red.
+    #[arg(long)]
+    pub dropped: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]

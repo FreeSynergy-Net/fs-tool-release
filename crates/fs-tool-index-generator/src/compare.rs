@@ -21,6 +21,9 @@ pub struct Comparison {
     pub reference_rows: usize,
     /// Number of generated-only rows that the expected-additions list accepted (they are in `rows`, never in the reference).
     pub expected_rows: usize,
+    /// Number of reference-only rows that the dropped list accepted (the pruned run left them out on purpose; they are in the reference, never in the
+    /// generated folder).
+    pub dropped_rows: usize,
 }
 
 impl Comparison {
@@ -28,7 +31,8 @@ impl Comparison {
     #[must_use]
     pub fn rows_equal(&self) -> bool {
         self.rows > 0
-            && self.rows.checked_sub(self.expected_rows) == Some(self.reference_rows)
+            && (self.rows + self.dropped_rows).checked_sub(self.expected_rows)
+                == Some(self.reference_rows)
             && self.differing_rows.is_empty()
     }
 }
@@ -62,16 +66,34 @@ pub fn compare_expecting(
     reference: &BTreeMap<String, String>,
     expected: &[Expected],
 ) -> Comparison {
+    compare_pruned(generated, reference, expected, &[])
+}
+
+/// Compare a generated PRUNED index with the reference: like [`compare_expecting`], and a reference-only row is accepted ONLY when `dropped` names it
+/// with the checksum the reference holds. Red are: a reference-only row that is not listed, a listed row that the reference does not hold or holds
+/// with another checksum, a listed row that the generated index holds after all (a stale entry), and a row listed twice.
+#[must_use]
+pub fn compare_pruned(
+    generated: &BTreeMap<String, String>,
+    reference: &BTreeMap<String, String>,
+    expected: &[Expected],
+    dropped: &[Expected],
+) -> Comparison {
     let mut differing: Vec<(String, String)> = Vec::new();
     let a = rows_of("generated", generated, &mut differing);
     let b = rows_of("reference", reference, &mut differing);
     let accepted = accept(&a, &b, expected, &mut differing);
+    let left_out = accept_dropped(&a, &b, dropped, &mut differing);
     differing.extend(
         a.iter()
             .filter(|(k, row)| b.get(*k) != Some(row) && !accepted.contains(*k))
             .map(|(k, _)| k.clone()),
     );
-    differing.extend(b.keys().filter(|k| !a.contains_key(*k)).cloned());
+    differing.extend(
+        b.keys()
+            .filter(|k| !a.contains_key(*k) && !left_out.contains(*k))
+            .cloned(),
+    );
     differing.sort();
     differing.dedup();
     let config_note = match (generated.get("config.json"), reference.get("config.json")) {
@@ -85,10 +107,44 @@ pub fn compare_expecting(
         rows: a.len(),
         reference_rows: b.len(),
         expected_rows: accepted.len(),
+        dropped_rows: left_out.len(),
     }
 }
 
 type Rows = BTreeMap<(String, String), Value>;
+
+/// The listed versions that are rightly missing: in the reference with the listed checksum, not in the generated index. Every other entry is a problem.
+fn accept_dropped(
+    generated: &Rows,
+    reference: &Rows,
+    dropped: &[Expected],
+    problems: &mut Vec<(String, String)>,
+) -> BTreeSet<(String, String)> {
+    let mut accepted = BTreeSet::new();
+    for d in dropped {
+        let key = (d.name.clone(), d.version.clone());
+        let why = if accepted.contains(&key) {
+            Some("listed twice in the dropped list")
+        } else if generated.contains_key(&key) {
+            Some("listed as dropped, but the generated index holds it (stale entry)")
+        } else {
+            match reference.get(&key) {
+                None => Some("listed as dropped, but the reference does not hold it"),
+                Some(row) if row.get("cksum").and_then(Value::as_str) != Some(&d.sha256) => {
+                    Some("listed as dropped with another checksum than the reference row")
+                }
+                Some(_) => None,
+            }
+        };
+        match why {
+            Some(why) => problems.push((d.name.clone(), format!("{}: {why}", d.version))),
+            None => {
+                accepted.insert(key);
+            }
+        }
+    }
+    accepted
+}
 
 /// The listed versions that are rightly extra: generated, not in the reference, same checksum. Every other listed entry is a problem.
 fn accept(

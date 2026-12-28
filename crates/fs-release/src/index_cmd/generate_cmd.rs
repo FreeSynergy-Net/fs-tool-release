@@ -51,7 +51,12 @@ pub fn exit_code(why: &RunError) -> i32 {
 pub fn run(args: &IndexArgs) -> i32 {
     match &args.command {
         IndexSub::Compare(c) => {
-            match compare_dirs(&c.generated, &c.reference, c.additions.as_deref()) {
+            match compare_dirs(
+                &c.generated,
+                &c.reference,
+                c.additions.as_deref(),
+                c.dropped.as_deref(),
+            ) {
                 Ok(done) => {
                     println!("{}", done.text);
                     println!("{}", done.line(&commit_of(&c.reference)));
