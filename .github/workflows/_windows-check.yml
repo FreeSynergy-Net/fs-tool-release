@@ -11,6 +11,7 @@ on:
       clippy-extra: { type: string, default: "-W clippy::pedantic", description: "Extra clippy lint flags after -D warnings -A deprecated; empty = none" }
       timeout-minutes: { type: number, default: 90, description: "Job timeout in minutes (a hanging clippy or test must not run for hours)" }
       cache: { type: boolean, default: true, description: "Rust cache on (default); false = cold run (evidence for a tag, start by workflow_dispatch)" }
+      sheet-repos: { type: string, default: "", description: "Sheet repos a test reads next to the workspace (../<repo>): entries FreeSynergy-Net/<repo>@<40 hex>, at most 8; unreviewed/* branches only (see check.yml)" }
       no-fail-fast: { type: boolean, default: true, description: "cargo test --no-fail-fast (run every test, report all failures)" }
 
 permissions:
@@ -63,6 +64,7 @@ jobs:
           components: rustfmt,clippy
           cache-key: windows
           cache: ${{ inputs.cache }}
+          sheet-repos: ${{ inputs.sheet-repos }}
       - name: Inputs are plain words (they end up on a command line)
         run: |
           set -euo pipefail
