@@ -15,8 +15,11 @@ use crate::git;
 use crate::ledger::Ledger;
 use crate::steps::{AllGreen, Frame, Identity, Step};
 
-/// The slug of the tool repo, whose own changes are always security.
-const TOOL_REPO: &str = "FreeSynergy-Net/fs-tool-release";
+/// The slugs of the tool repos (the release repo and the CI repo), whose own changes are always security.
+const TOOL_REPOS: [&str; 2] = [
+    "FreeSynergy-Net/fs-tool-release",
+    "FreeSynergy-Net/fs-tool-ci",
+];
 
 /// A stop while gathering: the step that could not be answered and the words.
 pub struct Unanswered {
@@ -67,7 +70,7 @@ pub fn facts(ctx: &Ctx, c: &Candidate, release_dir: &Path) -> Result<Facts, Unan
         .map_err(|e| unanswered("rows-found", format!("data/review-depth.toml: {e}")))
         .and_then(|t| fs_tool_review_depth::parse(&t).map_err(|e| unanswered("rows-found", e)))?;
     let listed = Listed::load(&release_dir.join("data/security-list.toml"), &c.repo);
-    let (needed, class_note) = rows_needed(&changes, &data, &listed, &ctx.target.slug, TOOL_REPO);
+    let (needed, class_note) = rows_needed(&changes, &data, &listed, &ctx.target.slug, &TOOL_REPOS);
 
     Ok(Facts {
         worktree_head,

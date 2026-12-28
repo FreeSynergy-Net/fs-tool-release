@@ -69,9 +69,9 @@ pub fn rows_needed(
     data: &Data,
     listed: &Listed,
     repo: &str,
-    tool_repo: &str,
+    tool_repos: &[&str],
 ) -> (u32, String) {
-    let v = classify(changes, data, listed, repo, tool_repo);
+    let v = classify(changes, data, listed, repo, tool_repos);
     let why = v
         .reasons
         .first()

@@ -28,7 +28,7 @@ fn rows(names: &str, diff: &str) -> u32 {
         &data(),
         &listed(),
         "FreeSynergy-Net/fs-module-planning",
-        "FreeSynergy-Net/fs-tool-release",
+        &["FreeSynergy-Net/fs-tool-release"],
     )
     .0
 }
