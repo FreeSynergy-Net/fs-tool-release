@@ -32,6 +32,9 @@ pub struct Collected {
     pub releases: Vec<Release>,
     /// What was left out.
     pub refusals: Vec<Refusal>,
+    /// Every `(crate, version)` a release of an eligible tag listed as a crate asset of its tag's shape, whether it was downloaded or attested or
+    /// not: what the org shipped, for the check that no version is missing below one that has a row.
+    pub shipped: Vec<(String, String)>,
     /// The downloaded files (the bytes the digests were taken from).
     pub downloads: Downloads,
 }
@@ -225,6 +228,7 @@ impl GhReleases {
                 );
                 continue;
             };
+            out.shipped.push((name.clone(), version.to_string()));
             if asset
                 .get("size")
                 .and_then(Value::as_u64)

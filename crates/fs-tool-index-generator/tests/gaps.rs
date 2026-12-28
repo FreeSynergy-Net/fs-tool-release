@@ -2,9 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use fs_tool_index_generator::{
-    version_gaps, Asset, ListedVersion, Lists, Release, RepoFacts, Report, Row,
-};
+use fs_tool_index_generator::{version_gaps, ListedVersion, Lists, Report, Row};
 
 fn row(name: &str, vers: &str) -> Row {
     Row {
@@ -20,25 +18,11 @@ fn row(name: &str, vers: &str) -> Row {
     }
 }
 
-fn release(tag: &str, version: &str) -> Release {
-    Release {
-        repo: RepoFacts {
-            slug: "FreeSynergy-Net/fs-core-registry".into(),
-            id: 1,
-            fork: false,
-            archived: false,
-        },
-        tag: tag.into(),
-        tag_commit: "0".repeat(40),
-        attested_at: 1,
-        assets: vec![Asset {
-            name: "fs-core-registry".into(),
-            version: version.into(),
-            sha256: "bb".into(),
-            attested_at: 1,
-            run_uri: "run".into(),
-        }],
-    }
+fn shipped(versions: &[&str]) -> Vec<(String, String)> {
+    versions
+        .iter()
+        .map(|v| ("fs-core-registry".to_owned(), (*v).to_owned()))
+        .collect()
 }
 
 fn report(rows: &[Row]) -> Report {
@@ -51,7 +35,7 @@ fn report(rows: &[Row]) -> Report {
 
 #[test]
 fn v1_a_missing_0_2_0_below_a_present_0_3_0_is_a_gap() {
-    let releases = [release("v0.2.0", "0.2.0"), release("v0.3.0", "0.3.0")];
+    let releases = shipped(&["0.2.0", "0.3.0"]);
     // the index carries 0.1.0 (imported) and 0.3.0, but 0.2.0 got no row
     let rows = [
         row("fs-core-registry", "0.1.0"),
@@ -65,7 +49,7 @@ fn v1_a_missing_0_2_0_below_a_present_0_3_0_is_a_gap() {
 
 #[test]
 fn v2_versions_in_order_and_a_missing_newest_are_no_gap() {
-    let releases = [release("v0.2.0", "0.2.0"), release("v0.3.0", "0.3.0")];
+    let releases = shipped(&["0.2.0", "0.3.0"]);
     let all = [
         row("fs-core-registry", "0.1.0"),
         row("fs-core-registry", "0.2.0"),
@@ -82,7 +66,7 @@ fn v2_versions_in_order_and_a_missing_newest_are_no_gap() {
 
 #[test]
 fn v3_a_version_in_the_skip_list_is_a_decision_and_not_a_gap() {
-    let releases = [release("v0.2.0", "0.2.0"), release("v0.3.0", "0.3.0")];
+    let releases = shipped(&["0.2.0", "0.3.0"]);
     let rows = [
         row("fs-core-registry", "0.1.0"),
         row("fs-core-registry", "0.3.0"),
@@ -100,7 +84,7 @@ fn v3_a_version_in_the_skip_list_is_a_decision_and_not_a_gap() {
 
 #[test]
 fn v4_a_shipped_version_that_is_no_semver_version_and_has_no_row_is_a_gap() {
-    let releases = [release("vnext", "next")];
+    let releases = shipped(&["next"]);
     let rows = [row("fs-core-registry", "0.1.0")];
     let gaps = version_gaps(&releases, &Lists::default(), &report(&rows));
     let key = ("fs-core-registry".to_owned(), "next".to_owned());

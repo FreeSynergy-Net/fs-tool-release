@@ -7,24 +7,20 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use semver::Version;
 
-use crate::{Lists, Release, Report};
+use crate::{Lists, Report};
 
-/// The versions that a release shipped but the report has no row for, although a HIGHER version of the same crate has one. A version in the
-/// skip list is a human decision and is not a gap. The key is `(crate name, version)`, the value says which row it sits below.
+/// The versions that were shipped but the report has no row for, although a HIGHER version of the same crate has one. `shipped` is every
+/// `(crate name, version)` the releases listed, attested or not (a version whose attestation failed is exactly the case this check is for). A
+/// version in the skip list is a human decision and is not a gap. The key is `(crate name, version)`, the value says which row it sits below.
 #[must_use]
 pub fn version_gaps(
-    releases: &[Release],
+    shipped: &[(String, String)],
     lists: &Lists,
     report: &Report,
 ) -> BTreeMap<(String, String), String> {
-    let mut shipped: BTreeSet<(String, String)> = BTreeSet::new();
-    for release in releases {
-        for asset in &release.assets {
-            shipped.insert((asset.name.clone(), asset.version.clone()));
-        }
-    }
+    let shipped: BTreeSet<&(String, String)> = shipped.iter().collect();
     let mut gaps = BTreeMap::new();
-    for (name, version) in shipped {
+    for (name, version) in shipped.into_iter().cloned() {
         let rows = report.rows.get(&name).map_or(&[][..], Vec::as_slice);
         if rows.iter().any(|row| row.vers == version) || Lists::has(&lists.skips, &name, &version) {
             continue;
