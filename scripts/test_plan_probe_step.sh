@@ -120,7 +120,11 @@ all_cases() { # <script>: every case against it
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data WITH a Cargo.toml: red, not silently ignored" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "has a Cargo.toml"
   rm "$tmp/data/Cargo.toml"
   rm "$tmp/data/scaffold.toml"
+  # a program without Rust has program.toml (fs-program/1) and no scaffold.toml: its version is the tag, cargo is never called
+  printf 'format = "fs-program/1"\n\n[program]\nname = "leer"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
   release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer"
+  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with program.toml and no scaffold.toml: tag v0.1.0 from program.toml" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.1.0"
+  rm "$tmp/data/program.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without scaffold.toml: the reader is red (never a made-up tag)" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-"
   # module data mode, both shapes: the reader and the plan ask the tool (`commands --sheet`, then `--hybrid`); needs a built fs-blueprint (else said and skipped)
   local bp="${FS_BLUEPRINT:-$(ls "${CARGO_TARGET_DIR:-$repo/target}/debug/fs-blueprint" 2>/dev/null)}"
