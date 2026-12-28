@@ -1,14 +1,13 @@
 //! Pattern: Specification (which versions of the generated index are worth keeping: the ones a live lock names and the newest of every compatible series).
 //!
 //! The rule (C7's cut 2, measured on run 52336067185): keep a version when a `Cargo.lock` of a live repo names it, or when it is the highest
-//! version of its SEMVER-COMPATIBLE series; drop the rest. A series is what Cargo calls compatible: `x.y.z` with `x >= 1` is series `x`, `0.y.z`
+//! version of its SEMVER-COMPATIBLE series; drop the rest. A yanked row is never the top while a live one exists, and a pre-release never takes the place of the newest release (it stays in addition when it is newer). A series is what Cargo calls compatible: `x.y.z` with `x >= 1` is series `x`, `0.y.z`
 //! with `y >= 1` is series `0.y`, `0.0.z` is series `0.0.z` (each its own: `^0.0.3` never matches `0.0.4`). A version that is no semver string
 //! is never dropped. Pure and deterministic: the same report and the same locks give the same files, byte for byte.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::generate::Report;
-use crate::import::version_order;
 use crate::row::{file_text, path_of, Row};
 
 /// The `(name, version)` pairs that the locks of the live repos name.
@@ -66,6 +65,35 @@ fn series(version: &str) -> Option<(u64, u64, u64)> {
     })
 }
 
+/// The versions that stay of one series: the newest NON-yanked release, the newest NON-yanked pre-release when it is newer than that release (a
+/// `1.1.0-rc.1` above `1.0.0` must not take the place of `1.0.0`: `^1` would resolve to nothing), and, when every row of the series is yanked, the
+/// newest row. Yanked rows are never a top while a non-yanked one exists.
+fn tops<'a>(rows: &[&'a Row]) -> Vec<&'a str> {
+    let parsed = |row: &&'a Row| semver::Version::parse(&row.vers).ok().map(|v| (v, *row));
+    let all: Vec<(semver::Version, &Row)> = rows.iter().filter_map(parsed).collect();
+    let live = |pre: bool| {
+        all.iter()
+            .filter(|(v, row)| !row.yanked && v.pre.is_empty() != pre)
+            .max_by(|a, b| a.0.cmp(&b.0))
+    };
+    let (release, pre) = (live(false), live(true));
+    let mut out: Vec<&str> = Vec::new();
+    if let Some((_, row)) = release {
+        out.push(&row.vers);
+    }
+    if let Some((v, row)) = pre {
+        if release.is_none_or(|(r, _)| v > r) {
+            out.push(&row.vers);
+        }
+    }
+    if out.is_empty() {
+        if let Some((_, row)) = all.iter().max_by(|a, b| a.0.cmp(&b.0)) {
+            out.push(&row.vers);
+        }
+    }
+    out
+}
+
 /// The report without the droppable versions, and the dropped `(name, version)` pairs. `files` and `rows` are rebuilt for every crate that lost a row;
 /// `red` and `first_seen` carry over unchanged.
 #[must_use]
@@ -77,25 +105,19 @@ pub fn prune(report: Report, locked: &Locked) -> (Report, Vec<(String, String)>)
     };
     let mut dropped = Vec::new();
     for (name, list) in report.rows {
-        let mut top: BTreeMap<(u64, u64, u64), &Row> = BTreeMap::new();
+        let mut by_series: BTreeMap<(u64, u64, u64), Vec<&Row>> = BTreeMap::new();
         for row in &list {
             if let Some(s) = series(&row.vers) {
-                let better = top
-                    .get(&s)
-                    .is_none_or(|old| version_order(&row.vers, &old.vers).is_gt());
-                if better {
-                    top.insert(s, row);
-                }
+                by_series.entry(s).or_default().push(row);
             }
         }
+        let top: BTreeSet<&str> = by_series.values().flat_map(|rows| tops(rows)).collect();
         let kept: Vec<Row> = list
             .iter()
             .filter(|row| {
                 let keep = series(&row.vers).is_none()
                     || locked.names(&name, &row.vers)
-                    || series(&row.vers)
-                        .and_then(|s| top.get(&s))
-                        .is_some_and(|t| t.vers == row.vers);
+                    || top.contains(row.vers.as_str());
                 if !keep {
                     dropped.push((name.clone(), row.vers.clone()));
                 }

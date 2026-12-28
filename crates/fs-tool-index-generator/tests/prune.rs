@@ -160,3 +160,49 @@ fn p9_a_lock_that_cannot_be_read_is_an_error_never_an_empty_keep_set() {
     assert!(l.add_lock("version = 3\n").is_ok());
     assert!(l.is_empty());
 }
+
+#[test]
+fn p10_a_newer_pre_release_stays_in_addition_and_never_replaces_the_release() {
+    let (out, dropped) = prune(
+        report(&[("a", "1.0.0"), ("a", "1.1.0-rc.1"), ("a", "1.1.0-rc.2")]),
+        &Locked::default(),
+    );
+    assert_eq!(kept(&out, "a"), ["1.0.0", "1.1.0-rc.2"]);
+    assert_eq!(dropped, [("a".to_string(), "1.1.0-rc.1".to_string())]);
+}
+
+fn yank(mut r: Report, name: &str, vers: &str) -> Report {
+    for row in r.rows.get_mut(name).unwrap() {
+        if row.vers == vers {
+            row.yanked = true;
+        }
+    }
+    r
+}
+
+#[test]
+fn p11_a_yanked_version_is_never_the_top_while_a_live_one_exists() {
+    let r = yank(
+        report(&[("a", "1.0.0"), ("a", "1.1.0"), ("a", "1.2.0")]),
+        "a",
+        "1.2.0",
+    );
+    let (out, dropped) = prune(r, &Locked::default());
+    assert_eq!(kept(&out, "a"), ["1.1.0"]);
+    assert_eq!(dropped.len(), 2);
+}
+
+#[test]
+fn p12_a_series_that_is_all_yanked_keeps_its_newest_row_and_a_locked_yanked_row_stays() {
+    let all_yanked = || {
+        yank(
+            yank(report(&[("a", "1.0.0"), ("a", "1.1.0")]), "a", "1.0.0"),
+            "a",
+            "1.1.0",
+        )
+    };
+    let (out, _) = prune(all_yanked(), &Locked::default());
+    assert_eq!(kept(&out, "a"), ["1.1.0"]);
+    let (out, _) = prune(all_yanked(), &locked(&[&lock_of(&[("a", "1.0.0")])]));
+    assert_eq!(kept(&out, "a"), ["1.0.0", "1.1.0"]);
+}
