@@ -104,7 +104,8 @@ fn c5_a_signer_or_import_commit_that_is_not_40_lower_case_hex_is_an_error() {
     assert!(class_file(&r, IMPORT).is_err());
     let both = combine(Report::default(), imported("fs-lib-a", "0.1.0", "bb"));
     assert!(class_file(&both, "unknown").is_err());
-    assert!(class_file(&both, &IMPORT.to_uppercase()).is_err());
+    assert!(class_file(&both, "ABCDEF0123456789ABCDEF0123456789ABCDEF01").is_err());
+    assert!(class_file(&both, "abcdef0123456789abcdef0123456789abcdef01").is_ok());
 }
 
 #[test]
@@ -149,12 +150,12 @@ fn c8_prune_keeps_the_class_of_every_kept_row_and_of_no_dropped_row() {
     let (out, dropped) = prune(both, &Locked::default());
     assert_eq!(dropped.len(), 1);
     assert_eq!(out.classes.len(), 1);
-    assert!(
+    assert_eq!(
         class_file(&out, IMPORT)
             .expect("one line per kept row")
             .lines()
-            .count()
-            == 1
+            .count(),
+        1
     );
 }
 
