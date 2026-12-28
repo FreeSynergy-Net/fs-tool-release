@@ -3,7 +3,7 @@
 # in a made-up workspace, RUNNER_TEMP and GITHUB_ENV, against a local "GitHub" (bare repos under FreeSynergy-Net/, file:// through FS_CI_PATCH_BASE).
 # Green: no file; a valid file on an unreviewed branch (job-own CARGO_HOME written, FS_CI_PATCH_MODE set, a tracked Cargo.lock taken away).
 # Red (rc 1, GITHUB_ENV empty): the file on main or a tag, a foreign index, a git url outside FreeSynergy-Net, a branch name or short sha as rev, a sha that no branch of the org repo contains,
-# an unknown table, a path, a crate twice (- and _), more than 32 crates.
+# an unknown table, a path, a crate twice (- and _), more than 64 crates.
 #   bash scripts/test_check_ci_patch.sh
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -79,9 +79,9 @@ $(entry 'Fs Core' "$SHA")"
 red "crate twice (- and _)" "$U" "$head
 $(entry fs-core-value "$SHA")
 $(entry fs_core_value "$SHA")"
-many="$head"; for n in $(seq 1 33); do many="$many
+many="$head"; for n in $(seq 1 65); do many="$many
 $(entry "fs-crate-$n" "$SHA")"; done
-red "more than 32 crates" "$U" "$many"
+red "more than 64 crates" "$U" "$many"
 # a renamed entry (two versions of one crate from two revs): `package` is allowed with a crate name, nothing else extra
 ren="$good
 fs-core-value-v030 = { git = \"https://github.com/FreeSynergy-Net/fs-core-registry\", rev = \"$SHA\", package = \"fs-core-value\" }"
@@ -89,6 +89,15 @@ ws "$ren"; go "$U"
 if [ "$rc" = 0 ] && grep -q "^fs-core-value-v030 = { git = .*, package = \"fs-core-value\" }" "$(sed -n 's/^CARGO_HOME=//p' "$tmp/genv")/config.toml"; then ok "green: a renamed entry with package"; else bad "renamed entry with package (rc $rc): $(head -c 200 "$tmp/out")"; fi
 red "package that is not a crate name" "$U" "$head
 fs-core-value-v030 = { git = \"https://github.com/FreeSynergy-Net/fs-core-registry\", rev = \"$SHA\", package = \"x y\" }"
+# the limit is 64: 64 entries are green
+sixty="$head"; for n in $(seq 1 64); do sixty="$sixty
+$(entry "fs-crate-$n" "$SHA")"; done
+ws "$sixty"; go "$U"; if [ "$rc" = 0 ]; then ok "green: 64 patched crates"; else bad "64 patched crates (rc $rc): $(head -c 160 "$tmp/out")"; fi
+# package-line in patch mode says NOT RUN in words (rc 0, no cargo); without patch mode the same call goes on to the metadata (it does not print the NOT RUN line)
+mkdir -p "$tmp/pl"; o="$(FS_CI_PATCH_MODE=1 bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
+if [ "$r" = 0 ] && grep -q "^gates-skipped: package-line (NOT RUN in patch mode" <<<"$o"; then ok "package-line: NOT RUN in patch mode, said in words"; else bad "package-line in patch mode (rc $r): $o"; fi
+o="$(env -u FS_CI_PATCH_MODE bash "$repo/scripts/package-line.sh" "$tmp/pl" 2>&1)"; r=$?
+if ! grep -q "NOT RUN in patch mode" <<<"$o"; then ok "package-line: without patch mode it does not say NOT RUN"; else bad "package-line without patch mode (rc $r): $o"; fi
 # a file with CRLF line ends (a Windows checkout) is read the same way and no CR reaches a sha
 ws "${good//$'\n'/$'\r\n'}"; go "$U"
 if [ "$rc" = 0 ] && ! grep -q $'\r' "$(sed -n 's/^CARGO_HOME=//p' "$tmp/genv")/config.toml"; then ok "green: CRLF file, no CR in the written config"; else bad "CRLF file (rc $rc): $(head -c 200 "$tmp/out")"; fi

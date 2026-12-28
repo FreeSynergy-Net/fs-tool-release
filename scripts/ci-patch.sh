@@ -2,7 +2,7 @@
 # Pattern: none (script). The step "Patch by sha" of the setup-rust action: runs BEFORE the first fetch or resolve of every job that sets up Rust (env: REF = the ref of the run, WD = the workspace directory).
 # Patch by sha: a branch whose neighbour crates are not in the index yet carries `.fs/ci-patch.toml` (a cargo config fragment). It is read ONLY on `unreviewed/*` branches (a tag or main run
 # with the file is red) and validated: tables `registries.freesynergy.index` = the org index and `patch.freesynergy.<crate> = { git = https://github.com/FreeSynergy-Net/<repo>, rev = <40 hex> }`,
-# nothing else, at most 32 crates, no crate twice (`-` and `_` are one spelling). A rev must be a commit that a branch (refs/heads/*) of that ORG repo contains: GitHub serves a commit of any
+# nothing else, at most 64 crates, no crate twice (`-` and `_` are one spelling). A rev must be a commit that a branch (refs/heads/*) of that ORG repo contains: GitHub serves a commit of any
 # fork of the network by its sha, so the sha alone proves nothing; each repo is cloned bare and blobless and asked `for-each-ref --contains`. The validated text goes to a CARGO_HOME of THIS job
 # (under RUNNER_TEMP, through GITHUB_ENV), never into a home that outlives the job. The lock is made in CI and never committed (library mode runs without --locked); a tracked lock is taken away in
 # this workspace only. FS_CI_PATCH_MODE=1 lets the sources gates accept git sources of github.com/FreeSynergy-Net in this mode and says so in their output; main and tags keep the full gates.
@@ -27,7 +27,7 @@ if r.get("freesynergy", {}).get("index", "https://github.com/FreeSynergy-Net/fs-
 p = d.get("patch", {})
 if set(p) - {"freesynergy"}: bad("patch: only the table freesynergy")
 entries = p.get("freesynergy", {})
-if len(entries) > 32: bad("more than 32 patched crates")
+if len(entries) > 64: bad("more than 64 patched crates")
 seen = set(); out = ['[registries.freesynergy]', 'index = "https://github.com/FreeSynergy-Net/fs-crates"', '', '[patch.freesynergy]']; pairs = set()
 for name, v in entries.items():
     if not re.fullmatch(r"[a-z0-9_-]+", name): bad("crate name " + repr(name))
