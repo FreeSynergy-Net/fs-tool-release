@@ -93,7 +93,7 @@ pub fn run(args: &IndexArgs) -> i32 {
     }
 }
 
-/// `fetch-locks`: the root `Cargo.lock` of every live repo into an empty folder. rc 0 written, 3 GitHub could not be asked, 1 red; the LAST line is `result=...`.
+/// `fetch-locks`: every tracked `Cargo.lock` (root and nested) of every live repo into an empty folder. rc 0 written, 3 GitHub could not be asked, 1 red; the LAST line is `result=...`.
 fn fetch_locks_cmd(args: &FetchLocksArgs) -> i32 {
     let fetched = Gh::production(&GH_PATHS)
         .map_err(|_| RunError::Red("no gh at a listed path".to_string()))
