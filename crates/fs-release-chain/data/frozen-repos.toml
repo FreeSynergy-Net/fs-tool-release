@@ -59,7 +59,7 @@ since = "2026-12-23"
 value_switches = []
 
 [[repo]]
-name = "fs-module-decision"
+name = "fs-module-decisions"
 class = "sheet+natives"
 since = "2026-12-23"
 value_switches = []
