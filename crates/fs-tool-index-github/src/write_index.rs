@@ -4,7 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use fs_tool_index_generator::{class_file, import_triples, read_index_dir, rows_of_index, Locked};
+use fs_tool_index_generator::{
+    class_file, import_triples, read_index_dir, render_dropped_file, rows_of_index, Locked,
+};
 
 use crate::config::config_json;
 use crate::gh::Gh;
@@ -62,6 +64,8 @@ pub struct Written {
     pub import_commit: String,
     /// Versions the locks rule left out of the files (0 without locks).
     pub dropped: usize,
+    /// The dropped file: `name version sha256` of every version the locks rule left out (empty without locks).
+    pub dropped_list: String,
     /// The `[[crate]]` entries of every imported version of the files (name, version, sha256 of the old index row): the text for the import list of the
     /// publish repo.
     pub import_triples: String,
@@ -138,7 +142,8 @@ pub fn generate_to_folder(
             .collect(),
         tool_commit: run.tool_commit,
         import_commit: run.import_commit,
-        dropped,
+        dropped: dropped.len(),
+        dropped_list: render_dropped_file(&dropped),
         import_triples: triples,
     })
 }

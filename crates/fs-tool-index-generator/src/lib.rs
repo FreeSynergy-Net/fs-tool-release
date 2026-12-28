@@ -12,6 +12,7 @@ mod combine;
 mod compare;
 mod crate_dir;
 mod data_lists;
+mod dropped;
 mod extra_file;
 mod gaps;
 mod generate;
@@ -35,6 +36,7 @@ pub use data_lists::{
     parse_registry_address, parse_skips, parse_transfers, AcceptedWorkflow, PinnedOwner,
     RegistryAddresses, SIGNER_ORG,
 };
+pub use dropped::{parse_dropped_file, render_dropped_file, DroppedRow};
 pub use extra_file::{check_extra, ExtraRow, OldIndexHistory};
 pub use gaps::version_gaps;
 pub use generate::{generate, Report};

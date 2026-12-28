@@ -46,6 +46,10 @@ pub struct GenerateArgs {
     /// repo. It must not exist yet.
     #[arg(long)]
     pub import_triples: Option<PathBuf>,
+    /// A file to write the dropped versions to (`name`, `version`, `sha256`, TAB separated, sorted): what `--locks` left out, for `compare --dropped`. It must
+    /// not exist yet.
+    #[arg(long)]
+    pub dropped_out: Option<PathBuf>,
 }
 
 #[derive(Args, Debug)]
