@@ -13,13 +13,31 @@ const REAL: &str = include_str!("../../../data/expected-additions.toml");
 
 const REGISTRY: &str = "FreeSynergy-Net/fs-core-registry";
 const OBJECT: &str = "FreeSynergy-Net/fs-core-object";
+const REGISTRY_SHA_1: &str = "e9fb170f1e94c266fc46e29860211f65609d5208";
 const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
 const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
 const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
 const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 19] = [
+const WANTED: [(&str, &str, &str, &str, &str); 24] = [
+    ("fs-core-code", "0.1.0", REGISTRY, "v0.1.0", REGISTRY_SHA_1),
+    (
+        "fs-core-command",
+        "0.1.0",
+        REGISTRY,
+        "v0.1.0",
+        REGISTRY_SHA_1,
+    ),
+    (
+        "fs-core-registry",
+        "0.1.0",
+        REGISTRY,
+        "v0.1.0",
+        REGISTRY_SHA_1,
+    ),
+    ("fs-core-time", "0.1.0", REGISTRY, "v0.1.0", REGISTRY_SHA_1),
+    ("fs-core-value", "0.1.0", REGISTRY, "v0.1.0", REGISTRY_SHA_1),
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -204,8 +222,8 @@ fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
     let refused = check_attested_origin(&parsed.attested, &without, &report).unwrap_err();
     assert_eq!(
         refused.len(),
-        15,
-        "the fifteen registry crates (three tags) have no release"
+        20,
+        "the twenty registry crates (four tags) have no release"
     );
 
     let mut moved = releases;
