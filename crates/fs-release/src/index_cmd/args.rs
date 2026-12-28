@@ -40,13 +40,13 @@ pub struct GenerateArgs {
     pub out: PathBuf,
     /// A folder of `<repo>.lock` files (every tracked `Cargo.lock`, root and nested, of every live repo): with it the index keeps only the versions a lock names and the newest
     /// of every compatible series. Without it the index holds every version. A folder that names no version is red.
-    #[arg(long)]
+    #[arg(long, requires_all = ["served", "dropped_in"])]
     pub locks: Option<PathBuf>,
     /// The index that was DEPLOYED last (a folder of index files: the pruned one the site serves): every row in it stays and may neither vanish nor change.
-    /// Needed from the second deploy on; only with `--locks`.
+    /// `--locks` needs it: the first deploy passes an empty folder, never nothing (a run that forgets it would prune without the deployed-row guard).
     #[arg(long, requires = "locks")]
     pub served: Option<PathBuf>,
-    /// The dropped file of the earlier runs (`--dropped-out`): a version it names may not come back with another checksum. Only with `--locks`.
+    /// The dropped file of the earlier runs (`--dropped-out`): a version it names may not come back with another checksum. `--locks` needs it: the first deploy passes an empty file.
     #[arg(long, requires = "locks")]
     pub dropped_in: Option<PathBuf>,
     /// A file to write the `[[crate]]` entries (name, version, sha256) of every imported version of the index to, for the import list of the publish

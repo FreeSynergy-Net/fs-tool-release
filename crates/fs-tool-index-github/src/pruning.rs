@@ -89,18 +89,34 @@ pub fn keep_set(pruning: &Pruning) -> Locked {
 
 /// The dropped list after a run: what earlier runs dropped and this run dropped, without the versions that are in the files of this run.
 #[must_use]
+///
+/// # Errors
+/// The same version is remembered and dropped now with two checksums (nothing is written; the next run would refuse the file anyway).
 pub fn dropped_list(
     pruning: Option<&Pruning>,
     kept: &Report,
     dropped: Vec<DroppedRow>,
-) -> Vec<DroppedRow> {
+) -> Result<Vec<DroppedRow>, RunError> {
     let mut all = pruning.map(|p| p.remembered.clone()).unwrap_or_default();
     all.extend(dropped);
+    let mut seen: BTreeMap<Key, &str> = BTreeMap::new();
+    for d in &all {
+        let key = (d.name.clone(), d.version.clone());
+        if seen
+            .insert(key, &d.sha256)
+            .is_some_and(|old| old != d.sha256)
+        {
+            return Err(RunError::Red(format!(
+                "RED, nothing written: {} {} is dropped with two checksums",
+                d.name, d.version
+            )));
+        }
+    }
     all.retain(|d| {
         !kept
             .rows
             .get(&d.name)
             .is_some_and(|rows| rows.iter().any(|r| r.vers == d.version))
     });
-    all
+    Ok(all)
 }

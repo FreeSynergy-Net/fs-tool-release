@@ -122,7 +122,7 @@ pub fn generate_to_folder(
     let keep = pruning.map(keep_set);
     let (report, dropped_now) = prune_run(run.report, keep.as_ref())?;
     let newly = dropped_now.len();
-    let dropped = dropped_list(pruning, &report, dropped_now);
+    let dropped = dropped_list(pruning, &report, dropped_now)?;
     let mut files = report.files.clone();
     // The class of every .crate is written by the producer and named in the manifest: the publish step never infers it.
     files.insert(
