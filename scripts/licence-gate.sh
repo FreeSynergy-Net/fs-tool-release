@@ -33,12 +33,7 @@ fi
 got="$("$bin" --version 2>&1)" || notrun "$bin --version failed"
 [ "$got" = "cargo-deny $version" ] || notrun "found '$got', the pin is cargo-deny $version"
 echo "licence gate: $got, policy $config, workspace $root"
-# patch mode (set by the check workflow step `Patch by sha` only on unreviewed branches): git sources of github.com/FreeSynergy-Net are allowed in a COPY of the policy; main and tags keep the policy as it is
-if [ "${FS_CI_PATCH_MODE:-}" = 1 ]; then
-  patched="$(mktemp "${FS_TOOLS_DIR:-${RUNNER_TEMP:-${XDG_CACHE_HOME:-$HOME/.cache}}}/deny-patch-mode.XXXXXX")" || notrun "cannot make the patch-mode policy"
-  sed '/^\[sources\]$/a allow-org = { github = ["FreeSynergy-Net"] }' "$config" >"$patched" || notrun "cannot write the patch-mode policy"
-  grep -q '^allow-org' "$patched" || notrun "the policy has no [sources] table for patch mode"
-  config="$patched"; echo "licence gate: PATCH MODE (git sources of github.com/FreeSynergy-Net allowed, policy copy $config)"
-fi
+# patch mode (FS_CI_PATCH_MODE=1, scripts/ci-patch.sh): nothing to change here, configs/deny.toml already allows git sources of github.com/FreeSynergy-Net (allow-org); a second allow-org key made cargo-deny refuse the config
+[ "${FS_CI_PATCH_MODE:-}" = 1 ] && echo "licence gate: PATCH MODE (git sources of github.com/FreeSynergy-Net are allowed by the policy as it is)"
 lockflag=(--locked); [ "${FS_GATES_LOCK_MODE:-}" = library ] && lockflag=() # library mode (set by gates.sh only: no committed lock): cargo-deny reads the lock cargo makes
 "$bin" --manifest-path "$root/Cargo.toml" --workspace ${lockflag[@]+"${lockflag[@]}"} --config "$config" check licenses bans sources

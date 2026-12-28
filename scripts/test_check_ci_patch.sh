@@ -82,6 +82,18 @@ $(entry fs_core_value "$SHA")"
 many="$head"; for n in $(seq 1 33); do many="$many
 $(entry "fs-crate-$n" "$SHA")"; done
 red "more than 32 crates" "$U" "$many"
+# a renamed entry (two versions of one crate from two revs): `package` is allowed with a crate name, nothing else extra
+ren="$good
+fs-core-value-v030 = { git = \"https://github.com/FreeSynergy-Net/fs-core-registry\", rev = \"$SHA\", package = \"fs-core-value\" }"
+ws "$ren"; go "$U"
+if [ "$rc" = 0 ] && grep -q "^fs-core-value-v030 = { git = .*, package = \"fs-core-value\" }" "$(sed -n 's/^CARGO_HOME=//p' "$tmp/genv")/config.toml"; then ok "green: a renamed entry with package"; else bad "renamed entry with package (rc $rc): $(head -c 200 "$tmp/out")"; fi
+red "package that is not a crate name" "$U" "$head
+fs-core-value-v030 = { git = \"https://github.com/FreeSynergy-Net/fs-core-registry\", rev = \"$SHA\", package = \"x y\" }"
+# a file with CRLF line ends (a Windows checkout) is read the same way and no CR reaches a sha
+ws "${good//$'\n'/$'\r\n'}"; go "$U"
+if [ "$rc" = 0 ] && ! grep -q $'\r' "$(sed -n 's/^CARGO_HOME=//p' "$tmp/genv")/config.toml"; then ok "green: CRLF file, no CR in the written config"; else bad "CRLF file (rc $rc): $(head -c 200 "$tmp/out")"; fi
+# the licence gate adds no second allow-org (the policy already has one: a duplicate key is refused by cargo-deny)
+if [ "$(grep -c '^allow-org' "$repo/configs/deny.toml")" = 1 ] && ! grep -v '^#' "$repo/scripts/licence-gate.sh" | grep -q "allow-org"; then ok "one allow-org in the policy, none added by the licence gate"; else bad "allow-org count"; fi
 # the patch must not reach a build of the tool itself (its lock is --locked): ci-patch.sh records the CARGO_HOME of before, scripts/tool-cargo.sh goes back to it
 ws "$good"; CARGO_HOME="$tmp/orig-home" go "$U"
 if grep -q "^FS_CI_ORIG_CARGO_HOME=$tmp/orig-home$" "$tmp/genv"; then ok "the CARGO_HOME of before the patch is recorded"; else bad "FS_CI_ORIG_CARGO_HOME missing or wrong: $(cat "$tmp/genv")"; fi
@@ -93,6 +105,9 @@ o="$(PATH="$tmp/fakebin:$PATH" CARGO_HOME=/same bash "$repo/scripts/tool-cargo.s
 for f in scripts/doors-gate.sh scripts/commands-gate.sh scripts/bin-build-gate.sh scripts/sources-gate.sh actions/pointer-probe/action.yml actions/library-plan/action.yml actions/semver-baseline/action.yml; do
   if grep -qE '(^|[ (&;])cargo (build|run) ' "$repo/$f"; then bad "$f builds the tool with a plain cargo (it must use scripts/tool-cargo.sh)"; else ok "$f builds the tool through tool-cargo.sh"; fi
 done
+# every `cargo install` of the tool in the workflows goes through the CARGO_HOME of before the patch (the caller's patched home must not shape the build of the tool)
+miss="$(grep -rnE 'cargo install .*FreeSynergy-Net/fs-(tool-)?release' "$repo/.github/workflows" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#' | grep -v 'CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-' || true)"
+if [ -z "$miss" ]; then ok "every cargo install of the tool in the workflows uses the CARGO_HOME of before the patch"; else bad "cargo install of the tool without the original CARGO_HOME: $(echo "$miss" | head -3 | cut -c1-120)"; fi
 # Every internal setup-rust ref of the workflows names a commit whose action.yml HAS the step `Patch by sha` (else no job patches at all: a pin on an older sha silently drops the patch).
 # Where the history does not hold a sha (a shallow checkout) the row cannot judge and says so locally; with CI set it is red (the lint checkout takes the whole history).
 pin_has_step() { git -C "$repo" show "$1:actions/setup-rust/action.yml" 2>/dev/null | grep -q "Patch by sha"; }

@@ -33,17 +33,20 @@ for name, v in entries.items():
     if not re.fullmatch(r"[a-z0-9_-]+", name): bad("crate name " + repr(name))
     if name.replace("_", "-") in seen: bad(name + " twice (- and _ are one spelling)")
     seen.add(name.replace("_", "-"))
-    if not isinstance(v, dict) or set(v) != {"git", "rev"}: bad(name + ": exactly git and rev")
+    if not isinstance(v, dict) or not {"git", "rev"} <= set(v) or set(v) - {"git", "rev", "package"}: bad(name + ": git and rev, and optionally package")
+    pkg = v.get("package")
+    if pkg is not None and (not isinstance(pkg, str) or not re.fullmatch(r"[a-z0-9_-]+", pkg)): bad(name + ": package must be a crate name")
     if not re.fullmatch(r"https://github\.com/FreeSynergy-Net/[A-Za-z0-9._-]+", v["git"]): bad(name + ": git must be a repo of FreeSynergy-Net on github.com")
     if not re.fullmatch(r"[0-9a-f]{40}", v["rev"]): bad(name + ": rev must be a full 40-hex commit sha")
-    out.append(f'{name} = {{ git = "{v["git"]}", rev = "{v["rev"]}" }}')
+    out.append(f'{name} = {{ git = "{v["git"]}", rev = "{v["rev"]}"' + (f', package = "{pkg}"' if pkg else "") + " }")
     pairs.add(v["git"] + " " + v["rev"])
-open(os.environ["OUT"], "w").write("\n".join(out) + "\n")
-open(os.environ["PAIRS"], "w").write("\n".join(sorted(pairs)) + "\n")
+open(os.environ["OUT"], "w", newline="\n").write("\n".join(out) + "\n")
+open(os.environ["PAIRS"], "w", newline="\n").write("\n".join(sorted(pairs)) + "\n")
 PY
 # every rev must be a commit that a branch of that org repo contains (the base of the clone is FS_CI_PATCH_BASE, only for the self test)
 base="${FS_CI_PATCH_BASE:-https://github.com}"
 while read -r url rev; do
+  url="${url%$'\r'}"; rev="${rev%$'\r'}" # a CR must never stay on a sha (Windows bash)
   [ -n "$url" ] || continue
   repo="${url##*/}"; clone="$work/clone-$repo"
   if [ ! -d "$clone" ]; then git clone --quiet --bare --filter=blob:none --no-checkout "$base/FreeSynergy-Net/$repo.git" "$clone" || { echo "::error::cannot clone $url"; exit 1; }; fi
