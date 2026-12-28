@@ -63,7 +63,7 @@ fn find_takes_a_crate_from_the_one_checkout_that_holds_it_and_names_the_missing_
     );
     // the second one is two levels down: out of the depth of 1, so it is missing, never found by a wider search
     assert_eq!(found.missing, ["fs-core-nothing", "fs-core-value"]);
-    assert!(found.ambiguous.is_empty());
+    assert_eq!(found.ambiguous.len(), 0);
 }
 
 #[test]
@@ -91,7 +91,7 @@ fn a_crate_in_two_checkouts_is_ambiguous_and_not_patched() {
     package(&t.path().join("a/fs-core-time"), "fs-core-time", "");
     package(&t.path().join("b/fs-core-time"), "fs-core-time", "");
     let found = find(&names(&["fs-core-time"]), &[t.path().to_path_buf()], 3);
-    assert!(found.patched.is_empty());
+    assert_eq!(found.patched.len(), 0);
     assert_eq!(found.ambiguous.len(), 1);
     assert_eq!(found.ambiguous[0].0, "fs-core-time");
     assert_eq!(found.ambiguous[0].1.len(), 2);
@@ -171,7 +171,7 @@ fn a_path_with_a_control_character_is_refused_and_a_quote_or_backslash_stays_one
     let t = tempfile::tempdir().unwrap();
     package(&t.path().join("a\nb/fs-core-time"), "fs-core-time", "");
     let found = find(&names(&["fs-core-time"]), &[t.path().to_path_buf()], 3);
-    assert!(found.patched.is_empty());
+    assert_eq!(found.patched.len(), 0);
     assert_eq!(found.refused, ["fs-core-time"]);
     // quote and backslash are escaped by the writer: the text parses to the one expected table and nothing else
     let mut found = find(&names(&[]), &[], 1);
