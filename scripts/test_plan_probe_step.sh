@@ -110,20 +110,22 @@ all_cases() { # <script>: every case against it
   # kind data (pure data repo: scaffold.toml, NO Cargo.toml): the tag comes from scaffold.toml, `cargo` is never called (a cargo that fails on any call stands in front of PATH)
   rm -rf "$tmp/data"; mkdir -p "$tmp/data/.github/workflows" "$tmp/cargo-fails"
   printf '#!/usr/bin/env bash\necho "cargo must not be called for kind data" >&2\nexit 101\n' >"$tmp/cargo-fails/cargo"; chmod +x "$tmp/cargo-fails/cargo"
-  printf 'schema = 2\n\n[program]\nname = "leer"\nversion = "0.0.7"\n' >"$tmp/data/scaffold.toml"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer"
+  printf 'schema = 2\n\n[program]\nname = "blank"\nversion = "0.0.7"\n' >"$tmp/data/scaffold.toml"
+  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without Cargo.toml: no cargo metadata, tag v0.0.7 from scaffold.toml, plan green" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.0.7"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data says out loud that the Cargo part is skipped" "$s" "$tmp/data" "probe=true plan_rc=0" "the cargo part of the plan probe is skipped"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer" "binaries: x"
+  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank" "binaries: x"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with binaries: the plan is red (its own message)" "$s" "$tmp/data" "probe=true plan_rc=1" "has no binary"
   printf '[package]\nname = "x"\nversion = "0.0.7"\n' >"$tmp/data/Cargo.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data WITH a Cargo.toml: red, not silently ignored" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "has a Cargo.toml"
   rm "$tmp/data/Cargo.toml"
   rm "$tmp/data/scaffold.toml"
   # a program without Rust has program.toml (fs-program/1) and no scaffold.toml: its version is the tag, cargo is never called
-  printf 'format = "fs-program/1"\n\n[program]\nname = "leer"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: leer"
+  printf 'format = "fs-program/1"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
+  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with program.toml and no scaffold.toml: tag v0.1.0 from program.toml" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.1.0"
+  printf 'format = "other/9"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
+  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with a program.toml of another format: red, it names no tag" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "not \"fs-program/1\""
   rm "$tmp/data/program.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without scaffold.toml: the reader is red (never a made-up tag)" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-"
   # module data mode, both shapes: the reader and the plan ask the tool (`commands --sheet`, then `--hybrid`); needs a built fs-blueprint (else said and skipped)
@@ -205,7 +207,8 @@ mutant "booleans are passed as Python words" 's/\("true" if v else "false"\) if 
 mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mine/'
 mutant "kind data still calls cargo" 's/if vals\["kind"\] == "data":/if False:/'
 mutant "kind data with Cargo.toml passes" 's/and os.path.exists\(os.path.join\(workdir, "Cargo.toml"\)\)/and False/'
-mutant "kind data tag fixed" 's/tag = "v" \+ str\(tomllib.load\(f\)\["program"\]\["version"\]\)/tag = "v0.0.1"/'
+mutant "kind data tag fixed" 's/tag = "v" \+ str\(doc\["program"\]\["version"\]\)/tag = "v0.0.1"/'
+mutant "program.toml format not checked" 's/if src == "program.toml" and doc.get\("format"\) != "fs-program\/1":/if False:/'
 mutant "kind data skip not announced" 's/the cargo part of the plan probe is skipped/x/'
 mutant "working directory ignored" 's/workdir = os.path.join\(root, vals\["working-directory"\]\)/workdir = root/'
 

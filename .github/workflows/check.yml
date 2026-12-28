@@ -541,7 +541,12 @@ jobs:
               # the version file of a data repo: scaffold.toml (blueprint shape) or, when that is not there, program.toml (format fs-program/1, a program without Rust); never a made-up tag
               src = "scaffold.toml" if os.path.exists(os.path.join(workdir, "scaffold.toml")) else "program.toml"
               with open(os.path.join(workdir, src), "rb") as f:
-                  tag = "v" + str(tomllib.load(f)["program"]["version"])
+                  doc = tomllib.load(f)
+              if src == "program.toml" and doc.get("format") != "fs-program/1":
+                  # a stray program.toml of another format must never name a tag
+                  print(f'::error::program.toml has format {doc.get("format")!r}, not "fs-program/1": it cannot name the tag')
+                  sys.exit(1)
+              tag = "v" + str(doc["program"]["version"])
               print(f"::notice::kind data: the cargo part of the plan probe is skipped (no cargo metadata), tag {tag} from {src}")
               put("tag", tag)
           elif vals["kind"] == "module" and not vals["binaries"]:
