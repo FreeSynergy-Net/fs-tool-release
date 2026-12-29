@@ -108,3 +108,52 @@ fn what_cannot_be_read_is_an_error_not_green() {
     put(&t.path().join("Cargo.lock"), "not = [toml");
     assert!(check_dir(t.path(), &frozen()).is_err());
 }
+
+#[test]
+fn a_path_that_starts_with_the_repo_name_is_red() {
+    let t = tempfile::tempdir().unwrap();
+    put(
+        &t.path().join("Cargo.toml"),
+        &package("p = { path = \"fs-module-movie/crates/x\" }\n"),
+    );
+    assert_eq!(check_dir(t.path(), &frozen()).unwrap().len(), 1);
+}
+
+#[test]
+fn patch_and_replace_tables_are_read() {
+    let t = tempfile::tempdir().unwrap();
+    put(
+        &t.path().join("Cargo.toml"),
+        &format!(
+            "{}\n[patch.crates-io]\nq = {{ git = \"https://github.com/FreeSynergy-Net/fs-module-movie\" }}\n\n[replace]\nr = {{ path = \"../fs-module-movie\" }}\n",
+            package("serde = \"1\"\n")
+        ),
+    );
+    assert_eq!(check_dir(t.path(), &frozen()).unwrap().len(), 2);
+}
+
+#[test]
+fn a_checkout_is_not_red_for_its_own_crates() {
+    let t = tempfile::tempdir().unwrap();
+    // the checkout itself carries fs-conformance (pinned to the frozen fs-kernel-types): a fix release of that repo
+    put(
+        &t.path().join("Cargo.toml"),
+        "[package]\nname = \"fs-conformance\"\nversion = \"0.1.1\"\n",
+    );
+    put(
+        &t.path().join("Cargo.lock"),
+        "[[package]]\nname = \"fs-conformance\"\nversion = \"0.1.1\"\n",
+    );
+    assert!(check_dir(t.path(), &frozen()).unwrap().is_empty());
+}
+
+#[test]
+fn a_binary_without_a_lock_is_red_a_library_without_a_lock_is_not() {
+    let t = tempfile::tempdir().unwrap();
+    put(&t.path().join("Cargo.toml"), &package("serde = \"1\"\n"));
+    assert!(check_dir(t.path(), &frozen()).unwrap().is_empty());
+    put(&t.path().join("src/main.rs"), "fn main() {}\n");
+    let red = check_dir(t.path(), &frozen()).unwrap();
+    assert_eq!(red.len(), 1, "{red:?}");
+    assert!(red[0].starts_with("Cargo.lock is missing"));
+}
