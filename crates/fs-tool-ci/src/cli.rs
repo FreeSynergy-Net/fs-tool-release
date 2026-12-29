@@ -53,6 +53,8 @@ enum Sub {
     OldUrlCount(crate::old_url_count::OldUrlCountArgs),
     /// The wasm32 gate: the listed packages of this repo compile for wasm32-unknown-unknown and hold no OS token outside cfg items; exceptions are counted (rc 1 = a finding, 2 = bad input).
     WasmCheck(crate::wasm_check::WasmCheckArgs),
+    /// The per-repo test cfg: `run` runs a command once per rustc cfg the closed list `data/test-cfg.toml` names for the repo, `clean` refuses a repo that sets a listed cfg itself.
+    TestCfg(crate::test_cfg::TestCfgArgs),
     /// The family gate of the new core repos: no crate `fs-kernel-*` or `fs-lib-*` in the crate tree (rc 1 = a finding, 2 = bad input).
     CheckCoreFamily(crate::core_family::CoreFamilyArgs),
     /// A crate that is no frontend crate may not depend on one (CLAUDE-2-design section 7): data/frontend-isolation.toml lists the frontend crates.
@@ -101,6 +103,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::RetiredCount(a) => crate::retired_count::run(&a),
         Sub::OldUrlCount(a) => crate::old_url_count::run(&a),
         Sub::WasmCheck(a) => crate::wasm_check::run(&a),
+        Sub::TestCfg(a) => crate::test_cfg::run(&a),
         Sub::CheckCoreFamily(a) => crate::core_family::run(&a),
         Sub::CheckFrontendIsolation(a) => crate::isolation::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),

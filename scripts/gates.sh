@@ -257,6 +257,11 @@ else
   if [ -n "${FS_GATES_ALSO_PROFILE:-}" ]; then thensel=(--then-profile "$FS_GATES_ALSO_PROFILE"); fi
   step test error bash "$here/test-gate.sh" ${thensel[@]+"${thensel[@]}"} ${profsel[@]+"${profsel[@]}"} "${testsel[@]}" --all-features --locked "${skip[@]}"
   step doctest error bash "$here/test-gate.sh" --doc "${testsel[@]}" --all-features --locked --no-fail-fast
+  # per-repo test cfg (data/test-cfg.toml, `fs-ci test-cfg`, caller scripts/test-cfg-gate.sh): a repo the tool data lists runs the test leg and clippy once more with `--cfg <name>` appended to RUSTFLAGS (own
+  # target dir, FS_TEST_CFG set); any other repo and every tag run prints a `gates-skipped:` line. The normal test and clippy legs above stay byte-identical. Rows: crates/fs-tool-ci/tests/test_cfg.rs.
+  cfglock=(--locked); [ "$FS_GATES_LOCK_MODE" = library ] && cfglock=()
+  step test-cfg error bash "$here/test-cfg-gate.sh" run "$root" -- bash "$here/test-gate.sh" "${testsel[@]}" --all-features --locked "${skip[@]}"
+  step clippy-cfg lint bash "$here/test-cfg-gate.sh" run "$root" -- cargo clippy "${testsel[@]}" --all-targets --all-features "${cfglock[@]}" --keep-going -- "${GATES_CLIPPY_TAIL[@]}"
   # landing head (push on main; FS_GATES_LAND_PROFILES / FS_GATES_LAND_BASE from check.yml): picture and platform once more, for the changed crates and their dependants (own steps `test-<profile>`)
   gates_land_steps
   fi
@@ -267,6 +272,7 @@ else
   if [ "$FS_GATES_LOCK_MODE" = library ]; then step sources error bash "$here/sources-gate.sh" "$root"; step package-line error bash "$here/package-line.sh" "$root"; fi
   # yaml-check and the workflows/ schema check: own file, so the evaluation of their exit codes has a test.
   step files error bash "$here/gates-files.sh" "$root"
+  step test-cfg-clean error bash "$here/test-cfg-gate.sh" clean "$root"   # a listed test cfg that the repo sets itself (cargo config, build.rs, rustflags, workflow) is red: the fake never reaches a release build
   if [ -n "$data_mode" ] && [ -f commands.toml ]; then step commands error bash "$here/commands-gate.sh" "$root"; fi
   # a HYBRID module repo (Cargo crates at the root, the sheet module in sheet/): every cargo gate runs, and the sheet is checked like a pure sheet module (`fs-blueprint commands --check`)
   if [ -z "$data_mode" ] && [ -f Cargo.toml ] && [ -f sheet/commands.toml ]; then step commands error bash "$here/commands-gate.sh" "$root"; fi
