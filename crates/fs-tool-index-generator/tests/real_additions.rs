@@ -31,7 +31,7 @@ const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
 const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 30] = [
+const WANTED: [(&str, &str, &str, &str, &str); 36] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -133,6 +133,48 @@ const WANTED: [(&str, &str, &str, &str, &str); 30] = [
         "FreeSynergy-Net/fs-core-format",
         "v0.1.0",
         "6f52961fd1187a9b544e5880efe5cf0957b9d8b5",
+    ),
+    (
+        "fs-core-characters",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-code",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-command",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-registry",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-time",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-value",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
     ),
 ];
 
