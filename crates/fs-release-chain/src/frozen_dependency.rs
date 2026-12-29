@@ -94,7 +94,7 @@ fn dependencies(doc: &toml::Table) -> Vec<(String, toml::Value)> {
     rows
 }
 
-/// Every `Cargo.toml` below `dir` (not in `target` or `.git`; symbolic links are not followed). A folder that cannot be read is an error.
+/// Every `Cargo.toml` below `dir` (not in `target` or `.git`). A folder that cannot be read, and a symbolic link below `dir` (cargo follows it, this walk does not), are errors.
 fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     let entries = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     for e in entries {
