@@ -17,9 +17,15 @@ const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
 const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
 const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
 const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
+const CONNECTION_ROOT: &str = "FreeSynergy-Net/fs-connection-root";
+const CONNECTION_ROOT_SHA: &str = "8a504ead0468584eb19ec513e2be5acdb3d15e13";
+const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
+const RASTER_SHA: &str = "2f92ca2d74e3fdd9d71827547db44b84939dd159";
+const STYLESHEET: &str = "FreeSynergy-Net/fs-object-stylesheet";
+const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 19] = [
+const WANTED: [(&str, &str, &str, &str, &str); 22] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -75,6 +81,21 @@ const WANTED: [(&str, &str, &str, &str, &str); 19] = [
     ),
     ("fs-object", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
     ("fs-objects", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    (
+        "fs-connection-contract",
+        "0.1.0",
+        CONNECTION_ROOT,
+        "v0.1.0",
+        CONNECTION_ROOT_SHA,
+    ),
+    ("fs-object-raster", "0.1.0", RASTER, "v0.1.0", RASTER_SHA),
+    (
+        "fs-object-stylesheet",
+        "0.1.0",
+        STYLESHEET,
+        "v0.1.0",
+        STYLESHEET_SHA,
+    ),
 ];
 
 fn hex(text: &str, len: usize) -> bool {
