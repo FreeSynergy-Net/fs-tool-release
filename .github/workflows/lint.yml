@@ -266,6 +266,10 @@ jobs:
         id: nextest-profile
         continue-on-error: true
         run: bash scripts/test_nextest_profile.sh
+      - name: per-repo test cfg (test-cfg-gate.sh, a listed repo gets the cfg appended in the test and clippy leg, unlisted repo and tag run skipped, bad data refused, stub cargo)
+        id: test-cfg-gate
+        continue-on-error: true
+        run: bash scripts/test_test_cfg_gate.sh
       - name: typing test, caret and field detection on synthetic pictures
         id: typing-test-caret
         continue-on-error: true
@@ -317,6 +321,7 @@ jobs:
             pin-kaskade-scripts ${{ steps.pin-kaskade-scripts.outcome }}
             packaging-tests-plan ${{ steps.packaging-tests-plan.outcome }}
             nextest-profile ${{ steps.nextest-profile.outcome }}
+            test-cfg-gate ${{ steps.test-cfg-gate.outcome }}
             typing-test-caret ${{ steps.typing-test-caret.outcome }}
         run: |
           red=0

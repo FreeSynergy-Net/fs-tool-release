@@ -257,6 +257,10 @@ else
   if [ -n "${FS_GATES_ALSO_PROFILE:-}" ]; then thensel=(--then-profile "$FS_GATES_ALSO_PROFILE"); fi
   step test error bash "$here/test-gate.sh" ${thensel[@]+"${thensel[@]}"} ${profsel[@]+"${profsel[@]}"} "${testsel[@]}" --all-features --locked "${skip[@]}"
   step doctest error bash "$here/test-gate.sh" --doc "${testsel[@]}" --all-features --locked --no-fail-fast
+  # per-repo test cfg (data/test-cfg.toml, scripts/test-cfg-gate.sh): a repo the tool data lists runs the test leg and clippy once more with `--cfg <name>` appended to RUSTFLAGS (own target dir, FS_TEST_CFG set);
+  # any other repo and every tag run prints a `gates-skipped:` line. The normal test and clippy legs above stay byte-identical. Self test: scripts/test_test_cfg_gate.sh.
+  step test-cfg error bash "$here/test-cfg-gate.sh" test "$root" -- "${testsel[@]}" --all-features --locked "${skip[@]}"
+  step clippy-cfg lint bash "$here/test-cfg-gate.sh" clippy "$root" -- "${testsel[@]}" --all-targets --all-features --locked --keep-going -- "${GATES_CLIPPY_TAIL[@]}"
   # landing head (push on main; FS_GATES_LAND_PROFILES / FS_GATES_LAND_BASE from check.yml): picture and platform once more, for the changed crates and their dependants (own steps `test-<profile>`)
   gates_land_steps
   fi
