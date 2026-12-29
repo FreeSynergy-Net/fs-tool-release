@@ -69,10 +69,9 @@ fn a_git_or_path_dependency_naming_a_frozen_repo_is_red() {
     );
     let red = check_dir(t.path(), &frozen(), None).unwrap();
     assert_eq!(red.len(), 2, "{red:?}");
-    assert!(
-        red.iter()
-            .all(|r| r.contains("crates/a/Cargo.toml") && r.contains("fs-module-movie"))
-    );
+    assert!(red
+        .iter()
+        .all(|r| r.contains("crates/a/Cargo.toml") && r.contains("fs-module-movie")));
 }
 
 #[test]
@@ -82,7 +81,7 @@ fn a_repo_name_that_only_starts_like_a_frozen_one_is_not_red() {
         &t.path().join("Cargo.toml"),
         &package("m = { git = \"https://github.com/FreeSynergy-Net/fs-module-movies-extra\" }\n"),
     );
-    assert!(check_dir(t.path(), &frozen(), None).unwrap().is_empty());
+    assert_eq!(check_dir(t.path(), &frozen(), None).unwrap().len(), 0);
 }
 
 #[test]
@@ -145,10 +144,11 @@ fn a_checkout_is_not_red_for_its_own_crates() {
         "[[package]]\nname = \"fs-conformance\"\nversion = \"0.1.1\"\n",
     );
     // only as the repo that carries the crate: without `--repo`, or as another repo, it is a frozen crate copied in
-    assert!(
+    assert_eq!(
         check_dir(t.path(), &frozen(), Some("fs-kernel-types"))
             .unwrap()
-            .is_empty()
+            .len(),
+        0
     );
     assert_eq!(check_dir(t.path(), &frozen(), None).unwrap().len(), 1);
     assert_eq!(
@@ -163,7 +163,7 @@ fn a_checkout_is_not_red_for_its_own_crates() {
 fn a_binary_without_a_lock_is_red_a_library_without_a_lock_is_not() {
     let t = tempfile::tempdir().unwrap();
     put(&t.path().join("Cargo.toml"), &package("serde = \"1\"\n"));
-    assert!(check_dir(t.path(), &frozen(), None).unwrap().is_empty());
+    assert_eq!(check_dir(t.path(), &frozen(), None).unwrap().len(), 0);
     put(&t.path().join("src/main.rs"), "fn main() {}\n");
     let red = check_dir(t.path(), &frozen(), None).unwrap();
     assert_eq!(red.len(), 1, "{red:?}");
