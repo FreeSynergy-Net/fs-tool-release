@@ -284,6 +284,67 @@ jobs:
           DECIDED: ${{ steps.detect.outputs.core-family }}
         run: |
           case "$DECIDED" in true|false) ;; *) echo "::error::core-family: the detect step gave no answer"; exit 2 ;; esac
+  # Gate `frozen-dependency` (first-release gate item 18, security class: it turns a CI step red, it admits nothing): a checkout with a Cargo.toml may not depend on a frozen repo of the
+  # tool's data/frozen-repos.toml (`fs-release-chain check-frozen-dependency`). Same shape as the job `core-family`: checkout, `detect` (reads only: is there a Cargo.toml below the checkout; none = `skipped-no-manifest`),
+  # the revision of THIS workflow file (`job.workflow_sha`), toolchain, the CACHE of the installed binary whose key is exactly that revision (a miss builds it; never a binary of another revision), the install on a miss,
+  # the gate, and a last step that REFUSES a job in which `detect` did not say true or false. The own-crate exemption (`--repo`) is given ONLY when the owner of GITHUB_REPOSITORY is FreeSynergy-Net, never from an input.
+  # The Windows check does not run it: the gate reads manifests, the lock and urls, the same on every platform (decided once, here). Self test: crates/fs-release/tests/workflows_frozen_dependency.rs.
+  frozen-dependency:
+    runs-on: ${{ inputs.runs-on }}
+    env:
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Does the checkout hold a Cargo.toml (reads only)
+        id: detect
+        run: |
+          if [ -n "$(find . \( -name target -o -name .git \) -prune -o -name Cargo.toml -print -quit)" ]; then hit=true; else hit=false; echo "frozen-dependency: skipped-no-manifest"; fi
+          echo "frozen-dependency=$hit" >> "$GITHUB_OUTPUT"
+      - name: The revision of this workflow file (reads only)
+        id: rev
+        if: steps.detect.outputs.frozen-dependency == 'true'
+        env:
+          JOB: ${{ toJSON(job) }}
+        run: |
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          echo "rev=$REV" >> "$GITHUB_OUTPUT"
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@a392dd25fead481a451aeb0a288ebbbe867f7f3e
+        if: steps.detect.outputs.frozen-dependency == 'true'
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: The installed binary (cache; the key is exactly the revision)
+        id: cache
+        if: steps.detect.outputs.frozen-dependency == 'true'
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: ${{ runner.temp }}/fsfd
+          key: fs-release-chain-${{ runner.os }}-${{ steps.rev.outputs.rev }}
+      - name: Install fs-release-chain at the revision of this workflow file (a cache miss only)
+        if: steps.detect.outputs.frozen-dependency == 'true' && steps.cache.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          REV: ${{ steps.rev.outputs.rev }}
+        run: |
+          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsfd" fs-release-chain
+      - name: The frozen-dependency gate (fs-release-chain check-frozen-dependency)
+        if: steps.detect.outputs.frozen-dependency == 'true'
+        run: |
+          NAME="${REPO##*/}"
+          [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::frozen-dependency: the repo name has an unexpected shape"; exit 2; }
+          if [ "${REPO%%/*}" = FreeSynergy-Net ]; then
+            "$RUNNER_TEMP/fsfd/bin/fs-release-chain" check-frozen-dependency --dir . --repo "$NAME"
+          else
+            "$RUNNER_TEMP/fsfd/bin/fs-release-chain" check-frozen-dependency --dir .
+          fi
+      - name: The gate was decided (never skipped by accident)
+        env:
+          DECIDED: ${{ steps.detect.outputs.frozen-dependency }}
+        run: |
+          case "$DECIDED" in true|false) ;; *) echo "::error::frozen-dependency: the detect step gave no answer"; exit 2 ;; esac
   check:
     runs-on: ${{ inputs.runs-on }}
     needs: identity
