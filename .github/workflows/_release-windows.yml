@@ -48,7 +48,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV=$(printf '%s' "$JOB" | jq -r 'if (.workflow_repository | IN("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release")) then (.workflow_sha // "") else "" end')
+          REV=$(printf '%s' "$JOB" | jq -r 'if (.workflow_repository | IN("FreeSynergy-Net/fs-tool-release")) then (.workflow_sha // "") else "" end')
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
           echo "$RUNNER_TEMP/fsbp/bin" >> "$GITHUB_PATH"

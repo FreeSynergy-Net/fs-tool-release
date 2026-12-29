@@ -120,7 +120,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::program-code runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -168,7 +168,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::verifier-mint runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
       - name: Verifier minting (fs-ci gate, profile signing)
@@ -197,7 +197,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           NAME="${REPO##*/}"
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::wasm: the repo name has an unexpected shape"; exit 2; }
@@ -222,7 +222,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspw" fs-tool-ci
       - name: The wasm32 gate (fs-ci wasm-check)
@@ -250,7 +250,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           NAME="${REPO##*/}"
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::core-family: the repo name has an unexpected shape"; exit 2; }
@@ -273,7 +273,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fscf" fs-tool-ci
       - name: The family gate (fs-ci check-core-family)
@@ -308,7 +308,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
+          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           echo "rev=$REV" >> "$GITHUB_OUTPUT"
       - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@84c210c0201cb8c04f804c7f7667a7671b33e96f
@@ -490,7 +490,7 @@ jobs:
           JOB: ${{ toJSON(job) }}
         run: |
           case "$MODE" in warn|block) ;; *) echo "::error::input neutral must be off, warn or block, not $MODE"; exit 2 ;; esac
-          REV="${INPUT_REV:-$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')}"
+          REV="${INPUT_REV:-$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')}"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::input blueprint-rev must be a full commit SHA, or empty when this workflow runs from fs-release"; exit 2; }
           # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
           rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
@@ -520,7 +520,7 @@ jobs:
           # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
           REV="$INPUT_REV"
           if [ -z "$REV" ]; then
-            REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
+            REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") == "FreeSynergy-Net/fs-tool-release" else "")') || REV=""
           fi
           # a full commit SHA, never a branch or a tag name: the install must be the same bytes tomorrow
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::input blueprint-rev must be a full commit SHA (40 lowercase hex digits), or empty when this workflow runs from fs-release"; exit 2; fi
@@ -544,7 +544,7 @@ jobs:
         env:
           JOB: ${{ toJSON(job) }}
         run: |
-          REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
+          REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") == "FreeSynergy-Net/fs-tool-release" else "")') || REV=""
           if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
           CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp-sheet" fs-blueprint
           echo "$RUNNER_TEMP/fsbp-sheet/bin" >> "$GITHUB_PATH"
@@ -566,7 +566,7 @@ jobs:
                   f.write(f"{k}={v}\n")
           doc = yaml.safe_load(open(os.path.join(root, ".github/workflows/release.yml"), encoding="utf-8"))
           # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
-          RELEASE_USES = ("FreeSynergy/fs-release/.github/workflows/release.yml@", "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@")
+          RELEASE_USES = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@"
           calls = [j for j in (doc.get("jobs") or {}).values() if isinstance(j, dict) and str(j.get("uses", "")).startswith(RELEASE_USES)]
           if not calls:
               print("::notice::release.yml does not call the fs-release release workflow: no plan probe")
