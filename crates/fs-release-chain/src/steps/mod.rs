@@ -7,6 +7,7 @@ use fs_tool_sys::outcome::StepResult;
 
 mod all_green;
 mod catalog;
+mod changelog_link;
 mod ci;
 mod crate_served;
 mod first_landing;
