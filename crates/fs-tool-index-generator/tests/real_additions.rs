@@ -22,10 +22,12 @@ const CONNECTION_ROOT_SHA: &str = "8a504ead0468584eb19ec513e2be5acdb3d15e13";
 const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
 const RASTER_SHA: &str = "2f92ca2d74e3fdd9d71827547db44b84939dd159";
 const STYLESHEET: &str = "FreeSynergy-Net/fs-object-stylesheet";
+const GIT: &str = "FreeSynergy-Net/fs-module-git";
+const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
 const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 22] = [
+const WANTED: [(&str, &str, &str, &str, &str); 24] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -96,6 +98,8 @@ const WANTED: [(&str, &str, &str, &str, &str); 22] = [
         "v0.1.0",
         STYLESHEET_SHA,
     ),
+    ("fs-module-git", "0.2.0", GIT, "v0.2.0", GIT_SHA),
+    ("fs-git-service", "0.2.0", GIT, "v0.2.0", GIT_SHA),
 ];
 
 fn hex(text: &str, len: usize) -> bool {

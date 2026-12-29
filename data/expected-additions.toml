@@ -164,12 +164,30 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "5e948553a44ddc7b3472f8224d4b6e1a9759026f520a5977d5936651451faabc"
+crate = "fs-git-service"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-git"
+sha = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
 cksum = "d6eef3af0487f3fa4edebf248a85057aca9f4fb470cea9f6f1578b5ba92c9351"
 crate = "fs-kernel-scene-stage"
 index_commit = "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
 kind = "old-index"
 reason = "old kernel line, not attested: taken by the old index after the import source and before the freeze point"
 version = "0.11.0"
+
+[[addition]]
+cksum = "11f450c19046509bb9460b6ca6fdd72d803c5c127c20a9e244991ddc1ee0a4be"
+crate = "fs-module-git"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-git"
+sha = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02"
+tag = "v0.2.0"
+version = "0.2.0"
 
 [[addition]]
 cksum = "a161c4e330ba3420979bfc466b4cd57e745df4736944f0d6fb526e22dd7b1a4c"
