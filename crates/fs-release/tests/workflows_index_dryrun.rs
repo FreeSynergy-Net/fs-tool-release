@@ -66,3 +66,25 @@ fn the_inputs_reach_the_shell_only_through_env() {
         }
     }
 }
+
+#[test]
+fn the_registry_input_is_a_choice_of_new_or_old_and_reaches_the_script_by_env() {
+    let w = workflow();
+    let input = &w["on"]["workflow_dispatch"]["inputs"]["registry"];
+    assert_eq!(input["type"].as_str(), Some("choice"));
+    let options: Vec<&str> = input["options"]
+        .as_sequence()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert_eq!(options, ["new", "old"]);
+    let dry = steps(&w)
+        .iter()
+        .find(|s| s["name"].as_str().is_some_and(|n| n.starts_with("Dry run")))
+        .expect("the dry run step");
+    assert_eq!(
+        dry["env"]["FS_REGISTRY_MODE"].as_str(),
+        Some("${{ inputs.registry }}")
+    );
+}
