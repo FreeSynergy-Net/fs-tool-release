@@ -1,0 +1,93 @@
+# The prebuilt binaries of the tool, ONE build per commit of main: every gate job downloads them (actions/tool-bin) instead of compiling the tool again (133 s per job).
+# Rules: runs on a push to main only (the landed commit; a pin is always a commit of main), reads with contents: read except the one job step that uploads the assets to the release `tool-bin`
+# (contents: write) and the attestation (id-token, attestations: write). The asset of a commit is named by the commit: fs-tool-bin-<sha>-<os>.tar.gz with a .sha256 file and a build attestation of THIS workflow
+# at THIS commit; the consumer (actions/tool-bin) checks both and, when there is no asset, builds from source as before. Older assets are pruned (the newest 120 per system stay).
+name: tool-bin
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-bin-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux-x86_64, runner: ubuntu-24.04 }
+          - { os: windows-x86_64, runner: windows-2022 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@84c210c0201cb8c04f804c7f7667a7671b33e96f
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Build the binaries of the gates once
+        env:
+          OS: ${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo build --release --locked --message-format=json-render-diagnostics \
+            -p fs-tool-ci -p fs-release-chain -p fs-neutral-check -p fs-blueprint > "$RUNNER_TEMP/build.json"
+          mkdir -p "$RUNNER_TEMP/pack/bin"
+          python3 - "$RUNNER_TEMP/build.json" "$RUNNER_TEMP/pack/bin" <<'PY'
+          import json, shutil, sys
+          want = ("fs-tool-ci", "fs-release-chain", "fs-neutral-check", "fs-blueprint")
+          n = 0
+          for line in open(sys.argv[1], encoding="utf-8"):
+              try:
+                  m = json.loads(line)
+              except ValueError:
+                  continue
+              exe = m.get("executable")
+              if m.get("reason") != "compiler-artifact" or not exe:
+                  continue
+              pid = m["package_id"]
+              frag = pid.split("#", 1)[1] if "#" in pid else ""
+              name = frag.split("@", 1)[0] if "@" in frag else pid.split("#", 1)[0].rsplit("/", 1)[-1]
+              if name in want:
+                  shutil.copy(exe, sys.argv[2]); n += 1
+          if n < len(want):
+              sys.exit("expected a binary of each of %s, copied %d" % (want, n))
+          PY
+          name="fs-tool-bin-$GITHUB_SHA-$OS.tar.gz"
+          tar -czf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP/pack" bin
+          (cd "$RUNNER_TEMP" && sha256sum "$name" > "$name.sha256")
+          echo "ASSET=$RUNNER_TEMP/$name" >> "$GITHUB_ENV"
+          echo "built $name: $(cd "$RUNNER_TEMP/pack/bin" && echo *)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.ASSET }}
+      - name: Upload to the release tool-bin and prune the old assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OS: ${{ matrix.os }}
+        run: |
+          set -euo pipefail
+          gh release view tool-bin >/dev/null 2>&1 || gh release create tool-bin --title "Prebuilt binaries of the tool (one asset per commit of main)" \
+            --notes "Built by .github/workflows/tool-bin.yml, one asset per commit of main and system, each with a .sha256 file and a build attestation. Used by actions/tool-bin; never by hand." --prerelease || gh release view tool-bin >/dev/null
+          gh release upload tool-bin "$ASSET" "$ASSET.sha256" --clobber
+          # the newest 120 assets of this system stay (the others are older commits of main that nobody pins any more)
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/tool-bin" --jq '.assets|map(select(.name|endswith("-'"$OS"'.tar.gz") or endswith("-'"$OS"'.tar.gz.sha256")))|sort_by(.created_at)|reverse|.[240:]|.[].id' \
+            | while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id" >/dev/null; done
