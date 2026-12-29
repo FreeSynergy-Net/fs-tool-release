@@ -9967,3 +9967,8 @@ repo = "FreeSynergy-Net/fs-signing-openpgp"
 repository_id = 1486454134
 check = "sealed-constructor"
 places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-format-tuf"
+repository_id = 1515098952
+check = "sealed-constructor"
+places = []
