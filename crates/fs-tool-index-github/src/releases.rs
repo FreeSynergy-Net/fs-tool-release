@@ -3,10 +3,11 @@
 
 use serde_json::Value;
 
-use fs_tool_index_generator::{AcceptedWorkflow, Asset, Release, RepoFacts};
+use fs_tool_index_generator::{AcceptedWorkflow, Asset, FormerNames, Release, RepoFacts};
 
 use crate::collect_error::CollectError;
-use crate::download::{check_api_path, Downloads, GhDownloader, MAX_CRATE_BYTES};
+pub use crate::collected::{Collected, Refusal};
+use crate::download::{check_api_path, GhDownloader, MAX_CRATE_BYTES};
 use crate::gh::{run_cleared, Gh};
 use crate::gh_attestations::GhAttestations;
 use crate::tag_words::{crate_name, flag, split_tag, text};
@@ -14,43 +15,30 @@ use crate::tag_words::{crate_name, flag, split_tag, text};
 /// The org whose repos are listed (a floor in code).
 pub const ORG: &str = "FreeSynergy-Net";
 
-/// Something that got no row, with the floor that refused it (for the run report).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Refusal {
-    /// `Owner/name`.
-    pub repo: String,
-    /// The tag (empty for a whole repo).
-    pub tag: String,
-    /// What was refused and why.
-    pub what: String,
-}
-
-/// Everything one run found.
-#[derive(Debug, Default)]
-pub struct Collected {
-    /// The releases with at least one attested asset (assets carry their log time and run).
-    pub releases: Vec<Release>,
-    /// What was left out.
-    pub refusals: Vec<Refusal>,
-    /// Every `(crate, version)` a release of an eligible tag listed as a crate asset of its tag's shape, whether it was downloaded or attested or
-    /// not: what the org shipped, for the check that no version is missing below one that has a row.
-    pub shipped: Vec<(String, String)>,
-    /// The downloaded files (the bytes the digests were taken from).
-    pub downloads: Downloads,
-}
-
 /// The releases of the org read through `gh`.
 #[derive(Debug)]
 pub struct GhReleases {
     gh: Gh,
     accepted: Vec<AcceptedWorkflow>,
+    former: FormerNames,
 }
 
 impl GhReleases {
     /// Releases attested by the workflows of `accepted`.
     #[must_use]
     pub fn new(gh: Gh, accepted: Vec<AcceptedWorkflow>) -> Self {
-        Self { gh, accepted }
+        Self {
+            gh,
+            accepted,
+            former: FormerNames::default(),
+        }
+    }
+
+    /// The former names of renamed repos (`data/former-repo-names.toml`), handed to every attestation check.
+    #[must_use]
+    pub fn with_former(mut self, former: FormerNames) -> Self {
+        self.former = former;
+        self
     }
 
     pub(crate) fn api(&self, path: &str, paginate: bool) -> Result<Value, CollectError> {
@@ -270,7 +258,8 @@ impl GhReleases {
     fn attest_all(&self, built: &mut Release, pending: Vec<Asset>, out: &mut Collected) {
         for mut asset in pending {
             let attest =
-                GhAttestations::new(self.gh.clone(), &out.downloads, self.accepted.clone());
+                GhAttestations::new(self.gh.clone(), &out.downloads, self.accepted.clone())
+                    .with_former(self.former.clone());
             match attest.attest(built, &asset) {
                 Ok(checked) => {
                     asset.attested_at = checked.time;
@@ -284,15 +273,5 @@ impl GhReleases {
                 ),
             }
         }
-    }
-}
-
-impl Collected {
-    fn refuse(&mut self, repo: &str, tag: &str, what: &str) {
-        self.refusals.push(Refusal {
-            repo: repo.into(),
-            tag: tag.into(),
-            what: what.into(),
-        });
     }
 }

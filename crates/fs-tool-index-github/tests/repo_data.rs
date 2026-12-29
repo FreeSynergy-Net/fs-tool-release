@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
-    parse_accepted_workflows, parse_allowed_registries, parse_import_file, parse_pinned_owners,
-    parse_registry_address, parse_skips, parse_transfers, parse_yanks_file,
+    parse_accepted_workflows, parse_allowed_registries, parse_former_names, parse_import_file,
+    parse_pinned_owners, parse_registry_address, parse_skips, parse_transfers, parse_yanks_file,
 };
 
 fn data(name: &str) -> String {
@@ -23,6 +23,8 @@ fn r1_every_data_file_parses_strictly_and_the_two_commit_headers_agree() {
     parse_transfers(&data("crate-owner-transfers.toml")).expect("transfers");
     parse_skips(&data("crate-skip.toml")).expect("skips");
     parse_allowed_registries(&data("allowed-registries.toml")).expect("registries");
+    let former = parse_former_names(&data("former-repo-names.toml")).expect("former names");
+    assert_eq!(former.org_id, 360_039_421);
     let addresses = parse_registry_address(&data("registry-address.toml")).expect("address");
     assert_eq!(
         addresses.address,

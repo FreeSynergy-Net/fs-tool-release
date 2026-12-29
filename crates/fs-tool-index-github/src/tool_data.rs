@@ -3,9 +3,9 @@
 
 use fs_tool_allow_list::Listed;
 use fs_tool_index_generator::{
-    parse_accepted_workflows, parse_additions_file, parse_allowed_registries, parse_import_file,
-    parse_pinned_owners, parse_registry_address, parse_skips, parse_transfers, parse_yanks_file,
-    AcceptedWorkflow, AttestedRow, ExtraRow, Lists, SecurityNames,
+    parse_accepted_workflows, parse_additions_file, parse_allowed_registries, parse_former_names,
+    parse_import_file, parse_pinned_owners, parse_registry_address, parse_skips, parse_transfers,
+    parse_yanks_file, AcceptedWorkflow, AttestedRow, ExtraRow, FormerNames, Lists, SecurityNames,
 };
 
 use crate::git::OriginReader;
@@ -30,6 +30,8 @@ pub struct ToolData {
     pub workflows: Vec<AcceptedWorkflow>,
     /// The security names.
     pub security: SecurityList,
+    /// The former names of renamed repos (`data/former-repo-names.toml`; a missing file is an empty list: a certificate must name the current slug).
+    pub former: FormerNames,
     /// The commit of the tool's `origin/main` the lists were read at.
     pub tool_commit: String,
     /// The commit of the old index the import list names.
@@ -76,6 +78,10 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         Ok(text) => Listed::parse(&text, ""),
         Err(_) => Listed::parse("", ""),
     };
+    let former = match origin.read("data/former-repo-names.toml") {
+        Ok(text) => parse_former_names(&text)?,
+        Err(_) => FormerNames::default(),
+    };
     let lists = Lists {
         own_registries: addresses.own_registries(),
         transfers,
@@ -89,6 +95,7 @@ pub fn load_tool_data(origin: &OriginReader) -> Result<ToolData, String> {
         lists,
         workflows,
         security: SecurityList(security),
+        former,
         tool_commit: origin.commit()?,
         import_commit,
         extra: additions.old_index,

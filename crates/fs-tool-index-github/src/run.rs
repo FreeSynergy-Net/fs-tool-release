@@ -66,12 +66,14 @@ pub fn generate_index(
         crate::extra::ExtraCrateFiles::new(origin.git_path(), import_dir, data.extra.clone());
     let downloader = GhDownloader::new(gh.clone(), scratch);
     let collected = GhReleases::new(gh.clone(), data.workflows.clone())
+        .with_former(data.former.clone())
         .collect(&downloader)
         .map_err(|why| match why {
             CollectError::CouldNotAsk(w) => RunError::CouldNotAsk(w),
             CollectError::Red(w) => RunError::Red(w),
         })?;
-    let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone());
+    let attest = GhAttestations::new(gh.clone(), &collected.downloads, data.workflows.clone())
+        .with_former(data.former.clone());
     let collected_releases = collected.releases.clone();
     let shipped = collected.shipped.clone();
     let attested = generate(

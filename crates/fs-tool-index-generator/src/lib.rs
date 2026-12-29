@@ -14,6 +14,7 @@ mod crate_dir;
 mod data_lists;
 mod dropped;
 mod extra_file;
+mod former_names;
 mod gaps;
 mod generate;
 mod import;
@@ -38,6 +39,7 @@ pub use data_lists::{
 };
 pub use dropped::{parse_dropped_file, render_dropped_file, DroppedRow};
 pub use extra_file::{check_extra, ExtraRow, OldIndexHistory};
+pub use former_names::{parse_former_names, FormerNames, FormerRepo};
 pub use gaps::version_gaps;
 pub use generate::{generate, Report};
 pub use import::{generate_imports, CrateFiles, ImportReport, ImportRow};

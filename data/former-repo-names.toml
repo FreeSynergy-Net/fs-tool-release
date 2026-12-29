@@ -1,0 +1,18 @@
+changed_by = "rows of two advisors on the head of this change, 29.12.2026 (the attested_as rule: a certificate made before a rename names the former slug; it is accepted only for the numeric repo id and the org id of this file, which the reader compares with the live repo)"
+
+# The numeric id of the org FreeSynergy-Net: the certificate of a former slug must name it as the owner.
+org_id = 360039421
+
+# One entry per renamed repo that has attested releases made under a former name. `id` is the numeric repo id (a rename keeps it; a re-created old
+# name has another one, so it never passes). Every name stands once in the whole file. Changed ONLY with the rows of two advisors.
+[[repo]]
+slug = "FreeSynergy-Net/fs-core-objects"
+former = ["FreeSynergy-Net/fs-core-object"]
+id = 1511869735
+renamed = "2026-12-29"
+
+[[repo]]
+slug = "FreeSynergy-Net/fs-core-connections"
+former = ["FreeSynergy-Net/fs-connection-root"]
+id = 1515584827
+renamed = "2026-12-29"

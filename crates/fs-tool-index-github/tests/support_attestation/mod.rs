@@ -17,6 +17,8 @@ pub fn expect() -> Expect {
         tag_commit: TAG_COMMIT.into(),
         subject_name: "fs-lib-a-0.1.0.crate".into(),
         sha256: DIGEST.into(),
+        former_slugs: Vec::new(),
+        org_id: 0,
         signers: vec![Signer {
             workflow: "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml".into(),
             tag: "v0.0.19".into(),

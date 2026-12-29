@@ -33,6 +33,10 @@ pub struct Expect {
     pub sha256: String,
     /// The accepted signers: every listed (workflow, sha) pair of `data/accepted-release-workflows.toml`.
     pub signers: Vec<Signer>,
+    /// The former slugs of the repo (`data/former-repo-names.toml`, already checked against the live id): a certificate made before the rename names one.
+    pub former_slugs: Vec<String>,
+    /// The numeric id of the org (the same file): a certificate of a former slug must name it as the owner.
+    pub org_id: u64,
 }
 
 pub(crate) fn text<'a>(v: &'a serde_json::Value, key: &str) -> Result<&'a str, String> {
@@ -273,20 +277,16 @@ pub fn check_result(json: &str, expect: &Expect) -> Result<Checked, String> {
             text(cert, "sourceRepositoryIdentifier")?,
             &expect.repo_id.to_string(),
         )?;
-        same(
-            "the source repo",
-            text(cert, "sourceRepositoryURI")?,
-            &format!("https://{HOSTNAME}/{}", expect.repo_slug),
-        )?;
+        let slug = crate::former_slug::certificate_slug(cert, expect)?;
         same(
             "the runner",
             text(cert, "runnerEnvironment")?,
             "github-hosted",
         )?;
-        pinned_build(cert, expect)?;
+        pinned_build(cert, expect, &slug)?;
         let tlog = tlog_time(result)?;
         time = Some(time.map_or(tlog, |t| t.min(tlog)));
-        let run = run_of(cert, &expect.repo_slug, run_uri.as_deref())?;
+        let run = run_of(cert, &slug, run_uri.as_deref())?;
         run_uri = Some(run);
     }
     match (time, run_uri, signer_commit) {

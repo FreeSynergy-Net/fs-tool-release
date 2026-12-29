@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, Release};
+use fs_tool_index_generator::{AcceptedWorkflow, Asset, Attestations, FormerNames, Release};
 
 use crate::attestation::Checked;
 use crate::attestation::{
@@ -20,6 +20,7 @@ pub struct GhAttestations<'a> {
     gh: Gh,
     downloads: &'a Downloads,
     accepted: Vec<AcceptedWorkflow>,
+    former: FormerNames,
 }
 
 impl<'a> GhAttestations<'a> {
@@ -30,7 +31,15 @@ impl<'a> GhAttestations<'a> {
             gh,
             downloads,
             accepted,
+            former: FormerNames::default(),
         }
+    }
+
+    /// The former names of renamed repos (`data/former-repo-names.toml`): without them a certificate must name the current slug of the repo.
+    #[must_use]
+    pub fn with_former(mut self, former: FormerNames) -> Self {
+        self.former = former;
+        self
     }
 
     /// The first line of `gh --version`, for the run report.
@@ -57,6 +66,7 @@ impl<'a> GhAttestations<'a> {
         file: &Path,
         release: &Release,
         signer: &AcceptedWorkflow,
+        repo: &str,
     ) -> Result<String, String> {
         let file_arg = file.to_str().ok_or("the file path is not UTF-8")?;
         let source_ref = format!("refs/tags/{}", release.tag);
@@ -65,7 +75,7 @@ impl<'a> GhAttestations<'a> {
             "verify",
             file_arg,
             "--repo",
-            &release.repo.slug,
+            repo,
             "--signer-workflow",
             &signer.workflow(),
             "--signer-digest",
@@ -129,8 +139,17 @@ impl<'a> GhAttestations<'a> {
         if downloaded.sha256 != asset.sha256 {
             return Err("the downloaded digest is not the digest of the asset".into());
         }
+        let former = self.former.former_of(&release.repo.slug, release.repo.id)?;
+        // the current slug first, then every former one: `gh` compares the certificate's source repo with `--repo`, so a certificate made before the
+        // rename is asked with the former slug (the JSON re-check accepts it only for this repo id and this org)
+        let mut repos = vec![release.repo.slug.clone()];
+        repos.extend(former.iter().cloned());
         let mut last = String::from("no listed signer");
-        for pair in &self.accepted {
+        for (pair, repo) in self
+            .accepted
+            .iter()
+            .flat_map(|pair| repos.iter().map(move |repo| (pair, repo)))
+        {
             let expect = Expect {
                 repo_slug: release.repo.slug.clone(),
                 repo_id: release.repo.id,
@@ -145,9 +164,11 @@ impl<'a> GhAttestations<'a> {
                     tag: pair.tag.clone(),
                     sha: pair.sha.clone(),
                 }],
+                former_slugs: former.clone(),
+                org_id: self.former.org_id,
             };
             match self
-                .ask(&downloaded.path, release, pair)
+                .ask(&downloaded.path, release, pair, repo)
                 .and_then(|json| {
                     let checked = check_result(&json, &expect)?;
                     let listed = self.listed(release, &expect.sha256)?;

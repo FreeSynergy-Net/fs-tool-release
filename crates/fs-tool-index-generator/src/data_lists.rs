@@ -42,7 +42,7 @@ fn plain(part: &str) -> bool {
 }
 
 /// `FreeSynergy-Net/<name>`: our org and one plain repo name.
-fn signer_repo(repo: &str) -> bool {
+pub(crate) fn signer_repo(repo: &str) -> bool {
     repo.split_once('/')
         .is_some_and(|(org, name)| org == SIGNER_ORG && plain(name))
 }
