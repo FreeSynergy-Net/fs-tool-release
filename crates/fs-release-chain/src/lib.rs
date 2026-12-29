@@ -17,6 +17,7 @@ pub mod ctx;
 pub mod evidence;
 pub mod family;
 pub mod frozen_conversion;
+pub mod frozen_dependency;
 pub mod frozen_registry_switch;
 pub mod frozen_repos;
 pub mod frozen_switch;
