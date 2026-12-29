@@ -9,6 +9,7 @@
 # Approved by the user on 28.12.2026 (his own answer to QUESTION 72, "yes", relayed by Strategy): his pre-approval of fs-module-group moves to fs-module-groups (the same module, renamed to the plural); the old name leaves this list.
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 98, "98. yes, we can do it like that.", relayed by the contact session): fs-core-objects counts as a security repo and his pre-approval of fs-core-object moves to fs-core-objects (the same repo, renamed to the plural); the old name leaves this list.
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 93, "yes", relayed by Strategy): the two repos fs-core-os (the renamed fs-os-root) and fs-core-connections (the renamed fs-connection-root), after his GitHub renames.
+# Approved by the user on 29.12.2026 (his own answer "95. yes", relayed by the contact session): the repo fs-module-door (the door module, new home of fs-kernel-rpc), pre-approved for the release chain.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -123,6 +124,7 @@ repos = [
   "FreeSynergy-Net/fs-core-engine",
   "FreeSynergy-Net/fs-core-os",
   "FreeSynergy-Net/fs-core-connections",
+  "FreeSynergy-Net/fs-module-door",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
