@@ -234,3 +234,117 @@ name = "fs-lib-formats"
 class = "kernel"
 since = "2026-12-26"
 value_switches = []
+
+[[repo]]
+name = "fs-module-boards"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-broadcasts"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-documents"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-donations"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-drawings"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-events"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-maps"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-movies"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-people"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-pictures"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-places"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-recipes"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-resources"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-sounds"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-surveys"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-tables"
+class = "sheet+natives"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-tasks"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-texts"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
+
+[[repo]]
+name = "fs-module-translations"
+class = "sheet"
+since = "2026-12-23"
+value_switches = []
