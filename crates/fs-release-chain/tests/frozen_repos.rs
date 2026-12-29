@@ -46,7 +46,7 @@ const CARGO: &str = "[package]\nname = \"fs-demo-module\"\nversion = \"0.1.0\"\n
 #[test]
 fn the_shipped_list_parses_and_names_the_converted_modules() {
     let list = FrozenRepos::shipped().expect("a sound list");
-    for name in ["fs-module-movie", "fs-module-task", "fs-module-picture"] {
+    for name in ["fs-module-movie", "fs-module-tasks", "fs-module-picture"] {
         assert!(list.find(name).is_some(), "{name}");
     }
     assert!(

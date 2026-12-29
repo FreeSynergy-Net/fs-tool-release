@@ -80,7 +80,7 @@ fn it_writes_into_a_checkout_and_never_overwrites() {
 }
 
 fn module_args(d: &std::path::Path) -> RepoInitArgs {
-    let mut a = RepoInitArgs::for_test(d, "fs-module-task", SHA);
+    let mut a = RepoInitArgs::for_test(d, "fs-module-tasks", SHA);
     a.set_kind("module");
     a
 }
@@ -91,10 +91,10 @@ fn a_module_repo_also_gets_a_workspace_a_crate_and_the_first_changelog_section()
     assert_eq!(run(&module_args(dir.path())), 0);
     let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
     let ws = read("Cargo.toml");
-    assert!(ws.contains("members = [\"crates/fs-task\"]"), "{ws}");
-    assert!(ws.contains("repository = \"https://github.com/FreeSynergy-Net/fs-module-task\""));
-    assert!(read("crates/fs-task/Cargo.toml").contains("name = \"fs-task\""));
-    assert!(read("crates/fs-task/src/lib.rs").contains("//! Pattern:"));
+    assert!(ws.contains("members = [\"crates/fs-tasks\"]"), "{ws}");
+    assert!(ws.contains("repository = \"https://github.com/FreeSynergy-Net/fs-module-tasks\""));
+    assert!(read("crates/fs-tasks/Cargo.toml").contains("name = \"fs-tasks\""));
+    assert!(read("crates/fs-tasks/src/lib.rs").contains("//! Pattern:"));
     let log = read("CHANGELOG.md");
     assert!(
         log.contains("## 0.1.0") && log.contains("Working version"),
@@ -193,7 +193,7 @@ fn a_sheet_module_has_a_sheet_a_metainfo_and_no_cargo_anywhere() {
     assert!(release.contains("kind: module"), "{release}");
     assert!(release.contains("name: game"), "{release}");
     assert!(!release.contains("kind: library"));
-    // the permissions and secrets a sheet release needs (a caller that grants less never starts: startup_failure of fs-module-task v0.1.0)
+    // the permissions and secrets a sheet release needs (a caller that grants less never starts: startup_failure of fs-module-tasks v0.1.0)
     for need in [
         "actions: read",
         "contents: write",

@@ -92,7 +92,7 @@ pub struct RepoInitArgs {
     /// The kind of repo: `library` (callers only: libraries and format packages) or `module` (also a minimal Cargo workspace with one crate and the first CHANGELOG section) or `program` (a repo of descriptions without Rust: the check and Windows callers and `.fs/release.toml` only, NO release caller until the release reads `program.toml`; its check and Windows runs stay red until the hand-written description files exist) or `sheet` (a data-mode sheet module: commands.toml stub, metainfo.xml, CHANGELOG, licences; NO Cargo anywhere; release caller `kind: module`).
     #[arg(long, default_value = "library")]
     kind: String,
-    /// `module`: the name of its crate (default: `fs-module-task` carries `fs-task`); `sheet`: the host name of the module (default: `fs-module-game` is `game`).
+    /// `module`: the name of its crate (default: `fs-module-tasks` carries `fs-tasks`); `sheet`: the host name of the module (default: `fs-module-game` is `game`).
     #[arg(long = "crate")]
     krate: Option<String>,
     /// The repository name (`fs-format-okf`), put into the release title.

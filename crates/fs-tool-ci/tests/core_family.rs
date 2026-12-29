@@ -81,7 +81,7 @@ fn other_repos_are_not_judged_and_a_broken_manifest_is_no_pass() {
         Some(LOCK),
     );
     assert_eq!(
-        run(&args("fs-module-task", &d)),
+        run(&args("fs-module-tasks", &d)),
         0,
         "the old families may use their own"
     );

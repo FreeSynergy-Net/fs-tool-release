@@ -12,7 +12,7 @@ const CLIPPY: &str = "# Proper names used in docs; without this clippy::pedantic
 /// The oldest Rust the new crate promises (the MSRV floor of the gates; a card makes it data).
 const MSRV: &str = "1.95";
 
-/// The crate of a module repo: `fs-module-task` carries `fs-task`; any other `fs-<x>` repo carries `fs-<x>`.
+/// The crate of a module repo: `fs-module-tasks` carries `fs-tasks`; any other `fs-<x>` repo carries `fs-<x>`.
 #[must_use]
 pub fn crate_of(repo: &str) -> String {
     repo.strip_prefix("fs-module-")

@@ -5,7 +5,7 @@
 # say why in the row). A repo's own `.fs/` can never override it: the tool reads this file from its own build, never from the repo being landed.
 
 [[repo]]
-name = "fs-module-task"
+name = "fs-module-tasks"
 class = "sheet"
 since = "2026-12-23"
 value_switches = []

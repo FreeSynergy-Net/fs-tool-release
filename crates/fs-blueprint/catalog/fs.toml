@@ -299,11 +299,11 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-clock"
 crate = "fs-clock-catalog"
 tags = []
 
-# Art 1 (standard): the tasks (kind Task, owned parts dependency, step, outcome). Landed on main (f1215b2f); no tag yet. The module is called `task`, the RPM `fs-module-task`; data crate fs-task. Added 23.12.2026 so that the blueprint check of the program repo fs-tasks can name it (the capability `tasks` exists).
+# Art 1 (standard): the tasks (kind Task, owned parts dependency, step, outcome). Landed on main (f1215b2f); no tag yet. The module is called `tasks`, the RPM `fs-module-tasks`; data crate fs-task. Added 23.12.2026 so that the blueprint check of the program repo fs-tasks can name it (the capability `tasks` exists).
 [[module]]
-name = "task"
+name = "tasks"
 kind = "standard"
-repo = "https://github.com/FreeSynergy-Net/fs-module-task"
+repo = "https://github.com/FreeSynergy-Net/fs-module-tasks"
 crate = "fs-task"
 tags = []
 
