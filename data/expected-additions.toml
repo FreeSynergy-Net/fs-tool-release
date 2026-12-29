@@ -164,6 +164,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff"
+crate = "fs-format-css"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-css"
+sha = "d21054f817115745c7cd4bd77d654d7ee781ac29"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
 cksum = "f076f87e3983b0ffa842b453b2e392f38d3b552f5f76526902a00f76ff522749"
 crate = "fs-format-toml"
 kind = "attested"
