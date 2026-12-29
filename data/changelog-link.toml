@@ -1,0 +1,5 @@
+# The stability promise page and from which major version a release must link to it in its CHANGELOG head (read by the step `version`).
+# `needle` must appear in the lines of the newest release section of CHANGELOG.md. `from_major = 1`: the promise starts at V1, a version
+# below 1.0.0 promises nothing. Set it to 0 to demand the link from every release.
+needle = "stability-promise"
+from_major = 1

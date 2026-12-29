@@ -158,6 +158,7 @@ fn check_log(f: &Frame, log_path: &str, want: &str) -> Result<(), Stop> {
                 h.as_deref().unwrap_or("missing")
             )));
         }
+        super::changelog_link::check(&log, want).map_err(|m| Stop::red(format!("version: {m}")))?;
     }
     Ok(())
 }
