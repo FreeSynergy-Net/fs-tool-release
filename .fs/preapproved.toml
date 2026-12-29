@@ -78,6 +78,7 @@ repos = [
   "FreeSynergy-Net/fs-format-okf",
   "FreeSynergy-Net/fs-module-clock",
   "FreeSynergy-Net/fs-module-task",
+  "FreeSynergy-Net/fs-module-tasks",
   "FreeSynergy-Net/fs-module-connection",
   "FreeSynergy-Net/fs-format-met-locationforecast",
   "FreeSynergy-Net/fs-module-helpdesk",
