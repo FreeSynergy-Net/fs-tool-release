@@ -311,7 +311,7 @@ jobs:
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           echo "rev=$REV" >> "$GITHUB_OUTPUT"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@a392dd25fead481a451aeb0a288ebbbe867f7f3e
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@18cd696dc4e035988ed65ff587295ba7fa51c7ed
         if: steps.detect.outputs.frozen-dependency == 'true'
         with:
           toolchain: pinned
