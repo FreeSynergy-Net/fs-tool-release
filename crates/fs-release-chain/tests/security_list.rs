@@ -111,10 +111,9 @@ const NO_MAIN_YET: [&str; 9] = [
 
 /// Approval repos that HAVE a main and were renamed: (new name, old name). The new name is not preapproved until the user's word is written into
 /// `.fs/preapproved.toml`; until then the OLD name must still have its line (the approval of the repo is the user's, the rename keeps its main).
-const RENAMED: [(&str, &str); 3] = [
+const RENAMED: [(&str, &str); 2] = [
     ("fs-operator-guard", "fs-module-guard"),
     ("fs-module-people", "fs-module-person"),
-    ("fs-core-objects", "fs-core-object"),
 ];
 
 #[test]

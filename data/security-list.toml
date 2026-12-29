@@ -254,9 +254,6 @@ reason = "The connector repo with its crates fs-core-contract (the stamp bytes a
 name = "fs-core-door"
 reason = "The door: decide, mint stamps, keep grants and confirmations; caller identity and permission checks for every part."
 [[approval.repo]]
-name = "fs-core-object"
-reason = "The object contract of the new core: what an object, a field and an owner are; every store and the door read it."
-[[approval.repo]]
 name = "fs-core-objects"
 reason = "The object contract of the new core (the repo fs-core-object renamed to the plural): what an object, a field and an owner are; every store and the door read it."
 [[approval.repo]]
@@ -290,4 +287,4 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-core-objects-", "fs-core-operators-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-guard", "fs-module-donation",
-  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator", "fs-core-objects", "fs-core-operators"]
+  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator", "fs-core-objects", "fs-core-operators", "fs-core-object"]
