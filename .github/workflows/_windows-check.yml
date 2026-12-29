@@ -17,6 +17,14 @@ on:
 permissions:
   contents: read
 
+# One run per branch: a new push to a branch `unreviewed/**` cancels the older, still running or waiting run of the same caller workflow on the same branch, so superseded heads stop using runners.
+# Main and tags are NEVER cancelled and never wait: their group holds the run id, so every run is alone in its group (a group with `cancel-in-progress: false` would still cancel an older PENDING
+# run when a newer one joins, and a release waits for the run of its tag). The group of a branch is per caller workflow, repository and ref (the context is the caller's; two caller workflows of one repo
+# do not cancel each other); its name differs from every caller's.
+concurrency:
+  group: windows-check-${{ github.workflow }}-${{ github.repository }}-${{ startsWith(github.ref, 'refs/heads/unreviewed/') && github.ref || github.run_id }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/unreviewed/') }}
+
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
