@@ -1,7 +1,7 @@
 //! Pattern: Strategy with a Template method (the content of the forms description: the part of the rules of the forms host that the blueprint can judge without it,
 //! one object per kind of file; `fill` is in `check_fill.rs`).
 //!
-//! The host reads the file in the exchange form (TOML, format 3 or 4, `fs-forms-layout` `FORMAT_MIN` and `FORMAT_KNOWN`): the keys of the head are required, an
+//! The host reads the file in the exchange form (TOML, format 3 or 4; the runner key `exec` is format 3 only: required there, refused in format 4, `fs-forms-layout` `FORMAT_MIN` and `FORMAT_KNOWN`): the keys of the head are required, an
 //! unknown key is an error, and every table of a list carries its element id (`elem`, format 3: the host reports `elem-missing`). Format 1 and 2 are refused by
 //! the host (`format-old`, no second reading path), a format above 4 too (`format-newer`). The blueprint does not carry the whole parser; it refuses what the host
 //! refuses at the first look, so that `new` never hands out a description the window cannot open.
@@ -61,7 +61,7 @@ impl Description for Frontend {
     }
 
     fn required(&self) -> &'static [&'static str] {
-        &["id", "extends", "exec", "title"]
+        &["id", "extends", "title"]
     }
 
     /// `fs-forms-exchange` `read.rs`, `layout_doc`; `sample` is handed to `fs-forms-testdata`.
@@ -73,6 +73,17 @@ impl Description for Frontend {
     }
 
     fn body(&self, doc: &toml::Table) -> Option<String> {
+        // `exec` (the runner key) is the format 3 head only: format 3 requires it, format 4 has none and refuses it (the program opens as `fs-<name>`;
+        // `fs-compositor` `description/read.rs`: `ExecNotInSchema4`).
+        let schema = doc.get("schema").and_then(toml::Value::as_integer);
+        let exec = doc.get("exec");
+        if schema == Some(FORMAT_MIN) {
+            if exec.and_then(toml::Value::as_str).is_none_or(str::is_empty) {
+                return Some("key-missing exec".to_string());
+            }
+        } else if exec.is_some() {
+            return Some("exec-not-in-schema-4".to_string());
+        }
         let tables = || {
             LISTS
                 .iter()

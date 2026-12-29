@@ -150,14 +150,34 @@ fn the_content_rules_of_the_head() {
 
 #[test]
 fn format_3_and_4_are_read_and_the_newer_keys_are_known() {
-    let head = "kind = \"frontend\"\nid = \"a\"\nextends = \"b\"\nexec = \"c\"\ntitle = \"d\"\n";
-    for schema in [3, 4] {
-        assert_eq!(unreadable(&format!("schema = {schema}\n{head}")), None);
-    }
+    let head = "kind = \"frontend\"\nid = \"a\"\nextends = \"b\"\ntitle = \"d\"\n";
+    // format 3 carries the runner key, format 4 has none
+    assert_eq!(
+        unreadable(&format!("schema = 3\nexec = \"c\"\n{head}")),
+        None
+    );
+    assert_eq!(unreadable(&format!("schema = 4\n{head}")), None);
     // `sample` is a key of the exchange form (read by fs-forms-testdata)
     assert_eq!(
         unreadable(&format!("schema = 4\n{head}[sample]\nx = \"y\"\n")),
         None
+    );
+}
+
+#[test]
+fn exec_is_required_in_format_3_and_refused_in_format_4_like_the_host_does() {
+    let head = "kind = \"frontend\"\nid = \"a\"\nextends = \"b\"\ntitle = \"d\"\n";
+    assert_eq!(
+        unreadable(&format!("schema = 3\n{head}")).as_deref(),
+        Some("key-missing exec")
+    );
+    assert_eq!(
+        unreadable(&format!("schema = 3\nexec = \"\"\n{head}")).as_deref(),
+        Some("key-missing exec")
+    );
+    assert_eq!(
+        unreadable(&format!("schema = 4\nexec = \"c\"\n{head}")).as_deref(),
+        Some("exec-not-in-schema-4")
     );
 }
 
