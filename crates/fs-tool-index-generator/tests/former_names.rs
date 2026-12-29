@@ -76,6 +76,12 @@ fn f4_every_floor_of_the_file_is_red_on_its_own() {
 #[test]
 fn f5_a_file_without_repos_is_an_empty_list() {
     let none = parse_former_names("changed_by = \"x\"\norg_id = 5\n").expect("empty");
-    assert!(none.repos.is_empty());
+    assert_eq!(
+        none,
+        FormerNames {
+            org_id: 5,
+            repos: vec![]
+        }
+    );
     assert_eq!(none.former_of("FreeSynergy-Net/fs-new", 77), Ok(vec![]));
 }

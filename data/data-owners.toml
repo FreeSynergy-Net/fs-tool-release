@@ -200,6 +200,10 @@ name = "expected-additions.toml"
 owner = "fs-tool-release"
 
 [[file]]
+name = "former-repo-names.toml"
+owner = "fs-tool-release"
+
+[[file]]
 name = "mcp-workflows.toml"
 owner = "fs-tool-release"
 
