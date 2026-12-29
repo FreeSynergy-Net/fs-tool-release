@@ -155,6 +155,33 @@ pub(crate) fn resolve_into(
             }
             entry.insert("stamped".into(), Json::Object(map));
         }
+        let computed = crate::module_commands_computed::own(row);
+        if !computed.is_empty() {
+            let fields: Vec<crate::module_commands_computed::FieldFacts> = done
+                .fields
+                .iter()
+                .map(|f| {
+                    (
+                        f.name.clone(),
+                        f.basic.word().to_owned(),
+                        f.multiple,
+                        f.read_only,
+                    )
+                })
+                .collect();
+            let stamped: Vec<String> = stamps.iter().map(|(name, ..)| name.clone()).collect();
+            crate::module_commands_computed::check(
+                text(row, "kind").unwrap_or_default(),
+                &computed,
+                &fields,
+                &stamped,
+            )?;
+            let map: serde_json::Map<String, Json> = computed
+                .into_iter()
+                .map(|(name, word)| (name, Json::String(word)))
+                .collect();
+            entry.insert("computed".into(), Json::Object(map));
+        }
         entry.insert("standard".into(), done.standard.as_str().into());
         entry.insert("label".into(), done.label.as_str().into());
         let parents: Vec<&str> = done.parents().iter().map(CheckedName::as_str).collect();

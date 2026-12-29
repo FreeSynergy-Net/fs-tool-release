@@ -174,6 +174,8 @@ pub(crate) const KIND_FIELD: &[Field] = &[
     Field("owned", false, flag),
     // the host fills this field and refuses a caller value: `"now"`, `"initiator"` or `{ sequence = { within = "<field>" } }` (written as the kind's `stamped` object)
     Field("stamped", false, crate::module_commands_stamped::shape),
+    // the host fills this field from the caller's actor (the closed word `actor`; written as the kind's `computed` object)
+    Field("computed", false, crate::module_commands_computed::shape),
     // for a `measure`: the dimension its unit belongs to (a lower kebab name, checked by fs-types)
     Field("dimension", false, word),
     // the ceiling the sheet sets for the owned parts held in this field (the host reads it, `fs-object-host` Limits; the host keeps a floor no sheet lifts): a whole number, 1 or more
