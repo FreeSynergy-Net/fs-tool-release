@@ -88,7 +88,6 @@ pub fn keep_set(pruning: &Pruning) -> Locked {
 }
 
 /// The dropped list after a run: what earlier runs dropped and this run dropped, without the versions that are in the files of this run.
-#[must_use]
 ///
 /// # Errors
 /// The same version is remembered and dropped now with two checksums (nothing is written; the next run would refuse the file anyway).
@@ -118,5 +117,7 @@ pub fn dropped_list(
             .get(&d.name)
             .is_some_and(|rows| rows.iter().any(|r| r.vers == d.version))
     });
+    all.sort();
+    all.dedup();
     Ok(all)
 }
