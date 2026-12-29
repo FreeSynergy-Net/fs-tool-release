@@ -23,11 +23,15 @@ const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
 const RASTER_SHA: &str = "2f92ca2d74e3fdd9d71827547db44b84939dd159";
 const STYLESHEET: &str = "FreeSynergy-Net/fs-object-stylesheet";
 const GIT: &str = "FreeSynergy-Net/fs-module-git";
+const TUF: &str = "FreeSynergy-Net/fs-format-tuf";
+const TUF_SHA: &str = "cc58828948a8bdbc256b9b5cbf641f4d1709e4ab";
+const PATH: &str = "FreeSynergy-Net/fs-object-path";
+const PATH_SHA: &str = "185770b9370ca611efc140e01757e964cc5d68f4";
 const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
 const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 24] = [
+const WANTED: [(&str, &str, &str, &str, &str); 26] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -100,6 +104,8 @@ const WANTED: [(&str, &str, &str, &str, &str); 24] = [
     ),
     ("fs-module-git", "0.2.0", GIT, "v0.2.0", GIT_SHA),
     ("fs-git-service", "0.2.0", GIT, "v0.2.0", GIT_SHA),
+    ("fs-format-tuf", "0.1.1", TUF, "v0.1.1", TUF_SHA),
+    ("fs-object-path", "0.1.0", PATH, "v0.1.0", PATH_SHA),
 ];
 
 fn hex(text: &str, len: usize) -> bool {

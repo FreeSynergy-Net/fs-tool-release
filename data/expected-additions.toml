@@ -164,6 +164,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "cfeeff040c78d02712a44bb6131f77ca31497064262908e58f124122245b940b"
+crate = "fs-format-tuf"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-tuf"
+sha = "cc58828948a8bdbc256b9b5cbf641f4d1709e4ab"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
 cksum = "5e948553a44ddc7b3472f8224d4b6e1a9759026f520a5977d5936651451faabc"
 crate = "fs-git-service"
 kind = "attested"
@@ -197,6 +206,15 @@ repo = "FreeSynergy-Net/fs-core-object"
 sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
 tag = "v0.9.0"
 version = "0.9.0"
+
+[[addition]]
+cksum = "6b58142b347689ed95c46791800219855e68daf8a46dd133e11bc4f310fb7d78"
+crate = "fs-object-path"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-object-path"
+sha = "185770b9370ca611efc140e01757e964cc5d68f4"
+tag = "v0.1.0"
+version = "0.1.0"
 
 [[addition]]
 cksum = "98bc66143992cde28631e0295fa7d656ee1df6f9fd155718b4936cf763fa406d"
