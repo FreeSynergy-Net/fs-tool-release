@@ -40,6 +40,13 @@ chk "the call is exactly: --manifest-path <root>/Cargo.toml --workspace --locked
 g FS_CARGO_DENY="$tmp/bin/cargo-deny" STUB_RC=1; rc=$?; chk "a finding of cargo-deny (rc 1) is passed on unchanged, not turned green" [ "$rc" -eq 1 ]
 chk "gates.sh runs the step licence (own step, severity error)" grep -q '^  step licence error bash "\$here/licence-gate.sh" "\$root"$' "$here/gates.sh"
 chk "a repo deny.toml is not read: the call names only the shared policy" bash -c "grep -c -- '--config' '$tmp/args.txt' | grep -qx 1"
+# the registries the policy allows are exactly these four (a foreign registry stays refused by unknown-registry = "deny"; no other source is added, none is a wildcard)
+registries() { python3 -I -c 'import re,sys; t=open(sys.argv[1]).read(); m=re.search(r"^allow-registry = \[(.*?)\]", t, re.S|re.M); print("\n".join(re.findall(r"^\s*\"([^\"]+)\",", m.group(1), re.M)))' "$1"; }
+want_registries=$'https://github.com/rust-lang/crates.io-index\nsparse+https://index.crates.io/\nhttps://github.com/FreeSynergy-Net/fs-crates\nsparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/'
+chk "the allowed registries are exactly crates.io (git and sparse), the old fs-crates index and the sparse index of Repository" [ "$(registries "$repo/configs/deny.toml")" = "$want_registries" ]
+chk "unknown-registry stays deny (a foreign registry is refused)" grep -qx 'unknown-registry = "deny"' "$repo/configs/deny.toml"
+mkmech "$tmp/mut-reg"; sed -i 's#^    "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/",#    "sparse+https://example.com/",\n&#' "$tmp/mut-reg/configs/deny.toml"
+if [ "$(registries "$tmp/mut-reg/configs/deny.toml")" = "$want_registries" ]; then bad "mutant: a foreign registry in the allow list survived"; else ok "mutant: a foreign registry in the allow list is caught by the exact list"; fi
 mut_a="$tmp/mut-step"; mkdir -p "$mut_a"; grep -v 'step licence error' "$here/gates.sh" >"$mut_a/gates.sh"
 if grep -q '^  step licence error bash "\$here/licence-gate.sh" "\$root"$' "$mut_a/gates.sh"; then bad "mutant: step removed from gates.sh survived"; else ok "mutant: step removed from gates.sh is seen by the check above"; fi
 # --- Part B: the real cargo-deny -----------------------------------------------------------------------------------------------------------------

@@ -77,11 +77,12 @@ unknown-git = "deny"
 # the allowed sources are a list of what MAY appear; a repo that uses only crates.io must not get a warning for the others
 unused-allowed-source = "allow"
 # The sources our locks may name (checked against the locks of fs-types and fs-people): crates.io (git index form of older locks and the sparse form)
-# and our own registry `freesynergy` (K-2/K-3, Git index of fs-crates).
+# and our own registry `freesynergy`: the sparse index of the repo Repository (the new one) and the Git index of fs-crates (the frozen old one, kept until every consumer has moved).
 allow-registry = [
     "https://github.com/rust-lang/crates.io-index",
     "sparse+https://index.crates.io/",
     "https://github.com/FreeSynergy-Net/fs-crates",
+    "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/",
 ]
 # ADR coding.md section 8: our own repos are consumed as git dependencies with tags. Both organisation names are ours; the old name `FreeSynergy` is still in
 # the locks (fs-types, fs-people) until the address wave is through, `scripts/gates-lock.sh` (lock-sources) reports it separately. Nothing else is listed here.
