@@ -97,8 +97,7 @@ fn every_approval_repo_of_the_shipped_list_is_excepted() {
 }
 
 /// Approval names whose repo has no main yet: they may wait for their first landing (the line is added with it and the name leaves this list).
-/// `fs-core-operators` has a main but waits for the user's own pre-approval word (QUESTION 104, open): its line replaces this entry.
-const NO_MAIN_YET: [&str; 10] = [
+const NO_MAIN_YET: [&str; 9] = [
     "fs-operator-signature",
     "fs-format-zip",
     "fs-format-serverless-workflow",
@@ -108,7 +107,6 @@ const NO_MAIN_YET: [&str; 10] = [
     "fs-format-jscalendar",
     "fs-components-security",
     "fs-display-action",
-    "fs-core-operators",
 ];
 
 /// Approval repos that HAVE a main and were renamed: (new name, old name). The new name is not preapproved until the user's word is written into
