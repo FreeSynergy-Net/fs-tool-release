@@ -118,10 +118,22 @@ fn repo_exists(gh: &Path, repo: &str) -> bool {
         .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == repo)
 }
 
+/// Patch mode (`FS_CI_PATCH_MODE=1`, set by the step `Patch by sha` on `unreviewed/*` branches only) of a library with no committed `Cargo.lock`: the lock is made
+/// by this run (as the gates do), so `--locked` would only say "cannot create the lock file". Every other run stays `--locked`.
+fn needs_fresh_lock(patch_mode: bool, root: &Path) -> bool {
+    patch_mode && !root.join("Cargo.lock").is_file()
+}
+
 fn cargo_check(cargo: &Path, root: &Path, package: &str) -> bool {
+    let mut args = vec!["check"];
+    let patch_mode = std::env::var("FS_CI_PATCH_MODE").is_ok_and(|v| v == "1");
+    if !needs_fresh_lock(patch_mode, root) {
+        args.push("--locked");
+    }
+    args.extend(["--target", TARGET, "-p", package]);
     Command::new(cargo)
         .current_dir(root)
-        .args(["check", "--locked", "--target", TARGET, "-p", package])
+        .args(args)
         .status()
         .is_ok_and(|s| s.success())
 }
@@ -225,4 +237,24 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
         }
     }
     i32::from(red)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::needs_fresh_lock;
+
+    #[test]
+    fn only_patch_mode_without_a_lock_makes_the_lock_itself() {
+        let d = tempfile::tempdir().expect("dir");
+        assert!(needs_fresh_lock(true, d.path()), "patch mode, no lock");
+        assert!(
+            !needs_fresh_lock(false, d.path()),
+            "a normal run stays --locked"
+        );
+        std::fs::write(d.path().join("Cargo.lock"), "").expect("lock");
+        assert!(
+            !needs_fresh_lock(true, d.path()),
+            "a committed lock stays --locked"
+        );
+    }
 }
