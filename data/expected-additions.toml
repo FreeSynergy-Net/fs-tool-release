@@ -236,6 +236,15 @@ tag = "v0.1.1"
 version = "0.1.1"
 
 [[addition]]
+cksum = "6c67488a0c1cd5e7ff7e08987447f7e9220d8c2d06cb6cd691597831dcbae3d2"
+crate = "fs-format-targz"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-targz"
+sha = "19662e05e9186ef926d122973841d89d198dda6c"
+tag = "v0.0.4"
+version = "0.0.4"
+
+[[addition]]
 cksum = "f076f87e3983b0ffa842b453b2e392f38d3b552f5f76526902a00f76ff522749"
 crate = "fs-format-toml"
 kind = "attested"
