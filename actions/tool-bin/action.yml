@@ -1,0 +1,18 @@
+name: tool-bin
+description: Puts the binaries of the tool at ONE revision on the runner without building them - the prebuilt, attested asset of the revision, checked by its sha256 and by `gh attestation verify`; only when the revision has no asset the source build of today runs (with a warning). Nothing unverified ever runs.
+inputs:
+  rev: { description: "A full commit SHA of the tool; it wins when given (an explicit `blueprint-rev`, `github.sha` of a workflow of the tool itself)", default: "" }
+  job-json: { description: "toJSON(job) of the CALLING step: used when `rev` is empty, its `workflow_sha` (the revision of the workflow file) names the revision when the workflow file belongs to the tool", default: "" }
+  crate: { description: "The crate whose binary the caller needs: the source build of the fallback builds exactly this one", required: true }
+  root: { description: "The folder whose `bin/` receives the binaries (the same shape as `cargo install --root`)", required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        JOB: ${{ inputs.job-json }}
+        INPUT_REV: ${{ inputs.rev }}
+        CRATE: ${{ inputs.crate }}
+        ROOT: ${{ inputs.root }}
+        GH_TOKEN: ${{ github.token }}
+      run: '"$GITHUB_ACTION_PATH/tool-bin.sh"'

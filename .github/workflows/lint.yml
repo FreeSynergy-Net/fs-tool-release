@@ -206,6 +206,10 @@ jobs:
         id: ci-patch-step
         continue-on-error: true
         run: bash scripts/test_check_ci_patch.sh
+      - name: tool-bin action self test (the prebuilt asset, sha256 and attestation checked before unpacking, a missing asset builds from source, every other failure stops, stand-ins for curl and gh and cargo)
+        id: tool-bin-step
+        continue-on-error: true
+        run: bash scripts/test_tool_bin.sh
       - name: sheet-repos script self test (entries FreeSynergy-Net/<repo>@<40 hex>, unreviewed branches only, the sha on a branch of the org repo, shallow checkout next to the workspace)
         id: sheet-repos-step
         continue-on-error: true
@@ -303,6 +307,7 @@ jobs:
             identity-gate-self ${{ steps.identity-gate-self.outcome }}
             test-env-step ${{ steps.test-env-step.outcome }}
             ci-patch-step ${{ steps.ci-patch-step.outcome }}
+            tool-bin-step ${{ steps.tool-bin-step.outcome }}
             sheet-repos-step ${{ steps.sheet-repos-step.outcome }}
             apt-packages-step ${{ steps.apt-packages-step.outcome }}
             identity-job ${{ steps.identity-job.outcome }}
