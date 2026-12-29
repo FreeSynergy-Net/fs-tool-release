@@ -65,6 +65,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715"
+crate = "fs-core-format"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-format"
+sha = "6f52961fd1187a9b544e5880efe5cf0957b9d8b5"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "271227831b876ad3109d28e97309516bbee4f2ecb313363deecc09f321ac163a"
 crate = "fs-core-object-text"
 kind = "attested"
