@@ -1,0 +1,85 @@
+# The dry run of the index for ONE tag, as a job anybody can start (workflow_dispatch). It runs scripts/index-dryrun.sh: the REAL `fs-crate-index scan` + `apply`
+# for a tag (that may not exist yet) on throw-away copies; it writes to no repository and publishes nothing. The log is the artifact `index-dryrun-log` and the run page.
+# Inputs: repo (owner/name of the repo that holds the crate, owner FreeSynergy-Net only), tag (vX.Y.Z), commit (the full 40-hex sha the tag is or will be on).
+# Rules of the review: workflow_dispatch only, main only, contents: read, no persisted credentials, every `uses:` pinned by full sha, concurrency + timeout, inputs checked
+# by a regular expression and passed through env (never into the shell text), the CI answers of the target commit are faked green by the script and said so in the log.
+name: index-dryrun
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repo that holds the crate, owner/name (owner FreeSynergy-Net), e.g. FreeSynergy-Net/fs-format-tuf"
+        type: string
+        required: true
+      tag:
+        description: "Tag to dry run, vX.Y.Z (it need not exist yet)"
+        type: string
+        required: true
+      commit:
+        description: "Full 40-hex commit sha the tag is or will be on (a commit that is on the repo)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index-dryrun
+  cancel-in-progress: false
+
+jobs:
+  dryrun:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check the three inputs (a name of the org, a tag, a full sha)
+        env:
+          REPO: ${{ inputs.repo }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          [[ "$REPO" =~ ^FreeSynergy-Net/[a-z0-9][a-z0-9-]*$ ]] || { echo "index-dryrun RED: repo must be FreeSynergy-Net/<name>"; exit 1; }
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "index-dryrun RED: tag must look like v1.2.3"; exit 1; }
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "index-dryrun RED: commit must be a full 40-hex sha"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check out the repo of the tag (all history and tags; it is only read)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repo }}
+          path: target-repo
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@18cd696dc4e035988ed65ff587295ba7fa51c7ed
+        with:
+          toolchain: pinned
+          cache-key: index-dryrun
+      - name: Install the pinned cargo-semver-checks
+        run: |
+          set -euo pipefail
+          bin="$(actions/semver-baseline/install-semver-checks.sh "$RUNNER_TEMP/semver-bin")"
+          echo "$(dirname "$bin")" >> "$GITHUB_PATH"
+      - name: Dry run (the log is kept whatever the result)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ inputs.repo }}
+          TAG: ${{ inputs.tag }}
+          COMMIT: ${{ inputs.commit }}
+          FS_DRYRUN_DIR: ${{ runner.temp }}/index-dryrun
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/log"
+          echo "index-dryrun: $REPO $TAG $COMMIT (tool $(git rev-parse HEAD))" | tee "$RUNNER_TEMP/log/index-dryrun.log"
+          scripts/index-dryrun.sh "$GITHUB_WORKSPACE/target-repo" "$TAG" "$COMMIT" 2>&1 | tee -a "$RUNNER_TEMP/log/index-dryrun.log"
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: index-dryrun-log
+          path: ${{ runner.temp }}/log
+          retention-days: 14
+          if-no-files-found: warn
