@@ -1,8 +1,10 @@
 # data/security-list.toml: the ONE list of what is security-relevant in the org. Owned by the advisors (changed only with rows of two).
-# User decision 23.12.2026 (CUT-release-lines §17, recorded at its end): a LIBRARY release meets the security floor only when it
+# User decision 23.12.2026 (CUT-release-lines §17, recorded at its end): a LIBRARY release is held to the security floor only when it
 # touches a security-listed crate; every other library release goes through automatically. Programs keep their approval as today.
-# User decision 29.12.2026 (QUESTION 99): there is no human click gate any more. The floor of a security-listed release is: two TAG rows
-# from two advisors on the exact head, green CI, the signing step, the additions-only check of the index, and a post-release row.
+# User decision 29.12.2026 (QUESTION 99): there is no human click gate any more. What the code does: the finalize job of a listed crate
+# still runs in the `release-signing` environment, which has no required reviewers since 29.12.2026. The floor is the PROCESS around it
+# (checked by the advisors and the land and tag steps of the sessions, not by this code): two TAG rows from two advisors on the exact head, green CI, the signing step, the
+# additions-only check of the index, and a post-release row.
 #
 # What is in the file NOW: the [approval] rules and the [org-rule] (the repos that need an explicit preapproval entry; moved here from
 # .fs/preapproved.toml in the commit where the preapproval reader started to read it from here). [modules] (the module names only
@@ -15,10 +17,10 @@ changed_by = "Advisor1 + Advisor4 (wording of the floor after the user's decisio
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
 #    never). Pointer crates live in their target's repo and are covered by it. If ANY changed crate of the tag is listed, the finalize job
-#    meets the security floor above (two advisors' TAG rows and the post-release row); else it runs without. A crate never released before counts as changed.
-#    Floors in code: an unreadable or empty list = every library release meets the security floor (fail closed, with a kit row); REMOVING an entry needs rows
+#    runs in the `release-signing` environment (no required reviewers since 29.12.2026; the floor above is the process around it); else it runs without. A crate never released before counts as changed.
+#    Floors in code: an unreadable or empty list = every library release runs in the `release-signing` environment (fail closed, with a kit row); REMOVING an entry needs rows
 #    of two advisors (the one-sentence `reason` is a check, not the floor). The fs-kernel- prefix is NOT here (every kernel release would
-#    meet the security floor): only the explicit kernel repos below. Not listed on purpose: fs-kernel-components, fs-kernel-forms, sheet modules
+#    run in the `release-signing` environment): only the explicit kernel repos below. Not listed on purpose: fs-kernel-components, fs-kernel-forms, sheet modules
 #    and programs (data packages, never in the registry), legacy program repos (the org rule keeps them against name squatting).
 
 [[approval.prefix]]
@@ -56,7 +58,7 @@ name = "fs-kernel-objects"
 reason = "The object store and its encryption: a wrong release can leak or corrupt every module's data."
 [[approval.repo]]
 name = "fs-kernel-interfaces"
-reason = "The contracts of the door, the guard, the vault and the connections: one tag needs the security floor."
+reason = "The contracts of the door, the guard, the vault and the connections: one tag is held to the security floor."
 [[approval.repo]]
 name = "fs-kernel-types"
 reason = "The shared value types (Secret, SecretId, PersonRef): a wrong release changes what every secret and identity looks like."
@@ -244,7 +246,7 @@ reason = "Signs TUF metadata (renamed to fs-signing-tuf later)."
 name = "fs-lib-identity"
 reason = "Who a person is: the identity facts access decisions rest on."
 
-# The new core (user order 26.12.2026: the `fs-core-*` repos replace the old kernel). First tags of these repos meet the security floor like the old kernel repos they replace.
+# The new core (user order 26.12.2026: the `fs-core-*` repos replace the old kernel). First tags of these repos are held to the security floor like the old kernel repos they replace.
 [[approval.repo]]
 name = "fs-core-registry"
 reason = "The registry of the new core (fs-core-value, fs-core-command): PersonRef, ObjectId, Reference, the door's refusal codes and answer bytes: a wrong release changes what every identity, object and refusal looks like."
