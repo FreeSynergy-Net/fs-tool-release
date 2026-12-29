@@ -5,7 +5,7 @@
 //! or git source says so. Frozen module repos are sheet repos without crates, so (2) and (3) are the ways a pin on one shows up.
 //! Where a file cannot be read or parsed the answer is no (fail closed), never "nothing found".
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -58,6 +58,7 @@ fn frozen_in<'a>(text: &str, frozen: &'a FrozenRepos) -> Option<&'a str> {
                 None | Some('.' | '/' | '#' | '?' | '@' | '"')
             )
         }) || low == name.to_ascii_lowercase()
+            || low.starts_with(&format!("{}/", name.to_ascii_lowercase()))
     })
 }
 
@@ -73,6 +74,12 @@ fn dependencies(doc: &toml::Table) -> Vec<(String, toml::Value)> {
         add(doc.get(name));
     }
     add(doc.get("workspace").and_then(|w| w.get("dependencies")));
+    add(doc.get("replace"));
+    if let Some(toml::Value::Table(patches)) = doc.get("patch") {
+        for source in patches.values() {
+            add(Some(source));
+        }
+    }
     if let Some(toml::Value::Table(targets)) = doc.get("target") {
         for t in targets.values() {
             for name in DEP_TABLES {
@@ -83,19 +90,22 @@ fn dependencies(doc: &toml::Table) -> Vec<(String, toml::Value)> {
     rows
 }
 
-fn manifests(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
+/// Every `Cargo.toml` below `dir` (not in `target` or `.git`; symbolic links are not followed). A folder that cannot be read is an error.
+fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
+    let entries = fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    for e in entries {
+        let e = e.map_err(|e| format!("{}: {e}", dir.display()))?;
+        let kind = e
+            .file_type()
+            .map_err(|e| format!("{}: {e}", dir.display()))?;
         let name = e.file_name();
-        if p.is_dir() && depth > 0 && name != "target" && name != ".git" {
-            manifests(&p, depth - 1, out);
-        } else if name == "Cargo.toml" {
-            out.push(p);
+        if kind.is_dir() && name != "target" && name != ".git" {
+            manifests(&e.path(), out)?;
+        } else if kind.is_file() && name == "Cargo.toml" {
+            out.push(e.path());
         }
     }
+    Ok(())
 }
 
 /// Checks the checkout: one line per finding, empty = no dependency on a frozen repo.
@@ -106,14 +116,31 @@ pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String
     let owners = owners()?;
     let mut red = Vec::new();
     let mut files = Vec::new();
-    manifests(dir, 4, &mut files);
+    manifests(dir, &mut files)?;
     if files.is_empty() {
         return Err(format!("{}: no Cargo.toml found", dir.display()));
     }
+    // the packages of the checkout itself: a fix release of a frozen repo holds its own crates and is never red for them
+    let mut own = BTreeSet::new();
+    let mut has_binary = false;
+    let mut docs = Vec::new();
     for f in &files {
         let text = fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let doc: toml::Table = text.parse().map_err(|e| format!("{}: {e}", f.display()))?;
-        for (key, value) in dependencies(&doc) {
+        if let Some(n) = doc
+            .get("package")
+            .and_then(|p| p.get("name"))
+            .and_then(toml::Value::as_str)
+        {
+            own.insert(n.to_owned());
+        }
+        has_binary |= doc.contains_key("bin")
+            || (doc.contains_key("package")
+                && f.parent().is_some_and(|d| d.join("src/main.rs").is_file()));
+        docs.push((f, doc));
+    }
+    for (f, doc) in &docs {
+        for (key, value) in dependencies(doc) {
             let real = value
                 .get("package")
                 .and_then(toml::Value::as_str)
@@ -125,6 +152,7 @@ pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String
                 .find_map(|u| frozen_in(u, frozen));
             let owner = owners
                 .get(&real)
+                .filter(|_| !own.contains(&real))
                 .and_then(|r| frozen.find(r))
                 .map(|r| r.name.as_str());
             if let Some(repo) = named.or(owner) {
@@ -149,6 +177,7 @@ pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String
             let source = p.get("source").and_then(toml::Value::as_str).unwrap_or("");
             let owner = owners
                 .get(name)
+                .filter(|_| !own.contains(name))
                 .and_then(|r| frozen.find(r))
                 .map(|r| r.name.as_str());
             if let Some(repo) = frozen_in(source, frozen).or(owner) {
@@ -157,6 +186,9 @@ pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String
                 ));
             }
         }
+    }
+    if !lock.is_file() && has_binary {
+        red.push("Cargo.lock is missing in a checkout with a binary: the dependencies of the release cannot be read".to_owned());
     }
     red.sort();
     red.dedup();
