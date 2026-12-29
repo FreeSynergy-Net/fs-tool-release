@@ -164,6 +164,10 @@ name = "build-status-words.toml"
 owner = "fs-tool-release"
 
 [[file]]
+name = "changelog-link.toml"
+owner = "fs-tool-release"
+
+[[file]]
 name = "cleanup-targets.toml"
 owner = "fs-tool-release"
 
