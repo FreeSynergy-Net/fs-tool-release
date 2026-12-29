@@ -3,6 +3,9 @@
 # Inputs: repo (owner/name of the repo that holds the crate, owner FreeSynergy-Net only), tag (vX.Y.Z), commit (the full 40-hex sha the tag is or will be on).
 # Rules of the review: workflow_dispatch only, main only, contents: read, no persisted credentials, every `uses:` pinned by full sha, concurrency + timeout, inputs checked
 # by a regular expression and passed through env (never into the shell text), the CI answers of the target commit are faked green by the script and said so in the log.
+# NO cache: the run builds the code of any org repo (its build scripts run in the job), so nothing it leaves may be restored by the next run (cache: "false" below; the test
+# crates/fs-release/tests/workflows_index_dryrun.rs refuses a cache here). GH_TOKEN is the run's OWN token (contents: read, scoped to this one public repo, no write): the script
+# needs it for its reads of GitHub (the names of the repo, the CI runs of the other tags); the token can read nothing the world cannot read and write nothing.
 name: index-dryrun
 on:
   workflow_dispatch:
@@ -57,7 +60,7 @@ jobs:
       - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@18cd696dc4e035988ed65ff587295ba7fa51c7ed
         with:
           toolchain: pinned
-          cache-key: index-dryrun
+          cache: "false"
       - name: Install the pinned cargo-semver-checks
         run: |
           set -euo pipefail
