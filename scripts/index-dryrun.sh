@@ -13,14 +13,32 @@ origin=${FS_SOURCE:-$(git -C "$repo" remote get-url origin)}
 semver=$(command -v cargo-semver-checks) || { echo "index-dryrun RED: cargo-semver-checks is missing (not run is never green)"; exit 1; }
 tool=${FS_INDEX_TOOL:-}; gate=${FS_SOURCES_GATE:-}
 if [ -z "$tool" ] || [ -z "$gate" ]; then (cd "$here" && cargo build --locked -q -p fs-crate-index -p fs-tool-ci --target-dir "$root/tool"); tool=$root/tool/debug/fs-crate-index; gate=$root/tool/debug/fs-ci; fi
-git clone -q "${FS_REGISTRY:-https://github.com/FreeSynergy-Net/fs-crates}" "$w/registry"
-allow=${FS_ALLOW:-$w/registry/allowed-sources.txt}
+# FS_REGISTRY_MODE: `old` (default) plans against the frozen fs-crates (allowed-sources.txt); `new` plans against the NEW registry: the allow list is made from
+# data/crate-sources.toml of the Repository (one line per crate of THIS repo, the tag's version), and the registry folder is the `crates/` folder of the Repository
+# (config.json, index files and crates/<name>/ below it) copied into a throw-away git repository, so scan and apply see the same layout as in the old registry.
+mode=${FS_REGISTRY_MODE:-old}
+index_url=https://github.com/FreeSynergy-Net/fs-crates
+if [ "$mode" = new ]; then
+  git clone -q --depth 1 "${FS_REGISTRY:-https://github.com/FreeSynergy-Net/Repository}" "$w/repository"
+  [ -f "$w/repository/crates/config.json" ] || { echo "index-dryrun RED: the new registry has no crates/config.json (a wrong folder reads as no versions)"; exit 1; }
+  mkdir -p "$w/registry"; cp -R "$w/repository/crates/." "$w/registry/"
+  git -C "$w/registry" init -q -b main; git -C "$w/registry" add -A; git -C "$w/registry" -c user.name=FreeSynergy -c user.email=support@freesynergy.net commit -q -m "dry run copy of the new registry"
+  index_url=sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/
+  self_repo=$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
+  rc=0; python3 -I "$here/scripts/index_allow_from_sources.py" "$w/repository/data/crate-sources.toml" "$self_repo" "${tag#v}" > "$w/allow.gen" || rc=$?
+  echo "index-dryrun: allow list of $self_repo from crate-sources.toml: rc=$rc, $(wc -l < "$w/allow.gen") line(s)"
+  [ "$rc" -le 1 ] || { echo "index-dryrun RED: the allow list could not be made (rc $rc: unusable crate-sources.toml or arguments)"; exit 1; }
+  allow=${FS_ALLOW:-$w/allow.gen}
+else
+  git clone -q "${FS_REGISTRY:-https://github.com/FreeSynergy-Net/fs-crates}" "$w/registry"
+  allow=${FS_ALLOW:-$w/registry/allowed-sources.txt}
+fi
 names=${FS_NAMES:-}
 if [ -z "$names" ]; then
   me=$(gh api "repos/$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')" --jq .full_name)
   for n in $(awk '/^[^#]/ && NF && $1!="semver-skip" && $1!="semver-skip-package" {print $1}' "$allow" | sort -u); do full=$(gh api "repos/$n" --jq .full_name); [ "$full" = "$me" ] && names="$names $n"; done
 fi
-[ -n "$names" ] || { echo "index-dryrun RED: no allow-list line for this repo (new crate: FS_ALLOW=<allow list of the PR head>)"; exit 1; }
+[ -n "$names" ] || { echo "index-dryrun RED: no allow-list line for this repo (old mode: a line in the frozen allowed-sources.txt or FS_ALLOW; new mode: a line for the repo in the Repository data/crate-sources.toml)"; exit 1; }
 # source lines of this repo's names, plus the `semver-skip` and `semver-skip-package` lines whose checked-in= job lives in THIS repo (a skip line names the CI job that checks the feature; others belong to other repos)
 self=$(git -C "$repo" remote get-url origin | sed -E 's#.*github.com[:/]##; s#\.git$##')
 also=${FS_ALSO_NAMES:-}
@@ -52,5 +70,5 @@ unset CARGO_TARGET_DIR
 "$tool" scan --allow "$w/allow.txt" --registry-dir "$w/registry" --source-base "file://$w/src" --work-dir "$w/work" --out "$w/out" --semver-checks "$semver" --sources-gate "$gate" --ci-gate check --tool-data "$here/data" --ci-cmd "$w/gh-green" | tee "$w/scan.log"
 grep -qE "$(printf '\t')${tag//./\\.}$(printf '\t')" "$w/out/plan.txt" || { echo "index-dryrun RED: the scan planned nothing for $tag (version already in the index, or tag != package version)"; exit 1; }
 git -C "$w/registry" config user.name FreeSynergy; git -C "$w/registry" config user.email support@freesynergy.net
-"$tool" apply --allow "$w/allow.txt" --dir "$w/out" --registry-dir "$w/registry" --source-base "file://$w/src" --index-url https://github.com/FreeSynergy-Net/fs-crates
+"$tool" apply --allow "$w/allow.txt" --dir "$w/out" --registry-dir "$w/registry" --source-base "file://$w/src" --index-url "$index_url"
 echo "index-dryrun GREEN: $tag of ${names# } would enter the index"
