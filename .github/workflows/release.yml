@@ -312,7 +312,7 @@ jobs:
     if: ${{ fromJSON(needs.plan.outputs.plan).library && needs.package.outputs.listed-files != '[]' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    environment: release-signing # a security-listed crate waits for the human approval (NOTE-library-release-approval-2026-12-23, option 3)
+    environment: release-signing # a security-listed crate runs here; the environment has no required reviewers since 29.12.2026 (Q99), the floor is the advisors' TAG rows (NOTE-library-release-approval-2026-12-23, option 3)
     permissions:
       contents: write
       id-token: write

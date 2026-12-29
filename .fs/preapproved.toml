@@ -130,7 +130,7 @@ repos = [
 catalog_targets = ["FreeSynergy-Net/Catalog"]
 
 # Public reach (`--reach public`) stays locked until the reference of the Opus JA that lifts the lock stands here.
-public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's order of 22.12. (sessions land, tag and publish; nothing waits for him). Still required per run: the advisor rows for the exact head, green CI asked live, CI-built release from the tag, the audit log. Pre-releases marked 'working version'. CLAUDE.md section 4 limit 2 (full test + Opus review before V1) unchanged. Release-signing / deployment review stays human-only."
+public_ok = "JA Advisor1+Advisor2 22.12.2026: public reach lifted on the user's order of 22.12. (sessions land, tag and publish; nothing waits for him). Still required per run: the advisor rows for the exact head, green CI asked live, CI-built release from the tag, the audit log. Pre-releases marked 'working version'. CLAUDE.md section 4 limit 2 (full test + Opus review before V1) unchanged. Since 29.12.2026 (user decision QUESTION 99) the release-signing environment has no required reviewers and no human click gate stands in the release path: the floor of a security-listed release is the process of two TAG rows from two advisors on the exact head, green CI, the signing step, the additions-only index check and a post-release row. No session approves or rejects a deployment gate: the user kept that rule."
 
 # The org rule (every repo of the current organisation is admitted without an entry, except the security families and names) moved to data/security-list.toml [org-rule]: ONE list, one place (a copy here is refused by the reader).
 
