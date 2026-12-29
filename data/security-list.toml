@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor1 + Advisor4 (future core names kept out of the org rule, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
+changed_by = "Advisor1 + Advisor4 (fs-core-os and fs-core-connections as approval repos after the user's renames, 29.12.2026), earlier Advisor1 + Advisor4 (future core names kept out of the org rule, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -246,7 +246,7 @@ name = "fs-core-registry"
 reason = "The registry of the new core (fs-core-value, fs-core-command): PersonRef, ObjectId, Reference, the door's refusal codes and answer bytes: a wrong release changes what every identity, object and refusal looks like."
 [[approval.repo]]
 name = "fs-core-connector"
-reason = "The connector repo with its crates fs-core-contract (the stamp bytes and the schemas every part signs and reads), fs-core-connector (the frames of the connection and the accept that measures the peer and refuses another user) and fs-core-os (the private folder, the trusted path, the peer and process facts the door decides on): a weaker release lets a foreign user or process in or changes what a stamp means."
+reason = "The connector repo with its crates fs-core-contract (the stamp bytes and the schemas every part signs and reads) and fs-core-connector (the frames of the connection and the accept that measures the peer and refuses another user): a weaker release lets a foreign user or process in or changes what a stamp means."
 [[approval.repo]]
 name = "fs-core-door"
 reason = "The door: decide, mint stamps, keep grants and confirmations; caller identity and permission checks for every part."
@@ -268,6 +268,14 @@ reason = "The one compositor of a person session: routes input, keeps the truste
 [[approval.repo]]
 name = "fs-core-engine"
 reason = "The display engine contract of the new core: what a frontend may draw and read of the session."
+
+[[approval.repo]]
+name = "fs-core-os"
+reason = "The OS trunk of the new core (the repo fs-os-root renamed): the private folder, the trusted path, the peer and process facts the door decides on, and what a package kind runs as root; a weaker release lets a foreign user or process in."
+
+[[approval.repo]]
+name = "fs-core-connections"
+reason = "The connections base of the new core (the repo fs-connection-root renamed): how credentials are used for foreign services."
 
 [[approval.crate]]
 name = "fs-components-security"
