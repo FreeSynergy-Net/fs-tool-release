@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
+changed_by = "Advisor1 + Advisor4 (future core names kept out of the org rule, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -284,4 +284,4 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-donation",
-  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture"]
+  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator"]
