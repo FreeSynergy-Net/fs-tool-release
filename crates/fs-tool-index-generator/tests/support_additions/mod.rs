@@ -1,0 +1,169 @@
+//! Pattern: Value object (the rowed tags and commits of the REAL `data/expected-additions.toml`: the constants and the table `WANTED` the test file
+//! `real_additions.rs` compares the file with; split out because a test file stays under 300 lines).
+
+pub const REGISTRY: &str = "FreeSynergy-Net/fs-core-registry";
+pub const OBJECT: &str = "FreeSynergy-Net/fs-core-object";
+pub const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
+pub const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
+pub const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
+pub const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
+pub const CONNECTION_ROOT: &str = "FreeSynergy-Net/fs-connection-root";
+pub const CONNECTION_ROOT_SHA: &str = "8a504ead0468584eb19ec513e2be5acdb3d15e13";
+pub const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
+pub const RASTER_SHA: &str = "2f92ca2d74e3fdd9d71827547db44b84939dd159";
+pub const STYLESHEET: &str = "FreeSynergy-Net/fs-object-stylesheet";
+pub const GIT: &str = "FreeSynergy-Net/fs-module-git";
+pub const TUF: &str = "FreeSynergy-Net/fs-format-tuf";
+pub const TUF_SHA: &str = "cc58828948a8bdbc256b9b5cbf641f4d1709e4ab";
+pub const PATH: &str = "FreeSynergy-Net/fs-object-path";
+pub const PATH_SHA: &str = "185770b9370ca611efc140e01757e964cc5d68f4";
+pub const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
+pub const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
+
+/// The attested entries that must be in the file: crate, version, repo, tag, commit.
+pub const WANTED: [(&str, &str, &str, &str, &str); 36] = [
+    ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    (
+        "fs-core-registry",
+        "0.2.0",
+        REGISTRY,
+        "v0.2.0",
+        REGISTRY_SHA,
+    ),
+    ("fs-core-time", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-value", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
+    ("fs-core-code", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    (
+        "fs-core-command",
+        "0.3.0",
+        REGISTRY,
+        "v0.3.0",
+        REGISTRY_SHA_3,
+    ),
+    (
+        "fs-core-registry",
+        "0.3.0",
+        REGISTRY,
+        "v0.3.0",
+        REGISTRY_SHA_3,
+    ),
+    ("fs-core-time", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    ("fs-core-value", "0.3.0", REGISTRY, "v0.3.0", REGISTRY_SHA_3),
+    ("fs-core-code", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
+    (
+        "fs-core-command",
+        "0.4.0",
+        REGISTRY,
+        "v0.4.0",
+        REGISTRY_SHA_4,
+    ),
+    (
+        "fs-core-registry",
+        "0.4.0",
+        REGISTRY,
+        "v0.4.0",
+        REGISTRY_SHA_4,
+    ),
+    ("fs-core-time", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
+    ("fs-core-value", "0.4.0", REGISTRY, "v0.4.0", REGISTRY_SHA_4),
+    ("fs-core-object-text", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    (
+        "fs-core-object-text-icu",
+        "0.9.0",
+        OBJECT,
+        "v0.9.0",
+        OBJECT_SHA,
+    ),
+    ("fs-object", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    ("fs-objects", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    (
+        "fs-connection-contract",
+        "0.1.0",
+        CONNECTION_ROOT,
+        "v0.1.0",
+        CONNECTION_ROOT_SHA,
+    ),
+    ("fs-object-raster", "0.1.0", RASTER, "v0.1.0", RASTER_SHA),
+    (
+        "fs-object-stylesheet",
+        "0.1.0",
+        STYLESHEET,
+        "v0.1.0",
+        STYLESHEET_SHA,
+    ),
+    ("fs-module-git", "0.2.0", GIT, "v0.2.0", GIT_SHA),
+    ("fs-git-service", "0.2.0", GIT, "v0.2.0", GIT_SHA),
+    ("fs-format-tuf", "0.1.1", TUF, "v0.1.1", TUF_SHA),
+    ("fs-object-path", "0.1.0", PATH, "v0.1.0", PATH_SHA),
+    (
+        "fs-object-shortcut",
+        "0.1.0",
+        "FreeSynergy-Net/fs-object-shortcut",
+        "v0.1.0",
+        "ba33caf3d168e0e00a60d12bba0ccd3564dae12f",
+    ),
+    (
+        "fs-format-toml",
+        "0.1.0",
+        "FreeSynergy-Net/fs-format-toml",
+        "v0.1.0",
+        "e72dd54886bf0a5a437342bc2796592b9cf95661",
+    ),
+    (
+        "fs-format-css",
+        "0.1.1",
+        "FreeSynergy-Net/fs-format-css",
+        "v0.1.1",
+        "d21054f817115745c7cd4bd77d654d7ee781ac29",
+    ),
+    (
+        "fs-core-format",
+        "0.1.0",
+        "FreeSynergy-Net/fs-core-format",
+        "v0.1.0",
+        "6f52961fd1187a9b544e5880efe5cf0957b9d8b5",
+    ),
+    (
+        "fs-core-characters",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-code",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-command",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-registry",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-time",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+    (
+        "fs-core-value",
+        "0.5.0",
+        "FreeSynergy-Net/fs-core-registry",
+        "v0.5.0",
+        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+    ),
+];

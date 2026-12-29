@@ -11,6 +11,15 @@ tag = "v0.1.0"
 version = "0.1.0"
 
 [[addition]]
+cksum = "fe216fc71bc91095394be367c77aecad84e59f719ebf5d1b24dce190acee9545"
+crate = "fs-core-characters"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
+
+[[addition]]
 cksum = "60e915372767007507a4e1880a864ab3d7c5b739c723e7ae92ac9dcb9a7ac948"
 crate = "fs-core-code"
 kind = "attested"
@@ -38,6 +47,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "0b97bdf2b5b90920627948f929e15b60619a1baf5b60965f0e1840663395a5c4"
+crate = "fs-core-code"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
+
+[[addition]]
 cksum = "d0fb575c235f346289d129177da01516d861424d47aca2054d13df7e4af50ca0"
 crate = "fs-core-command"
 kind = "attested"
@@ -63,6 +81,15 @@ repo = "FreeSynergy-Net/fs-core-registry"
 sha = "d17fbc62628d60e324f668cc704035f4ab375ca7"
 tag = "v0.4.0"
 version = "0.4.0"
+
+[[addition]]
+cksum = "17de030e7e30766dbb6e205327bc79444eaecd83f4fd6c3b1b017bd2fafc0f96"
+crate = "fs-core-command"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
 
 [[addition]]
 cksum = "b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715"
@@ -119,6 +146,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "73fe11c1b8236a0b4b4a09e85e82a6ae387907414fadee57787b7bf3df4ad51c"
+crate = "fs-core-registry"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
+
+[[addition]]
 cksum = "953c8f70c92f0beb460ec8c030e9d9beeb283558e18cd5090404ac7659f3fac7"
 crate = "fs-core-time"
 kind = "attested"
@@ -146,6 +182,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "9a60943d3ce42f345ce445537c97ba05baa107ac355e5c65ec850563fc5e0a4c"
+crate = "fs-core-time"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
+
+[[addition]]
 cksum = "e8c12df3b0be008937fd0c6848078eba27ebdbfcc09e53c9aa10ea6853054f80"
 crate = "fs-core-value"
 kind = "attested"
@@ -171,6 +216,15 @@ repo = "FreeSynergy-Net/fs-core-registry"
 sha = "d17fbc62628d60e324f668cc704035f4ab375ca7"
 tag = "v0.4.0"
 version = "0.4.0"
+
+[[addition]]
+cksum = "9af646435490fed0baeb36a6847c573787a38655b55c633df276e290d0e49650"
+crate = "fs-core-value"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-registry"
+sha = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76"
+tag = "v0.5.0"
+version = "0.5.0"
 
 [[addition]]
 cksum = "3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff"
