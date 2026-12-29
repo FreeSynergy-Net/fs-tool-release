@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::signing-check runs only for a tag (ref_type=$GITHUB_REF_TYPE)"; exit 1; }
-      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@18cd696dc4e035988ed65ff587295ba7fa51c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/sign-files@413b0cef083fff8d2bcf0ad559b8b25259c88b27
         with:
           mode: check
           purpose: package # mode check signs nothing and ignores it; the input is required by the action

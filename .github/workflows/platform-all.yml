@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@18cd696dc4e035988ed65ff587295ba7fa51c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@413b0cef083fff8d2bcf0ad559b8b25259c88b27
         with:
           toolchain: pinned
           cache: "false"
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@18cd696dc4e035988ed65ff587295ba7fa51c7ed
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@413b0cef083fff8d2bcf0ad559b8b25259c88b27
         with:
           toolchain: pinned
           cache: "false"
