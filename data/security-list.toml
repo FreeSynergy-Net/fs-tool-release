@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor3 + Advisor4 (fs-core-objects as approval repo after the user's rename, 29.12.2026), earlier Advisor1 + Advisor4 (plural family roots kept out of the org rule, 29.12.2026), earlier Advisor1 + Advisor3 (fs-module-guard, 29.12.2026), earlier Advisor1 + Advisor4 (future core names kept out of the org rule, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
+changed_by = "Advisor1 + Advisor4 (fs-core-operators as approval repo after the user's rename, 29.12.2026), earlier Advisor3 + Advisor4 (fs-core-objects as approval repo after the user's rename, 29.12.2026), earlier Advisor1 + Advisor4 (plural family roots kept out of the org rule, 29.12.2026), earlier Advisor1 + Advisor3 (fs-module-guard, 29.12.2026), earlier Advisor1 + Advisor4 (future core names kept out of the org rule, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -265,6 +265,9 @@ reason = "The parent of the formats: the trait, directory and shared limits that
 [[approval.repo]]
 name = "fs-core-starter"
 reason = "Takes the first input of a person (command line, link, program file), finds the installed program through a handle chain opened without following links, asks the module host to start what it needs, and serves the single-instance socket of its window; so it decides what is started for a person and which words reach a running window."
+[[approval.repo]]
+name = "fs-core-operators"
+reason = "The operator contract of the new core (the repo fs-core-operator renamed to the plural): what an operator is, and the filter and guard kinds that extend it; a weaker release lets an operator change what the door or the guard decides."
 [[approval.repo]]
 name = "fs-core-compositor"
 reason = "The one compositor of a person session: routes input, keeps the trusted layer apart from the windows and shows the mark of an AI actor, and hands every action to the workflow host; a weaker release lets a window act as another or hide who acted."
