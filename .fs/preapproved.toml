@@ -8,6 +8,7 @@
 # Approved by the owner on 26.12.2026 (fs-core-object in his words "make it, until we have workflows"; the other eight with his answer "yes" to Q77, Q86 and Q87): FreeSynergy-Net/fs-core-object, FreeSynergy-Net/fs-core-connector, FreeSynergy-Net/fs-core-format and FreeSynergy-Net/fs-core-registry, -door, -module, -starter, -compositor, -engine; ONLY these nine repos. Valid until the workflows replace the release tool; each repo still needs its own full tag rows and green CI before any tag; no other repo of the new core is added without his word.
 # Approved by the user on 28.12.2026 (his own answer to QUESTION 72, "yes", relayed by Strategy): his pre-approval of fs-module-group moves to fs-module-groups (the same module, renamed to the plural); the old name leaves this list.
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 98, "98. yes, we can do it like that.", relayed by the contact session): fs-core-objects counts as a security repo and his pre-approval of fs-core-object moves to fs-core-objects (the same repo, renamed to the plural); the old name leaves this list.
+# Approved by the user on 29.12.2026, his answer to question 92, relayed by the contact session: "92. yes". fs-format-tuf (the repo of the TUF update metadata; a release of it is held to the security floor: two TAG rows).
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -120,6 +121,7 @@ repos = [
   "FreeSynergy-Net/fs-core-starter",
   "FreeSynergy-Net/fs-core-compositor",
   "FreeSynergy-Net/fs-core-engine",
+  "FreeSynergy-Net/fs-format-tuf",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
