@@ -314,7 +314,7 @@ repo = "FreeSynergy-Net/fs-lib-tuf"
 
 [[pin]]
 name = "fs-message"
-repo = "FreeSynergy-Net/fs-module-message"
+repo = "FreeSynergy-Net/fs-module-messages"
 
 [[pin]]
 name = "fs-module"
@@ -330,7 +330,7 @@ repo = "FreeSynergy-Net/fs-module-git"
 
 [[pin]]
 name = "fs-module-message-contract"
-repo = "FreeSynergy-Net/fs-module-message"
+repo = "FreeSynergy-Net/fs-module-messages"
 
 [[pin]]
 name = "fs-module-people"

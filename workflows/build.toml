@@ -154,7 +154,7 @@ branch = "${ .input.branch }"
 "freesynergy.net:done-when" = "build-record"
 "freesynergy.net:rounds" = 2
 "freesynergy.net:escalate-to" = "escalate-to-controller"
-"freesynergy.net:summary" = "Automatic on every new head: check, clippy, tests (--no-fail-fast), the full sorted log (fs-module-build run kinds check and test). Done when a BuildRun at exactly the head is green; red sends the log back to step `code`, at most two red rounds, then the controller."
+"freesynergy.net:summary" = "Automatic on every new head: check, clippy, tests (--no-fail-fast), the full sorted log (fs-module-builds run kinds check and test). Done when a BuildRun at exactly the head is green; red sends the log back to step `code`, at most two red rounds, then the controller."
 
 [[do]]
 [do.push-ci]

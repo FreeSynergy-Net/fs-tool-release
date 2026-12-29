@@ -105,7 +105,7 @@ fn the_shipped_stock_has_a_sealed_constructor_entry_for_every_signing_repo() {
         ("fs-module-group", 1_479_748_935_u64),
         ("fs-module-packages", 1_486_416_534_u64),
         ("fs-module-person", 1_470_086_638_u64),
-        ("fs-module-setting", 1_486_974_443_u64),
+        ("fs-module-settings", 1_486_974_443_u64),
         ("fs-module-workflow", 1_496_604_261_u64),
         ("fs-os-deb", 1_486_416_705_u64),
         ("fs-os-root", 1_507_510_961_u64),
