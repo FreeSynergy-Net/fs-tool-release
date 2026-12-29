@@ -12,6 +12,8 @@
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 93, "yes", relayed by Strategy): the two repos fs-core-os (the renamed fs-os-root) and fs-core-connections (the renamed fs-connection-root), after his GitHub renames.
 # Approved by the user on 29.12.2026 (his own answer "95. yes", relayed by the contact session): the repo fs-module-door (the door module, new home of fs-kernel-rpc), pre-approved for the release chain.
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 104, "yes", relayed by the contact session): the repo fs-core-operators (the renamed fs-core-operator), as an approval repo pre-approved for the release chain.
+# Approved by the user on 30.12.2026 (his own answer "QUESTION 1: YES", relayed by the contact session): his pre-approval of fs-module-message moves to fs-module-messages (the same module, renamed to the plural); the old name leaves this list.
+# 30.12.2026 (rename of the module repository fs-module-setting to fs-module-settings, same repo id): the line of the old name moves to the new name; the repo is no approval repo, the org rule covered it before and covers it now.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
