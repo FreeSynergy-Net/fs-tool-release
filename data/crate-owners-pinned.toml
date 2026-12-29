@@ -53,6 +53,10 @@ name = "fs-events"
 repo = "FreeSynergy-Net/fs-kernel-interfaces"
 
 [[pin]]
+name = "fs-git-service"
+repo = "FreeSynergy-Net/fs-module-git"
+
+[[pin]]
 name = "fs-group"
 repo = "FreeSynergy-Net/fs-module-groups"
 
@@ -223,6 +227,10 @@ repo = "FreeSynergy-Net/fs-kernel-interfaces"
 [[pin]]
 name = "fs-module-capture"
 repo = "FreeSynergy-Net/fs-module-capture"
+
+[[pin]]
+name = "fs-module-git"
+repo = "FreeSynergy-Net/fs-module-git"
 
 [[pin]]
 name = "fs-module-message-contract"
