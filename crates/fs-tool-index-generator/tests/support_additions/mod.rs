@@ -2,12 +2,12 @@
 //! `real_additions.rs` compares the file with; split out because a test file stays under 300 lines).
 
 pub const REGISTRY: &str = "FreeSynergy-Net/fs-core-registry";
-pub const OBJECT: &str = "FreeSynergy-Net/fs-core-object";
+pub const OBJECT: &str = "FreeSynergy-Net/fs-core-objects";
 pub const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
 pub const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
 pub const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
 pub const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
-pub const CONNECTION_ROOT: &str = "FreeSynergy-Net/fs-connection-root";
+pub const CONNECTION_ROOT: &str = "FreeSynergy-Net/fs-core-connections";
 pub const CONNECTION_ROOT_SHA: &str = "8a504ead0468584eb19ec513e2be5acdb3d15e13";
 pub const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
 pub const RASTER_SHA: &str = "2f92ca2d74e3fdd9d71827547db44b84939dd159";
