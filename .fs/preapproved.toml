@@ -7,7 +7,7 @@
 # Approved by the user on 25.12.2026 (his word to Strategy): fs-os-linux, fs-module-git.
 # Approved by the owner on 26.12.2026 (fs-core-object in his words "make it, until we have workflows"; the other eight with his answer "yes" to Q77, Q86 and Q87): FreeSynergy-Net/fs-core-object, FreeSynergy-Net/fs-core-connector, FreeSynergy-Net/fs-core-format and FreeSynergy-Net/fs-core-registry, -door, -module, -starter, -compositor, -engine; ONLY these nine repos. Valid until the workflows replace the release tool; each repo still needs its own full tag rows and green CI before any tag; no other repo of the new core is added without his word.
 # Approved by the user on 28.12.2026 (his own answer to QUESTION 72, "yes", relayed by Strategy): his pre-approval of fs-module-group moves to fs-module-groups (the same module, renamed to the plural); the old name leaves this list.
-# Approved by the user on 29.12.2026 (his own answer to QUESTION 95, "yes", relayed by Strategy): the repo fs-module-door (the door module, new home of fs-kernel-rpc), pre-approved for the release chain.
+# Approved by the user on 29.12.2026 (his own answer "95. yes", relayed by the contact session): the repo fs-module-door (the door module, new home of fs-kernel-rpc), pre-approved for the release chain.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
