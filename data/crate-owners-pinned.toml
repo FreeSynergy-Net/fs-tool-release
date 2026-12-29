@@ -13,6 +13,10 @@ name = "fs-conformance"
 repo = "FreeSynergy-Net/fs-kernel-types"
 
 [[pin]]
+name = "fs-connection-contract"
+repo = "FreeSynergy-Net/fs-connection-root"
+
+[[pin]]
 name = "fs-connection-mcp"
 repo = "FreeSynergy-Net/fs-connection-mcp"
 
