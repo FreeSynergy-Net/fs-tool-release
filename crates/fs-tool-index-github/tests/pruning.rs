@@ -59,7 +59,7 @@ fn k2_a_served_row_is_required_and_held_even_when_no_lock_names_it_and_a_newer_o
         2,
         "the served 1.0.0 stays beside the newest"
     );
-    assert!(dropped_now.is_empty());
+    assert_eq!(dropped_now, Vec::<(String, String)>::new());
 }
 
 #[test]
@@ -79,8 +79,9 @@ fn k4_a_remembered_dropped_version_is_a_checksum_memory_and_never_required() {
         g.previous[&("a".to_string(), "0.9.0".to_string())].cksum,
         "cc"
     );
-    assert!(
-        g.required.is_empty(),
+    assert_eq!(
+        g.required.len(),
+        0,
         "a dropped version may be gone for good"
     );
 }
@@ -117,7 +118,7 @@ fn k6_the_dropped_list_is_the_old_and_the_new_ones_without_what_this_run_keeps()
 fn k7_held_versions_do_not_make_an_empty_lock_set_look_read() {
     let mut p = Pruning::new(Locked::default());
     p.served = map(&[row("a", "1.0.0", "aa")]);
-    assert!(keep_set(&p).is_empty());
+    assert_eq!(keep_set(&p).len(), 0, "no lock names a version");
 }
 
 #[test]
