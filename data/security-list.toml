@@ -9,7 +9,7 @@
 # Changed ONLY in a commit with rows of two advisors (changed_by names them; the text is a check, the rows are the floor).
 # A name can be added by anyone's proposal; REMOVING a name is a security change of the release path.
 
-changed_by = "Advisor2 + Advisor1 (fs-module-guard and fs-format-tuf, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
+changed_by = "Advisor1 + Advisor3 (fs-module-door, 29.12.2026), earlier Advisor2 + Advisor1 (fs-module-guard and fs-format-tuf, 29.12.2026), earlier Advisor2 + Advisor4 (new core repos), earlier Advisor1 + Advisor3 + Advisor4, rows in fable/release/VERDICTS-2026-12-09.md, 26.12.2026"
 
 # RELEASE APPROVAL (libraries). The release workflow runs INSIDE the repo, so the repo is a fact, not a claim (advisors 22.12.2026):
 #    a repo rule lists every publishable crate of that repo, so a new crate in a listed repo is listed at birth (stricter yes, weaker
@@ -95,6 +95,9 @@ reason = "The AI guard glue and natives, the new home of fs-operator-guard: what
 [[approval.repo]]
 name = "fs-format-tuf"
 reason = "TUF update metadata (the repo of the crate fs-lib-tuf): it decides whether a catalog file may be believed; a weaker release lets a forged catalog pass."
+[[approval.repo]]
+name = "fs-module-door"
+reason = "The door (caller identity, permits, signing, session keys): the new home of fs-kernel-rpc; a weaker release lets a caller pass as another."
 [[approval.repo]]
 name = "fs-operator-signature"
 reason = "The TUF chain check (the signature operator): it decides whether a catalog file may be believed; a weaker release lets a forged catalog pass. It carries the trust of the former fs-signing-tuf, which the org rule covered by its prefix."

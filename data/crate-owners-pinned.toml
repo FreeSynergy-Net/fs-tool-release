@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd). 28.12.2026: the nine crates of the first attested releases of fs-core-registry (v0.2.0-v0.4.0) and fs-core-object (v0.9.0) are pinned to their own repos (fs-objects moves from fs-kernel-objects to fs-core-object: the new core replaces the old kernel); rows of two advisors on the head of this change; 28.12.2026 (people): the crate fs-module-people (repo fs-module-people, the rename of fs-module-person) is pinned to its own repo, rows on the head of that change; 29.12.2026 (guard and tuf): the crate fs-format-tuf (repo fs-format-tuf, which holds the attested release 0.1.1 and is now on the security list) is pinned to its own repo, rows of two advisors on the head of this change; the repo fs-module-guard releases no crate yet, so it has no pin until its first crate"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. Each name is a security-listed crate of the import data, pinned to the repo of its first release (allowed-sources.txt of fs-crates at eab685cd). 28.12.2026: the nine crates of the first attested releases of fs-core-registry (v0.2.0-v0.4.0) and fs-core-object (v0.9.0) are pinned to their own repos (fs-objects moves from fs-kernel-objects to fs-core-object: the new core replaces the old kernel); rows of two advisors on the head of this change; 28.12.2026 (people): the crate fs-module-people (repo fs-module-people, the rename of fs-module-person) is pinned to its own repo, rows on the head of that change; 29.12.2026 (guard and tuf): the crate fs-format-tuf (repo fs-format-tuf, which holds the attested release 0.1.1 and is now on the security list) is pinned to its own repo, rows of two advisors on the head of this change; the repo fs-module-guard releases no crate yet, so it has no pin until its first crate; 29.12.2026 (door): the eight publishable crates of the repo fs-module-door (fs-door-client, -guard, -keys, -plan-key, -service, -session, -signing, -wiring; fs-door-wiring-kit is not published) are pinned to their own repo, rows of two advisors on the head of this change"
 
 [[pin]]
 name = "fs-actor-kinds"
@@ -47,6 +47,38 @@ repo = "FreeSynergy-Net/fs-core-registry"
 [[pin]]
 name = "fs-core-value"
 repo = "FreeSynergy-Net/fs-core-registry"
+
+[[pin]]
+name = "fs-door-client"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-guard"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-keys"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-plan-key"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-service"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-session"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-signing"
+repo = "FreeSynergy-Net/fs-module-door"
+
+[[pin]]
+name = "fs-door-wiring"
+repo = "FreeSynergy-Net/fs-module-door"
 
 [[pin]]
 name = "fs-events"
