@@ -1,0 +1,39 @@
+# PROBE (not for landing): how long does the install of fs-ci at a revision take, today and with a cheaper build profile. Runs on a push to unreviewed/c7-install-probe only.
+name: install-probe
+on:
+  push:
+    branches: ['unreviewed/c7-install-probe']
+
+permissions:
+  contents: read
+
+jobs:
+  today:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@00a8f54c0ebb6489304e98992a573c8a1db3fa1e
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-ci as the gates do today
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
+          echo "today: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
+  cheap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@00a8f54c0ebb6489304e98992a573c8a1db3fa1e
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Install fs-ci with a cheaper build profile (no LTO, 16 codegen units, no debug info, opt-level 1)
+        run: |
+          set -euo pipefail
+          start=$(date +%s)
+          export CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=1 CARGO_PROFILE_RELEASE_INCREMENTAL=false
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
+          echo "cheap: $(( $(date +%s) - start )) s" | tee -a "$GITHUB_STEP_SUMMARY"
