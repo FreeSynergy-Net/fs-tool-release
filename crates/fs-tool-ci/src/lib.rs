@@ -32,6 +32,7 @@ mod repo_init_module;
 pub mod retired_count;
 pub mod sources;
 pub mod task;
+pub mod test_cfg;
 pub mod texts_fold;
 pub mod texts_pack;
 pub mod wasm_check;

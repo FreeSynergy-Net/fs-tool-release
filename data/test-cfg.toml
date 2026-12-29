@@ -1,0 +1,15 @@
+# The CLOSED list of the rustc cfgs a repo may switch on for its test leg (scripts/test-cfg-gate.sh; CHECKLIST: per-repo test cfg). Tool data: a pull request of the repo
+# cannot add itself here, a name that is not here is never written on a command line, and there is no free text. The gate writes `--cfg <name>` itself and appends it to
+# RUSTFLAGS in the test leg and its clippy leg ONLY (own target dir; the env var FS_TEST_CFG names the cfg so one row of the repo can assert that it is on); no release,
+# tag, package, artifact, semver or doc leg ever gets it (the test crates/fs-release/tests/workflows_test_cfg.rs keeps RUSTFLAGS out of the release workflows).
+# Every change of this file is security class: two advisor rows on the full sha.
+#
+# fs_os_fake: the kit rows of the sealed package system (fakes of the sealed parts: package system, origin, state, work, list, sealed start, screen, tests/*.rs of
+# fs-core-os and the families that use its kit); they compile only under this cfg and ran in no CI before.
+[[cfg]]
+name = "fs_os_fake"
+repos = [
+  "FreeSynergy-Net/fs-core-os",
+  "FreeSynergy-Net/fs-os-linux",
+  "FreeSynergy-Net/fs-os-unix",
+]
