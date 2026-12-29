@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+# One run per branch: a new push to a branch `unreviewed/**` cancels the older, still running or waiting run of the same branch, so superseded heads stop using runners.
+# Tags and main are never cancelled (a release waits for the run of its tag). The group is per repository and ref (the context is the caller's); its name differs from every caller's.
+concurrency:
+  group: windows-check-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/heads/unreviewed/') }}
+
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
