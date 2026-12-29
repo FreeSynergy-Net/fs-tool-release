@@ -24,6 +24,10 @@ pub struct FrozenDependencyArgs {
     /// The checkout of the release sha (the folder with the root `Cargo.toml`).
     #[arg(long, default_value = ".")]
     pub dir: PathBuf,
+    /// The repo name of the checkout (`fs-kernel-types`): only crates that `data/crate-owners-pinned.toml` gives to THIS repo are its own and never
+    /// red. Without it nothing is exempt (a fix release of a frozen repo names itself).
+    #[arg(long)]
+    pub repo: Option<String>,
 }
 
 /// Crate name to the repo name (without the owner) that carries it.
@@ -99,6 +103,12 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
             .file_type()
             .map_err(|e| format!("{}: {e}", dir.display()))?;
         let name = e.file_name();
+        if kind.is_symlink() && name != "target" && name != ".git" {
+            return Err(format!(
+                "{}: a symbolic link below the checkout (cargo follows it, the gate does not)",
+                e.path().display()
+            ));
+        }
         if kind.is_dir() && name != "target" && name != ".git" {
             manifests(&e.path(), out)?;
         } else if kind.is_file() && name == "Cargo.toml" {
@@ -108,11 +118,16 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
-/// Checks the checkout: one line per finding, empty = no dependency on a frozen repo.
+/// Checks the checkout: one line per finding, empty = no dependency on a frozen repo. `repo` is the name of the checkout's own repo (its crates, as
+/// the crate map gives them, are never red); a symbolic link below the checkout is an error.
 ///
 /// # Errors
 /// A manifest or the lock cannot be read or parsed, or the data does not parse (fail closed).
-pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String> {
+pub fn check_dir(
+    dir: &Path,
+    frozen: &FrozenRepos,
+    repo: Option<&str>,
+) -> Result<Vec<String>, String> {
     let owners = owners()?;
     let mut red = Vec::new();
     let mut files = Vec::new();
@@ -136,9 +151,15 @@ pub fn check_dir(dir: &Path, frozen: &FrozenRepos) -> Result<Vec<String>, String
         }
         has_binary |= doc.contains_key("bin")
             || (doc.contains_key("package")
-                && f.parent().is_some_and(|d| d.join("src/main.rs").is_file()));
+                && f.parent().is_some_and(|d| {
+                    d.join("src/main.rs").is_file() || d.join("src/bin").is_dir()
+                }));
         docs.push((f, doc));
     }
+    let own: BTreeSet<String> = own
+        .into_iter()
+        .filter(|n| repo.is_some_and(|r| owners.get(n).is_some_and(|o| o.eq_ignore_ascii_case(r))))
+        .collect();
     for (f, doc) in &docs {
         for (key, value) in dependencies(doc) {
             let real = value
@@ -204,7 +225,7 @@ pub(crate) fn run(args: &FrozenDependencyArgs) -> i32 {
             return 2;
         }
     };
-    match check_dir(&args.dir, &frozen) {
+    match check_dir(&args.dir, &frozen, args.repo.as_deref()) {
         Err(e) => {
             println!("RED check-frozen-dependency {e}");
             2
