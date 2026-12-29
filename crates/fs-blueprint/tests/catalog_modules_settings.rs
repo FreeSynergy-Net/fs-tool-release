@@ -1,4 +1,4 @@
-//! The shipped catalog knows the standard `settings` (repo fs-module-setting, tag 0.7.0; the host name, not the repo name) and the check takes it as a known module and version.
+//! The shipped catalog knows the standard `settings` (repo fs-module-settings, tag 0.7.0; the host name, not the repo name) and the check takes it as a known module and version.
 mod support;
 use fs_blueprint::{check_source, FileCatalog, Kind, KitCatalog, Report, Rules};
 use support::{FakeView, TASKS};
@@ -30,7 +30,7 @@ fn the_shipped_catalog_lists_the_settings_tag_as_a_standard() {
     assert_eq!(m.kind, Kind::Standard);
     assert_eq!(m.tags, ["0.7.0", "0.7.1", "0.8.0"]);
     assert!(
-        c.module("fs-module-setting").is_none(),
+        c.module("fs-module-settings").is_none(),
         "the repo name is not a module name"
     );
 }

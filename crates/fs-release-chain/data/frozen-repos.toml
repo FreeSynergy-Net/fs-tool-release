@@ -149,13 +149,7 @@ class = "sheet+natives"
 since = "2026-12-23"
 value_switches = []
 
-[[repo]]
-name = "fs-module-message"
-class = "sheet+natives"
-since = "2026-12-23"
-value_switches = []
-
-# the rename wave (decided): the repo becomes fs-module-messages; both names are frozen until the old entry is removed after the GitHub rename
+# the repo was renamed from the singular name; the freeze holds under the new name
 [[repo]]
 name = "fs-module-messages"
 class = "sheet+natives"

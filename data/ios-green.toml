@@ -303,7 +303,7 @@ crates = [
 ]
 
 [[repo]]
-repo = "FreeSynergy-Net/fs-module-setting"
+repo = "FreeSynergy-Net/fs-module-settings"
 repository_id = 1486974443
 crates = [
   "fs-setting",

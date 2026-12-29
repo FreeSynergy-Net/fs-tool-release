@@ -176,11 +176,11 @@ repo = "https://github.com/FreeSynergy-Net/fs-module-event"
 crate = "fs-event-service"
 tags = ["0.0.1", "0.3.0"]
 
-# Art 1 (standard): the settings of the repo fs-module-setting (singular; the module is called `settings`, the RPM `fs-module-settings`). Tags of the repo (git ls-remote --tags 2026-12-09): v0.7.0 and v0.7.1 (v0.7.0 annotated, ^{} = c01f72fd87d84541cb932a85227f38a2a07f2e2d). Needed so that a program package (fs-settings) gets `Requires: fs-module-settings >= 0.7.0`.
+# Art 1 (standard): the settings of the repo fs-module-settings (the module is called `settings`, the RPM `fs-module-settings`). Tags of the repo (git ls-remote --tags 2026-12-09): v0.7.0 and v0.7.1 (v0.7.0 annotated, ^{} = c01f72fd87d84541cb932a85227f38a2a07f2e2d). Needed so that a program package (fs-settings) gets `Requires: fs-module-settings >= 0.7.0`.
 [[module]]
 name = "settings"
 kind = "standard"
-repo = "https://github.com/FreeSynergy-Net/fs-module-setting"
+repo = "https://github.com/FreeSynergy-Net/fs-module-settings"
 crate = "fs-setting-service"
 tags = ["0.7.0", "0.7.1", "0.8.0"]
 
@@ -356,11 +356,11 @@ kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-messages"
 tags = ["0.2.0"]
 
-# Art 1 (standard): the build queue and its MCP server of the repo fs-module-build (the module is called `build`; main b557abdf, version 0.0.1, checked 25.12.2026). No tag yet and no service crate, so no version and no `crate` are listed. Added 25.12.2026 for the blueprint of the program fs-code.
+# Art 1 (standard): the build queue and its MCP server of the repo fs-module-builds (the module is called `build`; main b557abdf, version 0.0.1, checked 25.12.2026). No tag yet and no service crate, so no version and no `crate` are listed. Added 25.12.2026 for the blueprint of the program fs-code.
 [[module]]
 name = "build"
 kind = "standard"
-repo = "https://github.com/FreeSynergy-Net/fs-module-build"
+repo = "https://github.com/FreeSynergy-Net/fs-module-builds"
 tags = []
 
 # Art 3 (components): blocks of the contract of fs-components (tag v0.18.0, checked 25.12.2026): `code-editor` (contract/blocks/widgets.toml), `tree` (general.toml), `tabs` and `split` (frames.toml). Added 25.12.2026 for the blueprint of the program fs-code.

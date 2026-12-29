@@ -136,7 +136,7 @@ name = "FreeSynergy-Net/fs-module-board"
 name = "FreeSynergy-Net/fs-module-broadcast"
 
 [[repo]]
-name = "FreeSynergy-Net/fs-module-build"
+name = "FreeSynergy-Net/fs-module-builds"
 
 [[repo]]
 name = "FreeSynergy-Net/fs-module-capture"
@@ -169,7 +169,7 @@ name = "FreeSynergy-Net/fs-operator-guard"
 name = "FreeSynergy-Net/fs-module-map"
 
 [[repo]]
-name = "FreeSynergy-Net/fs-module-message"
+name = "FreeSynergy-Net/fs-module-messages"
 
 [[repo]]
 name = "FreeSynergy-Net/fs-module-movie"
@@ -196,7 +196,7 @@ name = "FreeSynergy-Net/fs-module-recipe"
 name = "FreeSynergy-Net/fs-module-resource"
 
 [[repo]]
-name = "FreeSynergy-Net/fs-module-setting"
+name = "FreeSynergy-Net/fs-module-settings"
 
 [[repo]]
 name = "FreeSynergy-Net/fs-module-survey"
@@ -556,13 +556,13 @@ target = "wasm32-unknown-unknown"
 reason = "sockets: tokio net / mio does not exist on wasm"
 
 [[not-for]]
-repo = "FreeSynergy-Net/fs-module-setting"
+repo = "FreeSynergy-Net/fs-module-settings"
 crate = "fs-setting-service"
 target = "wasm32-unknown-unknown"
 reason = "sockets: tokio net / mio does not exist on wasm"
 
 [[not-for]]
-repo = "FreeSynergy-Net/fs-module-setting"
+repo = "FreeSynergy-Net/fs-module-settings"
 crate = "fs-settings-rpc"
 target = "wasm32-unknown-unknown"
 reason = "sockets: tokio net / mio does not exist on wasm"

@@ -105,7 +105,7 @@ reason = "The door (caller identity, permits, signing, session keys): the new ho
 name = "fs-operator-signature"
 reason = "The TUF chain check (the signature operator): it decides whether a catalog file may be believed; a weaker release lets a forged catalog pass. It carries the trust of the former fs-signing-tuf, which the org rule covered by its prefix."
 [[approval.repo]]
-name = "fs-module-message"
+name = "fs-module-messages"
 reason = "Messages and the guard hooks (the contract fs-module-message-contract is the guard's only way in)."
 [[approval.repo]]
 name = "fs-module-capture"
@@ -307,4 +307,4 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 [org-rule]
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-core-objects-", "fs-core-operators-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-guard", "fs-module-donation",
-  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator", "fs-core-objects", "fs-core-operators", "fs-core-object"]
+  "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-messages", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator", "fs-core-objects", "fs-core-operators", "fs-core-object"]
