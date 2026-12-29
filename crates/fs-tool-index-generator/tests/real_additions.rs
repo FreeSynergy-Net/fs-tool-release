@@ -31,7 +31,7 @@ const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
 const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-const WANTED: [(&str, &str, &str, &str, &str); 26] = [
+const WANTED: [(&str, &str, &str, &str, &str); 27] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -106,6 +106,13 @@ const WANTED: [(&str, &str, &str, &str, &str); 26] = [
     ("fs-git-service", "0.2.0", GIT, "v0.2.0", GIT_SHA),
     ("fs-format-tuf", "0.1.1", TUF, "v0.1.1", TUF_SHA),
     ("fs-object-path", "0.1.0", PATH, "v0.1.0", PATH_SHA),
+    (
+        "fs-object-shortcut",
+        "0.1.0",
+        "FreeSynergy-Net/fs-object-shortcut",
+        "v0.1.0",
+        "ba33caf3d168e0e00a60d12bba0ccd3564dae12f",
+    ),
 ];
 
 fn hex(text: &str, len: usize) -> bool {
