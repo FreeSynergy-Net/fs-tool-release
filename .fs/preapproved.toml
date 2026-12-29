@@ -11,6 +11,7 @@
 # Approved by the user on 29.12.2026, his answer to question 92, relayed by the contact session: "92. yes". fs-format-tuf (the repo of the TUF update metadata; a release of it is held to the security floor: two TAG rows).
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 93, "yes", relayed by Strategy): the two repos fs-core-os (the renamed fs-os-root) and fs-core-connections (the renamed fs-connection-root), after his GitHub renames.
 # Approved by the user on 29.12.2026 (his own answer "95. yes", relayed by the contact session): the repo fs-module-door (the door module, new home of fs-kernel-rpc), pre-approved for the release chain.
+# Approved by the user on 29.12.2026 (his own answer to QUESTION 104, "yes", relayed by the contact session): the repo fs-core-operators (the renamed fs-core-operator), as an approval repo pre-approved for the release chain.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -127,6 +128,7 @@ repos = [
   "FreeSynergy-Net/fs-core-os",
   "FreeSynergy-Net/fs-core-connections",
   "FreeSynergy-Net/fs-module-door",
+  "FreeSynergy-Net/fs-core-operators",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
