@@ -22,15 +22,20 @@ git -C "$w/old" add -A; git -C "$w/old" -c user.name=t -c user.email=t@t commit 
 cat >"$w/fake" <<'FAKE'
 #!/usr/bin/env bash
 # fake fs-release: MODE picks the outcome
+echo "$*" >>"$ARGS_LOG"
 case "$2" in
+  fetch-locks) [ "$MODE" = asklocks ] && exit 3; [ "$MODE" = redlocks ] && exit 1
+               while [ $# -gt 0 ]; do [ "$1" = --out ] && lo=$2; shift; done; mkdir -p "$lo"; echo 'version = 3' >"$lo/fs-x.lock"; echo "result=fetched fetched=1 no_lock=0" ;;
   generate) [ "$MODE" = ask ] && { echo "result=could-not-ask"; exit 3; }
             [ "$MODE" = red ] && { echo "result=red"; exit 1; }
-            while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; [ "$1" = --scratch ] && s=$2; shift; done
-            mkdir -p "$out"; echo '{}' >"$out/config.json"; printf 'fs-a\t0.1.0\timported\t00\timport:00\n' >"$out/crates-class.tsv"; echo "x  config.json" >"$out/MANIFEST.sha256"; echo new >"$s/fs-b-0.2.0-beta.crate"
+            while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; [ "$1" = --scratch ] && s=$2; [ "$1" = --import-triples ] && tr=$2; [ "$1" = --dropped-out ] && dr=$2; shift; done
+            : >"$tr"; : >"$dr"
+            mkdir -p "$out"; printf 'fs-a\t0.1.0\timported\t00\timport:00\n' >"$out/crates-class.tsv"
+            mkdir -p "$out"; echo '{}' >"$out/config.json"; echo "x  config.json" >"$out/MANIFEST.sha256"; echo new >"$s/fs-b-0.2.0-beta.crate"
             a=$(sha256sum "$OLDDIR/crates/fs-a/fs-a-0.1.0.crate" | cut -d' ' -f1)
             b=$(sha256sum "$s/fs-b-0.2.0-beta.crate" | cut -d' ' -f1)
-            mkdir -p "$out/fs"; printf '{"name":"fs-a","vers":"0.1.0","cksum":"%s"}\n' "$a" >"$out/fs/a_"; printf '{"name":"fs-b","vers":"0.2.0-beta","cksum":"%s"}' "$b" >"$out/fs/b_"
-            [ "$MODE" = extra ] && { e=$(sha256sum "$OLDDIR/crates/fs-e/fs-e-0.3.0.crate" | cut -d' ' -f1); printf '{"name":"fs-e","vers":"0.3.0","cksum":"%s"}\n' "$e" >"$out/fs/e_"; }
+            mkdir -p "$out/fs/-a" "$out/fs/-b"; printf '{"name":"fs-a","vers":"0.1.0","cksum":"%s"}\n' "$a" >"$out/fs/-a/fs-a"; printf '{"name":"fs-b","vers":"0.2.0-beta","cksum":"%s"}' "$b" >"$out/fs/-b/fs-b"
+            [ "$MODE" = extra ] && { e=$(sha256sum "$OLDDIR/crates/fs-e/fs-e-0.3.0.crate" | cut -d' ' -f1); mkdir -p "$out/fs/-e"; printf '{"name":"fs-e","vers":"0.3.0","cksum":"%s"}\n' "$e" >"$out/fs/-e/fs-e"; }
             [ "$MODE" = leftover ] && echo refused >"$s/fs-c-9.9.9.crate"
             [ "$MODE" = dup ] && echo other >"$s/fs-a-0.1.0.crate"
             echo "result=written files=2" ;;
@@ -38,12 +43,19 @@ case "$2" in
 esac
 FAKE
 chmod +x "$w/fake"
-run() { MODE=$1 OLDDIR="$w/old" OLD_INDEX_URL="file://$w/old" GITHUB_STEP_SUMMARY="$w/sum" bash "$here/index-nightly.sh" "$w/fake" "$w/tool" "$w/work-$1" "$w/site-$1" | tail -1; }
+run() { MODE=$1 ARGS_LOG="$w/args-$1.log" OLDDIR="$w/old" OLD_INDEX_URL="file://$w/old" GITHUB_STEP_SUMMARY="$w/sum" bash "$here/index-nightly.sh" "$w/fake" "$w/tool" "$w/work-$1" "$w/site-$1" | tail -1; }
 declare -A RC OUT
-for m in equal diff red ask leftover dup eqbadrc extra; do set +e; out=$(run $m); rc=$?; set -e; echo "$m rc=$rc $out"; RC[$m]=$rc; OUT[$m]=$out; done
+for m in equal diff red ask leftover dup eqbadrc extra asklocks redlocks; do set +e; out=$(run $m); rc=$?; set -e; echo "$m rc=$rc $out"; RC[$m]=$rc; OUT[$m]=$out; done
 [ "${RC[leftover]}" = 0 ] && [ ! -e "$w/site-leftover/crates/fs-c" ] || { echo "FAIL: a refused download left in scratch was published"; exit 1; }
 grep -q 'left_out=1' <<<"${OUT[leftover]}" || { echo "FAIL: the left-out file is not counted in the summary"; exit 1; }
 [ "${RC[extra]}" = 0 ] && [ -f "$w/site-extra/crates/fs-e/fs-e-0.3.0.crate" ] || { echo "FAIL: an old-index extra (taken after the import commit) must reach the site from the freeze commit"; exit 1; }
+[ "${RC[asklocks]}" = 3 ] && [ ! -e "$w/site-asklocks" ] || { echo "FAIL: a fetch-locks that could not ask must be rc 3 and leave no site"; exit 1; }
+[ "${RC[redlocks]}" = 1 ] && [ ! -e "$w/site-redlocks" ] || { echo "FAIL: a failed fetch-locks must be red and leave no site"; exit 1; }
+g=$(grep ' generate ' "$w/args-equal.log"); c=$(grep ' compare ' "$w/args-equal.log")
+for flag in --locks --served --dropped-in --import-triples --dropped-out; do grep -q -- "$flag" <<<"$g" || { echo "FAIL: generate got no $flag"; exit 1; }; done
+grep -q -- "--dropped" <<<"$c" || { echo "FAIL: compare got no --dropped"; exit 1; }
+[ -d "$w/work-equal/no-served" ] && [ -f "$w/work-equal/no-dropped" ] && [ ! -s "$w/work-equal/no-dropped" ] || { echo "FAIL: the first deploy must pass an empty folder and an empty file"; exit 1; }
+[ -f "$w/work-equal/meta/import-triples.toml" ] && [ -f "$w/work-equal/meta/dropped.tsv" ] || { echo "FAIL: the meta folder lacks the triples or the dropped file"; exit 1; }
 [ "${RC[eqbadrc]}" = 1 ] || { echo "FAIL: result=equal with a failing compare exit code must be red"; exit 1; }
 [ "${RC[dup]}" = 1 ] || { echo "FAIL: a same-name file with other bytes must be red"; exit 1; }
 [ "${RC[equal]}" = 0 ] && [ "${RC[diff]}" = 1 ] && [ "${RC[red]}" = 1 ] && [ "${RC[ask]}" = 3 ] || { echo "FAIL: exit codes"; exit 1; }

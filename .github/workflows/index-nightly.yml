@@ -37,11 +37,18 @@ jobs:
       - name: generate, compare, assemble the site (rc 3 means could not ask, the night does not count)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/index-nightly.sh target/debug/fs-release "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nightly" "$RUNNER_TEMP/crates-site"
+        run: scripts/index-nightly.sh target/debug/fs-release "$GITHUB_WORKSPACE" "$RUNNER_TEMP/nightly" "$RUNNER_TEMP/crates-site" "$RUNNER_TEMP/crates-meta"
       - name: keep the site (only reached when the compare was equal)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crates-site
           path: ${{ runner.temp }}/crates-site
+          retention-days: 14
+          if-no-files-found: error
+      - name: keep the import triples and the dropped file of this run (the data head of the publish repo reads the first; the next run reads the second)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crates-meta
+          path: ${{ runner.temp }}/crates-meta
           retention-days: 14
           if-no-files-found: error
