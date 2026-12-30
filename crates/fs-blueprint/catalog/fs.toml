@@ -218,7 +218,7 @@ crate = "fs-workflow-service"
 name = "document"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-document"
-tags = []
+tags = ["0.1.0"]
 
 # Art 1 (standard): the recipes (schema.org names, exact scaling of servings). Branch unreviewed/r1-recipe-kind-b; no tag yet. The module is called `recipe`, the RPM `fs-module-recipe`; service crate fs-recipe-service. Added 14.12.2026 so that the blueprint check of the program repos stops reporting `module-unknown`; the capability keys come from fs-kernel-interfaces.
 [[module]]
@@ -278,6 +278,13 @@ tags = []
 name = "capture"
 kind = "standard"
 repo = "https://github.com/FreeSynergy-Net/fs-module-capture"
+tags = []
+
+# Art 1 (standard): the screenshots module (`take.window` and the sheet words of the program fs-screenshots). The repo has no tag yet; the tags are asked from the repo. Added 31.12.2026 so that the blueprint check of the program repo fs-screenshots stops saying module-unknown.
+[[module]]
+name = "screenshots"
+kind = "standard"
+repo = "https://github.com/FreeSynergy-Net/fs-module-screenshots"
 tags = []
 
 # Art 3 (components): crates of fs-kernel-components (tag v0.0.29): `task_card` in fs-components-widgets, the board in fs-components-kanban.
