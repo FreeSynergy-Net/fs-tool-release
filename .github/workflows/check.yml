@@ -123,14 +123,12 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::program-code runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspc
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -170,15 +168,13 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.signing == 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::verifier-mint runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspc" fs-tool-ci
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspc
       - name: Verifier minting (fs-ci gate, profile signing)
         if: steps.detect.outputs.signing == 'true'
         run: '"$RUNNER_TEMP/fspc/bin/fs-ci" gate . --repo-id "$REPO_ID" --repo "$REPO" --profile signing'
@@ -224,15 +220,13 @@ jobs:
           toolchain: pinned
           targets: wasm32-unknown-unknown
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.wasm == 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspw" fs-tool-ci
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspw
       - name: The wasm32 gate (fs-ci wasm-check)
         if: steps.detect.outputs.wasm == 'true'
         run: '"$RUNNER_TEMP/fspw/bin/fs-ci" wasm-check --repo "${REPO##*/}" --dir .'
@@ -275,15 +269,13 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.core-family == 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fscf" fs-tool-ci
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fscf
       - name: The family gate (fs-ci check-core-family)
         if: steps.detect.outputs.core-family == 'true'
         run: '"$RUNNER_TEMP/fscf/bin/fs-ci" check-core-family --repo "${REPO##*/}" --dir .'
@@ -324,13 +316,13 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-release-chain at the revision of this workflow file (every run, never cached)
+      - name: Install fs-release-chain at the revision of this workflow file (the attested prebuilt binary, never a cache; a source build only when the revision has none)
         if: steps.detect.outputs.frozen-dependency == 'true'
-        working-directory: ${{ runner.temp }}
-        env:
-          REV: ${{ steps.rev.outputs.rev }}
-        run: |
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsfd" fs-release-chain
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          rev: ${{ steps.rev.outputs.rev }}
+          crate: fs-release-chain
+          root: ${{ runner.temp }}/fsfd
       - name: The frozen-dependency gate (fs-release-chain check-frozen-dependency)
         if: steps.detect.outputs.frozen-dependency == 'true'
         run: |
@@ -488,21 +480,23 @@ jobs:
       # Neutral check (G2): no toolkit (name, type, unit; and, with `[neutral] blinc-crates` in .fs-rules.toml, no Blinc in the Cargo graph of a crate that is not listed) in the contracts and data of the repo.
       # Same revision rule as the blueprint step: the input `blueprint-rev`, or empty = the commit of THIS workflow file (a caller pinned to a tag builds the tag commit). The small binary `fs-neutral-check`
       # (not the whole fs-release) is built: same code as `fs-release check-neutral`. A repo without matching files is green. Self test: crates/fs-release/tests/check_yml_neutral.rs.
+      - name: Install fs-neutral-check at the revision (the attested prebuilt binary; a source build only when the revision has none)
+        if: inputs.neutral != 'off'
+        continue-on-error: true
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          rev: ${{ inputs.blueprint-rev }}
+          job-json: ${{ toJSON(job) }}
+          crate: fs-neutral-check
+          root: ${{ runner.temp }}/fsnc
       - name: Neutral check (fs-neutral-check)
         id: neutral-check
         continue-on-error: true
         if: inputs.neutral != 'off'
         env:
           MODE: ${{ inputs.neutral }}
-          INPUT_REV: ${{ inputs.blueprint-rev }}
-          JOB: ${{ toJSON(job) }}
         run: |
           case "$MODE" in warn|block) ;; *) echo "::error::input neutral must be off, warn or block, not $MODE"; exit 2 ;; esac
-          REV="${INPUT_REV:-$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')}"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::input blueprint-rev must be a full commit SHA, or empty when this workflow runs from fs-release"; exit 2; }
-          # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
-          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsnc" fs-neutral-check
           "$RUNNER_TEMP/fsnc/bin/fs-neutral-check" . --mode "$MODE"
       # Blueprint check (S5): only when asked (`blueprint` warn or block) and only when the repo has a scaffold.toml. The talk records of the exceptions are read from a
       # flat checkout of fs-documentation main (ADR 0099 addendum). `--drift` also finds a hand change in a generated file.
@@ -513,28 +507,24 @@ jobs:
           repository: FreeSynergy-Net/fs-documentation
           path: .fs-documentation
           persist-credentials: false
+      - name: Install fs-blueprint at the revision (the attested prebuilt binary; a source build only when the revision has none)
+        if: inputs.blueprint != 'off' && hashFiles(format('{0}/scaffold.toml', inputs.working-directory)) != ''
+        continue-on-error: true
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          rev: ${{ inputs.blueprint-rev }}
+          job-json: ${{ toJSON(job) }}
+          crate: fs-blueprint
+          root: ${{ runner.temp }}/fsbp
       - name: Blueprint check (fs-blueprint check --drift)
         id: blueprint-check-fs
         continue-on-error: true
         if: inputs.blueprint != 'off' && hashFiles(format('{0}/scaffold.toml', inputs.working-directory)) != ''
         env:
           MODE: ${{ inputs.blueprint }}
-          INPUT_REV: ${{ inputs.blueprint-rev }}
-          JOB: ${{ toJSON(job) }}
           DOCS: ${{ github.workspace }}/.fs-documentation
         run: |
           case "$MODE" in warn|block) ;; *) echo "::error::input blueprint must be off, warn or block, not $MODE"; exit 2 ;; esac
-          # the revision: the input, or when it is empty the commit of this workflow file (only when that file comes from fs-release; a copy elsewhere must name the revision)
-          # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
-          REV="$INPUT_REV"
-          if [ -z "$REV" ]; then
-            REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
-          fi
-          # a full commit SHA, never a branch or a tag name: the install must be the same bytes tomorrow
-          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::input blueprint-rev must be a full commit SHA (40 lowercase hex digits), or empty when this workflow runs from fs-release"; exit 2; fi
-          # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
-          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
           rc=0
           "$RUNNER_TEMP/fsbp/bin/fs-blueprint" check --repo "$PWD" --talks "$DOCS" --drift || rc=$?
           if [ "$rc" != 0 ]; then
@@ -547,15 +537,16 @@ jobs:
       # module data mode: the plan probe of a sheet module asks the tool (ONE answer), built from the commit of THIS workflow file
       # a pure sheet module has the root commands.toml; a HYBRID module (natives as Cargo crates at the root, the sheet in sheet/) has sheet/commands.toml; a root commands.toml BESIDE a root Cargo.toml is neither: the probe is installed
       # for it too and the tool refuses it by name, so it is red with a reason and not a silent skip
-      - name: fs-blueprint (sheet module probe)
+      - name: Install fs-blueprint at the revision of this workflow file (sheet module probe, the attested prebuilt binary, a source build only when the revision has none)
         if: hashFiles('.github/workflows/release.yml') != '' && (hashFiles('commands.toml') != '' || hashFiles('sheet/commands.toml') != '')
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV=$(printf '%s' "$JOB" | python3 -I -c 'import json, sys; j = json.load(sys.stdin); print(j.get("workflow_sha", "") if j.get("workflow_repository") in ("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release") else "")') || REV=""
-          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp-sheet" fs-blueprint
-          echo "$RUNNER_TEMP/fsbp-sheet/bin" >> "$GITHUB_PATH"
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-blueprint
+          root: ${{ runner.temp }}/fsbp-sheet
+      - name: fs-blueprint on the PATH (sheet module probe)
+        if: hashFiles('.github/workflows/release.yml') != '' && (hashFiles('commands.toml') != '' || hashFiles('sheet/commands.toml') != '')
+        run: echo "$RUNNER_TEMP/fsbp-sheet/bin" >> "$GITHUB_PATH"
       - name: Release plan inputs (read from the caller's release.yml)
         id: release-inputs
         continue-on-error: true
@@ -651,6 +642,7 @@ jobs:
         if: steps.release-inputs.outputs.probe == 'true'
         uses: FreeSynergy-Net/fs-tool-release/actions/plan@5357506136e119e23bfbd45af231b9e7f64f73a6
         with:
+          job-json: ${{ toJSON(job) }}
           tag: ${{ steps.release-inputs.outputs.tag }}
           name: ${{ steps.release-inputs.outputs.name }}
           binaries: ${{ steps.release-inputs.outputs.binaries }}

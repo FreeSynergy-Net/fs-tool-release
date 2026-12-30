@@ -228,7 +228,7 @@ jobs:
           READMERUN_INSTALL: ${{ (github.ref_type == 'branch' && github.ref != 'refs/heads/main') && 'path' || 'tag' }}
         run: bash scripts/readme-run.sh README.md
 
-  # The step of the reusable check.yml (input `blueprint`): the command is built from the pinned commit with `cargo install --git ... --rev`; this job proves that
+  # The SOURCE BUILD of the action tool-bin (what runs when a revision has no prebuilt asset: `cargo install --git ... --rev`); this job proves that
   # the very same install line works and that the installed command checks a good repo (Linux; the reusable workflow runs on ubuntu by default).
   install:
     runs-on: ubuntu-24.04
@@ -241,7 +241,7 @@ jobs:
         with:
           toolchain: pinned
           cache-key: blueprint-install
-      - name: the install line of check.yml, with its default revision
+      - name: the install line of the source build of tool-bin, with the default revision of check.yml
         run: |
           # the default of `blueprint-rev` is empty = the commit of the called workflow; for a caller pinned to a tag that is the tag commit, here it is this commit
           grep -q 'blueprint-rev: { type: string, default: ""' .github/workflows/check.yml

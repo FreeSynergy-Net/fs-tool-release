@@ -34,16 +34,12 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
-          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspf
       - id: matrix
         run: echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-ci" platform-check --print-matrix)" >> "$GITHUB_OUTPUT"
   platform:
@@ -69,16 +65,12 @@ jobs:
           toolchain: pinned
           targets: ${{ matrix.target }}
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
-          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspf
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -105,16 +97,12 @@ jobs:
           toolchain: pinned
           targets: aarch64-apple-ios
           cache: "false"
-      - name: Install fs-ci at the revision of this workflow file
-        working-directory: ${{ runner.temp }}
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::platform-check runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
-          # a restored cargo cache may hold an OLD copy of the freesynergy index (fs-kernel-registry ^0.7.4 not found, candidates up to 0.6.19): drop it, cargo fetches it fresh
-          rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
+      - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspf
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

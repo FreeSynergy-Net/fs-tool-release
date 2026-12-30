@@ -47,15 +47,17 @@ jobs:
         with:
           tools: cargo-generate-rpm@0.21.1
       # kind module/data (INST-4b): the RPM is made by `fs-blueprint package module|rpm`, built from the commit of THIS workflow file (as check.yml does; a full SHA, never a name)
-      - name: fs-blueprint (kind module, data)
+      - name: Install fs-blueprint at the revision of this workflow file (the attested prebuilt binary, a source build only when the revision has none)
         if: contains(fromJSON('["module","data"]'), fromJSON(inputs.plan).kind)
-        env:
-          JOB: ${{ toJSON(job) }}
-        run: |
-          REV=$(printf '%s' "$JOB" | jq -r 'if (.workflow_repository | IN("FreeSynergy/fs-release", "FreeSynergy-Net/fs-tool-release")) then (.workflow_sha // "") else "" end')
-          if ! [[ "$REV" =~ ^[0-9a-f]{40}$ ]]; then echo "::error::cannot read the fs-release commit of this workflow file"; exit 2; fi
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$REV" --locked --root "$RUNNER_TEMP/fsbp" fs-blueprint
-          echo "$RUNNER_TEMP/fsbp/bin" >> "$GITHUB_PATH"
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-blueprint
+          root: ${{ runner.temp }}/fsbp
+      - name: fs-blueprint on the PATH
+        if: contains(fromJSON('["module","data"]'), fromJSON(inputs.plan).kind)
+        shell: bash
+        run: echo "$RUNNER_TEMP/fsbp/bin" >> "$GITHUB_PATH"
       - uses: FreeSynergy-Net/fs-tool-release/actions/package-linux@5357506136e119e23bfbd45af231b9e7f64f73a6
         with:
           plan: ${{ inputs.plan }}

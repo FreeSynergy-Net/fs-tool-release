@@ -64,6 +64,7 @@ jobs:
       - id: plan
         uses: FreeSynergy-Net/fs-tool-release/actions/plan@5357506136e119e23bfbd45af231b9e7f64f73a6
         with:
+          job-json: ${{ toJSON(job) }}
           tag: ${{ inputs.tag }}
           name: ${{ inputs.name }}
           binaries: ${{ inputs.binaries }}
