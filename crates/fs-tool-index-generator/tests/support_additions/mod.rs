@@ -18,10 +18,11 @@ pub const TUF_SHA: &str = "cc58828948a8bdbc256b9b5cbf641f4d1709e4ab";
 pub const PATH: &str = "FreeSynergy-Net/fs-object-path";
 pub const PATH_SHA: &str = "185770b9370ca611efc140e01757e964cc5d68f4";
 pub const GIT_SHA: &str = "d27f24dd0c3e7cdc88ecc84121c1e401978a5f02";
+pub const GIT_SHA_4: &str = "52597f9057687787358407f4d044e2d7a534d2d7";
 pub const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 40] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 43] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -94,6 +95,15 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 40] = [
     ),
     ("fs-module-git", "0.2.0", GIT, "v0.2.0", GIT_SHA),
     ("fs-git-service", "0.2.0", GIT, "v0.2.0", GIT_SHA),
+    ("fs-module-git", "0.4.0", GIT, "v0.4.0", GIT_SHA_4),
+    ("fs-git-service", "0.4.0", GIT, "v0.4.0", GIT_SHA_4),
+    (
+        "fs-git-credential-helper",
+        "0.4.0",
+        GIT,
+        "v0.4.0",
+        GIT_SHA_4,
+    ),
     ("fs-format-tuf", "0.1.1", TUF, "v0.1.1", TUF_SHA),
     ("fs-object-path", "0.1.0", PATH, "v0.1.0", PATH_SHA),
     (
