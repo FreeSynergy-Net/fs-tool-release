@@ -483,3 +483,12 @@ repo = "FreeSynergy-Net/fs-core-objects"
 sha = "fc7c33b9db9a38c87f7929a5646581e46def2c17"
 tag = "v0.9.0"
 version = "0.9.0"
+
+[[addition]]
+cksum = "40e222c4d788cf8806b9132981118d4804a894eeb62227f97e004f440d43d703"
+crate = "fs-os-unix-peer"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-os-unix"
+sha = "79cbdc30af2991a0b7fa7982c650d1b9eaa1eb85"
+tag = "v0.1.0"
+version = "0.1.0"
