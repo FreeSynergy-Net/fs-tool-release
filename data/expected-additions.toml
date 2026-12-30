@@ -254,6 +254,15 @@ tag = "v0.1.1"
 version = "0.1.1"
 
 [[addition]]
+cksum = "2207c9fbb31098e3e4a58c87758333199ac88436b37b7f8cc4590de68cae0f3d"
+crate = "fs-format-synonyms"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-synonyms"
+sha = "cfa58037e07f77f9add38c17147a7aa418dcb06e"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "f438eb315b9d0d2b1a7be0c99aa6021664a2a075b3f7251a01d79b4ff172c544"
 crate = "fs-format-targz"
 index_commit = "c8bf41e740bdcc35c6b234ac0a640567bfa03d94"
