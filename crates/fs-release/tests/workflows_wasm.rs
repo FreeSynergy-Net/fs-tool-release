@@ -48,14 +48,21 @@ fn the_order_is_checkout_detect_then_toolchain_install_and_gate_only_on_a_match_
         Some("wasm32-unknown-unknown")
     );
     assert_eq!(tc["with"]["cache"].as_str(), Some("false"));
+    // the install is the action tool-bin: the attested prebuilt binary of the revision of this workflow file, a source build only when the revision has none
     let install = &steps[3];
-    let run = install["run"].as_str().unwrap();
-    assert!(run.contains("cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev \"$REV\" --locked --root \"$RUNNER_TEMP/fspw\" fs-tool-ci"));
+    assert!(install["uses"]
+        .as_str()
+        .unwrap()
+        .starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"));
+    assert_eq!(install["with"]["crate"].as_str(), Some("fs-tool-ci"));
     assert_eq!(
-        install["working-directory"].as_str(),
-        Some("${{ runner.temp }}")
+        install["with"]["root"].as_str(),
+        Some("${{ runner.temp }}/fspw")
     );
-    assert_eq!(install["env"]["JOB"].as_str(), Some("${{ toJSON(job) }}"));
+    assert_eq!(
+        install["with"]["job-json"].as_str(),
+        Some("${{ toJSON(job) }}")
+    );
     // the gate: the installed binary, the repo from the context, nothing from the caller
     let call = steps[4]["run"].as_str().unwrap();
     assert_eq!(
@@ -113,7 +120,8 @@ fn detect_reads_the_data_of_the_workflow_revision_and_the_exit_code_of_grep_deci
         if let Some(u) = s.get("uses").and_then(Value::as_str) {
             assert!(
                 u.starts_with("actions/checkout@")
-                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"),
+                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@")
+                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"),
                 "{u}"
             );
         }

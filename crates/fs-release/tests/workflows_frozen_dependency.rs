@@ -74,12 +74,17 @@ fn the_install_names_the_revision_and_the_lock_and_the_gate_binds_repo_to_the_ow
     let steps = w["jobs"]["frozen-dependency"]["steps"]
         .as_sequence()
         .unwrap();
-    let install = steps[4]["run"].as_str().unwrap();
-    assert!(
-        install.contains("--rev \"$REV\"")
-            && install.contains("--locked")
-            && install.contains("fs-release-chain")
+    // the install is the action tool-bin at the revision of the step `rev` (an attested prebuilt binary, never a cache; a source build with --locked only when the revision has none)
+    let install = &steps[4];
+    assert!(install["uses"]
+        .as_str()
+        .unwrap()
+        .starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"));
+    assert_eq!(
+        install["with"]["rev"].as_str(),
+        Some("${{ steps.rev.outputs.rev }}")
     );
+    assert_eq!(install["with"]["crate"].as_str(), Some("fs-release-chain"));
     let gate = steps[5]["run"].as_str().unwrap();
     assert!(gate.contains("${REPO%%/*}\" = FreeSynergy-Net") && gate.contains("--repo \"$NAME\""));
     assert!(gate.contains("^[A-Za-z0-9._-]+$"));
