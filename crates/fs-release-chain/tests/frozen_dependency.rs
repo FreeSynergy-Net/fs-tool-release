@@ -170,6 +170,20 @@ fn a_binary_without_a_lock_is_red_a_library_without_a_lock_is_not() {
     assert!(red[0].starts_with("Cargo.lock is missing"));
 }
 
+#[test]
+fn a_binary_without_a_lock_in_patch_mode_is_not_red_but_its_manifest_still_is() {
+    let t = tempfile::tempdir().unwrap();
+    put(&t.path().join("Cargo.toml"), &package("serde = \"1\"\n"));
+    put(&t.path().join("src/main.rs"), "fn main() {}\n");
+    put(&t.path().join(".fs/ci-patch.toml"), "# patch\n");
+    assert_eq!(check_dir(t.path(), &frozen(), None).unwrap().len(), 0);
+    put(
+        &t.path().join("Cargo.toml"),
+        &package("fs-conformance = \"0.1\"\n"),
+    );
+    assert_eq!(check_dir(t.path(), &frozen(), None).unwrap().len(), 1);
+}
+
 #[cfg(unix)]
 #[test]
 fn a_symbolic_link_below_the_checkout_is_an_error_not_green() {

@@ -208,7 +208,9 @@ pub fn check_dir(
             }
         }
     }
-    if !lock.is_file() && has_binary {
+    // Patch mode (a branch with `.fs/ci-patch.toml`) takes the tracked lock away in the CI workspace and makes its own later: nothing committed holds it, so a missing lock is no finding there (the manifests above are still read; main never has the file).
+    let patch_mode = dir.join(".fs/ci-patch.toml").is_file();
+    if !lock.is_file() && has_binary && !patch_mode {
         red.push("Cargo.lock is missing in a checkout with a binary: the dependencies of the release cannot be read".to_owned());
     }
     red.sort();
