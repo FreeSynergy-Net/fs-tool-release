@@ -144,8 +144,15 @@ fn r10_the_core_name_that_stays_is_pinned_and_a_crate_renamed_before_its_tag_is_
         "fs-core-format-target",
         "fs-core-door-service",
         "fs-core-contract",
-        "fs-core-engine-kit",
     ] {
         assert_eq!(repo_of(name), "", "{name}");
+    }
+    // the name `fs-core-engine-kit` is a real crate of the engine repo again (0.2.0): pinned to it with its two siblings
+    for name in [
+        "fs-core-engine",
+        "fs-core-engine-kit",
+        "fs-core-engine-theme",
+    ] {
+        assert_eq!(repo_of(name), "FreeSynergy-Net/fs-core-engine", "{name}");
     }
 }
