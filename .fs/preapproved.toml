@@ -14,6 +14,7 @@
 # Approved by the user on 29.12.2026 (his own answer to QUESTION 104, "yes", relayed by the contact session): the repo fs-core-operators (the renamed fs-core-operator), as an approval repo pre-approved for the release chain.
 # Approved by the user on 30.12.2026 (his own answer "QUESTION 1: YES", relayed by the contact session): his pre-approval of fs-module-message moves to fs-module-messages (the same module, renamed to the plural); the old name leaves this list.
 # 30.12.2026 (rename of the module repository fs-module-setting to fs-module-settings, same repo id): the line of the old name moves to the new name; the repo is no approval repo, the org rule covered it before and covers it now.
+# Approved by the user on 30.12.2026 (his own answer to QUESTION 8, "YES"), relayed by the contact session: fs-format-cargo-index (the index writer with the floors of what enters our registry index; a release of it is held to the security floor: two TAG rows).
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
@@ -131,6 +132,7 @@ repos = [
   "FreeSynergy-Net/fs-core-connections",
   "FreeSynergy-Net/fs-module-door",
   "FreeSynergy-Net/fs-core-operators",
+  "FreeSynergy-Net/fs-format-cargo-index",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
