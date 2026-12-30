@@ -25,7 +25,7 @@ source_build() {
   echo "::warning::tool-bin: no prebuilt asset for $rev (${os:-${RUNNER_OS:-?}-${RUNNER_ARCH:-?}}), building $CRATE from source"
   # a restored cargo cache may hold an OLD copy of the freesynergy index: drop it, cargo fetches it fresh
   rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
-  CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX="${FS_REGISTRY_INDEX:-https://github.com/FreeSynergy-Net/fs-crates}" \
+  CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX="${FS_REGISTRY_INDEX:-sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/}" \
     ${FS_NET_RETRY:+bash "$FS_NET_RETRY" --} cargo install --git "https://github.com/$repo" --rev "$rev" --locked --root "$ROOT" "$CRATE"
 }
 [ -n "$os" ] || { source_build; exit 0; }

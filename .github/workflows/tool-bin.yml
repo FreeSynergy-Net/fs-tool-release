@@ -45,7 +45,7 @@ jobs:
           OS: ${{ matrix.os }}
         run: |
           set -euo pipefail
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo build --release --locked --message-format=json-render-diagnostics \
+          CARGO_REGISTRIES_FREESYNERGY_INDEX=sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/ cargo build --release --locked --message-format=json-render-diagnostics \
             -p fs-tool-ci -p fs-release-chain -p fs-neutral-check -p fs-blueprint > "$RUNNER_TEMP/build.json"
           mkdir -p "$RUNNER_TEMP/pack/bin" "$RUNNER_TEMP/out"
           python3 - "$RUNNER_TEMP/build.json" "$RUNNER_TEMP/pack/bin" <<'PY'
