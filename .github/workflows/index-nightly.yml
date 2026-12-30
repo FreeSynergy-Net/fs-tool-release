@@ -28,7 +28,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@049f7ef20f689ef46884b47e0ccd623c335730aa
         with:
           toolchain: pinned
           cache-key: index-nightly

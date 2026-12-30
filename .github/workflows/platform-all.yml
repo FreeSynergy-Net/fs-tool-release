@@ -25,12 +25,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@049f7ef20f689ef46884b47e0ccd623c335730aa
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at this revision (the attested prebuilt binary, a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@049f7ef20f689ef46884b47e0ccd623c335730aa
         with:
           rev: ${{ github.sha }}
           crate: fs-tool-ci
@@ -58,12 +58,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@049f7ef20f689ef46884b47e0ccd623c335730aa
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at this revision (the attested prebuilt binary, a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@049f7ef20f689ef46884b47e0ccd623c335730aa
         with:
           rev: ${{ github.sha }}
           crate: fs-tool-ci
