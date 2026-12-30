@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- workflows (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Fixed): the publish job of `tool-bin.yml` sets `GH_REPO` for its `gh` calls: job 2 has no checkout, so `gh release view/create/upload` failed with "not a git repository" on both systems (first run on main after the `--force-local` fix, run 52837121110: both build jobs green, both publish jobs red).
 - data, SECURITY (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Added, R7): `data/crate-owners-pinned.toml` pins `fs-core-engine`, `fs-core-engine-kit`, `fs-core-engine-theme` to their repos (the three crates of the engine repo fs-core-engine for the TAG of 0.2.0) before their first tags (the test of the renamed-before-tag names no longer lists `fs-core-engine-kit`, a real crate of the engine repo again): without a pin the generator refuses every row of a security-listed crate.
 - workflows (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Fixed): `tool-bin.yml` packs with `tar --force-local`: on the Windows runner `$RUNNER_TEMP` is `D:\...` and GNU tar read `D:` as a remote host, so every run on main failed; the matrix is linux and windows only (both GNU tar).
 - data (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Added): `data/expected-additions.toml` lists the release 0.4.0 of `fs-module-git`, `fs-git-service` and `fs-git-credential-helper` (repo fs-module-git, tag v0.4.0, tag commit 52597f90, one checksum per release asset) as attested additions (R3: after the green release run 52708136621, before the next nightly index run).

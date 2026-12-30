@@ -111,6 +111,8 @@ jobs:
       - name: Upload to the release tool-bin and prune the old assets
         env:
           GH_TOKEN: ${{ github.token }}
+          # job 2 has no checkout, so `gh` finds no repository from a folder ("failed to run git: not a git repository"): name it
+          GH_REPO: ${{ github.repository }}
           OS: ${{ matrix.os }}
         run: |
           set -euo pipefail
