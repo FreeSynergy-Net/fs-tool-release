@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (script). The step "Patch by sha" of the setup-rust action: runs BEFORE the first fetch or resolve of every job that sets up Rust (env: REF = the ref of the run, WD = the workspace directory).
 # Patch by sha: a branch whose neighbour crates are not in the index yet carries `.fs/ci-patch.toml` (a cargo config fragment). It is read ONLY on `unreviewed/*` branches (a tag or main run
-# with the file is red) and validated: tables `registries.freesynergy.index` = the org index and `patch.freesynergy.<crate> = { git = https://github.com/FreeSynergy-Net/<repo>, rev = <40 hex> }`,
+# with the file is red) and validated: tables `registries.freesynergy.index` = the org index (the sparse index of Repository: `sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/`) and `patch.freesynergy.<crate> = { git = https://github.com/FreeSynergy-Net/<repo>, rev = <40 hex> }`,
 # nothing else, at most 64 crates, no crate twice (`-` and `_` are one spelling). A rev must be a commit that a branch (refs/heads/*) of that ORG repo contains: GitHub serves a commit of any
 # fork of the network by its sha, so the sha alone proves nothing; each repo is cloned bare and blobless and asked `for-each-ref --contains`. The validated text goes to a CARGO_HOME of THIS job
 # (under RUNNER_TEMP, through GITHUB_ENV), never into a home that outlives the job. The lock is made in CI and never committed (library mode runs without --locked); a tracked lock is taken away in
@@ -23,12 +23,13 @@ def bad(m):
 if set(d) - {"registries", "patch"}: bad("only the tables registries and patch are allowed")
 r = d.get("registries", {})
 if set(r) - {"freesynergy"} or set(r.get("freesynergy", {})) - {"index"}: bad("registries: only freesynergy.index")
-if r.get("freesynergy", {}).get("index", "https://github.com/FreeSynergy-Net/fs-crates") != "https://github.com/FreeSynergy-Net/fs-crates": bad("registries.freesynergy.index must be the org index")
+INDEX = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+if r.get("freesynergy", {}).get("index", INDEX) != INDEX: bad("registries.freesynergy.index must be the org index " + INDEX)
 p = d.get("patch", {})
 if set(p) - {"freesynergy"}: bad("patch: only the table freesynergy")
 entries = p.get("freesynergy", {})
 if len(entries) > 64: bad("more than 64 patched crates")
-seen = set(); out = ['[registries.freesynergy]', 'index = "https://github.com/FreeSynergy-Net/fs-crates"', '', '[patch.freesynergy]']; pairs = set()
+seen = set(); out = ['[registries.freesynergy]', 'index = "' + INDEX + '"', '', '[patch.freesynergy]']; pairs = set()
 for name, v in entries.items():
     if not re.fullmatch(r"[a-z0-9_-]+", name): bad("crate name " + repr(name))
     if name.replace("_", "-") in seen: bad(name + " twice (- and _ are one spelling)")

@@ -40,7 +40,7 @@ red() { # <name> <ref> <file text>
 }
 U=refs/heads/unreviewed/x
 head='[registries.freesynergy]
-index = "https://github.com/FreeSynergy-Net/fs-crates"
+index = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
 [patch.freesynergy]'
 entry() { echo "$1 = { git = \"https://github.com/FreeSynergy-Net/fs-core-registry\", rev = \"$2\" }"; }
 good="$head
@@ -56,7 +56,8 @@ grep -q '^FS_CI_PATCH_MODE=1$' "$tmp/genv" && ok "green: FS_CI_PATCH_MODE=1 is e
 if [ ! -e "$tmp/w/Cargo.lock" ] && ! git -C "$tmp/w" ls-files --error-unmatch Cargo.lock >/dev/null 2>&1; then ok "green: the tracked Cargo.lock is taken away in the workspace"; else bad "green: the tracked Cargo.lock stays"; fi
 red "file on main" refs/heads/main "$good"
 red "file on a tag" refs/tags/v0.1.0 "$good"
-red "foreign registry index" "$U" "${good/FreeSynergy-Net\/fs-crates/evil.example\/index}"
+red "foreign registry index" "$U" "${good/FreeSynergy-Net\/Repository/evil.example\/index}"
+red "the old git index of fs-crates" "$U" "${good/sparse+https:\/\/raw.githubusercontent.com\/FreeSynergy-Net\/Repository\/main\/crates\//https:\/\/github.com\/FreeSynergy-Net\/fs-crates}"
 red "git url outside the org" "$U" "${good/FreeSynergy-Net\/fs-core-registry/evil\/x}"
 red "git url of another host" "$U" "${good//github.com/gitlab.com}"
 red "branch name as rev" "$U" "${good/$SHA/main}"
