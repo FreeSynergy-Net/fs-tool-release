@@ -120,16 +120,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         continue-on-error: true
         with:
-          repository: FreeSynergy-Net/fs-people
+          repository: FreeSynergy-Net/fs-contacts
           ref: unreviewed/bauplan-schema2-2
-          path: acceptance/people
+          path: acceptance/contacts
           persist-credentials: false
-      - name: fs-blueprint check on the blueprints of tasks and people (shows the findings; does not fail the job)
+      - name: fs-blueprint check on the blueprints of tasks and contacts (shows the findings; does not fail the job)
         shell: bash
         continue-on-error: true
         run: |
           bin=$(cat .fs-blueprint-bin)
-          for p in tasks people; do
+          for p in tasks contacts; do
             echo "== $p"
             "$bin" check --repo "acceptance/$p" | sed -e 's/  .*//' -e 's/{.*//' | sort | uniq -c | sort -rn || true
           done

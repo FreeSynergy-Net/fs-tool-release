@@ -60,9 +60,9 @@ max_lines = 33731
 replaced_by = ["fs-installer", "fs-module-packages", "fs-module-catalog"]
 card = ""
 
-# fs-people: measured on origin main e8360ad (2026-12-08, source only)
+# fs-contacts (the old name fs-people): measured on origin main e8360ad (2026-12-08, source only)
 [[legacy]]
-repo = "FreeSynergy-Net/fs-people"
+repo = "FreeSynergy-Net/fs-contacts"
 repository_id = 1448075859
 max_files = 235
 max_lines = 23915

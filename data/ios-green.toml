@@ -357,7 +357,7 @@ crates = [
 ]
 
 [[repo]]
-repo = "FreeSynergy-Net/fs-people"
+repo = "FreeSynergy-Net/fs-contacts"
 repository_id = 1448075859
 crates = [
   "fs-people-core",

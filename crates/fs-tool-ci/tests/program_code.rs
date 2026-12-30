@@ -147,8 +147,8 @@ fn the_shipped_list_names_the_known_replacements_as_lists_and_has_no_successor_f
         rep("/fs-packages"),
         ["fs-installer", "fs-module-packages", "fs-module-catalog"]
     );
-    // fs-contacts is only planned: the list names existing repos only, so fs-people points at its module
-    assert_eq!(rep("/fs-people"), ["fs-module-person"]);
+    // fs-contacts (the old name fs-people, same repository id) points at its module
+    assert_eq!(rep("/fs-contacts"), ["fs-module-person"]);
     assert_eq!(
         rep("/fs-texts"),
         [

@@ -15,12 +15,13 @@
 # Approved by the user on 30.12.2026 (his own answer "QUESTION 1: YES", relayed by the contact session): his pre-approval of fs-module-message moves to fs-module-messages (the same module, renamed to the plural); the old name leaves this list.
 # 30.12.2026 (rename of the module repository fs-module-setting to fs-module-settings, same repo id): the line of the old name moves to the new name; the repo is no approval repo, the org rule covered it before and covers it now.
 # Approved by the user on 30.12.2026 (his own answer to QUESTION 8, "YES"), relayed by the contact session: fs-format-cargo-index (the index writer with the floors of what enters our registry index; a release of it is held to the security floor: two TAG rows).
+# 31.12.2026 (rename of the program fs-people to fs-contacts, by the user's answer to QUESTION 20, relayed by the contact session; same repository id 1448075859): his pre-approval moves to the new name and the old name leaves this list.
 repos = [
   "FreeSynergy-Net/fs-kernel-interfaces",
   "FreeSynergy-Net/fs-kernel-components",
   "FreeSynergy-Net/fs-packages",
   "FreeSynergy-Net/fs-files",
-  "FreeSynergy-Net/fs-people",
+  "FreeSynergy-Net/fs-contacts",
   "FreeSynergy-Net/fs-groups",
   "FreeSynergy-Net/fs-tasks",
   "FreeSynergy-Net/fs-texts",

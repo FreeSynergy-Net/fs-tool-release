@@ -29,6 +29,7 @@ jobs:
           - fs-capnpc
           - fs-capture
           - fs-components
+          - fs-contacts
           - fs-decisions
           - fs-document
           - fs-draw
@@ -45,7 +46,6 @@ jobs:
           - fs-modules-planning
           - fs-objects
           - fs-packages
-          - fs-people
           - fs-registry
           - fs-release
           - fs-resources
