@@ -1,4 +1,4 @@
-//! Pattern: Facade over `cargo metadata` - what a library release packages and which of it waits for the human approval.
+//! Pattern: Facade over `cargo metadata` - what a library release packages and which of it is held to the security rules (listed rows, CI, signing).
 //!
 //! Publishable = `publish` is not `false` (an empty list = false). The security list is DATA (`data/security-list.toml`, fail closed), never code. A repo without a tracked
 //! `Cargo.lock` is refused: `cargo package --locked` needs it and every `.crate` must come from the tag's own lock (CUT-release-lines 17.3 2a).

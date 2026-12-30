@@ -4,7 +4,7 @@
 use std::path::Path;
 
 /// The security list of the org (`data/security-list.toml`, section `approval`): prefixes, crate names and repos. Fails closed: a list that is unreadable,
-/// not TOML or without any approval rule lists EVERY crate (every library release then waits for the human approval).
+/// not TOML or without any approval rule lists EVERY crate (every library release then is held to the security rules (listed rows, CI, signing)).
 #[derive(Debug)]
 pub struct Listed {
     prefixes: Vec<String>,
