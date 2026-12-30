@@ -94,7 +94,7 @@ fn the_data_file_is_a_closed_list_of_valid_unique_names_and_repos_of_the_organis
     let text = fs::read_to_string(root().join("data/test-cfg.toml")).expect("data");
     let doc: toml::Table = text.parse().expect("toml");
     let list = doc["cfg"].as_array().expect("[[cfg]]");
-    assert!(!list.is_empty());
+    assert_ne!(list.len(), 0);
     let mut seen = Vec::new();
     for c in list {
         let name = c["name"].as_str().expect("name");
@@ -109,7 +109,7 @@ fn the_data_file_is_a_closed_list_of_valid_unique_names_and_repos_of_the_organis
         assert!(!seen.contains(&name), "repeated name {name}");
         seen.push(name);
         let repos = c["repos"].as_array().expect("repos");
-        assert!(!repos.is_empty(), "{name} lists no repo");
+        assert_ne!(repos.len(), 0, "{name} lists no repo");
         for r in repos {
             let r = r.as_str().expect("repo");
             assert!(r.starts_with("FreeSynergy-Net/"), "{r}");
