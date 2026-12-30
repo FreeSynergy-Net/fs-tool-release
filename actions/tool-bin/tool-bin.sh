@@ -15,13 +15,14 @@ fi
 [[ "$rev" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::tool-bin: the revision is not a full commit SHA (a workflow of the tool, or the input rev, must name it)"; exit 2; }
 [[ "${CRATE:-}" =~ ^fs-[a-z0-9-]+$ ]] || { echo "::error::tool-bin: the crate is not a crate name"; exit 2; }
 [ -n "${ROOT:-}" ] || { echo "::error::tool-bin: no root folder"; exit 2; }
-case "${RUNNER_OS:-Linux}" in
-  Linux) os=linux-x86_64 ;;
-  Windows) os=windows-x86_64 ;;
+# the assets are built for x86_64 only (tool-bin.yml): every other pair of OS and architecture (an arm runner, an unknown one) builds from source, never takes an x86_64 binary
+case "${RUNNER_OS:-Linux}-${RUNNER_ARCH:-}" in
+  Linux-X64) os=linux-x86_64 ;;
+  Windows-X64) os=windows-x86_64 ;;
   *) os="" ;;
 esac
 source_build() {
-  echo "::warning::tool-bin: no prebuilt asset for $rev ($os), building $CRATE from source"
+  echo "::warning::tool-bin: no prebuilt asset for $rev (${os:-${RUNNER_OS:-?}-${RUNNER_ARCH:-?}}), building $CRATE from source"
   # a restored cargo cache may hold an OLD copy of the freesynergy index: drop it, cargo fetches it fresh
   rm -rf "${CARGO_HOME:-$HOME/.cargo}"/registry/index "${CARGO_HOME:-$HOME/.cargo}"/registry/cache
   CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX="${FS_REGISTRY_INDEX:-https://github.com/FreeSynergy-Net/fs-crates}" \

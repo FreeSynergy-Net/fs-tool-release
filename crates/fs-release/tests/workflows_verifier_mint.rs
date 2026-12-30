@@ -46,16 +46,17 @@ fn the_order_is_checkout_detect_then_toolchain_install_and_gate_only_on_a_match_
         .starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"));
     assert_eq!(tc["with"]["toolchain"].as_str(), Some("pinned"));
     assert_eq!(tc["with"]["cache"].as_str(), Some("false"));
-    // 4 the install: in the runner temp folder OUTSIDE the workspace, from job.workflow_sha, --locked, only on a match
+    // 4 the install is the action tool-bin: the attested prebuilt binary of the revision of this workflow file, a source build only when the revision has none; only on a match
     let install = &steps[3];
-    let run = install["run"].as_str().unwrap();
-    assert!(run.contains("cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev \"$REV\" --locked"));
+    assert!(install["uses"]
+        .as_str()
+        .unwrap()
+        .starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"));
+    assert_eq!(install["with"]["crate"].as_str(), Some("fs-tool-ci"));
     assert_eq!(
-        install["working-directory"].as_str(),
-        Some("${{ runner.temp }}")
+        install["with"]["job-json"].as_str(),
+        Some("${{ toJSON(job) }}")
     );
-    assert_eq!(install["env"]["JOB"].as_str(), Some("${{ toJSON(job) }}"));
-    assert!(job["env"].get("JOB").is_none());
     // 5 the gate: the installed binary, the profile fixed in the workflow file, the repo from the context
     let call = steps[4]["run"].as_str().unwrap();
     assert!(call.contains("\"$RUNNER_TEMP/fspc/bin/fs-ci\" gate . --repo-id \"$REPO_ID\" --repo \"$REPO\" --profile signing"));
@@ -108,7 +109,8 @@ fn detect_reads_only_and_the_exit_code_of_grep_decides_and_nothing_writes_the_en
         if let Some(u) = s.get("uses").and_then(Value::as_str) {
             assert!(
                 u.starts_with("actions/checkout@")
-                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"),
+                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@")
+                    || u.starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"),
                 "{u}"
             );
         }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (self test of actions/tool-bin/tool-bin.sh with stand-ins for curl, gh, cargo and tar-ball: no network).
 # Rows: 1 asset ok -> extracted, attested with the exact arguments, no source build; 2 no asset (404) -> the source build with the exact old command; 3 sha256 mismatch -> rc 1, no build;
-# 4 attestation fails -> rc 1, no build; 5 network error -> rc 1, no build; 6 bad revision -> rc 2; 7 no .sha256 file -> rc 1; 8 workflow_sha of another repo is not taken.
+# 4 attestation fails -> rc 1, no build; 5 network error -> rc 1, no build; 6 bad revision -> rc 2; 7 no .sha256 file -> rc 1; 8 workflow_sha of another repo is not taken; 11 an ARM64 runner -> source build, no download, no attestation; 12 no RUNNER_ARCH -> source build.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$here/../actions/tool-bin/tool-bin.sh"
@@ -17,6 +17,7 @@ cat > "$tmp/stub/curl" <<'STUB'
 #!/usr/bin/env bash
 out=""; url=""
 while [ $# -gt 0 ]; do case "$1" in --output) out="$2"; shift ;; --write-out) shift ;; https://*) url="$1" ;; esac; shift; done
+echo "curl $url" >> "$FAKE_LOG"
 case "$url" in
   *.sha256) [ "${FAKE_SHA_HTTP:-200}" = 200 ] || exit 22; printf '%s  %s\n' "${FAKE_SHA:-x}" "$(basename "${url%.sha256}")" > "$out" ;;
   *) [ "${FAKE_HTTP:-200}" = 200 ] && cp "$FAKE_TGZ" "$out"; printf '%s' "${FAKE_HTTP:-200}" ;;
@@ -34,7 +35,7 @@ chmod +x "$tmp/stub/"*
 run() { # name expected_rc extra_env... ; sets rc and log
   local name="$1" want="$2"; shift 2
   : > "$tmp/log"; rm -rf "$tmp/root"
-  env PATH="$tmp/stub:$PATH" FAKE_LOG="$tmp/log" FAKE_TGZ="$tmp/asset.tgz" RUNNER_OS=Linux CRATE=fs-tool-ci ROOT="$tmp/root" GH_TOKEN=t INPUT_REV="$rev" JOB="" FAKE_SHA="$good_sha" "$@" bash "$script" >"$tmp/out" 2>&1
+  env PATH="$tmp/stub:$PATH" FAKE_LOG="$tmp/log" FAKE_TGZ="$tmp/asset.tgz" RUNNER_OS=Linux RUNNER_ARCH=X64 CRATE=fs-tool-ci ROOT="$tmp/root" GH_TOKEN=t INPUT_REV="$rev" JOB="" FAKE_SHA="$good_sha" "$@" bash "$script" >"$tmp/out" 2>&1
   local rc=$?
   if [ "$rc" = "$want" ]; then echo "ok   $name (rc $rc)"; else echo "FAIL $name: rc $rc, wanted $want"; sed 's/^/     /' "$tmp/out"; fails=$((fails + 1)); fi
 }
@@ -59,4 +60,12 @@ run "8 a job of another repo gives no revision" 2 INPUT_REV="" JOB='{"workflow_r
 run "10 an explicit revision wins over the job" 0 INPUT_REV="$rev" JOB='{"workflow_repository":"FreeSynergy-Net/fs-tool-release","workflow_sha":"ffffffffffffffffffffffffffffffffffffffff"}'
 has "10 the explicit revision was verified" "source-digest $rev"
 run "9 the revision of a workflow of the tool" 0 INPUT_REV="" JOB='{"workflow_repository":"FreeSynergy-Net/fs-tool-release","workflow_sha":"'"$rev"'"}'
+run "11 an arm runner builds from source" 0 RUNNER_ARCH=ARM64
+has "11 the source build" "cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev $rev --locked --root $tmp/root fs-tool-ci"
+hasnt "11 no attestation asked" "gh attestation"
+hasnt "11 no download" "curl"
+run "12 a Windows arm runner builds from source" 0 RUNNER_OS=Windows RUNNER_ARCH=ARM64
+hasnt "12 no attestation asked" "gh attestation"
+run "13 no architecture given builds from source" 0 RUNNER_ARCH=
+hasnt "13 no attestation asked" "gh attestation"
 if [ "$fails" = 0 ]; then echo "test_tool_bin: all ok"; else echo "test_tool_bin: $fails failed"; exit 1; fi

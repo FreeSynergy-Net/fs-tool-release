@@ -29,10 +29,15 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
+      - name: Install fs-ci at this revision (the attested prebuilt binary, a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          rev: ${{ github.sha }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspf
       - name: the runners of data/platform-targets.toml of this revision
         id: matrix
         run: |
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
           echo "matrix=$("$RUNNER_TEMP/fspf/bin/fs-ci" platform-all --print-runners)" >> "$GITHUB_OUTPUT"
   platform:
     name: ${{ matrix.runner }}
@@ -57,9 +62,14 @@ jobs:
         with:
           toolchain: pinned
           cache: "false"
+      - name: Install fs-ci at this revision (the attested prebuilt binary, a source build only when the revision has none)
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@5357506136e119e23bfbd45af231b9e7f64f73a6
+        with:
+          rev: ${{ github.sha }}
+          crate: fs-tool-ci
+          root: ${{ runner.temp }}/fspf
       - name: Rust targets of this runner (data/platform-targets.toml)
         run: |
-          CARGO_HOME="${FS_CI_ORIG_CARGO_HOME:-${CARGO_HOME:-$HOME/.cargo}}" CARGO_REGISTRIES_FREESYNERGY_INDEX=https://github.com/FreeSynergy-Net/fs-crates cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev "$GITHUB_SHA" --locked --root "$RUNNER_TEMP/fspf" fs-tool-ci
           "$RUNNER_TEMP/fspf/bin/fs-ci" platform-check --print-matrix | jq -r --arg r "$RUNNER_LABEL" '.[] | select(.runner == $r) | .target' | while read -r t; do rustup target add "$t" || true; done
       - name: every listed repo, every target of this runner (fs-ci platform-all)
         run: '"$RUNNER_TEMP/fspf/bin/fs-ci" platform-all --runner "$RUNNER_LABEL" --work "$RUNNER_TEMP/repos" --time-limit-minutes "$TIME_LIMIT" --report "$RUNNER_TEMP/platform-all.md"'

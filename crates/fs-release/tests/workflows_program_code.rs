@@ -30,14 +30,16 @@ fn the_job_installs_before_the_checkout_from_a_neutral_folder_with_an_explicit_t
         .starts_with("FreeSynergy-Net/fs-tool-release/actions/setup-rust@"));
     assert_eq!(tc["with"]["toolchain"].as_str(), Some("pinned"));
     assert_eq!(tc["with"]["cache"].as_str(), Some("false"));
+    // the install is the action tool-bin: the attested prebuilt binary of the revision of this workflow file, a source build only when the revision has none (its own self test: scripts/test_tool_bin.sh)
     let install = &steps[1];
-    let run = install["run"].as_str().unwrap();
-    assert!(run.contains(
-        "cargo install --git https://github.com/FreeSynergy-Net/fs-tool-release --rev \"$REV\" --locked"
-    ));
+    assert!(install["uses"]
+        .as_str()
+        .unwrap()
+        .starts_with("FreeSynergy-Net/fs-tool-release/actions/tool-bin@"));
+    assert_eq!(install["with"]["crate"].as_str(), Some("fs-tool-ci"));
     assert_eq!(
-        install["working-directory"].as_str(),
-        Some("${{ runner.temp }}")
+        install["with"]["root"].as_str(),
+        Some("${{ runner.temp }}/fspc")
     );
     // no own toolchain choice in the job (the scanner of tests/packaging/gates.sh refuses `stable` and RUSTUP_TOOLCHAIN in a step): the pin is setup-rust's
     let all = serde_norway::to_string(job).unwrap();
@@ -45,8 +47,11 @@ fn the_job_installs_before_the_checkout_from_a_neutral_folder_with_an_explicit_t
         !all.contains("RUSTUP_TOOLCHAIN") && !all.contains("stable"),
         "{all}"
     );
-    // the context `job` is not allowed in the env of a job (actionlint): JOB is set in the env of the STEP, like the other jobs of check.yml
-    assert_eq!(install["env"]["JOB"].as_str(), Some("${{ toJSON(job) }}"));
+    // the context `job` is not allowed in the env of a job (actionlint): it is given in the `with` of the STEP, like the other jobs of check.yml
+    assert_eq!(
+        install["with"]["job-json"].as_str(),
+        Some("${{ toJSON(job) }}")
+    );
     assert!(
         job["env"].get("JOB").is_none(),
         "no job context in the job env"
@@ -60,7 +65,10 @@ fn the_job_installs_before_the_checkout_from_a_neutral_folder_with_an_explicit_t
     assert!(call.contains("check-program-code . --repo-id \"$REPO_ID\" --repo \"$REPO\""));
     assert!(call.contains("$RUNNER_TEMP/fspc/bin/fs-ci"));
     assert!(
-        !call.contains("inputs.") && !run.contains("inputs."),
+        !call.contains("inputs.")
+            && !serde_norway::to_string(install)
+                .unwrap()
+                .contains("inputs."),
         "no input in the commands"
     );
     assert!(
