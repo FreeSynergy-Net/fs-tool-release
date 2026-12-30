@@ -45,8 +45,7 @@ mk() { mkdir -p "$1/src"; printf '[package]\nname = "%s"\nversion = "%s"\neditio
 fixture() { rm -rf "$1"; mk "$1/crates/fs-forms" fs-forms 0.3.1; mk "$1/crates/fs-forms-run" fs-forms-run 0.4.0; printf '[workspace]\nmembers = ["crates/fs-forms", "crates/fs-forms-run"]\nresolver = "2"\n' >"$1/Cargo.toml"; mkdir -p "$1/.github/workflows"; }
 # release_yml DIR USES WITH-LINES...
 release_yml() { local d=$1 u=$2; shift 2; { printf 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  release:\n    uses: %s\n    with:\n' "$u"; printf '      %s\n' "$@"; } >"$d/.github/workflows/release.yml"; }
-REL=FreeSynergy/fs-release/.github/workflows/release.yml@v0.0.18
-RELNEW=FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@v0.0.18   # the new owner: the probe must really run (it was skipped silently before)
+REL=FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@v0.0.18   # the one owner: the probe must really run (it was skipped silently before)
 
 # run_case SCRIPT DIR -> prints "probe=<true|false|none> plan_rc=<rc>" and leaves the output in $tmp/case.out
 run_case() {
@@ -95,9 +94,9 @@ all_cases() { # <script>: every case against it
   expect "empty windows-targets stays empty: green" "$s" "$D" "probe=true plan_rc=0"
   release_yml "$D" "$REL" "binaries: fs-forms" "ignore-binaries: fs-forms-run" "linux-targets: arm9000"
   expect "an unknown target is red (inputs are really passed)" "$s" "$D" "probe=true plan_rc=1" "unknown linux target"
-  release_yml "$D" "$RELNEW" "binaries: fs-forms" "kind: cli"
+  release_yml "$D" "$REL" "binaries: fs-forms" "kind: cli"
   expect "the NEW owner's release workflow is probed, not skipped silently (red: fs-forms-run)" "$s" "$D" "probe=true plan_rc=1" "fs-forms-run"
-  release_yml "$D" "$RELNEW" "binaries: fs-forms" "ignore-binaries: fs-forms-run"
+  release_yml "$D" "$REL" "binaries: fs-forms" "ignore-binaries: fs-forms-run"
   expect "the new owner, nothing to complain about: green" "$s" "$D" "probe=true plan_rc=0"
   release_yml "$D" "FreeSynergy-Netx/fs-release/.github/workflows/release.yml@v0.0.18" "binaries: fs-forms"
   expect "a third owner that only looks like the new one: no probe" "$s" "$D" "probe=false plan_rc=-"
@@ -111,10 +110,10 @@ all_cases() { # <script>: every case against it
   rm -rf "$tmp/data"; mkdir -p "$tmp/data/.github/workflows" "$tmp/cargo-fails"
   printf '#!/usr/bin/env bash\necho "cargo must not be called for kind data" >&2\nexit 101\n' >"$tmp/cargo-fails/cargo"; chmod +x "$tmp/cargo-fails/cargo"
   printf 'schema = 2\n\n[program]\nname = "blank"\nversion = "0.0.7"\n' >"$tmp/data/scaffold.toml"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank"
+  release_yml "$tmp/data" "$REL" "kind: data" "name: blank"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without Cargo.toml: no cargo metadata, tag v0.0.7 from scaffold.toml, plan green" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.0.7"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data says out loud that the Cargo part is skipped" "$s" "$tmp/data" "probe=true plan_rc=0" "the cargo part of the plan probe is skipped"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank" "binaries: x"
+  release_yml "$tmp/data" "$REL" "kind: data" "name: blank" "binaries: x"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with binaries: the plan is red (its own message)" "$s" "$tmp/data" "probe=true plan_rc=1" "has no binary"
   printf '[package]\nname = "x"\nversion = "0.0.7"\n' >"$tmp/data/Cargo.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data WITH a Cargo.toml: red, not silently ignored" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "has a Cargo.toml"
@@ -122,7 +121,7 @@ all_cases() { # <script>: every case against it
   rm "$tmp/data/scaffold.toml"
   # a program without Rust has program.toml (fs-program/1) and no scaffold.toml: its version is the tag, cargo is never called
   printf 'format = "fs-program/1"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
-  release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank"
+  release_yml "$tmp/data" "$REL" "kind: data" "name: blank"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with program.toml and no scaffold.toml: tag v0.1.0 from program.toml" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.1.0"
   printf 'format = "other/9"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with a program.toml of another format: red, it names no tag" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "not \"fs-program/1\""
@@ -136,7 +135,7 @@ all_cases() { # <script>: every case against it
     rm -rf "$m"; mkdir -p "$m/.github/workflows" "$m/sheet" "$m/crates/x/src"
     printf '[workspace]\nmembers = ["crates/x"]\n' >"$m/Cargo.toml"; printf '[package]\nname = "x"\n' >"$m/crates/x/Cargo.toml"; : >"$m/crates/x/src/lib.rs"
     printf 'module = "demo"\n' >"$m/sheet/commands.toml"; printf '<component><releases><release version="0.0.4"/></releases></component>' >"$m/sheet/metainfo.xml"
-    release_yml "$m" "$RELNEW" "kind: module" "name: demo"
+    release_yml "$m" "$REL" "kind: module" "name: demo"
     CASE_PATH="$P" expect "hybrid module (root Cargo.toml, sheet in sheet/, no binary): tag v0.0.4 from sheet/metainfo.xml, plan green" "$s" "$m" "probe=true plan_rc=0" "tag=v0.0.4"
     CASE_PATH="$P" expect "hybrid module says out loud that it is hybrid" "$s" "$m" "probe=true plan_rc=0" "hybrid mode"
     printf 'module = "demo"\n' >"$m/commands.toml"
@@ -201,7 +200,7 @@ mutant "kind default empty" 's/"kind": "cli"/"kind": ""/'
 mutant "tag always 0.0.0" 's/put\("tag", .*$/put("tag", "v0.0.0")/'
 mutant "probe never true" 's/put\("probe", "true"\)/put("probe", "false")/'
 mutant "no check of the called workflow" 's/startswith\(RELEASE_USES\)/startswith("")/'
-mutant "the new owner is not probed (silent skip)" 's/, "FreeSynergy-Net\/fs-tool-release\/.github\/workflows\/release.yml@"\)$/)/'
+mutant "the owner is not probed (silent skip)" 's/RELEASE_USES = "FreeSynergy-Net\/fs-tool-release/RELEASE_USES = "FreeSynergy\/fs-release/'
 mutant "expressions are passed on" 's/"\$" \+ "\{\{" in v or //'
 mutant "booleans are passed as Python words" 's/\("true" if v else "false"\) if isinstance\(v, bool\) else str\(v\)/str(v)/'
 mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mine/'
