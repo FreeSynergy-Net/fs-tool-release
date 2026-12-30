@@ -64,7 +64,7 @@ jobs:
           path: target-repo
           persist-credentials: false
           fetch-depth: 0
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@ae7f4b8cf6b45cf32aff371eae04fe8d4947c055
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@e876289b42fa73a48d54fa455a53df948d275803
         with:
           toolchain: pinned
           cache: "false"
