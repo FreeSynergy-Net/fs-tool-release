@@ -101,6 +101,15 @@ tag = "v0.2.0"
 version = "0.2.0"
 
 [[addition]]
+cksum = "052423ec1ad0965cbe41cfd9106bd314019df5deb19740215c6574aace696588"
+crate = "fs-core-connections"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-connections"
+sha = "53e3f1968bba96cf1edf2d14d43fcbea38a052d6"
+tag = "v0.3.0"
+version = "0.3.0"
+
+[[addition]]
 cksum = "b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715"
 crate = "fs-core-format"
 kind = "attested"
