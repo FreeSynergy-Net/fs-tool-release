@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor4, 28.12.2026."
+changed_by = "rows: Advisor2 + Advisor4, 30.12.2026 (the one new signer: f40a552b, the commit every library caller pins after the pin round); earlier rows: Advisor3 + Advisor4, 28.12.2026."
 # The signers of attested library releases: a release workflow of one of our repos at ONE commit. A row names `repo`, `path` and `sha` (the commit the
 # certificate names as its signer ref and signer digest) and may name a `tag`. The signer URI of a certificate must end in exactly `@<sha>` (callers pin
 # the reusable workflow by commit) or, when the row names a tag, in exactly `@refs/tags/<tag>`; a branch ref, another commit or another tag is refused.
@@ -13,3 +13,10 @@ changed_by = "rows: Advisor3 + Advisor4, 28.12.2026."
 repo = "FreeSynergy-Net/fs-tool-release"
 path = ".github/workflows/release.yml"
 sha = "d31aa75d8cef5cf8a90b232835ea85e70825ac09"
+
+# 30.12.2026: the ONE new signer of the library callers: the release workflow at f40a552b, which every caller pins after the pin round (the repos that
+# pinned another commit move to it). It is an ancestor of main of this repo (checked with `git merge-base --is-ancestor`); no tag at this commit.
+[[workflow]]
+repo = "FreeSynergy-Net/fs-tool-release"
+path = ".github/workflows/release.yml"
+sha = "f40a552bbc3069c587d1866bb2b0dd122070e0cc"
