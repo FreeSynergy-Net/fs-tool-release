@@ -56,8 +56,8 @@ fn r3_the_file_names_exactly_the_rowed_tags_and_commits() {
             "{name}"
         );
     }
-    // the old-index entry of the freeze stays
-    assert_eq!(parsed.old_index.len(), 1);
+    // the old-index entries stay: fs-kernel-scene-stage 0.11.0 and fs-format-targz 0.0.2 + 0.0.3 (taken by the old index inside the freeze)
+    assert_eq!(parsed.old_index.len(), 3);
 }
 
 fn row_of(name: &str, version: &str, cksum: &str) -> Row {

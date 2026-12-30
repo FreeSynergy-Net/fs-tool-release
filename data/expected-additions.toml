@@ -245,6 +245,22 @@ tag = "v0.1.1"
 version = "0.1.1"
 
 [[addition]]
+cksum = "f438eb315b9d0d2b1a7be0c99aa6021664a2a075b3f7251a01d79b4ff172c544"
+crate = "fs-format-targz"
+index_commit = "c8bf41e740bdcc35c6b234ac0a640567bfa03d94"
+kind = "old-index"
+reason = "old line, not attested: taken by the old index after the import source and before the freeze point"
+version = "0.0.2"
+
+[[addition]]
+cksum = "6406b02ff49f573406e87164e5d7392158d9718b1ea179f10d9c313d86ee288d"
+crate = "fs-format-targz"
+index_commit = "5510699ef89424d60e54812071cc850665348ad9"
+kind = "old-index"
+reason = "old line, not attested: taken by the old index after the import source and before the freeze point"
+version = "0.0.3"
+
+[[addition]]
 cksum = "6c67488a0c1cd5e7ff7e08987447f7e9220d8c2d06cb6cd691597831dcbae3d2"
 crate = "fs-format-targz"
 kind = "attested"

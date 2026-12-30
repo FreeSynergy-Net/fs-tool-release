@@ -100,15 +100,31 @@ fn r9_the_real_extra_list_extends_the_import_file_of_the_same_commit_and_round_t
             row.version
         );
     }
+    // the non-attested versions of the window: the old index took them after the import source and before the freeze
+    let mut found: Vec<(&str, &str, &str)> = rows
+        .iter()
+        .map(|r| (r.name.as_str(), r.version.as_str(), r.index_commit.as_str()))
+        .collect();
+    found.sort_unstable();
     assert_eq!(
-        rows.len(),
-        1,
-        "the one non-attested version of the window: fs-kernel-scene-stage 0.11.0"
-    );
-    assert_eq!(rows[0].name, "fs-kernel-scene-stage");
-    assert_eq!(
-        rows[0].index_commit,
-        "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
+        found,
+        vec![
+            (
+                "fs-format-targz",
+                "0.0.2",
+                "c8bf41e740bdcc35c6b234ac0a640567bfa03d94"
+            ),
+            (
+                "fs-format-targz",
+                "0.0.3",
+                "5510699ef89424d60e54812071cc850665348ad9"
+            ),
+            (
+                "fs-kernel-scene-stage",
+                "0.11.0",
+                "1336b9f5a3e1a93fd8a987ab624c1bae30df6670"
+            ),
+        ]
     );
 }
 
