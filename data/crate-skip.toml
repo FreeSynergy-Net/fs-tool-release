@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. 28.12.2026: the five registry crates of the first release (v0.1.0), see the entries; rows of two advisors on the head of this change"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. 28.12.2026: the five registry crates of the first release (v0.1.0), see the entries; rows of two advisors on the head of this change; 30.12.2026 (targz): the versions 0.0.2 and 0.0.3 of fs-format-targz are skipped (the nightly on 9001efc1 was red: version gaps below 0.0.4); rows of two advisors on the head of this change"
 # A skipped version gets no row from any source (import or attested): a decision, no gap.
 
 [[skip]]
@@ -25,3 +25,13 @@ reason = "the first working release of the new registry: the old index keeps it 
 name = "fs-core-value"
 version = "0.1.0"
 reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-format-targz"
+version = "0.0.2"
+reason = "the releases 0.0.2 and 0.0.3 of the repo fs-format-targz were never in the old index, and their release attestations name an older build workflow than the accepted one (the nightly refuses them); the new index takes the crate from 0.0.4, attested (0.0.1 comes from the import of the old index); no row, no gap"
+
+[[skip]]
+name = "fs-format-targz"
+version = "0.0.3"
+reason = "the releases 0.0.2 and 0.0.3 of the repo fs-format-targz were never in the old index, and their release attestations name an older build workflow than the accepted one (the nightly refuses them); the new index takes the crate from 0.0.4, attested (0.0.1 comes from the import of the old index); no row, no gap"
