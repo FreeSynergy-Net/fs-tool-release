@@ -202,7 +202,7 @@ jobs:
           JOB: ${{ toJSON(job) }}
         run: |
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::wasm runs only from a workflow file of fs-tool-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           NAME="${REPO##*/}"
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::wasm: the repo name has an unexpected shape"; exit 2; }
           curl -fsS "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/$REV/data/wasm-crates.toml" -o "$RUNNER_TEMP/wasm-crates.toml" || { echo "::error::wasm could not read data/wasm-crates.toml at $REV"; exit 2; }
@@ -253,7 +253,7 @@ jobs:
           JOB: ${{ toJSON(job) }}
         run: |
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::core-family runs only from a workflow file of fs-tool-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           NAME="${REPO##*/}"
           [[ "$NAME" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::core-family: the repo name has an unexpected shape"; exit 2; }
           curl -fsS "https://raw.githubusercontent.com/FreeSynergy-Net/fs-tool-release/$REV/data/core-family.toml" -o "$RUNNER_TEMP/core-family.toml" || { echo "::error::core-family could not read data/core-family.toml at $REV"; exit 2; }
@@ -309,7 +309,7 @@ jobs:
           JOB: ${{ toJSON(job) }}
         run: |
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
-          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
+          [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-tool-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           echo "rev=$REV" >> "$GITHUB_OUTPUT"
       - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@a8b3a3cfc195bc0e3070c681f2a06a3584a12651
         if: steps.detect.outputs.frozen-dependency == 'true'
@@ -566,7 +566,7 @@ jobs:
               with open(out, "a", encoding="utf-8") as f:
                   f.write(f"{k}={v}\n")
           doc = yaml.safe_load(open(os.path.join(root, ".github/workflows/release.yml"), encoding="utf-8"))
-          # the two known owners of fs-release, exactly (never "any owner"): the old owner stays until part 2 of the address wave is done
+          # the one owner of the release workflow, exactly (never "any owner"; the old owner FreeSynergy/fs-release is refused)
           RELEASE_USES = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@"
           calls = [j for j in (doc.get("jobs") or {}).values() if isinstance(j, dict) and str(j.get("uses", "")).startswith(RELEASE_USES)]
           if not calls:
