@@ -254,6 +254,15 @@ tag = "v0.5.0"
 version = "0.5.0"
 
 [[addition]]
+cksum = "d9e54e8c0946044f3046a520a6060a95671cc962c7bcf0672f8a19647dec5fd7"
+crate = "fs-format-cargo-index"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-cargo-index"
+sha = "abb66ef396193b98f4fd793c291520b9613d78e1"
+tag = "v0.0.1"
+version = "0.0.1"
+
+[[addition]]
 cksum = "3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff"
 crate = "fs-format-css"
 kind = "attested"
