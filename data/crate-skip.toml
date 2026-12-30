@@ -1,4 +1,4 @@
-changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. 28.12.2026: the five registry crates of the first release (v0.1.0), see the entries; rows of two advisors on the head of this change"
+changed_by = "rows: Advisor3 + Advisor1, 23.12.2026. 28.12.2026: the five registry crates of the first release (v0.1.0), see the entries; rows of two advisors on the head of this change; 30.12.2026 (objects): fs-object and fs-objects 0.10.0 are skipped (the nightly on 4d8d95a0 compared 2 differing rows: the attested 0.10.0 releases of fs-core-objects, which were never to enter the index); rows of two advisors on the head of this change"
 # A skipped version gets no row from any source (import or attested): a decision, no gap.
 
 [[skip]]
@@ -25,3 +25,13 @@ reason = "the first working release of the new registry: the old index keeps it 
 name = "fs-core-value"
 version = "0.1.0"
 reason = "the first working release of the new registry: the old index keeps it (it holds the same file, same checksum, from before the freeze); the new index starts at 0.2.0, attested"
+
+[[skip]]
+name = "fs-object"
+version = "0.10.0"
+reason = "the 0.10.0 releases of the repo fs-core-objects (the crates fs-object and fs-objects) never enter the index: the user's decision 94 renames the crates and brings the wave as 0.11.0 (the 0.10.0 entries stay held, as the ruling of 29.12.); the old index never held them; no row, no gap"
+
+[[skip]]
+name = "fs-objects"
+version = "0.10.0"
+reason = "the 0.10.0 releases of the repo fs-core-objects (the crates fs-object and fs-objects) never enter the index: the user's decision 94 renames the crates and brings the wave as 0.11.0 (the 0.10.0 entries stay held, as the ruling of 29.12.); the old index never held them; no row, no gap"
