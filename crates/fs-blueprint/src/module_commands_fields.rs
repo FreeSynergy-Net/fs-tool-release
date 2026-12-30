@@ -144,6 +144,9 @@ const KIND: &[Field] = &[
     Field("sees", false, crate::module_commands_sees::sees),
     // a record of this kind is created once and never updated or deleted by the seat (the host reads it)
     Field("append_only", false, flag),
+    // where the records live (the host reads both; `fs-format-fsp` checks the pair): `store = "none"` is a kind without a table, `served_by` the host read word that answers for it
+    Field("store", false, word),
+    Field("served_by", false, word),
 ];
 /// One old command key of a kind: the function `word` it was served for and the old `key` (deprecated by being listed).
 const OLD_KEY: &[Field] = &[Field("word", true, word), Field("key", true, word)];
