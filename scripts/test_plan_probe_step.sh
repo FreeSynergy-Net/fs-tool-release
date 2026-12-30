@@ -98,6 +98,8 @@ all_cases() { # <script>: every case against it
   expect "the NEW owner's release workflow is probed, not skipped silently (red: fs-forms-run)" "$s" "$D" "probe=true plan_rc=1" "fs-forms-run"
   release_yml "$D" "$REL" "binaries: fs-forms" "ignore-binaries: fs-forms-run"
   expect "the new owner, nothing to complain about: green" "$s" "$D" "probe=true plan_rc=0"
+  release_yml "$D" "FreeSynergy/fs-release/.github/workflows/release.yml@v0.0.18" "binaries: fs-forms"
+  expect "the old owner FreeSynergy/fs-release is refused like any look-alike: no probe" "$s" "$D" "probe=false plan_rc=-"
   release_yml "$D" "FreeSynergy-Netx/fs-release/.github/workflows/release.yml@v0.0.18" "binaries: fs-forms"
   expect "a third owner that only looks like the new one: no probe" "$s" "$D" "probe=false plan_rc=-"
   release_yml "$D" "someone/else/.github/workflows/release.yml@main" "binaries: fs-forms"
