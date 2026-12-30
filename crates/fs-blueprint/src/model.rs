@@ -21,7 +21,7 @@ pub struct Blueprint {
     pub schema: i64,
     pub program: Program,
     pub contract: Contract,
-    /// The CI settings of the program (`[ci]`): the fs-release state the generated workflows call and the data job installs the tool from. Absent = the default `skeleton::DEFAULT_RELEASE`.
+    /// The table `[ci]` of older manifests: a KNOWN, documented and IGNORED key (the generated CI callers are gone; nothing reads it). It stays so that the manifests of the program repos that still carry it are read; card: drop `[ci] release` from every scaffold in one wave, then from this reader.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ci: Option<Ci>,
     #[serde(default)]
@@ -242,7 +242,7 @@ pub struct Exception {
     pub paths: Vec<String>,
 }
 
-/// The `[ci]` table: the state of fs-release (a full commit SHA) the program is pinned to. One value in the manifest, so the generator writes `@<sha>` and the data job installs the tool from the same `<sha>`.
+/// The `[ci]` table of older manifests: ignored, kept only so the reader accepts it (see `Blueprint::ci`).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Ci {

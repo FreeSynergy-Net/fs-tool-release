@@ -201,10 +201,7 @@ fn a_file_that_appears_between_the_look_and_the_write_is_never_overwritten_and_t
         "the late file was not touched"
     );
     assert!(
-        t.join(".github")
-            .join("workflows")
-            .join("check.yml")
-            .is_file(),
+        t.join(".gitattributes").is_file(),
         "the program files are there, as the message says"
     );
 }

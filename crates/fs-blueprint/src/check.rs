@@ -1,6 +1,5 @@
 //! Pattern: Template method (the check runs the parts in a fixed order; program, contract, modules, bundles here, types and the rest in the siblings).
 
-use crate::check_ci::ci;
 use crate::check_data::help;
 use crate::check_exc::exceptions;
 use crate::check_front::{frontend, rulesets};
@@ -26,7 +25,6 @@ pub fn check(
 ) -> Report {
     let mut s = Sink::new(rules, catalog, view);
     program(&mut s, &bp.program);
-    ci(&mut s, bp);
     uses(&mut s);
     contract(&mut s, bp);
     modules(&mut s, bp);

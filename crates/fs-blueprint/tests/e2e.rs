@@ -56,11 +56,8 @@ fn one_blueprint_becomes_a_data_package_that_checks_without_drift() {
         String::from_utf8_lossy(&drift.stdout)
     );
 
-    // a data package: the check workflow and the packaging file are there (the probe has no types, so no contract text and no tables) ...
-    for f in [
-        ".github/workflows/check.yml",
-        "packaging/net.freesynergy.Probe.desktop",
-    ] {
+    // a data package: the attributes file and the packaging file are there (the probe has no types, so no contract text and no tables) ...
+    for f in [".gitattributes", "packaging/net.freesynergy.Probe.desktop"] {
         assert!(root.join(f).is_file(), "{f} is missing");
     }
     // ... and there is nothing to build: no Cargo.toml, no crates folder

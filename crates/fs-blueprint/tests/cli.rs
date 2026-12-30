@@ -116,7 +116,7 @@ fn the_drift_option_adds_the_generated_files_that_are_missing_in_the_repo() {
     let (code, out, _) = cli(&["check", "--repo", &repo("ok"), "--drift"]);
     assert_eq!(code, 1);
     assert!(
-        out.contains("error: generated-missing{path=.github/workflows/check.yml}"),
+        out.contains("error: generated-missing{path=.gitattributes}"),
         "{out}"
     );
     assert!(

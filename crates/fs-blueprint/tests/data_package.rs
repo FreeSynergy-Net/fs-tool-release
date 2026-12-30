@@ -5,12 +5,7 @@ use fs_blueprint::package_rpm::program_spec;
 use fs_blueprint::Blueprint;
 use std::path::{Path, PathBuf};
 
-const DATA: &[&str] = &[
-    ".gitattributes",
-    ".github/workflows/check.yml",
-    ".github/workflows/windows.yml",
-    "packaging/net.freesynergy.Demo.desktop",
-];
+const DATA: &[&str] = &[".gitattributes", "packaging/net.freesynergy.Demo.desktop"];
 
 fn example() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/repos/ok")

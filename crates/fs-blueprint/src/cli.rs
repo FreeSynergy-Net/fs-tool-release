@@ -15,7 +15,7 @@ use crate::verified::verify;
 use std::io::Write;
 use std::path::PathBuf;
 
-const HELP: &str = "fs-blueprint new BAUPLAN [--out DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--rules NAME] [--release SHA]\n\
+const HELP: &str = "fs-blueprint new BAUPLAN [--out DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--rules NAME]\n\
   new        check BAUPLAN (the file scaffold.toml; a folder forms/ next to it is part of it); when it is clean, make the program in DIR (default fs-<name>); on an error nothing is written\n\
 fs-blueprint check [--repo DIR] [--catalog FILE] [--talks DIR] [--lang en|de] [--drift] [--offline] [--rules NAME]\n\
 fs-blueprint standalone SCAFFOLD.TOML --out DIR [--drift] [--catalog FILE] [--talks DIR] [--lang en|de]\n\
@@ -44,8 +44,6 @@ pub(crate) struct Options {
     pub(crate) drift: bool,
     /// `--offline`: the files named by the `uses:` lines of the workflows are not looked up in their repos.
     pub(crate) offline: bool,
-    /// `--release SHA` of `new`: the fs-release state written as `[ci] release` of the program.
-    pub(crate) release: Option<String>,
     pub(crate) rules: Rules,
 }
 
@@ -59,7 +57,6 @@ pub(crate) fn parse(words: &[String]) -> Result<Options, String> {
         lang: "en",
         drift: false,
         offline: false,
-        release: None,
         rules: Rules::projekt(),
     };
     let mut it = words.iter();
@@ -88,7 +85,6 @@ pub(crate) fn parse(words: &[String]) -> Result<Options, String> {
             }
             "--drift" => o.drift = true,
             "--offline" => o.offline = true,
-            "--release" => o.release = Some(value()?),
             "--out" => o.out_dir = Some(PathBuf::from(value()?)),
             other if !other.starts_with("--") => o.positional.push(other.to_string()),
             other => return Err(format!("unknown word {other}")),

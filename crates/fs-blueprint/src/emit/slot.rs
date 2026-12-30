@@ -24,8 +24,6 @@ pub enum Slot {
     ContractId,
     /// `0.0.1`: the version of the program (`[program] version`)
     Version,
-    /// The commit SHA of fs-release the generated CI is pinned to: the value `[ci] release` of the manifest (no default of the tool)
-    ReleasePin,
     /// The summary in English, on one line
     SummaryEn,
     /// The summary in German, on one line
@@ -39,7 +37,7 @@ pub enum Slot {
 }
 
 impl Slot {
-    pub const ALL: [Slot; 15] = [
+    pub const ALL: [Slot; 14] = [
         Slot::Program,
         Slot::Kebab,
         Slot::Snake,
@@ -49,7 +47,6 @@ impl Slot {
         Slot::ContractVersion,
         Slot::ContractId,
         Slot::Version,
-        Slot::ReleasePin,
         Slot::SummaryEn,
         Slot::SummaryDe,
         Slot::Categories,
@@ -70,7 +67,6 @@ impl Slot {
             Slot::ContractVersion => "contract_version",
             Slot::ContractId => "contract_id",
             Slot::Version => "version",
-            Slot::ReleasePin => "release_pin",
             Slot::SummaryEn => "summary_en",
             Slot::SummaryDe => "summary_de",
             Slot::Categories => "categories",
@@ -120,15 +116,6 @@ impl Values {
         super::skeleton::of(&bp.program.skeleton).ok_or_else(|| {
             Coded::new("skeleton-unknown").with("found", bp.program.skeleton.as_str())
         })?;
-        // the fs-release state is a value of the manifest, never a silent default of the tool
-        let release = bp
-            .ci
-            .as_ref()
-            .ok_or_else(|| {
-                Coded::new("ci-release-missing").with("release", super::skeleton::DEFAULT_RELEASE)
-            })?
-            .release
-            .clone();
         let hash = super::header::blueprint_hash(bp)?;
         let name = bp.program.name.as_str();
         let pascal = pascal(name);
@@ -142,7 +129,6 @@ impl Values {
             Slot::ContractVersion => bp.contract.version.clone(),
             Slot::ContractId => bp.contract.id.clone(),
             Slot::Version => bp.program.version.clone(),
-            Slot::ReleasePin => release.clone(),
             Slot::SummaryEn => one_line(bp.program.summary.en.as_deref()),
             Slot::SummaryDe => one_line(bp.program.summary.de.as_deref()),
             Slot::Categories => bp.program.categories.join(";") + ";",

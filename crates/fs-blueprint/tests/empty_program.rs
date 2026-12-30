@@ -23,8 +23,6 @@ fn the_files_of_the_empty_program_are_these_with_these_classes() {
     let g = Class::Generated;
     let want = [
         (".gitattributes", g),
-        (".github/workflows/check.yml", g),
-        (".github/workflows/windows.yml", g),
         // the empty declaration of the settings and the forms description are made once and then the author's
         ("catalog/settings.toml", Class::Seed),
         ("forms/simple.toml", Class::Seed),
@@ -52,23 +50,6 @@ fn every_toml_file_is_toml_and_no_crate_manifest_is_made() {
 }
 
 #[test]
-fn the_pins_come_from_the_manifest() {
-    let a = probe();
-    for p in [
-        ".github/workflows/check.yml",
-        ".github/workflows/windows.yml",
-    ] {
-        assert!(
-            get(&a, p).contains(&format!(
-                "@{}",
-                Blueprint::from_toml(PROBE).unwrap().ci.unwrap().release
-            )),
-            "{p}"
-        );
-    }
-}
-
-#[test]
 fn an_unknown_skeleton_version_is_refused_by_generate() {
     let bp =
         Blueprint::from_toml(&edit(PROBE, "skeleton = \"0.1.0\"", "skeleton = \"9.9.9\"")).unwrap();
@@ -79,25 +60,8 @@ fn an_unknown_skeleton_version_is_refused_by_generate() {
 }
 
 #[test]
-fn the_generated_caller_runs_the_blueprint_check_in_mode_warn_and_never_block() {
-    // block would turn red for every program that gets a hand-written file (file-unowned: 274 in fs-tasks, 161 in fs-people when checked); warn shows it and stays green
+fn no_slot_is_left_anywhere() {
     let a = probe();
-    let check = get(&a, ".github/workflows/check.yml");
-    assert!(
-        check.ends_with("    with:\n      blueprint: warn\n"),
-        "{check}"
-    );
-    assert!(!check.contains("blueprint: block") && !check.contains("blueprint-rev"));
-}
-
-#[test]
-fn the_workflow_expressions_stay_as_they_are_and_no_slot_is_left_anywhere() {
-    let a = probe();
-    assert!(get(&a, ".github/workflows/check.yml").contains(
-        "${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}"
-    ));
-    assert!(get(&a, ".github/workflows/windows.yml")
-        .contains("${{ github.event_name != 'workflow_dispatch' || inputs.cache }}"));
     for f in &a {
         for line in f.content.lines().filter(|l| !l.contains("${{")) {
             assert!(
@@ -155,8 +119,8 @@ fn the_synthetic_blueprints_all_generate_the_same_number_of_files_under_their_ow
     for i in 0..COUNT {
         let bp = blueprint(i);
         let out = generate(&bp, &FakeCatalog).unwrap();
-        // the six files of the program, the settings declaration, the forms description and the contract text of its own types
-        assert_eq!(out.len(), 8, "{}", bp.program.name);
+        // the four files of the program, the settings declaration, the forms description and the contract text of its own types
+        assert_eq!(out.len(), 6, "{}", bp.program.name);
         let name = &bp.program.name;
         assert!(out.iter().any(|a| a.path.contains(&format!("fs-{name}"))));
     }

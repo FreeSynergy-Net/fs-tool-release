@@ -86,8 +86,6 @@ pub const MESSAGES: &[(&str, &str)] = &[
     ("replaces-id-invalid", "The id {$found} in replaces is no package name (lower case letters, digits and . _ + - only, no space, not starting with a symbol)"),
     ("starter-min-too-low", "starter_min {$found} is below {$floor}, the first fs-starter that can be started as the command of a program (the package links fs-<name> to it); name {$floor} or higher, or leave the field out"),
     ("replaces-duplicate", "The package {$name} is listed twice in replaces"),
-    ("ci-release-invalid", "The value {$found} of [ci] release is no commit SHA of fs-release (exactly 40 lower case hex digits; no tag, no branch)"),
-    ("ci-release-missing", "The manifest has no [ci] release; run in the program repo, with the tool of fs-release: scripts/set-ci-release {$release} .   ({$release} is only the start value of this tool; use the full commit SHA of the fs-release your templates are built from; `fs-blueprint new` writes it into the copy it makes)"),
     ("frontend-recommended-twice", "More than one [[frontend]] has recommended = true ({$names}); at most one frontend per program is recommended (the program package asks dnf for it)"),
     ("module-recommended-kind", "[[module]] {$module} has recommended = true but kind {$kind}; only a module of kind standard can be recommended"),
     ("module-recommended-feeds-place", "{$path}: a place reads source {$source}, which comes from the recommended module {$module}; a recommended module may feed only also sources, so its absence never empties a place"),

@@ -5,7 +5,6 @@
 
 pub mod catalog_file;
 pub mod check;
-pub mod check_ci;
 pub mod check_data;
 pub mod check_exc;
 mod check_fill;

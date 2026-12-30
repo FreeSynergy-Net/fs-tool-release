@@ -5,10 +5,10 @@ use fs_blueprint::Report;
 use support::synth::{blueprint, MemStore};
 use support::{drift as check, generate, FakeCatalog, FakeView};
 
-const MAIN: &str = ".github/workflows/check.yml";
+const MAIN: &str = ".gitattributes";
 /// No emitter makes a seed any more (the manifests are gone); the machinery of the class stays and is tested with a hand-made seed artifact.
 const SEED: &str = "crates/fs-beta-shelf-planner-core/Cargo.toml";
-const ATTR: &str = ".gitattributes";
+const ATTR: &str = "packaging/net.freesynergy.BetaShelfPlanner.desktop";
 const OWN: &str = "crates/fs-beta-shelf-planner-core/src/own1.rs";
 
 fn written() -> MemStore {

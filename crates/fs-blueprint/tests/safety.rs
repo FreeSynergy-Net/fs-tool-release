@@ -8,9 +8,16 @@ use std::process::{Command, Stdio};
 use support::synth::{blueprint, MemStore};
 use support::{generate, FakeCatalog};
 
-const MAIN: &str = ".github/workflows/check.yml";
-/// The generated files under `.github/workflows` (a folder that tests replace with a link).
-const LINKED_FILES: [&str; 2] = ["check.yml", "windows.yml"];
+const MAIN: &str = ".gitattributes";
+/// The generated files under `packaging` (a folder that tests replace with a link), in the order of the emitters.
+fn linked_files() -> Vec<String> {
+    arts()
+        .into_iter()
+        .map(|a| a.path)
+        .filter(|p| p.starts_with("packaging/"))
+        .map(|p| format!("path-symlink{{path={p}}}"))
+        .collect()
+}
 /// No emitter makes a seed any more; the tests add one by hand.
 const SEED: &str = "crates/fs-beta-shelf-planner-core/Cargo.toml";
 
@@ -66,10 +73,7 @@ fn a_hand_written_non_utf8_file_at_a_generated_path_is_refused_and_nothing_is_wr
         std::fs::read(MAIN.split('/').fold(root.clone(), |p, c| p.join(c))).unwrap(),
         bad
     );
-    assert!(
-        !root.join(".gitattributes").exists(),
-        "nothing else was written"
-    );
+    assert!(!root.join("packaging").exists(), "nothing else was written");
 }
 
 #[test]
@@ -119,14 +123,10 @@ fn paths_that_leave_the_repo_are_refused_before_anything_is_written() {
 fn a_link_in_the_path_is_refused_for_a_folder_and_for_the_file() {
     let root = dir("link");
     let outside = dir("outside");
-    std::fs::create_dir_all(root.join(".github")).unwrap();
-    std::os::unix::fs::symlink(&outside, root.join(".github").join("workflows")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("packaging")).unwrap();
     let mut store = DirStore::new(&root);
     let got = codes(write(&arts(), &mut store));
-    assert_eq!(
-        got,
-        LINKED_FILES.map(|f| format!("path-symlink{{path=.github/workflows/{f}}}"))
-    );
+    assert_eq!(got, linked_files());
     assert!(
         std::fs::read_dir(&outside).unwrap().next().is_none(),
         "nothing written through the link"
@@ -176,12 +176,8 @@ fn put_itself_refuses_a_link_even_when_called_directly() {
 fn a_link_to_a_folder_on_the_way_is_refused_by_write_on_every_platform() {
     let root = dir("linkdir");
     let outside = dir("linkdir-out");
-    std::fs::create_dir_all(root.join(".github")).unwrap();
-    link_dir(&root.join(".github").join("workflows"), &outside);
+    link_dir(&root.join("packaging"), &outside);
     let got = codes(write(&arts(), &mut DirStore::new(&root)));
-    assert_eq!(
-        got,
-        LINKED_FILES.map(|f| format!("path-symlink{{path=.github/workflows/{f}}}"))
-    );
+    assert_eq!(got, linked_files());
     assert!(std::fs::read_dir(&outside).unwrap().next().is_none());
 }

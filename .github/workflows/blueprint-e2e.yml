@@ -72,7 +72,7 @@ jobs:
           grep -q 'module-unknown' bad.out
           # the one command: a good blueprint becomes a data package (CI, contract text, tables, packaging; no Cargo.toml, no .rs), a bad one writes nothing
           "$bin" new crates/fs-blueprint/tests/data/repos/ok/scaffold.toml --out "$RUNNER_TEMP/made"
-          test -f "$RUNNER_TEMP/made/.github/workflows/check.yml"
+          test -f "$RUNNER_TEMP/made/.gitattributes"
           test -f "$RUNNER_TEMP/made/schema/demo.capnp"
           test -f "$RUNNER_TEMP/made/schema/demo.sql"
           test -f "$RUNNER_TEMP/made/packaging/net.freesynergy.Demo.desktop"
@@ -88,12 +88,12 @@ jobs:
           # the check on the package that was made: clean; then a hand change to a generated file is red (the data package has no crates/ to look at)
           made="$RUNNER_TEMP/made"
           "$bin" check --repo "$made" --drift
-          printf '# hand\n' >> "$made/.github/workflows/check.yml"
+          printf '# hand\n' >> "$made/.gitattributes"
           rc=0
           "$bin" check --repo "$made" --drift > "$RUNNER_TEMP/drift.out" || rc=$?
           cat "$RUNNER_TEMP/drift.out"
           test "$rc" = 1
-          grep -q 'generated-changed{path=.github/workflows/check.yml}' "$RUNNER_TEMP/drift.out"
+          grep -q 'generated-changed{path=.gitattributes}' "$RUNNER_TEMP/drift.out"
           # rule `code-in-program`: a hand-written .rs in the data package is red (the finding is the proof, exit code 1)
           mkdir -p "$made/crates/x/src"
           printf 'fn main() {}\n' > "$made/crates/x/src/lib.rs"

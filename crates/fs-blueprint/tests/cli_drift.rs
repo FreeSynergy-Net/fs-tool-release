@@ -48,13 +48,13 @@ fn a_program_made_by_new_is_clean() {
 fn a_hand_change_to_a_generated_file_is_red_with_its_path_whatever_the_size_of_the_change() {
     for (n, change) in ["// hand\n", "\n", " "].into_iter().enumerate() {
         let dir = made(&format!("hand{n}"));
-        let main = dir.join(".github").join("workflows").join("check.yml");
+        let main = dir.join(".gitattributes");
         let text = std::fs::read_to_string(&main).unwrap();
         std::fs::write(&main, format!("{text}{change}")).unwrap();
         let (code, out) = check(&dir);
         assert_eq!(code, 1, "{out}");
         assert!(
-            out.contains("error: generated-changed{path=.github/workflows/check.yml}"),
+            out.contains("error: generated-changed{path=.gitattributes}"),
             "{out}"
         );
     }
@@ -105,7 +105,7 @@ fn a_file_without_a_head_under_crates_is_red_a_hand_written_manifest_too_but_a_t
 #[test]
 fn the_drift_is_shown_together_with_a_hand_written_file_and_with_a_missing_talk_record() {
     let dir = made("together");
-    let main = dir.join(".github").join("workflows").join("check.yml");
+    let main = dir.join(".gitattributes");
     let text = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, format!("{text}// hand\n")).unwrap();
     std::fs::create_dir_all(dir.join("crates").join("fs-demo-core").join("src")).unwrap();
@@ -125,7 +125,7 @@ fn the_drift_is_shown_together_with_a_hand_written_file_and_with_a_missing_talk_
     assert_eq!(code, 1, "{out}");
     // the drift of the generated file shows although the talk record is missing; the scaffold.toml of the repo is no longer the one the files were made from
     assert!(
-        out.contains("generated-changed{path=.github/workflows/check.yml}"),
+        out.contains("generated-changed{path=.gitattributes}"),
         "{out}"
     );
     assert!(
@@ -141,7 +141,7 @@ fn the_drift_is_shown_together_with_a_hand_written_file_and_with_a_missing_talk_
 #[test]
 fn the_drift_is_shown_together_with_a_hand_written_file_that_no_exception_covers() {
     let dir = made("with-unowned");
-    let main = dir.join(".github").join("workflows").join("check.yml");
+    let main = dir.join(".gitattributes");
     let text = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, format!("{text}// hand\n")).unwrap();
     std::fs::create_dir_all(dir.join("crates").join("fs-demo-core").join("src")).unwrap();
@@ -156,7 +156,7 @@ fn the_drift_is_shown_together_with_a_hand_written_file_that_no_exception_covers
     let (code, out) = check(&dir);
     assert_eq!(code, 1, "{out}");
     assert!(
-        out.contains("generated-changed{path=.github/workflows/check.yml}"),
+        out.contains("generated-changed{path=.gitattributes}"),
         "the drift is hidden by the hand-written file: {out}"
     );
     assert!(
@@ -223,7 +223,7 @@ fn the_drift_is_shown_for_an_own_type_without_a_standard_that_an_exception_with_
     assert_eq!(code, 0, "{out}");
     let (code, out) = cli(&["check", "--repo", &repo_s, "--talks", &docs_s, "--drift"]);
     assert_eq!(code, 0, "clean with the talk record: {out}");
-    let main = repo.join(".github").join("workflows").join("check.yml");
+    let main = repo.join(".gitattributes");
     let text = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, format!("{text}// hand\n")).unwrap();
     // a hand-written file that no exception names: the structure gate must not count it (it must not hide the drift)
@@ -238,7 +238,7 @@ fn the_drift_is_shown_for_an_own_type_without_a_standard_that_an_exception_with_
     let (code, out) = cli(&["check", "--repo", &repo_s, "--talks", &docs_s, "--drift"]);
     assert_eq!(code, 1, "{out}");
     assert!(
-        out.contains("generated-changed{path=.github/workflows/check.yml}"),
+        out.contains("generated-changed{path=.gitattributes}"),
         "the drift is hidden by the type without a standard: {out}"
     );
     assert!(

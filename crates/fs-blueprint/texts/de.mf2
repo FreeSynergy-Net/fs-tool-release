@@ -79,8 +79,6 @@ blueprint-error-replaces-self = Das Programm {$name} nennt sich selbst in replac
 blueprint-error-replaces-id-invalid = Die id {$found} in replaces ist kein Paketname (nur kleine Buchstaben, Ziffern und . _ + -, kein Leerzeichen, nicht mit einem Zeichen beginnend)
 blueprint-error-starter-min-too-low = starter_min {$found} liegt unter {$floor}, dem ersten fs-starter, der als Befehl eines Programms startet (das Paket verlinkt fs-<name> darauf); nenne {$floor} oder höher oder lass das Feld weg
 blueprint-error-replaces-duplicate = Das Paket {$name} steht zweimal in replaces
-blueprint-error-ci-release-invalid = Der Wert {$found} von [ci] release ist kein Commit-SHA von fs-release (genau 40 kleine Hex-Ziffern; kein Tag, kein Branch)
-blueprint-error-ci-release-missing = Dem Manifest fehlt [ci] release; im Programm-Repo mit dem Werkzeug von fs-release ausführen: scripts/set-ci-release {$release} .   ({$release} ist nur der Startwert dieses Werkzeugs; nimm den vollen Commit-SHA des fs-release, aus dem deine Vorlagen gebaut sind; `fs-blueprint new` schreibt ihn in die Kopie, die es macht)
 blueprint-error-frontend-recommended-twice = Mehr als ein [[frontend]] hat recommended = true ({$names}); höchstens ein frontend je Programm wird empfohlen (das Programm-Paket bittet dnf darum)
 blueprint-error-module-recommended-kind = [[module]] {$module} hat recommended = true, aber die Art {$kind}; nur ein Modul der Art standard kann empfohlen sein
 blueprint-error-module-recommended-feeds-place = {$path}: ein Platz liest die Quelle {$source} aus dem empfohlenen Modul {$module}; ein empfohlenes Modul darf nur also-Quellen speisen, damit sein Fehlen nie einen Platz leert

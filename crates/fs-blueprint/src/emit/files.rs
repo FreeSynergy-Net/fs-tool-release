@@ -29,16 +29,6 @@ const FILES: &[Entry] = &[
         class: Class::Generated,
     },
     Entry {
-        path: ".github/workflows/check.yml",
-        template: tmpl!("check.yml.tmpl"),
-        class: Class::Generated,
-    },
-    Entry {
-        path: ".github/workflows/windows.yml",
-        template: tmpl!("windows.yml.tmpl"),
-        class: Class::Generated,
-    },
-    Entry {
         path: "packaging/net.freesynergy.{{pascal}}.desktop",
         template: tmpl!("desktop.tmpl"),
         class: Class::Generated,
