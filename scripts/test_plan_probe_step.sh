@@ -99,7 +99,7 @@ all_cases() { # <script>: every case against it
   release_yml "$D" "$REL" "binaries: fs-forms" "ignore-binaries: fs-forms-run"
   expect "the new owner, nothing to complain about: green" "$s" "$D" "probe=true plan_rc=0"
   release_yml "$D" "FreeSynergy/fs-release/.github/workflows/release.yml@v0.0.18" "binaries: fs-forms"
-  expect "the old owner FreeSynergy/fs-release is refused like any look-alike: no probe" "$s" "$D" "probe=false plan_rc=-"
+  expect "a caller that still names the old owner FreeSynergy/fs-release is red, not skipped" "$s" "$D" "probe=reader-rc1 plan_rc=-" "still calls the release workflow of the old owner"
   release_yml "$D" "FreeSynergy-Netx/fs-release/.github/workflows/release.yml@v0.0.18" "binaries: fs-forms"
   expect "a third owner that only looks like the new one: no probe" "$s" "$D" "probe=false plan_rc=-"
   release_yml "$D" "someone/else/.github/workflows/release.yml@main" "binaries: fs-forms"
@@ -203,6 +203,7 @@ mutant "tag always 0.0.0" 's/put\("tag", .*$/put("tag", "v0.0.0")/'
 mutant "probe never true" 's/put\("probe", "true"\)/put("probe", "false")/'
 mutant "no check of the called workflow" 's/startswith\(RELEASE_USES\)/startswith("")/'
 mutant "the owner is not probed (silent skip)" 's/RELEASE_USES = "FreeSynergy-Net\/fs-tool-release/RELEASE_USES = "FreeSynergy\/fs-release/'
+mutant "the old owner is accepted again" 's/startswith\(OLD_OWNER_USES\)/startswith("FreeSynergy\/nothing@")/'
 mutant "expressions are passed on" 's/"\$" \+ "\{\{" in v or //'
 mutant "booleans are passed as Python words" 's/\("true" if v else "false"\) if isinstance\(v, bool\) else str\(v\)/str(v)/'
 mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mine/'
