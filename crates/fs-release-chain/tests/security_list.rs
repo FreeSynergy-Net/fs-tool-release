@@ -166,3 +166,29 @@ fn a_renamed_approval_repo_keeps_the_line_of_its_old_name_until_its_own_line_exi
         );
     }
 }
+
+#[test]
+fn the_shipped_list_parses_open_and_the_door_is_its_own_approval_repo() {
+    let listed = fs_tool_allow_list::Listed::parse(REAL, "");
+    assert_eq!(
+        listed.closed_reason(),
+        None,
+        "the shipped list must parse; a broken file would list every crate (fail closed)"
+    );
+    let file: toml::Value = toml::from_str(REAL).unwrap();
+    let doors: Vec<&toml::Value> = file["approval"]["repo"]
+        .as_array()
+        .expect("approval.repo")
+        .iter()
+        .filter(|r| r["name"].as_str() == Some("fs-module-door"))
+        .collect();
+    assert_eq!(doors.len(), 1, "fs-module-door is ONE entry of its own");
+    assert!(
+        !doors[0]["reason"].as_str().unwrap_or_default().is_empty(),
+        "the door entry says why"
+    );
+    assert!(
+        listed.contains_in("fs-door-client", "fs-module-door"),
+        "every crate released from the door repo waits for the approval rules"
+    );
+}
