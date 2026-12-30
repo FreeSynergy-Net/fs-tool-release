@@ -56,5 +56,7 @@ fn the_catalog_lists_exactly_forms_the_keys_of_fs_interfaces_in_that_order_and_c
     for k in ["picture", "weather", "donation", "message"] {
         want.push(k.to_string());
     }
+    // appended later: the topic key `screenshots` (module screenshots; needed by the blueprint of fs-screenshots)
+    want.push("screenshots".to_string());
     assert_eq!(listed(), want);
 }
