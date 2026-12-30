@@ -568,6 +568,10 @@ jobs:
           doc = yaml.safe_load(open(os.path.join(root, ".github/workflows/release.yml"), encoding="utf-8"))
           # the one owner of the release workflow, exactly (never "any owner"; the old owner FreeSynergy/fs-release is refused)
           RELEASE_USES = "FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@"
+          OLD_OWNER_USES = "FreeSynergy/fs-release/.github/workflows/release.yml@"
+          if any(isinstance(j, dict) and str(j.get("uses", "")).startswith(OLD_OWNER_USES) for j in (doc.get("jobs") or {}).values()):
+              print("::error::release.yml still calls the release workflow of the old owner FreeSynergy/fs-release: name FreeSynergy-Net/fs-tool-release")
+              sys.exit(1)
           calls = [j for j in (doc.get("jobs") or {}).values() if isinstance(j, dict) and str(j.get("uses", "")).startswith(RELEASE_USES)]
           if not calls:
               print("::notice::release.yml does not call the fs-release release workflow: no plan probe")
