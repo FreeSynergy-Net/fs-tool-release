@@ -13,4 +13,5 @@ repos = [
   "FreeSynergy-Net/fs-os-linux",
   "FreeSynergy-Net/fs-os-unix",
   "FreeSynergy-Net/fs-module-screenshots",
+  "FreeSynergy-Net/fs-module-packages",
 ]
