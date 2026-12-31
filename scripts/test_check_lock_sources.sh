@@ -67,6 +67,8 @@ sed 's#registry+https://github.com/FreeSynergy-Net/fs-crates#sparse+https://gith
 expect "a sparse+ source of the same index URL is normalised too" 0 --only-from "$tmp/case.lock"
 sed 's#registry+https://github.com/FreeSynergy-Net/fs-crates#registry+https://github.com/FreeSynergy-Net/other-crates#' "$fx/green-registry.lock" > "$tmp/case.lock"
 expect "a registry of another index URL is red with the V1+ switch" 1 --only-from "$tmp/case.lock"
+sed 's#registry+https://github.com/FreeSynergy-Net/fs-crates#sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/#' "$fx/green-registry.lock" > "$tmp/case.lock"
+expect "the sparse index of Repository (R5) is a green source for fs-types with the V1+ switch" 0 --only-from "$tmp/case.lock"
 expect "V1+: fs-types from the OLD org name FreeSynergy/ (redirect) is the same source, green" 0 --only-from "$fx/red-old-org.lock"
 sed 's#github.com/FreeSynergy/#github.com/FreeSynergyX/#' "$fx/red-old-org.lock" > "$tmp/case.lock"
 expect "V1+: a look-alike org FreeSynergyX/ is red" 1 --only-from "$tmp/case.lock"
