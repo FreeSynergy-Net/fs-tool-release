@@ -3,7 +3,7 @@
 # pinned in scripts/cargo-deny.pin (version + sha256 of the release asset). "Not run is never green": no binary / wrong version / no config / no manifest = exit 64 with its own line
 # `licence gate NOT RUN: ...`; a finding of cargo-deny keeps its exit code (a bitmask: licenses 4, bans 2, sources 8). Advisories are not part of the gate (moving database; see actions/licence-check).
 #   bash scripts/licence-gate.sh <repo root>
-# FS_CARGO_DENY=<path>: use that binary (still must report the pinned version). Otherwise the pinned asset is downloaded (linux x86_64), its sha256 is checked EVERY run and it is unpacked fresh.
+# FS_CARGO_DENY=<path>: use that binary (still must report the pinned version). Otherwise the pinned asset is downloaded (linux x86_64, windows x86_64), its sha256 is checked EVERY run and it is unpacked fresh.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 notrun() { echo "licence gate NOT RUN: $*" >&2; exit 64; }
@@ -17,17 +17,23 @@ version="$(pin CARGO_DENY_VERSION)"; sha="$(pin CARGO_DENY_SHA256)"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$sha" =~ ^[0-9a-f]{64}$ ]] || notrun "scripts/cargo-deny.pin has no exact version and sha256"
 bin="${FS_CARGO_DENY:-}"
 if [ -z "$bin" ]; then
-  [ "$(uname -s)-$(uname -m)" = Linux-x86_64 ] || notrun "no pinned binary for $(uname -s)-$(uname -m): set FS_CARGO_DENY to a cargo-deny $version"
-  asset="cargo-deny-$version-x86_64-unknown-linux-musl"
+  # the pinned asset of this platform: Linux x86_64 (musl) and Windows x86_64 (msvc, from Git Bash: MINGW64_NT-*/MSYS_NT-*); any other platform needs FS_CARGO_DENY
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) target=x86_64-unknown-linux-musl; want="$sha"; exe=cargo-deny ;;
+    MINGW64_NT-*-x86_64|MSYS_NT-*-x86_64) target=x86_64-pc-windows-msvc; want="$(pin CARGO_DENY_WINDOWS_SHA256)"; exe=cargo-deny.exe ;;
+    *) notrun "no pinned binary for $(uname -s)-$(uname -m): set FS_CARGO_DENY to a cargo-deny $version" ;;
+  esac
+  [[ "$want" =~ ^[0-9a-f]{64}$ ]] || notrun "scripts/cargo-deny.pin has no sha256 for $target"
+  asset="cargo-deny-$version-$target"
   cache="${FS_TOOLS_DIR:-${RUNNER_TEMP:-${XDG_CACHE_HOME:-$HOME/.cache}}/fs-release-tools}"
   mkdir -p "$cache" || notrun "cannot create $cache"
-  if ! echo "$sha  $cache/$asset.tar.gz" | sha256sum -c --status - 2>/dev/null; then
+  if ! echo "$want  $cache/$asset.tar.gz" | sha256sum -c --status - 2>/dev/null; then
     rm -f "$cache/$asset.tar.gz"
     timeout 120 curl -fsSL --retry 3 -o "$cache/$asset.tar.gz" "https://github.com/EmbarkStudios/cargo-deny/releases/download/$version/$asset.tar.gz" || notrun "download of cargo-deny $version failed"
-    echo "$sha  $cache/$asset.tar.gz" | sha256sum -c --status - || { rm -f "$cache/$asset.tar.gz"; notrun "sha256 of the cargo-deny download differs from scripts/cargo-deny.pin"; }
+    echo "$want  $cache/$asset.tar.gz" | sha256sum -c --status - || { rm -f "$cache/$asset.tar.gz"; notrun "sha256 of the cargo-deny download differs from scripts/cargo-deny.pin"; }
   fi
   rm -rf "${cache:?}/${asset:?}"; tar -xzf "$cache/$asset.tar.gz" -C "$cache" || notrun "cannot unpack cargo-deny"
-  bin="$cache/$asset/cargo-deny"
+  bin="$cache/$asset/$exe"
 fi
 [ -x "$bin" ] || notrun "$bin is not an executable file"
 got="$("$bin" --version 2>&1)" || notrun "$bin --version failed"

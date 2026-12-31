@@ -33,6 +33,17 @@ rm "$tmp/m/configs/deny.toml"; g FS_CARGO_DENY="$tmp/bin/cargo-deny"; rc=$?; chk
 cp "$repo/configs/deny.toml" "$tmp/m/configs/"; rm "$tmp/ok/Cargo.toml"; g FS_CARGO_DENY="$tmp/bin/cargo-deny"; rc=$?; chk "no Cargo.toml: rc 64, NOT RUN" notrun
 fixture ok "$tmp/ok"; sed -i 's/^CARGO_DENY_SHA256=.*/CARGO_DENY_SHA256=zz/' "$tmp/m/scripts/cargo-deny.pin"; g FS_CARGO_DENY="$tmp/bin/cargo-deny"; rc=$?; chk "bad pin file: rc 64, NOT RUN" notrun
 cp "$here/cargo-deny.pin" "$tmp/m/scripts/"
+# the platform is read from `uname`: a stub in front of PATH plays Git Bash on Windows and an unknown platform (no download is tried in either case)
+mkdir -p "$tmp/win" "$tmp/odd"
+printf '#!/usr/bin/env bash\n[ "$1" = -s ] && echo MINGW64_NT-10.0-20348 || echo x86_64\n' >"$tmp/win/uname"
+printf '#!/usr/bin/env bash\n[ "$1" = -s ] && echo Plan9 || echo x86_64\n' >"$tmp/odd/uname"
+chmod +x "$tmp/win/uname" "$tmp/odd/uname"
+sed -i '/^CARGO_DENY_WINDOWS_SHA256=/d' "$tmp/m/scripts/cargo-deny.pin"; g PATH="$tmp/win:$PATH"; rc=$?
+chk "Windows without a pinned sha256: rc 64, NOT RUN, names the msvc asset" bash -c "[ $rc -eq 64 ] && grep -q 'no sha256 for x86_64-pc-windows-msvc' '$tmp/o.txt'"
+cp "$here/cargo-deny.pin" "$tmp/m/scripts/"
+g PATH="$tmp/odd:$PATH"; rc=$?
+chk "an unknown platform: rc 64, NOT RUN, asks for FS_CARGO_DENY" bash -c "[ $rc -eq 64 ] && grep -q 'no pinned binary for Plan9-x86_64' '$tmp/o.txt'"
+chk "the pin file holds a 64 hex digest for Windows" grep -Eq '^CARGO_DENY_WINDOWS_SHA256=[0-9a-f]{64}$' "$here/cargo-deny.pin"
 g FS_CARGO_DENY="$tmp/bin/cargo-deny"; rc=$?
 chk "stub green: rc 0" [ "$rc" -eq 0 ]
 chk "the call is exactly: --manifest-path <root>/Cargo.toml --workspace --locked --config <mech>/configs/deny.toml check licenses bans sources" \
