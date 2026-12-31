@@ -16,13 +16,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@b052c671e8889cbad568ac21ccb5f52538cb67c6
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@17e14ac7a4dd9f3142dc1167c3da403cd5cebbf4
         with:
           toolchain: pinned
           targets: x86_64-apple-darwin,aarch64-apple-darwin
           working-directory: ${{ fromJSON(inputs.plan).workdir }}
           cache-key: release-macos
-      - uses: FreeSynergy-Net/fs-tool-release/actions/package-macos@b052c671e8889cbad568ac21ccb5f52538cb67c6
+      - uses: FreeSynergy-Net/fs-tool-release/actions/package-macos@17e14ac7a4dd9f3142dc1167c3da403cd5cebbf4
         with:
           plan: ${{ inputs.plan }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
