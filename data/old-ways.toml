@@ -1,0 +1,76 @@
+# The old ways of work that our own tools replace (old-stock list: an entry may only get shorter, CLAUDE.md 7a.14).
+# Shape: name, old (the pattern of the old way), replaced-by (the program step), state (`replaced-since = <date>` once sessions must use it, else `missing = <card>`),
+# count (how the old way is counted), baseline (the count at the first run; set by the observer, empty until then).
+# Sources: ideas/CUT-build-workflow.md section 4b, ideas/CUT-github-pipe.md section 8. No reader exists yet: the observer that counts old ways reads this file when it is built.
+
+[[old-way]]
+name = "raw-gh-polling"
+old = "a session, controller or advisor runs `gh run view|list`, a `gh api` READ or its own sleep loop on GitHub"
+replaced-by = "fs-release-chain wait and status through the reader (crates/fs-release-chain/src/reader), budget"
+missing = "reader wired into steps/ci.rs and `wait` (card in CHECKLIST.md)"
+count = "grep over repo scripts and workflows for `gh run` and `gh api` outside crates/fs-release-chain/src/reader; later the session action ledger"
+baseline = ""
+
+[[old-way]]
+name = "raw-cargo"
+old = "raw `cargo check|test|clippy`, `build-slot.sh cargo ...` in a session"
+replaced-by = "`fs-build run --wait` (fs-module-builds)"
+missing = "thin build-slot.sh caller of fs-build (card of the owner of fs-module-builds)"
+count = "grep over session scripts and handoffs for `cargo ` and `build-slot.sh`"
+baseline = ""
+
+[[old-way]]
+name = "private-land-scripts"
+old = "`land.sh` and its variants (private scripts in .scratch), hand `git push origin <sha>:refs/heads/main`"
+replaced-by = "fs-release-chain merge-ff chain under the lock (full-run, all-green, merge-ff)"
+missing = "the extra checks of land.sh moved into the chain (carry-proof, land queue as data), then the scripts deleted"
+count = "grep over .scratch for `land*.sh` and for pushes to refs/heads/main"
+baseline = ""
+
+[[old-way]]
+name = "private-tag-scripts"
+old = "`layer-tag.sh`, `.scratch/c*/release.sh`, a hand `git tag` + push of a release tag"
+replaced-by = "fs-release-chain ff-and-tag chain"
+missing = "delete the scripts when touched (card in CHECKLIST.md)"
+count = "grep over .scratch for `layer-tag.sh` and `release.sh`"
+baseline = ""
+
+[[old-way]]
+name = "hand-verdict-rows"
+old = "writing verdict rows by hand (`echo >> VERDICTS...`, counting commits and shas by hand)"
+replaced-by = "a `verdict.row` command of fs-release-chain (takes repo, head, base and verdict, computes the range cell, refuses hold words in a YES)"
+missing = "card: verdict.row in fs-tool-release"
+count = "rows in the verdict file whose range cell was not written by the command"
+baseline = ""
+
+[[old-way]]
+name = "raw-review-push"
+old = "raw `git push` of `unreviewed/*` branches with a hand-written refspec"
+replaced-by = "the push step of fs-release-chain (explicit refspec)"
+missing = "card: `push` step for review branches"
+count = "grep over session scripts for `git push` to `refs/heads/unreviewed`"
+baseline = ""
+
+[[old-way]]
+name = "hand-index-runs"
+old = "index runs and index pull requests by hand"
+replaced-by = "index-nightly.yml (two runs, compare, dry run) and the fill through the tool"
+replaced-since = 2026-12-31
+count = "grep over session scripts for hand edits of the Repository index"
+baseline = ""
+
+[[old-way]]
+name = "hand-catalog-bump"
+old = "hand edit of `packages.toml` for a new release (catalog bump)"
+replaced-by = "`catalog-bump` as a machine step"
+missing = "card: catalog-bump step"
+count = "commits that edit packages.toml without the step"
+baseline = ""
+
+[[old-way]]
+name = "hand-checklist-tick"
+old = "ticking or deleting CHECKLIST lines by hand"
+replaced-by = "`checklist-tick` interim, then `task.end`"
+missing = "card: checklist-tick step (spec exists)"
+count = "commits that edit CHECKLIST.md without the step"
+baseline = ""

@@ -217,6 +217,10 @@ name = "observer-old-stock.toml"
 owner = "fs-tool-release"
 
 [[file]]
+name = "old-ways.toml"
+owner = "fs-tool-release"
+
+[[file]]
 name = "publish-words.toml"
 owner = "fs-tool-release"
 
