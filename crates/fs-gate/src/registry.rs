@@ -2,9 +2,9 @@
 
 use crate::check::Check;
 use crate::checks::{
-    DataOnlyCrate, DataSourceWords, DecisionShape, ExtendsSomething, GeneratedFile,
-    HandRecordHandler, KindInHost, KitRun, NoBarePrimitive, OneDecisionPlace, PatternLine,
-    PointerCrate, SealedConstructor,
+    DataOnlyCrate, DataSourceWords, DecisionShape, ExtendsSomething, FrozenDependency,
+    GeneratedFile, HandRecordHandler, KindInHost, KitRun, NoBarePrimitive, OneDecisionPlace,
+    PatternLine, PointerCrate, SealedConstructor,
 };
 use crate::contracts::Contracts;
 use crate::names::CheckId;
@@ -26,6 +26,7 @@ pub fn all(contracts: &Contracts) -> Vec<Box<dyn Check>> {
         Box::new(DataOnlyCrate),
         Box::new(GeneratedFile),
         Box::new(SealedConstructor::embedded()),
+        Box::new(FrozenDependency),
     ]
 }
 

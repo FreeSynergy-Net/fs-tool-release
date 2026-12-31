@@ -9,26 +9,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use clap::Args;
-
 use crate::frozen_repos::FrozenRepos;
 
 /// The crate owners as data (shared with the index generator).
 const OWNERS: &str = include_str!("../../../data/crate-owners-pinned.toml");
 
 const DEP_TABLES: [&str; 3] = ["dependencies", "dev-dependencies", "build-dependencies"];
-
-/// Arguments of `check-frozen-dependency`.
-#[derive(Args)]
-pub struct FrozenDependencyArgs {
-    /// The checkout of the release sha (the folder with the root `Cargo.toml`).
-    #[arg(long, default_value = ".")]
-    pub dir: PathBuf,
-    /// The repo name of the checkout (`fs-kernel-types`): only crates that `data/crate-owners-pinned.toml` gives to THIS repo are its own and never
-    /// red. Without it nothing is exempt (a fix release of a frozen repo names itself).
-    #[arg(long)]
-    pub repo: Option<String>,
-}
 
 /// Crate name to the repo name (without the owner) that carries it.
 fn owners() -> Result<BTreeMap<String, String>, String> {
@@ -118,6 +104,14 @@ fn manifests(dir: &Path, out: &mut Vec<PathBuf>) -> Result<(), String> {
     Ok(())
 }
 
+/// One finding: the line for the person, and the place the stock names (the frozen repo and the crate); `None` for a finding that is no dependency
+/// (the missing lock of a binary), which no stock can excuse.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Hit {
+    pub line: String,
+    pub place: Option<(String, String)>,
+}
+
 /// Checks the checkout: one line per finding, empty = no dependency on a frozen repo. `repo` is the name of the checkout's own repo (its crates, as
 /// the crate map gives them, are never red); a symbolic link below the checkout is an error.
 ///
@@ -128,6 +122,21 @@ pub fn check_dir(
     frozen: &FrozenRepos,
     repo: Option<&str>,
 ) -> Result<Vec<String>, String> {
+    Ok(check_hits(dir, frozen, repo)?
+        .into_iter()
+        .map(|h| h.line)
+        .collect())
+}
+
+/// The findings of [`check_dir`] with their places (frozen repo, crate), sorted and without duplicates.
+///
+/// # Errors
+/// A manifest or the lock cannot be read or parsed, or the data does not parse (fail closed).
+pub fn check_hits(
+    dir: &Path,
+    frozen: &FrozenRepos,
+    repo: Option<&str>,
+) -> Result<Vec<Hit>, String> {
     let owners = owners()?;
     let mut red = Vec::new();
     let mut files = Vec::new();
@@ -177,10 +186,13 @@ pub fn check_dir(
                 .and_then(|r| frozen.find(r))
                 .map(|r| r.name.as_str());
             if let Some(repo) = named.or(owner) {
-                red.push(format!(
-                    "{}: dependency `{real}` belongs to the frozen repo {repo}",
-                    f.strip_prefix(dir).unwrap_or(f).display()
-                ));
+                red.push(Hit {
+                    line: format!(
+                        "{}: dependency `{real}` belongs to the frozen repo {repo}",
+                        f.strip_prefix(dir).unwrap_or(f).display()
+                    ),
+                    place: Some((repo.to_owned(), real.clone())),
+                });
             }
         }
     }
@@ -202,48 +214,22 @@ pub fn check_dir(
                 .and_then(|r| frozen.find(r))
                 .map(|r| r.name.as_str());
             if let Some(repo) = frozen_in(source, frozen).or(owner) {
-                red.push(format!(
-                    "Cargo.lock: package `{name}` belongs to the frozen repo {repo}"
-                ));
+                red.push(Hit {
+                    line: format!("Cargo.lock: package `{name}` belongs to the frozen repo {repo}"),
+                    place: Some((repo.to_owned(), name.to_owned())),
+                });
             }
         }
     }
     // Patch mode (a branch with `.fs/ci-patch.toml`) takes the tracked lock away in the CI workspace and makes its own later: nothing committed holds it, so a missing lock is no finding there (the manifests above are still read; main never has the file).
     let patch_mode = dir.join(".fs/ci-patch.toml").is_file();
     if !lock.is_file() && has_binary && !patch_mode {
-        red.push("Cargo.lock is missing in a checkout with a binary: the dependencies of the release cannot be read".to_owned());
+        red.push(Hit {
+            line: "Cargo.lock is missing in a checkout with a binary: the dependencies of the release cannot be read".to_owned(),
+            place: None,
+        });
     }
     red.sort();
     red.dedup();
     Ok(red)
-}
-
-/// `check-frozen-dependency`: GREEN (exit 0), RED lines (exit 1), or a bad input (exit 2).
-pub(crate) fn run(args: &FrozenDependencyArgs) -> i32 {
-    let frozen = match FrozenRepos::shipped() {
-        Ok(f) => f,
-        Err(e) => {
-            println!("RED check-frozen-dependency {e}");
-            return 2;
-        }
-    };
-    match check_dir(&args.dir, &frozen, args.repo.as_deref()) {
-        Err(e) => {
-            println!("RED check-frozen-dependency {e}");
-            2
-        }
-        Ok(red) if red.is_empty() => {
-            println!(
-                "GREEN check-frozen-dependency no dependency on a frozen repo in {}",
-                args.dir.display()
-            );
-            0
-        }
-        Ok(red) => {
-            for r in &red {
-                println!("RED check-frozen-dependency {r}");
-            }
-            1
-        }
-    }
 }
