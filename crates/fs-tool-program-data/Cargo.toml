@@ -1,0 +1,18 @@
+[package]
+name = "fs-tool-program-data"
+version = "0.0.1"
+description = "fs-tool-program-data: the data mode of the shared check for a program repo (root program.toml fsp/1, no Cargo.toml): the mode, the parse of program.toml and of every frontend description it names, and the legal-path rule for every platform"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# The two readers of the formats (approval repos): the program file (fsp/1) and the header of a frontend description (fsf/1). Registry crates; a branch head resolves them by sha (.fs/ci-patch.toml) until the index has them.
+fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
+fs-format-fsf = { version = "0.1.0", registry = "freesynergy" }
+# Existing first: the TOML parser is only used to read the `format` word of the files that are not named by program.toml.
+toml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"

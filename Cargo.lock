@@ -1165,6 +1165,41 @@ source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/ma
 checksum = "bf4470fcb206e4af05c2195145df7fdfe9b570d4e472a2c8b616e56d3c3a1f31"
 
 [[package]]
+name = "fs-core-code"
+version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "628189526e8adb6be1f9bb05376d7df9224056e7ac1c6e70ba7dc2a04533f9cd"
+
+[[package]]
+name = "fs-core-command"
+version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "084c551e555614e5da502b9c57879f1386e72559c81d4df2dc58b2188a9be8c0"
+dependencies = [
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-format"
+version = "0.1.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715"
+dependencies = [
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-value"
+version = "0.4.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "39139c3e8374d5a78a9c21ffea698f6005015eec60e91fa5fbbc01587477047d"
+dependencies = [
+ "fs-core-code",
+ "iri-string",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "fs-crate-index"
 version = "0.0.20"
 dependencies = [
@@ -1187,6 +1222,51 @@ dependencies = [
  "cargo_metadata",
  "serde",
  "tempfile",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-format-fsf"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-format-fsf?rev=d9c817480045823e8d2905c16e5dbc4f3bca52ce#d9c817480045823e8d2905c16e5dbc4f3bca52ce"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-format-fsp"
+version = "0.1.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-format-fsp?rev=bed4e6c6c7fb987962e796be56d6a16fabd88048#bed4e6c6c7fb987962e796be56d6a16fabd88048"
+dependencies = [
+ "fs-core-command",
+ "fs-core-format",
+ "fs-core-value",
+ "fs-format-synonyms",
+ "fs-format-toml",
+ "semver",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-format-synonyms"
+version = "0.1.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "2207c9fbb31098e3e4a58c87758333199ac88436b37b7f8cc4590de68cae0f3d"
+dependencies = [
+ "fs-core-format",
+ "fs-core-value",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-format-toml"
+version = "0.1.0"
+source = "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/"
+checksum = "f076f87e3983b0ffa842b453b2e392f38d3b552f5f76526902a00f76ff522749"
+dependencies = [
+ "serde",
  "toml 0.9.12+spec-1.1.0",
 ]
 
@@ -1648,6 +1728,16 @@ name = "fs-tool-pointer-text"
 version = "0.0.1"
 dependencies = [
  "toml 1.2.1+spec-1.1.0",
+]
+
+[[package]]
+name = "fs-tool-program-data"
+version = "0.0.1"
+dependencies = [
+ "fs-format-fsf",
+ "fs-format-fsp",
+ "tempfile",
+ "toml 0.9.12+spec-1.1.0",
 ]
 
 [[package]]
@@ -2410,9 +2500,9 @@ dependencies = [
 
 [[package]]
 name = "iri-string"
-version = "0.7.15"
+version = "0.7.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c7e416dac88ecbabfd77afe2078006bd868aef4b90ef85aedbcb52fa1c7ba13"
+checksum = "3f7aaee25b861acf3a662fdff34bd5b4201879152de94aed27b31a24ac3d647f"
 dependencies = [
  "memchr",
  "serde",

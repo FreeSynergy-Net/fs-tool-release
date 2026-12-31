@@ -1,0 +1,19 @@
+# Copy to <program repo>/.github/workflows/windows.yml - the Windows run of a PROGRAM repo (a root program.toml, no Cargo.toml). The shared _windows-check.yml takes it as data mode: no fmt, clippy or test; every tracked path is checked for a legal Windows name by the same binary as the Linux check (`fs-tool-program-data legal-paths`). No blueprint step, no drift step.
+# Pin to a FULL commit SHA of fs-tool-release that holds the program data mode (never a tag, never @main). No secrets.
+name: windows
+on:
+  push:
+    branches-ignore: [main]
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fs-windows-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  windows:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/_windows-check.yml@<full commit sha of fs-tool-release>

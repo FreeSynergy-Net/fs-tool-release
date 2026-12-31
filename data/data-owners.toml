@@ -6,7 +6,7 @@
 
 # The side of every crate (a crate that is not listed fails the test: nothing is read by an unclassified crate). `lib` crates read no data file of this folder.
 [crates]
-fs-tool-ci = ["fs-gate", "fs-door-check", "fs-neutral-check", "fs-texts-pack", "fs-program-rule", "fs-blueprint", "fs-tool-bin-build", "fs-tool-pointer-text", "fs-tool-ci", "fs-tool-floor-check", "fs-tool-samples"]
+fs-tool-ci = ["fs-gate", "fs-door-check", "fs-neutral-check", "fs-texts-pack", "fs-program-rule", "fs-blueprint", "fs-tool-bin-build", "fs-tool-pointer-text", "fs-tool-ci", "fs-tool-floor-check", "fs-tool-samples", "fs-tool-program-data"]
 fs-tool-release = ["fs-release-chain", "fs-crate-index", "fs-tool-allow-list", "fs-tool-index-generator", "fs-tool-index-github", "fs-release", "fs-tool-review-depth", "fs-tool-mcp"]
 lib = ["fs-tool-sys"]
 

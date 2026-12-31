@@ -499,6 +499,28 @@ jobs:
         run: |
           case "$MODE" in warn|block) ;; *) echo "::error::input neutral must be off, warn or block, not $MODE"; exit 2 ;; esac
           "$RUNNER_TEMP/fsnc/bin/fs-neutral-check" . --mode "$MODE"
+      # Program data mode (A3 ruling 1.1.2027): a repo with a root program.toml and no Cargo.toml is a program repo (descriptions only, CLAUDE.md section 4). The small binary `fs-tool-program-data` (built at the revision of THIS
+      # workflow file) decides the mode by exact key (program.toml and none of scaffold.toml, commands.toml: anything between is refused), parses program.toml (fs-format-fsp) and every frontend description it names
+      # (fs-format-fsf header), refuses a description that program.toml does not name, and checks that every tracked path can be written on Windows (one rule on every platform; the Linux job sees the names too).
+      - name: Install fs-tool-program-data at the revision (the attested prebuilt binary; a source build only when the revision has none)
+        id: program-install
+        if: hashFiles(format('{0}/program.toml', inputs.working-directory)) != ''
+        continue-on-error: true
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@c26dc9c903c1077214acf11f54718b789c6bff86
+        with:
+          job-json: ${{ toJSON(job) }}
+          crate: fs-tool-program-data
+          root: ${{ runner.temp }}/fspd
+      - name: Program data check (mode, program.toml, frontend descriptions)
+        id: program-check
+        continue-on-error: true
+        if: hashFiles(format('{0}/program.toml', inputs.working-directory)) != ''
+        run: '"$RUNNER_TEMP/fspd/bin/fs-tool-program-data" check .'
+      - name: Legal Windows paths (every tracked path)
+        id: program-paths
+        continue-on-error: true
+        if: hashFiles(format('{0}/program.toml', inputs.working-directory)) != ''
+        run: '"$RUNNER_TEMP/fspd/bin/fs-tool-program-data" legal-paths .'
       # Blueprint check (S5): only when asked (`blueprint` warn or block) and only when the repo has a scaffold.toml. The talk records of the exceptions are read from a
       # flat checkout of fs-documentation main (ADR 0099 addendum). `--drift` also finds a hand change in a generated file.
       - name: Documentation checkout for the talk records
@@ -593,13 +615,13 @@ jobs:
           if vals["kind"] == "data":
               # kind data (usage.md: no binaries, no cargo build; the tag must equal the blueprint version): the tag is the version of scaffold.toml, no `cargo metadata`; said, never silent
               import tomllib
-              # the version file of a data repo: scaffold.toml (blueprint shape) or, when that is not there, program.toml (format fs-program/1, a program without Rust); never a made-up tag
+              # the version file of a data repo: scaffold.toml (blueprint shape) or, when that is not there, program.toml (format fsp/1, a program without Rust); never a made-up tag
               src = "scaffold.toml" if os.path.exists(os.path.join(workdir, "scaffold.toml")) else "program.toml"
               with open(os.path.join(workdir, src), "rb") as f:
                   doc = tomllib.load(f)
-              if src == "program.toml" and doc.get("format") != "fs-program/1":
+              if src == "program.toml" and doc.get("format") != "fsp/1":
                   # a stray program.toml of another format must never name a tag
-                  print(f'::error::program.toml has format {doc.get("format")!r}, not "fs-program/1": it cannot name the tag')
+                  print(f'::error::program.toml has format {doc.get("format")!r}, not "fsp/1": it cannot name the tag')
                   sys.exit(1)
               tag = "v" + str(doc["program"]["version"])
               print(f"::notice::kind data: the cargo part of the plan probe is skipped (no cargo metadata), tag {tag} from {src}")
@@ -671,6 +693,9 @@ jobs:
             blueprint-check-fs ${{ steps.blueprint-check-fs.outcome }}
             neutral-install ${{ steps.neutral-install.outcome }}
             neutral-check ${{ steps.neutral-check.outcome }}
+            program-install ${{ steps.program-install.outcome }}
+            program-check ${{ steps.program-check.outcome }}
+            program-paths ${{ steps.program-paths.outcome }}
             release-inputs ${{ steps.release-inputs.outcome }}
             release-plan-probe ${{ steps.release-plan-probe.outcome }}
           ROTATION: ${{ steps.rotation.outputs.line }}
