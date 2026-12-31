@@ -183,6 +183,9 @@ fn generate(args: &GenerateArgs) -> i32 {
             if args.locks.is_some() {
                 println!("{} versions left out by the locks rule", written.dropped);
             }
+            for line in &written.unserved {
+                println!("  {line}");
+            }
             for reason in &written.reasons {
                 println!("  refused: {reason}");
             }

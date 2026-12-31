@@ -48,7 +48,7 @@ pub use import_file::{
     render_yanks_file, rows_of_index, yanks_from_index,
 };
 pub use manifest::{row_from_crate, same_registry, sha256_hex};
-pub use prune::{prune, Locked};
+pub use prune::{newest, prune, Locked};
 pub use release::{
     Asset, Attestations, ListedVersion, Lists, Release, Releases, RepoFacts, SecurityNames,
     Transfer,

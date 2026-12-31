@@ -65,7 +65,10 @@ pub struct Written {
     pub import_commit: String,
     /// Versions the locks rule left out of the files (0 without locks).
     pub dropped: usize,
-    /// The dropped file: `name version sha256` of every version the locks rule left out (empty without locks).
+    /// The named lines of the versions the locks rule pruned BEFORE any index served them (`pruned before serving: <name> <version> (newer <top>)`): they are no
+    /// entry of the dropped file, which holds only versions the old index holds.
+    pub unserved: Vec<String>,
+    /// The dropped file: `name version sha256` of every version the locks rule left out that the old index holds (empty without locks).
     pub dropped_list: String,
     /// The `[[crate]]` entries of every imported version of the files (name, version, sha256 of the old index row): the text for the import list of the
     /// publish repo.
@@ -120,7 +123,7 @@ pub fn generate_to_folder(
         )));
     }
     let keep = pruning.map(keep_set);
-    let (report, dropped_now) = prune_run(run.report, keep.as_ref())?;
+    let (report, dropped_now, unserved) = prune_run(run.report, keep.as_ref())?;
     let newly = dropped_now.len();
     let dropped = dropped_list(pruning, &report, dropped_now)?;
     let mut files = report.files.clone();
@@ -149,6 +152,7 @@ pub fn generate_to_folder(
         tool_commit: run.tool_commit,
         import_commit: run.import_commit,
         dropped: newly,
+        unserved,
         dropped_list: render_dropped_file(&dropped),
         import_triples: triples,
     })

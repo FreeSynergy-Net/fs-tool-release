@@ -104,6 +104,15 @@ fn tops<'a>(rows: &[&'a Row]) -> Vec<&'a str> {
     out
 }
 
+/// The newest version (by semver) among `rows`, as written in the row; `None` for no row or no semver version among them.
+#[must_use]
+pub fn newest(rows: &[Row]) -> Option<String> {
+    rows.iter()
+        .filter_map(|r| semver::Version::parse(&r.vers).ok().map(|v| (v, &r.vers)))
+        .max_by(|a, b| a.0.cmp(&b.0))
+        .map(|(_, v)| v.clone())
+}
+
 /// The report without the droppable versions, and the dropped `(name, version)` pairs. `files` and `rows` are rebuilt for every crate that lost a row;
 /// `red` and `first_seen` carry over unchanged.
 #[must_use]
