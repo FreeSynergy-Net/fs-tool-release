@@ -492,3 +492,12 @@ repo = "FreeSynergy-Net/fs-os-unix"
 sha = "79cbdc30af2991a0b7fa7982c650d1b9eaa1eb85"
 tag = "v0.1.0"
 version = "0.1.0"
+
+[[addition]]
+cksum = "6e0fad32839199e4215ea12b7b05af0082ab196bd0ab09cab25c440827a11e76"
+crate = "fs-os-unix-peer"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-os-unix"
+sha = "19fd1b35e8b028b9a1bd5f03ca185e2e56f3cfca"
+tag = "v0.2.0"
+version = "0.2.0"
