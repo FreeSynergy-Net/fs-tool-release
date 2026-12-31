@@ -136,3 +136,34 @@ fn a_switch_in_a_nested_cargo_dir_or_lock_lands_and_a_new_file_does_not() {
         vec![Reason::Pin(".cargo/config.toml".into())]
     );
 }
+
+/// A lock whose dependency entries name the source too (`"fs-rpc 0.7.0 (<source>)"`, cargo writes it when a name has more than one version or source).
+fn lock_with_dependency(source: &str, in_dependency: &str) -> String {
+    format!(
+        "{}\n[[package]]\nname = \"user\"\nversion = \"1.0.0\"\ndependencies = [\n \"fs-rpc 0.7.0 ({in_dependency})\",\n]\n",
+        lock(source, "0.7.0")
+    )
+}
+
+#[test]
+fn the_switch_of_a_dependency_entry_lands_and_a_dependency_to_another_source_does_not() {
+    let (old_src, new_src, old_cfg, new_cfg) = texts();
+    let changes = [
+        change(".cargo/config.toml", &old_cfg, &new_cfg),
+        change(
+            "Cargo.lock",
+            &lock_with_dependency(&old_src, &old_src),
+            &lock_with_dependency(&new_src, &new_src),
+        ),
+    ];
+    assert_eq!(refusals(&entry(), &changes, HEAD), Vec::<Reason>::new());
+    let other = [change(
+        "Cargo.lock",
+        &lock_with_dependency(&old_src, &old_src),
+        &lock_with_dependency(&new_src, "registry+https://example.org/other"),
+    )];
+    assert_eq!(
+        refusals(&entry(), &other, HEAD),
+        vec![Reason::Pin("Cargo.lock".into())]
+    );
+}

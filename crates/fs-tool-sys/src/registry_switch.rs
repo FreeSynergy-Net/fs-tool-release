@@ -72,11 +72,14 @@ impl Switch {
         out
     }
 
-    /// The new text of a `Cargo.lock`: only `source = "registry+<old>"` lines change (versions and checksums stay).
+    /// The new text of a `Cargo.lock`: only the source of the old index changes (versions and checksums stay): the `source = "registry+<old>"` lines and
+    /// the dependency entries of the form `"<name> <version> (registry+<old>)"` that cargo writes when a name has more than one version or source.
     #[must_use]
     pub fn lock_text(&self, text: &str) -> String {
         let from = format!("source = \"registry+{}\"", self.old);
+        let in_dependency = format!(" (registry+{})\"", self.old);
         text.replace(&from, &format!("source = \"{}\"", self.sparse()))
+            .replace(&in_dependency, &format!(" ({})\"", self.sparse()))
     }
 
     /// Whether `new` is exactly the switch of `old` for a `Cargo.lock`: only the source lines changed, nothing else (names, versions, checksums equal).

@@ -267,3 +267,28 @@ fn count_old_with_a_bare_host_or_owner_is_rc_2_never_a_false_zero() {
         "the real address still counts the old lines"
     );
 }
+
+#[test]
+fn dependency_entries_that_name_the_old_source_switch_too() {
+    let lock = "[[package]]\nname = \"fs-rpc\"\nversion = \"0.7.0\"\nsource = \"registry+https://github.com/FreeSynergy-Net/fs-crates\"\nchecksum = \"abc123\"\n\n[[package]]\nname = \"user\"\nversion = \"1.0.0\"\ndependencies = [\n \"fs-rpc 0.7.0 (registry+https://github.com/FreeSynergy-Net/fs-crates)\",\n \"serde\",\n]\n";
+    let d = repo(CONFIG, lock);
+    assert_eq!(run(&args(d.path(), false)), 0);
+    let text = fs::read_to_string(d.path().join("Cargo.lock")).unwrap();
+    assert!(text.contains(" \"fs-rpc 0.7.0 (sparse+https://repository.freesynergy.net/crates/)\","));
+    assert!(text.contains("checksum = \"abc123\""));
+    assert!(!text.contains("fs-crates"), "{text}");
+    assert_eq!(
+        run(&args(d.path(), true)),
+        0,
+        "a second run changes nothing"
+    );
+}
+
+#[test]
+fn a_dependency_entry_of_another_source_stays() {
+    let lock = "[[package]]\nname = \"user\"\nversion = \"1.0.0\"\ndependencies = [\n \"serde 1.0.0 (registry+https://github.com/rust-lang/crates.io-index)\",\n]\n";
+    let d = repo(CONFIG, lock);
+    assert_eq!(run(&args(d.path(), false)), 0);
+    let text = fs::read_to_string(d.path().join("Cargo.lock")).unwrap();
+    assert_eq!(text, lock);
+}
