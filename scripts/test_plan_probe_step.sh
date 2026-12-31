@@ -120,12 +120,12 @@ all_cases() { # <script>: every case against it
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data WITH a Cargo.toml: red, not silently ignored" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "has a Cargo.toml"
   rm "$tmp/data/Cargo.toml"
   rm "$tmp/data/scaffold.toml"
-  # a program without Rust has program.toml (fs-program/1) and no scaffold.toml: its version is the tag, cargo is never called
-  printf 'format = "fs-program/1"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
+  # a program without Rust has program.toml (fsp/1) and no scaffold.toml: its version is the tag, cargo is never called
+  printf 'format = "fsp/1"\nrole = "program"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
   release_yml "$tmp/data" "$RELNEW" "kind: data" "name: blank"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with program.toml and no scaffold.toml: tag v0.1.0 from program.toml" "$s" "$tmp/data" "probe=true plan_rc=0" "tag=v0.1.0"
   printf 'format = "other/9"\n\n[program]\nname = "blank"\nversion = "0.1.0"\n' >"$tmp/data/program.toml"
-  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with a program.toml of another format: red, it names no tag" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "not \"fs-program/1\""
+  CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data with a program.toml of another format: red, it names no tag" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-" "not \"fsp/1\""
   rm "$tmp/data/program.toml"
   CASE_PATH="$tmp/cargo-fails:$PATH" expect "kind data without scaffold.toml: the reader is red (never a made-up tag)" "$s" "$tmp/data" "probe=reader-rc1 plan_rc=-"
   # module data mode, both shapes: the reader and the plan ask the tool (`commands --sheet`, then `--hybrid`); needs a built fs-blueprint (else said and skipped)
@@ -208,7 +208,7 @@ mutant "owner not looked for (first package)" 's/ or mine$/ or mine\nowners = mi
 mutant "kind data still calls cargo" 's/if vals\["kind"\] == "data":/if False:/'
 mutant "kind data with Cargo.toml passes" 's/and os.path.exists\(os.path.join\(workdir, "Cargo.toml"\)\)/and False/'
 mutant "kind data tag fixed" 's/tag = "v" \+ str\(doc\["program"\]\["version"\]\)/tag = "v0.0.1"/'
-mutant "program.toml format not checked" 's/if src == "program.toml" and doc.get\("format"\) != "fs-program\/1":/if False:/'
+mutant "program.toml format not checked" 's/if src == "program.toml" and doc.get\("format"\) != "fsp\/1":/if False:/'
 mutant "kind data skip not announced" 's/the cargo part of the plan probe is skipped/x/'
 mutant "working directory ignored" 's/workdir = os.path.join\(root, vals\["working-directory"\]\)/workdir = root/'
 

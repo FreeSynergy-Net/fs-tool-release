@@ -593,13 +593,13 @@ jobs:
           if vals["kind"] == "data":
               # kind data (usage.md: no binaries, no cargo build; the tag must equal the blueprint version): the tag is the version of scaffold.toml, no `cargo metadata`; said, never silent
               import tomllib
-              # the version file of a data repo: scaffold.toml (blueprint shape) or, when that is not there, program.toml (format fs-program/1, a program without Rust); never a made-up tag
+              # the version file of a data repo: scaffold.toml (blueprint shape) or, when that is not there, program.toml (format fsp/1, a program without Rust); never a made-up tag
               src = "scaffold.toml" if os.path.exists(os.path.join(workdir, "scaffold.toml")) else "program.toml"
               with open(os.path.join(workdir, src), "rb") as f:
                   doc = tomllib.load(f)
-              if src == "program.toml" and doc.get("format") != "fs-program/1":
+              if src == "program.toml" and doc.get("format") != "fsp/1":
                   # a stray program.toml of another format must never name a tag
-                  print(f'::error::program.toml has format {doc.get("format")!r}, not "fs-program/1": it cannot name the tag')
+                  print(f'::error::program.toml has format {doc.get("format")!r}, not "fsp/1": it cannot name the tag')
                   sys.exit(1)
               tag = "v" + str(doc["program"]["version"])
               print(f"::notice::kind data: the cargo part of the plan probe is skipped (no cargo metadata), tag {tag} from {src}")
