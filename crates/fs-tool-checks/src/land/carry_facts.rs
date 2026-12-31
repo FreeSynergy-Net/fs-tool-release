@@ -10,6 +10,7 @@ use std::process::{Command, Stdio};
 
 use super::carry_proof::{Facts, History, Landing, RowFacts};
 
+/// Whether `ancestor` is an ancestor of `descendant`. A git failure reads as `false`: both uses only ever REFUSE on `false`, so this fails closed.
 fn is_ancestor(repo: &Path, ancestor: &str, descendant: &str) -> bool {
     Command::new("git")
         .arg("-C")
@@ -46,8 +47,15 @@ fn git(repo: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// The patch id of a head whose diff, without the changelog, is empty.
+const EMPTY_PATCH: &str = "empty-patch";
+
 fn patch_id(repo: &Path, base: &str, head: &str) -> Result<String, String> {
     let diff = git(repo, &["diff", base, head, "--", ".", ":!CHANGELOG.md"])?;
+    if diff.trim().is_empty() {
+        // a head that changes only the changelog is legitimate: its patch has its own explicit value
+        return Ok(EMPTY_PATCH.to_string());
+    }
     let mut child = Command::new("git")
         .arg("-C")
         .arg(repo)
@@ -64,11 +72,21 @@ fn patch_id(repo: &Path, base: &str, head: &str) -> Result<String, String> {
     let out = child
         .wait_with_output()
         .map_err(|error| format!("git patch-id: {error}"))?;
-    Ok(String::from_utf8_lossy(&out.stdout)
+    if !out.status.success() {
+        return Err(format!(
+            "git patch-id: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    let id = String::from_utf8_lossy(&out.stdout)
         .split_whitespace()
         .next()
         .unwrap_or("")
-        .to_string())
+        .to_string();
+    if id.is_empty() {
+        return Err("git patch-id gave no id for a diff that is not empty".into());
+    }
+    Ok(id)
 }
 
 fn files(repo: &Path, from: &str, to: &str) -> Result<BTreeSet<String>, String> {
@@ -97,7 +115,10 @@ fn changelog_added(repo: &Path, base: &str, head: &str) -> Result<Option<Vec<Str
 
 /// Whether `path` is tracked at `revision`. A git failure is an error and never "absent": the answer feeds a refusal (`ls-tree` prints nothing
 /// and exits 0 for a path that is not there).
-fn exists(repo: &Path, revision: &str, path: &str) -> Result<bool, String> {
+///
+/// # Errors
+/// Git cannot answer: no repository at `repo`, or an unknown revision.
+pub fn exists(repo: &Path, revision: &str, path: &str) -> Result<bool, String> {
     Ok(
         !git(repo, &["ls-tree", "--name-only", revision, "--", path])?
             .trim()

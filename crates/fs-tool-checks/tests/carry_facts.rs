@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use fs_tool_checks::land::carry_facts::{collect, Known};
+use fs_tool_checks::land::carry_facts::{collect, exists, Known};
 use fs_tool_checks::land::carry_proof::{judge, NotCarried, RowFacts};
 
 fn git(repo: &Path, args: &[&str]) -> String {
@@ -171,4 +171,25 @@ fn a_repo_without_a_changelog_or_a_ci_patch_has_neither() {
     assert!(!facts.history.has_ci_patch);
     assert!(facts.new_changelog.is_empty() && facts.main_changelog.is_empty());
     let _ = base;
+}
+
+#[test]
+fn the_probe_of_a_file_refuses_when_git_cannot_answer_and_tells_absent_from_present() {
+    let repo = fresh("carry-facts-exists");
+    assert_eq!(exists(&repo, "main", "a.txt"), Ok(true));
+    assert_eq!(exists(&repo, "main", "no-such-file.txt"), Ok(false));
+    assert!(exists(&repo, "no-such-revision", "a.txt").is_err());
+    let not_a_repo = repo.join("a.txt");
+    assert!(exists(&not_a_repo, "main", "a.txt").is_err());
+}
+
+#[test]
+fn a_head_that_changes_only_the_changelog_has_its_own_patch_value() {
+    let repo = fresh("carry-facts-changelog-only");
+    git(&repo, &["checkout", "-q", "-b", "feat"]);
+    write(&repo, "CHANGELOG.md", "# C\nmine\nm1\n");
+    let head = commit(&repo, "changelog only");
+    let facts = collect(&repo, &head, &head, "main", &known()).expect("facts");
+    assert_eq!(facts.old_patch_id, facts.new_patch_id);
+    assert_ne!(facts.old_patch_id, "");
 }
