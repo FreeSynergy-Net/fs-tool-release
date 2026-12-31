@@ -7,7 +7,7 @@ const CL: &str = "FreeSynergy-Net/fs-connection-local";
 const CL_SHA: &str = "c735667e6287567c28e447686a46a71b2d52f34a";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 59] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 61] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -63,6 +63,8 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 59] = [
     ),
     ("fs-object", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
     ("fs-objects", "0.9.0", OBJECT, "v0.9.0", OBJECT_SHA),
+    ("fs-object", "0.10.0", OBJECT10, "v0.10.0", OBJECT10_SHA),
+    ("fs-objects", "0.10.0", OBJECT10, "v0.10.0", OBJECT10_SHA),
     (
         "fs-connection-contract",
         "0.1.0",

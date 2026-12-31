@@ -485,6 +485,15 @@ tag = "v0.4.0"
 version = "0.4.0"
 
 [[addition]]
+cksum = "0994c08afef90b285546ee0462a2cbf5c9b7c13834ebda4bb8bca93492893775"
+crate = "fs-object"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "057f1307a04087828d250832e2c181ed870f76ea"
+tag = "v0.10.0"
+version = "0.10.0"
+
+[[addition]]
 cksum = "a161c4e330ba3420979bfc466b4cd57e745df4736944f0d6fb526e22dd7b1a4c"
 crate = "fs-object"
 kind = "attested"
@@ -528,6 +537,15 @@ repo = "FreeSynergy-Net/fs-object-stylesheet"
 sha = "a1a66297af719d0b29043d283aaddb740ad48274"
 tag = "v0.1.0"
 version = "0.1.0"
+
+[[addition]]
+cksum = "1ddda732a324864d5d8a565bd95de217c69c821a9f3628a5b6f2245ebc223114"
+crate = "fs-objects"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-object"
+sha = "057f1307a04087828d250832e2c181ed870f76ea"
+tag = "v0.10.0"
+version = "0.10.0"
 
 [[addition]]
 cksum = "e9de4b247f495149b34622990ec03d0021eb7322660739b4a4e66d7b108e877c"

@@ -7,6 +7,9 @@ pub const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
 pub const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
 pub const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
 pub const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
+/// The 0.10.0 release of fs-object and fs-objects: the repo was renamed to the singular, tag commit 057f1307.
+pub const OBJECT10: &str = "FreeSynergy-Net/fs-core-object";
+pub const OBJECT10_SHA: &str = "057f1307a04087828d250832e2c181ed870f76ea";
 pub const CONNECTION_ROOT: &str = "FreeSynergy-Net/fs-core-connections";
 pub const CONNECTION_ROOT_SHA: &str = "8a504ead0468584eb19ec513e2be5acdb3d15e13";
 pub const RASTER: &str = "FreeSynergy-Net/fs-object-raster";
