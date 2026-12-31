@@ -1,44 +1,44 @@
-//! Pattern: Facade: the command `repo-links` (the table rules and the view are in `repo_links.rs`): prints what it found or made.
+//! Pattern: Facade: the command `repo-links` (the scan is in `repo_links.rs`, the view in `repo_links_view.rs`): prints what it found or made.
 
-use crate::repo_links::{linked_paths, shipped, view, RepoLinksArgs, What};
+use crate::repo_links::{shipped_scan, RepoLinksArgs, What};
+use crate::repo_links_view::view;
 
-/// `repo-links check` and `repo-links view`: exit 0 DONE, 1 RED.
+/// `repo-links check` and `repo-links view`: exit 0 DONE (findings are printed, never silent), 1 RED.
 pub(crate) fn run(args: &RepoLinksArgs) -> i32 {
-    let (entries, roots) = match shipped() {
-        Ok(v) => v,
-        Err(faults) => {
-            for f in faults {
-                println!("RED repo-links {f}");
-            }
+    let scan = match shipped_scan() {
+        Ok(s) => s,
+        Err(why) => {
+            println!("RED repo-links {why}");
             return 1;
         }
     };
+    for finding in &scan.findings {
+        println!("finding {finding}");
+    }
     match &args.what {
         What::Check => {
-            let linked = linked_paths(&entries, &roots);
-            for e in &entries {
-                match linked.get(&e.name) {
-                    Some(p) => println!("{} ({}): {}", e.display, e.name, p.display()),
-                    None => println!("{} ({}): no checkout on this machine", e.display, e.name),
-                }
+            for f in &scan.repos {
+                println!(
+                    "{} ({}): {}",
+                    f.record.display,
+                    f.record.name,
+                    f.path.display()
+                );
             }
             println!(
-                "DONE repo-links {} entries, {} checked out",
-                entries.len(),
-                linked.len()
+                "DONE repo-links {} repos found, {} findings",
+                scan.repos.len(),
+                scan.findings.len()
             );
             0
         }
-        What::View { folder } => match view(&entries, &roots, folder) {
+        What::View { folder } => match view(&scan, folder) {
             Ok(done) => {
                 for (display, target) in &done.linked {
                     println!("linked {display}: {}", target.display());
                 }
-                for name in &done.missing {
-                    println!("missing {name} (no checkout on this machine)");
-                }
                 for name in &done.removed {
-                    println!("removed {name} (no longer in the table)");
+                    println!("removed {name} (no longer found)");
                 }
                 println!(
                     "DONE repo-links {} links in {}",

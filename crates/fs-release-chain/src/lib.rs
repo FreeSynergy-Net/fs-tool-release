@@ -45,6 +45,7 @@ pub mod reader;
 pub mod registry;
 pub mod repo_links;
 mod repo_links_run;
+pub mod repo_links_view;
 pub mod runner;
 pub mod runs;
 pub mod scratch;

@@ -1,20 +1,21 @@
-//! Pattern: Facade over a small pure core (`parse`, `resolve`, `view`): `repo-links` reads the ONE link table (`data/repo-links.toml`: repo name, display name,
-//! optional path) and makes a read-only view for people, a folder of symlinks. `patch-local` reads the same table (see [`linked_paths`]) so a crate of a named repo is
-//! taken from the named checkout. Nothing is copied, nothing is committed: the view folder is refused inside a git work tree and unless it is empty or carries the
-//! marker of this view; only links this command made are ever removed.
+//! Pattern: Facade over a small pure core (`parse_record`, `discover`, `view`): every repo carries its own record `.fs/repo.toml` (name, display name); `repo-links`
+//! DISCOVERS the records by scanning the checkout roots (never a master list, never a path written down) and makes a read-only view for people, a folder of
+//! symlinks. `patch-local` asks the same scan (see [`linked_paths`]) so a crate of a named repo is taken from the checkout that names it.
+//! Rules (A1 row 15219): a record key may only ADD a check (this record has no such key yet: only `name` and `display`, unknown keys are refused); a missing or
+//! unparsable record is a finding with the repo folder, never a silent skip; discovery reads only below the roots and follows no link.
 
 use clap::{Args, Subcommand};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 
-/// The link table as data (`data/repo-links.toml`).
-const TABLE: &str = include_str!("../../../data/repo-links.toml");
 /// The roots as data (`data/patch-local-roots.toml`), the same list `patch-local` looks in.
 const ROOTS: &str = include_str!("../../../data/patch-local-roots.toml");
 /// The marker file of a view folder: it says "links only, never commit here" and tells this command the folder is its own.
 pub const MARKER: &str = ".fs-repo-links";
+/// The record of a repo, relative to its folder.
+pub const RECORD: &str = ".fs/repo.toml";
 
 /// Arguments of `repo-links`.
 #[derive(Args)]
@@ -26,35 +27,29 @@ pub struct RepoLinksArgs {
 /// What `repo-links` does.
 #[derive(Subcommand)]
 pub enum What {
-    /// Check the table (display names, paths) and print where every repo is checked out on this machine; read only.
+    /// Scan the roots for `.fs/repo.toml`, print every repo found and every finding; read only.
     Check,
-    /// Write the view: a symlink `<display>` to the checkout of every repo of the table into FOLDER (empty or made by this command; never inside a git work tree).
+    /// Write the view: a symlink `<display>` to the checkout of every repo found into FOLDER (empty or made by this command; never inside a git work tree).
     View {
         /// The view folder (created when missing).
         folder: PathBuf,
     },
 }
 
-/// One entry of the table.
+/// The record of one repo: closed keys.
 #[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
-pub struct Entry {
+#[serde(deny_unknown_fields)]
+pub struct Record {
     /// The GitHub repo name.
     pub name: String,
-    /// What people call it.
+    /// What people call it (hand kept, full words).
     pub display: String,
-    /// Relative to a root; none = `<root>/<name>`.
-    #[serde(default)]
-    pub path: Option<PathBuf>,
-}
-
-#[derive(Deserialize)]
-struct Table {
-    repo: Vec<Entry>,
 }
 
 #[derive(Deserialize)]
 struct RootsFile {
     roots: Vec<PathBuf>,
+    depth: usize,
 }
 
 /// A repo name or display name is `[a-z0-9-]{1,64}`.
@@ -66,195 +61,144 @@ fn plain(text: &str) -> bool {
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
-/// Parses and checks a table: names and display names plain and unique, no display equal to the name of any entry, a path relative without `..` and
-/// without a control character. Every fault is listed.
+/// Parses one record: closed keys, plain names, a display that does not look like a repo name (`fs-` prefix).
 ///
 /// # Errors
-/// The list of faults.
-pub fn parse(text: &str) -> Result<Vec<Entry>, Vec<String>> {
-    let table: Table =
-        toml::from_str(text).map_err(|e| vec![format!("the table does not parse: {e}")])?;
-    let mut faults = Vec::new();
-    let names: BTreeSet<&str> = table.repo.iter().map(|e| e.name.as_str()).collect();
-    let mut seen_names = BTreeSet::new();
-    let mut seen_display = BTreeSet::new();
-    for e in &table.repo {
-        if !plain(&e.name) {
-            faults.push(format!("name {:?} is not [a-z0-9-]{{1,64}}", e.name));
-        }
-        if !plain(&e.display) {
-            faults.push(format!(
-                "display {:?} of {} is not [a-z0-9-]{{1,64}}",
-                e.display, e.name
-            ));
-        }
-        if !seen_names.insert(e.name.as_str()) {
-            faults.push(format!("name {} stands twice", e.name));
-        }
-        if !seen_display.insert(e.display.as_str()) {
-            faults.push(format!("display {} stands twice", e.display));
-        }
-        if names.contains(e.display.as_str()) {
-            faults.push(format!(
-                "display {} of {} equals the name of an entry",
-                e.display, e.name
-            ));
-        }
-        if let Some(p) = &e.path {
-            let bad = p.is_absolute()
-                || p.components().any(|c| !matches!(c, Component::Normal(_)))
-                || p.to_string_lossy().chars().any(char::is_control);
-            if bad {
-                faults.push(format!(
-                    "path of {} must be relative, without `..` and without a control character",
-                    e.name
-                ));
-            }
-        }
+/// The fault, as text.
+pub fn parse_record(text: &str) -> Result<Record, String> {
+    let r: Record = toml::from_str(text).map_err(|e| format!("does not parse: {e}"))?;
+    if !plain(&r.name) {
+        return Err(format!("name {:?} is not [a-z0-9-]{{1,64}}", r.name));
     }
-    if faults.is_empty() {
-        Ok(table.repo)
-    } else {
-        Err(faults)
+    if !plain(&r.display) || r.display.starts_with("fs-") {
+        return Err(format!(
+            "display {:?} is not [a-z0-9-]{{1,64}} or starts with fs-",
+            r.display
+        ));
     }
+    Ok(r)
 }
 
-/// Where `entry` is checked out: the first root under which the folder exists AND whose resolved target still lies below that (resolved) root (a link inside a
-/// root cannot lead out of it). None when it is nowhere.
-#[must_use]
-pub fn resolve(entry: &Entry, roots: &[PathBuf]) -> Option<PathBuf> {
-    let rel = entry
-        .path
-        .clone()
-        .unwrap_or_else(|| PathBuf::from(&entry.name));
-    for root in roots {
-        let Ok(base) = fs::canonicalize(root) else {
-            continue;
-        };
-        let Ok(target) = fs::canonicalize(root.join(&rel)) else {
-            continue;
-        };
-        if target.starts_with(&base) && target.is_dir() {
-            return Some(target);
-        }
-    }
-    None
+/// One repo found on this machine.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    /// Its record.
+    pub record: Record,
+    /// Its folder (a real folder, no link followed).
+    pub path: PathBuf,
 }
 
-/// The checkouts the table names, by GitHub repo name (what `patch-local` takes first).
-#[must_use]
-pub fn linked_paths(entries: &[Entry], roots: &[PathBuf]) -> BTreeMap<String, PathBuf> {
-    entries
-        .iter()
-        .filter_map(|e| resolve(e, roots).map(|p| (e.name.clone(), p)))
-        .collect()
-}
-
-/// The table of this build and the roots of the data file, for `patch-local`.
-///
-/// # Errors
-/// The faults of the table or of the roots data.
-pub fn shipped() -> Result<(Vec<Entry>, Vec<PathBuf>), Vec<String>> {
-    let roots: RootsFile =
-        toml::from_str(ROOTS).map_err(|e| vec![format!("the roots data does not parse: {e}")])?;
-    Ok((parse(TABLE)?, roots.roots))
-}
-
-/// What a `view` run did.
+/// What a scan found.
 #[derive(Debug, Default, PartialEq, Eq)]
-pub struct Viewed {
-    /// Links made or kept: display, target.
-    pub linked: Vec<(String, PathBuf)>,
-    /// Entries with no checkout on this machine.
-    pub missing: Vec<String>,
-    /// Links of an earlier run that the table no longer names, removed.
-    pub removed: Vec<String>,
+pub struct Scan {
+    /// The repos with a good record whose name and display stand once.
+    pub repos: Vec<Found>,
+    /// Faults, each with its folder: unparsable records, a name or display that stands twice (nothing is guessed: those repos are NOT in `repos`).
+    pub findings: Vec<String>,
 }
 
-/// True when `path` or a parent of it holds a `.git`.
-fn in_work_tree(path: &Path) -> bool {
-    path.ancestors().any(|d| d.join(".git").exists())
+fn walk(dir: &Path, depth: usize, out: &mut Vec<(PathBuf, Result<Record, String>)>) {
+    let record = dir.join(RECORD);
+    if fs::symlink_metadata(&record).is_ok_and(|m| m.is_file()) {
+        let parsed = fs::read_to_string(&record)
+            .map_err(|e| format!("cannot be read: {e}"))
+            .and_then(|t| parse_record(&t));
+        out.push((dir.to_path_buf(), parsed));
+        return;
+    }
+    if depth == 0 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir() && !t.is_symlink()))
+        .filter(|e| {
+            let n = e.file_name();
+            let n = n.to_string_lossy();
+            n != "target" && !n.starts_with('.')
+        })
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+    for d in dirs {
+        walk(&d, depth - 1, out);
+    }
 }
 
-/// Makes the view in `folder`.
+/// Scans `roots` down to `depth` levels. A repo whose name stands in two checkouts, or whose display is used by another name, is a finding (and not linked).
+#[must_use]
+pub fn discover(roots: &[PathBuf], depth: usize) -> Scan {
+    let mut raw = Vec::new();
+    for r in roots {
+        walk(r, depth, &mut raw);
+    }
+    let mut scan = Scan::default();
+    let mut good = Vec::new();
+    for (path, parsed) in raw {
+        match parsed {
+            Ok(record) => good.push(Found { record, path }),
+            Err(why) => scan
+                .findings
+                .push(format!("{}: record {why}", path.display())),
+        }
+    }
+    let mut by_name: BTreeMap<&str, Vec<&Found>> = BTreeMap::new();
+    let mut display_of: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for f in &good {
+        by_name.entry(&f.record.name).or_default().push(f);
+        display_of
+            .entry(&f.record.display)
+            .or_default()
+            .insert(&f.record.name);
+    }
+    let names: BTreeSet<&str> = by_name.keys().copied().collect();
+    for f in &good {
+        let twice = by_name[f.record.name.as_str()].len() > 1;
+        let shared = display_of[f.record.display.as_str()].len() > 1;
+        let is_a_name = names.contains(f.record.display.as_str());
+        if twice {
+            scan.findings.push(format!(
+                "{}: the name {} stands in more than one checkout",
+                f.path.display(),
+                f.record.name
+            ));
+        } else if shared {
+            scan.findings.push(format!(
+                "{}: the display {} is used by another repo",
+                f.path.display(),
+                f.record.display
+            ));
+        } else if is_a_name {
+            scan.findings.push(format!(
+                "{}: the display {} equals the name of a repo",
+                f.path.display(),
+                f.record.display
+            ));
+        } else {
+            scan.repos.push(f.clone());
+        }
+    }
+    scan
+}
+
+/// The scan with the roots and depth of the data file, for `patch-local` and the commands.
 ///
 /// # Errors
-/// A refusal text: the folder lies in a git work tree, is not empty and not made by this command, holds a real file or folder where a link must stand.
-pub fn view(entries: &[Entry], roots: &[PathBuf], folder: &Path) -> Result<Viewed, String> {
-    fs::create_dir_all(folder).map_err(|e| format!("cannot make {}: {e}", folder.display()))?;
-    let folder = fs::canonicalize(folder)
-        .map_err(|e| format!("cannot resolve {}: {e}", folder.display()))?;
-    if in_work_tree(&folder) {
-        return Err(format!(
-            "{} is inside a git work tree: the view is links only and never committed",
-            folder.display()
-        ));
-    }
-    let marker = folder.join(MARKER);
-    let empty = fs::read_dir(&folder)
-        .map_err(|e| format!("cannot read {}: {e}", folder.display()))?
-        .next()
-        .is_none();
-    if !empty && !marker.is_file() {
-        return Err(format!(
-            "{} is not empty and carries no {MARKER}: it is not a view folder of this command",
-            folder.display()
-        ));
-    }
-    fs::write(
-        &marker,
-        "Made by `fs-release-chain repo-links view`: links only, never commit here.\n",
-    )
-    .map_err(|e| format!("cannot write the marker: {e}"))?;
-    let mut done = Viewed::default();
-    let wanted: BTreeSet<&str> = entries.iter().map(|e| e.display.as_str()).collect();
-    // links of an earlier run that the table no longer names (only symlinks; a real file or folder is never touched)
-    for item in fs::read_dir(&folder).map_err(|e| e.to_string())?.flatten() {
-        let name = item.file_name().to_string_lossy().into_owned();
-        let is_link = item.file_type().is_ok_and(|t| t.is_symlink());
-        if is_link && !wanted.contains(name.as_str()) {
-            fs::remove_file(item.path()).map_err(|e| e.to_string())?;
-            done.removed.push(name);
-        }
-    }
-    for e in entries {
-        let Some(target) = resolve(e, roots) else {
-            done.missing.push(e.name.clone());
-            continue;
-        };
-        if target.to_string_lossy().chars().any(char::is_control) {
-            done.missing.push(e.name.clone());
-            continue;
-        }
-        let link = folder.join(&e.display);
-        match fs::symlink_metadata(&link) {
-            Ok(m) if m.file_type().is_symlink() => {
-                fs::remove_file(&link).map_err(|e| e.to_string())?;
-            }
-            Ok(_) => {
-                return Err(format!(
-                    "{} is a real file or folder, not a link: nothing is removed",
-                    link.display()
-                ));
-            }
-            Err(_) => {}
-        }
-        symlink(&target, &link)?;
-        done.linked.push((e.display.clone(), target));
-    }
-    Ok(done)
+/// The roots data does not parse.
+pub fn shipped_scan() -> Result<Scan, String> {
+    let d: RootsFile =
+        toml::from_str(ROOTS).map_err(|e| format!("the roots data does not parse: {e}"))?;
+    Ok(discover(&d.roots, d.depth))
 }
 
-#[cfg(unix)]
-fn symlink(target: &Path, link: &Path) -> Result<(), String> {
-    std::os::unix::fs::symlink(target, link)
-        .map_err(|e| format!("cannot link {}: {e}", link.display()))
-}
-
-#[cfg(not(unix))]
-fn symlink(_target: &Path, link: &Path) -> Result<(), String> {
-    Err(format!(
-        "cannot link {}: the view is made on Linux only",
-        link.display()
-    ))
+/// The checkouts the records name, by GitHub repo name (what `patch-local` takes first).
+#[must_use]
+pub fn linked_paths(scan: &Scan) -> BTreeMap<String, PathBuf> {
+    scan.repos
+        .iter()
+        .map(|f| (f.record.name.clone(), f.path.clone()))
+        .collect()
 }

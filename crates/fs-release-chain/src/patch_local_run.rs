@@ -57,13 +57,16 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
     } else {
         (args.roots.clone(), 3)
     };
-    // the link table first: a crate of a named repo is taken from the named checkout (a faulty table is said, never silently ignored)
-    let linked = match crate::repo_links::shipped() {
-        Ok((entries, table_roots)) => crate::repo_links::linked_paths(&entries, &table_roots),
-        Err(faults) => {
-            for f in faults {
-                println!("RED patch-local the link table: {f}");
+    // the repo records first: a crate of a named repo is taken from the checkout that carries that record (a faulty record is said, never silently skipped)
+    let linked = match crate::repo_links::shipped_scan() {
+        Ok(scan) => {
+            for finding in &scan.findings {
+                println!("finding repo record {finding}");
             }
+            crate::repo_links::linked_paths(&scan)
+        }
+        Err(why) => {
+            println!("RED patch-local {why}");
             return 1;
         }
     };
