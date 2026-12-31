@@ -308,6 +308,15 @@ tag = "v0.0.1"
 version = "0.0.1"
 
 [[addition]]
+cksum = "257613188caead3917f774ba53aa05537a25405bf7b3ac213013b91f37825086"
+crate = "fs-format-command-line"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-command-line"
+sha = "7a2ae7bd0ea9a3749b73dea5b0f0ec2958ec0aed"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff"
 crate = "fs-format-css"
 kind = "attested"
@@ -315,6 +324,15 @@ repo = "FreeSynergy-Net/fs-format-css"
 sha = "d21054f817115745c7cd4bd77d654d7ee781ac29"
 tag = "v0.1.1"
 version = "0.1.1"
+
+[[addition]]
+cksum = "28bc2075f3a3aeac0d905a76d0e938dfc5510c60bdb16204586a158714eabc6e"
+crate = "fs-format-fsf"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-fsf"
+sha = "d9c817480045823e8d2905c16e5dbc4f3bca52ce"
+tag = "v0.1.0"
+version = "0.1.0"
 
 [[addition]]
 cksum = "51dd450c8b44507af75676f8e9b22acbe6e798597cc6ed189c0b9ebeb3e0fe1c"

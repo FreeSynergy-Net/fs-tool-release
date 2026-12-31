@@ -22,7 +22,7 @@ pub const GIT_SHA_4: &str = "52597f9057687787358407f4d044e2d7a534d2d7";
 pub const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 54] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 56] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -231,6 +231,20 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 54] = [
         "FreeSynergy-Net/fs-format-target",
         "v0.1.0",
         "239c7857fbf0381cb66c9ba21f90bdd8466a99e0",
+    ),
+    (
+        "fs-format-fsf",
+        "0.1.0",
+        "FreeSynergy-Net/fs-format-fsf",
+        "v0.1.0",
+        "d9c817480045823e8d2905c16e5dbc4f3bca52ce",
+    ),
+    (
+        "fs-format-command-line",
+        "0.1.0",
+        "FreeSynergy-Net/fs-format-command-line",
+        "v0.1.0",
+        "7a2ae7bd0ea9a3749b73dea5b0f0ec2958ec0aed",
     ),
     (
         "fs-format-cargo-index",
