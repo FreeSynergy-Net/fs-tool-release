@@ -89,4 +89,6 @@ PY
 }
 # the mutants run from a copy of the scripts dir (the library stays next to them)
 mkdir -p "$tmp/mut"; cp -r "$here/cascade_lib" "$here/check_lock_sources.py" "$here/gates-lock.sh" "$here/lock-sources.toml" "$tmp/mut/"
+# check_lock_sources.py reads the two index strings from ../data/registry-address.toml (relative to its own folder): the copy keeps that place
+mkdir -p "$tmp/data"; cp "$here/../data/registry-address.toml" "$tmp/data/"
 mkdir -p "$tmp/workflows"; cp "$here/../workflows/cascade-foreign-sources.txt" "$tmp/workflows/"

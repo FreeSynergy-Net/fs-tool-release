@@ -74,6 +74,19 @@ sed 's#github.com/FreeSynergy/#github.com/FreeSynergyX/#' "$fx/red-old-org.lock"
 expect "V1+: a look-alike org FreeSynergyX/ is red" 1 --only-from "$tmp/case.lock"
 expect "V1+: fs-types from a foreign org is red" 1 --only-from "$fx/red-foreign-org.lock"
 expect "V1+: fs-types from the registry of FreeSynergy-Net/ is green" 0 --only-from "$fx/green-registry.lock"
+# the two index strings: OLD (fs-crates) and NEW (the sparse index of Repository, data/registry-address.toml) are green; every look-alike is red (a closed set of two, no pattern)
+NEWS='sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/'
+oldsrc() { sed "s#registry+https://github.com/FreeSynergy-Net/fs-crates#$1#" "$fx/green-registry.lock" > "$tmp/case.lock"; }
+oldsrc "$NEWS"; expect "NEW index (sparse Repository) is green" 0 --only-from "$tmp/case.lock"
+oldsrc "registry+https://raw.githubusercontent.com/freesynergy-net/repository/main/crates"; expect "NEW index: case and the missing trailing slash are the same string" 0 --only-from "$tmp/case.lock"
+oldsrc "registry+https://github.com/FreeSynergy-Net/fs-crates"; expect "OLD index stays green" 0 --only-from "$tmp/case.lock"
+for bad in 'sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository-x/main/crates/' 'sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/dev/crates/' \
+           'sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates-x/' 'sparse+https://raw.githubusercontent.com/FreeSynergy-Net-evil/Repository/main/crates/' \
+           'sparse+http://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/' 'sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates.git' \
+           'git+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/' 'git+ssh://git@raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/' \
+           'sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/'; do
+  oldsrc "$bad"; expect "look-alike index is RED: $bad" 1 --only-from "$tmp/case.lock"
+done
 expect "stdin" 1 - < "$fx/red-two-sources.lock"
 expect "missing file is rc 2" 2 "$tmp/none.lock"
 # repo root: every Cargo.lock outside target/ is found

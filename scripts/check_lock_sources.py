@@ -48,6 +48,23 @@ def load_config(path: Path, repo_root: Path | None, only_from: bool) -> dict:
     cfg["only_from_on"] = only_from or bool(cfg.get("only_from_enabled")) or os.environ.get("FS_LOCK_ONLY_FROM") == "1"
     return cfg
 
+ADDRESSES = Path(__file__).resolve().parent.parent / "data" / "registry-address.toml"
+
+def index_strings() -> tuple[str, str]:
+    """(NEW, OLD) index strings from data/registry-address.toml, the ONE place of both (the gates accept exactly these two, no pattern; the OLD index still also matches loosely through `repo_of`, a `.git` form of fs-crates passes: that goes at R6, when the old index is deleted):
+    NEW = `[[registry]] url` (the sparse index of Repository), OLD = `[[old-registry]] url` (fs-crates, until R6)."""
+    data = tomllib.loads(ADDRESSES.read_text(encoding="utf-8"))
+    return data["registry"][0]["url"].lower().rstrip("/"), data["old-registry"][0]["url"]
+
+def is_new_index(source: str) -> bool:
+    """The NEW index is accepted EXACTLY: a `registry+` or `sparse+` source whose address (lower case, one trailing slash cut) is the string of the data file.
+    No `.git`, no `git+`/ssh/http form, no other branch or folder."""
+    new, _ = index_strings()
+    for kind in ("registry+", "sparse+"):
+        if source.startswith(kind):
+            return source[len(kind):].lower().rstrip("/") == new
+    return False
+
 def pullers(pkgs: list, name: str, entry: dict) -> list:
     """Who depends on this entry: `name`, `name version` or `name version (source)` in a dependency list."""
     out = []
@@ -81,8 +98,8 @@ def check_lock(text: str, label: str, cfg: dict) -> list:
             for e in entries:
                 if not e.get("source"):  # a workspace member (e.g. fs-types inside the repo fs-types itself) is not a foreign source
                     continue
-                if repo_of(e.get("source", "")) not in [repo_of(w) for w in wants]:
-                    errors.append(f"ERROR {label}: `{lib}` {e['version']} comes from {e.get('source') or '(path)'}, V1+ allows only {' or '.join(wants)}\n"
+                if not is_new_index(e.get("source", "")) and repo_of(e.get("source", "")) not in [repo_of(w) for w in wants]:
+                    errors.append(f"ERROR {label}: `{lib}` {e['version']} comes from {e.get('source') or '(path)'}, V1+ allows only {' or '.join(wants + ['sparse+' + index_strings()[0]])}\n"
                                   f"      pulled by: " + ", ".join(pullers(pkgs, lib, e)))
     return errors
 
