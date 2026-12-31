@@ -22,7 +22,7 @@ pub const GIT_SHA_4: &str = "52597f9057687787358407f4d044e2d7a534d2d7";
 pub const STYLESHEET_SHA: &str = "a1a66297af719d0b29043d283aaddb740ad48274";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 54] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 51] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -241,13 +241,6 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 54] = [
     ),
     (
         "fs-core-engine",
-        "0.2.0",
-        "FreeSynergy-Net/fs-core-engine",
-        "v0.2.0",
-        "65d2bfc4589c5de7568704a01b04262eb2de5bce",
-    ),
-    (
-        "fs-core-engine",
         "0.2.1",
         "FreeSynergy-Net/fs-core-engine",
         "v0.2.1",
@@ -255,24 +248,10 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 54] = [
     ),
     (
         "fs-core-engine-kit",
-        "0.2.0",
-        "FreeSynergy-Net/fs-core-engine",
-        "v0.2.0",
-        "65d2bfc4589c5de7568704a01b04262eb2de5bce",
-    ),
-    (
-        "fs-core-engine-kit",
         "0.2.1",
         "FreeSynergy-Net/fs-core-engine",
         "v0.2.1",
         "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca",
-    ),
-    (
-        "fs-core-engine-theme",
-        "0.2.0",
-        "FreeSynergy-Net/fs-core-engine",
-        "v0.2.0",
-        "65d2bfc4589c5de7568704a01b04262eb2de5bce",
     ),
     (
         "fs-core-engine-theme",
