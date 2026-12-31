@@ -191,6 +191,15 @@ tag = "v0.9.0"
 version = "0.9.0"
 
 [[addition]]
+cksum = "37790c4644c7615138a80840a3aca68317ebee2de92b7bd4c7a28d462f5943ff"
+crate = "fs-core-operators"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-operators"
+sha = "aa1dc9dd01664371f2e1244bff85748dd6cd2fde"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "14ffd264eb7b11750d1bf274ec46f4ce23c5499d6d4d4129121b34afdf5e5a74"
 crate = "fs-core-os"
 kind = "attested"
