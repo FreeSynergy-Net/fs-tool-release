@@ -210,6 +210,10 @@ jobs:
         id: tool-bin-step
         continue-on-error: true
         run: bash scripts/test_tool_bin.sh
+      - name: tool-release workflow self test (a pushed version tag only, the commit is on main, the release approval environment holds the write, an asset of a tag is never replaced, one build script)
+        id: tool-release-step
+        continue-on-error: true
+        run: bash scripts/test_tool_release.sh
       - name: sheet-repos script self test (entries FreeSynergy-Net/<repo>@<40 hex>, unreviewed branches only, the sha on a branch of the org repo, shallow checkout next to the workspace)
         id: sheet-repos-step
         continue-on-error: true
@@ -312,6 +316,7 @@ jobs:
             test-env-step ${{ steps.test-env-step.outcome }}
             ci-patch-step ${{ steps.ci-patch-step.outcome }}
             tool-bin-step ${{ steps.tool-bin-step.outcome }}
+            tool-release-step ${{ steps.tool-release-step.outcome }}
             sheet-repos-step ${{ steps.sheet-repos-step.outcome }}
             apt-packages-step ${{ steps.apt-packages-step.outcome }}
             identity-job ${{ steps.identity-job.outcome }}

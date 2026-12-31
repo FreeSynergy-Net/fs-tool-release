@@ -43,34 +43,7 @@ jobs:
       - name: Build the binaries of the gates once
         env:
           OS: ${{ matrix.os }}
-        run: |
-          set -euo pipefail
-          CARGO_REGISTRIES_FREESYNERGY_INDEX=sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/ cargo build --release --locked --message-format=json-render-diagnostics \
-            -p fs-tool-ci -p fs-release-chain -p fs-neutral-check -p fs-blueprint > "$RUNNER_TEMP/build.json"
-          mkdir -p "$RUNNER_TEMP/pack/bin" "$RUNNER_TEMP/out"
-          python3 - "$RUNNER_TEMP/build.json" "$RUNNER_TEMP/pack/bin" <<'PY'
-          import json, shutil, sys
-          want = ("fs-tool-ci", "fs-release-chain", "fs-neutral-check", "fs-blueprint")
-          n = 0
-          for line in open(sys.argv[1], encoding="utf-8"):
-              try:
-                  m = json.loads(line)
-              except ValueError:
-                  continue
-              exe = m.get("executable")
-              if m.get("reason") != "compiler-artifact" or not exe:
-                  continue
-              pid = m["package_id"]
-              frag = pid.split("#", 1)[1] if "#" in pid else ""
-              name = frag.split("@", 1)[0] if "@" in frag else pid.split("#", 1)[0].rsplit("/", 1)[-1]
-              if name in want:
-                  shutil.copy(exe, sys.argv[2]); n += 1
-          if n < len(want):
-              sys.exit("expected a binary of each of %s, copied %d" % (want, n))
-          PY
-          name="fs-tool-bin-$GITHUB_SHA-$OS.tar.gz"
-          tar --force-local -czf "$RUNNER_TEMP/out/$name" -C "$RUNNER_TEMP/pack" bin
-          echo "built $name: $(cd "$RUNNER_TEMP/pack/bin" && echo *)" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/tool-bin-pack.sh "fs-tool-bin-$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tool-bin-${{ matrix.os }}

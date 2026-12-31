@@ -1,0 +1,115 @@
+# The tool binaries of a RELEASE: one attested asset per release tag and system (callers take the highest non-withdrawn tagged release of this repo).
+# Runs on a pushed tag `vX.Y.Z` only. THREE jobs, like tool-bin.yml: `verify` (the tag is a tag, a plain version, and its commit is an ancestor of main), `build` (compiles with contents: read
+# only, through scripts/tool-bin-pack.sh, the one place that builds and packs the binaries), `publish` (no compiler; the environment `release-signing` only holds this job and the release secrets, it has no reviewer by the user's decision; the floor of a release is two advisor TAG rows on the tag commit,
+# green CI, the attestation and the never-replace rule): it writes the sha256 of each file, attests it as THIS workflow at THIS tag commit and attaches both to the release of the tag.
+# The asset is named fs-tool-<tag>-<os>.tar.gz (+ .sha256). An asset of a tag is never replaced: a second upload of the same name is refused.
+name: tool-release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tool-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is a plain version tag on a commit of main
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF_TYPE" = tag ] || { echo "::error::this workflow releases a tag, not $GITHUB_REF_TYPE"; exit 1; }
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::the tag $GITHUB_REF_NAME is not vX.Y.Z"; exit 1; }
+          git fetch --quiet origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::the commit of $GITHUB_REF_NAME is not on main"; exit 1; }
+          echo "release $GITHUB_REF_NAME = $GITHUB_SHA, an ancestor of main" | tee -a "$GITHUB_STEP_SUMMARY"
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux-x86_64, runner: ubuntu-24.04 }
+          - { os: windows-x86_64, runner: windows-2022 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@7e81263804837df8c1c06e838fbf7304377cbaab
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Build the binaries of the release
+        env:
+          OS: ${{ matrix.os }}
+        run: bash scripts/tool-bin-pack.sh "fs-tool-$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tool-release-${{ matrix.os }}
+          path: ${{ runner.temp }}/out/*.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+  # No compiler and no build script of ours runs here. The environment `release-signing` is where the release secrets live; it has no reviewer.
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release-signing
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: tool-release-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/out
+      - name: The sha256 of each file
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/out"
+          files=(*)
+          [ "${#files[@]}" = 2 ] || { echo "::error::expected exactly the two system files"; exit 1; }
+          for os in linux-x86_64 windows-x86_64; do
+            f="fs-tool-$GITHUB_REF_NAME-$os.tar.gz"
+            [ -f "$f" ] || { echo "::error::missing $f"; exit 1; }
+            sha256sum "$f" > "$f.sha256"
+          done
+          echo "OUT=$RUNNER_TEMP/out" >> "$GITHUB_ENV"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ env.OUT }}/*.tar.gz
+      - name: Attach to the release of the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --verify-tag --title "fs-tool-release $tag" \
+            --notes "Tool binaries of $tag (Linux and Windows x86-64), each with a .sha256 file and a build attestation of .github/workflows/tool-release.yml at this tag. Taken by the callers of the gates; never by hand."
+          existing="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+          for f in "$OUT"/*; do
+            n="$(basename "$f")"
+            if grep -qxF "$n" <<<"$existing"; then echo "::error::the asset $n of $tag exists: an asset of a tag is never replaced"; exit 1; fi
+          done
+          gh release upload "$tag" "$OUT"/*
