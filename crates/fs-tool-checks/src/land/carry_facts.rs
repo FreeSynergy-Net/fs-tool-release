@@ -8,7 +8,16 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use super::carry_proof::{Facts, RowFacts};
+use super::carry_proof::{Facts, History, Landing, RowFacts};
+
+fn is_ancestor(repo: &Path, ancestor: &str, descendant: &str) -> bool {
+    Command::new("git")
+        .arg("-C")
+        .arg(repo)
+        .args(["merge-base", "--is-ancestor", ancestor, descendant])
+        .status()
+        .is_ok_and(|status| status.success())
+}
 
 /// What the caller already knows.
 #[derive(Clone, Debug)]
@@ -112,19 +121,20 @@ pub fn collect(
         touched_files: files(repo, &new_base, new)?,
         changed_on_main: files(repo, &old_base, &new_base)?,
         rows: known.rows.clone(),
-        new_runs_green: known.new_runs_green,
-        new_is_fast_forward: Command::new("git")
-            .arg("-C")
-            .arg(repo)
-            .args(["merge-base", "--is-ancestor", main, new])
-            .status()
-            .is_ok_and(|status| status.success()),
-        has_ci_patch: git(
-            repo,
-            &["cat-file", "-e", &format!("{new}:.fs/ci-patch.toml")],
-        )
-        .is_ok(),
+        landing: Landing {
+            runs_green: known.new_runs_green,
+            fast_forward: is_ancestor(repo, main, new),
+        },
         changelog_added_lines: changelog_added(repo, &new_base, new)?,
+        old_changelog_added_lines: changelog_added(repo, &old_base, old)?,
+        history: History {
+            main_moved_forward: is_ancestor(repo, &old_base, &new_base),
+            has_ci_patch: git(
+                repo,
+                &["cat-file", "-e", &format!("{new}:.fs/ci-patch.toml")],
+            )
+            .is_ok(),
+        },
         new_changelog: changelog_lines(repo, new),
         main_changelog: changelog_lines(repo, main),
     })

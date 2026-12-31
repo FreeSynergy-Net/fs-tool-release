@@ -20,6 +20,24 @@ pub struct RowFacts {
     pub newest_row_is_no: bool,
 }
 
+/// The new head's runs and shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Landing {
+    /// Every run at the new sha ended green.
+    pub runs_green: bool,
+    /// The new head is a plain fast-forward of main.
+    pub fast_forward: bool,
+}
+
+/// What git says about the two heads' places in the history.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct History {
+    /// The base of the earlier head is an ancestor of the base of the new head (main only moved forward).
+    pub main_moved_forward: bool,
+    /// The head holds `.fs/ci-patch.toml`.
+    pub has_ci_patch: bool,
+}
+
 /// Everything the proof looks at, as plain values.
 #[derive(Clone, Debug)]
 pub struct Facts {
@@ -33,14 +51,14 @@ pub struct Facts {
     pub changed_on_main: BTreeSet<String>,
     /// The rows of the earlier head.
     pub rows: RowFacts,
-    /// Every run at the new sha ended green.
-    pub new_runs_green: bool,
-    /// The new head is a plain fast-forward of main.
-    pub new_is_fast_forward: bool,
-    /// The head holds `.fs/ci-patch.toml`.
-    pub has_ci_patch: bool,
-    /// Lines the patch adds to the changelog, or `None` when the patch removes or changes a changelog line.
+    /// What is known about the new head's runs and shape.
+    pub landing: Landing,
+    /// Lines the new patch adds to the changelog, or `None` when it removes or changes a changelog line.
     pub changelog_added_lines: Option<Vec<String>>,
+    /// The same for the earlier (rowed) head: the lines the advisors read.
+    pub old_changelog_added_lines: Option<Vec<String>>,
+    /// Main only moved forward since the earlier head.
+    pub history: History,
     /// The changelog of the new head, line by line.
     pub new_changelog: Vec<String>,
     /// The changelog of main, line by line.
@@ -56,6 +74,10 @@ pub enum NotCarried {
     TouchedFileChangedOnMain(String),
     /// The changelog changed on main and the patch is not add-only there.
     ChangelogOverlapNotAddOnly,
+    /// The changelog lines the new head adds are not the lines the advisors read.
+    ChangelogLinesDiffer,
+    /// Main did not only move forward since the earlier head (its base is no ancestor of the new base).
+    MainMovedBack,
     /// The patch touches a file whose change always needs fresh rows.
     NeverCarried(String),
     /// The head holds the CI patch file: it is a CI head, never a landing head.
@@ -74,13 +96,15 @@ pub enum NotCarried {
 /// and everything a pin round changes (workflows and actions).
 #[must_use]
 pub fn never_carried_reason(path: &str, guarded_files: &BTreeSet<String>) -> Option<String> {
-    let prefixes = ["scripts/land/", ".github/", "actions/"];
+    let prefixes = ["scripts/land/", ".github/", "actions/", ".fs/"];
     let exact = ["data/security-list.toml", "data/required-checks.toml"];
     let by_name = path.contains("carry_proof") || path.contains("carry-proof");
     if by_name
         || exact.contains(&path)
         || prefixes.iter().any(|p| path.starts_with(p))
-        || guarded_files.contains(path)
+        || guarded_files.iter().any(|entry| {
+            entry == path || (entry.ends_with('/') && path.starts_with(entry.as_str()))
+        })
     {
         return Some(path.to_string());
     }
@@ -118,7 +142,7 @@ fn changelog_overlap_is_add_only(facts: &Facts) -> bool {
 /// # Errors
 /// The first [`NotCarried`] that stops the carry; the ordinary row rule then applies.
 pub fn judge(facts: &Facts, guarded_files: &BTreeSet<String>) -> Result<(), NotCarried> {
-    if facts.has_ci_patch {
+    if facts.history.has_ci_patch {
         return Err(NotCarried::CiPatchHead);
     }
     if let Some(path) = facts
@@ -130,6 +154,14 @@ pub fn judge(facts: &Facts, guarded_files: &BTreeSet<String>) -> Result<(), NotC
     }
     if facts.old_patch_id.is_empty() || facts.old_patch_id != facts.new_patch_id {
         return Err(NotCarried::PatchDiffers);
+    }
+    if !facts.history.main_moved_forward {
+        return Err(NotCarried::MainMovedBack);
+    }
+    if facts.old_changelog_added_lines.is_none()
+        || facts.old_changelog_added_lines != facts.changelog_added_lines
+    {
+        return Err(NotCarried::ChangelogLinesDiffer);
     }
     for path in facts.touched_files.intersection(&facts.changed_on_main) {
         if path == "CHANGELOG.md" && changelog_overlap_is_add_only(facts) {
@@ -147,10 +179,10 @@ pub fn judge(facts: &Facts, guarded_files: &BTreeSet<String>) -> Result<(), NotC
     if facts.rows.advisors_with_landable_yes < facts.rows.advisors_needed.max(1) {
         return Err(NotCarried::EarlierHeadNotRowed);
     }
-    if !facts.new_runs_green {
+    if !facts.landing.runs_green {
         return Err(NotCarried::RunsNotGreen);
     }
-    if !facts.new_is_fast_forward {
+    if !facts.landing.fast_forward {
         return Err(NotCarried::NotFastForward);
     }
     Ok(())

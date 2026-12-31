@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use fs_tool_checks::land::carry_proof::{judge, Facts, NotCarried, RowFacts};
+use fs_tool_checks::land::carry_proof::{judge, Facts, History, Landing, NotCarried, RowFacts};
 
 fn set(names: &[&str]) -> BTreeSet<String> {
     names.iter().map(|name| (*name).to_string()).collect()
@@ -24,10 +24,16 @@ fn clean() -> Facts {
             advisors_needed: 2,
             newest_row_is_no: false,
         },
-        new_runs_green: true,
-        new_is_fast_forward: true,
-        has_ci_patch: false,
+        landing: Landing {
+            runs_green: true,
+            fast_forward: true,
+        },
         changelog_added_lines: Some(Vec::new()),
+        old_changelog_added_lines: Some(Vec::new()),
+        history: History {
+            main_moved_forward: true,
+            has_ci_patch: false,
+        },
         new_changelog: Vec::new(),
         main_changelog: Vec::new(),
     }
@@ -75,6 +81,7 @@ fn a_changelog_overlap_passes_only_when_it_is_add_only() {
     facts.changed_on_main = set(&["CHANGELOG.md"]);
     facts.main_changelog = lines(&["m1", "m2"]);
     facts.changelog_added_lines = Some(lines(&["mine"]));
+    facts.old_changelog_added_lines = Some(lines(&["mine"]));
     facts.new_changelog = lines(&["m1", "mine", "m2"]);
     assert_eq!(judge(&facts, &no_guarded()), Ok(()));
     facts.new_changelog = lines(&["m1", "mine"]); // a main line dropped
@@ -96,7 +103,7 @@ fn a_changelog_overlap_passes_only_when_it_is_add_only() {
     facts.new_changelog = lines(&["m1", "mine", "m2"]);
     assert_eq!(
         judge(&facts, &no_guarded()),
-        Err(NotCarried::ChangelogOverlapNotAddOnly)
+        Err(NotCarried::ChangelogLinesDiffer)
     );
 }
 
@@ -104,6 +111,8 @@ fn a_changelog_overlap_passes_only_when_it_is_add_only() {
 fn the_never_carried_files_are_refused() {
     for path in [
         "scripts/land/land.sh",
+        ".fs/release.toml",
+        ".fs/preapproved.toml",
         ".github/workflows/lint.yml",
         "actions/x/action.yml",
         "data/security-list.toml",
@@ -128,7 +137,7 @@ fn the_never_carried_files_are_refused() {
 #[test]
 fn a_ci_patch_head_is_never_carried() {
     let mut facts = clean();
-    facts.has_ci_patch = true;
+    facts.history.has_ci_patch = true;
     assert_eq!(judge(&facts, &no_guarded()), Err(NotCarried::CiPatchHead));
 }
 
@@ -154,12 +163,58 @@ fn rows_runs_and_fast_forward_are_all_needed() {
         Err(NotCarried::EarlierHeadNotRowed)
     );
     let mut red = clean();
-    red.new_runs_green = false;
+    red.landing.runs_green = false;
     assert_eq!(judge(&red, &no_guarded()), Err(NotCarried::RunsNotGreen));
     let mut behind = clean();
-    behind.new_is_fast_forward = false;
+    behind.landing.fast_forward = false;
     assert_eq!(
         judge(&behind, &no_guarded()),
         Err(NotCarried::NotFastForward)
     );
+}
+
+#[test]
+fn changelog_lines_that_differ_from_the_ones_the_advisors_read_are_refused_even_without_a_main_change(
+) {
+    let mut changed = clean();
+    changed.changelog_added_lines = Some(lines(&["a different line"]));
+    changed.old_changelog_added_lines = Some(lines(&["the line read"]));
+    assert_eq!(
+        judge(&changed, &no_guarded()),
+        Err(NotCarried::ChangelogLinesDiffer)
+    );
+    let mut edited = clean();
+    edited.changelog_added_lines = None;
+    assert_eq!(
+        judge(&edited, &no_guarded()),
+        Err(NotCarried::ChangelogLinesDiffer)
+    );
+    let mut unknown = clean();
+    unknown.old_changelog_added_lines = None;
+    assert_eq!(
+        judge(&unknown, &no_guarded()),
+        Err(NotCarried::ChangelogLinesDiffer)
+    );
+}
+
+#[test]
+fn a_guarded_folder_entry_matches_every_file_below_it() {
+    let mut facts = clean();
+    facts.touched_files = set(&["withdrawn/record.toml"]);
+    assert_eq!(
+        judge(&facts, &set(&["withdrawn/"])),
+        Err(NotCarried::NeverCarried("withdrawn/record.toml".into()))
+    );
+    assert_eq!(
+        judge(&facts, &set(&["withdrawn"])),
+        Ok(()),
+        "an entry without the slash is a file name"
+    );
+}
+
+#[test]
+fn a_main_that_moved_back_is_refused() {
+    let mut facts = clean();
+    facts.history.main_moved_forward = false;
+    assert_eq!(judge(&facts, &no_guarded()), Err(NotCarried::MainMovedBack));
 }
