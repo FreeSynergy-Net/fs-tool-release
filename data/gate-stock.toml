@@ -9972,3 +9972,8 @@ repo = "FreeSynergy-Net/fs-format-tuf"
 repository_id = 1515098952
 check = "sealed-constructor"
 places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-messages"
+repository_id = 1495682568
+check = "sealed-constructor"
+places = []
