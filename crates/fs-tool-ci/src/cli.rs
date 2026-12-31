@@ -61,6 +61,8 @@ enum Sub {
     CheckPointers(crate::pointers::PointersArgs),
     /// Architecture tests (CLAUDE.md section 7a) over the sources of a checkout.
     Gate(crate::gate::GateArgs),
+    /// The gate run of scripts/gates.sh as a binary: the same steps, conditions, `gate <step>: rc=` and `gates-finding:` lines; old scripts run as counted bridges; `--shadow` compares with gates.sh (rc 1 = a red step, 2 = bad input).
+    RunGates(crate::run_gates::RunGatesArgs),
     /// Pack the .mf2 texts of a program: pair check de/en, one catalog per language, the manifest and the date data blob (workflow module-new; the same command locally and in CI).
     PackTexts(crate::texts_pack::TextsPackArgs),
     /// Fold the .mf2 pairs of a module into one file of AS2 text objects (one `fs:Text` per id, all languages inside); the check of pack-texts runs first (CUT-text-objects 3.7).
@@ -105,5 +107,6 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::CheckFrontendIsolation(a) => crate::isolation::run(&a),
         Sub::CheckPointers(a) => crate::pointers::run(&a),
         Sub::Gate(a) => crate::gate::run(&a),
+        Sub::RunGates(a) => crate::run_gates::run(&a),
     }
 }

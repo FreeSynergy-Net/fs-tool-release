@@ -30,6 +30,7 @@ pub mod repo_init;
 mod repo_init_git;
 mod repo_init_module;
 pub mod retired_count;
+pub mod run_gates;
 pub mod sources;
 pub mod task;
 pub mod texts_fold;

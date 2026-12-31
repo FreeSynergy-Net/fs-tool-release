@@ -1,0 +1,175 @@
+# The bridges of `fs-ci run-gates` (card G1a, CUT-gate-run-binary-g1-2026-12-31.md, rule R3 of that cut): every place where the binary still runs an
+# old script or shell function of scripts/ instead of its own code. Data, not code: crates/fs-tool-ci/src/run_gates/bridge.rs reads it, the tests of
+# crates/fs-tool-ci/tests/run_gates_plan.rs check that the plan uses exactly these ids and that `count` equals the number of entries.
+# The count only shrinks: every G1c head ports one entry and removes it (a row checks the count went down); G1d deletes the scripts at count 0.
+# role: step = a gate step of the run; fact = read before the steps (decides the plan); report = a block printed at the end.
+# runs: script (bash <file>), python (python3 -I <file>), function (bash -c '. <file>; <function>').
+count = 28
+
+[[bridge]]
+id = "identity"
+role = "step"
+runs = "script"
+target = "identity-check"
+
+[[bridge]]
+id = "data-mode"
+role = "step"
+runs = "function"
+target = "lib_gates_list.sh gates_data_mode_check"
+
+[[bridge]]
+id = "docs-only"
+role = "step"
+runs = "function"
+target = "lib_gates_list.sh gates_docs_only_check"
+
+[[bridge]]
+id = "test"
+role = "step"
+runs = "script"
+target = "test-gate.sh"
+
+[[bridge]]
+id = "doctest"
+role = "step"
+runs = "script"
+target = "test-gate.sh --doc"
+
+[[bridge]]
+id = "cfg-test"
+role = "step"
+runs = "script"
+target = "test-cfg-gate.sh test"
+
+[[bridge]]
+id = "cfg-clippy"
+role = "step"
+runs = "script"
+target = "test-cfg-gate.sh clippy"
+
+[[bridge]]
+id = "land-profile"
+role = "step"
+runs = "script"
+target = "test-gate.sh --only-profile (steps test-<profile> of FS_GATES_LAND_PROFILES)"
+
+[[bridge]]
+id = "rust-rules"
+role = "step"
+runs = "python"
+target = "check_rust_rules.py"
+
+[[bridge]]
+id = "lock"
+role = "step"
+runs = "script"
+target = "gates-lock.sh"
+
+[[bridge]]
+id = "sources"
+role = "step"
+runs = "script"
+target = "sources-gate.sh"
+
+[[bridge]]
+id = "package-line"
+role = "step"
+runs = "script"
+target = "package-line.sh"
+
+[[bridge]]
+id = "files"
+role = "step"
+runs = "script"
+target = "gates-files.sh"
+
+[[bridge]]
+id = "commands"
+role = "step"
+runs = "script"
+target = "commands-gate.sh"
+
+[[bridge]]
+id = "licence"
+role = "step"
+runs = "script"
+target = "licence-gate.sh"
+
+[[bridge]]
+id = "doors"
+role = "step"
+runs = "script"
+target = "doors-gate.sh"
+
+[[bridge]]
+id = "bin-build"
+role = "step"
+runs = "script"
+target = "bin-build-gate.sh"
+
+[[bridge]]
+id = "shellcheck"
+role = "step"
+runs = "function"
+target = "lib_gates_list.sh gates_lint_shell"
+
+[[bridge]]
+id = "actionlint"
+role = "step"
+runs = "function"
+target = "lib_gates_list.sh gates_lint_actions"
+
+[[bridge]]
+id = "selftests"
+role = "step"
+runs = "function"
+target = "lib_gates_list.sh gates_lint_selftests"
+
+[[bridge]]
+id = "audit-profile"
+role = "step"
+runs = "script"
+target = "test-gate.sh --only-profile (steps test-<profile> of the full audit, flag --tuev)"
+
+[[bridge]]
+id = "guard"
+role = "step"
+runs = "function"
+target = "lib_gates_guard.sh gates_guard_compare"
+
+[[bridge]]
+id = "lock-mode"
+role = "fact"
+runs = "script"
+target = "lock-mode.sh"
+
+[[bridge]]
+id = "affected-crates"
+role = "fact"
+runs = "python"
+target = "affected_crates.py (FS_GATES_DIFF_BASE and FS_GATES_LAND_BASE)"
+
+[[bridge]]
+id = "profile-defined"
+role = "fact"
+runs = "script"
+target = "test-gate.sh --defined"
+
+[[bridge]]
+id = "guard-snapshot"
+role = "fact"
+runs = "function"
+target = "lib_gates_guard.sh gates_guard_snapshot"
+
+[[bridge]]
+id = "evidence"
+role = "report"
+runs = "function"
+target = "lib_gates_list.sh gates_beleg"
+
+[[bridge]]
+id = "audit-block"
+role = "report"
+runs = "function"
+target = "lib_gates_list.sh gates_tuev_block"

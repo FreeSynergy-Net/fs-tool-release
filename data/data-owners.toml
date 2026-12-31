@@ -245,6 +245,10 @@ name = "runs.toml"
 owner = "fs-tool-release"
 
 [[file]]
+name = "run-gates-bridges.toml"
+owner = "fs-tool-ci"
+
+[[file]]
 name = "patch-local-roots.toml"
 owner = "fs-tool-release"
 
