@@ -102,6 +102,9 @@ reason = "TUF update metadata (the repo of the crate fs-format-tuf, the successo
 name = "fs-format-cargo-index"
 reason = "The index writer with the floors of what enters our registry index (attestation, checksum, one owner per name, security names pinned, no rewritten version): a weaker release lets a forged crate into the index."
 [[approval.repo]]
+name = "fs-format-fsp"
+reason = "The reader of the program file and the module sheet that the installer trusts: what it accepts is what gets installed, so a weaker release lets a forged or malformed program through the installer trust boundary."
+[[approval.repo]]
 name = "fs-module-door"
 reason = "The door (caller identity, permits, signing, session keys): the new home of fs-kernel-rpc; a weaker release lets a caller pass as another."
 [[approval.repo]]

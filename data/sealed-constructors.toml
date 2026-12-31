@@ -154,3 +154,11 @@ owner_prefixes = ["fs-signing-"]
 allowed = ["src/", "tests/"]
 forbidden = ["call Vouched::by"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
+
+# The proof that an author agreed to a relay (fs-module-message-contract; A1 row 15236 M1): made only inside the owner crate's src/, never from stored data outside it.
+[[sealed]]
+name = "RelayOptIn"
+crate = "fs-module-message-contract"
+allowed = ["src/"]
+forbidden = ["literal RelayOptIn", "call RelayOptIn::from_stored_record"]
+tests_ok = true
