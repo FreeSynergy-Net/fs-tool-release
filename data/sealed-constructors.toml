@@ -155,10 +155,10 @@ allowed = ["src/", "tests/"]
 forbidden = ["call Vouched::by"]
 never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
 
-# The proof that an author agreed to a relay (fs-module-message-contract; A1 row 15236 M1): made only inside the owner crate's src/, never from stored data outside it.
+# The proof that an author agreed to a relay (fs-module-message-contract; A1 rows 15236 M1 and 15253): `RelayOptIn` and `OptInRecord` (private fields) are made only inside the owner crate's src/, never from stored data outside it. No outside_allow yet: the messages-module file that reads the stored opt-in record does not exist; its `[[sealed.outside_allow]]` comes with the opt-in object of that module (rows of both pair-2 advisors).
 [[sealed]]
 name = "RelayOptIn"
 crate = "fs-module-message-contract"
 allowed = ["src/"]
-forbidden = ["literal RelayOptIn", "call RelayOptIn::from_stored_record"]
+forbidden = ["literal OptInRecord", "literal RelayOptIn", "call OptInRecord::from_stored_row", "call RelayOptIn::from_stored_record"]
 tests_ok = true
