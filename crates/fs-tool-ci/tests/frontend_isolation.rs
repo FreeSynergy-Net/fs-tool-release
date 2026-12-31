@@ -24,10 +24,12 @@ fn the_shipped_list_names_the_compositor_the_engine_and_the_renderers() {
     let d = data();
     for frontend in [
         "fs-core-compositor",
+        "fs-core-compositor-x",
+        "fs-compositor",
+        "fs-compositor-x",
         "fs-engine",
         "fs-engine-bevy",
         "fs-components-mf2",
-        "fs-core-compositor-x",
     ] {
         assert!(d.is_frontend(frontend), "{frontend}");
     }
