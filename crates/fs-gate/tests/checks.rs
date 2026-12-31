@@ -66,7 +66,7 @@ fn pattern_lines_and_the_frozen_folder() {
     std::fs::create_dir_all(dir.path().join("locks")).unwrap();
     std::fs::write(
         dir.path().join("locks/old.sha256"),
-        format!("ordner: src/old\nsha256: {hash}\n"),
+        format!("folder: src/old\nsha256: {hash}\n"),
     )
     .unwrap();
     assert_eq!(items("pattern-line", &read(&dir, 1)), ["Late", "crate"]);

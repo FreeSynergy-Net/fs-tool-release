@@ -16,10 +16,10 @@ Checks (exit 1 on any violation):
     repo whose origin is elsewhere AND whose Cargo.toml says so) turns the rule off; only review catches that.
     Programs take Blinc through `fs_components::blinc`.
   * Frozen folder (`locks/<folder name>.sha256` checked in at the repo root): ONLY the rule "module doc has a `Pattern:` line"
-    is skipped for the `.rs` files below that folder, and only while the file's `ordner:` (repo-relative path, its last part = the
-    file name) exists AND its `sha256:` equals the folder hash (same procedure as tools/hash-ordner.sh). Any change to the
+    is skipped for the `.rs` files below that folder, and only while the file's `folder:` (repo-relative path, its last part = the
+    file name) exists AND its `sha256:` equals the folder hash (same procedure as scripts/hash-folder.sh). Any change to the
     folder breaks the hash and the rule applies again. No lock file, wrong hash, other name or path = no exemption.
-    Format (see docs/usage.md): lines `ordner: crates/x/src/groups_v1` and `sha256: <64 hex>`; other lines are comments.
+    Format (see docs/usage.md): lines `folder: crates/x/src/groups_v1` and `sha256: <64 hex>`; other lines are comments.
   * Cargo.lock (every repo, no switch): Blinc packages (blinc*, any fork such as blinc-app-fix) only from
     github.com/FreeSynergy/Blinc at the ONE approved fs-blinc tag + full sha of scripts/blinc-approved.txt
     (scripts/check_blinc_lock.py; crates.io, path, other tags/shas, two Blinc sources are errors). With Blinc in the lock,
@@ -198,17 +198,17 @@ def check_blinc(repo: Path):
     return errors
 
 def folder_hash(d: Path) -> str:
-    """Same value as tools/hash-ordner.sh: sha256 over `<relpath>\\0<sha256 of content>\\n` per regular file, sorted by path bytes."""
+    """Same value as scripts/hash-folder.sh: sha256 over `<relpath>\\0<sha256 of content>\\n` per regular file, sorted by path bytes."""
     rows = sorted((f.relative_to(d).as_posix().encode(), hashlib.sha256(f.read_bytes()).hexdigest())
                   for f in d.rglob("*") if f.is_file() and not f.is_symlink())
     return hashlib.sha256(b"".join(n + b"\0" + h.encode() + b"\n" for n, h in rows)).hexdigest()
 
 def frozen_folders(repo: Path):
-    """Folders (repo-relative, posix) with a valid `locks/<name>.sha256`: `ordner:` exists, its last part is <name>, `sha256:` matches the hash."""
+    """Folders (repo-relative, posix) with a valid `locks/<name>.sha256`: `folder:` exists, its last part is <name>, `sha256:` matches the hash."""
     out = set()
     for lock in sorted((repo / "locks").glob("*.sha256")):
-        kv = dict(l.split(":", 1) for l in lock.read_text(encoding="utf-8").splitlines() if re.match(r"^(ordner|sha256):", l))
-        rel, want = kv.get("ordner", "").strip().strip("/"), kv.get("sha256", "").strip()
+        kv = dict(l.split(":", 1) for l in lock.read_text(encoding="utf-8").splitlines() if re.match(r"^(folder|sha256):", l))
+        rel, want = kv.get("folder", "").strip().strip("/"), kv.get("sha256", "").strip()
         d = (repo / rel).resolve()
         if rel and Path(rel).name == lock.stem and not rel.startswith(("..", "/")) and d.is_dir() \
                 and d.is_relative_to(repo.resolve()) and folder_hash(d) == want:

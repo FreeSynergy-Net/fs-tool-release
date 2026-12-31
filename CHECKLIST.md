@@ -1207,3 +1207,4 @@ These are the open items for this repo, moved here from the program checklist.
 
 - [ ] 31.12. The old pin cascade specification and its fixtures still name `fs-people` and `fs-people-directory` (workflows/pin-cascade.toml, scripts/cascade*, scripts/test_cascade_*, crates/fs-release/tests/*cascade*, docs/usage.md, scripts/cascade_lib/kcargo.py): retire them with the cascade flow or rename the fixture program; the program itself is fs-contacts since 31.12.2026.
 - [ ] 31.12. `scripts/set-signing-secrets.sh` (DEFAULT_REPOS) still names `fs-people`: change it to `fs-contacts` together with the next pin round (a change under `scripts/` makes the lint step internal pin red until the workflows pin the commit that holds it).
+- [ ] 31.12. German names in `scripts/docs_stock_lib` (`zustandsordner`, `marke`, `bestand`, `doku-aufraeumen` in topics.py and its self test): rename in one wave with every caller (card of the row on the lock-key rename, CLAUDE.md section 1).

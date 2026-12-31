@@ -88,14 +88,14 @@ printf 'blinc = "components-only"\n' > "$TR/.fs-rules.toml"; printf '[package]\n
 mkdir -p "$TR/crates/fs-components"; printf '[package]\nname = "fs-components"\nrepository = "https://github.com/FreeSynergy/fs-components"\n' > "$TR/crates/fs-components/Cargo.toml"
 git init -q "$TR"; git -C "$TR" remote add origin https://github.com/someone/fs-components.git; bad "a fork origin beats a claimed official repository"
 rm -rf "$TR/.git" "$TR/crates" "$TR/Cargo.toml" "$TR/.fs-rules.toml"
-# Frozen folder: ONLY the Pattern rule is skipped, ONLY with a checked-in locks/<name>.sha256 whose ordner exists and whose hash matches.
+# Frozen folder: ONLY the Pattern rule is skipped, ONLY with a checked-in locks/<name>.sha256 whose folder exists and whose hash matches.
 rm -rf "$TR/crates" "$TR/locks" "$TR/.cargo" "$TR/Cargo.toml" "$TR/.fs-rules.toml"
 D="$TR/src/dummy_v1"; mkdir -p "$D" "$TR/locks"
 printf '//! Entry.\n//! Pattern: none\nfn main() {}\n' > "$TR/src/main.rs"
 printf '//! Old module without a pattern line.\npub fn x() {}\n' > "$D/a.rs"
-# the procedure of tools/hash-ordner.sh (per file "<relpath>\0<sha256>\n", sorted, LC_ALL=C), here for the dummy folder
-hash_dir() { ( export LC_ALL=C; cd "$1" || exit 1; find . -type f -printf '%P\0' | sort -z | while IFS= read -r -d '' f; do printf '%s\0%s\n' "$f" "$(sha256sum -- "$f" | cut -d' ' -f1)"; done | sha256sum | cut -d' ' -f1 ); }
-lock() { printf '# lock\nordner: %s\nsha256: %s\n' "$1" "$2" > "$TR/locks/$3.sha256"; }
+# the shipped tool scripts/hash-folder.sh (per file "<relpath>\0<sha256>\n", sorted, LC_ALL=C) for the dummy folder
+hash_dir() { bash "$ROOT/scripts/hash-folder.sh" "$1"; }
+lock() { printf '# lock\nfolder: %s\nsha256: %s\n' "$1" "$2" > "$TR/locks/$3.sha256"; }
 H="$(hash_dir "$D")"
 bad "frozen folder: no lock file, Pattern rule applies"
 lock src/dummy_v1 "$H" dummy_v1; ok "frozen folder: valid lock + matching hash is exempt"

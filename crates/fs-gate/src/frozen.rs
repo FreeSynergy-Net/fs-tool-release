@@ -49,7 +49,7 @@ fn field<'a>(text: &'a str, key: &str) -> Option<&'a str> {
 
 fn frozen_by(root: &Path, lock: &Path) -> Option<PathBuf> {
     let text = fs::read_to_string(lock).ok()?;
-    let relative = field(&text, "ordner:")?.trim_end_matches('/');
+    let relative = field(&text, "folder:")?.trim_end_matches('/');
     let named = Path::new(relative).file_name()? == lock.file_stem()?;
     let dir = root.join(relative).canonicalize().ok()?;
     let kept = dir.starts_with(root) && folder_hash(&dir)? == field(&text, "sha256:")?;
