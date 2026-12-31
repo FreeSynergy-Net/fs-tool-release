@@ -166,3 +166,24 @@ fn a_renamed_approval_repo_keeps_the_line_of_its_old_name_until_its_own_line_exi
         );
     }
 }
+
+#[test]
+fn the_guarded_files_of_the_shipped_list_are_well_formed_and_name_the_withdrawn_folder() {
+    let doc: toml::Table = REAL.parse().expect("the shipped list is TOML");
+    let files = doc["guarded-file"].as_array().expect("[[guarded-file]]");
+    for f in files {
+        let (repo, path) = (f["repo"].as_str().unwrap(), f["path"].as_str().unwrap());
+        assert!(repo.starts_with("FreeSynergy-Net/") && repo.matches('/').count() == 1);
+        assert!(!path.starts_with('/') && !path.contains(".."), "{path}");
+        assert_ne!(f["reason"].as_str().unwrap().len(), 0);
+    }
+    assert!(
+        files.iter().any(
+            |f| f["repo"].as_str() == Some("FreeSynergy-Net/fs-tool-release")
+                && f["path"].as_str() == Some("withdrawn/")
+        ),
+        "the withdrawn folder of the tool repo is guarded"
+    );
+    // the reader of the org rule is not disturbed by the new table
+    assert!(parse(REAL).unwrap().is_some());
+}

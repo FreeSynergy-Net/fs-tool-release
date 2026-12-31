@@ -311,3 +311,12 @@ reason = "The ActionStarter adapter: decides what a click may write; its heads a
 except_prefixes = ["fs-kernel-", "fs-signing-", "fs-lib-signature", "fs-lib-tuf", "fs-os-sandbox-", "fs-core-objects-", "fs-core-operators-", "fs-connection-", "fs-service-", "fs-git-host-"]
 except_names = ["fs-tool-release", "fs-crates", "Catalog", "fs-module-vault", "fs-module-access", "fs-operator-guard", "fs-operator-signature", "fs-module-group", "fs-module-groups", "fs-module-guard", "fs-module-donation",
   "fs-module-connection", "fs-module-person", "fs-module-people", "fs-module-files", "fs-module-message", "fs-module-messages", "fs-module-capture", "fs-lib-identity", "fs-service-kanidm", "fs-vaults", "fs-capture", "fs-tool-capture", "fs-core-connections", "fs-core-os", "fs-core-operator", "fs-core-objects", "fs-core-operators", "fs-core-object"]
+
+# GUARDED FILES (goal 2): a path of a repo that decides what the callers of the tool execute. A change of it is a security change of the release path: two advisor rows on the
+# exact sha before it lands. `withdrawn/` of the tool repo: one record per withdrawn tool release (`withdrawn/X.Y.Z.toml`); the callers skip a withdrawn tag and take the next lower one, so a record
+# can switch every caller job to an older binary (shape and format: `withdrawn/README.md`, checked by the tool CI, `fs_release_chain::withdrawn`).
+[[guarded-file]]
+repo = "FreeSynergy-Net/fs-tool-release"
+path = "withdrawn/"
+reason = "a record withdraws a tool release: every caller job then runs an older tool binary"
+
