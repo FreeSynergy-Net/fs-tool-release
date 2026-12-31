@@ -140,6 +140,11 @@ name = "signing-purposes.toml"
 owner = "fs-tool-ci"
 
 [[file]]
+name = "test-cfg.toml"
+owner = "fs-tool-ci"
+shared = true
+
+[[file]]
 name = "wasm-crates.toml"
 owner = "fs-tool-ci"
 

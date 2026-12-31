@@ -84,7 +84,7 @@ chk "N1c static: step identity exists exactly once" test "$(grep -c '^  step ide
 # dynamic: a workspace whose stub cargo does what a hostile build.rs would do (origin/main := HEAD); origin/main stands before a foreign commit
 GK="$tmp/gk"; mkdir -p "$GK/scripts" "$GK/bin"
 cp "$here/gates.sh" "$here/lib_gates_guard.sh" "$here/lib_gates_list.sh" "$here/lock-mode.sh" "$tool" "$GK/scripts/"
-echo 1.0.0 >"$GK/RUST_VERSION"; printf '#!/usr/bin/env bash\nexit 0\n' >"$GK/scripts/gates-lock.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/gates-files.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/licence-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/doors-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/bin-build-gate.sh"; : >"$GK/scripts/check_rust_rules.py"
+echo 1.0.0 >"$GK/RUST_VERSION"; printf '#!/usr/bin/env bash\nexit 0\n' >"$GK/scripts/gates-lock.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/gates-files.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/licence-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/doors-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/bin-build-gate.sh"; cp "$GK/scripts/gates-lock.sh" "$GK/scripts/test-cfg-gate.sh"; : >"$GK/scripts/check_rust_rules.py"
 cat >"$GK/bin/cargo" <<'STUB'
 #!/usr/bin/env bash
 if [ "$1" = metadata ]; then echo '{"packages":[],"workspace_members":[]}'; exit 0; fi
