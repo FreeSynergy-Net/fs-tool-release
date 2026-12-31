@@ -14,13 +14,14 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+pub mod land;
 mod required;
 pub mod tracked_lock;
 
 pub use required::{Required, RequiredError};
 
 /// The closed list of check names. A name that is not here is no check; each name has exactly one function in this crate.
-pub const NAMES: &[&str] = &[tracked_lock::NAME];
+pub const NAMES: &[&str] = &[tracked_lock::NAME, land::carry_proof::NAME];
 
 /// A check refused: which check and why, in one sentence a person can act on.
 #[derive(Debug, PartialEq, Eq)]

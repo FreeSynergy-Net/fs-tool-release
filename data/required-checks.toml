@@ -5,3 +5,8 @@
 [[kind]]
 name = "library"
 required = ["tracked-lock"]
+
+# Land kinds (written by the land owner). The first land check is the carry proof: it says whether a rebased head may land on the rows of its earlier head; a refusal only means the ordinary rows apply.
+[[kind]]
+name = "land"
+required = ["carry-proof"]

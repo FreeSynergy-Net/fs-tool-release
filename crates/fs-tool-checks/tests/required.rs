@@ -15,9 +15,10 @@ fn shipped() -> String {
 }
 
 #[test]
-fn the_shipped_list_is_valid_and_names_the_library_kind() {
+fn the_shipped_list_is_valid_and_names_the_library_and_land_kinds() {
     let list = Required::parse(&shipped()).unwrap();
     assert_eq!(list.for_kind("library"), Some(vec!["tracked-lock"]));
+    assert_eq!(list.for_kind("land"), Some(vec!["carry-proof"]));
     assert_eq!(list.for_kind("no-such-kind"), None);
 }
 
