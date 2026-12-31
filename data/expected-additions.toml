@@ -110,6 +110,60 @@ tag = "v0.3.0"
 version = "0.3.0"
 
 [[addition]]
+cksum = "ba305f260097faab3e22a96ecf36a047dcb5309dab5f286004857aa0983dd188"
+crate = "fs-core-engine"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "65d2bfc4589c5de7568704a01b04262eb2de5bce"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "4fe5afb6cc82dd3f98db4219877e2e4930e166505437fb531afc22a6f1e0f19e"
+crate = "fs-core-engine"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca"
+tag = "v0.2.1"
+version = "0.2.1"
+
+[[addition]]
+cksum = "5ac7700e6986eee66714701a1f35534663f15ba195483d25a33ffae5eb1cfe37"
+crate = "fs-core-engine-kit"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "65d2bfc4589c5de7568704a01b04262eb2de5bce"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "aafa394ac9a7546a4c07cef4a6eb59029a08624541b8f26c1b0b852ff9e500a5"
+crate = "fs-core-engine-kit"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca"
+tag = "v0.2.1"
+version = "0.2.1"
+
+[[addition]]
+cksum = "2fac18a36491efc90a9c79263402161fd92701a917dcc29c8d32f4c11b5ef9c5"
+crate = "fs-core-engine-theme"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "65d2bfc4589c5de7568704a01b04262eb2de5bce"
+tag = "v0.2.0"
+version = "0.2.0"
+
+[[addition]]
+cksum = "e99c184a97a73e787f5c2bffc4813a2e4d6f572b2f3538509e137187c2061ab6"
+crate = "fs-core-engine-theme"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-core-engine"
+sha = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca"
+tag = "v0.2.1"
+version = "0.2.1"
+
+[[addition]]
 cksum = "b71e4872859c71118e2d8dddcfb9e3696cf29b26a78611da23e3853f3e137715"
 crate = "fs-core-format"
 kind = "attested"
