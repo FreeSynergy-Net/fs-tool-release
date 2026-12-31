@@ -118,10 +118,22 @@ fn repo_exists(gh: &Path, repo: &str) -> bool {
         .is_ok_and(|o| o.status.success() && String::from_utf8_lossy(&o.stdout).trim() == repo)
 }
 
+/// The arguments of the cargo check of one package. The lock is held (`--locked`) except in the patch mode of a CI run (`FS_CI_PATCH_MODE=1`, set by
+/// the step that patches neighbour crates by sha): there the tracked lock was taken away on purpose, cargo makes its own, and `--locked` would refuse that.
+fn check_arguments(package: &str, patch_mode: bool) -> Vec<&str> {
+    let mut arguments = vec!["check"];
+    if !patch_mode {
+        arguments.push("--locked");
+    }
+    arguments.extend(["--target", TARGET, "-p", package]);
+    arguments
+}
+
 fn cargo_check(cargo: &Path, root: &Path, package: &str) -> bool {
+    let patch_mode = std::env::var("FS_CI_PATCH_MODE").is_ok_and(|value| value == "1");
     Command::new(cargo)
         .current_dir(root)
-        .args(["check", "--locked", "--target", TARGET, "-p", package])
+        .args(check_arguments(package, patch_mode))
         .status()
         .is_ok_and(|s| s.success())
 }
@@ -225,4 +237,21 @@ pub fn run(args: &WasmCheckArgs) -> i32 {
         }
     }
     i32::from(red)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lock_is_held_unless_the_run_patches_neighbours_by_sha() {
+        assert_eq!(
+            check_arguments("fs-x", false),
+            ["check", "--locked", "--target", TARGET, "-p", "fs-x"]
+        );
+        assert_eq!(
+            check_arguments("fs-x", true),
+            ["check", "--target", TARGET, "-p", "fs-x"]
+        );
+    }
 }
