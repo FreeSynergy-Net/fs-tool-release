@@ -162,3 +162,4 @@ crate = "fs-module-message-contract"
 allowed = ["src/"]
 forbidden = ["literal OptInRecord", "literal RelayOptIn", "call OptInRecord::from_stored_row", "call RelayOptIn::from_stored_record"]
 tests_ok = true
+never = ["derive Deserialize", "derive Default", "impl-for Deserialize", "impl-for Default", "impl-for From", "impl-for TryFrom"]
