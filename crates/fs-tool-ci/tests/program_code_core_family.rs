@@ -59,12 +59,11 @@ fn a_bare_name_of_the_new_stock_is_no_family_member() {
     let e = Families::embedded();
     let words = e.words();
     // no new family word for them: the compositor is fs-core-compositor and the blocks are fs-core-component (ruling of A1, 26.12.), both under `core-`
-    for name in ["fs-blocks"] {
-        assert!(
-            !words.iter().any(|w| name.starts_with(&format!("fs-{w}"))),
-            "{name}"
-        );
-    }
+    let name = "fs-blocks";
+    assert!(
+        !words.iter().any(|w| name.starts_with(&format!("fs-{w}"))),
+        "{name}"
+    );
 }
 
 mod pcode;
