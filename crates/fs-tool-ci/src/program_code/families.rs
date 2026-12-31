@@ -17,7 +17,7 @@ pub struct Family {
     pub row: String,
 }
 
-/// One bare code repo name, as the repo carries it after `fs-` (`compositor` for the repo `fs-compositor`): a repo that is no program although its name has no family word.
+/// One bare code repo name, as the repo carries it after `fs-` (`engine` for the repo `fs-engine`): a repo that is no program although its name has no family word.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Bare {
     pub name: String,

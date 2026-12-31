@@ -59,7 +59,7 @@ fn a_bare_name_of_the_new_stock_is_no_family_member() {
     let e = Families::embedded();
     let words = e.words();
     // no new family word for them: the compositor is fs-core-compositor and the blocks are fs-core-component (ruling of A1, 26.12.), both under `core-`
-    for name in ["fs-compositor", "fs-blocks"] {
+    for name in ["fs-blocks"] {
         assert!(
             !words.iter().any(|w| name.starts_with(&format!("fs-{w}"))),
             "{name}"
@@ -98,10 +98,10 @@ fn a_core_or_engine_repo_with_rust_code_is_no_program_and_not_red_for_its_code()
 
 #[test]
 fn a_bare_name_without_a_family_word_stays_a_program_and_its_rust_file_is_red() {
-    // `fs-compositor` is a listed bare code repo (data/name-families.toml `[[bare]]`, exactly that name); a name that only starts with it is a program again.
-    let (red, _) = run_repo("fs-compositorx");
+    // `fs-engine` is a listed bare code repo (data/name-families.toml `[[bare]]`, exactly that name); a name that only starts with it is a program again.
+    let (red, _) = run_repo("fs-enginex");
     assert!(red.iter().any(|m| m.starts_with("src/lib.rs:")), "{red:?}");
-    let (listed, _) = run_repo("fs-compositor");
+    let (listed, _) = run_repo("fs-engine");
     assert!(
         !listed.iter().any(|m| m.starts_with("src/lib.rs:")),
         "{listed:?}"

@@ -59,11 +59,11 @@ fn b_05_a_listed_bare_name_is_no_program_only_exactly_that_name() {
         ("src/lib.rs", "pub fn x() {}\n"),
         ("Cargo.toml", "[package]\nname = \"x\"\n"),
     ]);
-    for name in ["fs-compositor", "fs-engine", "fs-operator", "fs-os"] {
+    for name in ["fs-engine", "fs-operator", "fs-os"] {
         let (_, signals, line) = check(code.path(), pcode::ID, name, &pcode::list());
         assert!(signals.is_empty(), "{name}: {line}");
     }
-    let (_, signals, _) = check(code.path(), pcode::ID, "fs-compositorx", &pcode::list());
+    let (_, signals, _) = check(code.path(), pcode::ID, "fs-enginex", &pcode::list());
     assert!(
         !signals.is_empty(),
         "a name that only starts with a bare name stays a program"

@@ -50,12 +50,7 @@ row = "Advisor1+Advisor3 28.12.2026: rows of the landing head in VERDICTS (famil
 
 # BARE code repo names: a repo `fs-<name>` that is no program although its name has no family word (the fs-<name> rule of CLAUDE.md section 4 reads a bare name as a program).
 # One entry per name with the deciding cut and the advisor rows (like a family word; `--list-ratchet` refuses a new entry without both). A bare name exempts ONLY from the
-# zero-code rule of programs, exactly this repo name (never a prefix: `fs-compositor-x` needs a family word of its own).
-[[bare]]
-name = "compositor"
-cut = "RULING-core-scope-2026-12-28 section 11 (the compositor is a code repo of its own; crates fs-compositor, fs-compositor-<part>, fs-compositor-component)"
-row = "Advisor3+Advisor4 28.12.2026: the rows of the landing head in VERDICTS; the ruling RULING-core-scope-2026-12-28 sections 8, 9 and 11 is by Advisor1 and Advisor2 (user rule: core = main objects only)"
-
+# zero-code rule of programs, exactly this repo name (never a prefix: `fs-engine-x` needs a family word of its own).
 [[bare]]
 name = "engine"
 cut = "RULING-core-scope-2026-12-28 section 11 (fs-engine is the renderer contract; engines are fs-engine-<renderer>)"

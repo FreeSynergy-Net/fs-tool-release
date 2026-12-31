@@ -23,11 +23,11 @@ fn data() -> Data {
 fn the_shipped_list_names_the_compositor_the_engine_and_the_renderers() {
     let d = data();
     for frontend in [
-        "fs-compositor",
+        "fs-core-compositor",
         "fs-engine",
         "fs-engine-bevy",
         "fs-components-mf2",
-        "fs-compositor-x",
+        "fs-core-compositor-x",
     ] {
         assert!(d.is_frontend(frontend), "{frontend}");
     }
@@ -74,13 +74,13 @@ fn every_table_every_target_and_a_rename_is_seen() {
         "Cargo.toml",
         &manifest(
             "fs-module-x",
-            "[dev-dependencies]\nfs-compositor = \"0.1\"\n[build-dependencies]\nfs-engine-bevy = \"0.1\"\n[target.'cfg(unix)'.dependencies]\nfs-components-words = \"0.1\"\n[dependencies]\nok = { package = \"fs-engine-skia\", version = \"0.1\" }\n",
+            "[dev-dependencies]\nfs-core-compositor = \"0.1\"\n[build-dependencies]\nfs-engine-bevy = \"0.1\"\n[target.'cfg(unix)'.dependencies]\nfs-components-words = \"0.1\"\n[dependencies]\nok = { package = \"fs-engine-skia\", version = \"0.1\" }\n",
         ),
     );
     let f = findings(&data(), t.path()).unwrap();
     assert_eq!(f.len(), 4, "{f:?}");
     for name in [
-        "fs-compositor",
+        "fs-core-compositor",
         "fs-engine-bevy",
         "fs-components-words",
         "fs-engine-skia",
@@ -100,7 +100,7 @@ fn a_frontend_crate_may_depend_on_a_frontend_crate_and_on_a_backend_crate() {
         t.path(),
         "Cargo.toml",
         &manifest(
-            "fs-compositor",
+            "fs-core-compositor",
             "[dependencies]\nfs-engine = \"0.1\"\nfs-core-object = \"0.1\"\n",
         ),
     );
