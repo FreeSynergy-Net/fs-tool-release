@@ -12,6 +12,9 @@ use crate::frozen_repos::FileChange;
 
 /// The source line our registry has in a `Cargo.lock`.
 pub const OUR_REGISTRY: &str = "registry+https://github.com/FreeSynergy-Net/fs-crates";
+/// The source line the sparse index of the Repository has in a `Cargo.lock` (after the registry switch, R5): the same registry, the new address.
+pub const OUR_REGISTRY_SPARSE: &str =
+    "sparse+https://raw.githubusercontent.com/FreeSynergy-Net/Repository/main/crates/";
 /// The source line of crates.io in a `Cargo.lock`.
 pub const CRATES_IO: &str = "registry+https://github.com/rust-lang/crates.io-index";
 
@@ -164,7 +167,7 @@ fn lock_inside(text: &str, members: &[String], index: &dyn RegistryIndex) -> Res
         let ok = match source.as_str() {
             "" => members.contains(&name),
             CRATES_IO => !checksum.is_empty(),
-            OUR_REGISTRY => {
+            OUR_REGISTRY | OUR_REGISTRY_SPARSE => {
                 let key = (name.clone(), version.clone());
                 if !known.contains_key(&key) {
                     known.insert(key.clone(), index.checksum(&name, &version)?);
