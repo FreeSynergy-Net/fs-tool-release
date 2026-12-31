@@ -148,3 +148,27 @@ fn a_changed_patch_is_refused() {
         Err(NotCarried::PatchDiffers)
     );
 }
+
+#[test]
+fn a_git_failure_is_a_refusal_and_never_an_absent_file() {
+    let (repo, old, new) = rebased("carry-facts-git-error", "c.txt");
+    // a revision that does not exist: every read of it fails
+    let missing = "0123456789012345678901234567890123456789";
+    assert!(collect(&repo, &old, missing, "main", &known()).is_err());
+    assert!(collect(&repo, missing, &new, "main", &known()).is_err());
+    assert!(collect(&repo, &old, &new, "no-such-branch", &known()).is_err());
+}
+
+#[test]
+fn a_repo_without_a_changelog_or_a_ci_patch_has_neither() {
+    let repo = fresh("carry-facts-no-changelog");
+    git(&repo, &["rm", "-q", "CHANGELOG.md"]);
+    let base = commit(&repo, "no changelog");
+    git(&repo, &["checkout", "-q", "-b", "feat"]);
+    write(&repo, "b.txt", "b\n");
+    let head = commit(&repo, "feat");
+    let facts = collect(&repo, &head, &head, "main", &known()).expect("facts");
+    assert!(!facts.history.has_ci_patch);
+    assert!(facts.new_changelog.is_empty() && facts.main_changelog.is_empty());
+    let _ = base;
+}

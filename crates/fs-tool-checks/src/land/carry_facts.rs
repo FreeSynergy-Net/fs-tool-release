@@ -95,11 +95,23 @@ fn changelog_added(repo: &Path, base: &str, head: &str) -> Result<Option<Vec<Str
     Ok(Some(added))
 }
 
-fn changelog_lines(repo: &Path, revision: &str) -> Vec<String> {
-    git(repo, &["show", &format!("{revision}:CHANGELOG.md")]).map_or_else(
-        |_| Vec::new(),
-        |text| text.lines().map(str::to_string).collect(),
+/// Whether `path` is tracked at `revision`. A git failure is an error and never "absent": the answer feeds a refusal (`ls-tree` prints nothing
+/// and exits 0 for a path that is not there).
+fn exists(repo: &Path, revision: &str, path: &str) -> Result<bool, String> {
+    Ok(
+        !git(repo, &["ls-tree", "--name-only", revision, "--", path])?
+            .trim()
+            .is_empty(),
     )
+}
+
+/// The changelog of `revision` line by line; a repo without one has none, a git failure is an error and never an empty changelog.
+fn changelog_lines(repo: &Path, revision: &str) -> Result<Vec<String>, String> {
+    if !exists(repo, revision, "CHANGELOG.md")? {
+        return Ok(Vec::new());
+    }
+    let text = git(repo, &["show", &format!("{revision}:CHANGELOG.md")])?;
+    Ok(text.lines().map(str::to_string).collect())
 }
 
 /// Reads the facts of a rebase: `old` is the earlier (rowed) head, `new` the head to land, `main` the target branch.
@@ -129,13 +141,9 @@ pub fn collect(
         old_changelog_added_lines: changelog_added(repo, &old_base, old)?,
         history: History {
             main_moved_forward: is_ancestor(repo, &old_base, &new_base),
-            has_ci_patch: git(
-                repo,
-                &["cat-file", "-e", &format!("{new}:.fs/ci-patch.toml")],
-            )
-            .is_ok(),
+            has_ci_patch: exists(repo, new, ".fs/ci-patch.toml")?,
         },
-        new_changelog: changelog_lines(repo, new),
-        main_changelog: changelog_lines(repo, main),
+        new_changelog: changelog_lines(repo, new)?,
+        main_changelog: changelog_lines(repo, main)?,
     })
 }

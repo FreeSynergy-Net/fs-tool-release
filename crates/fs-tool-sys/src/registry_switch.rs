@@ -82,7 +82,7 @@ impl Switch {
             .replace(&in_dependency, &format!(" ({})\"", self.sparse()))
     }
 
-    /// Whether `new` is exactly the switch of `old` for a `Cargo.lock`: only the source lines changed, nothing else (names, versions, checksums equal).
+    /// Whether `new` is exactly the switch of `old` for a `Cargo.lock`: only the source lines and the dependency entries that name the old source changed, nothing else (names, versions, checksums equal).
     #[must_use]
     pub fn lock_is_switch(&self, old: &str, new: &str) -> bool {
         new != old && new == self.lock_text(old)
