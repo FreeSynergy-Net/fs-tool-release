@@ -11,6 +11,24 @@ tag = "v0.1.0"
 version = "0.1.0"
 
 [[addition]]
+cksum = "f348874fc47b284e31c8729d71004804009ce3497c246d2c27510a896f94f754"
+crate = "fs-connection-local"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-connection-local"
+sha = "c735667e6287567c28e447686a46a71b2d52f34a"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
+cksum = "29828d0fe53b200312c77f96e8a34b38d027249cd31020f8d33340ab272b4151"
+crate = "fs-connection-local-contract"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-connection-local"
+sha = "c735667e6287567c28e447686a46a71b2d52f34a"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
 cksum = "fe216fc71bc91095394be367c77aecad84e59f719ebf5d1b24dce190acee9545"
 crate = "fs-core-characters"
 kind = "attested"

@@ -3,8 +3,11 @@
 #![allow(clippy::wildcard_imports)]
 use super::*;
 
+const CL: &str = "FreeSynergy-Net/fs-connection-local";
+const CL_SHA: &str = "c735667e6287567c28e447686a46a71b2d52f34a";
+
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 57] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 59] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -283,5 +286,13 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 57] = [
         "FreeSynergy-Net/fs-format-appstream",
         "v0.1.1",
         "75b2dfc640f83158bf2f7f182c5278df4be92576",
+    ),
+    ("fs-connection-local", "0.1.1", CL, "v0.1.1", CL_SHA),
+    (
+        "fs-connection-local-contract",
+        "0.1.1",
+        CL,
+        "v0.1.1",
+        CL_SHA,
     ),
 ];
