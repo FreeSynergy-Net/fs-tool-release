@@ -1,0 +1,62 @@
+# The R5 resolve probe, as a job anybody can start (workflow_dispatch): for each named org repo it points `.cargo/config.toml` at the sparse Repository index, drops Cargo.lock and runs
+# `cargo generate-lockfile` (scripts/r5-resolve-probe.sh), one line per repo `r5-resolve: <repo> RESOLVES|FAIL <reason>`. It writes to no repository and publishes nothing; the log is the artifact
+# `r5-resolve-probe-log` and the lines are copied to the run summary. Input: repos = space separated names `FreeSynergy-Net/fs-<name>`, at most 10 (each repo has a 240 s limit, the job 120 minutes). The shape is shared with shadow-gates.yml and index-dryrun.yml.
+# Rules of the review (as shadow-gates.yml): workflow_dispatch only, main only, contents: read, no persisted credentials, every `uses:` pinned by full sha, concurrency + timeout, inputs checked by a
+# regular expression and passed through env (never into the shell text). NO cache: the run resolves the manifests of any org repo; no build script runs, but the repo's own cargo config runs (it may name a rustc wrapper or runner), so there is no secret in the job and nothing it leaves may be restored.
+# The test crates/fs-release/tests/workflows_r5_resolve_probe.rs holds these promises.
+name: r5-resolve-probe
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Space separated repos, FreeSynergy-Net/fs-<name> each, at most 10, e.g. FreeSynergy-Net/fs-lib-geo FreeSynergy-Net/fs-format-rpm"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r5-resolve-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check the inputs (at most 10 fs-* repos of the org)
+        env:
+          REPOS: ${{ inputs.repos }}
+        run: |
+          set -euo pipefail
+          read -r -a list <<< "$REPOS"
+          if [ "${#list[@]}" -lt 1 ] || [ "${#list[@]}" -gt 10 ]; then echo "r5-resolve-probe RED: give 1 to 10 repos"; exit 1; fi
+          for r in "${list[@]}"; do
+            [[ "$r" =~ ^FreeSynergy-Net/fs-[a-z0-9-]+$ ]] || { echo "r5-resolve-probe RED: every repo must be FreeSynergy-Net/fs-<name>"; exit 1; }
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@9ce52653e4c404200dead2f73e23c42881bced10
+        with:
+          toolchain: pinned
+          cache: "false"
+      - name: Probe (the log is kept whatever the result)
+        env:
+          REPOS: ${{ inputs.repos }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/log"
+          read -r -a list <<< "$REPOS"
+          bash scripts/r5-resolve-probe.sh "$RUNNER_TEMP/probe" "${list[@]}" 2>&1 | tee "$RUNNER_TEMP/log/r5-resolve-probe.log"
+          grep -E '^r5-resolve: ' "$RUNNER_TEMP/log/r5-resolve-probe.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r5-resolve-probe-log
+          path: ${{ runner.temp }}/log
+          retention-days: 14
+          if-no-files-found: warn
