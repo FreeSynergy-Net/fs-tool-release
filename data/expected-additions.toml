@@ -380,6 +380,15 @@ tag = "v0.1.1"
 version = "0.1.1"
 
 [[addition]]
+cksum = "f9f0b44b96d0eb1fcc80489ab9f20d2e7a853deb8ce5ac50bd9b3772d3b0e2b1"
+crate = "fs-format-csv"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-csv"
+sha = "4482aac8219d682d24b0cec42cb8bb5388ac26e6"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "28bc2075f3a3aeac0d905a76d0e938dfc5510c60bdb16204586a158714eabc6e"
 crate = "fs-format-fsf"
 kind = "attested"
