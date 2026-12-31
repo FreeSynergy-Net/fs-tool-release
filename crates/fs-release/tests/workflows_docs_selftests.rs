@@ -17,6 +17,11 @@ fn released_changelog_sections_equal_their_tags() {
 }
 
 #[test]
+fn the_land_gate_scripts_pass_their_self_test() {
+    run_self_test("land/test_land_gate.sh");
+}
+
+#[test]
 fn internal_pins_are_one_sha_and_no_main() {
     run_self_test("test_pins_consistent.sh");
 }
