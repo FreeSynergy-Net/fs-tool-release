@@ -99,3 +99,52 @@ fn the_testing_feature_of_the_vault_packages_is_dev_only() {
         assert_eq!(run(&ws, &central).red, 0, "{package} in [dev-dependencies]");
     }
 }
+
+/// A workspace with the owner `fs-os-linux` (version `version`, NO feature `fake`), a consumer `a` with `a_deps`, and one list entry with `extra` lines.
+fn removed_feature(version: &str, a_deps: &str, extra: &str) -> fs_door_check::Report {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let ws = dir.path().join("ws");
+    write(
+        &ws.join("Cargo.toml"),
+        "[workspace]\nresolver = \"2\"\nmembers = [\"fs-os-linux\", \"a\"]\n",
+    );
+    write(
+        &ws.join("fs-os-linux/Cargo.toml"),
+        &format!(
+            "[package]\nname = \"fs-os-linux\"\nversion = \"{version}\"\nedition = \"2021\"\n"
+        ),
+    );
+    write(&ws.join("fs-os-linux/src/lib.rs"), "");
+    write(
+        &ws.join("a/Cargo.toml"),
+        &format!(
+            "[package]\nname = \"a\"\nversion = \"0.0.0\"\nedition = \"2021\"\n[dependencies]\n{a_deps}"
+        ),
+    );
+    write(&ws.join("a/src/lib.rs"), "");
+    let conf = dir.path().join("conf");
+    write(
+        &conf.join("features.toml"),
+        &format!("{}{extra}", list(&[("fs-os-linux", "fake")])),
+    );
+    run(&ws, &conf)
+}
+
+#[test]
+fn a_feature_that_only_published_versions_still_carry_is_a_note_for_the_head_not_red() {
+    let named = "indexed_versions = [\"0.0.1\", \"0.1.0\"]\n";
+    // the head (0.2.0) has dropped the feature, the entry names the published versions that carry it: a note, green
+    let report = removed_feature("0.2.0", "", named);
+    assert_eq!(report.red, 0, "{:#?}", report.lines);
+    assert!(
+        report.lines.iter().any(|l| l.starts_with("doors NOTE: ")
+            && l.contains("fs-os-linux/fake")
+            && l.contains("0.0.1, 0.1.0")),
+        "{:#?}",
+        report.lines
+    );
+    // without the field the same head is red (a stale name guards nothing), as before
+    assert_eq!(removed_feature("0.2.0", "", "").red, 1);
+    // a head whose own version is one of the listed versions and lacks the feature is red: the entry would hide a real stale name
+    assert_eq!(removed_feature("0.1.0", "", named).red, 1);
+}

@@ -58,6 +58,8 @@ reason = "the conformance kit (rows K1 to K10) and one fake per part; test equip
 package = "fs-os-linux"
 feature = "fake"
 reason = "the fakes of the Linux OS parts (a made-up caller, a made-up system) allow what the system would refuse; for dev-dependencies only, never in a release tree"
+# The feature is gone from the head (the cfg fs_os_fake replaced it); the published versions below still carry it and a consumer can resolve them, so the name stays guarded. Drop this entry when no resolvable version has the feature.
+indexed_versions = ["0.0.1", "0.1.0"]
 
 # The vault line (fs-module-vault, C4; card of Advisor3 K2 and Advisor2 K5): the fakes and test seams of the vault, the pinentry and the service sit behind `testing`
 # (`FakeCatalog`, `FakeSource`, `Spent::for_tests`, `Hardened::for_tests`, `LedgerFlaw`, `Opened::store`): off in every shipped build, switched on only by [dev-dependencies].

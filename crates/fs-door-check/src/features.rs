@@ -19,9 +19,11 @@ pub fn features(options: &Options) -> Result<Report, String> {
     let mut guarded = Guarded::read(&options.conf.join("features.toml"))?;
     let meta = clippy::metadata(options)?;
     let mut report = Report::default();
-    for line in guarded.stale(&meta.workspace_packages()) {
+    let (red, notes) = guarded.stale(&meta.workspace_packages());
+    for line in red {
         report.fail(&line);
     }
+    report.lines.extend(notes);
     guarded.grow(&meta.packages);
     members(&meta, &guarded, &mut report);
     workspace_table(meta.workspace_root.as_std_path(), &guarded, &mut report)?;
