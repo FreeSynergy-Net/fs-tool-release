@@ -299,6 +299,15 @@ tag = "v0.5.0"
 version = "0.5.0"
 
 [[addition]]
+cksum = "7fb2ee738d92f37c26345d5e3902b9c874cd95bd228426219ee3bd07265d9f5c"
+crate = "fs-format-appstream"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-appstream"
+sha = "75b2dfc640f83158bf2f7f182c5278df4be92576"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
 cksum = "d9e54e8c0946044f3046a520a6060a95671cc962c7bcf0672f8a19647dec5fd7"
 crate = "fs-format-cargo-index"
 kind = "attested"
