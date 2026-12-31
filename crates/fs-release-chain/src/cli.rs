@@ -78,6 +78,8 @@ enum Sub {
     AutoPush(crate::auto_push::AutoArgs),
     /// Write a cargo config that patches the `fs-*` dependencies of a crate or repo folder with the neighbour checkouts on this machine (local only, outside every git work tree); read only for the repo. Names what stays on the index.
     PatchLocal(crate::patch_local::PatchLocalArgs),
+    /// The link table of the repos (`data/repo-links.toml`): `check` it, or make the view, a folder of symlinks to every checkout (never a place to commit).
+    RepoLinks(crate::repo_links::RepoLinksArgs),
     /// Refuse a release checkout that depends on a frozen repo of `data/frozen-repos.toml` (a crate pinned to it, a git or path dependency naming it, a lock package from it); read only.
     CheckFrozenDependency(crate::frozen_dependency::FrozenDependencyArgs),
     /// List the commands with risk and reach.
@@ -120,6 +122,7 @@ pub fn main_with(args: Vec<String>) -> i32 {
         Sub::LatestGreen(a) => crate::cli_latest_green::run(&a.common, a.limit),
         Sub::AutoPush(args) => crate::auto_push::run(&args),
         Sub::PatchLocal(args) => crate::patch_local::run(&args),
+        Sub::RepoLinks(args) => crate::repo_links::run(&args),
         Sub::CheckFrozenDependency(args) => crate::frozen_dependency::run(&args),
         Sub::Verify { chain } => crate::cli_list::verify(&chain),
         Sub::Runs(args) => crate::runs::run(&args),

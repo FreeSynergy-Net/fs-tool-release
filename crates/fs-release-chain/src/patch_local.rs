@@ -142,6 +142,17 @@ fn checkouts(root: &Path, depth: usize, out: &mut Vec<PathBuf>) {
 
 /// Looks the wanted crates up in the checkouts under the roots (`depth` levels); a crate in two checkouts is ambiguous.
 pub fn find(wanted: &BTreeSet<String>, roots: &[PathBuf], depth: usize) -> Found {
+    find_linked(wanted, roots, depth, &BTreeMap::new())
+}
+
+/// [`find`] with the checkouts the link table names (`repo name` to folder): a crate of a NAMED repo (the crate is called like the repo or `<repo>-<part>`) that
+/// stands in more than one checkout is taken from the named one; every other double stays ambiguous (nothing is guessed).
+pub fn find_linked(
+    wanted: &BTreeSet<String>,
+    roots: &[PathBuf],
+    depth: usize,
+    linked: &BTreeMap<String, PathBuf>,
+) -> Found {
     let mut places: Vec<PathBuf> = Vec::new();
     for r in roots {
         checkouts(r, depth, &mut places);
@@ -174,9 +185,33 @@ pub fn find(wanted: &BTreeSet<String>, roots: &[PathBuf], depth: usize) -> Found
                     }
                 }
             }
-            Some(dirs) => found
-                .ambiguous
-                .push((name.clone(), dirs.iter().cloned().collect())),
+            Some(dirs) => {
+                // the longest repo name that is the crate's own name or its prefix before a `-`
+                let named = linked
+                    .iter()
+                    .filter(|(repo, _)| {
+                        name == *repo
+                            || name
+                                .strip_prefix(repo.as_str())
+                                .is_some_and(|r| r.starts_with('-'))
+                    })
+                    .max_by_key(|(repo, _)| repo.len())
+                    .map(|(_, folder)| folder);
+                let inside: Vec<&PathBuf> = named
+                    .map(|f| dirs.iter().filter(|d| d.starts_with(f)).collect())
+                    .unwrap_or_default();
+                if let [one] = inside.as_slice() {
+                    if one.to_string_lossy().chars().any(char::is_control) {
+                        found.refused.push(name.clone());
+                    } else {
+                        found.patched.insert(name.clone(), (*one).clone());
+                    }
+                } else {
+                    found
+                        .ambiguous
+                        .push((name.clone(), dirs.iter().cloned().collect()));
+                }
+            }
         }
     }
     found
@@ -260,7 +295,17 @@ pub(crate) fn run(args: &PatchLocalArgs) -> i32 {
     } else {
         (args.roots.clone(), 3)
     };
-    let found = find(&wanted(&folder), &roots, depth);
+    // the link table first: a crate of a named repo is taken from the named checkout (a faulty table is said, never silently ignored)
+    let linked = match crate::repo_links::shipped() {
+        Ok((entries, table_roots)) => crate::repo_links::linked_paths(&entries, &table_roots),
+        Err(faults) => {
+            for f in faults {
+                println!("RED patch-local the link table: {f}");
+            }
+            return 1;
+        }
+    };
+    let found = find_linked(&wanted(&folder), &roots, depth, &linked);
     if let Err(e) = fs::write(&out, render(&found)) {
         println!("RED patch-local cannot write {}: {e}", out.display());
         return 1;

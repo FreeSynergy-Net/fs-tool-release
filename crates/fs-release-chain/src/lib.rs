@@ -42,6 +42,7 @@ pub mod publish;
 pub mod publishes;
 pub mod reader;
 pub mod registry;
+pub mod repo_links;
 pub mod runner;
 pub mod runs;
 pub mod scratch;
