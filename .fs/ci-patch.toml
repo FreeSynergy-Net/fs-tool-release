@@ -1,0 +1,5 @@
+# The neighbours that are not in the index yet, by the exact sha of the owner's pushed commit (patch-by-sha CI; removed when they are indexed: the land head carries the index versions only).
+[patch.freesynergy]
+fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "bed4e6c6c7fb987962e796be56d6a16fabd88048" }
+fs-lib-package-spec = { git = "https://github.com/FreeSynergy-Net/fs-lib-package-spec", rev = "2017cd7876fc9d713b7880277aba6f09ec7aaa89" }
+fs-format-rpm = { git = "https://github.com/FreeSynergy-Net/fs-format-rpm", rev = "006990be814fad8ca90a20765e26a43c5e1bafc3" }

@@ -1,0 +1,17 @@
+[package]
+name = "fs-tool-package-probe"
+version = "0.0.1"
+description = "fs-tool-package-probe: the stand-in of `fs-ci package` for the first program (A1 ruling 1.1.2027): the same PackageSpec check and the same fs-format-rpm node, a different entry point; deleted in the head where `fs-ci package` lands"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+fs-format-fsp = { version = "0.1.0", registry = "freesynergy" }
+fs-lib-package-spec = { version = "0.1.0", registry = "freesynergy" }
+fs-format-rpm = { version = "0.0.1", registry = "freesynergy" }
+semver = "1"
+
+[dev-dependencies]
+tempfile = "3"
