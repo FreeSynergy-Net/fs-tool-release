@@ -337,3 +337,8 @@ repo = "FreeSynergy-Net/fs-tool-release"
 path = "withdrawn/"
 reason = "a record withdraws a tool release: every caller job then runs an older tool binary"
 
+[[guarded-file]]
+repo = "FreeSynergy-Net/fs-tool-release"
+path = "data/required-checks.toml"
+reason = "the list of the protected checks every kind of flow must call: a removed line switches a protection off for every flow of that kind"
+

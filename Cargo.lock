@@ -1580,6 +1580,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-tool-checks"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
 name = "fs-tool-ci"
 version = "0.0.1"
 dependencies = [

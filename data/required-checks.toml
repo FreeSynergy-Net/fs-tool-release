@@ -1,0 +1,7 @@
+# The protected checks every KIND of flow must call (crates/fs-tool-checks). ADD-ONLY: a kind may gain checks, never lose one; a new kind is added with its list.
+# Shape: [[kind]] name = the word of the caller; required = check names from the closed list of fs-tool-checks (NAMES).
+# Release kinds are written by the release owner, the land kinds by the land owner (their own tables below).
+
+[[kind]]
+name = "library"
+required = ["tracked-lock"]

@@ -1,0 +1,13 @@
+[package]
+name = "fs-tool-checks"
+version = "0.0.1"
+description = "fs-tool-checks: the protected checks of the release and land path as plain functions, one closed name list, one add-only list of the checks every kind must call"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# Existing first (CLAUDE.md section 8): toml and serde are already in the lock of this workspace.
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
