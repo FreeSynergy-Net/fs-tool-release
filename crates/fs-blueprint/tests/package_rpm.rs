@@ -198,3 +198,97 @@ fn changelog_and_build_host_tags_exist_and_the_package_is_reproducible_with_a_so
     let desc = rpm(&["-qp", "--qf", "%{DESCRIPTION}"], &fa);
     assert!(desc.lines().all(|l| l.len() <= 79), "{desc}");
 }
+
+/// Copies a folder of plain files (the fixture of the program) to a new place.
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for entry in std::fs::read_dir(from).unwrap() {
+        let path = entry.unwrap().path();
+        let target = to.join(path.file_name().unwrap());
+        if path.is_dir() {
+            copy_tree(&path, &target);
+        } else {
+            std::fs::copy(&path, &target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_install_layout_travels_in_the_package_at_the_same_relative_path_as_in_the_repo() {
+    if !have_rpm() {
+        return;
+    }
+    let repo = scratch("layout-repo");
+    copy_tree(&data("ok"), &repo);
+    let layout = "[layout]\nformat = 3\nname = \"fs-demo-layout\"\nprogram = \"demo\"\nversion = \"0.0.1\"\nhost = \"fs-engine-blinc-window\"\n";
+    std::fs::create_dir_all(repo.join("packaging/layout")).unwrap();
+    std::fs::write(repo.join("packaging/layout/fs-demo-layout.toml"), layout).unwrap();
+    let out = scratch("layout-out");
+    let (code, o, e) = cli(&[
+        "package",
+        "rpm",
+        repo.join("scaffold.toml").to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_eq!(code, 0, "{o}{e}");
+    let list = rpm(&["-qpl"], &out.join("fs-demo-0.0.1-1.noarch.rpm"));
+    for want in [
+        "/usr/share/freesynergy/programs/demo/packaging",
+        "/usr/share/freesynergy/programs/demo/packaging/layout",
+        "/usr/share/freesynergy/programs/demo/packaging/layout/fs-demo-layout.toml",
+    ] {
+        assert!(list.lines().any(|l| l == want), "{want} missing in\n{list}");
+    }
+}
+
+#[test]
+fn a_link_at_packaging_or_at_layout_is_refused_and_no_package_is_made() {
+    if !have_rpm() {
+        return;
+    }
+    let real = scratch("layout-link-real");
+    std::fs::create_dir_all(real.join("layout")).unwrap();
+    std::fs::write(
+        real.join("layout/fs-demo-layout.toml"),
+        "[layout]\nformat = 3\n",
+    )
+    .unwrap();
+    // the folder `packaging` itself is a link
+    let repo = scratch("layout-link-repo");
+    copy_tree(&data("ok"), &repo);
+    std::os::unix::fs::symlink(&real, repo.join("packaging")).unwrap();
+    let out = scratch("layout-link-out");
+    let (code, text, err) = cli(&[
+        "package",
+        "rpm",
+        repo.join("scaffold.toml").to_str().unwrap(),
+        "--out",
+        out.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0, "{text}{err}");
+    assert!(
+        format!("{text}{err}").contains("a link is not packaged"),
+        "{text}{err}"
+    );
+    assert!(!out.join("fs-demo-0.0.1-1.noarch.rpm").exists());
+    // the folder `layout` is a link (packaging itself is a plain folder)
+    let repo2 = scratch("layout-link-repo2");
+    copy_tree(&data("ok"), &repo2);
+    std::fs::create_dir_all(repo2.join("packaging")).unwrap();
+    std::os::unix::fs::symlink(real.join("layout"), repo2.join("packaging/layout")).unwrap();
+    let out2 = scratch("layout-link-out2");
+    let (code, text, err) = cli(&[
+        "package",
+        "rpm",
+        repo2.join("scaffold.toml").to_str().unwrap(),
+        "--out",
+        out2.to_str().unwrap(),
+    ]);
+    assert_ne!(code, 0, "{text}{err}");
+    assert!(
+        format!("{text}{err}").contains("a link is not packaged"),
+        "{text}{err}"
+    );
+    assert!(!out2.join("fs-demo-0.0.1-1.noarch.rpm").exists());
+}
