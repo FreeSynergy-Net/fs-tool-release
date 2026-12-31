@@ -317,6 +317,15 @@ tag = "v0.1.1"
 version = "0.1.1"
 
 [[addition]]
+cksum = "51dd450c8b44507af75676f8e9b22acbe6e798597cc6ed189c0b9ebeb3e0fe1c"
+crate = "fs-format-fsr"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-fsr"
+sha = "bbed312d594c540460f9b5ce3352f251c24d4549"
+tag = "v0.0.1"
+version = "0.0.1"
+
+[[addition]]
 cksum = "2207c9fbb31098e3e4a58c87758333199ac88436b37b7f8cc4590de68cae0f3d"
 crate = "fs-format-synonyms"
 kind = "attested"
