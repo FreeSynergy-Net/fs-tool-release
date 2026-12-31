@@ -5,9 +5,12 @@ use super::*;
 
 const CL: &str = "FreeSynergy-Net/fs-connection-local";
 const CL_SHA: &str = "c735667e6287567c28e447686a46a71b2d52f34a";
+const ENGINE: &str = "FreeSynergy-Net/fs-core-engine";
+const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
+const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 61] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 64] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -240,26 +243,23 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 61] = [
         "v0.0.1",
         "abb66ef396193b98f4fd793c291520b9613d78e1",
     ),
-    (
-        "fs-core-engine",
-        "0.2.1",
-        "FreeSynergy-Net/fs-core-engine",
-        "v0.2.1",
-        "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca",
-    ),
-    (
-        "fs-core-engine-kit",
-        "0.2.1",
-        "FreeSynergy-Net/fs-core-engine",
-        "v0.2.1",
-        "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca",
-    ),
+    ("fs-core-engine", "0.2.1", ENGINE, "v0.2.1", ENGINE_021),
+    ("fs-core-engine", "0.3.0", ENGINE, "v0.3.0", ENGINE_030),
+    ("fs-core-engine-kit", "0.2.1", ENGINE, "v0.2.1", ENGINE_021),
+    ("fs-core-engine-kit", "0.3.0", ENGINE, "v0.3.0", ENGINE_030),
     (
         "fs-core-engine-theme",
         "0.2.1",
-        "FreeSynergy-Net/fs-core-engine",
+        ENGINE,
         "v0.2.1",
-        "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca",
+        ENGINE_021,
+    ),
+    (
+        "fs-core-engine-theme",
+        "0.3.0",
+        ENGINE,
+        "v0.3.0",
+        ENGINE_030,
     ),
     (
         "fs-os-unix-peer",
