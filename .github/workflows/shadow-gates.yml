@@ -1,0 +1,87 @@
+# The shadow run of the gates (G1b), as a job anybody can start (workflow_dispatch): `fs-ci run-gates --shadow` runs the old scripts/gates.sh and the binary on the SAME checkout of ONE repo of the
+# organisation, each with its own target dir, and prints every difference as a `shadow-diff:` line (the old gate decides the result, the run changes nothing). It writes to no repository and publishes nothing.
+# The log is the artifact `shadow-gates-log` and the run page. Inputs: repo (owner/name of the repo to look at, owner FreeSynergy-Net, name fs-*: a mirror of foreign code never builds here), mode (the flag of the gates: no-test, like-ci or audit).
+# Rules of the review (as index-dryrun.yml): workflow_dispatch only, main only, contents: read, no persisted credentials, every `uses:` pinned by full sha, concurrency + timeout, inputs checked by a
+# regular expression and passed through env (never into the shell text). NO cache: the run builds the code of any org repo (its build scripts run in the job), so nothing it leaves may be restored by the
+# next run. The test crates/fs-release/tests/workflows_shadow_gates.rs holds these promises.
+name: shadow-gates
+on:
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: "Repo to look at, owner/name (owner FreeSynergy-Net), e.g. FreeSynergy-Net/fs-module-messages"
+        type: string
+        required: true
+      mode:
+        description: "Flag of the gates: no-test (fmt, clippy, rules, lock, files), like-ci (adds the lint tools and self tests) or audit (every test profile)"
+        type: choice
+        options: [no-test, like-ci, audit]
+        default: no-test
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shadow-gates
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check the inputs (an fs-* repo of the org, one of three flags)
+        env:
+          REPO: ${{ inputs.repo }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          [[ "$REPO" =~ ^FreeSynergy-Net/fs-[a-z0-9-]+$ ]] || { echo "shadow-gates RED: repo must be FreeSynergy-Net/fs-<name>"; exit 1; }
+          [[ "$MODE" =~ ^(no-test|like-ci|audit)$ ]] || { echo "shadow-gates RED: mode must be no-test, like-ci or audit"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the repo to look at (it is only read and built)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repo }}
+          path: target-repo
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@6583c03ae4be35d9ab5b7ad04e063742cfeaac84
+        with:
+          toolchain: pinned
+          cache: "false"
+      - uses: taiki-e/install-action@c509219cf42fba86913069efd0ade2458c59337b # v2.90.1
+        with:
+          tool: cargo-nextest@0.9.151
+      - name: Build the binary of this commit
+        run: cargo build --locked -p fs-tool-ci
+      - name: Shadow run (the log is kept whatever the result)
+        env:
+          REPO: ${{ inputs.repo }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/log"
+          echo "shadow-gates: $REPO mode=$MODE (tool $(git rev-parse HEAD), repo $(git -C target-repo rev-parse HEAD))" | tee "$RUNNER_TEMP/log/shadow-gates.log"
+          case "$MODE" in no-test) flag=--no-test ;; like-ci) flag=--like-ci ;; audit) flag=--audit ;; esac
+          # the build scripts of the target repo run after fs-ci was built: the binary and the old gate must be the same bytes before and after (else a "no shadow-diff" proves nothing)
+          sums() { sha256sum target/debug/fs-ci scripts/gates.sh; }
+          sums | sed 's/^/before: /' | tee -a "$RUNNER_TEMP/log/shadow-gates.log"
+          before="$(sums)"
+          rc=0
+          target/debug/fs-ci run-gates --shadow "$flag" --tool-dir "$GITHUB_WORKSPACE" target-repo 2>&1 | tee -a "$RUNNER_TEMP/log/shadow-gates.log" || rc=$?
+          sums | sed 's/^/after:  /' | tee -a "$RUNNER_TEMP/log/shadow-gates.log"
+          if [ "$(sums)" != "$before" ]; then echo "shadow-gates RED: fs-ci or scripts/gates.sh changed during the run" | tee -a "$RUNNER_TEMP/log/shadow-gates.log"; exit 1; fi
+          grep -E '^shadow: ' "$RUNNER_TEMP/log/shadow-gates.log" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc" # the old gate decides, as in the shadow run itself
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shadow-gates-log
+          path: ${{ runner.temp }}/log
+          retention-days: 14
+          if-no-files-found: warn
