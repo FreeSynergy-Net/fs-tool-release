@@ -15,6 +15,7 @@
 # Approved by the user on 30.12.2026 (his own answer "QUESTION 1: YES", relayed by the contact session): his pre-approval of fs-module-message moves to fs-module-messages (the same module, renamed to the plural); the old name leaves this list.
 # 30.12.2026 (rename of the module repository fs-module-setting to fs-module-settings, same repo id): the line of the old name moves to the new name; the repo is no approval repo, the org rule covered it before and covers it now.
 # Approved by the user on 30.12.2026 (his own answer to QUESTION 8, "YES"), relayed by the contact session: fs-format-cargo-index (the index writer with the floors of what enters our registry index; a release of it is held to the security floor: two TAG rows).
+# Approved by the user on 31.12.2026 (his own answer to QUESTION 52, "YES"), relayed by the contact session: fs-os-activity-x11 and fs-os-activity-wayland (the X11 window part and the Wayland screen part of the OS root), as approval repos pre-approved for the release chain.
 # 31.12.2026 (rename of the program fs-people to fs-contacts, by the user's answer to QUESTION 20, relayed by the contact session; same repository id 1448075859): his pre-approval moves to the new name and the old name leaves this list.
 # Approved by the user on 31.12.2026 (his own answers to QUESTION 50 and QUESTION 51, "YES", relayed by the contact session): fs-format-fsr (the tools discover repos by reading its record; a release of it is held to the security floor: two TAG rows) and fs-format-fsf (the reader of the frontend file header that decides which frontend starts and in which engine; a release of it is held to the security floor: two TAG rows).
 repos = [
@@ -137,6 +138,8 @@ repos = [
   "FreeSynergy-Net/fs-format-cargo-index",
   "FreeSynergy-Net/fs-format-fsr",
   "FreeSynergy-Net/fs-format-fsf",
+  "FreeSynergy-Net/fs-os-activity-x11",
+  "FreeSynergy-Net/fs-os-activity-wayland",
 ]
 # Catalog repos that bump and sign may push to (public reach only).
 catalog_targets = ["FreeSynergy-Net/Catalog"]
