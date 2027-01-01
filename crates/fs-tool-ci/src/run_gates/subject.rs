@@ -90,7 +90,7 @@ pub struct Subject {
     pub snapshot_end: PathBuf,
 }
 
-/// The test profiles of `--audit`, in the order of `gates_tuev_steps`.
+/// The test profiles of `--audit`, in the order of `gates_inspection_steps`.
 pub const AUDIT_PROFILES: [&str; 5] = ["quick", "security", "picture", "platform", "time"];
 
 /// The clippy lint flags of every gate (`GATES_CLIPPY_TAIL` of `lib_gates_list.sh`).

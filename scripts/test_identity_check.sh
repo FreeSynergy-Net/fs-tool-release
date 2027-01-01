@@ -93,7 +93,7 @@ exit 0
 STUB
 printf '#!/usr/bin/env bash\necho rustc 0\n' >"$GK/bin/rustc"; chmod +x "$GK/bin/cargo" "$GK/bin/rustc"
 cp -r "$tmp/c" "$tmp/e"; printf "[workspace]\n" >"$tmp/e/Cargo.toml"; : >"$tmp/e/Cargo.lock"; git -C "$tmp/e" update-ref refs/remotes/origin/main "$(git -C "$tmp/e" rev-parse HEAD~2)"; git -C "$tmp/e" config --local --unset freesynergy.identity-test-base 2>/dev/null
-gates_ci() { env -u GATES_ONLY_GUARD -u GIT_DIR PATH="$GK/bin:$PATH" FIXTURE="$tmp/e" CI=true GITHUB_ACTIONS=true TMPDIR="$tmp" FS_GATES_FEHLERLISTE_DIR="$tmp" bash "$1" "$tmp/e" >"$tmp/g.out" 2>&1; }
+gates_ci() { env -u GATES_ONLY_GUARD -u GIT_DIR PATH="$GK/bin:$PATH" FIXTURE="$tmp/e" CI=true GITHUB_ACTIONS=true TMPDIR="$tmp" FS_GATES_DEFECT_LIST_DIR="$tmp" bash "$1" "$tmp/e" >"$tmp/g.out" 2>&1; }
 gates_ci "$GK/scripts/gates.sh"; grc=$?
 chk "N1c: stub cargo moves origin/main, identity still red: 'gate identity: rc=1', gates rc 1" test "$grc" -eq 1 -a -n "$(grep -x 'gate identity: rc=1' "$tmp/g.out")"
 chk "N1c: the identity line comes before the first cargo gate line" test "$(grep -n '^gate identity: ' "$tmp/g.out" | head -1 | cut -d: -f1)" -lt "$(grep -n '^gate fmt: ' "$tmp/g.out" | head -1 | cut -d: -f1)"

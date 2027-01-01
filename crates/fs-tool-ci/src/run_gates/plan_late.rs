@@ -212,7 +212,7 @@ pub fn guard_step() -> PlanStep {
     )
 }
 
-/// What did not run in the full audit (`tuev_notrun` of gates.sh): `stage|place|rc|kind` per line; empty without `--audit` or in data mode.
+/// What did not run in the full audit (`inspection_notrun` of gates.sh): `stage|place|rc|kind` per line; empty without `--audit` or in data mode.
 #[must_use]
 pub fn audit_not_run(s: &Subject) -> Vec<String> {
     if !s.flags.full_audit || s.data_mode() {

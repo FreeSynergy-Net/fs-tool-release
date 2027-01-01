@@ -1,11 +1,11 @@
-# Pattern: none (library of scripts/gates-complete: the Fehlerliste and the partial check `--nur-fehlerliste`).
-"""The Fehlerliste (checklist of findings with `nachpruefung:` commands) and the PARTIAL check that runs only those commands.
+# Pattern: none (library of scripts/gates-complete: the Defect list and the partial check `--findings-only`).
+"""The Defect list (checklist of findings with `recheck:` commands) and the PARTIAL check that runs only those commands.
 
 SECURITY (fail closed): a line of the list is data that a person (or an error text) could edit, so nothing of it reaches a shell and no word is trusted: every command is checked
 against an ARGUMENT WHITELIST per program and sub-command (`check_command`); an unknown word, any `=` form, any path, any `-Z...`, `--config`, `--manifest-path`, `--target-dir`,
 `-C`, an environment assignment is REFUSED and the item stays open. The list itself is read only from its own folder, as a regular file (no symlink) that the caller owns and that no
-one else can write (`check_list_file`). The partial check is NEVER a gate result: its JSON has status `teilpruefung`, red true, no head and no runs, its last output line is
-`TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig`, and its exit code is never 0 (1 = something is open, 3 = everything ticked, the full CI is still needed).
+one else can write (`check_list_file`). The partial check is NEVER a gate result: its JSON has status `partial-check`, red true, no head and no runs, its last output line is
+`PARTIAL CHECK: no gate result, full CI needed`, and its exit code is never 0 (1 = something is open, 3 = everything ticked, the full CI is still needed).
 """
 import datetime
 import os
@@ -19,7 +19,7 @@ NAME = r"[A-Za-z0-9_][A-Za-z0-9_-]*"  # a crate, bin or test target name
 TEST = r"[A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*"  # a test filter: a name or a module path
 SCRIPT = r"\{SCRIPTS\}/[A-Za-z0-9_-]+(?:\.[a-z]+)?"
 EXIT_OPEN, EXIT_PART_GREEN = 1, 3
-LAST_LINE = "TEILPRÜFUNG: kein Gate-Ergebnis, volle CI nötig"
+LAST_LINE = "PARTIAL CHECK: no gate result, full CI needed"
 
 
 def utc():
@@ -27,7 +27,7 @@ def utc():
 
 
 def parse_list(text):
-    """The items of a Fehlerliste: [{start, end, ticked, title, nach: [command, ...]}] (line indexes); only lines `  - nachpruefung: CMD` of an item count."""
+    """The items of a Defect list: [{start, end, ticked, title, nach: [command, ...]}] (line indexes); only lines `  - recheck: CMD` of an item count."""
     lines, items = text.splitlines(), []
     for i, line in enumerate(lines):
         m = ITEM.match(line)
@@ -36,8 +36,8 @@ def parse_list(text):
     for k, it in enumerate(items):
         it["end"] = items[k + 1]["start"] if k + 1 < len(items) else len(lines)
         for line in lines[it["start"] + 1:it["end"]]:
-            if line.startswith("  - nachpruefung: ") and not line.startswith("  - nachpruefung: ("):
-                it["nach"].append(line[len("  - nachpruefung: "):])
+            if line.startswith("  - recheck: ") and not line.startswith("  - recheck: ("):
+                it["nach"].append(line[len("  - recheck: "):])
     return lines, items
 
 
@@ -93,11 +93,11 @@ def check_command(cmd, scripts_dir, root):
 
 
 def read_list_file(path, list_dir, uid):
-    """(text, None) when `path` may be read as the Fehlerliste, else (None, reason): it is named fehlerliste-*.md, lies directly in `list_dir`, is a regular file that belongs to `uid`
+    """(text, None) when `path` may be read as the Defect list, else (None, reason): it is named defect-list-*.md, lies directly in `list_dir`, is a regular file that belongs to `uid`
     and that nobody else can write. The file is OPENED once (`O_NOFOLLOW`: a symbolic link is refused) and everything is checked on the open file (`fstat`) and read from it:
     nothing can be swapped between the check and the read."""
-    if not re.fullmatch(r"fehlerliste-[A-Za-z0-9._-]+\.md", os.path.basename(path)):
-        return None, "the file is not named fehlerliste-<branch>.md"
+    if not re.fullmatch(r"defect-list-[A-Za-z0-9._-]+\.md", os.path.basename(path)):
+        return None, "the file is not named defect-list-<branch>.md"
     if os.path.realpath(os.path.dirname(os.path.abspath(path))) != os.path.realpath(list_dir):
         return None, f"the file is not in the list folder {list_dir}"
     try:
@@ -119,7 +119,7 @@ def read_list_file(path, list_dir, uid):
 
 
 def run_partial(path, text, repo_dir, scripts_dir, slot, env):
-    """Runs the `nachpruefung` commands of the open items of the list `text` (read from `path` by `read_list_file`), ticks the green ones, rewrites the list at `path` through a
+    """Runs the `recheck` commands of the open items of the list `text` (read from `path` by `read_list_file`), ticks the green ones, rewrites the list at `path` through a
     temporary file that is created new in the same folder (`mkstemp`, mode 0600) and renamed. Returns (open count, results)."""
     lines, items = parse_list(text)
     new_lines, results = list(lines), []
@@ -138,16 +138,16 @@ def run_partial(path, text, repo_dir, scripts_dir, slot, env):
                 err = [x for x in fh.read().splitlines() if re.search(r"rc=|FAILED|ERROR|errors|^error", x) and "rc=0" not in x][:6]
             if rc != 0:
                 reds.append((cmd, rc, " // ".join(err)))
-        body = [x for x in new_lines[it["start"] + 1:it["end"]] if not x.startswith("  - nachgeprueft:") and not x.startswith("  - letzte pruefung:")]
+        body = [x for x in new_lines[it["start"] + 1:it["end"]] if not x.startswith("  - rechecked:") and not x.startswith("  - last check:")]
         if it["nach"] and not reds:
-            head, add = f"- [x] {it['title']}", [f"  - nachgeprueft: {utc()}"]
+            head, add = f"- [x] {it['title']}", [f"  - rechecked: {utc()}"]
             results.append({"item": it["title"], "green": True})
         else:
             head = f"- [ ] {it['title']}"
-            add = [f"  - letzte pruefung: {utc()} " + ("; ".join(f"rc {rc}: {cmd}: {e}" for cmd, rc, e in reds) if reds else "no local check (only the full run)")]
+            add = [f"  - last check: {utc()} " + ("; ".join(f"rc {rc}: {cmd}: {e}" for cmd, rc, e in reds) if reds else "no local check (only the full run)")]
             results.append({"item": it["title"], "green": False})
         new_lines[it["start"]:it["end"]] = [head, *body, *add]
-    fd, tmpfile = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix=".fehlerliste-", suffix=".tmp")
+    fd, tmpfile = tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(path)), prefix=".defect-list-", suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         fh.write("\n".join(new_lines).rstrip("\n") + "\n")
     os.replace(tmpfile, path)

@@ -38,7 +38,7 @@ mkrepo() { # <dir> <gates.sh to copy or empty> <lib_gates_list.sh to copy or emp
 }
 commit() { git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
 libsrc() { mkdir -p "$1/src"; printf '[workspace]\n[package]\nname = "x"\nversion = "0.1.0"\nedition = "2021"\npublish = ["freesynergy"]\n' >"$1/Cargo.toml"; printf '//! Pattern: none (test).\n' >"$1/src/lib.rs"; }
-run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_CI_BIN="${BIN-$tmp/bin/fs-release-stub}" FS_GATES_FEHLERLISTE_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" "${@:2}" >"$tmp/o.txt" 2>&1; }
+run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_CI_BIN="${BIN-$tmp/bin/fs-release-stub}" FS_GATES_DEFECT_LIST_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" "${@:2}" >"$tmp/o.txt" 2>&1; }
 cargo_lines() { grep -E '^cargo (clippy|nextest run|test|metadata|check)' "$STUBLOG"; }
 no_locked() { ! cargo_lines | grep -q -- '--locked'; }
 all_locked() { cargo_lines | grep -E "^cargo (clippy|nextest run|test)" | grep -q -- "--locked" && ! { cargo_lines | grep -E "^cargo (clippy|nextest run|test)" | grep -vq -- "--locked"; }; }
@@ -61,7 +61,7 @@ chk "(b) no lock: step package-line ran green and called cargo package --no-veri
 chk "(b) no lock: the tree is unchanged (no Cargo.lock left behind)" bash -c "[ -z \"\$(git -C '$b' status --porcelain --untracked-files=all)\" ]"
 STUB_SOURCES_RC=1 run "$b"; rc=$?
 chk "(b) check-sources red: gates red, step sources rc=1 (a missing or red step is red)" bash -c "[ $rc -eq 1 ] && grep -q '^gate sources: rc=1' '$tmp/o.txt'"
-chk "(b) the nachpruefung list of a red step carries no --locked either" bash -c "! grep -h 'recheck' '$tmp'/lists/* 2>/dev/null | grep -q -- '--locked'"
+chk "(b) the recheck list of a red step carries no --locked either" bash -c "! grep -h 'recheck' '$tmp'/lists/* 2>/dev/null | grep -q -- '--locked'"
 BIN="$tmp/bin/does-not-exist" run "$b"; rc=$?
 chk "(b) check-sources binary missing: red, never skipped" bash -c "[ $rc -eq 1 ] && grep -q '^gate sources: rc=' '$tmp/o.txt' && ! grep -q '^gate sources: rc=0' '$tmp/o.txt'"
 
@@ -183,8 +183,8 @@ rm -f "$b/Cargo.lock"
 # S6: in GitHub Actions FS_CI_BIN is ignored (a caller env: must not make the step green without a run)
 GITHUB_ACTIONS=true run "$b"; rc=$?
 chk "GITHUB_ACTIONS: FS_CI_BIN is ignored and said, fs-ci built by cargo run --locked" bash -c "grep -q 'FS_CI_BIN ignored' '$tmp/o.txt' && grep -q '^cargo run --locked' '$STUBLOG' && ! grep -q '^fs-release ' '$STUBLOG'"
-# S5: the nachpruefung line of the step sources is an allowed command
-chk "nachpruefung of step sources is bash {SCRIPTS}/sources-gate.sh {ROOT}" bash -c "grep -q 'sources) echo \"bash {SCRIPTS}/sources-gate.sh {ROOT}\"' '$here/gates.sh'"
+# S5: the recheck line of the step sources is an allowed command
+chk "recheck of step sources is bash {SCRIPTS}/sources-gate.sh {ROOT}" bash -c "grep -q 'sources) echo \"bash {SCRIPTS}/sources-gate.sh {ROOT}\"' '$here/gates.sh'"
 
 # mutants: each must turn a case red
 mutant_gates() { # <name> <sed -E expression> <case dir> <expected bad: 'rc0' (green but must not) | 'rc1'>

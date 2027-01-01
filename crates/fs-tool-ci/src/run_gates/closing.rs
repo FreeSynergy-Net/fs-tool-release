@@ -125,7 +125,7 @@ fn evidence_block(
     append(file, &block.stdout);
 }
 
-/// The audit block of `--audit` (bridge `audit-block`: `gates_tuev_block`, the findings and the not-run list as the two arrays it reads); the count of its flaws.
+/// The audit block of `--audit` (bridge `audit-block`: `gates_inspection_block`, the findings and the not-run list as the two arrays it reads); the count of its flaws.
 fn audit_block(
     environment: &Environment,
     subject: &Subject,
@@ -135,16 +135,16 @@ fn audit_block(
     let mut arguments = vec![collected.findings.len().to_string()];
     arguments.extend(collected.findings.iter().cloned());
     arguments.extend(audit_not_run(subject));
-    let body = "set -uo pipefail; src=$0; n=$1; shift; findings=(\"${@:1:n}\"); tuev_notrun=(\"${@:n+1}\"); . \"$src\"; gates_tuev_block";
+    let body = "set -uo pipefail; src=$0; n=$1; shift; findings=(\"${@:1:n}\"); inspection_notrun=(\"${@:n+1}\"); . \"$src\"; gates_inspection_block";
     let block = report_bridge(environment, subject, body, &arguments);
     print!("{}", block.stdout);
     append(file, &block.stdout);
     summary(environment, &block.stdout);
-    // `  - stufe=` is the line literal the bridged shell function prints per flaw
+    // `  - stage=` is the line literal the bridged shell function prints per flaw
     let mut flaws = block
         .stdout
         .lines()
-        .filter(|l| l.starts_with("  - stufe="))
+        .filter(|l| l.starts_with("  - stage="))
         .count();
     if block.code != Some(0) {
         eprintln!("gates FAILED: the audit block could not be made (bridge audit-block)");

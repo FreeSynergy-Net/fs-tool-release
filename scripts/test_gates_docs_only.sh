@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
 # Self test of the DOCS-ONLY mode of scripts/gates.sh (order of the strategy, 23.12.2026): a repo with only text (README, CHECKLIST, licences; NO Cargo.toml, NO scaffold.toml, NO commands.toml, no .rs anywhere)
-# is green, says "docs-only: cargo gates skipped" (log, Beleg, run summary), runs identity, rust-rules, lock and files, and never calls cargo. A repo with code but no root Cargo.toml is RED, a Cargo.toml or Cargo.lock
+# is green, says "docs-only: cargo gates skipped" (log, evidence, run summary), runs identity, rust-rules, lock and files, and never calls cargo. A repo with code but no root Cargo.toml is RED, a Cargo.toml or Cargo.lock
 # hidden below the root is RED, and a repo that gains a Cargo.toml gets every Cargo gate (no docs-only step). Mutants of gates.sh must each turn a case red.
 #   bash scripts/test_gates_docs_only.sh
 set -uo pipefail
@@ -29,7 +29,7 @@ mkrepo() {
 }
 commit() { git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
 datarepo() { mkrepo "$1" "${2:-}"; printf 'schema = 2\n\n[program]\nname = "leer"\nversion = "0.0.1"\n' >"$1/scaffold.toml"; commit "$1"; }
-run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_GATES_FEHLERLISTE_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" >"$tmp/o.txt" 2>&1; }
+run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_GATES_DEFECT_LIST_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" >"$tmp/o.txt" 2>&1; }
 docsrepo() { mkrepo "$1" "${2:-}"; printf 'a\n' >"$1/LICENSE-APACHE"; printf 'm\n' >"$1/LICENSE-MIT"; printf '# x\n' >"$1/README.md"; printf '# card\n' >"$1/CHECKLIST.md"; commit "$1"; }
 
 # 1. a docs-only repo: green, says so, cargo never called
@@ -39,7 +39,7 @@ chk "docs-only repo: says 'docs-only: cargo gates skipped'" grep -q 'docs-only: 
 chk "docs-only repo: the run summary says it" grep -q '^docs-only: cargo gates skipped$' "$GITHUB_STEP_SUMMARY"
 chk "docs-only repo: identity, docs-only, rust-rules, lock, files ran with rc=0" bash -c "for g in identity docs-only rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
 chk "docs-only repo: no Cargo gate has an rc line" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence|doors|bin-build): ' '$tmp/o.txt'"
-chk "docs-only repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence; do grep -q \"NICHT gelaufen: \$g (Cargo gate, docs-only\" '$tmp/o.txt' || exit 1; done"
+chk "docs-only repo: the evidence lists fmt, clippy, test, licence as NOT run" bash -c "for g in fmt clippy test licence; do grep -q \"NOT run: \$g (Cargo gate, docs-only\" '$tmp/o.txt' || exit 1; done"
 chk "docs-only repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 unset GITHUB_STEP_SUMMARY
 

@@ -18,7 +18,7 @@ fn flags_of(request: &Request, old_script: bool) -> Vec<String> {
     let flags = request.flags;
     let mut words = Vec::new();
     if flags.full_audit {
-        words.push(if old_script { "--tuev" } else { "--audit" }.to_string());
+        words.push(if old_script { "--inspection" } else { "--audit" }.to_string());
     } else if flags.no_test {
         words.push("--no-test".to_string());
     } else if flags.like_ci {

@@ -2,22 +2,22 @@
 # The one measure, as one command with a real exit code (ADR 0043, coding rules). This file is the ONLY definition
 # of the checks and their flags: .github/workflows/check.yml runs it through actions/gates, so CI and local cannot
 # drift (tests/packaging/gates.sh enforces that). The toolchain is the one in RUST_VERSION (pinned; see DESIGN.md);
-# --like-ci and --tuev fail when it is not installed ([PINNED-TOOLCHAIN], scripts/lib_gates_list.sh).
+# --like-ci and --inspection fail when it is not installed ([PINNED-TOOLCHAIN], scripts/lib_gates_list.sh).
 #   scripts/gates.sh <repo root> && git push ... && git tag ...
-# --no-test ([VOR-JEDEM-PUSH]): --like-ci without the test steps (test, doctest, landing runs, self tests); clippy stays on the WHOLE workspace. Listed in the Beleg as not run.
+# --no-test ([VOR-JEDEM-PUSH]): --like-ci without the test steps (test, doctest, landing runs, self tests); clippy stays on the WHOLE workspace. Listed in the evidence as not run.
 # Run it on a fresh clone. Do not rely on `set -e` in a tool call: the shell wrapper runs commands inside an
 # `&&` list, where bash ignores it. Inside this script it works.
 set -euo pipefail
 # Every gate prints its rc; a failing one prints its line and rc on stderr (the ERR trap). Never cut a gate output with `tail`/`head`
 # (a pipe into them hides the exit code of the gate): rule [GATE-PIPEFAIL], pinned by crates/fs-release/tests/workflows_pflege12.rs.
 trap 'echo "gates FAILED: line $LINENO: rc=$?" >&2' ERR
-like_ci=""; tuev=""; no_test=""; repo_arg=""; gates_run_tmp=""; want_library="${FS_GATES_LIBRARY:-}"
-for a in "$@"; do # [GATE-BELEG] --like-ci (anywhere) also runs the lint job of CI, its self tests and MSRV; the Beleg (a "ja" verdict does not exist) is printed in every mode
-  case "$a" in --like-ci) like_ci=1 ;; --tuev) tuev=1; like_ci=1 ;; --no-test) no_test=1; like_ci=1 ;; --library) want_library=1 ;; -*) echo "gates FAILED: unknown option $a" >&2; exit 2 ;; *) [ -z "$repo_arg" ] || { echo "gates FAILED: second path $a" >&2; exit 2; }; repo_arg="$a" ;; esac
+like_ci=""; inspection=""; no_test=""; repo_arg=""; gates_run_tmp=""; want_library="${FS_GATES_LIBRARY:-}"
+for a in "$@"; do # [GATE-EVIDENCE] --like-ci (anywhere) also runs the lint job of CI, its self tests and MSRV; the evidence (a "ja" verdict does not exist) is printed in every mode
+  case "$a" in --like-ci) like_ci=1 ;; --inspection) inspection=1; like_ci=1 ;; --no-test) no_test=1; like_ci=1 ;; --library) want_library=1 ;; -*) echo "gates FAILED: unknown option $a" >&2; exit 2 ;; *) [ -z "$repo_arg" ] || { echo "gates FAILED: second path $a" >&2; exit 2; }; repo_arg="$a" ;; esac
 done
-if [ -n "$no_test" ] && [ -n "$tuev" ]; then echo "gates FAILED: --no-test and --tuev exclude each other" >&2; exit 2; fi
+if [ -n "$no_test" ] && [ -n "$inspection" ]; then echo "gates FAILED: --no-test and --inspection exclude each other" >&2; exit 2; fi
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-root="$(cd "${repo_arg:?usage: gates.sh [--like-ci|--tuev|--no-test] <repo root>}" && pwd)"
+root="$(cd "${repo_arg:?usage: gates.sh [--like-ci|--inspection|--no-test] <repo root>}" && pwd)"
 rules="$here/check_rust_rules.py"
 RUSTUP_TOOLCHAIN="$(tr -d '[:space:]' < "$here/../RUST_VERSION")"
 export RUSTUP_TOOLCHAIN
@@ -80,13 +80,13 @@ elif [ -n "$want_library" ]; then
 fi
 cargo() { if [ "$FS_GATES_LOCK_MODE" = library ]; then local a=(); mapfile -t a < <(gates_unlock_args "$@"); command cargo "${a[@]}"; else command cargo "$@"; fi; } # the one place that drops --locked (library mode only)
 
-# --- [GATES-SAMMELLISTE] ---------------------------------------------------------------------------------------------------------------------
+# --- [GATES-COLLECTED-LIST] ---------------------------------------------------------------------------------------------------------------------
 # step <name> <severity> <command...>: runs the command, passes its WHOLE output on (never cut), prints `gate <name>: rc=<rc>` and, when red, remembers the finding.
 # It never stops the run. The rc is taken from the command itself (not from tee): pipefail does not help here, a pipe would hide it.
 findings=()
 finding_names=()
 step_rcs=()
-tuev_notrun=() # [TUEV-DURCHGAENGIG] "stage|place|rc|art" of what did not run under --tuev (never green; printed in the block `tuev-maengel:`)
+inspection_notrun=() # [INSPECTION-DURCHGAENGIG] "stage|place|rc|art" of what did not run under --inspection (never green; printed in the block `inspection-defects:`)
 step_secs=() # [GATES-ZEIT] "name=seconds=nextest-run-seconds" per step (measure before optimising); table printed by gates_timing_table
 step() {
   local name="$1" severity="$2"
@@ -104,10 +104,10 @@ step() {
     finding_names+=("$name")
   fi
 }
-# nachpruefung_of <step> <output file>: the EXACT commands that check this finding again, one per line (the TUeV principle: the builder works through the list with
-# `gates-complete --nur-fehlerliste` until it is empty). `{ROOT}` and `{SCRIPTS}` are filled by that mode. Only plain words: a name taken from the output that has
+# recheck_of <step> <output file>: the EXACT commands that check this finding again, one per line (the inspection principle: the builder works through the list with
+# `gates-complete --findings-only` until it is empty). `{ROOT}` and `{SCRIPTS}` are filled by that mode. Only plain words: a name taken from the output that has
 # any other character is dropped (the broad command stays), so an error text can never put a command into the list.
-nachpruefung_raw() {
+recheck_raw() {
   local name="$1" out="$2" crates spec
   case "$name" in
     fmt) echo "cargo fmt --check" ;;
@@ -148,15 +148,15 @@ nachpruefung_raw() {
   esac
 }
 # library mode: the commands of the list carry no --locked either (the same rule as the run itself)
-nachpruefung_of() { if [ "${FS_GATES_LOCK_MODE:-locked}" = library ]; then nachpruefung_raw "$@" | sed "s/ --locked//g"; else nachpruefung_raw "$@"; fi; }
-# gates_findings_write: the list of ALL findings of this run as a Markdown checklist `fehlerliste-<branch>[-<run>].md` (step, severity, rc, command, `nachpruefung:` lines, first
-# error lines) in $FS_GATES_FEHLERLISTE_DIR (default: the scratch folder; in CI $RUNNER_TEMP); NEVER inside the repo tree. It is also appended to $GITHUB_STEP_SUMMARY when that
+recheck_of() { if [ "${FS_GATES_LOCK_MODE:-locked}" = library ]; then recheck_raw "$@" | sed "s/ --locked//g"; else recheck_raw "$@"; fi; }
+# gates_findings_write: the list of ALL findings of this run as a Markdown checklist `defect-list-<branch>[-<run>].md` (step, severity, rc, command, `recheck:` lines, first
+# error lines) in $FS_GATES_DEFECT_LIST_DIR (default: the scratch folder; in CI $RUNNER_TEMP); NEVER inside the repo tree. It is also appended to $GITHUB_STEP_SUMMARY when that
 # is set, and every finding is printed as a `gates-finding:` line (read by gates-complete). No finding: the list says so (0 findings) and the run is green.
-# gates_timing_table: [GATES-ZEIT] "Phase | Sekunden" of every step of this run (+ the sum of the nextest `Summary` times = the pure test run; the rest of a test step is the build) to stdout and $GITHUB_STEP_SUMMARY.
+# gates_timing_table: [GATES-ZEIT] "Phase | Seconds" of every step of this run (+ the sum of the nextest `Summary` times = the pure test run; the rest of a test step is the build) to stdout and $GITHUB_STEP_SUMMARY.
 gates_timing_table() {
   local e n s r tot=0
   {
-    echo "### Gates: Phase | Sekunden"; echo; echo "| Phase | Sekunden | davon nextest-Lauf |"; echo "|---|---:|---:|"
+    echo "### Gates: Phase | Seconds"; echo; echo "| Phase | Seconds | of which nextest run |"; echo "|---|---:|---:|"
     for e in "${step_secs[@]}"; do IFS="=" read -r n s r <<< "$e"; echo "| $n | $s | $r |"; tot="$(awk -v a="$tot" -v b="$s" 'BEGIN { printf "%.1f", a + b }')"; done
     echo "| **sum of steps** | $tot | |"
   } | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
@@ -164,7 +164,7 @@ gates_timing_table() {
 findings_file=""
 gates_findings_write() {
   local dir branch safe f name severity rc cmd lines
-  dir="${FS_GATES_FEHLERLISTE_DIR:-}"
+  dir="${FS_GATES_DEFECT_LIST_DIR:-}"
   if [ -z "$dir" ]; then
     if [ -n "${CI:-}" ]; then dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"; else dir="${TMPDIR_GATES:-/srv/FreeSynergy/.scratch}"; fi
   fi
@@ -173,17 +173,17 @@ gates_findings_write() {
   branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
   if [ "$branch" = HEAD ]; then branch="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"; fi
   safe="$(printf '%s' "$branch" | tr -c 'A-Za-z0-9._-' '-')"
-  findings_file="$dir/fehlerliste-$safe${FS_GATES_RUN:+-$FS_GATES_RUN}.md"
+  findings_file="$dir/defect-list-$safe${FS_GATES_RUN:+-$FS_GATES_RUN}.md"
   {
-    echo "# Fehlerliste $branch ($(git rev-parse --short HEAD 2>/dev/null || echo '?'))"
+    echo "# Defect list $branch ($(git rev-parse --short HEAD 2>/dev/null || echo '?'))"
     echo
     echo "${#findings[@]} findings, $((${#step_rcs[@]} - ${#findings[@]})) of ${#step_rcs[@]} steps green (steps and rcs: see the gates-evidence lines)."
     for f in "${findings[@]}"; do
       IFS='|' read -r name severity rc cmd <<< "$f"
       echo
       echo "- [ ] **$name** (severity $severity, rc $rc): \`$cmd\`"
-      nachpruefung_of "$name" "$finding_work/$name.out" | awk 'NF { printf "  - nachpruefung: %s\n", $0 }'
-      if [ -z "$(nachpruefung_of "$name" "$finding_work/$name.out")" ]; then echo "  - nachpruefung: (none: only the full run checks this)"; fi
+      recheck_of "$name" "$finding_work/$name.out" | awk 'NF { printf "  - recheck: %s\n", $0 }'
+      if [ -z "$(recheck_of "$name" "$finding_work/$name.out")" ]; then echo "  - recheck: (none: only the full run checks this)"; fi
       lines="$(grep -E 'error|FAILED|panicked|Diff in|^warning|gates FAILED' "$finding_work/$name.out" 2>/dev/null | awk 'NR<=6 { printf "%s%s", (NR > 1 ? " // " : ""), $0 }' || true)"
       echo "  - first error lines: $lines"
     done
@@ -200,13 +200,13 @@ else
   # N1c: identity is the FIRST gate, before any cargo call: build.rs, proc macros and tests of the caller run in this job and could move refs/remotes/origin/main (the range of the gate) otherwise.
   # author AND committer of every commit of origin/main..HEAD = FS_ALLOWED_IDENTITY; own file, own self test (scripts/test_identity_check.sh, order: same file)
   step identity error bash "$here/identity-check" "$root"
-  # [GATES-SAMMELLISTE] every gate runs to its end, whatever an earlier one did: `step` keeps the rc of each (never lost, never cut) and the run collects ALL findings in ONE
+  # [GATES-COLLECTED-LIST] every gate runs to its end, whatever an earlier one did: `step` keeps the rc of each (never lost, never cut) and the run collects ALL findings in ONE
   # list (see the end of this file). The gate stays HARD: one red step makes the exit code 1; only the stop at the first red is gone.
   # --locked: the gate builds exactly the committed Cargo.lock (a repo WITH a lock or a binary target and no current lock is red; `cargo update` is a visible commit). Only a library without a tracked lock runs without it (library mode, scripts/lock-mode.sh)
   # FS_GATES_SKIP_TEST: set ONLY by scripts/gates-complete for its named exception (flat clone without tags of fs-release); never in CI. Visible, never silent.
   skip=()
   if [ -n "${FS_GATES_SKIP_TEST:-}" ]; then
-    # only the ONE named exception (the entry of AUSNAHMEN in scripts/gates-complete); any other value is refused, never skipped
+    # only the ONE named exception (the entry of EXCEPTIONS in scripts/gates-complete); any other value is refused, never skipped
     if [ "$FS_GATES_SKIP_TEST" != released_changelog_sections_equal_their_tags ]; then
       echo "gates FAILED: FS_GATES_SKIP_TEST=$FS_GATES_SKIP_TEST has no exception entry" >&2
       exit 2
@@ -214,8 +214,8 @@ else
     skip=(-E "not test(=$FS_GATES_SKIP_TEST)")
     echo "gates: test $FS_GATES_SKIP_TEST SKIPPED (FS_GATES_SKIP_TEST, named exception of gates-complete; not green for this test)"
   fi
-  # [DATA-MODE] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `data-mode`, its `gates-skipped:` lines end up in the Beleg as
-  # "lokal NICHT gelaufen"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
+  # [DATA-MODE] A pure data repo (kind data: scaffold.toml, NO Cargo.toml) has nothing for the Cargo gates. Said out loud (step `data-mode`, its `gates-skipped:` lines end up in the evidence as
+  # "local NOT run"), never silently green. A repo with scaffold.toml and no Cargo.toml in the root but ANY Cargo.toml (any case), Cargo.lock or *.rs file anywhere (git ls-files) is RED (no way to dodge the gates by losing the manifest); without scaffold.toml nothing changes (the Cargo gates run and are red by themselves).
   data_mode=""
   # A MODULE repo of the data kind has `commands.toml` as its only source (no crate around data, no committed generated file): the same mode, plus the step `commands`.
   if [ ! -f Cargo.toml ] && { [ -f scaffold.toml ] || [ -f commands.toml ]; }; then
@@ -258,7 +258,7 @@ else
   step test error bash "$here/test-gate.sh" ${thensel[@]+"${thensel[@]}"} ${profsel[@]+"${profsel[@]}"} "${testsel[@]}" --all-features --locked "${skip[@]}"
   step doctest error bash "$here/test-gate.sh" --doc "${testsel[@]}" --all-features --locked --no-fail-fast
   # per-repo test cfg (data/test-cfg.toml, scripts/test-cfg-gate.sh): a repo the tool data lists runs the test leg and clippy once more with `--cfg <name>` appended to RUSTFLAGS (own target dir, FS_TEST_CFG set);
-  # any other repo and every tag run prints a `test-cfg gate: nothing to run` line (not `gates-skipped:`: the TUeV block counts that prefix as a flaw, and nothing is skipped here). The normal test and clippy legs above stay byte-identical. Self test: scripts/test_test_cfg_gate.sh.
+  # any other repo and every tag run prints a `test-cfg gate: nothing to run` line (not `gates-skipped:`: the inspection block counts that prefix as a flaw, and nothing is skipped here). The normal test and clippy legs above stay byte-identical. Self test: scripts/test_test_cfg_gate.sh.
   step cfg-test error bash "$here/test-cfg-gate.sh" test "$root" -- "${testsel[@]}" --all-features --locked "${skip[@]}"
   step cfg-clippy lint bash "$here/test-cfg-gate.sh" clippy "$root" -- "${testsel[@]}" --all-targets --all-features --locked --keep-going -- "${GATES_CLIPPY_TAIL[@]}"
   # landing head (push on main; FS_GATES_LAND_PROFILES / FS_GATES_LAND_BASE from check.yml): picture and platform once more, for the changed crates and their dependants (own steps `test-<profile>`)
@@ -283,11 +283,11 @@ else
   # bin-build: every binary crate builds with default features only (no dev or test feature), one row per platform in data/platforms.toml. Own file, tool crates/fs-tool-bin-build.
   step bin-build error bash "$here/bin-build-gate.sh" "$root"
   fi
-  # --like-ci: the lint job of CI (the tool missing = "NICHT GEPRUEFT" in the Beleg, never silently skipped) and, with rustup, the MSRV job
+  # --like-ci: the lint job of CI (the tool missing = "NOT CHECKED" in the evidence, never silently skipped) and, with rustup, the MSRV job
   if [ -n "$like_ci" ]; then
     if command -v shellcheck >/dev/null 2>&1; then step shellcheck lint gates_lint_shell "$root"; fi
     if [ -d .github/workflows ] && command -v actionlint >/dev/null 2>&1; then step actionlint lint gates_lint_actions "$root"; fi
-    # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NICHT GEPRUEFT" in the Beleg (gates_ci_diff), never silently skipped
+    # Windows cfg code: clippy for the windows target when it is installed (no linker needed); not installed = "NOT CHECKED" in the evidence (gates_ci_diff), never silently skipped
     wintarget="$(gates_windows_target)"
     if [ -z "$data_mode" ] && [ -n "$wintarget" ] && gates_has_windows_cfg "$root"; then step clippy-windows lint cargo clippy --workspace --all-targets --all-features --locked --keep-going --target "$wintarget" -- "${GATES_CLIPPY_TAIL[@]}"; fi
     if [ -z "$no_test" ] && [ -f .github/workflows/lint.yml ]; then step selftests error gates_lint_selftests "$root"; fi
@@ -299,8 +299,8 @@ else
     fi
     if [ -n "$msrv" ] && command -v rustup >/dev/null 2>&1; then step msrv error env PATH="$caller_path" RUSTUP_TOOLCHAIN="$msrv" bash -c 'if [ "$FS_GATES_LOCK_MODE" = library ]; then exec cargo check --all-targets; else exec cargo check --all-targets --locked; fi'; fi
   fi
-  # [TUEV-DURCHGAENGIG] --tuev: the profiles quick security picture platform time, each its own step on the WHOLE workspace; one that is not defined = `nicht-gelaufen` (lib_gates_list.sh)
-  if [ -n "$tuev" ]; then gates_tuev_steps "$root" "$data_mode"; fi
+  # [INSPECTION-DURCHGAENGIG] --inspection: the profiles quick security picture platform time, each its own step on the WHOLE workspace; one that is not defined = `not-run` (lib_gates_list.sh)
+  if [ -n "$inspection" ]; then gates_inspection_steps "$root" "$data_mode"; fi
 fi
 if [ -n "$lib_lock_made" ]; then rm -f "$root/Cargo.lock"; fi # library mode: the lock cargo made in this run is not a result (the guard compares the tree)
 gates_guard_snapshot "$root" "$guard_snap.end"
@@ -312,14 +312,14 @@ else
   gates_findings_write
   gates_timing_table
   gates_beleg "$root" "$RUSTUP_TOOLCHAIN" "$(rustc --version)" "$like_ci" "${step_rcs[@]}" | tee -a "$findings_file"
-  tuev_bad=0
-  if [ -n "$tuev" ]; then
-    tuev_block="$(gates_tuev_block)"
-    printf '%s\n' "$tuev_block" | tee -a "$findings_file" "${GITHUB_STEP_SUMMARY:-/dev/null}"
-    tuev_bad="$(grep -c '^  - stufe=' <<<"$tuev_block" || true)"
+  inspection_bad=0
+  if [ -n "$inspection" ]; then
+    inspection_block="$(gates_inspection_block)"
+    printf '%s\n' "$inspection_block" | tee -a "$findings_file" "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    inspection_bad="$(grep -c '^  - stage=' <<<"$inspection_block" || true)"
   fi
-  if [ "${#findings[@]}" -ne 0 ] || [ "$tuev_bad" -ne 0 ]; then
-    echo "gates FAILED: ${#findings[@]} step(s) red: $(printf '%s ' "${finding_names[@]}")(tuev-maengel: $tuev_bad; list: $findings_file)" >&2
+  if [ "${#findings[@]}" -ne 0 ] || [ "$inspection_bad" -ne 0 ]; then
+    echo "gates FAILED: ${#findings[@]} step(s) red: $(printf '%s ' "${finding_names[@]}")(inspection-defects: $inspection_bad; list: $findings_file)" >&2
     exit 1
   fi
 fi

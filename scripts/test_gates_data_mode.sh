@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pattern: none (test).
 # Self test of the data mode of scripts/gates.sh (workflow workflow-maintenance + bausatz-neu, order CI data mode): a pure data repo (scaffold.toml, NO Cargo.toml) runs identity, rust-rules, lock and files,
-# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo gates skipped (kind data)", `gates-evidence: lokal NICHT gelaufen`): never silently green. A STUB cargo
+# the Cargo gates (fmt, clippy, test, doctest, licence) do NOT run, and the output says so ("Cargo gates skipped (kind data)", `gates-evidence: local NOT run`): never silently green. A STUB cargo
 # logs every call: in data mode it is never called. Regression: a repo WITH Cargo.toml runs all Cargo gates as before. A scaffold.toml repo that has Cargo.lock/crates/src but lost its Cargo.toml is red.
 # Mutants of gates.sh must each turn a case red.
 #   bash scripts/test_gates_data_mode.sh
@@ -30,7 +30,7 @@ mkrepo() {
 }
 commit() { git -C "$1" add -A; git -C "$1" commit -qm one; git -C "$1" config --local freesynergy.identity-test-base HEAD; }
 datarepo() { mkrepo "$1" "${2:-}"; printf 'schema = 2\n\n[program]\nname = "leer"\nversion = "0.0.1"\n' >"$1/scaffold.toml"; commit "$1"; }
-run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_GATES_FEHLERLISTE_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" >"$tmp/o.txt" 2>&1; }
+run() { : >"$STUBLOG"; env LC_ALL=C.UTF-8 PATH="$tmp/bin:$PATH" CI=true FS_GATES_DEFECT_LIST_DIR="$tmp/lists" bash "$1/scripts/gates.sh" "$1" >"$tmp/o.txt" 2>&1; }
 
 # 1. a pure data repo: green, says so, cargo never called
 d="$tmp/data"; datarepo "$d"; run "$d"; rc=$?
@@ -38,7 +38,7 @@ chk "data repo: gates rc 0" [ "$rc" -eq 0 ]
 chk "data repo: says 'Cargo gates skipped (kind data'" grep -q 'Cargo gates skipped (kind data' "$tmp/o.txt"
 chk "data repo: identity, data-mode, rust-rules, lock, files ran with rc=0" bash -c "for g in identity data-mode rust-rules lock files; do grep -q \"^gate \$g: rc=0\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: no Cargo gate has an rc line (fmt clippy test doctest licence)" bash -c "! grep -qE '^gate (fmt|clippy|test|doctest|licence|doors): ' '$tmp/o.txt'"
-chk "data repo: the Beleg lists fmt, clippy, test, licence as NICHT gelaufen" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: lokal NICHT gelaufen: \$g (Cargo gate, kind data\" '$tmp/o.txt' || exit 1; done"
+chk "data repo: the evidence lists fmt, clippy, test, licence as NOT run" bash -c "for g in fmt clippy test licence doors; do grep -q \"gates-evidence: local NOT run: \$g (Cargo gate, kind data\" '$tmp/o.txt' || exit 1; done"
 chk "data repo: cargo was never called" bash -c "[ ! -s '$STUBLOG' ]"
 chk "data repo: the tree is unchanged" bash -c "[ -z \"\$(git -C '$d' status --porcelain)\" ]"
 
@@ -140,7 +140,7 @@ mutant() { # <name> <sed -E expression>
   if cmp -s "$tmp/m.sh" "$here/gates.sh"; then bad "mutant '$1' changed nothing (NOT APPLIED)"; return; fi
   local m="$tmp/mut"; datarepo "$m" "$tmp/m.sh"
   run "$m"; rc=$?
-  { [ "$rc" -ne 0 ] || grep -q "^gate fmt: " "$tmp/o.txt" || ! grep -q 'Cargo gates skipped' "$tmp/o.txt" || ! grep -q 'NICHT gelaufen: fmt' "$tmp/o.txt" || [ -s "$STUBLOG" ]; } && ok "mutant '$1' is red" || bad "mutant '$1' SURVIVES"
+  { [ "$rc" -ne 0 ] || grep -q "^gate fmt: " "$tmp/o.txt" || ! grep -q 'Cargo gates skipped' "$tmp/o.txt" || ! grep -q 'NOT run: fmt' "$tmp/o.txt" || [ -s "$STUBLOG" ]; } && ok "mutant '$1' is red" || bad "mutant '$1' SURVIVES"
 }
 mutant "data mode never entered" 's/data_mode=1; fi/true; fi/'
 mutant "no announcement step" 's/^    step data-mode error gates_data_mode_check "\$root"$/    true/'

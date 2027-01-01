@@ -86,7 +86,7 @@ fn branch_ci_runs_the_gates_on_push_to_unreviewed_and_the_reusable_workflows_sta
     }
 }
 
-/// LC1 [GATE-BELEG]: `gates.sh` knows `--like-ci` and prints the Beleg; the worker flows and the docs state the rule (counter-check on a changed copy).
+/// LC1 [GATE-EVIDENCE]: `gates.sh` knows `--like-ci` and prints the evidence; the worker flows and the docs state the rule (counter-check on a changed copy).
 #[test]
 fn the_gate_evidence_rule_is_in_gates_sh_the_flows_and_the_docs() {
     let g = file("scripts/gates.sh");
@@ -95,9 +95,9 @@ fn the_gate_evidence_rule_is_in_gates_sh_the_flows_and_the_docs() {
         .replace("gates_beleg \"$root\"", "")
         .contains("gates_beleg \"$root\""));
     let lib = file("scripts/lib_gates_list.sh");
-    assert!(lib.contains("CI-gleich: NEIN"));
+    assert!(lib.contains("CI-equal: NO"));
     // a local run never says "yes": the word must not be in the code (the proof is the branch CI)
-    assert!(!lib.contains("CI-gleich: ja") && !g.contains("CI-gleich: ja"));
+    assert!(!lib.contains("CI-equal: yes") && !g.contains("CI-equal: yes"));
     for t in [
         read("agent-run"),
         read("test-run"),
@@ -106,7 +106,7 @@ fn the_gate_evidence_rule_is_in_gates_sh_the_flows_and_the_docs() {
         file("docs/usage.md"),
         file("docs/prompt-template.md"),
     ] {
-        assert!(t.contains("GATE-BELEG") && t.contains("CI-gleich: NEIN"));
-        assert!(!t.contains("CI-gleich: ja") && !t.contains("CI-gleich ja"));
+        assert!(t.contains("GATE-EVIDENCE") && t.contains("CI-equal: NO"));
+        assert!(!t.contains("CI-equal: yes") && !t.contains("CI-equal yes"));
     }
 }
