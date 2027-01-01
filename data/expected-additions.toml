@@ -701,6 +701,15 @@ tag = "v0.1.0"
 version = "0.1.0"
 
 [[addition]]
+cksum = "09d2dec0161b17e2d8106cabd46f55502d685117bcad91f90f456ca1a6e69b37"
+crate = "fs-object-tile"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-object-tile"
+sha = "52368ae8f973985f4d155f811d230fdc2ba30910"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "1ddda732a324864d5d8a565bd95de217c69c821a9f3628a5b6f2245ebc223114"
 crate = "fs-objects"
 kind = "attested"

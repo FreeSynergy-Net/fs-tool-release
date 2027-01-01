@@ -24,3 +24,5 @@ pub(super) const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
 pub(super) const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
 pub(super) const PLACE: &str = "FreeSynergy-Net/fs-object-place";
 pub(super) const PLACE_SHA: &str = "997019b4a6206602e599e33abb96c98476b86212";
+pub(super) const TILE: &str = "FreeSynergy-Net/fs-object-tile";
+pub(super) const TILE_SHA: &str = "52368ae8f973985f4d155f811d230fdc2ba30910";
