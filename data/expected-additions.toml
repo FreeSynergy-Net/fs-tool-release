@@ -506,6 +506,15 @@ tag = "v0.0.1"
 version = "0.0.1"
 
 [[addition]]
+cksum = "5bbb7577a6c2191984492d9bb165c01315acc612c76ebb83cf93209c3f36b1f0"
+crate = "fs-format-html"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-html"
+sha = "8e6f146b62e0db73c0d6e1735ee433d8697366e9"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "2207c9fbb31098e3e4a58c87758333199ac88436b37b7f8cc4590de68cae0f3d"
 crate = "fs-format-synonyms"
 kind = "attested"
