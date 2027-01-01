@@ -141,8 +141,8 @@ fn r4_the_origin_check_accepts_the_entries_and_refuses_each_deviation() {
     let refused = check_attested_origin(&parsed.attested, &without, &report).unwrap_err();
     assert_eq!(
         refused.len(),
-        21,
-        "the twenty-one registry crates (four tags) have no release"
+        27,
+        "the twenty-seven registry crates (five tags) have no release"
     );
 
     let mut moved = releases;
