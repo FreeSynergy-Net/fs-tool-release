@@ -30,3 +30,5 @@ pub(super) const TEXT: &str = "FreeSynergy-Net/fs-object-text";
 pub(super) const TEXT_SHA: &str = "38ec7f486ebbedd6fc1c281ceda205ecb67e8659";
 pub(super) const MF2: &str = "FreeSynergy-Net/fs-format-mf2";
 pub(super) const MF2_SHA: &str = "9ad3ba1380918bc04d8652c9193033c026e59bb9";
+pub(super) const AMOUNT: &str = "FreeSynergy-Net/fs-object-amount";
+pub(super) const AMOUNT_SHA: &str = "818a72f2fd7c8d7fc7fc9d44190ce5570662579a";
