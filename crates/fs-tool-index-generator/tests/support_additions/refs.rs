@@ -22,3 +22,5 @@ pub(super) const LTAG_SHA: &str = "160d35d4fcb879fae91a316490baca1efba68f96";
 pub(super) const ENGINE: &str = "FreeSynergy-Net/fs-core-engine";
 pub(super) const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
 pub(super) const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
+pub(super) const PLACE: &str = "FreeSynergy-Net/fs-object-place";
+pub(super) const PLACE_SHA: &str = "997019b4a6206602e599e33abb96c98476b86212";
