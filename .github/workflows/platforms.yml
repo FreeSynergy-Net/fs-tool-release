@@ -24,12 +24,12 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@a95de4529ed89cdb324a14284a6de51b5f670334
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@acf3eaa5e4f0fc5c06f1f45d6da54a18097dedc1
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@a95de4529ed89cdb324a14284a6de51b5f670334
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@acf3eaa5e4f0fc5c06f1f45d6da54a18097dedc1
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -53,11 +53,11 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@a95de4529ed89cdb324a14284a6de51b5f670334
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@acf3eaa5e4f0fc5c06f1f45d6da54a18097dedc1
         with:
           toolchain: pinned
       - name: Gates (fmt, clippy pedantic, test, coding rules; the same step list on every platform)
-        uses: FreeSynergy-Net/fs-tool-release/actions/gates@a95de4529ed89cdb324a14284a6de51b5f670334
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@acf3eaa5e4f0fc5c06f1f45d6da54a18097dedc1
         with:
           working-directory: ${{ inputs.working-directory }}
           profile: ${{ inputs.profile }}
