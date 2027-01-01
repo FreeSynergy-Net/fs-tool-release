@@ -344,6 +344,78 @@ tag = "v0.5.0"
 version = "0.5.0"
 
 [[addition]]
+cksum = "bc37d2042c37f15823afb7b8bac51c8188f2f736f93cc48c2b9adc662662612a"
+crate = "fs-door-client"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "526629aef041b4f2ad5fef89692849628eb0f9fd7e4b193a96408722111f9963"
+crate = "fs-door-guard"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "43462b639892b5d5a7b0b1c8bff86d9cf65de04b7de05ebc34b208c03d807253"
+crate = "fs-door-keys"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "1c0b4d26497b0fb322f8b8efca66a380b936aaa81d21876010d3829299cf0c43"
+crate = "fs-door-plan-key"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "69f7e5ab8b94f145d93664924fb68200a8e6bfa338acd13f91baa7764f5e3f73"
+crate = "fs-door-service"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "3d72529f2fbe1c965b0d1c5ebf0e0794b636c83e9153407c6ec06b6348b09cbd"
+crate = "fs-door-session"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "1a2abcfd25bfaa3c9b17468c50120686c0bbe3e9b026036dd5c33cf43ceee65e"
+crate = "fs-door-signing"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
+cksum = "b3d6e29235f958572b6b6b7d37e12c9fe8492451f08ad5b3b0e1ea1ea6d23828"
+crate = "fs-door-wiring"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-module-door"
+sha = "af2dbc6871f4a3a665094fead5f99de9995d90cb"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "7fb2ee738d92f37c26345d5e3902b9c874cd95bd228426219ee3bd07265d9f5c"
 crate = "fs-format-appstream"
 kind = "attested"

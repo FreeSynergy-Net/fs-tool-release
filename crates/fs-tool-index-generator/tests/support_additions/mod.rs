@@ -6,6 +6,7 @@ pub const OBJECT: &str = "FreeSynergy-Net/fs-core-objects";
 pub const REGISTRY_SHA: &str = "edc37e207f784be15730e4f4228a4448ed04272d";
 pub const REGISTRY_SHA_3: &str = "307b57b0a4090f218ca22a9abd70c81dca482e3b";
 pub const REGISTRY_SHA_4: &str = "d17fbc62628d60e324f668cc704035f4ab375ca7";
+pub const REGISTRY_SHA_5: &str = "c63f3e3b4cedf1109c5e34bdfa645d318db02b76";
 pub const OBJECT_SHA: &str = "fc7c33b9db9a38c87f7929a5646581e46def2c17";
 /// The 0.10.0 release of fs-object and fs-objects: the same repo as 0.9.0 (the plural name), tag commit 057f1307.
 pub const OBJECT10: &str = "FreeSynergy-Net/fs-core-objects";

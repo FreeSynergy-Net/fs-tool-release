@@ -3,6 +3,8 @@
 #![allow(clippy::wildcard_imports)]
 use super::*;
 
+const DOOR: &str = "FreeSynergy-Net/fs-module-door";
+const DOOR_SHA: &str = "af2dbc6871f4a3a665094fead5f99de9995d90cb";
 const CL: &str = "FreeSynergy-Net/fs-connection-local";
 const CL_SHA: &str = "c735667e6287567c28e447686a46a71b2d52f34a";
 const FSF: &str = "FreeSynergy-Net/fs-format-fsf";
@@ -16,7 +18,7 @@ const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
 const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 65] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 73] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -133,45 +135,27 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 65] = [
     (
         "fs-core-characters",
         "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
+        REGISTRY,
         "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+        REGISTRY_SHA_5,
     ),
-    (
-        "fs-core-code",
-        "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
-        "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
-    ),
+    ("fs-core-code", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
     (
         "fs-core-command",
         "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
+        REGISTRY,
         "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+        REGISTRY_SHA_5,
     ),
     (
         "fs-core-registry",
         "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
+        REGISTRY,
         "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
+        REGISTRY_SHA_5,
     ),
-    (
-        "fs-core-time",
-        "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
-        "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
-    ),
-    (
-        "fs-core-value",
-        "0.5.0",
-        "FreeSynergy-Net/fs-core-registry",
-        "v0.5.0",
-        "c63f3e3b4cedf1109c5e34bdfa645d318db02b76",
-    ),
+    ("fs-core-time", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
+    ("fs-core-value", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
     (
         "fs-format-targz",
         "0.0.4",
@@ -292,4 +276,12 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 65] = [
         "v0.1.1",
         CL_SHA,
     ),
+    ("fs-door-client", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-guard", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-keys", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-plan-key", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-service", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-session", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-signing", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-door-wiring", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
 ];
