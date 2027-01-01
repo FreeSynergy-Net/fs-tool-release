@@ -401,8 +401,8 @@ published = true
 step = 6
 repo = "fs-module-event"
 old = "fs-event-service"
-# the sheet+natives conversion deletes the service crate; its successor is the natives crate (card of C16/S1, 24.12.2026): the pointer of the published old name points there
-new = "fs-module-event-natives"
+# the pointer of the published old name re-exports the crate that exists on main today (crates/fs-event-service, renamed fs-module-event-service); the sheet+natives conversion changes this row back to the natives crate in its own wave (ruling of the advisor, 01.01.2027: the row must name a crate that exists in the repo)
+new = "fs-module-event-service"
 published = true
 
 [[pair]]
