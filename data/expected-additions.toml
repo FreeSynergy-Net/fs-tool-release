@@ -647,6 +647,15 @@ tag = "v0.9.0"
 version = "0.9.0"
 
 [[addition]]
+cksum = "c33a105cca209ef1b2cb37c68d0101dad029686f79797d1655473e6686d20fbd"
+crate = "fs-object-language-tag"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-object-language-tag"
+sha = "160d35d4fcb879fae91a316490baca1efba68f96"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "6b58142b347689ed95c46791800219855e68daf8a46dd133e11bc4f310fb7d78"
 crate = "fs-object-path"
 kind = "attested"

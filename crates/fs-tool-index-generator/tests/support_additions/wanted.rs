@@ -1,31 +1,11 @@
 //! Pattern: Value object (the table `WANTED` of the rowed attested additions of the REAL `data/expected-additions.toml`, split out of mod.rs because a test file stays under 300 lines).
 
 #![allow(clippy::wildcard_imports)]
+use super::refs::*;
 use super::*;
 
-const DOOR: &str = "FreeSynergy-Net/fs-module-door";
-const DOOR_SHA: &str = "af2dbc6871f4a3a665094fead5f99de9995d90cb";
-const CL: &str = "FreeSynergy-Net/fs-connection-local";
-const CL_SHA: &str = "c735667e6287567c28e447686a46a71b2d52f34a";
-const FSF: &str = "FreeSynergy-Net/fs-format-fsf";
-const FSF_SHA: &str = "d9c817480045823e8d2905c16e5dbc4f3bca52ce";
-const CLI: &str = "FreeSynergy-Net/fs-format-command-line";
-const CLI_SHA: &str = "7a2ae7bd0ea9a3749b73dea5b0f0ec2958ec0aed";
-const CMARK_CRATE: &str = "fs-format-commonmark-links";
-const CMARK_TEXT_CRATE: &str = "fs-format-commonmark-text";
-const CMARK: &str = "FreeSynergy-Net/fs-format-commonmark";
-const CMARK_SHA: &str = "8d7fd53ce763c2f77d56b07f2dddd9889339b797";
-const CMARK_SHA_011: &str = "099e2bcdca4bfec31f90377d426ba55cc35a68ab";
-const HTML: &str = "FreeSynergy-Net/fs-format-html";
-const HTML_SHA: &str = "8e6f146b62e0db73c0d6e1735ee433d8697366e9";
-const CSV: &str = "FreeSynergy-Net/fs-format-csv";
-const CSV_SHA: &str = "4482aac8219d682d24b0cec42cb8bb5388ac26e6";
-const ENGINE: &str = "FreeSynergy-Net/fs-core-engine";
-const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
-const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
-
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 77] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 78] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -295,4 +275,5 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 77] = [
     ("fs-door-session", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
     ("fs-door-signing", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
     ("fs-door-wiring", "0.1.0", DOOR, "v0.1.0", DOOR_SHA),
+    ("fs-object-language-tag", "0.1.0", LTAG, "v0.1.0", LTAG_SHA),
 ];
