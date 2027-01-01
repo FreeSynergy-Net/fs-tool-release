@@ -44,6 +44,13 @@ pub enum RequiredError {
     BadRequired(String),
     /// A kind has an empty name, or the list holds no kind at all.
     EmptyName,
+    /// The new list lost a kind (`check` is `None`) or a check of a kind that the earlier list had.
+    Lost {
+        /// The kind.
+        kind: String,
+        /// The check that is gone, or `None` when the whole kind is gone.
+        check: Option<String>,
+    },
 }
 
 impl Required {
@@ -83,6 +90,30 @@ impl Required {
             }
         }
         Ok(Self { kinds: file.kind })
+    }
+
+    /// Add-only: `next` keeps every kind of `previous` and every check a kind of `previous` must call; it may add kinds and checks.
+    ///
+    /// A caller reads the list of the PINNED release as `previous` and the list under test as `next`; it never reads `next` alone.
+    ///
+    /// # Errors
+    /// [`RequiredError::Lost`] for the first kind or check of `previous` that `next` lacks.
+    pub fn add_only(previous: &Self, next: &Self) -> Result<(), RequiredError> {
+        for kind in &previous.kinds {
+            let Some(now) = next.for_kind(&kind.name) else {
+                return Err(RequiredError::Lost {
+                    kind: kind.name.clone(),
+                    check: None,
+                });
+            };
+            if let Some(gone) = kind.required.iter().find(|c| !now.contains(&c.as_str())) {
+                return Err(RequiredError::Lost {
+                    kind: kind.name.clone(),
+                    check: Some(gone.clone()),
+                });
+            }
+        }
+        Ok(())
     }
 
     /// The checks a kind of flow must call; `None` for a kind that has no list (an unknown kind is refused by the caller).

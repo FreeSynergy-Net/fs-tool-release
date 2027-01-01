@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- tool checks, SECURITY (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Added): `Required::add_only(previous, next)` in `fs-tool-checks` refuses a required list that lost a kind or a check of the earlier (pinned) list; four rows in `tests/add_only.rs`. No caller reads the list yet. `fs-tool-floor-check` keeps its own shrink-never rule for the floor file (another schema), so nothing is copied.
 - docs (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Changed): three doc comments of `fs-tool-checks` (`lib.rs`, `required.rs`, `tracked_lock.rs`) no longer name advisors or rows; the rule text says "security class". Comments only, no behaviour change.
 - data, SECURITY (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Removed): `data/crate-owners-pinned.toml` drops the pin of the crate `fs-format-mf2` (repo `fs-core-objects`): the crate leaves the approval repo `fs-core-objects` for its own repo `fs-format-mf2`, where no security-list entry names it, and a pin is required only for a security-listed name.
 - data (tool-maintenance; AI-assisted by Claude Sonnet 5.5; Added): `data/expected-additions.toml` lists the release 0.1.0 of `fs-object-text` (repo fs-object-text, tag v0.1.0, tag commit 38ec7f48) as an attested addition (R3: after the green release run 53111250554, before the next nightly); the checksum is the sha256 of the release asset downloaded again by the session; `tests/support_additions/wanted.rs` names it (81 entries).
