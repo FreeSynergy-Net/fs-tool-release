@@ -342,3 +342,21 @@ name = "fs-module-translations"
 class = "sheet"
 since = "2026-12-23"
 value_switches = []
+
+[[repo]]
+name = "fs-os-deb"
+class = "kernel"
+since = "2027-01-01"
+value_switches = []
+
+[[repo]]
+name = "fs-os-rpm"
+class = "kernel"
+since = "2027-01-01"
+value_switches = []
+
+[[repo]]
+name = "fs-os-targz"
+class = "kernel"
+since = "2027-01-01"
+value_switches = []
