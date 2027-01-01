@@ -13,6 +13,7 @@ ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 chk() { local name="$1"; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+export BLINC_TODAY=2026-11-12  # a fixed test day: the Blinc approvals and the old URL have real expiry days, the fixture repos must not turn red with the calendar
 unset CI CARGO_TERM_COLOR FS_GATES_SKIP_TEST
 export TMPDIR_GATES="$tmp" PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$tmp/bin"

@@ -106,6 +106,8 @@ pub struct World {
 impl World {
     /// `blinc`: which Blinc tags the world has: components (v0.1.0, v0.2.0) depend on `blinc-core` at `fs-blinc-3`.
     pub fn new() -> World {
+        // a fixed test day: the Blinc approvals and the old Blinc URL have real expiry days, the fixtures must not turn red with the calendar
+        std::env::set_var("BLINC_TODAY", "2026-11-12");
         let w = World {
             tmp: TempDir::new().unwrap(),
         };
