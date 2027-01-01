@@ -1,4 +1,4 @@
-//! Pattern: Specification – check `tracked-lock`: a library repo tracks a `Cargo.lock` before its TAG rows (ruling of the advisors; the semver job of a release
+//! Pattern: Specification – check `tracked-lock`: a library repo tracks a `Cargo.lock` before its TAG (the semver job of a release
 //! fails without one, as fs-format-appstream v0.1.0 did).
 //!
 //! The input is the list of tracked files of the tagged commit (`git ls-tree -r --name-only <tag>`, one path per line); the check never reads the disk.

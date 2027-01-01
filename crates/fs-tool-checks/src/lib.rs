@@ -6,7 +6,7 @@
 //! 2. the add-only list of the checks each KIND of flow must call (`data/required-checks.toml`, read by [`Required`]),
 //! 3. the checks themselves, one module each ([`tracked_lock`] first; the land checks of the land module follow).
 //!
-//! The `ProtectedChecks` port of the workflow runner is implemented later, at the composition root of the tool (ruling of the advisors); until then the shell
+//! The `ProtectedChecks` port of the workflow runner is implemented later, at the composition root of the tool; until then the shell
 //! decides and these functions run beside it (shadow) until five equal runs and a row.
 //!
 //! Pattern: Specification (every check is a pure yes/no with a named refusal) + Registry (the closed name list and the required list).

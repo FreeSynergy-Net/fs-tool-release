@@ -1,7 +1,7 @@
 //! Pattern: Registry – the add-only list of the checks every KIND of flow must call (`data/required-checks.toml`).
 //!
 //! Shape: `[[kind]]` with `name` (a word of the caller: `library`, `program`, ...) and `required` (check names). A kind may only GAIN checks; the test
-//! `tests/required.rs` holds the list against the closed name list. The list is data of the tool and security class (two advisor rows).
+//! `tests/required.rs` holds the list against the closed name list. The list is data of the tool and security class.
 
 use serde::Deserialize;
 
