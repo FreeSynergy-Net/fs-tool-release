@@ -5,7 +5,7 @@ use super::refs::*;
 use super::*;
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 83] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 89] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -126,7 +126,9 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 83] = [
         "v0.5.0",
         REGISTRY_SHA_5,
     ),
+    ("fs-core-characters", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     ("fs-core-code", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
+    ("fs-core-code", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     (
         "fs-core-command",
         "0.5.0",
@@ -134,6 +136,7 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 83] = [
         "v0.5.0",
         REGISTRY_SHA_5,
     ),
+    ("fs-core-command", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     (
         "fs-core-registry",
         "0.5.0",
@@ -141,8 +144,11 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 83] = [
         "v0.5.0",
         REGISTRY_SHA_5,
     ),
+    ("fs-core-registry", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     ("fs-core-time", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
+    ("fs-core-time", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     ("fs-core-value", "0.5.0", REGISTRY, "v0.5.0", REGISTRY_SHA_5),
+    ("fs-core-value", "0.6.0", REGISTRY, V6, REGISTRY_SHA_6),
     (
         "fs-format-targz",
         "0.0.4",
