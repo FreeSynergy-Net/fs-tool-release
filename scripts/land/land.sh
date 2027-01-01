@@ -25,6 +25,18 @@ if [ "$r" = "fs-tool-release" ]; then
 fi
 cmp=$(gh api repos/$O/$r/compare/main...$s --jq '"\(.status) \(.behind_by)"')
 runs=$(gh run list -R $O/$r --commit "$s" --json workflowName,status,conclusion --jq '[.[]|"\(.workflowName)=\(if .status=="completed" then .conclusion else .status end)"]|join(" ")')
+# 1.1.2027 (shadow, prints only, NEVER changes the exit): the carry proof of a rebased head. Needs CARRY_OLD (the earlier rowed sha), CARRY_REPO (a checkout holding both shas and origin/main), CARRY_ROWS_YES / CARRY_ROWS_NEEDED / CARRY_NEWEST_NO (0|1), FS_CARRY_BIN (fs-carry-proof); without them nothing is printed.
+# The guarded files come from the security list of fs-tool-release MAIN (never from the checkout of the repo that is landed: it has none, and for fs-tool-release the candidate must not judge itself); the whole call is bounded by a timeout so the shadow can never block a landing.
+if [ -n "${CARRY_OLD:-}" ] && [ -n "${FS_CARRY_BIN:-}" ] && [ -n "${CARRY_REPO:-}" ]; then
+  green=0; if [ -n "$runs" ] && ! tr ' ' '\n' <<<"$runs" | grep -qv '=success$'; then green=1; fi
+  carry_list=$(mktemp "${FS_LAND_SCRATCH:-/srv/FreeSynergy/.scratch}/carry-list.XXXXXX")
+  if gh api "repos/$O/fs-tool-release/contents/data/security-list.toml?ref=main" --jq .content 2>/dev/null | base64 -d > "$carry_list" 2>/dev/null && [ -s "$carry_list" ]; then
+    echo "carry-proof (shadow): $(timeout 60 "$FS_CARRY_BIN" --repo "$CARRY_REPO" --old "$CARRY_OLD" --new "$s" --main origin/main --rows-yes "${CARRY_ROWS_YES:-0}" --rows-needed "${CARRY_ROWS_NEEDED:-1}" --newest-no "${CARRY_NEWEST_NO:-0}" --runs-green "$green" --guarded-from "$carry_list" --guarded-repo "$r" 2>&1 || echo "NOT-CARRIED the fs-carry-proof call failed or timed out")"
+  else
+    echo "carry-proof (shadow): NOT-CARRIED the security list of fs-tool-release main could not be read"
+  fi
+  rm -f "$carry_list"
+fi
 if [ "$cmp" = "ahead 0" ] && [ -n "$runs" ] && ! tr ' ' '\n' <<<"$runs" | grep -qv '=success$'; then
   if ! cov=$(bash "$here/land-covered.sh" "$r" "$s" main 2>&1); then echo "$r ${s:0:8} NOT landed: coverage=failure"; echo "$cov"; exit 1; fi
   gh api -X PATCH repos/$O/$r/git/refs/heads/main -f sha="$s" -F force=false --jq .object.sha >/dev/null && { echo "$r LANDED $s"; if [ "$r" = "fs-tool-release" ]; then if n=$(grep -nE "^[0-9]+\. .*\bhead ${s:0:8}[0-9a-f]*\b" "$Q" | grep -vE 'DONE|\(struck' | head -1 | cut -d: -f1) && [ -n "$n" ]; then sed -i "${n}s/\$/  DONE $s/" "$Q"; echo "tool main free $s: message the owner of the next open line of $Q"; else echo "WARNING: landed, but the queue line of head ${s:0:8} is gone: strike by hand"; fi; fi; echo "$(date '+%d.%m. %H:%M') · $r · $s · $3 · Hand-ff C5 ($runs)" >> ${FS_LAND_SCRATCH:-/srv/FreeSynergy/.scratch}/sonnet/PINS.md; }
