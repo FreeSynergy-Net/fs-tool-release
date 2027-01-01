@@ -9984,6 +9984,11 @@ repo = "FreeSynergy-Net/fs-module-messages"
 repository_id = 1495682568
 check = "sealed-constructor"
 places = []
+[[entry]]
+repo = "FreeSynergy-Net/fs-module-files"
+repository_id = 1496571604
+check = "sealed-constructor"
+places = []
 
 [[entry]]
 repo = "FreeSynergy-Net/fs-broadcast"
