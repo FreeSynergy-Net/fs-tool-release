@@ -12,8 +12,10 @@ const FSF_SHA: &str = "d9c817480045823e8d2905c16e5dbc4f3bca52ce";
 const CLI: &str = "FreeSynergy-Net/fs-format-command-line";
 const CLI_SHA: &str = "7a2ae7bd0ea9a3749b73dea5b0f0ec2958ec0aed";
 const CMARK_CRATE: &str = "fs-format-commonmark-links";
+const CMARK_TEXT_CRATE: &str = "fs-format-commonmark-text";
 const CMARK: &str = "FreeSynergy-Net/fs-format-commonmark";
 const CMARK_SHA: &str = "8d7fd53ce763c2f77d56b07f2dddd9889339b797";
+const CMARK_SHA_011: &str = "099e2bcdca4bfec31f90377d426ba55cc35a68ab";
 const CSV: &str = "FreeSynergy-Net/fs-format-csv";
 const CSV_SHA: &str = "4482aac8219d682d24b0cec42cb8bb5388ac26e6";
 const ENGINE: &str = "FreeSynergy-Net/fs-core-engine";
@@ -21,7 +23,7 @@ const ENGINE_021: &str = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca";
 const ENGINE_030: &str = "fcf645e60bb4bd05cf81fd188d91097d616378a9";
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 74] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 76] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -219,6 +221,8 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 74] = [
     ("fs-format-command-line", "0.1.0", CLI, "v0.1.0", CLI_SHA),
     ("fs-format-csv", "0.1.0", CSV, "v0.1.0", CSV_SHA),
     (CMARK_CRATE, "0.1.0", CMARK, "v0.1.0", CMARK_SHA),
+    (CMARK_CRATE, "0.1.1", CMARK, "v0.1.1", CMARK_SHA_011),
+    (CMARK_TEXT_CRATE, "0.1.1", CMARK, "v0.1.1", CMARK_SHA_011),
     (
         "fs-format-cargo-index",
         "0.0.1",

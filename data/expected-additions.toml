@@ -452,6 +452,24 @@ tag = "v0.1.0"
 version = "0.1.0"
 
 [[addition]]
+cksum = "b38740ca245890a064e3387f2d5c7fc63ad5fb7077b1f5a41e69e9e06ed26a56"
+crate = "fs-format-commonmark-links"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-commonmark"
+sha = "099e2bcdca4bfec31f90377d426ba55cc35a68ab"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
+cksum = "04c72e5e37911bd788207e70ffd9936746153e1388aa5a3699f4d0f1b8eb0eea"
+crate = "fs-format-commonmark-text"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-commonmark"
+sha = "099e2bcdca4bfec31f90377d426ba55cc35a68ab"
+tag = "v0.1.1"
+version = "0.1.1"
+
+[[addition]]
 cksum = "3685368d832cc2214d5fd9685a10626f2f2795aafee698fed49c1d253b008bff"
 crate = "fs-format-css"
 kind = "attested"
