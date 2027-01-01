@@ -3,12 +3,13 @@
 TB="$T/blinc"; mkdir -p "$TB/repo/src"
 S3=8a0251b2105a070626ad8390cd14d7ef7483c0f5; S2=1111111111111111111111111111111111111111; SX=2222222222222222222222222222222222222222
 printf 'fs-blinc-3 %s\n' "$S3" > "$TB/approved.txt"
-export BLINC_TODAY=2026-11-12  # a fixed test day, see below
-B="git+https://github.com/FreeSynergy/Blinc"
+TD=2026-11-12  # a fixed test day, see below
+B="git+https://github.com/FreeSynergy-Net/Blinc"   # the mirror URL: the fixtures never depend on the calendar
+OB="git+https://github.com/FreeSynergy/Blinc"     # the old URL: only its own cases below run on a test day
 # lock NAME SOURCE... -> Cargo.lock text with a serde package and one package per NAME=SOURCE pair
 lock() { printf '[[package]]\nname = "serde"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
   for p in "$@"; do printf '[[package]]\nname = "%s"\nversion = "0.6.0"\nsource = "%s"\n\n' "${p%%=*}" "${p#*=}"; done; }
-LK() { python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved.txt" - >"$TB/out" 2>&1; }
+LK() { python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved.txt" - >"$TB/out" 2>&1; }
 lk_ok()  { lock "${@:2}" | LK && pass "blinc-lock: $1" || fail "blinc-lock: $1 (must pass): $(cat "$TB/out")"; }
 lk_bad() { if lock "${@:2}" | LK; then fail "blinc-lock: $1 (must fail)"; else pass "blinc-lock: $1"; fi; }
 lk_ok  "only fs-blinc-3 is green" "blinc_app=$B?tag=fs-blinc-3#$S3" "blinc_layout=$B?tag=fs-blinc-3#$S3"
@@ -27,9 +28,9 @@ lk_bad "the org repo name must be the package's own name (other crate from fs-en
 lk_ok  "a lock without Blinc is green"
 if printf '' | LK; then pass "blinc-lock: an empty lock is green"; else fail "blinc-lock: empty lock must pass"; fi
 mkdir -p "$TB/nolock"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved.txt" "$TB/nolock" >"$TB/out" 2>&1; then pass "blinc-lock: a repo directory without Cargo.lock is green (nothing to check)"; else fail "blinc-lock: no Cargo.lock must pass, got: $(cat "$TB/out")"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved.txt" "$TB/nolock" >"$TB/out" 2>&1; then pass "blinc-lock: a repo directory without Cargo.lock is green (nothing to check)"; else fail "blinc-lock: no Cargo.lock must pass, got: $(cat "$TB/out")"; fi
 check_lacks "blinc-lock: no Cargo.lock gives no traceback" "$(cat "$TB/out")" "Traceback"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved.txt" "$TB/nolock/Cargo.lock" >"$TB/out" 2>&1; then fail "blinc-lock: a named missing lock file must fail"; else pass "blinc-lock: a named missing lock file fails"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved.txt" "$TB/nolock/Cargo.lock" >"$TB/out" 2>&1; then fail "blinc-lock: a named missing lock file must fail"; else pass "blinc-lock: a named missing lock file fails"; fi
 check_in "blinc-lock: a named missing lock file fails with a message" "$(cat "$TB/out")" "ERROR cannot read"
 check_lacks "blinc-lock: a named missing lock file fails without a traceback" "$(cat "$TB/out")" "Traceback"
 lock "blinc_app=git+https://github.com/FreeSynergy/blinc-app-fix#$SX" | LK || true; check_in "blinc-lock: the error names package, source and approved tag" "$(cat "$TB/out")" "package \`blinc_app\`"
@@ -38,7 +39,7 @@ check_in "blinc-lock: the error counts the packages" "$(cat "$TB/out")" "1 Blinc
 check_in "blinc-lock: the error names approve-blinc.sh" "$(cat "$TB/out")" "approve-blinc.sh"
 check_in "blinc-lock: the error names the approved tag" "$(cat "$TB/out")" "fs-blinc-3"
 # the real approved file is one full-sha line for the current tag
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$ROOT/scripts/blinc-approved.txt" - </dev/null >/dev/null; then pass "blinc-lock: real blinc-approved.txt parses"; else fail "blinc-lock: real blinc-approved.txt broken"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$ROOT/scripts/blinc-approved.txt" - </dev/null >/dev/null; then pass "blinc-lock: real blinc-approved.txt parses"; else fail "blinc-lock: real blinc-approved.txt broken"; fi
 # the gate: check_rust_rules.py reads <repo>/Cargo.lock without any switch
 printf '//! Entry.\n//! Pattern: none\nfn main() {}\n' > "$TB/repo/src/main.rs"
 # the checked repo is a copy of the scripts themselves (own checkout: reads its own approved file, no network); the main source has its own cases below
@@ -66,32 +67,32 @@ FS_BLINC_URL="$TB/bl" bash "$TB/s/approve-blinc.sh" fs-blinc-9 >/dev/null; want=
 check_has "approve-blinc.sh writes tag and full sha" "$(cat "$TB/s/blinc-approved.txt")" "$want"
 check_lacks "approve-blinc.sh replaces the old tag" "$(cat "$TB/s/blinc-approved.txt")" "fs-blinc-3"
 printf 'fs-blinc-3.1 %s\nbad line\n' "$S3" > "$TB/approved2.txt"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: malformed approved file must fail"; else pass "blinc-lock: malformed approved file fails"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: malformed approved file must fail"; else pass "blinc-lock: malformed approved file fails"; fi
 printf 'fs-blinc-3.1 %s\n' "$S3" > "$TB/approved2.txt"
-lock "blinc_app=$B?tag=fs-blinc-3.1#$S3" | python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - >/dev/null && pass "blinc-lock: tag fs-blinc-3.1 is a valid shape (same as approve-blinc.sh)" || fail "blinc-lock: fs-blinc-3.1 must load"
+lock "blinc_app=$B?tag=fs-blinc-3.1#$S3" | python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - >/dev/null && pass "blinc-lock: tag fs-blinc-3.1 is a valid shape (same as approve-blinc.sh)" || fail "blinc-lock: fs-blinc-3.1 must load"
 printf '' > "$TB/s/blinc-approved.txt"; FS_BLINC_URL="$TB/bl" bash "$TB/s/approve-blinc.sh" fs-blinc-9 >/dev/null && pass "approve-blinc.sh: a file without comment lines does not abort" || fail "approve-blinc.sh: file without # lines must work"
 if FS_BLINC_URL="$TB/bl" bash "$TB/s/approve-blinc.sh" fs-blinc-8 >/dev/null 2>&1; then fail "approve-blinc.sh: missing tag must fail"; else pass "approve-blinc.sh: missing tag fails"; fi
 # Transition: two approved tags at once (fs-blinc-3 and fs-blinc-3.1); a lock still holds exactly ONE of them
 S31=3333333333333333333333333333333333333333
 printf '# transition\nfs-blinc-3 %s  # expires 2026-12-31 until all programs are lifted\nfs-blinc-3.1 %s\n' "$S3" "$S31" > "$TB/approved.txt"
-export BLINC_TODAY=2026-11-12
+TD=2026-11-12
 lk_ok  "two approved tags: a lock with only fs-blinc-3 is green" "blinc_app=$B?tag=fs-blinc-3#$S3" "blinc_layout=$B?tag=fs-blinc-3#$S3"
 lk_ok  "two approved tags: a lock with only fs-blinc-3.1 is green" "blinc_app=$B?tag=fs-blinc-3.1#$S31" "blinc_layout=$B?tag=fs-blinc-3.1#$S31"
 lk_bad "two approved tags: a lock mixing 3 and 3.1 is red" "blinc_app=$B?tag=fs-blinc-3#$S3" "blinc_layout=$B?tag=fs-blinc-3.1#$S31"
 lk_bad "two approved tags: an unapproved tag is red" "blinc_app=$B?tag=fs-blinc-2#$S2"
 lk_bad "two approved tags: fs-blinc-3.1 at the sha of fs-blinc-3 is red" "blinc_app=$B?tag=fs-blinc-3.1#$S3"
 lock "blinc_app=$B?tag=fs-blinc-3#$S3" | LK && pass "blinc-lock: expiry date not reached stays green" || fail "blinc-lock: not yet expired must pass"
-export BLINC_TODAY=2026-12-31; lock "blinc_app=$B?tag=fs-blinc-3#$S3" | LK && pass "blinc-lock: the expiry day itself is still green" || fail "blinc-lock: expiry day must pass"
-export BLINC_TODAY=2027-01-01
+TD=2026-12-31; lock "blinc_app=$B?tag=fs-blinc-3#$S3" | LK && pass "blinc-lock: the expiry day itself is still green" || fail "blinc-lock: expiry day must pass"
+TD=2027-01-01
 if lock "blinc_app=$B?tag=fs-blinc-3#$S3" | LK; then fail "blinc-lock: an expired entry must be red"; else pass "blinc-lock: an expired entry is red"; fi
 check_in "blinc-lock: the expired error names tag and date" "$(cat "$TB/out")" "approval of fs-blinc-3 expired on 2026-12-31"
 lock "blinc_app=$B?tag=fs-blinc-3.1#$S31" | LK && fail "blinc-lock: a lock is red while ANY approval is expired" || pass "blinc-lock: any expired entry makes the gate red (forces the cleanup)"
 lock | LK && fail "blinc-lock: a lock without Blinc is also red once an entry expired" || pass "blinc-lock: expiry is red for every repo, also without Blinc"
-export BLINC_TODAY=2026-11-12  # a fixed test day (never the real date: the old URL and the approvals have real expiry days)
+TD=2026-11-12  # a fixed test day (never the real date: the old URL and the approvals have real expiry days)
 printf 'fs-blinc-3 %s\nfs-blinc-3 %s\n' "$S3" "$S31" > "$TB/approved2.txt"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: a tag listed twice must fail"; else pass "blinc-lock: a tag listed twice fails"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: a tag listed twice must fail"; else pass "blinc-lock: a tag listed twice fails"; fi
 printf 'fs-blinc-3 %s # expires 2026-13-45\n' "$S3" > "$TB/approved2.txt"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: a bad expiry date must fail"; else pass "blinc-lock: a bad expiry date fails"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-lock: a bad expiry date must fail"; else pass "blinc-lock: a bad expiry date fails"; fi
 # approve-blinc.sh add / remove / list / replace
 git -C "$TB/bl" -c user.name=t -c user.email=t@example.org tag -a -m annotated fs-blinc-9.1
 A() { FS_BLINC_URL="$TB/bl" bash "$TB/s/approve-blinc.sh" "$@"; }
@@ -109,7 +110,7 @@ if A add fs-blinc-x >/dev/null 2>&1; then fail "approve-blinc.sh: a bad tag must
 if A add fs-blinc-9 --expires 2026-02-31 >/dev/null 2>&1; then fail "approve-blinc.sh: an impossible date must fail"; else pass "approve-blinc.sh: an impossible date fails"; fi
 if A add fs-blinc-8 >/dev/null 2>&1; then fail "approve-blinc.sh: add of a missing tag must fail"; else pass "approve-blinc.sh: add of a missing tag fails"; fi
 A replace fs-blinc-9 >/dev/null; check_lacks "approve-blinc.sh replace leaves only that tag" "$(cat "$TB/s/blinc-approved.txt")" "fs-blinc-9.1"
-python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/s/blinc-approved.txt" - </dev/null >/dev/null && pass "approve-blinc.sh output is read by the loader" || fail "approve-blinc.sh output must load"
+python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/s/blinc-approved.txt" - </dev/null >/dev/null && pass "approve-blinc.sh output is read by the loader" || fail "approve-blinc.sh output must load"
 # ---- class EXTRA: the four fork crates (blinc_noise, blinc_canvas_kit, blinc_portal_ui, blinc_node_editor) from FreeSynergy-Net ----
 # Fixtures only (made-up shas); the real file blinc-approved.txt is checked separately below.
 XO="git+https://github.com/FreeSynergy-Net"
@@ -157,7 +158,7 @@ lx_bad "EXTRA package without any approval is red" "$CORE_OK" "$N_OK"
 check_in "blinc-extra: the error names class EXTRA and the allowed form" "$(cat "$TB/out")" "class EXTRA allows only"
 lx_ok  "a lock without EXTRA stays green when no extra line exists" "$CORE_OK"
 # malformed / duplicate / expired extra lines
-EL() { printf '%s\n' "$1" > "$TB/approved2.txt"; python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; }
+EL() { printf '%s\n' "$1" > "$TB/approved2.txt"; python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; }
 if EL "extra blinc_noise fs-blinc_noise-0.1.0-1 $SN"; then fail "blinc-extra: a line without # base must fail"; else pass "blinc-extra: a line without # base fails"; fi
 if EL "extra blinc_noise fs-blinc_noise-0.1.0-1 ${SN:0:12} # base $SB"; then fail "blinc-extra: a short sha in the approved line must fail"; else pass "blinc-extra: a short sha in the approved line fails"; fi
 if EL "extra blinc_foo fs-blinc_foo-0.1.0-1 $SN # base $SB"; then fail "blinc-extra: a name outside the fixed list must fail"; else pass "blinc-extra: a name outside the fixed list in the file fails"; fi
@@ -165,15 +166,15 @@ if EL "extra blinc_noise fs-blinc_canvas_kit-0.5.1-1 $SN # base $SB"; then fail 
 if EL "extra blinc_noise fs-blinc_noise-0.1.0-1 $SN # base $SB expires 2026-13-45"; then fail "blinc-extra: a bad expiry must fail"; else pass "blinc-extra: a bad expiry date fails"; fi
 if EL "extra blinc_noise fs-blinc_noise-0.1.0-1 $SN # base $SB"; then pass "blinc-extra: a correct line loads"; else fail "blinc-extra: a correct line must load"; fi
 printf 'extra blinc_noise fs-blinc_noise-0.1.0-1 %s # base %s\nextra blinc_noise fs-blinc_noise-0.1.0-1 %s # base %s\n' "$SN" "$SB" "$SC" "$SB" > "$TB/approved2.txt"
-if python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-extra: the same extra line twice must fail"; else pass "blinc-extra: the same extra line twice fails"; fi
+if python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/approved2.txt" - </dev/null >/dev/null 2>&1; then fail "blinc-extra: the same extra line twice must fail"; else pass "blinc-extra: the same extra line twice fails"; fi
 printf 'extra blinc_noise fs-blinc_noise-0.1.0-1 %s # base %s expires 2026-12-31\nextra blinc_noise fs-blinc_noise-0.1.0-2 %s # base %s\n' "$SN" "$SB" "$SC" "$SB" > "$TB/approved.txt"
-export BLINC_TODAY=2026-12-31; lockx "$N_OK" | LK && pass "blinc-extra: the expiry day itself is green (two -1/-2 approvals, the lock holds -1)" || fail "blinc-extra: expiry day must pass: $(cat "$TB/out")"
-export BLINC_TODAY=2027-01-01
+TD=2026-12-31; lockx "$N_OK" | LK && pass "blinc-extra: the expiry day itself is green (two -1/-2 approvals, the lock holds -1)" || fail "blinc-extra: expiry day must pass: $(cat "$TB/out")"
+TD=2027-01-01
 if lockx "$N_OK" | LK; then fail "blinc-extra: an expired EXTRA approval must be red"; else pass "blinc-extra: an expired EXTRA approval is red"; fi
 check_in "blinc-extra: the expired error names name, tag and date" "$(cat "$TB/out")" "approval of extra blinc_noise fs-blinc_noise-0.1.0-1 expired on 2026-12-31"
 if lockx "blinc_noise 0.1.0 $XO/blinc_noise?tag=fs-blinc_noise-0.1.0-2#$SC" | LK; then fail "blinc-extra: any expired entry makes the gate red"; else pass "blinc-extra: any expired entry makes the gate red, also for the other tag"; fi
 if lockx | LK; then fail "blinc-extra: expiry is red also for a lock without Blinc"; else pass "blinc-extra: expiry is red for every repo"; fi
-export BLINC_TODAY=2026-11-12  # a fixed test day (never the real date: the old URL and the approvals have real expiry days)
+TD=2026-11-12  # a fixed test day (never the real date: the old URL and the approvals have real expiry days)
 # the real file carries exactly the four fork approvals (blinc_noise -1 and the three unchanged upstream pins -2: tag, full sha, base; the -1 kit pins expired on 2026-12-31 and are removed) and loads
 RA="$ROOT/scripts/blinc-approved.txt"
 [ "$(grep -c '^extra ' "$RA")" = 4 ] && pass "blinc-extra: real blinc-approved.txt has exactly four extra lines" || fail "blinc-extra: real blinc-approved.txt must have exactly four extra lines"
@@ -183,7 +184,7 @@ for l in "blinc_noise fs-blinc_noise-0.1.0-1 38e109ac11845699e6537b8ed0170f44fe4
   "blinc_portal_ui fs-blinc_portal_ui-0.1.0-2 41c40a9e3da33148eb789e096debbd8ac9eb56a8  # base 41c40a9e3da33148eb789e096debbd8ac9eb56a8"; do
   grep -qxF "extra $l" "$RA" && pass "blinc-extra: real file has extra ${l%% *}" || fail "blinc-extra: real file lacks the line of extra ${l%% *}"
 done
-python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$RA" - </dev/null >/dev/null && pass "blinc-extra: real blinc-approved.txt loads" || fail "blinc-extra: real blinc-approved.txt must load"
+python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$RA" - </dev/null >/dev/null && pass "blinc-extra: real blinc-approved.txt loads" || fail "blinc-extra: real blinc-approved.txt must load"
 # the gate through check_rust_rules.py: EXTRA without approval is red, with approval green
 printf '//! Entry.\n//! Pattern: none\nfn main() {}\n' > "$TB/repo/src/main.rs"
 lockx "$CORE_OK" "$N_OK" > "$TB/repo/Cargo.lock"; if RRL; then fail "rules: EXTRA package without approval must fail the gate"; else pass "rules: EXTRA package without approval fails the gate"; fi
@@ -203,7 +204,7 @@ AX add-extra blinc_noise fs-blinc_noise-0.1.0-2 "$FORK" "$UP" --expires 2099-12-
 F=$(cat "$TB/s/blinc-approved.txt")
 check_has "approve-blinc.sh add-extra writes name, tag, full sha and base" "$F" "extra blinc_noise fs-blinc_noise-0.1.0-2 $FORK  # base $UP expires 2099-12-31"
 check_has "approve-blinc.sh add-extra keeps the CORE entry and the comment" "$F" "fs-blinc-3.2 $S3"
-python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/s/blinc-approved.txt" - </dev/null >/dev/null && pass "approve-blinc.sh add-extra output is read by the loader" || fail "approve-blinc.sh add-extra output must load"
+python3 -I "$ROOT/scripts/check_blinc_lock.py" ${TD:+--test-today "$TD"} --approved "$TB/s/blinc-approved.txt" - </dev/null >/dev/null && pass "approve-blinc.sh add-extra output is read by the loader" || fail "approve-blinc.sh add-extra output must load"
 AX add-extra blinc_noise fs-blinc_noise-0.1.0-1 "$UP" "$UP" >/dev/null; [ "$(grep -c "fs-blinc_noise-0.1.0-1" "$TB/s/blinc-approved.txt")" = 1 ] && pass "approve-blinc.sh add-extra again replaces (one line per tag)" || fail "approve-blinc.sh add-extra again must replace, not duplicate"
 if AX add-extra blinc_foo fs-blinc_foo-0.1.0-1 "$UP" "$UP" >/dev/null 2>&1; then fail "approve-blinc.sh add-extra: a name outside the list must fail"; else pass "approve-blinc.sh add-extra: a name outside the list fails"; fi
 if AX add-extra blinc_noise fs-blinc_noise-0.1.0-3 "$DEEP" "$UP" >/dev/null 2>&1; then fail "approve-blinc.sh add-extra: more than one commit above base must fail"; else pass "approve-blinc.sh add-extra: more than one commit above base fails"; fi
@@ -230,6 +231,10 @@ LOCKOK=$(lock "blinc_app=$B?tag=fs-blinc-3#$S3"); LOCKBAD=$(lock "blinc_app=$B?t
 printf '%s\n' "$LOCKOK" | MAIN --approved-from "$MS" && pass "main-data: local source repo is green" || fail "main-data: local source must be green: $(cat "$TB/out")"
 check_in "main-data: the log names the head sha" "$(cat "$TB/out")" "blinc-approved: read from $MS @ $HEAD1"
 printf '%s\n' "$LOCKBAD" | MAIN --approved-from "$MS" && fail "main-data: an unapproved tag must be red" || pass "main-data: an unapproved tag is red with the main source"
+# the real gate has no test clock: --test-today is refused with the approval of main, and the old environment variable moves nothing
+printf '%s\n' "$LOCKOK" | MAIN --test-today 2020-01-01 && fail "main-data: --test-today with the approval of main must be refused" || check_in "main-data: --test-today is refused with the approval of main" "$(cat "$TB/out")" "refused with the approval of fs-release main"
+printf 'fs-blinc-3 %s # expires 2026-12-31\n' "$S3" > "$TB/approved3.txt"
+printf '%s\n' "$LOCKOK" | BLINC_TODAY=2026-11-12 python3 -I "$ROOT/scripts/check_blinc_lock.py" --approved "$TB/approved3.txt" - >"$TB/out" 2>&1 && fail "blinc-lock: BLINC_TODAY must not move the clock (an entry expired on 2026-12-31 is red today)" || pass "blinc-lock: the environment variable BLINC_TODAY moves no clock"
 # every failure is RED (exit 1, an ERROR line naming the cause), never "empty and go on"
 red() { local what=$1 want=$2; shift 2; if printf '%s\n' "$LOCKOK" | MAIN "$@"; then fail "main-data: $what must be red (was green)"; else [ $? = 1 ] && pass "main-data: $what is red" || fail "main-data: $what: exit code not 1"; check_in "main-data: $what names the cause" "$(cat "$TB/out")" "$want"; fi; }
 red "unreachable source" "cannot read the head of main" --approved-from "$TB/does-not-exist"
@@ -275,15 +280,15 @@ fi
 printf 'fs-blinc-3 %s\n' "$S3" > "$TB/approved.txt"
 NB="git+https://github.com/FreeSynergy-Net/Blinc"
 lk_ok  "mirror URL FreeSynergy-Net/Blinc is green" "blinc_app=$NB?tag=fs-blinc-3#$S3" "blinc_layout=$NB?tag=fs-blinc-3#$S3"
-lk_ok  "old URL is green before its expiry" "blinc_app=$B?tag=fs-blinc-3#$S3"
+lk_ok  "old URL is green before its expiry" "blinc_app=$OB?tag=fs-blinc-3#$S3"
 lk_bad "foreign host is red" "blinc_app=git+https://github.com/someone/Blinc?tag=fs-blinc-3#$S3"
 lk_bad "foreign org on gitlab is red" "blinc_app=git+https://gitlab.com/FreeSynergy-Net/Blinc?tag=fs-blinc-3#$S3"
 lk_bad "mirror URL by rev is red" "blinc_app=$NB?rev=$S3#$S3"
-lk_bad "mirror and old URL in one lock are red" "blinc_app=$NB?tag=fs-blinc-3#$S3" "blinc_layout=$B?tag=fs-blinc-3#$S3"
-if lock "blinc_app=$B?tag=fs-blinc-3#$S3" | BLINC_TODAY=2027-01-01 LK; then fail "blinc-lock: old URL after 2026-12-31 must be red"; else pass "blinc-lock: old URL after 2026-12-31 is red"; fi
+lk_bad "mirror and old URL in one lock are red" "blinc_app=$NB?tag=fs-blinc-3#$S3" "blinc_layout=$OB?tag=fs-blinc-3#$S3"
+if lock "blinc_app=$OB?tag=fs-blinc-3#$S3" | TD=2027-01-01 LK; then fail "blinc-lock: old URL after 2026-12-31 must be red"; else pass "blinc-lock: old URL after 2026-12-31 is red"; fi
 check_in "blinc-lock: expired old URL error names the mirror" "$(cat "$TB/out")" "FreeSynergy-Net/Blinc"
-lock "blinc_app=$B?tag=fs-blinc-3#$S3" | BLINC_TODAY=2026-12-31 LK && pass "blinc-lock: old URL on its last day is green" || fail "blinc-lock: old URL on 2026-12-31 must be green"
-lock "blinc_app=$NB?tag=fs-blinc-3#$S3" | BLINC_TODAY=2027-01-01 LK && pass "blinc-lock: mirror URL after 2026-12-31 is green" || fail "blinc-lock: mirror URL stays green: $(cat "$TB/out")"
+lock "blinc_app=$OB?tag=fs-blinc-3#$S3" | TD=2026-12-31 LK && pass "blinc-lock: old URL on its last day is green" || fail "blinc-lock: old URL on 2026-12-31 must be green"
+lock "blinc_app=$NB?tag=fs-blinc-3#$S3" | TD=2027-01-01 LK && pass "blinc-lock: mirror URL after 2026-12-31 is green" || fail "blinc-lock: mirror URL stays green: $(cat "$TB/out")"
 # approve-blinc.sh: the sha must come from upstream main (local repos, no network)
 git init -q -b main "$TB/up"; git -C "$TB/up" -c user.name=t -c user.email=t@example.org commit -q --allow-empty -m u
 git clone -q "$TB/up" "$TB/mir"; git -C "$TB/mir" tag fs-blinc-7

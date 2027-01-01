@@ -115,7 +115,7 @@ fn two_blinc_sources_in_the_lock_are_red_even_when_both_are_approved() {
     // The program takes a second Blinc source on its own (a fork crate from another approved tag).
     let t = w.read("crates/b/Cargo.toml");
     let extra =
-        "blinc-fork = { git = \"https://github.com/FreeSynergy/Blinc\", tag = \"fs-blinc-4\" }\n";
+        "blinc-fork = { git = \"https://github.com/FreeSynergy-Net/Blinc\", tag = \"fs-blinc-4\" }\n";
     fs::write(w.work().join("crates/b/Cargo.toml"), format!("{t}{extra}")).unwrap();
     git(&w.work(), &["commit", "--quiet", "-am", "second blinc"]);
     let (r, code) = run(&w, &w.opts());

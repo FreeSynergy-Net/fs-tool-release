@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Central Blinc lock: Cargo.lock may carry Blinc ONLY from an approved fs-blinc tag (exit 1 otherwise).
 
-    python3 -I scripts/check_blinc_lock.py [--approved FILE | --approved-from <git-url-or-path> [--raw-base URL]] <Cargo.lock | repo root | ->     (`-` reads the lock from stdin)
+    python3 -I scripts/check_blinc_lock.py [--test-today YYYY-MM-DD] [--approved FILE | --approved-from <git-url-or-path> [--raw-base URL]] <Cargo.lock | repo root | ->     (`-` reads the lock from stdin)
 
 Pattern: Specification - one rule per class (CORE, EXTRA), each answering "is this package allowed from this source?"; the gate
 ANDs them plus "one source per key" (CORE: one source per lock; EXTRA: one source per name). Deviation: two functions, no trait object.
@@ -19,8 +19,8 @@ A lock with EXTRA packages but without a matching approval is red. An approval w
 A lock without Blinc packages passes. Missing Cargo.lock = nothing to check.
 Approved file: one entry per line `<tag> <40-hex sha>`, optionally followed by a comment; a comment containing
 `expires YYYY-MM-DD` makes the entry expire: from the day AFTER that date it is an error (red for every repo) and no longer
-approves anything, so a transition cannot stay forever. Whole-line comments are ignored. `BLINC_TODAY=YYYY-MM-DD` replaces
-today's date (tests only).
+approves anything, so a transition cannot stay forever. Whole-line comments are ignored. `--test-today YYYY-MM-DD` (command line only, tests) replaces
+today's date; it is refused together with the approval of fs-release main, and no environment variable moves the clock.
 
 Source of the approval (data, not pin chain): WITHOUT an option the approved file is read from fs-release MAIN, not from the pinned
 checkout of the gate. Once per run `git ls-remote https://github.com/FreeSynergy-Net/fs-tool-release.git refs/heads/main` gives the full
@@ -50,8 +50,10 @@ EXTRA_NAMES = ("blinc_noise", "blinc_canvas_kit", "blinc_portal_ui", "blinc_node
 EXTRA_URL = "https://github.com/FreeSynergy-Net"      # + "/<name>"
 EXTRA_TAG_RE = r"fs-({names})-([0-9]+\.[0-9]+\.[0-9]+)-[0-9]+".format(names="|".join(EXTRA_NAMES))
 
+TEST_TODAY = None   # set ONLY by `--test-today DATE` on the command line (tests), never from the environment; refused with the approval of fs-release main
+
 def today() -> datetime.date:
-    return datetime.date.fromisoformat(os.environ["BLINC_TODAY"]) if os.environ.get("BLINC_TODAY") else datetime.date.today()
+    return TEST_TODAY or datetime.date.today()
 
 def _expiry(f: Path, n: int, comment: str):
     e = re.search(r"\bexpires\s+(\d{4}-\d{2}-\d{2})\b", comment)
@@ -227,12 +229,19 @@ def check_repo_lock(repo: Path, approved_file: Path | None = None):
 
 def main(argv):
     args, approved_file, frm, raw = argv[1:], None, None, None
-    while args[:1] and args[0] in ("--approved", "--approved-from", "--raw-base") and len(args) >= 2:
+    global TEST_TODAY
+    test_today = None
+    while args[:1] and args[0] in ("--approved", "--approved-from", "--raw-base", "--test-today") and len(args) >= 2:
         if args[0] == "--approved": approved_file = Path(args[1])
         elif args[0] == "--approved-from": frm = args[1]
+        elif args[0] == "--test-today": test_today = args[1]
         else: raw = args[1]
         args = args[2:]
     if len(args) != 1 or (approved_file and (frm or raw)): print(__doc__, file=sys.stderr); return 2
+    if test_today:
+        if not (approved_file or frm or raw): print("ERROR --test-today is refused with the approval of fs-release main (the real gate has no test clock)", file=sys.stderr); return 2
+        try: TEST_TODAY = datetime.date.fromisoformat(test_today)
+        except ValueError: print(f"ERROR bad --test-today date {test_today!r}", file=sys.stderr); return 2
     try: approved = load_approved(approved_file) if approved_file else load_main_approved(frm, raw)[0]
     except (OSError, ValueError, ApprovedError) as e: print(f"ERROR blinc-approved: {e}", file=sys.stderr); return 1
     a = args[0]

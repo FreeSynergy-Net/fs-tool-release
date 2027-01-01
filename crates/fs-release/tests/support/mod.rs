@@ -106,8 +106,6 @@ pub struct World {
 impl World {
     /// `blinc`: which Blinc tags the world has: components (v0.1.0, v0.2.0) depend on `blinc-core` at `fs-blinc-3`.
     pub fn new() -> World {
-        // a fixed test day: the Blinc approvals and the old Blinc URL have real expiry days, the fixtures must not turn red with the calendar
-        std::env::set_var("BLINC_TODAY", "2026-11-12");
         let w = World {
             tmp: TempDir::new().unwrap(),
         };
@@ -120,7 +118,7 @@ impl World {
                 ("fs-blinc-4", "blinc-fork", ""),
             ],
         );
-        let dep = "blinc-core = { git = \"https://github.com/FreeSynergy/Blinc\", tag = \"fs-blinc-3\" }\n";
+        let dep = "blinc-core = { git = \"https://github.com/FreeSynergy-Net/Blinc\", tag = \"fs-blinc-3\" }\n";
         upstream(
             &r.join("up/fs-components"),
             &[
@@ -141,9 +139,10 @@ impl World {
         );
         let mut cfg = String::new();
         for n in ["fs-components", "fs-interfaces", "fs-types", "Blinc"] {
+            let org = ["FreeSynergy", "FreeSynergy-Net"][usize::from(n == "Blinc")];
             let _ = writeln!(
                 cfg,
-                "[url \"{}\"]\n\tinsteadOf = https://github.com/FreeSynergy/{n}",
+                "[url \"{}\"]\n\tinsteadOf = https://github.com/{org}/{n}",
                 r.join("up").join(n).display()
             );
         }
