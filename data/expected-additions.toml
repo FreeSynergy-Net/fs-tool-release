@@ -515,6 +515,15 @@ tag = "v0.1.0"
 version = "0.1.0"
 
 [[addition]]
+cksum = "84d7b7b3945fc5e2862f38dc0f73b54946911faaa76ef3ce3c52ed33e0c49008"
+crate = "fs-format-mf2"
+kind = "attested"
+repo = "FreeSynergy-Net/fs-format-mf2"
+sha = "9ad3ba1380918bc04d8652c9193033c026e59bb9"
+tag = "v0.1.0"
+version = "0.1.0"
+
+[[addition]]
 cksum = "2207c9fbb31098e3e4a58c87758333199ac88436b37b7f8cc4590de68cae0f3d"
 crate = "fs-format-synonyms"
 kind = "attested"

@@ -28,3 +28,5 @@ pub(super) const TILE: &str = "FreeSynergy-Net/fs-object-tile";
 pub(super) const TILE_SHA: &str = "52368ae8f973985f4d155f811d230fdc2ba30910";
 pub(super) const TEXT: &str = "FreeSynergy-Net/fs-object-text";
 pub(super) const TEXT_SHA: &str = "38ec7f486ebbedd6fc1c281ceda205ecb67e8659";
+pub(super) const MF2: &str = "FreeSynergy-Net/fs-format-mf2";
+pub(super) const MF2_SHA: &str = "9ad3ba1380918bc04d8652c9193033c026e59bb9";
