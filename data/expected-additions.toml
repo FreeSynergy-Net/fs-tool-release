@@ -191,15 +191,6 @@ tag = "v0.2.1"
 version = "0.2.1"
 
 [[addition]]
-cksum = "ba1d7efc3b14d1614e1e1831bdd0eb00f7ae2e1b8b03a373dc066d3cb6f05c5b"
-crate = "fs-core-engine-kit"
-kind = "attested"
-repo = "FreeSynergy-Net/fs-core-engine"
-sha = "fcf645e60bb4bd05cf81fd188d91097d616378a9"
-tag = "v0.3.0"
-version = "0.3.0"
-
-[[addition]]
 cksum = "07f9136205c3bb84f22122d886a372082b46552ec8054c13d937c7b9f6b1b19a"
 crate = "fs-core-engine-kit"
 kind = "attested"
@@ -216,15 +207,6 @@ repo = "FreeSynergy-Net/fs-core-engine"
 sha = "6ee5e2cb8348052af534fb82a58ab6610ce2b9ca"
 tag = "v0.2.1"
 version = "0.2.1"
-
-[[addition]]
-cksum = "651b55e1fdf39ea686b27abc01a685a3d9076040332955279c9d2e27a1f8a950"
-crate = "fs-core-engine-theme"
-kind = "attested"
-repo = "FreeSynergy-Net/fs-core-engine"
-sha = "fcf645e60bb4bd05cf81fd188d91097d616378a9"
-tag = "v0.3.0"
-version = "0.3.0"
 
 [[addition]]
 cksum = "95b18109c5413e30592814d7507e36bb117a27a477e011135a695da08099d07b"

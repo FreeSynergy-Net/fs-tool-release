@@ -5,7 +5,7 @@ use super::refs::*;
 use super::*;
 
 /// The attested entries that must be in the file: crate, version, repo, tag, commit.
-pub const WANTED: [(&str, &str, &str, &str, &str); 92] = [
+pub const WANTED: [(&str, &str, &str, &str, &str); 90] = [
     ("fs-core-code", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     ("fs-core-command", "0.2.0", REGISTRY, "v0.2.0", REGISTRY_SHA),
     (
@@ -223,7 +223,6 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 92] = [
     ("fs-core-engine", "0.3.0", ENGINE, "v0.3.0", ENGINE_030),
     ("fs-core-engine", "0.3.1", ENGINE, "v0.3.1", ENGINE_031),
     ("fs-core-engine-kit", "0.2.1", ENGINE, "v0.2.1", ENGINE_021),
-    ("fs-core-engine-kit", "0.3.0", ENGINE, "v0.3.0", ENGINE_030),
     ("fs-core-engine-kit", "0.3.1", ENGINE, "v0.3.1", ENGINE_031),
     (
         "fs-core-engine-theme",
@@ -231,13 +230,6 @@ pub const WANTED: [(&str, &str, &str, &str, &str); 92] = [
         ENGINE,
         "v0.2.1",
         ENGINE_021,
-    ),
-    (
-        "fs-core-engine-theme",
-        "0.3.0",
-        ENGINE,
-        "v0.3.0",
-        ENGINE_030,
     ),
     (
         "fs-core-engine-theme",
