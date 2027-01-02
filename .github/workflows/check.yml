@@ -119,12 +119,12 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       # M1 (review): the command is installed BEFORE the checkout, from the runner temp folder, with the pinned toolchain (RUST_VERSION of fs-release, fixed by the environment through setup-rust, which beats any toolchain file): no file of the caller can steer rustup or cargo.
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -163,14 +163,14 @@ jobs:
             1) echo "signing=false" >> "$GITHUB_OUTPUT"; echo "not a signing repo (no Cargo.toml or Cargo.lock names fs-kernel-signing)" ;;
             *) echo "::error::verifier-mint could not search the checkout (grep exit $rc)"; exit 2 ;;
           esac
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         if: steps.detect.outputs.signing == 'true'
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.signing == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -214,7 +214,7 @@ jobs:
             1) echo "wasm=false" >> "$GITHUB_OUTPUT"; echo "no package of $NAME is on the wasm list: skipped" ;;
             *) echo "::error::wasm could not search the list (grep exit $rc)"; exit 2 ;;
           esac
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         if: steps.detect.outputs.wasm == 'true'
         with:
           toolchain: pinned
@@ -222,7 +222,7 @@ jobs:
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.wasm == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -264,14 +264,14 @@ jobs:
           done
           echo "core-family=$hit" >> "$GITHUB_OUTPUT"
           [ "$hit" = true ] || echo "$NAME is not a repo of the new core: skipped"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         if: steps.detect.outputs.core-family == 'true'
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
         if: steps.detect.outputs.core-family == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -311,14 +311,14 @@ jobs:
           REV="$(printf '%s' "$JOB" | jq -r 'select(.workflow_repository == "FreeSynergy/fs-release" or .workflow_repository == "FreeSynergy-Net/fs-tool-release") | .workflow_sha // empty')"
           [[ "$REV" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::frozen-dependency runs only from a workflow file of fs-release (job.workflow_sha is not a full commit SHA)"; exit 2; }
           echo "rev=$REV" >> "$GITHUB_OUTPUT"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         if: steps.detect.outputs.frozen-dependency == 'true'
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-release-chain at the revision of this workflow file (the attested prebuilt binary, never a cache; a source build only when the revision has none)
         if: steps.detect.outputs.frozen-dependency == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           rev: ${{ steps.rev.outputs.rev }}
           crate: fs-release-chain
@@ -409,7 +409,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends -o "Dir::Cache::archives=$ARCHIVES" $PACKAGES
           # the cache step (a post step as the runner user) must be able to read what apt wrote
           sudo chmod -R a+rX "$ARCHIVES"
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           toolchain: pinned
           components: rustfmt,clippy
@@ -468,7 +468,7 @@ jobs:
       - name: Gates (fmt, clippy pedantic, test, FreeSynergy coding rules - ADR 0043)
         id: gates-fmt-clippy
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-tool-release/actions/gates@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/gates@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           working-directory: ${{ inputs.working-directory }}
           diff-base: ${{ (!inputs.full && startsWith(github.ref, 'refs/heads/unreviewed/')) && 'origin/main' || '' }}
@@ -484,7 +484,7 @@ jobs:
         id: neutral-install
         if: inputs.neutral != 'off'
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           rev: ${{ inputs.blueprint-rev }}
           job-json: ${{ toJSON(job) }}
@@ -512,7 +512,7 @@ jobs:
         id: blueprint-install
         if: inputs.blueprint != 'off' && hashFiles(format('{0}/scaffold.toml', inputs.working-directory)) != ''
         continue-on-error: true
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           rev: ${{ inputs.blueprint-rev }}
           job-json: ${{ toJSON(job) }}
@@ -541,7 +541,7 @@ jobs:
       # for it too and the tool refuses it by name, so it is red with a reason and not a silent skip
       - name: Install fs-blueprint at the revision of this workflow file (sheet module probe, the attested prebuilt binary, a source build only when the revision has none)
         if: hashFiles('.github/workflows/release.yml') != '' && (hashFiles('commands.toml') != '' || hashFiles('sheet/commands.toml') != '')
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-blueprint
@@ -642,7 +642,7 @@ jobs:
         id: release-plan-probe
         continue-on-error: true
         if: steps.release-inputs.outputs.probe == 'true'
-        uses: FreeSynergy-Net/fs-tool-release/actions/plan@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/plan@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           tag: ${{ steps.release-inputs.outputs.tag }}

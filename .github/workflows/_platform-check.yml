@@ -30,12 +30,12 @@ jobs:
     outputs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           toolchain: pinned
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -60,13 +60,13 @@ jobs:
       PACKAGES: ${{ inputs.packages }}
       TIME_LIMIT: ${{ inputs.time-limit-minutes }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           toolchain: pinned
           targets: ${{ matrix.target }}
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
@@ -92,13 +92,13 @@ jobs:
       REPO_ID: ${{ github.repository_id }}
       TIME_LIMIT: ${{ inputs.time-limit-minutes }}
     steps:
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           toolchain: pinned
           targets: aarch64-apple-ios
           cache: "false"
       - name: Install fs-ci at the revision of this workflow file (the attested prebuilt binary; a source build only when the revision has none)
-        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@410bbd98ec5f000aeedf34b36f38a3c3042a6747
+        uses: FreeSynergy-Net/fs-tool-release/actions/tool-bin@f12f5370bd3ce8b2677437c85d454c62658190ca
         with:
           job-json: ${{ toJSON(job) }}
           crate: fs-tool-ci
